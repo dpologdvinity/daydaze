@@ -699,6 +699,47 @@ test("editing playwright.yml runs a bounded smoke set when smoke is on", () => {
   );
 });
 
+test("smoke sets for broad files skip per-room draw-call budget tests", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: [
+        "src/client/city/Core.tsx",
+        "src/game/city/a.ts",
+        "src/game/city/b.ts",
+      ],
+    },
+    {
+      title: "the city loads",
+      files: ["src/client/city/Core.tsx", "src/game/city/a.ts"],
+    },
+    {
+      title: "downtown walk",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false, {
+    smoke: true,
+  });
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["downtown walk", "the city loads"],
+  });
+  // when every candidate is a budget test, fall back so the area keeps smoke coverage
+  const budgetOnly: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  assert.equal(
+    selectTests(["src/client/city/Core.tsx"], budgetOnly, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
+});
+
 test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
   const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
     title: `t${String(i).padStart(2, "0")}`,

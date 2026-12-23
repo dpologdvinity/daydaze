@@ -401,9 +401,12 @@ export function selectTests(
       byArea.set(area, [...(byArea.get(area) ?? []), f]);
     }
     for (const [area, files] of byArea) {
-      const candidates = map.filter((t) =>
-        files.some((f) => t.files.includes(f)),
+      const matched = map.filter((t) => files.some((f) => t.files.includes(f)));
+      const nonBudget = matched.filter(
+        (t) =>
+          !t.title.endsWith("renders within the low-tier draw call budget"),
       );
+      const candidates = nonBudget.length > 0 ? nonBudget : matched;
       const smoke = topByReach(candidates, area.rank, area.limit);
       for (const t of smoke) titles.add(t.title);
       ctx.log?.(
