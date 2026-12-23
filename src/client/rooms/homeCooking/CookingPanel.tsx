@@ -16,6 +16,7 @@ import {
   type RecipeId,
 } from "../../../game/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
+import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { RecipeRecords } from "../../ui/RecipeRecords.tsx";
 import { cookingDisplay } from "./display.ts";
@@ -30,6 +31,17 @@ export function CookingPanel({
   onCook: (run: CookingRun) => void;
   onClose: () => void;
 }): JSX.Element {
+  useEffect(
+    () =>
+      preloadSounds([
+        "cooking-wash",
+        "cooking-chop",
+        "cooking-mix",
+        "cooking-heat",
+        "cooking-plate",
+      ]),
+    [],
+  );
   const [recipe, setRecipe] = useState<RecipeId>("practice");
   useEffect(() => {
     cookingDisplay.set({ recipe });
@@ -50,6 +62,7 @@ export function CookingPanel({
     if (next === previous) return;
     active.current = next;
     setRun(next);
+    void playSoundFile(`cooking-${action}`, 0.65);
     playClip(action === "mix" || action === "heat" ? "stir" : "interact", 2.6);
     if (next.step === RECIPES[next.recipe].steps.length) onCook(next);
   };

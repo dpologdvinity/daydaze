@@ -130,11 +130,22 @@ export function useCloudSave(
       if (
         mergeCookingRecords(confirmed.current, local.cooking) !==
         confirmed.current
-      )
-        sync.push(local);
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(local, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id)
+              confirmed.current = mergeCookingRecords(
+                confirmed.current,
+                r.value.cooking,
+              );
+          })
+          .catch(() => undefined);
+      }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing, sync]);
+  }, [pushing]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

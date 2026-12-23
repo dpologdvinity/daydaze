@@ -843,8 +843,26 @@ test("concurrent cooking account uploads preserve distinct recipe records", asyn
     .prepare("SELECT data FROM saves WHERE user_id = ?")
     .bind("u")
     .first();
-  assert.deepEqual(loadSave(String(row?.data), save.name).cooking.records, {
+  const merged = loadSave(String(row?.data), save.name);
+  assert.deepEqual(merged.cooking.records, {
     practice: { completed: 2, best: 100 },
     "tomato-salad": { completed: 1, best: 75 },
   });
+  await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    { ...merged, coins: 4321 },
+    NOW + 2,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.coins, 4321);
 });
