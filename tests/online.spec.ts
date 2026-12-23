@@ -26,14 +26,17 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
-async function player(browser: Browser): Promise<Page> {
+async function player(
+  browser: Browser,
+  query = "room=plaza&debug=1",
+): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
   const context = await browser.newContext({
     viewport: { width: 900, height: 600 },
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto("/?online=1&quality=low&room=plaza&debug=1");
+  await page.goto(`/?online=1&quality=low&${query}`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -539,4 +542,45 @@ test("an invite link brings a friend into the same room copy", async ({
   await expect(
     b.getByRole("status").filter({ hasText: "invite link" }),
   ).toContainText("/?join=plaza.2");
+});
+
+test("boxing challenges require consent and either fighter can leave", async ({
+  browser,
+}) => {
+  test.setTimeout(720_000);
+  const a = await player(browser, "room=city&at=156,-75.9&debug=1");
+  const b = await player(browser, "room=city&at=156,-75&debug=1");
+  const tag = a.locator(".peer-tag .nametag");
+  await expect(tag).toHaveCount(1, { timeout: 120_000 });
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  const invite = b.getByRole("region", { name: "Fight challenge" });
+  await expect(invite).toBeVisible({ timeout: 60_000 });
+  await expect(b.getByRole("region", { name: "Sparring" })).toHaveCount(0);
+  await invite.getByRole("button", { name: "Decline" }).click();
+  await expect(a.getByRole("region", { name: "Fight challenge" })).toHaveCount(
+    0,
+  );
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  await invite.getByRole("button", { name: "Accept" }).click();
+  const boutA = a.getByRole("region", { name: "Sparring" });
+  const boutB = b.getByRole("region", { name: "Sparring" });
+  await expect(boutA).toBeVisible({ timeout: 60_000 });
+  await expect(boutB).toBeVisible();
+  const hitsA = boutA.locator("[data-fight-hits]");
+  const hitsB = boutB.locator("[data-fight-hits]");
+  await boutA.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "0:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:0");
+  await boutB.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "1:1");
+  await boutA.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(boutA).toHaveCount(0);
+  await expect(boutB).toHaveCount(0, { timeout: 60_000 });
 });

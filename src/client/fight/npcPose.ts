@@ -4,7 +4,8 @@ import { reactionSeconds, type ReactionId } from "../../game/reactions.ts";
 import { fightHud } from "./state.ts";
 export function npcFightReaction(index: number): ReactionId | null {
   const bout = fightHud.get().bout;
-  if (!bout || bout.opponent.index !== index) return null;
+  if (!bout || bout.opponent.kind !== "npc" || bout.opponent.index !== index)
+    return null;
   const f = bout.fight.fighters[bout.self === 0 ? 1 : 0];
   if (f.downUntil > bout.fight.now)
     return f.downUntil - bout.fight.now > reactionSeconds("get-up") * 1000

@@ -1,5 +1,5 @@
-// Local NPC fights share the timed combat rules for street encounters and gym
-// sparring. Nearby peers see the pedestrian reactions through the street relay.
+// A local fight or explicitly accepted room-relay challenge. Only move inputs
+// cross the relay. Each client applies the checked combat rules to its own doll.
 import { activeTier, allows } from "../../game/age.ts";
 import {
   encodeStreet,
@@ -28,6 +28,8 @@ import {
   walkerState,
 } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
+import { walkInVenueAt } from "../../game/city/walkIns.ts";
+import { isOffFootAction } from "../../game/peerAction.ts";
 import {
   beginFight,
   canMove,
@@ -37,7 +39,14 @@ import {
   type FighterIndex,
   type FightMove,
 } from "../../game/fight/combat.ts";
+import {
+  acceptsFightMove,
+  parseFightMessage,
+  receiveChallenge,
+  type FightMessage,
+} from "../../game/fight/consent.ts";
 import { onlineSession } from "../net/session.ts";
+import { peerCard } from "../net/peerCard.ts";
 import { stopTogether } from "../net/together.ts";
 import {
   fightHud,
@@ -56,10 +65,13 @@ import { driving } from "../world/driving.ts";
 
 const RANGE = 1.65;
 const LEAVE_RANGE = 3.5;
+const DELAY = 500;
+const TIMEOUT = 30_000;
 const clock = () => Math.round(wallSeconds() * 1000);
 const distance = (x: number, z: number) =>
   Math.hypot(x - playerSpot.x, z - playerSpot.z);
 
+let invitationAt = 0;
 let lastNpc = 0;
 const witnesses: number[] = [];
 const witnessPose: StreetPose = {
@@ -99,6 +111,31 @@ const moveReaction: Record<FightMove, ReactionId> = {
   guard: "fight-guard",
   dodge: "fight-dodge",
 };
+const remoteName = (id: string) =>
+  onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
+export const fightPeerName = (id: string) => remoteName(id);
+const send = (id: string, message: FightMessage) =>
+  onlineSession()?.sendGame(id, JSON.stringify(message));
+
+function peerPosition(id: string) {
+  return onlineSession()?.remotePlayers.get(id)?.next;
+}
+function allowed(id: string): boolean {
+  const peer = peerPosition(id);
+  const session = onlineSession();
+  return Boolean(
+    fightPosition.eligible &&
+    fightPosition.venue === "boxing-gym" &&
+    peer &&
+    session?.status() === "open" &&
+    !peerCard.get().mutes.includes(id) &&
+    !isOffFootAction(peer.action) &&
+    distance(peer.x, peer.z) <= LEAVE_RANGE &&
+    (session.room()?.roomId === "boxing-gym" ||
+      walkInVenueAt(peer.x, peer.z) === "boxing-gym"),
+  );
+}
+
 export function warmClips() {
   void import("../avatar/human/anims.ts").then(({ loadPack }) =>
     Promise.all([loadPack("", "fight"), loadPack("-m", "fight")]),
@@ -109,17 +146,23 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   stopTogether();
   warmClips();
   const bout: Bout = {
-    fight: beginFight(now, safe ? "sparring" : "street"),
+    fight: beginFight(
+      now - (opponent.kind === "peer" ? DELAY : 0),
+      safe ? "sparring" : "street",
+      opponent.kind === "peer",
+    ),
     opponent,
     self,
     venue: fightPosition.venue,
     queue: [],
+    send: 0,
+    receive: 0,
     nextNpc: now + 900,
   };
   fightHud.set({ bout, note: "" });
   fighting.set({
     active: true,
-    npc: opponent.index,
+    npc: opponent.kind === "npc" ? opponent.index : null,
     sparring: safe,
   });
   preloadSounds([
@@ -134,7 +177,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   if (safe) void playSoundFile("fight-bell", 0.6);
   if (!safe) {
     crime("streetFight");
-    if (opponent.index >= 0) {
+    if (opponent.kind === "npc" && opponent.index >= 0) {
       const time = streetSeconds();
       const center = [opponent.x, opponent.z] as const;
       const near = nearestPedestrians(
@@ -166,8 +209,11 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     }
   }
 }
-export function stopFight(note = "") {
-  fightHud.set({ bout: null, note, near: null });
+export function stopFight(note = "", sendStop = true) {
+  const { challenge } = fightHud.get();
+  if (challenge && sendStop)
+    send(challenge.peer, { k: "fight-stop", bout: challenge.bout });
+  fightHud.set({ challenge: null, bout: null, note, near: null });
   fighting.set({ active: false, npc: null, sparring: false });
   for (const index of witnesses)
     releaseFightWatcher(walkerState(index), streetSeconds());
@@ -180,6 +226,7 @@ export function startNpc(index: number, x: number, z: number) {
   if (
     !fightPosition.eligible ||
     fightHud.get().bout ||
+    fightHud.get().challenge ||
     distance(x, z) > LEAVE_RANGE
   )
     return;
@@ -210,6 +257,96 @@ export function startNpc(index: number, x: number, z: number) {
   }
   start({ kind: "npc", index, x, z }, 0, safe);
 }
+export function askFight(id: string) {
+  if (!allowed(id) || fightHud.get().bout || fightHud.get().challenge) return;
+  const bout = crypto.randomUUID();
+  if (send(id, { k: "fight-invite", bout })) {
+    invitationAt = clock();
+    fightHud.set({ challenge: { peer: id, bout, phase: "asked" }, note: "" });
+  }
+}
+export function answerFight(yes: boolean) {
+  const challenge = fightHud.get().challenge;
+  if (!challenge || challenge.phase !== "invited") return;
+  if (
+    !yes ||
+    !allowed(challenge.peer) ||
+    !send(challenge.peer, { k: "fight-accept", bout: challenge.bout })
+  ) {
+    stopFight();
+    return;
+  }
+  fightHud.set({ challenge: { ...challenge, phase: "active" } });
+  start({ kind: "peer", id: challenge.peer }, 1, true);
+}
+
+export function listenForFights(): () => void {
+  const session = onlineSession();
+  if (!session) return () => {};
+  const off = [
+    session.on("game", ({ from, data }) => {
+      const message = parseFightMessage(data);
+      if (!message) return;
+      const { challenge, bout } = fightHud.get();
+      if (message.k === "fight-move") {
+        if (!bout || !acceptsFightMove(challenge, from, message, bout.receive))
+          return;
+        if (!allowed(from)) {
+          stopFight("Opponent moved away.");
+          return;
+        }
+        const now = clock();
+        if (
+          message.at < bout.fight.now ||
+          message.at > now + 250 ||
+          message.at < now - DELAY
+        ) {
+          stopFight("Connection interrupted the bout.");
+          return;
+        }
+        bout.receive++;
+        bout.queue.push({
+          who: opponentOf(bout.self),
+          move: message.move,
+          at: message.at,
+          inRange: message.inRange,
+        });
+        return;
+      }
+      const next = receiveChallenge(
+        challenge,
+        from,
+        message,
+        allowed(from) && !bout,
+      );
+      if (next === challenge) {
+        if (message.k === "fight-invite")
+          send(from, { k: "fight-stop", bout: message.bout });
+        return;
+      }
+      if (!next) {
+        stopFight("Challenge ended.", false);
+        return;
+      }
+      invitationAt = clock();
+      fightHud.set({ challenge: next });
+      if (next.phase === "active") start({ kind: "peer", id: from }, 0, true);
+    }),
+    session.on("leave", (id) => {
+      if (fightHud.get().challenge?.peer === id)
+        stopFight("Opponent left.", false);
+    }),
+    session.on("status", (status) => {
+      if (status !== "open" && fightHud.get().challenge)
+        stopFight("Connection interrupted the bout.", false);
+    }),
+  ];
+  return () => {
+    off.forEach((f) => f());
+    if (fightHud.get().challenge) stopFight("", false);
+  };
+}
+
 export function fightMove(move: FightMove) {
   const bout = fightHud.get().bout;
   if (
@@ -221,37 +358,68 @@ export function fightMove(move: FightMove) {
     return;
   const now = clock();
   if (!canMove(bout.fight.fighters[bout.self], move, bout.fight.now)) return;
-  bout.queue.push({ who: bout.self, at: now, move });
+  const position = opponentPosition(bout);
+  if (!position) return;
+  const inRange = distance(position.x, position.z) <= RANGE;
+  if (bout.opponent.kind === "peer") {
+    const challenge = fightHud.get().challenge;
+    if (
+      !challenge ||
+      !allowed(bout.opponent.id) ||
+      !send(bout.opponent.id, {
+        k: "fight-move",
+        bout: challenge.bout,
+        n: bout.send,
+        at: now,
+        move,
+        inRange,
+      })
+    )
+      return;
+    bout.send++;
+  }
+  bout.queue.push({ who: bout.self, at: now, move, inRange });
+}
+
+/** The opponent's latest world position for facing and range. */
+export function opponentPosition(bout: Bout) {
+  const opponent = bout.opponent;
+  if (opponent.kind === "peer") return peerPosition(opponent.id);
+  if (opponent.index < 0) return opponent;
+  const time = streetSeconds();
+  return heldForFight(walkerState(opponent.index), time)
+    ? liveStreetPose(opponent.index, time)
+    : undefined;
 }
 
 export function tickFight() {
-  const { bout } = fightHud.get();
+  const { challenge, bout } = fightHud.get();
   const now = clock();
   if (fightWitness.get().bubble && now >= witnessUntil)
     fightWitness.set({ bubble: null });
-  if (!bout) return;
-  const { index } = bout.opponent;
-  const streetTime = streetSeconds();
-  if (index >= 0 && !heldForFight(walkerState(index), streetTime)) {
+  if (!bout) {
+    if (challenge && (!allowed(challenge.peer) || now - invitationAt > TIMEOUT))
+      stopFight("Challenge expired.");
+    return;
+  }
+  const at = opponentPosition(bout);
+  if (!at) {
     stopFight("The fight was interrupted.");
     return;
   }
-  const at =
-    index >= 0
-      ? (liveStreetPose(index, streetTime) ?? bout.opponent)
-      : bout.opponent;
   if (
     !fightPosition.eligible ||
     driving.session ||
     bout.venue !== fightPosition.venue ||
-    distance(at.x, at.z) > LEAVE_RANGE
+    distance(at.x, at.z) > LEAVE_RANGE ||
+    (bout.opponent.kind === "peer" && !allowed(bout.opponent.id))
   ) {
     stopFight("You walked away.");
     return;
   }
   fightPosition.x = at.x;
   fightPosition.z = at.z;
-  const time = now;
+  const time = now - (bout.opponent.kind === "peer" ? DELAY : 0);
   const inRange = distance(at.x, at.z) <= RANGE;
   const previous = bout.fight;
   if (previous.winner !== null) {
@@ -261,11 +429,12 @@ export function tickFight() {
         previous.winner === bout.self
           ? "You won the bout."
           : "Your opponent won the bout.",
+        false,
       );
     else fightHud.set({ bout: { ...bout, fight: { ...previous, now: time } } });
     return;
   }
-  if (now >= bout.nextNpc) {
+  if (bout.opponent.kind === "npc" && now >= bout.nextNpc) {
     const other = opponentOf(bout.self);
     const rng = seededRng(now);
     const move =
@@ -274,7 +443,7 @@ export function tickFight() {
         : rng() < 0.7
           ? "jab"
           : "shove";
-    bout.queue.push({ who: other, at: now, move });
+    bout.queue.push({ who: other, at: now, move, inRange });
     bout.nextNpc = now + 750 + rng() * 500;
   }
   let next = previous;
@@ -282,7 +451,13 @@ export function tickFight() {
   while (bout.queue[0] && bout.queue[0].at <= time) {
     const command = bout.queue.shift();
     if (command)
-      next = chooseMove(next, command.who, command.move, command.at, inRange);
+      next = chooseMove(
+        next,
+        command.who,
+        command.move,
+        command.at,
+        bout.opponent.kind === "peer" ? command.inRange : inRange,
+      );
   }
   next = stepFight(next, time, inRange);
   for (const who of [0, 1] as const) {
@@ -309,7 +484,7 @@ export function tickFight() {
   }
   if (next.winner !== null && previous.kind === "sparring")
     void playSoundFile("fight-bell", 0.6);
-  if (bout.opponent.index >= 0) {
+  if (bout.opponent.kind === "npc" && bout.opponent.index >= 0) {
     const who = opponentOf(bout.self);
     const old = previous.fighters[who];
     const current = next.fighters[who];

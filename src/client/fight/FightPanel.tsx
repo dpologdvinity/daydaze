@@ -25,7 +25,10 @@ import {
 import { cityHour } from "../city/daylight.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
 import {
+  answerFight,
   fightMove,
+  listenForFights,
+  fightPeerName,
   startNpc,
   stopFight,
   tickFight,
@@ -60,9 +63,10 @@ function provoke(index: number) {
 }
 
 export function FightPanel({ venue }: { venue: RoomId }) {
-  const { bout, note, near } = fightHud.use();
+  const { challenge, bout, note, near } = fightHud.use();
   const active = bout !== null;
   const lastBump = useRef<number | null>(null);
+  useEffect(() => listenForFights(), []);
   useEffect(() => {
     fightPosition.venue = venue;
     let lastX = playerSpot.x;
@@ -142,6 +146,27 @@ export function FightPanel({ venue }: { venue: RoomId }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [active]);
+  if (challenge && challenge.phase !== "active")
+    return (
+      <Panel
+        title="Fight challenge"
+        className="home-panel fight-panel"
+        onClose={() => stopFight()}
+        closeLabel="Dismiss fight challenge"
+      >
+        <p>
+          {challenge.phase === "invited"
+            ? `${fightPeerName(challenge.peer)} challenges you to spar.`
+            : `Waiting for ${fightPeerName(challenge.peer)}.`}
+        </p>
+        {challenge.phase === "invited" && (
+          <div className="game-row">
+            <Button onClick={() => answerFight(true)}>Accept</Button>
+            <Button onClick={() => answerFight(false)}>Decline</Button>
+          </div>
+        )}
+      </Panel>
+    );
   if (bout) {
     const me = bout.fight.fighters[bout.self];
     const other = bout.fight.fighters[opponentOf(bout.self)];

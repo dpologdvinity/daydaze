@@ -6,22 +6,33 @@ import type {
   FightMove,
 } from "../../game/fight/combat.ts";
 import { createStore } from "../rooms/shared/store.ts";
+import type { Challenge } from "../../game/fight/consent.ts";
 
-export type Opponent = { kind: "npc"; index: number; x: number; z: number };
-type Command = { who: FighterIndex; move: FightMove; at: number };
+export type Opponent =
+  | { kind: "npc"; index: number; x: number; z: number }
+  | { kind: "peer"; id: string };
+type Command = {
+  who: FighterIndex;
+  move: FightMove;
+  at: number;
+  inRange: boolean;
+};
 export type Bout = {
   fight: Fight;
   opponent: Opponent;
   self: FighterIndex;
   venue: RoomId;
   queue: Command[];
+  send: number;
+  receive: number;
   nextNpc: number;
 };
 export const fightHud = createStore<{
+  challenge: Challenge | null;
   bout: Bout | null;
   note: string;
   near: number | null;
-}>({ bout: null, note: "", near: null });
+}>({ challenge: null, bout: null, note: "", near: null });
 export const fighting = createStore<{
   active: boolean;
   npc: number | null;
