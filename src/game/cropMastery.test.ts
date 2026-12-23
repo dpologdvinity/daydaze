@@ -128,3 +128,20 @@ test("concurrent harvests of the same crop on distinct plots both count and retr
     aClean.mastery,
   );
 });
+
+test("merging a newly discovered crop retains both existing and incoming records", () => {
+  const local = cleanFarm({
+    mastery: { wheat: { harvests: 3, rare: 1 } },
+  }).mastery;
+  const remote = cleanFarm({
+    mastery: {
+      carrot: { harvests: 1, rare: 1, plots: { 0: { harvests: 1, rare: 1 } } },
+    },
+  }).mastery;
+  const ids = ["carrot", "wheat"] as const;
+  const merged = mergeCropMastery(local, remote, ids);
+  assert.deepEqual(merged, { ...local, ...remote });
+  assert.equal(local.carrot, undefined);
+  assert.equal(mergeCropMastery(merged, remote, ids), merged);
+  assert.equal(mergeCropMastery(merged, local, ids), merged);
+});

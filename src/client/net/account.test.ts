@@ -34,3 +34,24 @@ test("logout preserves later local harvests and pays only unacknowledged guest m
     "garden:herb:1",
   ]);
 });
+
+test("logout with no newer edits adopts the acknowledged wallet exactly once", () => {
+  const uploaded = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
+  uploaded.progression.xp.hustle = 230;
+  uploaded.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const accepted = {
+    ...uploaded,
+    coins: uploaded.coins + 100,
+    hobbyCoins: 100,
+    progression: {
+      ...uploaded.progression,
+      xp: { ...uploaded.progression.xp, hustle: 250 },
+      hobbies: ["farm:carrot:1"],
+    },
+  };
+  const guest = detachGuestSave(uploaded, uploaded, accepted, "Guest Friend");
+  assert.equal(guest.coins, accepted.coins);
+  assert.equal(guest.progression.xp.hustle, 250);
+  assert.deepEqual(guest.progression.hobbies, ["farm:carrot:1"]);
+  assert.equal(guest.hobbyCoins, undefined);
+});

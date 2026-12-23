@@ -28,3 +28,15 @@ test("wallet acknowledgments add only unpaid rank coins after local spending", (
   assert.equal(adoptHobbyPrizeState(paid, { hobbyCoins: 100 }), paid);
   assert.equal(adoptHobbyPrizeState(paid, { hobbyCoins: 0 }), paid);
 });
+
+test("guest milestone payment is a no-op without an unclaimed harvest", () => {
+  const before = createDefaultSave("Mango Fan");
+  assert.equal(payHobbyMilestones(before), before);
+  before.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const claimed = payHobbyMilestones(before);
+  assert.deepEqual(claimed.progression.hobbies, ["farm:carrot:1"]);
+  assert.equal(payHobbyMilestones(claimed), claimed);
+  const account = adoptHobbyPrizeState(claimed, { hobbyCoins: 0 });
+  assert.equal(account.coins, claimed.coins);
+  assert.equal(account.hobbyCoins, 0);
+});
