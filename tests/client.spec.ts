@@ -7105,3 +7105,19 @@ test("precinct: completing a patrol pays Street XP", async ({ page }) => {
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
 });
+
+test("mobile viewport (390x844): canvas mounts, menu opens, and no horizontal overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${STILL}&room=velvet-room`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
+});
