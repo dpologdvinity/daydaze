@@ -2,7 +2,12 @@
 // the dog park and farmers market gravel, shoreline puddles, the rest pavement.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groundAt } from "./ground.ts";
+import {
+  groundAt,
+  groundHeightAt,
+  ROAD_HEIGHT,
+  SIDEWALK_HEIGHT,
+} from "./ground.ts";
 import { BOARDWALK, PARK, WATER_Z } from "./layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "./park.ts";
 
@@ -45,4 +50,20 @@ test("paved paths through the park are pavement", () => {
     groundAt((PATH_NS.x0 + PATH_NS.x1) / 2, (PATH_NS.z0 + PATH_NS.z1) / 2),
     "pavement",
   );
+});
+
+test("groundHeightAt returns road, sidewalk, boardwalk, park, and beach heights", () => {
+  assert.equal(ROAD_HEIGHT, 0.04);
+  assert.equal(SIDEWALK_HEIGHT, 0.14);
+  assert.equal(groundHeightAt(0, 0), ROAD_HEIGHT);
+  assert.equal(groundHeightAt(0, 10), SIDEWALK_HEIGHT);
+  assert.equal(
+    groundHeightAt(0, (BOARDWALK.z0 + BOARDWALK.z1) / 2),
+    SIDEWALK_HEIGHT,
+  );
+  assert.equal(
+    groundHeightAt((PARK.x0 + PARK.x1) / 2, (PARK.z0 + PARK.z1) / 2),
+    0,
+  );
+  assert.equal(groundHeightAt(0, (BOARDWALK.z1 + WATER_Z) / 2), 0);
 });
