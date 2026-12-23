@@ -1,0 +1,11 @@
+Model Information:
+* title:	Hijab 1
+* source:	https://sketchfab.com/3d-models/hijab-1-6e176f7f54e2429d939db26e90d03396
+* author:	JMUHIST (https://sketchfab.com/witmerad)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hijab 1" (https://sketchfab.com/3d-models/hijab-1-6e176f7f54e2429d939db26e90d03396) by JMUHIST (https://sketchfab.com/witmerad) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

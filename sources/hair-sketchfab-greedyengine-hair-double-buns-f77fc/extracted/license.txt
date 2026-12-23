@@ -1,0 +1,11 @@
+Model Information:
+* title:	Hair - Double Buns
+* source:	https://sketchfab.com/3d-models/hair-double-buns-f77fc793db8c40e09781dccd629b7f1b
+* author:	Greedy Engine (https://sketchfab.com/GreedyEngine)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hair - Double Buns" (https://sketchfab.com/3d-models/hair-double-buns-f77fc793db8c40e09781dccd629b7f1b) by Greedy Engine (https://sketchfab.com/GreedyEngine) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
