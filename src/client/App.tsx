@@ -756,13 +756,14 @@ export function App() {
       }),
     [],
   );
-  // The weed pouch, the gift day and coins: the pouch panels, shops and the
+  // The weed pouch, collection, gift day and coins: the pouch panels, shops and the
   // lounger read them from pouchDesk and write back through `commit`
   useEffect(() => {
     // Cross-tab adoption may already have replaced this render's save.
     const current = latest.current;
     pouchDesk.set({
       inventory: current.inventory,
+      strainCollection: current.strainCollection,
       grow: current.grow,
       atOwnHome: here.room === "apartment" && !visiting.owner,
       giftDay: current.giftDay,
@@ -770,6 +771,7 @@ export function App() {
     });
   }, [
     save.inventory,
+    save.strainCollection,
     save.grow,
     save.giftDay,
     save.coins,
@@ -783,6 +785,7 @@ export function App() {
           setSave((s) => ({
             ...s,
             inventory: next.inventory,
+            strainCollection: next.strainCollection,
             giftDay: next.giftDay,
             coins: next.coins,
           })),

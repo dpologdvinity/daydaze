@@ -144,6 +144,14 @@ const WeeklyBoards = lazy(() =>
 
 function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
   const { open } = shopRequest.use();
+  useEffect(() => {
+    if (!open) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeShop();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
   return open ? (
     <LazyPanel onContinue={closeShop}>
       <ShopPanel {...props} />

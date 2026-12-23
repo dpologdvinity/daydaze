@@ -112,6 +112,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     garden: save.garden,
     grow: save.grow,
     inventory: save.inventory,
+    strainCollection: save.strainCollection,
     giftDay: save.giftDay,
     streak: save.streak,
     shifts: save.shifts,
