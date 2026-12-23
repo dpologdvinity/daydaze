@@ -113,3 +113,16 @@ test("distinct practice sessions for the same trick count once each", () => {
   assert.equal(merged.skills.sit, 2);
   assert.equal(mergePetTraining(merged, b), merged);
 });
+
+test("evicted show receipts cannot be counted repeatedly by a stale snapshot", () => {
+  let training = EMPTY_TRAINING;
+  let stale = training;
+  for (let i = 1; i <= 129; i++) {
+    let show = beginPetShow(training, i);
+    for (const cue of show.cues) show = answerShowCue(show, cue);
+    training = recordPetShow(training, show);
+    if (i === 128) stale = training;
+  }
+  assert.equal(training.shows, 129);
+  assert.equal(mergePetTraining(training, stale), training);
+});

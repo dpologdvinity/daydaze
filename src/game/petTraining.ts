@@ -17,7 +17,7 @@ export type PetTraining = {
   bestShow: number;
   shows: number;
   practiceIds?: Partial<Record<Trick, number[]>>;
-  showIds?: string[];
+  showHistory?: { id: string; score: number; sequence: number }[];
   lastShow?: { id: string; score: number };
 };
 
@@ -65,20 +65,34 @@ export function cleanPetTraining(value: unknown): PetTraining {
   if (!isRecord(value)) return EMPTY_TRAINING;
   const skills = isRecord(value.skills) ? value.skills : {};
   const practiceIds = cleanPracticeIds(value.practiceIds);
-  const showIds = Array.isArray(value.showIds)
-    ? [...new Set(value.showIds.filter(validId))].slice(-SHOW_HISTORY)
-    : [];
+  const shows = count(value.shows, 10_000);
+  const showHistory: NonNullable<PetTraining["showHistory"]> = [];
+  if (Array.isArray(value.showHistory))
+    for (const entry of value.showHistory.slice(-SHOW_HISTORY)) {
+      if (
+        !isRecord(entry) ||
+        !validId(entry.id) ||
+        typeof entry.score !== "number" ||
+        !Number.isSafeInteger(entry.score) ||
+        entry.score < 0 ||
+        entry.score > 100 ||
+        typeof entry.sequence !== "number" ||
+        !Number.isSafeInteger(entry.sequence) ||
+        entry.sequence < 1 ||
+        entry.sequence > shows ||
+        showHistory.some((prior) => prior.id === entry.id)
+      )
+        continue;
+      showHistory.push({
+        id: entry.id,
+        score: entry.score,
+        sequence: entry.sequence,
+      });
+    }
   const last = value.lastShow;
-  const lastShow =
-    isRecord(last) &&
-    validId(last.id) &&
-    showIds.includes(last.id) &&
-    typeof last.score === "number" &&
-    Number.isSafeInteger(last.score) &&
-    last.score >= 0 &&
-    last.score <= 100
-      ? { id: last.id, score: last.score }
-      : undefined;
+  const lastShow = isRecord(last)
+    ? showHistory.find((entry) => entry.id === last.id)
+    : undefined;
   return {
     bond: count(value.bond, 100),
     skills: {
@@ -88,10 +102,12 @@ export function cleanPetTraining(value: unknown): PetTraining {
     },
     lastPractice: count(value.lastPractice, Number.MAX_SAFE_INTEGER),
     bestShow: count(value.bestShow, 100),
-    shows: count(value.shows, 10_000),
+    shows,
     ...(practiceIds ? { practiceIds } : {}),
-    ...(showIds.length ? { showIds } : {}),
-    ...(lastShow ? { lastShow } : {}),
+    ...(showHistory.length ? { showHistory } : {}),
+    ...(lastShow
+      ? { lastShow: { id: lastShow.id, score: lastShow.score } }
+      : {}),
   };
 }
 
@@ -188,7 +204,7 @@ export function recordPetShow(
 ): PetTraining {
   if (
     show.step < show.cues.length ||
-    training.showIds?.includes(show.id) ||
+    training.showHistory?.some((entry) => entry.id === show.id) ||
     training.shows >= 10_000
   )
     return training;
@@ -196,7 +212,10 @@ export function recordPetShow(
     ...bondWithPet(training),
     bestShow: Math.max(training.bestShow, show.score),
     shows: training.shows + 1,
-    showIds: [...(training.showIds ?? []), show.id].slice(-SHOW_HISTORY),
+    showHistory: [
+      ...(training.showHistory ?? []),
+      { id: show.id, score: show.score, sequence: training.shows + 1 },
+    ].slice(-SHOW_HISTORY),
     lastShow: { id: show.id, score: show.score },
   };
 }
@@ -226,36 +245,56 @@ export function mergePetTraining(
       changed = true;
     }
   }
-  const aShows = base.showIds ?? [];
-  const bShows = incoming.showIds ?? [];
-  const recent = incoming.shows > base.shows - aShows.length ? bShows : [];
-  const ids = [...new Set([...aShows, ...recent])];
+  const history = [...(base.showHistory ?? [])];
+  const checkpoint = base.shows - history.length;
+  let addedShows = 0;
+  for (const entry of incoming.showHistory ?? []) {
+    if (
+      entry.sequence <= checkpoint ||
+      history.some((prior) => prior.id === entry.id)
+    )
+      continue;
+    addedShows++;
+    history.push({ ...entry, sequence: base.shows + addedShows });
+  }
   const shows = Math.min(
     10_000,
-    ids.length +
-      Math.max(0, base.shows - aShows.length, incoming.shows - bShows.length),
+    Math.max(base.shows + addedShows, incoming.shows),
+  );
+  const retained = history.slice(-SHOW_HISTORY);
+  const lastShow =
+    base.lastShow && retained.some((entry) => entry.id === base.lastShow?.id)
+      ? base.lastShow
+      : retained.at(-1);
+  const skillIncrease = TRICKS.reduce(
+    (sum, trick) =>
+      sum +
+      Math.max(
+        0,
+        skills[trick] - Math.max(base.skills[trick], incoming.skills[trick]),
+      ),
+    0,
   );
   const merged: PetTraining = {
     ...base,
     bond: Math.min(
       100,
-      Math.max(
-        base.bond,
-        incoming.bond,
-        changed
-          ? Object.values(skills).reduce((sum, skill) => sum + skill, 0)
-          : 0,
-      ),
+      Math.max(base.bond, incoming.bond) +
+        skillIncrease +
+        Math.max(0, shows - Math.max(base.shows, incoming.shows)),
     ),
     skills,
     lastPractice: Math.max(base.lastPractice, incoming.lastPractice),
     bestShow: Math.max(base.bestShow, incoming.bestShow),
     shows,
     ...(Object.keys(practiceIds).length ? { practiceIds } : {}),
-    ...(ids.length ? { showIds: ids.slice(-SHOW_HISTORY) } : {}),
+    ...(retained.length ? { showHistory: retained } : {}),
+    ...(lastShow
+      ? { lastShow: { id: lastShow.id, score: lastShow.score } }
+      : {}),
   };
   return !changed &&
-    ids.length === aShows.length &&
+    addedShows === 0 &&
     merged.bond === base.bond &&
     merged.lastPractice === base.lastPractice &&
     merged.bestShow === base.bestShow &&
