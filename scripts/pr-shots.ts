@@ -267,6 +267,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
   [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  [
+    /^(?:src\/client\/city\/CourierMarkers\.tsx|public\/models\/courier\/classic-phone\.glb)$/,
+    "courier-gallery-phone",
+  ],
+  [/^public\/models\/courier\/modern-phone\.glb$/, "courier-marina-phone"],
   // spot placement, regulation poles, dressing and street props
   [
     /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,

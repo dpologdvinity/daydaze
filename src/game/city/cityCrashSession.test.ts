@@ -65,6 +65,7 @@ test("a low speed collision does not injure the driver", () => {
   stepSession(session, gas);
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, false);
+  assert.equal(session.cargoDamage, 0);
 });
 
 test("leaving on foot only adds heat before the driver stays at the scene", () => {
@@ -106,4 +107,14 @@ test("validated parked cars cap damage and older saves start clean", () => {
     undefined,
   );
   assert.equal(cleanParkedCar({ ...car, damage: 9 }, () => true)?.damage, 1);
+});
+
+test("a high-speed curb impact records cargo damage once per fixed step", () => {
+  const session = startCity(ROAD_CARS[0], "#ffffff", [14, 6.1], 0);
+  session.car.speed = 25;
+  stepSession(session, gas);
+  assert.ok(session.cargoDamage >= 15);
+  const damage = session.cargoDamage;
+  stepSession(session, gas);
+  assert.equal(session.cargoDamage, damage);
 });

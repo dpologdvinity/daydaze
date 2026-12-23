@@ -5,6 +5,8 @@
 import { isColor } from "./color.ts";
 import { fabric } from "./fabrics.ts";
 
+export const COURIER_OUTFIT = "night-runner";
+
 /** The whole outfits: closet presets and shop items, each a set of
  * garments (OUTFIT_WEAR) in one color. */
 export const OUTFITS = [
@@ -30,6 +32,7 @@ export const OUTFITS = [
   { id: "white-tee", label: "White tee and jeans", thumbnail: false },
   { id: "suit", label: "Suit and tie", thumbnail: false },
   { id: "overalls", label: "Overalls", thumbnail: false },
+  { id: COURIER_OUTFIT, label: "Night runner", thumbnail: false },
 ] as const;
 
 /** One of OUTFITS' ids. */
@@ -717,6 +720,7 @@ export const OUTFIT_WEAR: Record<Outfit, readonly GarmentId[]> = {
   "white-tee": ["white-tee", "straight-jeans"],
   suit: ["suit-jacket", "suit-trousers"],
   overalls: ["overalls"],
+  [COURIER_OUTFIT]: ["classic-tee", "cargo-pants", "bomber"],
 };
 
 /** An outfit's garments, all in one color. */

@@ -39,6 +39,7 @@ interface SavedGame {
   body?: Record<string, number>;
   swim?: { style: string; color: string };
   coins?: number;
+  courier?: { run: { health: number } | null; result: string | null };
   injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
   garage?: string[];
@@ -1394,6 +1395,40 @@ test("the player drives their car down the avenue and parks it", async ({
   expect(saved.car?.wrap).toBe("stripes");
   expect(Math.abs((saved.car?.at[0] ?? 14) - 14)).toBeGreaterThan(0.2);
   expect(errors).toEqual([]);
+});
+
+test("courier contact takes one deposit and starts a wanted contract", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await seedSave(page, {
+    car: {
+      id: "quill-lite",
+      color: "#3a6bff",
+      at: [-55, 4],
+      yaw: Math.PI / 2,
+      fuel: 1,
+    },
+    coins: 100,
+  });
+  await page.goto(`${LOW}&room=city&at=-55,9`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-city-car", "parked", {
+    timeout: 180_000,
+  });
+  await (await dockAction(page, "Drive your car")).click();
+  await expect(canvas).toHaveAttribute("data-city-car", "driving", {
+    timeout: 120_000,
+  });
+  const contract = page.getByRole("region", { name: "Courier contract" });
+  await contract.getByRole("button", { name: "Accept courier run" }).click();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(50);
+  await expect
+    .poll(async () => {
+      const courier = (await readSave(page)).courier;
+      return courier?.run?.health === 100 || courier?.result === "seized";
+    })
+    .toBe(true);
 });
 
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {

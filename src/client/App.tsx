@@ -85,6 +85,8 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { CourierHud } from "./city/CourierHud.tsx";
+import { failCourier } from "../game/city/courier.ts";
 import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
@@ -438,6 +440,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
+      setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("door");
       setFading(true);
       window.setTimeout(() => {
@@ -677,7 +680,7 @@ export function App() {
     const { store } = arrest.caught;
     const { penalty } = arrest;
     setSave((s) => ({
-      ...s,
+      ...failCourier(s, "seized"),
       crime: recordCaught(s.crime, store.id, now, penalty),
       jail: jailAfterArrest(now, penalty) ?? s.jail,
       // the fine takes what the player has, up to the fine
@@ -705,7 +708,7 @@ export function App() {
       if (traveling.current) return false;
       releaseControls();
       driving.request = "leave";
-      setSave((s) => ({ ...s, jail }));
+      setSave((s) => ({ ...failCourier(s, "seized"), jail }));
       travel("jail", ROOMS.jail.spawn);
       return true;
     };
@@ -960,6 +963,12 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        <CourierHud
+          save={save}
+          setSave={setSave}
+          inCity={here.room === "city"}
+          fading={fading}
+        />
         {here.room === "city" && <CityNews />}
         <InjuryHud
           injury={save.injury}

@@ -21,7 +21,7 @@ test("rear-ending a traffic car knocks it forward and triggers a crash stop", ()
     halfWidth: 0.9,
     halfLength: 2.2,
   };
-  const report = { energy: 0, faultEnergy: 0, witnesses: 0 };
+  const report = { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 };
   crashWithTraffic(traffic, player, report);
   assert.ok(report.energy > 6000);
   assert.equal(report.faultEnergy, report.energy);

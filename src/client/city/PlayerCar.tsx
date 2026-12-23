@@ -43,6 +43,7 @@ import {
   walkTo,
   type Player,
 } from "../world/PlayerController.tsx";
+import { courierImpact } from "./courierDesk.ts";
 import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
@@ -64,6 +65,10 @@ function parkedSession(s: CitySession): ParkedCar {
 }
 
 function publishCrashHeat(s: CitySession): void {
+  if (s.cargoDamage > 0) {
+    courierImpact.report?.(s.cargoDamage);
+    s.cargoDamage = 0;
+  }
   if (s.injuryImpact) {
     s.injuryImpact = false;
     injuryDesk.onImpact?.();

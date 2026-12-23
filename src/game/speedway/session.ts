@@ -3,6 +3,7 @@
 // by stepSession, and each keeps the previous tick so the renderer can
 // interpolate. hudOf turns any session into what the HUD shows.
 
+import { cargoDamage } from "../city/courier.ts";
 import type { CarMods } from "../city/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
 import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
@@ -68,6 +69,7 @@ export type CitySession = {
   slideX: number;
   slideZ: number;
   crashHeat: number;
+  cargoDamage: number;
   injuryImpact: boolean;
   incident: {
     x: number;
@@ -129,10 +131,11 @@ export function startCity(
       halfWidth: spec.width / 2,
       halfLength: spec.length / 2,
     },
-    report: { energy: 0, faultEnergy: 0, witnesses: 0 },
+    report: { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 },
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
+    cargoDamage: 0,
     injuryImpact: false,
     incident: null,
     incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
@@ -203,7 +206,10 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
+  const previousSpeed = s.car.speed;
   s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic);
+  // A fixed step of normal acceleration or braking cannot change speed by 15 m/s.
+  s.cargoDamage += cargoDamage(Math.abs(previousSpeed - s.car.speed));
   const car = s.car;
   const fleet = s.fleet;
   if (fleet) {
@@ -235,6 +241,7 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
+    s.cargoDamage += s.report.cargoDamage;
     s.damage = impactDamage(s.damage, energy);
     if (energy >= 4500) s.injuryImpact = true;
     if (faultEnergy >= 4500) {

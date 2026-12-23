@@ -876,7 +876,9 @@ export function Mirror({
           <Tiles
             label="Outfit"
             tiles="outfit"
-            options={OUTFITS.map((o) => {
+            options={OUTFITS.filter(
+              (o) => o.id !== "night-runner" || ownsOutfit(o.id, wardrobe),
+            ).map((o) => {
               const owned = ownsOutfit(o.id, wardrobe);
               const price = outfitPrice(o.id);
               const item = outfitShopItem(o.id);

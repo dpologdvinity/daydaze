@@ -2686,6 +2686,18 @@ const SHOTS: {
       "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
+  {
+    name: "courier-gallery-phone",
+    query:
+      "room=city&view=full&time=16:00&at=-114,-249&cam=-115,4,-255,-110,1.2,-248",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone",
+    query:
+      "room=city&view=full&time=16:00&at=-124,248&cam=-125,4,254,-120,1.2,247",
+    act: cityReady,
+  },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
     ["arrival", "12:00", "8,12", "-16,14,43,16,10,-25"],
