@@ -113,7 +113,9 @@ test("cold sounds emit noise bursts scaled by distance and skip far sources", ()
 
     // Very distant sounds are skipped.
     const beforeFar = counter.nodes;
+    playSneezeBuildUp(100);
     playSneeze(100);
+    playCough(false, 100);
     playCough(true, 100);
     playSniffle(100);
     playNoseBlow(100);

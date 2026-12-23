@@ -714,4 +714,28 @@ test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () =
     surfaceExposureChance(10, "flu") > surfaceExposureChance(120, "flu") &&
       surfaceExposureChance(200, "flu") === 0,
   );
+  // Cover flu onset symptoms, rest healing, and higher sneeze energy drain.
+  const incFlu = exposeToCold(DEFAULT_COLD, t0, 0, "flu");
+  assert.ok(incFlu.symptomsAt !== null);
+  const onset = stepCold(incFlu, incFlu.symptomsAt, 2, {
+    moving: false,
+    inBed: false,
+  });
+  assert.equal(onset.event, "symptoms");
+  const restingFlu = stepCold(
+    { ...flu, resting: true, endsAt: t0 + 100_000 },
+    t0 + 1000,
+    2,
+    { moving: false, inBed: true },
+  );
+  assert.ok(restingFlu.cold.endsAt !== null && restingFlu.cold.endsAt < t0 + 100_000);
+  const sneezedFlu = markSneezed(flu, t0);
+  assert.equal(sneezedFlu.energy, flu.energy - 4);
+  // Voluntary severe-cold rest is allowed to stand up even at low energy.
+  const tiredSevere = {
+    ...startColdNow(DEFAULT_COLD, t0, "severe"),
+    resting: true,
+    energy: 10,
+  };
+  assert.equal(setResting(tiredSevere, false, t0).resting, false);
 });
