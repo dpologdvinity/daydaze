@@ -3,9 +3,10 @@
 // by stepSession, and each keeps the previous tick so the renderer can
 // interpolate. hudOf turns any session into what the HUD shows.
 
+import { cargoDamage } from "../city/courier.ts";
 import type { CarMods } from "../city/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
-import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
+import type { CarImpact, CarInput, CarSpec, CarState } from "../driving/car.ts";
 import {
   collisionMoveFits,
   parkedMoveFits,
@@ -76,6 +77,8 @@ export type CitySession = {
   slideX: number;
   slideZ: number;
   crashHeat: number;
+  cargoDamage: number;
+  roadImpact: CarImpact;
   injuryImpact: boolean;
   incident: {
     x: number;
@@ -137,12 +140,14 @@ export function startCity(
       halfWidth: spec.width / 2,
       halfLength: spec.length / 2,
     },
-    report: { energy: 0, faultEnergy: 0, witnesses: 0 },
+    report: { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 },
     parkedImpact: { x: 0, z: 0, speed: 0 },
     parkedCrashSound: 0,
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
+    cargoDamage: 0,
+    roadImpact: { deltaV: 0 },
     injuryImpact: false,
     incident: null,
     incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
@@ -220,6 +225,7 @@ function playerSeparationFits(
 
 function recordParkedImpact(s: CitySession, speed: number): void {
   const energy = 0.5 * s.contact.mass * speed * speed;
+  s.cargoDamage += cargoDamage(speed);
   s.damage = impactDamage(s.damage, energy);
   if (energy >= 4500) s.injuryImpact = true;
   if (energy > 500) s.parkedCrashSound = Math.max(s.parkedCrashSound, energy);
@@ -236,7 +242,15 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
-  s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic, s.parkedImpact);
+  s.car = stepCityCar(
+    s.roadSpec,
+    s.car,
+    s.pedals,
+    s.traffic,
+    s.parkedImpact,
+    s.roadImpact,
+  );
+  s.cargoDamage += cargoDamage(s.roadImpact.deltaV);
   recordParkedImpact(s, s.parkedImpact.speed);
   const car = s.car;
   const fleet = s.fleet;
@@ -283,6 +297,7 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
+    s.cargoDamage += s.report.cargoDamage;
     s.damage = impactDamage(s.damage, energy);
     if (energy >= 4500) s.injuryImpact = true;
     if (faultEnergy >= 4500) {
