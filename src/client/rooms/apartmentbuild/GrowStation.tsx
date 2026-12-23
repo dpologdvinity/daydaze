@@ -128,6 +128,7 @@ export function GrowStation() {
                       key={stage}
                       dir="home-grow"
                       model="cannabis-young"
+                      paint={status.stage === "wilted" ? "#9b9855" : "#719b4d"}
                       width={0.1 + stage * 0.08}
                       depth={0.1 + stage * 0.08}
                       height={0.12 + stage * 0.09}
