@@ -123,6 +123,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "PrizeCard.tsx": ["prize-card"],
   "prizeDesk.ts": ["prize-card"],
   "Progression.tsx": ["menu-ladders", "rank-up"],
+  "ProgressionMenu.tsx": ["menu-ladders"],
   "ShopPanel.tsx": ["shop-panel"],
   "shopRequest.ts": ["shop-panel"],
   "ShopliftPanel.tsx": ["shoplift-panel"],
