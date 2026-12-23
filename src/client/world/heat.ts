@@ -9,6 +9,11 @@ import {
   type CrimeKind,
   type WantedState,
 } from "../../game/wanted/wanted.ts";
+import {
+  courierDeliveryHeat,
+  courierHeatFloor,
+} from "../../game/city/courier.ts";
+import { courierDesk } from "../city/courierDesk.ts";
 import type { JailSave } from "../../game/jail/jail.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
@@ -42,6 +47,7 @@ export function crashHeat(amount: number): void {
 
 export function tickHeat(dtMs: number, inSight: boolean): void {
   heat.state = stepWanted(heat.state, dtMs, { inSight, hiding: false }).state;
+  if (courierDesk.get().run) heat.state = courierHeatFloor(heat.state);
   publish(inSight);
 }
 
@@ -53,4 +59,14 @@ export function clearHeat(): void {
 export function captureWanted(now: number): void {
   const { jail } = arrest(heat.state, now);
   if (jail.endsAt !== null && arrestDesk.onCapture?.(jail)) clearHeat();
+}
+
+export function courierHeat(): void {
+  heat.state = courierHeatFloor(heat.state);
+  publish(wantedHud.get().inSight);
+}
+
+export function lowerCourierHeat(): void {
+  heat.state = courierDeliveryHeat(heat.state);
+  publish(wantedHud.get().inSight);
 }

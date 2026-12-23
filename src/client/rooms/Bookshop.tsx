@@ -24,6 +24,7 @@ import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { buildBookshop, ceilingMaterial, H } from "./bookshop/build.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { useServiceStatus } from "../city/daylight.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
@@ -214,6 +215,7 @@ function Props() {
 export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
+  const closed = useServiceStatus("bookshop");
   const calm = useReducedMotion();
   const room = useRoom();
   const fire = useRef<THREE.PointLight>(null);
@@ -274,9 +276,11 @@ export function Bookshop({ onPick }: { onPick: PickHandler }): JSX.Element {
         greet={!embedded}
         context={{ venue: "bookshop", neighborhood: "uptown" }}
       />
-      <group position={[0.3, 0, -2.4]} rotation-y={Math.PI / 2}>
-        <CrowdFigure look={READER} seed={542} />
-      </group>
+      {!closed && (
+        <group position={[0.3, 0, -2.4]} rotation-y={Math.PI / 2}>
+          <CrowdFigure look={READER} seed={542} />
+        </group>
+      )}
     </>
   );
 }

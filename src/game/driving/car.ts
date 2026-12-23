@@ -39,6 +39,9 @@ export type CarInput = { throttle: number; brake: number; steer: number };
 /** Yaw follows walk.ts: 0 faces +z, pi/2 faces +x. Negative speed is reverse. */
 export type CarState = { position: Vec2; yaw: number; speed: number };
 
+/** Velocity lost to solid contacts during the fixed step, excluding the pedals. */
+export type CarImpact = { deltaV: number };
+
 const DT = 1 / TICK_HZ;
 const COAST_DRAG = 2; // m/s² towards rest with no pedal pressed
 const REVERSE_SHARE = 0.3; // reverse top speed as a share of topSpeed
@@ -107,7 +110,9 @@ export function stepCar(
   state: CarState,
   input: CarInput,
   walls: readonly (readonly Vec2[])[],
+  impact?: CarImpact,
 ): CarState {
+  if (impact) impact.deltaV = 0;
   const throttle = unit(input.throttle, 0);
   const brake = unit(input.brake, 0);
   const steer = unit(input.steer, -1);
@@ -144,7 +149,10 @@ export function stepCar(
         (forward[0] * hit.normal[0] + forward[1] * hit.normal[1]) *
         Math.sign(speed);
       // Only the part of the motion that drives into the wall is lost.
-      if (into < 0) speed *= 1 + into;
+      if (into < 0) {
+        if (impact) impact.deltaV += Math.abs(speed * into);
+        speed *= 1 + into;
+      }
     }
   }
   return { position, yaw, speed };

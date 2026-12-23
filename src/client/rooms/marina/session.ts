@@ -15,9 +15,12 @@ import {
   type FishingSpotId,
   type Trip,
 } from "../../../game/fishing.ts";
+import { fullCastOdds } from "../../../game/fishJournal.ts";
 import { award } from "../../ui/prizeDesk.ts";
+import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { driving } from "../../world/driving.ts";
 import { createStore } from "../shared/store.ts";
+import { fishJournalDesk } from "./fishJournalDesk.ts";
 
 /**
  * Five casts off the spot. Press to start the power sweeping, press to cast;
@@ -68,6 +71,13 @@ export function start(now: number, spot: FishingSpotId = "marina"): boolean {
     if (driving.session || driving.passenger) return false;
     if (driving.request === "city-drive") driving.request = null;
   }
+  preloadSounds([
+    "fish-cast",
+    "fish-lure",
+    "fish-reel",
+    "fish-land",
+    "fish-rare",
+  ]);
   fishing.set({ ...OFF, spot, phase: "power", since: now });
   return true;
 }
@@ -78,6 +88,15 @@ export function leave() {
 
 function land(c: Catch, now: number) {
   const s = fishing.get();
+  if (c.outcome === "landed") {
+    fishJournalDesk.get().record?.(s.spot, c);
+    void playSoundFile("fish-land", 0.65);
+    const fish = FISHING_SPOTS[s.spot].species.find(
+      (species) => species.name === c.species,
+    );
+    if (fish && fullCastOdds(s.spot, fish) < 0.08)
+      void playSoundFile("fish-rare", 0.45);
+  }
   fishing.set({
     phase: "result",
     trip: addCatch(s.trip, c),
@@ -94,6 +113,7 @@ export function press(now: number, seen?: Phase) {
   const spotDef = FISHING_SPOTS[s.spot];
   if (s.phase === "power") {
     const power = powerAt(now, s.since);
+    void playSoundFile("fish-cast", 0.65);
     fishing.set({
       phase: "flying",
       power,
@@ -101,14 +121,16 @@ export function press(now: number, seen?: Phase) {
       seed: Math.floor(Math.random() * 1e6),
       since: now,
     });
-  } else if (s.phase === "waiting")
+  } else if (s.phase === "waiting") {
+    void playSoundFile("fish-reel", 0.45);
     land(strike(s.seed, s.distance, -1, spotDef.species), now);
-  else if (s.phase === "bite")
+  } else if (s.phase === "bite") {
+    void playSoundFile("fish-reel", 0.45);
     land(
       strike(s.seed, s.distance, (now - s.biteAt) / 1000, spotDef.species),
       now,
     );
-  else if (s.phase === "over") start(now, s.spot);
+  } else if (s.phase === "over") start(now, s.spot);
 }
 
 /** The scene calls this each frame: land the bobber, bring the bite, let a
@@ -116,13 +138,14 @@ export function press(now: number, seen?: Phase) {
 export function tick(now: number) {
   const s = fishing.get();
   const spotDef = FISHING_SPOTS[s.spot];
-  if (s.phase === "flying" && now - s.since >= FLIGHT * 1000)
+  if (s.phase === "flying" && now - s.since >= FLIGHT * 1000) {
+    void playSoundFile("fish-lure", 0.6);
     fishing.set({
       phase: "waiting",
       since: now,
       biteAt: now + biteDelay(s.seed) * 1000,
     });
-  else if (s.phase === "waiting" && now >= s.biteAt)
+  } else if (s.phase === "waiting" && now >= s.biteAt)
     fishing.set({ phase: "bite", since: now });
   else if (s.phase === "bite" && now > s.biteAt + HOOK_WINDOW * 1000)
     land(strike(s.seed, s.distance, HOOK_WINDOW + 1, spotDef.species), now);
