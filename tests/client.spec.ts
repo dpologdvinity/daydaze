@@ -6204,6 +6204,26 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
     "Salted pretzel purchased",
   );
   await expect(cart).toContainText("91 coins");
+
+  // The new imported hot dog cart is also an orderable street vendor.
+  await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100);
+        return canvas.getAttribute("data-food-near");
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("hot-dog");
+  const hotDog = page.getByRole("region", { name: "Hot dogs", exact: true });
+  await hotDog
+    .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
+    .press("Enter");
+  await expect(hotDog.locator("[data-food-receipt]")).toHaveText(
+    "Classic hot dog purchased",
+  );
+  await expect(hotDog).toContainText("85 coins");
   expect(errors).toEqual([]);
 });
 

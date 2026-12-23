@@ -132,9 +132,9 @@ export const MODEL_COST: Readonly<
   "street/hydrant": { tris: 1492, parts: 1 },
   // the Meshy street props the low tier draws: the -lo twin where there is one
   "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },
-  "meshy/street/ny-hotdog-cart-lo": { tris: 1384, parts: 1 },
-  "meshy/street/avika-grill-lo": { tris: 1316, parts: 1 },
-  "meshy/street/hotdog-van-lo": { tris: 1528, parts: 1 },
+  "meshy/street/ny-hotdog-cart-lo": { tris: 1384, parts: 2 },
+  "meshy/street/avika-grill-lo": { tris: 1408, parts: 2 },
+  "meshy/street/hotdog-van-lo": { tris: 1530, parts: 2 },
   "meshy/street/icecream-van-lo": { tris: 1008, parts: 1 },
   "meshy/street/kokorec-cart-lo": { tris: 1271, parts: 6 },
   "meshy/street/vietnam-drinks-cart-lo": { tris: 1304, parts: 4 },

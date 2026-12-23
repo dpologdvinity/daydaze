@@ -5,7 +5,7 @@ Run from a worktree with the original downloads in the main checkout:
         --python art/street/import_street_food.py -- /tmp/street-food
 Then run art/street/pack-street-food.sh /tmp/street-food.
 The close models keep the source PBR textures. The distance models sample
-the original base-color textures into a single atlas material.
+the original base-color textures into one atlas shared by opaque and blended parts.
 """
 
 import math
@@ -88,7 +88,10 @@ def color_image(socket):
 
 
 def atlas_material(objects):
-    """Retain food, stripes and signs even on the one-draw-call distance model."""
+    """Retain food, stripes, signs and translucent surfaces in the distance atlas."""
+    for obj in objects:
+        if obj.data.uv_layers.active is None:
+            obj.data.uv_layers.new(name="Street atlas UV")
     materials = sorted(
         {mat for obj in objects for mat in obj.data.materials}, key=lambda mat: mat.name
     )
@@ -97,6 +100,7 @@ def atlas_material(objects):
     padding = 4
     usable = tile - padding * 2
     atlas = np.ones((1024, 1024, 4), dtype=np.float32)
+    transparent = set()
 
     for index, material in enumerate(materials):
         loops = [
@@ -106,6 +110,8 @@ def atlas_material(objects):
             if obj.data.materials[face.material_index] == material
             for loop in face.loop_indices
         ]
+        if not loops:
+            continue
         uv = np.array([layer.data[loop].uv[:] for layer, loop in loops])
         lower = np.minimum(uv.min(axis=0), 0)
         upper = np.maximum(uv.max(axis=0), 1)
@@ -125,7 +131,17 @@ def atlas_material(objects):
             ys = np.minimum((v * height).astype(int), height - 1)
             colors = pixels[ys[:, None], xs[None, :]]
         else:
-            colors = np.broadcast_to(tuple(base.default_value), (tile, tile, 4))
+            colors = np.broadcast_to(tuple(base.default_value), (tile, tile, 4)).copy()
+        # An opaque source may have unused alpha in its texture. Only its
+        # glTF blend materials can contribute translucent pixels to the atlas.
+        alpha = shader.inputs["Alpha"]
+        if material.surface_render_method == "BLENDED":
+            if not alpha.is_linked:
+                colors[:, :, 3] = alpha.default_value
+            if np.any(colors[:, :, 3] < 0.999):
+                transparent.add(material)
+        else:
+            colors[:, :, 3] = 1
         x, y = (index % grid) * tile, (index // grid) * tile
         atlas[y:y + tile, x:x + tile] = colors
         for layer, loop in loops:
@@ -135,7 +151,7 @@ def atlas_material(objects):
                 (y + padding + usable * v) / 1024,
             )
 
-    image = bpy.data.images.new("Street food atlas", width=1024, height=1024)
+    image = bpy.data.images.new("Street food atlas", width=1024, height=1024, alpha=True)
     image.pixels.foreach_set(atlas.ravel())
     image.pack()
     material = bpy.data.materials.new("Street food atlas")
@@ -145,11 +161,29 @@ def atlas_material(objects):
     texture.image = image
     material.node_tree.links.new(texture.outputs["Color"], shader.inputs["Base Color"])
     shader.inputs["Roughness"].default_value = 0.8
+    # Share the atlas between opaque and blended faces. Keeping them in two
+    # parts avoids making the entire cart transparent (and its depth sorting).
+    blended = None
+    if transparent:
+        blended = material.copy()
+        blended.name = "Street food atlas glass"
+        blended.surface_render_method = "BLENDED"
+        blended_shader = blended.node_tree.nodes.get("Principled BSDF")
+        blended_texture = blended.node_tree.nodes.get(texture.name)
+        blended.node_tree.links.new(
+            blended_texture.outputs["Alpha"], blended_shader.inputs["Alpha"]
+        )
     for obj in objects:
+        slots = [
+            int(obj.data.materials[face.material_index] in transparent)
+            for face in obj.data.polygons
+        ]
         obj.data.materials.clear()
         obj.data.materials.append(material)
-        for face in obj.data.polygons:
-            face.material_index = 0
+        if blended:
+            obj.data.materials.append(blended)
+        for face, slot in zip(obj.data.polygons, slots, strict=True):
+            face.material_index = slot
 
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:

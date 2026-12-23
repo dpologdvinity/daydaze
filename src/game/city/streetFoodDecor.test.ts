@@ -1,5 +1,6 @@
 // The imported street vendors occupy clear, walkable roadside footprints.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CITY_AREA, CITY_SURFACES } from "./layout.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
@@ -60,3 +61,30 @@ for (const [file, width, depth, count, oldFile] of models) {
     }
   });
 }
+
+// The distance atlas must still show the source glass and translucent covers.
+test("translucent vendor distance models keep separate opaque and blended parts", () => {
+  for (const name of ["ny-hotdog-cart", "avika-grill", "hotdog-van"]) {
+    const bytes = readFileSync(
+      new URL(
+        `../../../public/models/meshy/street/${name}-lo.glb`,
+        import.meta.url,
+      ),
+    );
+    const json: unknown = JSON.parse(
+      bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString(),
+    );
+    assert.ok(
+      typeof json === "object" &&
+        json !== null &&
+        "materials" in json &&
+        Array.isArray(json.materials),
+      name,
+    );
+    const modes = json.materials.map((material: unknown) => {
+      assert.ok(typeof material === "object" && material !== null);
+      return "alphaMode" in material ? material.alphaMode : "OPAQUE";
+    });
+    assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+  }
+});
