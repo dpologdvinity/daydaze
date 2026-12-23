@@ -2312,6 +2312,13 @@ export const CREDITS: readonly {
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
       },
       {
+        title: "Gold Trophy",
+        author: "Juliana Mills",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/gold-trophy-a0dfdd95d7bf4de0903df5737c85b392",
+        usedFor: "Zoo pet show trophy display (three detail levels).",
+      },
+      {
         title: "Giraffe",
         author: "BlueMesh",
         license: "CC-BY 4.0",

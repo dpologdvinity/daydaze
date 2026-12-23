@@ -40,6 +40,7 @@ import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
+import { mergePetRecords } from "./petTraining.ts";
 import { validatePet, type PetSave } from "./pet.ts";
 import {
   cleanGarageDamage,
@@ -311,7 +312,10 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const pet = mergePetRecords(stored.pet, current.pet);
+  return pet === stored.pet ? stored : { ...stored, pet };
 }
 
 /**

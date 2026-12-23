@@ -847,6 +847,7 @@ export function App() {
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          pet={save.pet}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);

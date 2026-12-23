@@ -1,6 +1,8 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
+import type { PetSave } from "../../game/pet.ts";
+import { mergePetRecords } from "../../game/petTraining.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -26,6 +28,10 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const savedPet = useRef<PetSave | null>(null);
+  useEffect(() => {
+    savedPet.current = null;
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -36,8 +42,14 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
+              if (r.ok && sent === account.get().me?.id) {
+                savedPet.current = r.value.pet;
                 onProgress(r.value.progression);
+                onSave((current) => {
+                  const pet = mergePetRecords(current.pet, r.value.pet);
+                  return pet === current.pet ? current : { ...current, pet };
+                });
+              }
             });
         },
         delayMs: 4000,
@@ -46,7 +58,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -67,6 +79,7 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        savedPet.current = cloud.value.pet;
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -74,8 +87,16 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          const pet =
+            current.name === cloud.value.name
+              ? mergePetRecords(
+                  mergePetRecords(next.pet, current.pet),
+                  cloud.value.pet,
+                )
+              : next.pet;
+          const merged = pet === next.pet ? next : { ...next, pet };
+          if (dirty || merged !== next) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
@@ -90,6 +111,22 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const local = latestSaveRef.current;
+      const confirmed = savedPet.current;
+      if (
+        local.pet &&
+        (!confirmed ||
+          confirmed.adoptedAt !== local.pet.adoptedAt ||
+          confirmed.kind !== local.pet.kind ||
+          mergePetRecords(confirmed, local.pet) !== confirmed)
+      )
+        sync.push(local);
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing, sync]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

@@ -658,6 +658,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/animals\//,
     ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
   ],
+  [/^public\/models\/zoo\/pet-trophy/, ["zoo-trophy-high", "zoo-trophy-low"]],
+  [
+    /^src\/client\/(?:rooms\/zoo\/PetShowPanel|rooms\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
+    ["zoo-pet-show"],
+  ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
   [
     /^public\/models\/home\//,

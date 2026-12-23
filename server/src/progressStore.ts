@@ -7,7 +7,8 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { loadSave, type SaveV1 } from "../../src/game/save.ts";
+import { mergePetRecords } from "../../src/game/petTraining.ts";
+import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   importGuestProgress,
   parseProgressRow,
@@ -387,4 +388,36 @@ export async function ladderBoard(
     entries: results.flatMap((row, i) => entryFrom(row, i + 1)),
     you: rankOf(mine),
   };
+}
+
+/** Save a player's current pet without losing a concurrent training record. */
+export async function persistPetSave(
+  db: Db,
+  userId: string,
+  name: string,
+  owned: SaveV1,
+  now: number,
+): Promise<SaveV1 | null> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const row = await db
+      .prepare("SELECT data FROM saves WHERE user_id = ?")
+      .bind(userId)
+      .first();
+    const previous = typeof row?.data === "string" ? row.data : null;
+    const stored = previous ? loadSave(previous, name) : null;
+    const pet = stored ? mergePetRecords(owned.pet, stored.pet) : owned.pet;
+    const next = pet === owned.pet ? owned : { ...owned, pet };
+    const [result] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE
+           SET data = excluded.data, updated_at = excluded.updated_at
+           WHERE saves.data = ?`,
+        )
+        .bind(userId, serializeSave(next), now, previous),
+    ]);
+    if (result?.meta.changes === 1) return next;
+  }
+  return null;
 }

@@ -2,6 +2,7 @@
 // and older saves missing newer fields still load.
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
+import { EMPTY_TRAINING } from "./petTraining.ts";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
@@ -139,7 +140,13 @@ test("a save round-trips through serializeSave and loadSave", () => {
     onboarded: true,
     visited: [],
     sets: [],
-    pet: { kind: "cat", name: "Mochi", adoptedAt: 5, fedAt: 9 },
+    pet: {
+      kind: "cat",
+      name: "Mochi",
+      adoptedAt: 5,
+      fedAt: 9,
+      training: EMPTY_TRAINING,
+    },
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
@@ -776,6 +783,7 @@ test("a bad pet is dropped without losing the rest of the save", () => {
     name: "Mochi",
     adoptedAt: 1,
     fedAt: 1,
+    training: EMPTY_TRAINING,
   });
 });
 
@@ -1133,4 +1141,31 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
     }),
   ).length;
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
+});
+
+test("adopting another tab's save keeps each pet trick personal record", () => {
+  const base = createDefaultSave("Guest");
+  const older = {
+    kind: "cat",
+    name: "Mochi",
+    adoptedAt: 1,
+    fedAt: 1,
+    training: {
+      ...EMPTY_TRAINING,
+      skills: { sit: 2, stay: 0, come: 0 },
+    },
+  } as const;
+  const newer = {
+    ...older,
+    training: {
+      ...EMPTY_TRAINING,
+      skills: { sit: 0, stay: 3, come: 0 },
+    },
+  };
+  const merged = adoptStoredSave(
+    { ...base, pet: older },
+    serializeSave({ ...base, pet: newer }),
+    "Guest",
+  );
+  assert.deepEqual(merged?.pet?.training.skills, { sit: 2, stay: 3, come: 0 });
 });

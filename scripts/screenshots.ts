@@ -2021,6 +2021,50 @@ const SHOTS: {
   { name: "paintball", query: "room=paintball" },
   { name: "music-studio", query: "room=music-studio" },
   { name: "zoo", query: "room=zoo" },
+  {
+    name: "zoo-trophy-high",
+    query: "room=zoo&quality=ultra&at=-5,12&cam=-4.6,1.8,12.4,-6,1.05,10.2",
+  },
+  {
+    name: "zoo-trophy-low",
+    query: "room=zoo&quality=low&at=-5,12&cam=-4.6,1.8,12.4,-6,1.05,10.2",
+  },
+  {
+    name: "zoo-pet-show",
+    query: "room=zoo&quality=low&debug=1",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            pet: {
+              kind: "cat",
+              name: "Mochi",
+              adoptedAt: 1,
+              fedAt: Date.now(),
+              training: {
+                bond: 25,
+                skills: { sit: 7, stay: 5, come: 4 },
+                bestShow: 80,
+                shows: 4,
+                lastPractice: 0,
+              },
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Pet show" })
+        .click({ timeout: 150_000 });
+      await expect(
+        page.getByRole("region", { name: "Pet show" }),
+      ).toContainText("Silver");
+    },
+  },
   // close on the savanna: the static giraffes and the zebras
   { name: "zoo-savanna", query: "room=zoo&cam=-8,3.2,-1,-13,1,-9" },
   // close on the elephants and the lions' rocks

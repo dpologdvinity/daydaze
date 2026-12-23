@@ -718,3 +718,13 @@ test("fit-check accepts plausible scores, records the best, and pays no Fame XP"
   assert.equal(r.state.bests["fit-check"], 100);
   assert.equal(r.state.xp.fame, 0);
 });
+
+test("pet show scores pay Fame and are bounded by the five cues", () => {
+  const s = freshState();
+  const result = applyScore(s, "pet-show", 100, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "fame");
+  assert.ok(result.xp > 0);
+  assert.equal(applyScore(s, "pet-show", 101, NOW), null);
+  assert.equal(applyScore(s, "pet-show", 99.5, NOW), null);
+});

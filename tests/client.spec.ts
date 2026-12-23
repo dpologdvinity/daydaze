@@ -1877,6 +1877,41 @@ test("adopt a pet at the zoo: it comes along to the next room", async ({
   expect(errors).toEqual([]);
 });
 
+test("zoo pet show: practice a trick, perform five cues and earn a ribbon", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    pet: { kind: "cat", name: "Mochi", adoptedAt: 1, fedAt: 1 },
+  });
+  await page.goto(`${STILL}&room=zoo&debug=1`);
+  const games = page.getByRole("group", { name: "Games here" });
+  await games
+    .getByRole("button", { name: "Adopt a pet" })
+    .click({ timeout: 150_000 });
+  const pet = page.getByRole("region", { name: "Your pet" });
+  await pet.getByRole("button", { name: "Practice Sit" }).click();
+  await expect(pet.getByRole("list", { name: "Trick mastery" })).toContainText(
+    "Sit 1 / 10",
+  );
+  await games.getByRole("button", { name: "Pet show" }).click();
+  const show = page.getByRole("region", { name: "Pet show" });
+  await show.getByRole("button", { name: "Enter free show" }).click();
+  for (let i = 0; i < 5; i++) {
+    const cue = await show.getByText(/Judge's cue:/).textContent();
+    const trick = cue?.split(": ")[1];
+    expect(trick).toMatch(/^(Sit|Stay|Come)$/);
+    if (!trick) throw new Error("Missing pet show cue");
+    await show.getByRole("button", { name: trick, exact: true }).click();
+  }
+  await expect(show.getByRole("status")).toContainText("Bronze ribbon");
+  await expect(page.getByRole("status", { name: "Prize" })).toContainText(
+    "Pet show",
+  );
+  await expect(show).toContainText("Shows completed: 1");
+  expect(errors).toEqual([]);
+});
+
 test("your pet sleeps at your apartment", async ({ page }) => {
   const errors = collectErrors(page);
   await seedSave(page, {

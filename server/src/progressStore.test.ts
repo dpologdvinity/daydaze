@@ -6,12 +6,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+} from "../../src/game/save.ts";
 import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
   scoreBoard,
+  persistPetSave,
   updateProgress,
   type Db,
   type Statement,
@@ -809,4 +814,48 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
+});
+
+test("concurrent account save uploads keep both pets' training records", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MochiFan");
+  const save = createDefaultSave("MochiFan");
+  const pet = {
+    kind: "cat",
+    name: "Mochi",
+    adoptedAt: 1,
+    fedAt: 1,
+    training: {
+      bond: 1,
+      skills: { sit: 2, stay: 0, come: 0 },
+      lastPractice: 3000,
+      bestShow: 60,
+      shows: 1,
+    },
+  } as const;
+  const first = { ...save, pet };
+  const second = {
+    ...save,
+    pet: {
+      ...pet,
+      training: {
+        ...pet.training,
+        skills: { sit: 0, stay: 3, come: 0 },
+        bestShow: 80,
+      },
+    },
+  };
+  const [a, b] = await Promise.all([
+    persistPetSave(db, "u", save.name, first, NOW),
+    persistPetSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.ok(a && b);
+  const stored = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.equal(typeof stored?.data, "string");
+  const data = loadSave(String(stored?.data), save.name);
+  assert.deepEqual(data.pet?.training.skills, { sit: 2, stay: 3, come: 0 });
+  assert.equal(data.pet?.training.bestShow, 80);
 });

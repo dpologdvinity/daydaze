@@ -1,6 +1,7 @@
 // The bridge between the Zoo's adoption panel and the saved pet: App mirrors
 // the saved pet in here and installs `act`, which applies a change to the
 // save (the panel never touches the save itself).
+import type { Trick } from "../../../game/petTraining.ts";
 import type { PetSave } from "../../../game/pet.ts";
 import { createStore } from "../shared/store.ts";
 
@@ -11,3 +12,13 @@ export const petDesk = createStore<{
   pet: null,
   act: null,
 });
+
+// A brief command received by the player's animal in the zoo.
+export const petCue = createStore<{ trick: Trick | null; until: number }>({
+  trick: null,
+  until: 0,
+});
+
+export function cuePet(trick: Trick): void {
+  petCue.set({ trick, until: performance.now() + 3000 });
+}

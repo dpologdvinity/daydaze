@@ -12,6 +12,8 @@ import {
   setProgress,
   stickers,
 } from "../../game/collections.ts";
+import type { PetSave } from "../../game/pet.ts";
+import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
@@ -20,7 +22,7 @@ import { loadSnaps, snaps } from "../albumSnaps.ts";
 export const collectionsBook = createStore({ open: false });
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
-const TABS = ["Album", "Sets", "Stickers"] as const;
+const TABS = ["Album", "Sets", "Stickers", "Pets"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collections({
@@ -28,6 +30,7 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  pet,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -35,6 +38,7 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  pet: PetSave | null;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open } = collectionsBook.use();
@@ -101,6 +105,18 @@ export function Collections({
                 </ul>
               ) : (
                 <p>Take a photo anywhere and it lands here.</p>
+              )}
+            </div>
+          )}
+          {tab === "Pets" && (
+            <div className="collections-page">
+              {pet ? (
+                <>
+                  <h3>{pet.name}</h3>
+                  <PetTrainingRecord pet={pet} />
+                </>
+              ) : (
+                <p>Adopt a pet at the zoo to begin your training journal.</p>
               )}
             </div>
           )}
