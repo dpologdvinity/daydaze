@@ -3266,15 +3266,15 @@ const SHOTS: {
   streetFoodShot(
     "street-food-produce-display",
     "low",
-    "112,11.8",
-    "111.8,2.6,8.5,107.5,0.95,12",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
     "vendor-vegetable-rack",
   ),
   streetFoodShot(
     "street-food-produce-display-high",
     "high",
-    "112,11.8",
-    "111.8,2.6,8.5,107.5,0.95,12",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
     "vendor-vegetable-rack",
   ),
   streetFoodShot(

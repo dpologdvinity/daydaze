@@ -150,7 +150,7 @@ const dishTables = foodSpots([
   [289, 266.5, 0],
 ]);
 const scanTables = foodSpots([
-  [109.5, 12, 0],
+  [177.5, 12, 0],
   [-75, -265, 0],
   [-183.4, 266, 0],
 ]);
@@ -328,7 +328,7 @@ const extraFoodProps: readonly Prop[] = [
     range: 35,
     spots: foodSpots([
       [-20.8, 10, Math.PI / 2],
-      [83, -9.5, -Math.PI / 2],
+      [150, -11.5, -Math.PI / 2],
       [3, 266, Math.PI / 2],
     ]),
   },
@@ -338,7 +338,7 @@ const extraFoodProps: readonly Prop[] = [
     height: 1.15,
     range: 35,
     spots: foodSpots([
-      [106.5, 12, Math.PI / 2],
+      [174, 12, Math.PI / 2],
       [-72.6, -264, -Math.PI / 2],
       [-185.8, 266, Math.PI / 2],
     ]),
@@ -349,7 +349,7 @@ const extraFoodProps: readonly Prop[] = [
     height: 0.32,
     range: 25,
     spots: foodSpots([
-      [107.7, 12, 0],
+      [175.5, 12, 0],
       [-71.4, -265, 0],
       [-184.6, 266, 0],
     ]),
