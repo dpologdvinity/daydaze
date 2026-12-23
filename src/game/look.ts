@@ -1,4 +1,5 @@
 // The doll's look: every closet catalog (skin, hair, makeup, shoes, face,
+// cspell:ignore sagerfrogs
 // piercings, swimsuits; the outfits and their garments are in wardrobe.ts),
 // the Look type, its validator, and the short codes that pack a face, makeup, piercings and swimsuit into strings. Looks go
 // over the network as flat maps of short strings, so new parts are optional
