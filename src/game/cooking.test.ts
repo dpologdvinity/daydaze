@@ -155,3 +155,37 @@ test("a confirmed cloud recipe never evicts an unacknowledged pending recipe", (
     false,
   );
 });
+
+test("retained pending recipes do not replay expired confirmed cloud receipts", () => {
+  const base = createDefaultSave("Guest");
+  function cook(save: typeof base, id: string, confirmed = false) {
+    let run = beginRecipe(save.cooking, "practice", id);
+    for (const step of RECIPES.practice.steps) run = answerRecipe(run, step);
+    return finishRecipe(save, {
+      ...run,
+      accountPending: true,
+      ...(confirmed ? { confirmed: true as const } : {}),
+    });
+  }
+  let local = cook(base, "pending");
+  let cloud = base;
+  let stale = base;
+  for (let i = 1; i <= 130; i++) {
+    cloud = cook(cloud, `remote-${i}`, true);
+    local = mergeCookingSave(local, cloud.cooking);
+    if (i === 128) stale = cloud;
+  }
+  assert.equal(local.cooking.sequence, 131);
+  assert.equal(mergeCookingSave(local, stale.cooking), local);
+  let waiting = base;
+  for (let i = 1; i <= 512; i++) waiting = cook(waiting, `waiting-${i}`);
+  const merged = mergeCookingSave(
+    waiting,
+    cook(base, "confirmed", true).cooking,
+  );
+  assert.equal(
+    merged.cooking.history?.filter((entry) => !entry.confirmed).length,
+    512,
+  );
+  assert.ok(merged.cooking.history?.some((entry) => entry.id === "waiting-1"));
+});
