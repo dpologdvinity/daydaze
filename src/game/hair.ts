@@ -184,6 +184,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "crown-braid-curls": ["3a", "waist", "middle", "wispy", "loose"],
   ringlets: ["3a", "mid-back", "left", "side-swept", "loose"],
   "bubble-pigtails": ["1", "shoulder", "middle", "blunt", "tied"],
+  "braided-pigtails": ["1", "mid-back", "left", "none", "set"],
   curtains: ["1", "short", "middle", "curtain", "crop"],
   "messy-fringe": ["1", "short", "none", "wispy", "crop"],
   "ivy-league": ["1", "short", "left", "none", "crop"],

@@ -5090,6 +5090,18 @@ const SHOTS: {
     "hair-men-2",
     "men=1&styles=mop,pompadour,mohawk,spiky-crop,crew,quiff&colors=1b1014,3a6bff,ff4fb3,4a2a1c,b77a3e,7b4dff",
   ),
+  // Joanne Chew's braided pigtails, front and back on both bodies.
+  ...[
+    ["", ""],
+    ["-back", `&${BEHIND}`],
+    ["-men", "&men=1"],
+    ["-men-back", `&men=1&${BEHIND}`],
+  ].map(([suffix, extra]) =>
+    lineupShot(
+      `hair-braided-pigtails${suffix}`,
+      `styles=braided-pigtails&colors=original${extra}`,
+    ),
+  ),
   // miccall's "Female hairs" (refit_hair.py), front and back
   ...[
     "wavy-fringe,swept-waves,face-frame,curl-updo",

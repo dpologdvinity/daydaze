@@ -235,6 +235,8 @@ STYLES: dict[str, dict] = {
     "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
     "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
+    # Joanne Chew, CC-BY: hair fitted by its source mannequin, which is dropped.
+    "braided-pigtails": {"src": "hair-joan8ied-pigtails", "head": "Object_6", "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf

@@ -2625,6 +2625,14 @@ export const CREDITS: readonly {
           "The Low pony hairstyle, refitted to our heads by the head it was made on and combed with our strand texture (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Hairstyle-Two-Girlish-Pigtails",
+        author: "Joanne Chew",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hairstyle-two-girlish-pigtails-8e62c7345c6d479485863166a8816493",
+        usedFor:
+          "The Braided pigtails hairstyle, refitted to our heads from the original hair with its source color and alpha (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Curly Hair 1 (Beatrice)",
         author: "continuumreed",
         license: "CC-BY 4.0",

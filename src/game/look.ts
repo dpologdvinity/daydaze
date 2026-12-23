@@ -190,6 +190,7 @@ export const HAIR_STYLES = [
   { id: "crown-braid-curls", label: "Braided crown curls" },
   { id: "ringlets", label: "Ringlets with side bangs" },
   { id: "bubble-pigtails", label: "Bubble pigtails" },
+  { id: "braided-pigtails", sourceColor: true, label: "Braided pigtails" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
   { id: "messy-fringe", label: "Messy fringe" },
