@@ -1,8 +1,11 @@
-// Stamina and energy for running (Shift) and jumping (Q, /, or Space in the
-// city). Pure logic, no React or three.js. Low energy, hunger and thirst
-// reduce the stamina cap, slow recovery, and raise exertion cost, while never
-// soft-locking normal walking. State lives in memory, like hunger and thirst.
+// Stamina and energy for running (Shift), sprinting (tap Shift, then Shift +
+// W/Up), and jumping (Q, /, or Space in the city). Pure logic, no React or
+// three.js. Low energy, hunger and thirst reduce the stamina cap, slow
+// recovery, and raise exertion cost, while never soft-locking normal walking.
+// State lives in memory, like hunger and thirst.
 import { freshNeeds, type Needs } from "./food/needs.ts";
+
+export type RunMode = "walk" | "run" | "sprint";
 
 export type StaminaState = {
   /** Current stamina, 0..maxStamina(energy, needs). */
@@ -13,20 +16,29 @@ export type StaminaState = {
   exhausted: boolean;
 };
 
-/** Ground speed when sprinting with Shift held, m/s (versus WALK_SPEED = 2.6). */
+/** Ground speed when running with Shift held, m/s (versus WALK_SPEED = 2.6). */
 export const RUN_SPEED = 4.2;
+/** Ground speed when sprinting (double-tap Shift + W/Up), m/s. */
+export const SPRINT_SPEED = 5.8;
 
-/** Stamina drained per second while sprinting at full energy and fed. */
-export const STAMINA_DRAIN_PER_SEC = 0.22;
+/** Window (ms) between two Shift presses to arm the faster sprint mode. */
+export const DOUBLE_SHIFT_MS = 600;
+
+/** Stamina drained per second while running at full energy and fed (~31-32s straight). */
+export const RUN_STAMINA_DRAIN_PER_SEC = 0.029;
+/** Stamina drained per second while sprinting at full energy and fed (~15.5-16s straight). */
+export const SPRINT_STAMINA_DRAIN_PER_SEC = 0.058;
 /** Stamina recovered per second while standing still. */
-export const STAMINA_RECOVER_IDLE = 0.28;
-/** Stamina recovered per second while walking (not sprinting). */
-export const STAMINA_RECOVER_WALK = 0.14;
+export const STAMINA_RECOVER_IDLE = 0.22;
+/** Stamina recovered per second while walking (not running/sprinting). */
+export const STAMINA_RECOVER_WALK = 0.11;
+/** Energy drained per second while running. */
+export const RUN_ENERGY_DRAIN_PER_SEC = 0.004;
 /** Energy drained per second while sprinting. */
-export const RUN_ENERGY_DRAIN_PER_SEC = 0.012;
+export const SPRINT_ENERGY_DRAIN_PER_SEC = 0.008;
 /** Energy drained passively per second over play (~40 minutes full to empty). */
 export const PASSIVE_ENERGY_DRAIN_PER_SEC = 1 / 2400;
-/** Energy restored per second when resting (standing still, not exhausted-sprinting). */
+/** Energy restored per second when resting (standing still). */
 export const REST_ENERGY_RECOVER_PER_SEC = 0.008;
 
 /** Stamina cost of a jump, before hunger/thirst/energy multiplier. */
@@ -95,7 +107,7 @@ export function recoveryMultiplier(
   return Math.max(0.45, 1 - 0.3 * (1 - e) - 0.25 * penalty);
 }
 
-/** Whether the player can start or keep sprinting right now. */
+/** Whether the player can start or keep running/sprinting right now. */
 export function canSprint(
   state: StaminaState,
   needs: Needs = freshNeeds(),
@@ -117,28 +129,35 @@ export function canJump(
 
 /**
  * Advances stamina and energy by `seconds`. Returns the updated state and
- * whether sprinting actually occurred this step.
+ * the active movement mode (`walk`, `run`, or `sprint`) for this step.
  */
 export function stepStamina(
   state: StaminaState,
   input: {
-    sprinting: boolean;
+    mode: RunMode;
     moving: boolean;
     needs: Needs;
   },
   seconds: number,
-): { state: StaminaState; sprinting: boolean } {
+): { state: StaminaState; mode: RunMode } {
   if (!Number.isFinite(seconds) || seconds <= 0) {
-    return { state, sprinting: false };
+    return { state, mode: "walk" };
   }
   const { needs } = input;
   let { energy, level, exhausted } = state;
 
-  const activelySprinting =
-    input.sprinting && input.moving && canSprint(state, needs);
+  const activeMode: RunMode =
+    input.mode !== "walk" && input.moving && canSprint(state, needs)
+      ? input.mode
+      : "walk";
 
-  // Energy ticks down slowly with play, faster while sprinting, and recovers gently at rest.
-  if (activelySprinting) {
+  // Energy ticks down slowly with play, faster while running/sprinting, and recovers gently at rest.
+  if (activeMode === "sprint") {
+    energy = clamp01(
+      energy -
+        seconds * (SPRINT_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
+    );
+  } else if (activeMode === "run") {
     energy = clamp01(
       energy -
         seconds * (RUN_ENERGY_DRAIN_PER_SEC + PASSIVE_ENERGY_DRAIN_PER_SEC),
@@ -150,9 +169,12 @@ export function stepStamina(
   }
 
   const cap = maxStamina(energy, needs);
-  if (activelySprinting) {
-    const cost =
-      STAMINA_DRAIN_PER_SEC * drainMultiplier(energy, needs) * seconds;
+  if (activeMode !== "walk") {
+    const baseDrain =
+      activeMode === "sprint"
+        ? SPRINT_STAMINA_DRAIN_PER_SEC
+        : RUN_STAMINA_DRAIN_PER_SEC;
+    const cost = baseDrain * drainMultiplier(energy, needs) * seconds;
     level = Math.max(0, level - cost);
     if (level === 0) exhausted = true;
   } else {
@@ -167,7 +189,7 @@ export function stepStamina(
 
   return {
     state: { level, energy, exhausted },
-    sprinting: activelySprinting,
+    mode: activeMode,
   };
 }
 

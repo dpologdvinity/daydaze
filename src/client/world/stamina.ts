@@ -6,17 +6,18 @@ import {
   restoreEnergy,
   spendJump,
   stepStamina,
+  type RunMode,
   type StaminaState,
 } from "../../game/stamina.ts";
 import type { Needs } from "../../game/food/needs.ts";
 
 export type StaminaSnapshot = StaminaState & {
-  sprinting: boolean;
+  mode: RunMode;
 };
 
 let state: StaminaState = freshStamina();
-let sprinting = false;
-let snapshot: StaminaSnapshot = { ...state, sprinting };
+let mode: RunMode = "walk";
+let snapshot: StaminaSnapshot = { ...state, mode };
 let shownLevel = Math.round(state.level * 100);
 let shownEnergy = Math.round(state.energy * 100);
 const listeners = new Set<() => void>();
@@ -29,11 +30,11 @@ function publish(force = false): void {
     nextLevel !== shownLevel ||
     nextEnergy !== shownEnergy ||
     state.exhausted !== snapshot.exhausted ||
-    sprinting !== snapshot.sprinting;
+    mode !== snapshot.mode;
   if (!changed) return;
   shownLevel = nextLevel;
   shownEnergy = nextEnergy;
-  snapshot = { ...state, sprinting };
+  snapshot = { ...state, mode };
   for (const listen of listeners) listen();
 }
 
@@ -48,16 +49,16 @@ export function onStaminaChange(listener: () => void): () => void {
   };
 }
 
-/** Advances stamina/energy for this frame; returns whether she is sprinting. */
+/** Advances stamina/energy for this frame; returns the active run mode. */
 export function tickStamina(
-  input: { sprinting: boolean; moving: boolean; needs: Needs },
+  input: { mode: RunMode; moving: boolean; needs: Needs },
   seconds: number,
-): boolean {
+): RunMode {
   const res = stepStamina(state, input, seconds);
   state = res.state;
-  sprinting = res.sprinting;
+  mode = res.mode;
   publish();
-  return sprinting;
+  return mode;
 }
 
 /** Spends stamina and energy for a jump; returns false if too tired. */
@@ -77,6 +78,6 @@ export function restorePlayerEnergy(amount: number, needs: Needs): void {
 
 export function resetStamina(): void {
   state = freshStamina();
-  sprinting = false;
+  mode = "walk";
   publish(true);
 }

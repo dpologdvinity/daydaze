@@ -1,5 +1,6 @@
-// Stamina and energy: sprinting drains stamina until exhaustion, standing or
-// walking recovers it with hysteresis, jumping costs stamina and energy, and
+// Stamina and energy: running lasts 30+ seconds and sprinting 15+ seconds on
+// fresh stamina, exhaustion blocks both until recovered past RECOVER_AT,
+// standing recovers faster than walking, jumping costs stamina and energy, and
 // hunger, thirst and low energy reduce the cap and recovery rate.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -13,29 +14,35 @@ import {
   RECOVER_AT,
   recoveryMultiplier,
   restoreEnergy,
+  RUN_SPEED,
   spendJump,
+  SPRINT_SPEED,
   stepStamina,
 } from "./stamina.ts";
 
-test("sprinting drains stamina until exhausted, then blocks sprinting until recovered", () => {
+test("running lasts at least 30 seconds straight, then exhausts and blocks until recovered", () => {
   let s = freshStamina();
   const needs = freshNeeds();
-  let running = true;
-  for (let i = 0; i < 600; i++) {
-    const res = stepStamina(s, { sprinting: true, moving: true, needs }, 0.05);
+  const dt = 0.05;
+  let elapsed = 0;
+  let active = true;
+  for (let i = 0; i < 1200; i++) {
+    const res = stepStamina(s, { mode: "run", moving: true, needs }, dt);
     s = res.state;
+    if (res.mode === "run") elapsed += dt;
     if (s.exhausted) {
-      running = false;
+      active = false;
       break;
     }
   }
-  assert.equal(running, false, "cannot sprint forever");
+  assert.equal(active, false, "cannot run forever");
+  assert.ok(elapsed >= 30, `expected >= 30s run, got ${elapsed.toFixed(2)}s`);
   assert.equal(s.exhausted, true);
   assert.equal(s.level, 0);
   assert.equal(canSprint(s, needs), false);
 
   // Brief recovery below RECOVER_AT keeps exhausted flag set (no flicker).
-  const brief = stepStamina(s, { sprinting: false, moving: false, needs }, 0.3);
+  const brief = stepStamina(s, { mode: "walk", moving: false, needs }, 0.3);
   assert.ok(brief.state.level > 0 && brief.state.level < RECOVER_AT);
   assert.equal(brief.state.exhausted, true);
   assert.equal(canSprint(brief.state, needs), false);
@@ -43,15 +50,30 @@ test("sprinting drains stamina until exhausted, then blocks sprinting until reco
   // Full pause recovers past RECOVER_AT and clears exhaustion.
   let rec = brief.state;
   for (let i = 0; i < 60; i++) {
-    rec = stepStamina(
-      rec,
-      { sprinting: false, moving: false, needs },
-      0.1,
-    ).state;
+    rec = stepStamina(rec, { mode: "walk", moving: false, needs }, 0.1).state;
   }
   assert.equal(rec.exhausted, false);
   assert.equal(canSprint(rec, needs), true);
-  assert.ok(rec.level > 0.9);
+  assert.ok(rec.level > 0.8);
+});
+
+test("sprinting is faster than running and lasts at least 15 seconds straight", () => {
+  assert.ok(SPRINT_SPEED > RUN_SPEED);
+  let s = freshStamina();
+  const needs = freshNeeds();
+  const dt = 0.05;
+  let elapsed = 0;
+  for (let i = 0; i < 800; i++) {
+    const res = stepStamina(s, { mode: "sprint", moving: true, needs }, dt);
+    s = res.state;
+    if (res.mode === "sprint") elapsed += dt;
+    if (s.exhausted) break;
+  }
+  assert.equal(s.exhausted, true, "cannot sprint forever");
+  assert.ok(
+    elapsed >= 15 && elapsed < 25,
+    `expected ~15-25s sprint, got ${elapsed.toFixed(2)}s`,
+  );
 });
 
 test("standing recovers stamina faster than walking", () => {
@@ -59,23 +81,26 @@ test("standing recovers stamina faster than walking", () => {
   const low = { level: 0.2, energy: 1, exhausted: false };
   const idle = stepStamina(
     low,
-    { sprinting: false, moving: false, needs },
+    { mode: "walk", moving: false, needs },
     1,
   ).state;
-  const walk = stepStamina(
-    low,
-    { sprinting: false, moving: true, needs },
-    1,
-  ).state;
+  const walk = stepStamina(low, { mode: "walk", moving: true, needs }, 1).state;
   assert.ok(idle.level > walk.level);
 });
 
 test("holding Shift while standing still does not drain stamina", () => {
   const needs = freshNeeds();
   const s = freshStamina();
-  const res = stepStamina(s, { sprinting: true, moving: false, needs }, 2);
-  assert.equal(res.sprinting, false);
-  assert.equal(res.state.level, 1);
+  const runIdle = stepStamina(s, { mode: "run", moving: false, needs }, 2);
+  const sprintIdle = stepStamina(
+    s,
+    { mode: "sprint", moving: false, needs },
+    2,
+  );
+  assert.equal(runIdle.mode, "walk");
+  assert.equal(runIdle.state.level, 1);
+  assert.equal(sprintIdle.mode, "walk");
+  assert.equal(sprintIdle.state.level, 1);
 });
 
 test("hunger, thirst and low energy lower stamina cap, slow recovery and raise drain", () => {
@@ -97,7 +122,7 @@ test("hunger, thirst and low energy lower stamina cap, slow recovery and raise d
   const low = { level: 0.1, energy: 0.4, exhausted: false };
   const after = stepStamina(
     low,
-    { sprinting: false, moving: false, needs: hungry },
+    { mode: "walk", moving: false, needs: hungry },
     20,
   ).state;
   const cap = maxStamina(after.energy, hungry);
@@ -138,8 +163,8 @@ test("invalid elapsed time leaves stamina state unchanged", () => {
   const s = { level: 0.5, energy: 0.8, exhausted: false };
   const needs = freshNeeds();
   for (const dt of [-1, 0, NaN, Infinity]) {
-    const res = stepStamina(s, { sprinting: true, moving: true, needs }, dt);
+    const res = stepStamina(s, { mode: "sprint", moving: true, needs }, dt);
     assert.deepEqual(res.state, s);
-    assert.equal(res.sprinting, false);
+    assert.equal(res.mode, "walk");
   }
 });

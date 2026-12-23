@@ -74,6 +74,7 @@ import {
   spendJumpStamina,
   tickStamina,
 } from "./stamina.ts";
+import { DOUBLE_SHIFT_MS, type RunMode } from "../../game/stamina.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
@@ -279,17 +280,42 @@ function seaLevel(
 
 function useHeldKeys() {
   const held = useRef(new Set<string>());
+  const sprintArmed = useRef(false);
+  const lastShiftAt = useRef(0);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const tracked = MOVE_CODES.has(e.code) || SPRINT_CODES.has(e.code);
       if (!tracked || e.altKey || e.ctrlKey || e.metaKey) return;
       if (driving.session || driving.passenger) return;
       if (ignoresKeys(e.target, e.code)) return;
+      if (SPRINT_CODES.has(e.code) && !e.repeat) {
+        const now = performance.now();
+        if (
+          lastShiftAt.current > 0 &&
+          now - lastShiftAt.current <= DOUBLE_SHIFT_MS
+        ) {
+          sprintArmed.current = true;
+        }
+        lastShiftAt.current = now;
+      }
       held.current.add(e.code);
       if (e.code.startsWith("Arrow")) e.preventDefault();
     };
-    const up = (e: KeyboardEvent) => held.current.delete(e.code);
-    const clear = () => held.current.clear();
+    const up = (e: KeyboardEvent) => {
+      held.current.delete(e.code);
+      if (
+        SPRINT_CODES.has(e.code) &&
+        !held.current.has("ShiftLeft") &&
+        !held.current.has("ShiftRight")
+      ) {
+        sprintArmed.current = false;
+      }
+    };
+    const clear = () => {
+      held.current.clear();
+      sprintArmed.current = false;
+      lastShiftAt.current = 0;
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", clear);
@@ -299,7 +325,7 @@ function useHeldKeys() {
       window.removeEventListener("blur", clear);
     };
   }, []);
-  return held;
+  return { held, sprintArmed };
 }
 
 const forward = new THREE.Vector3();
@@ -389,7 +415,7 @@ export function PlayerController({
   );
   const pace = useRef(createPace(clipSpeed));
   const marker = useRef<THREE.Mesh>(null);
-  const held = useHeldKeys();
+  const { held, sprintArmed } = useHeldKeys();
   const calm = useReducedMotion();
   // "lay": lying on a bed, the Sit mood with the lying pose
   const [riding, setRiding] = useState<Mood | "lay" | null>(null);
@@ -537,18 +563,25 @@ export function PlayerController({
       // or a dry mouth trims it a little (1 when fed)
       const needs = getFoodState().needs;
       quick = paceBoost(getMeters()) * needPace(needs);
-      const wantSprint =
-        !carried &&
-        (held.current.has("ShiftLeft") || held.current.has("ShiftRight"));
-      const sprinting = tickStamina(
+      const shiftHeld =
+        held.current.has("ShiftLeft") || held.current.has("ShiftRight");
+      const forwardHeld =
+        held.current.has("KeyW") || held.current.has("ArrowUp");
+      const wantMode: RunMode =
+        carried || !shiftHeld
+          ? "walk"
+          : sprintArmed.current && forwardHeld
+            ? "sprint"
+            : "run";
+      const runMode = tickStamina(
         {
-          sprinting: wantSprint,
+          mode: wantMode,
           moving: !!intent,
           needs,
         },
         dt,
       );
-      // short trips stroll in her walk style; long ones ramp up to the jog; Shift sprints
+      // short trips stroll in her walk style; long ones ramp up to the jog; Shift runs, double-Shift + W/Up sprints
       const target = player.walk.target;
       stepPace(
         pace.current,
@@ -562,7 +595,7 @@ export function PlayerController({
             : null,
           held: !!intent,
           handsFull: !!carried,
-          sprint: sprinting,
+          runMode,
         },
         dt,
       );
@@ -577,9 +610,11 @@ export function PlayerController({
       const shownEnergy = staminaNow.energy.toFixed(2);
       if (state.gl.domElement.dataset.energy !== shownEnergy)
         state.gl.domElement.dataset.energy = shownEnergy;
-      const shownSprinting = sprinting ? "true" : "false";
+      const shownSprinting = runMode === "sprint" ? "true" : "false";
       if (state.gl.domElement.dataset.sprinting !== shownSprinting)
         state.gl.domElement.dataset.sprinting = shownSprinting;
+      if (state.gl.domElement.dataset.runMode !== runMode)
+        state.gl.domElement.dataset.runMode = runMode;
       // simulate in fixed steps, however fast frames arrive
       player.acc = Math.min(player.acc + dt, MAX_CATCH_UP);
       while (player.acc >= SIM_STEP) {

@@ -5,7 +5,7 @@
 // hurry keeps long distances quick. The pace ramps between the two in a
 // fraction of a second, and the clip crossfade in the doll hides the swap. Pure.
 
-import { RUN_SPEED } from "../stamina.ts";
+import { RUN_SPEED, SPRINT_SPEED, type RunMode } from "../stamina.ts";
 import { WALK_SPEED } from "../walk.ts";
 import { MAX_TEMPO } from "./stride.ts";
 
@@ -66,8 +66,8 @@ export type PaceInput = {
   held: boolean;
   /** Hands full (carrying furniture): never a hurry, so the carry walk shows. */
   handsFull?: boolean;
-  /** Shift held with stamina available: sprint faster than the brisk hurry. */
-  sprint?: boolean;
+  /** Active exertion mode from stamina: run (Shift) or sprint (double-tap Shift + W/Up). */
+  runMode?: RunMode;
 };
 
 /** Advances `s` by `dt` seconds and returns it. */
@@ -79,9 +79,10 @@ export function stepPace(
   const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
   s.heldFor = input.held ? s.heldFor + step : 0;
   const { remaining } = input;
-  const sprinting = Boolean(input.sprint && input.held && !input.handsFull);
+  const mode: RunMode =
+    input.held && !input.handsFull ? (input.runMode ?? "walk") : "walk";
   if (input.handsFull) s.hurry = false;
-  else if (sprinting) s.hurry = true;
+  else if (mode !== "walk") s.hurry = true;
   else if (input.held) s.hurry = s.heldFor >= HURRY_AFTER;
   else if (remaining !== null && Number.isFinite(remaining))
     s.hurry =
@@ -90,11 +91,14 @@ export function stepPace(
         ? slowDistance(input.clipSpeed)
         : hurryDistance(input.clipSpeed));
   else s.hurry = false;
-  const want = sprinting
-    ? RUN_SPEED
-    : s.hurry
-      ? WALK_SPEED
-      : strollPace(input.clipSpeed);
+  const want =
+    mode === "sprint"
+      ? SPRINT_SPEED
+      : mode === "run"
+        ? RUN_SPEED
+        : s.hurry
+          ? WALK_SPEED
+          : strollPace(input.clipSpeed);
   const move = PACE_RAMP * step;
   s.pace += Math.max(-move, Math.min(move, want - s.pace));
   return s;

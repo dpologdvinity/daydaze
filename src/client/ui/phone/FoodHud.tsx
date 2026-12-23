@@ -72,7 +72,13 @@ export function FoodHud() {
       {showStamina && (
         <section className="food-needs" aria-label="Stamina and energy">
           <label>
-            {stamina.exhausted ? "Catching breath" : "Stamina"}{" "}
+            {stamina.exhausted
+              ? "Catching breath"
+              : stamina.mode === "sprint"
+                ? "Sprinting"
+                : stamina.mode === "run"
+                  ? "Running"
+                  : "Stamina"}{" "}
             <meter
               aria-label="Stamina"
               min={0}
