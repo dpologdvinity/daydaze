@@ -10,6 +10,7 @@ import { freshProgression } from "./progression/progression.ts";
 import { STARTING_COINS } from "./wallet.ts";
 import { createDefaultFarm } from "./farm.ts";
 import { createDefaultGarden } from "./garden.ts";
+import { emptyGrow } from "./home/grow.ts";
 import { freshClay, GLAZES, scorePot } from "./pottery.ts";
 import { cleanConsigned } from "./consign.ts";
 import { cleanContests } from "./contests.ts";
@@ -79,6 +80,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -151,6 +153,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -267,6 +270,7 @@ test("a save from before the swimsuit slot still loads", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -356,6 +360,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -418,6 +423,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -620,6 +626,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
+    grow: emptyGrow(),
     inventory: {},
     giftDay: 0,
     streak: {
@@ -1144,6 +1151,23 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
     }),
   ).length;
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
+});
+
+test("private grow plots survive a save round-trip and old saves default to empty", () => {
+  const save = createDefaultSave("Mango Fan");
+  save.grow = [
+    { strain: "sativa", plantedAt: 100, firstWaterAt: 200, wateredAt: 200 },
+    null,
+  ];
+  assert.deepEqual(loadSave(serializeSave(save), "Guest").grow, save.grow);
+  assert.deepEqual(
+    loadSave(JSON.stringify({ ...save, grow: undefined }), "Guest").grow,
+    emptyGrow(),
+  );
+  assert.deepEqual(
+    loadSave(JSON.stringify({ ...save, grow: [false, 3] }), "Guest").grow,
+    emptyGrow(),
+  );
 });
 
 test("the fish journal survives a save round trip and old saves start empty", () => {

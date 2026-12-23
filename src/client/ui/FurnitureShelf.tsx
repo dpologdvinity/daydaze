@@ -4,6 +4,7 @@
 // src/game/home/furnitureShop.ts.
 
 import { Panel } from "./kit/index.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { useState, type JSX } from "react";
 import { FURNITURE_CATALOG } from "../../game/home/decor.ts";
 import {
@@ -25,12 +26,14 @@ export function FurnitureShelf({
   onBought: (coins: number, stash: Stash) => void;
 }): JSX.Element {
   const [note, setNote] = useState("");
+  const closed = useServiceStatus("thrift-temple");
   return (
     <Panel
       title="Thrift Temple furniture"
       className="home-panel furniture-shelf"
       aria-label="Thrift Temple furniture"
     >
+      {closed && <p role="status">{closed}</p>}
       <ul className="shop-items">
         {THRIFT_FURNITURE.map((id) => {
           const { name } = FURNITURE_CATALOG[id];
@@ -44,7 +47,9 @@ export function FurnitureShelf({
               <button
                 type="button"
                 aria-label={`Buy ${name}`}
+                disabled={!!closed}
                 onClick={() => {
+                  if (!serviceIsOpen("thrift-temple")) return;
                   const r = buyFurniture(coins, stash, id);
                   if (r.ok) {
                     onBought(r.coins, r.stash);

@@ -37,4 +37,7 @@ export type OneShotId =
   | "step-pavement"
   | "step-wood"
   | "step-sand"
+  | "farm-plant"
+  | "farm-water"
+  | "farm-harvest"
   | (typeof COURIER_SOUND_IDS)[number];
