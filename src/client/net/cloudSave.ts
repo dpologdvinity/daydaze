@@ -1,6 +1,6 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
@@ -36,6 +36,23 @@ export function useCloudSave(
     confirmed.current = null;
     confirmedHobbies.current = new Set();
   }, [me?.id]);
+  const accept = useCallback(
+    (value: SaveV1, sent: string | undefined) => {
+      if (sent !== account.get().me?.id) return;
+      for (const id of value.progression.hobbies)
+        confirmedHobbies.current.add(id);
+      confirmed.current = confirmed.current
+        ? mergeHobbyRecords(confirmed.current, value)
+        : value;
+      onProgress(value.progression);
+      onSave((current) =>
+        current.name === value.name
+          ? mergeHobbyRecords(current, value)
+          : current,
+      );
+    },
+    [onProgress, onSave],
+  );
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -46,19 +63,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id) {
-                for (const id of r.value.progression.hobbies)
-                  confirmedHobbies.current.add(id);
-                confirmed.current = confirmed.current
-                  ? mergeHobbyRecords(confirmed.current, r.value)
-                  : r.value;
-                onProgress(r.value.progression);
-                onSave((current) =>
-                  current.name === r.value.name
-                    ? mergeHobbyRecords(current, r.value)
-                    : current,
-                );
-              }
+              if (r.ok) accept(r.value, sent);
             });
         },
         delayMs: 4000,
@@ -67,7 +72,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress, onSave],
+    [accept],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -124,30 +129,23 @@ export function useCloudSave(
     const timer = window.setInterval(() => {
       const current = latestSaveRef.current;
       if (
-        (confirmed.current &&
-          mergeHobbyRecords(confirmed.current, current) !==
-            confirmed.current) ||
+        !confirmed.current ||
+        mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
       ) {
         const sent = account.get().me?.id;
         void onlineSession()
-          ?.storeSave(current, true)
+          ?.storeSave(current, confirmed.current !== null)
           .then((r) => {
-            if (r.ok && sent === account.get().me?.id) {
-              confirmed.current = confirmed.current
-                ? mergeHobbyRecords(confirmed.current, r.value)
-                : r.value;
-              for (const id of r.value.progression.hobbies)
-                confirmedHobbies.current.add(id);
-            }
+            if (r.ok) accept(r.value, sent);
           })
           .catch(() => undefined);
       }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing]);
+  }, [pushing, accept]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();
