@@ -869,3 +869,31 @@ test("a permanently contested fishing save returns busy without replacing a save
     first.fishJournal,
   );
 });
+
+test("a journal-only retry preserves the newer ordinary cloud save", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const latest = {
+    ...save,
+    coins: 4321,
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  await persistAccountSave(db, "u", save.name, latest, NOW);
+  const stale = { ...save, coins: 10, fishJournal: { farm: { Minnow: 0.1 } } };
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    stale,
+    NOW + 1,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, 4321);
+  assert.deepEqual(merged.fishJournal, {
+    marina: { Sardine: 0.3 },
+    farm: { Minnow: 0.1 },
+  });
+});

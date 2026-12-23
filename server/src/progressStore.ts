@@ -399,6 +399,7 @@ export async function persistAccountSave(
   name: string,
   save: SaveV1,
   now: number,
+  hobbiesOnly = false,
 ): Promise<SaveV1 | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { state } = await loadProgress(db, userId, name);
@@ -411,7 +412,12 @@ export async function persistAccountSave(
     const fishJournal = stored
       ? mergeFishJournals(save.fishJournal, stored.fishJournal)
       : save.fishJournal;
-    const owned = { ...save, fishJournal, progression: progressionOf(state) };
+    if (hobbiesOnly && !stored) return "busy";
+    const owned = {
+      ...(hobbiesOnly && stored ? stored : save),
+      fishJournal,
+      progression: progressionOf(state),
+    };
     const [result] = await db.batch([
       db
         .prepare(
