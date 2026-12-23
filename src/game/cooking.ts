@@ -4,6 +4,7 @@ import {
   MAX_MERGED_HISTORY,
   trimHistory,
   historyCheckpoint,
+  expiredReceipt,
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
@@ -237,6 +238,7 @@ export function canCook(save: Pantry, recipe: RecipeId): boolean {
 export type CookingRun = {
   id: string;
   accountPending?: true;
+  confirmed?: true;
   recipe: RecipeId;
   sequence: number;
   step: number;
@@ -317,6 +319,7 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
           sequence: save.cooking.sequence + 1,
           ...(ingredients.length ? { materials } : {}),
           ...(run.accountPending ? { accountPending: true as const } : {}),
+          ...(run.confirmed ? { confirmed: true as const } : {}),
         },
       ]),
     },
@@ -360,7 +363,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
   const oldest = historyCheckpoint(base.cooking.sequence, base.cooking.history);
   for (const entry of incoming.history) {
     if (
-      (known ? known(entry.id) : entry.sequence <= oldest) ||
+      (known ? known(entry.id) : expiredReceipt(entry, oldest)) ||
       merged.cooking.history?.some((done) => done.id === entry.id)
     )
       continue;
@@ -369,6 +372,7 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
       recipe: entry.recipe,
       score: entry.score,
       ...(entry.accountPending ? { accountPending: true } : {}),
+      ...(entry.confirmed ? { confirmed: true } : {}),
       sequence: merged.cooking.sequence,
       step: RECIPES[entry.recipe].steps.length,
     });
@@ -387,7 +391,7 @@ export function missingCookingRuns(
   const checkpoint = historyCheckpoint(incoming.sequence, incoming.history);
   return (base.history ?? []).some(
     (entry) =>
-      entry.sequence > checkpoint &&
+      !expiredReceipt(entry, checkpoint) &&
       !incoming.history?.some((candidate) => candidate.id === entry.id),
   );
 }
@@ -400,7 +404,7 @@ function newRecipeReceipts(
   const checkpoint = historyCheckpoint(base.sequence, base.history);
   return (incoming.history ?? []).filter(
     (entry) =>
-      !(known ? known(entry.id) : entry.sequence <= checkpoint) &&
+      !(known ? known(entry.id) : expiredReceipt(entry, checkpoint)) &&
       !base.history?.some((prior) => prior.id === entry.id),
   );
 }
