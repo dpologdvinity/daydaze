@@ -272,6 +272,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     "courier-gallery-phone",
   ],
   [/^public\/models\/courier\/modern-phone\.glb$/, "courier-marina-phone"],
+  [
+    /^public\/models\/courier\/modern-phone-ultra\.glb$/,
+    "courier-marina-phone-ultra",
+  ],
   // spot placement, regulation poles, dressing and street props
   [
     /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,

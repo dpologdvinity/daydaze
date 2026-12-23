@@ -33,6 +33,30 @@ test("rear-ending a traffic car knocks it forward and triggers a crash stop", ()
   assert.ok(npc.crash.hold > 0);
 });
 
+test("a severe fleet collision damages the courier cargo by the actual player impulse", () => {
+  const traffic = createTraffic(1);
+  const npc = traffic.cars[0];
+  npc.speed = 0;
+  const pose = { x: 0, z: 0, yaw: 0 };
+  carPose(npc, pose);
+  const fx = Math.cos(pose.yaw);
+  const fz = -Math.sin(pose.yaw);
+  const player = {
+    x: pose.x - 3.5 * fx,
+    z: pose.z - 3.5 * fz,
+    yaw: pose.yaw + Math.PI / 2,
+    vx: 42 * fx,
+    vz: 42 * fz,
+    mass: 1500,
+    halfWidth: 0.9,
+    halfLength: 2.2,
+  };
+  const report = { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 };
+  crashWithTraffic(traffic, player, report);
+  assert.ok(Math.hypot(42 * fx - player.vx, 42 * fz - player.vz) > 15);
+  assert.ok(report.cargoDamage >= 15 && report.cargoDamage <= 25);
+});
+
 test("the standard fleet can crash without a player present", () => {
   const traffic = createTraffic(22, 11);
   for (let i = 0; i < 80 * 50 && traffic.alarms === 0; i++)

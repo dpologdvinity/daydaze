@@ -17,6 +17,7 @@ import {
   finishCourier,
   nearCourierPickup,
 } from "../../game/city/courier.ts";
+import { playCourierCue } from "../../audio/courierSounds.ts";
 import { neighborhoodAt } from "../../game/city/cells.ts";
 import { vec2 } from "../../game/typed.ts";
 import { COURIER_OUTFIT } from "../../game/wardrobe.ts";
@@ -50,15 +51,26 @@ export function CourierHud({
   inCity: boolean;
   fading: boolean;
 }) {
-  const { run, result } = save.courier;
+  const { run, result, reputation } = save.courier;
   const previousRun = useRef(run);
+  const warnedRun = useRef<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const lastDistrict = useRef<ReturnType<typeof neighborhoodAt> | null>(null);
 
   useEffect(() => {
     courierDesk.set({ run });
-    if (run) courierHeat();
-    else if (previousRun.current && result === "delivered") lowerCourierHeat();
+    if (run) {
+      courierHeat();
+      if (!previousRun.current || previousRun.current.endsAt !== run.endsAt)
+        playCourierCue("accepted");
+      else if (run.health < previousRun.current.health)
+        playCourierCue("damage");
+    } else if (previousRun.current && result) {
+      if (result === "delivered") {
+        lowerCourierHeat();
+        playCourierCue("delivered");
+      } else playCourierCue("failed");
+    }
     if (!run || !previousRun.current) lastDistrict.current = null;
     previousRun.current = run;
   }, [run, result]);
@@ -87,6 +99,10 @@ export function CourierHud({
         return;
       }
       if (fading) return;
+      if (run.endsAt - time <= 15_000 && warnedRun.current !== run.endsAt) {
+        warnedRun.current = run.endsAt;
+        playCourierCue("warning");
+      }
       const car = currentCar();
       if (!car) return;
       const district = neighborhoodAt(car.position);
@@ -140,7 +156,7 @@ export function CourierHud({
     const current = currentCar();
     if (!current || fading || !inCity) return;
     const time = Date.now();
-    const random = Math.random();
+    const random = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
     const position = vec2(current.position[0], current.position[1]);
     setSave((s) => acceptCourier(s, position, time, random));
   };
@@ -213,6 +229,7 @@ export function CourierHud({
           )}
         </>
       )}
+      <small>Courier street reputation {reputation}</small>
     </section>
   );
 }

@@ -2698,6 +2698,12 @@ const SHOTS: {
       "room=city&view=full&time=16:00&at=-124,248&cam=-125,4,254,-120,1.2,247",
     act: cityReady,
   },
+  {
+    name: "courier-marina-phone-ultra",
+    query:
+      "room=city&quality=ultra&view=full&time=16:00&at=-124,248&cam=-123,2.5,251,-120,1.2,247",
+    act: cityReady,
+  },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
     ["arrival", "12:00", "8,12", "-16,14,43,16,10,-25"],

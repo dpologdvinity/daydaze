@@ -8,6 +8,7 @@ import {
   MANILA_X,
 } from "./layout.ts";
 import type { Vec2 } from "../walk.ts";
+import type { QualityTier } from "../graphics.ts";
 import { isRecord } from "../typed.ts";
 import { earn, spend } from "../wallet.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
@@ -41,14 +42,23 @@ export const COURIER_DROPS: readonly Contact[] = [
 export type CourierRun = { drop: number; endsAt: number; health: number };
 type Failure = "expired" | "seized" | "abandoned";
 type Result = Failure | "delivered";
-export type CourierSave = { run: CourierRun | null; result: Result | null };
+export type CourierSave = {
+  run: CourierRun | null;
+  result: Result | null;
+  /** Street cred from courier contracts, kept with the local wallet. */
+  reputation: number;
+};
 type CourierWallet = {
   coins: number;
   courier: CourierSave;
   wardrobe: string[];
   progression: Progression;
 };
-export const NO_COURIER: CourierSave = { run: null, result: null };
+export const NO_COURIER: CourierSave = {
+  run: null,
+  result: null,
+  reputation: 0,
+};
 
 export function nearCourierPickup(at: Vec2): Contact | undefined {
   return COURIER_PICKUPS.find(
@@ -76,6 +86,7 @@ export function acceptCourier<T extends CourierWallet>(
     ...s,
     coins,
     courier: {
+      ...s.courier,
       run: { drop: chosen.index, endsAt: now + COURIER_DURATION, health: 100 },
       result: null,
     },
@@ -103,7 +114,9 @@ export function damageCourier<T extends CourierWallet>(
 }
 
 export function failCourier<T extends CourierWallet>(s: T, result: Failure): T {
-  return s.courier.run ? { ...s, courier: { run: null, result } } : s;
+  return s.courier.run
+    ? { ...s, courier: { ...s.courier, run: null, result } }
+    : s;
 }
 
 export function finishCourier<T extends CourierWallet>(
@@ -122,10 +135,15 @@ export function finishCourier<T extends CourierWallet>(
   )
     return s;
   const payout = Math.floor((COURIER_REWARD * run.health) / 100);
-  const xp = addXp(s.progression, "street", Math.floor(run.health / 2));
+  const reputation = Math.floor(run.health / 2);
+  const xp = addXp(s.progression, "street", reputation);
   return {
     ...s,
-    courier: { run: null, result: "delivered" },
+    courier: {
+      run: null,
+      result: "delivered",
+      reputation: Math.min(999_999, s.courier.reputation + reputation),
+    },
     coins: earn(s.coins, COURIER_DEPOSIT + payout + xp.coins),
     progression: xp.progression,
     wardrobe:
@@ -138,6 +156,12 @@ export function finishCourier<T extends CourierWallet>(
 export function cleanCourier(value: unknown): CourierSave {
   if (!isRecord(value)) return NO_COURIER;
   const { run, result } = value;
+  const reputation =
+    typeof value.reputation === "number" &&
+    Number.isSafeInteger(value.reputation) &&
+    value.reputation >= 0
+      ? Math.min(999_999, value.reputation)
+      : 0;
   if (isRecord(run)) {
     const { drop, endsAt, health } = run;
     if (
@@ -153,7 +177,7 @@ export function cleanCourier(value: unknown): CourierSave {
       health >= 0 &&
       health <= 100
     ) {
-      return { run: { drop, endsAt, health }, result: null };
+      return { run: { drop, endsAt, health }, result: null, reputation };
     }
   }
   if (
@@ -162,8 +186,8 @@ export function cleanCourier(value: unknown): CourierSave {
     result === "seized" ||
     result === "abandoned"
   )
-    return { run: null, result };
-  return NO_COURIER;
+    return { run: null, result, reputation };
+  return { ...NO_COURIER, reputation };
 }
 
 export function courierHeatFloor(wanted: WantedState): WantedState {
@@ -177,4 +201,16 @@ export function courierDeliveryHeat(wanted: WantedState): WantedState {
   return stars <= 1
     ? NOT_WANTED
     : addHeat(wanted, STAR_HEAT[stars - 1] - wanted.heat);
+}
+
+/** Every tier uses detailed textures up close. Ultra adds the original
+ * texture resolution around the camera and extends the draw distance. */
+export function courierPhoneDetail(
+  distance: number,
+  tier: QualityTier,
+): "near" | "far" | "ultra" | null {
+  if (tier === "ultra" && distance <= 35) return "ultra";
+  const near = tier === "low" ? 20 : tier === "high" ? 40 : 75;
+  const reach = tier === "low" ? 70 : tier === "high" ? 120 : 180;
+  return distance <= near ? "near" : distance <= reach ? "far" : null;
 }

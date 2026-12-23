@@ -118,3 +118,12 @@ test("a high-speed curb impact records cargo damage once per fixed step", () => 
   stepSession(session, gas);
   assert.equal(session.cargoDamage, damage);
 });
+
+test("car performance lost to prior damage does not count as a new cargo collision", () => {
+  const fastest = ROAD_CARS.reduce((a, b) => (a.topSpeed > b.topSpeed ? a : b));
+  const session = startCity(fastest, "#ffffff", [14, 0], Math.PI / 2, 1, {}, 1);
+  session.car.speed = fastest.topSpeed;
+  stepSession(session, gas);
+  assert.ok(session.car.speed < fastest.topSpeed - 15);
+  assert.equal(session.cargoDamage, 0);
+});

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fetches the courier phone booths, normalizes them to 2.4 m and compresses
-# the original textures. Attribution is in docs/assets.md.
+# the original textures at distant, near and ultra sizes. Attribution is in docs/assets.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 courier_src="${1:-$(mktemp -d)}"
@@ -31,9 +31,17 @@ PY
   nice -n 19 blender --background --factory-startup --python-exit-code 1 \
     --python art/lib/blender/kitbash.py -- --in "$source_dir/prepared.gltf" \
     --height 2.4 --glb "$source_dir/normalized.glb"
-  nice -n 19 npx -y @gltf-transform/cli@4.5.1 optimize "$source_dir/normalized.glb" \
-    "public/models/courier/$phone-phone.glb" --compress meshopt --texture-compress webp \
-    --texture-size 512 --simplify false --flatten false --palette false --instance false
-  nice -n 19 node art/lib/blender/qa_glb.mjs "public/models/courier/$phone-phone.glb" \
-    --max-tex 512 --max-tris 4000 --long-axis Y
+  for detail in lo near ultra; do
+    case "$detail" in
+      lo) suffix=-lo; size=512; vram=12 ;;
+      near) suffix=; size=1024; vram=48 ;;
+      ultra) suffix=-ultra; size=2048; vram=128 ;;
+    esac
+    output="public/models/courier/$phone-phone$suffix.glb"
+    nice -n 19 npx -y @gltf-transform/cli@4.5.1 optimize "$source_dir/normalized.glb" "$output" \
+      --compress meshopt --texture-compress webp --texture-size "$size" \
+      --simplify false --flatten false --palette false --instance false
+    nice -n 19 node art/lib/blender/qa_glb.mjs "$output" \
+      --max-tex "$size" --max-vram-mb "$vram" --max-tris 4000 --long-axis Y
+  done
 done

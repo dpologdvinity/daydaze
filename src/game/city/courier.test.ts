@@ -1,6 +1,7 @@
 // Courier escrow, delivery, damage, save validation and heat guarantees.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { createDefaultSave, loadSave } from "../save.ts";
 import { ownsOutfit } from "../shop.ts";
 import { COURIER_OUTFIT } from "../wardrobe.ts";
@@ -20,6 +21,7 @@ import {
   failCourier,
   cargoDamage,
   courierHeatFloor,
+  courierPhoneDetail,
   courierDeliveryHeat,
 } from "./courier.ts";
 
@@ -88,6 +90,7 @@ test("timely delivery pays integrity-adjusted coins, street XP and an exclusive 
   const paid = finishCourier(active, drop, 0, now + 1000);
   assert.equal(paid.coins, 100 + COURIER_REWARD * 0.8);
   assert.ok(paid.progression.xp.street > 0);
+  assert.equal(paid.courier.reputation, 40);
   assert.equal(paid.courier.run, null);
   assert.equal(paid.courier.result, "delivered");
   assert.equal(ownsOutfit(COURIER_OUTFIT, []), false);
@@ -127,6 +130,7 @@ test("reload retains valid cargo and rejects malformed contracts", () => {
   assert.deepEqual(loadSave(JSON.stringify(corrupt), "Runner").courier, {
     run: null,
     result: null,
+    reputation: 0,
   });
 });
 
@@ -136,4 +140,26 @@ test("transit holds two stars and delivery drops one star", () => {
   assert.equal(courierHeatFloor(wanted), wanted);
   assert.equal(starsOf(courierDeliveryHeat(wanted)), 1);
   assert.equal(starsOf(courierDeliveryHeat(NOT_WANTED)), 0);
+});
+
+test("phone booths use detailed material textures near the camera on every tier", () => {
+  assert.equal(courierPhoneDetail(5, "low"), "near");
+  assert.equal(courierPhoneDetail(25, "low"), "far");
+  assert.equal(courierPhoneDetail(25, "high"), "near");
+  assert.equal(courierPhoneDetail(5, "ultra"), "ultra");
+  assert.equal(courierPhoneDetail(50, "ultra"), "near");
+  assert.equal(courierPhoneDetail(100, "ultra"), "far");
+  assert.equal(courierPhoneDetail(250, "ultra"), null);
+});
+
+test("each phone booth ships distant, near, and ultra models", () => {
+  for (const phone of COURIER_PHONES) {
+    for (const suffix of ["-lo", "", "-ultra"]) {
+      const file = new URL(
+        `../../../public/models/courier/${phone.model}${suffix}.glb`,
+        import.meta.url,
+      );
+      assert.ok(existsSync(file), file.pathname);
+    }
+  }
 });

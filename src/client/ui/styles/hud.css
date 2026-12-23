@@ -449,7 +449,7 @@ header.venue {
 .courier-hud {
   position: fixed;
   top: 145px;
-  right: var(--gutter);
+  right: calc(24px + env(safe-area-inset-right));
   z-index: 5;
   max-width: min(220px, 43vw);
   display: grid;
@@ -496,4 +496,10 @@ header.venue {
 
 .courier-map-marker[data-active="true"] {
   background: #64ffe0;
+}
+
+@media (max-width: 720px) {
+  .courier-hud {
+    right: calc(16px + env(safe-area-inset-right));
+  }
 }
