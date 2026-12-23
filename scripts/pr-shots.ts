@@ -86,7 +86,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "Dressing.tsx": ["closet-mirror", "closet-wardrobe"],
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
-  "FurnitureShelf.tsx": ["thrift-temple"],
+  "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
@@ -694,6 +694,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
+  ],
+  [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
+  [
+    /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
+    "transit-terminal-close",
   ],
   [
     /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,

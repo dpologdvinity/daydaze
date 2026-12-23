@@ -7099,6 +7099,10 @@ test("physical shops stay accessible while counters close after hours", async ({
   await expect(roomTitle(page)).toHaveText("Thrift Temple", {
     timeout: 150_000,
   });
+  const shelf = page.getByRole("region", { name: "Thrift Temple furniture" });
+  const buyFurniture = shelf.getByRole("button", { name: "Buy Velvet sofa" });
+  await expect(shelf.getByText("Closed · opens today at 10 AM")).toBeVisible();
+  await expect(buyFurniture).toBeDisabled();
   await page.getByRole("button", { name: "Shop at Thrift Temple" }).click();
   const shop = page.getByRole("dialog", { name: "Thrift Temple" });
   await expect(
@@ -7122,6 +7126,9 @@ test("physical shops stay accessible while counters close after hours", async ({
   await expect(shop).toContainText("100 coins");
   await shop.getByRole("button", { name: "Close" }).click();
   await expect(shop).toBeHidden();
+  await expect(buyFurniture).toBeDisabled();
+  await page.clock.setFixedTime(new Date("2026-12-24T17:00:00Z"));
+  await expect(buyFurniture).toBeEnabled();
 });
 
 test("street-food counters close overnight while their carts remain", async ({

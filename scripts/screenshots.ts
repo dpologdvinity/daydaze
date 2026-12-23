@@ -2630,18 +2630,24 @@ const SHOTS: {
   },
   {
     name: "commute-morning",
-    query: "room=city&quality=low&time=08:00&at=-24,11",
+    query:
+      "room=city&quality=low&time=08:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
     live: true,
+    act: furnitureReady,
   },
   {
     name: "commute-evening",
-    query: "room=city&quality=low&time=18:00&at=-24,11",
+    query:
+      "room=city&quality=low&time=18:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
     live: true,
+    act: furnitureReady,
   },
   {
     name: "street-food-closed",
-    query: "room=city&quality=low&time=04:00&at=246,-267.4",
+    query:
+      "room=city&quality=low&time=04:00&weather=clear&at=246,-267.4&cam=246,2.1,-265,246,1.2,-270",
     live: true,
+    act: furnitureReady,
   },
   {
     name: "night-market-closed",
@@ -2660,12 +2666,16 @@ const SHOTS: {
   {
     name: "transit-kiosk-close",
     query:
-      "room=city&quality=ultra&time=08:00&at=-26,9&cam=-26,1.8,7.3,-27.5,1.0,10.5",
+      "room=city&quality=ultra&time=08:00&at=-29,10.5&cam=-27.5,1.6,8,-27.5,0.95,10.5",
+    live: true,
+    act: furnitureReady,
   },
   {
     name: "transit-terminal-close",
     query:
-      "room=city&quality=ultra&time=08:00&at=71,-101&cam=71.4,2,-100.1,72.5,1.1,-103.5",
+      "room=city&quality=ultra&time=08:00&at=71,-105&cam=69.8,1.6,-103.5,72.5,0.9,-103.5",
+    live: true,
+    act: furnitureReady,
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening

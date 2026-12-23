@@ -89,7 +89,7 @@ for essential services, unattended vending, and existing late-night activities. 
 staffed counters as closed at the proper hour and make the reopening hour
 available to players, including the next open day for a weekly closure. Schedule clerk and service availability through the
 existing interaction paths, including direct taps and HUD buttons. A normal
-sale cannot complete after closing. Cover physical wardrobe shops (in the mall, thrift store and salon),
+sale cannot complete after closing. Cover physical wardrobe shops (in the mall, thrift store and salon), the thrift furniture shelf,
 piercing and jewelry, vinyl records, car dealership sales, and dispensary
 purchases, with their existing age gates. Leave the dressing-room catalog
 available as a player menu. Identify its shop requests separately from
