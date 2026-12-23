@@ -1,0 +1,11 @@
+Model Information:
+* title:	toast bread
+* source:	https://sketchfab.com/3d-models/toast-bread-15be001f296046aeb1d8908b3fe298a8
+* author:	timtime (https://sketchfab.com/timislav)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "toast bread" (https://sketchfab.com/3d-models/toast-bread-15be001f296046aeb1d8908b3fe298a8) by timtime (https://sketchfab.com/timislav) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

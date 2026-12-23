@@ -1,0 +1,11 @@
+Model Information:
+* title:	Strawberry tart
+* source:	https://sketchfab.com/3d-models/strawberry-tart-90d9f12e0bf54f3d833d9db3ad7614bc
+* author:	alban (https://sketchfab.com/alban)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Strawberry tart" (https://sketchfab.com/3d-models/strawberry-tart-90d9f12e0bf54f3d833d9db3ad7614bc) by alban (https://sketchfab.com/alban) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

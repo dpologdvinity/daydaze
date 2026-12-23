@@ -1,0 +1,11 @@
+Model Information:
+* title:	Caprese salad
+* source:	https://sketchfab.com/3d-models/caprese-salad-1dd949d921744fe08f214b373f93bef1
+* author:	Marco De Simone (https://sketchfab.com/marcodesimone888)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Caprese salad" (https://sketchfab.com/3d-models/caprese-salad-1dd949d921744fe08f214b373f93bef1) by Marco De Simone (https://sketchfab.com/marcodesimone888) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

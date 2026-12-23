@@ -1,0 +1,11 @@
+Model Information:
+* title:	Pizza_vegetarian
+* source:	https://sketchfab.com/3d-models/pizza-vegetarian-d4fccd84036e4171814f52f35a3208bd
+* author:	Iar (https://sketchfab.com/Iar_S)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Pizza_vegetarian" (https://sketchfab.com/3d-models/pizza-vegetarian-d4fccd84036e4171814f52f35a3208bd) by Iar (https://sketchfab.com/Iar_S) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
