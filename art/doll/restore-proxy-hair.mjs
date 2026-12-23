@@ -3,13 +3,26 @@
 // Usage: node art/doll/restore-proxy-hair.mjs <style> <source-folder> <glb>...
 // A source geometry count mismatch requires a Blender rebuild first.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import sharp from "sharp";
 
 const [style, folder, ...files] = process.argv.slice(2);
 if (!style || !folder || !files.length) {
   throw new Error("Expected style, MakeHuman source folder and fitted GLBs");
 }
+// The Blender catalog is the canonical source pairing; never apply a
+// same-sized atlas from a different proxy to this fitted geometry.
+const catalog = readFileSync(new URL("blender/doll_hair.py", import.meta.url), "utf8");
+const proxies = catalog.slice(catalog.indexOf("PROXY = {"), catalog.indexOf("PROXY |="));
+const expected = [...proxies.matchAll(/^ {4}"([a-z0-9-]+)": "([^"]+)"/gm)]
+  .find((entry) => entry[1] === style)?.[2];
+const expectedFolder = expected?.endsWith(".mhclo") ? basename(dirname(expected)) : expected;
+if (!expectedFolder || expectedFolder !== basename(folder)) {
+  throw new Error(`${style}: expected source folder ${expectedFolder}, got ${basename(folder)}`);
+}
+const validNames = ["", "-m", "-lo", "-m-lo"].map((suffix) => `hair-${style}${suffix}.glb`);
+if (files.some((file) => !validNames.includes(basename(file))))
+  throw new Error(`${style}: a target file belongs to another hairstyle`);
 const mhclo = readdirSync(folder).find((name) => name.endsWith(".mhclo"));
 if (!mhclo) throw new Error("Missing MakeHuman proxy");
 const proxy = readFileSync(join(folder, mhclo), "utf8");
