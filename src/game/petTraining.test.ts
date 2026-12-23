@@ -143,7 +143,7 @@ test("an account's full unconfirmed show history waits for sync before another s
   assert.equal(historyFull(training.showHistory, false), false);
   const acknowledged = {
     ...training,
-    showHistory: confirmEveryReceipt(training.showHistory),
+    showHistory: confirmEveryReceipt(training.showHistory) ?? [],
   };
   const merged = mergePetTraining(training, acknowledged);
   assert.equal(historyFull(merged.showHistory, true), false);

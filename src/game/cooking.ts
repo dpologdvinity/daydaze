@@ -200,7 +200,9 @@ function cleanRecipeMaterials(
   const farm = cleanCosts(value.farm, isCropId);
   const garden = cleanCosts(value.garden, isGardenCropId);
   if (!farm || !garden) return undefined;
-  const expected = new Map<Ingredient, number>(recipeIngredients(recipe));
+  const expected = new Map<CropId | GardenCropId, number>(
+    recipeIngredients(recipe),
+  );
   for (const [ingredient, amount] of [...farm, ...garden]) {
     const left = (expected.get(ingredient) ?? 0) - amount;
     if (left < 0) return undefined;
