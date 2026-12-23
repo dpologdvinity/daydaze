@@ -138,20 +138,20 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
-        confirmed.current = cloud.value;
+        const loaded = {
+          ...cloud.value,
+          hobbyCoins: cloud.value.hobbyCoins ?? 0,
+        };
+        confirmedHobbies.current = new Set(loaded.progression.hobbies);
+        confirmed.current = loaded;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
-            base,
-            current,
-            cloud.value,
-            ["progression"],
-          );
-          const samePlayer = current.name === cloud.value.name;
+          const { save: next, dirty } = mergeCloudSave(base, current, loaded, [
+            "progression",
+          ]);
+          const samePlayer = current.name === loaded.name;
           const localPantry =
-            samePlayer &&
-            missingCookingRuns(current.cooking, cloud.value.cooking)
-              ? mergeHobbyUpload(cloud.value, current, false)
+            samePlayer && missingCookingRuns(current.cooking, loaded.cooking)
+              ? mergeHobbyUpload(loaded, current, false)
               : null;
           const restored = localPantry
             ? {
@@ -162,15 +162,12 @@ export function useCloudSave(
               }
             : next;
           const merged = samePlayer
-            ? mergeHobbyRecords(
-                mergeHobbyRecords(restored, cloud.value),
-                current,
-              )
+            ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
             : restored;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
-        onProgress(cloud.value.progression);
+        onProgress(loaded.progression);
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
