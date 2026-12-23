@@ -33,6 +33,7 @@ Dimaculangan
 Dumont
 Dyipni
 Eliseevsky
+Erics
 Fabi
 Ferreira
 Garip
@@ -120,6 +121,7 @@ Siitonen
 Slinc
 Soler
 Sosna
+Soundschmiede
 Stuffin
 Sulat
 TONGAU
@@ -867,6 +869,7 @@ kutsinta
 kuya
 kwnet
 kylie
+kywr
 l'oignon
 labada
 lages
