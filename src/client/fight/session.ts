@@ -15,7 +15,11 @@ import {
   releaseFightWatcher,
 } from "../../game/city/streetKnocks.ts";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
-import { pickLine, type RecentLines } from "../../game/dialogue/pick.ts";
+import {
+  pickLine,
+  seededRng,
+  type RecentLines,
+} from "../../game/dialogue/pick.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
 import { streetSeconds, walkerState } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
@@ -106,8 +110,8 @@ let witnessUntil = 0;
 let recent: RecentLines = [];
 function witnessReaction(now: number) {
   if (now < witnessUntil || witnesses.length < 2) return;
-  const index =
-    witnesses[1 + Math.floor(Math.random() * (witnesses.length - 1))];
+  const rng = seededRng(now);
+  const index = witnesses[1 + Math.floor(rng() * (witnesses.length - 1))];
   const at = streetPose(
     PEDESTRIANS[index],
     walkerState(index),
@@ -117,7 +121,7 @@ function witnessReaction(now: number) {
   const line = pickLine({
     role: "fight-witness",
     situation: "action-saw-fight",
-    rng: Math.random,
+    rng,
     recent,
   });
   recent = line.recent;
@@ -443,14 +447,15 @@ export function tickFight() {
   }
   if (bout.opponent.kind === "npc" && now >= bout.nextNpc) {
     const other = opponentOf(bout.self);
+    const rng = seededRng(now);
     const move =
-      previous.fighters[bout.self].action?.move === "jab" && Math.random() < 0.4
+      previous.fighters[bout.self].action?.move === "jab" && rng() < 0.4
         ? "guard"
-        : Math.random() < 0.7
+        : rng() < 0.7
           ? "jab"
           : "shove";
     bout.queue.push({ who: other, at: now, move });
-    bout.nextNpc = now + 750 + Math.random() * 500;
+    bout.nextNpc = now + 750 + rng() * 500;
   }
   let next = previous;
   bout.queue.sort((a, b) => a.at - b.at || a.who - b.who);
