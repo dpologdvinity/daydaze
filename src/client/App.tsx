@@ -609,7 +609,13 @@ export function App() {
         setSneezeArg((cur) =>
           cur && !cur.done
             ? cur
-            : startSneezeArg(side, fromPos, npcHasCold, npcSeverity, coldRoll()),
+            : startSneezeArg(
+                side,
+                fromPos,
+                npcHasCold,
+                npcSeverity,
+                coldRoll(),
+              ),
         ),
       );
     };
