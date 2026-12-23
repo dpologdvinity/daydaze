@@ -13,6 +13,7 @@ export type ColdSneezeEvent = {
   fromPos: Vec2;
   fromYaw: number;
   sneezerMasked: boolean;
+  severity?: ColdSeverity;
 };
 
 export const coldDesk: {
@@ -72,13 +73,17 @@ export function infectNearestNpc(): number | null {
 }
 
 /** Simulates an unmasked sneeze 0.8 m directly in front of the player. */
-export function simulateSneezeOnPlayer(sneezerMasked = false): void {
+export function simulateSneezeOnPlayer(
+  sneezerMasked = false,
+  severity: ColdSeverity = "mild",
+): void {
   const sin = Math.sin(coldDesk.yaw);
   const cos = Math.cos(coldDesk.yaw);
   coldDesk.onExpose?.({
     fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
     fromYaw: coldDesk.yaw + Math.PI,
     sneezerMasked,
+    severity,
   });
 }
 

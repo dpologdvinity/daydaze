@@ -19,6 +19,8 @@ export type ColdSave = {
   endsAt: number | null;
   /** Severity once symptoms start. */
   severity: ColdSeverity | null;
+  /** Number of infectious sneeze exposures accumulated for this cold. */
+  exposures: number;
   /** Player energy, 0..100. Reaching 0 makes the player pass out and fall. */
   energy: number;
   /** True while resting (voluntarily or forced by severe cold / pass-out). */
@@ -40,6 +42,7 @@ export const DEFAULT_COLD: ColdSave = {
   symptomsAt: null,
   endsAt: null,
   severity: null,
+  exposures: 0,
   energy: 100,
   resting: false,
   passedOut: false,
@@ -125,6 +128,16 @@ export function npcHasCold(npcId: string, hourBucket: number): boolean {
   return hashString(`cold:${npcId}:${hourBucket}`) < NPC_COLD_CHANCE;
 }
 
+/** Deterministic severity for a sick NPC in this hour bucket. */
+export function npcColdSeverity(
+  npcId: string,
+  hourBucket: number,
+): ColdSeverity {
+  return hashString(`cold-sev:${npcId}:${hourBucket}`) < SEVERE_COLD_CHANCE
+    ? "severe"
+    : "mild";
+}
+
 /**
  * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` infects someone
  * at `toPos`. Masks on either person block droplets. Beyond 2.6 m or outside
@@ -195,29 +208,61 @@ export function coldPaceMultiplier(cold: ColdSave, now: number): number {
   return mult;
 }
 
-/** Infects a healthy player (starts incubation). No-op if already infected or masked. */
+/** Extra viral-load reduction in incubation time per repeated exposure (ms). */
+export const REPEAT_EXPOSURE_FASTER_MS = 35_000;
+
+/**
+ * Exposes the player to a sneeze of `sourceSeverity`.
+ * - Masked players are protected.
+ * - Healthy players catch the same severity as the sneezer.
+ * - Repeated exposures while incubating/sick escalate mild -> severe and
+ *   shorten incubation so symptoms hit sooner.
+ */
 export function exposeToCold(
   cold: ColdSave,
   now: number,
   incubationRoll = 0.5,
-  severityRoll = 0.5,
+  sourceSeverity: ColdSeverity = "mild",
 ): ColdSave {
-  if (cold.masked || coldStage(cold, now) !== "healthy") return cold;
-  const inc =
-    INCUBATION_MIN_MS +
-    Math.max(0, Math.min(1, incubationRoll)) *
-      (INCUBATION_MAX_MS - INCUBATION_MIN_MS);
+  if (cold.masked) return cold;
+  const stage = coldStage(cold, now);
+  if (stage === "healthy") {
+    const inc =
+      INCUBATION_MIN_MS +
+      Math.max(0, Math.min(1, incubationRoll)) *
+        (INCUBATION_MAX_MS - INCUBATION_MIN_MS);
+    const duration =
+      sourceSeverity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
+    const symptomsAt = now + inc;
+    return {
+      ...cold,
+      infectedAt: now,
+      symptomsAt,
+      endsAt: symptomsAt + duration,
+      severity: sourceSeverity,
+      exposures: 1,
+      lastSneezeAt: null,
+    };
+  }
+  const exposures = cold.exposures + 1;
   const severity: ColdSeverity =
-    severityRoll < SEVERE_COLD_CHANCE ? "severe" : "mild";
-  const duration = severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS;
-  const symptomsAt = now + inc;
+    sourceSeverity === "severe" || cold.severity === "severe" || exposures >= 2
+      ? "severe"
+      : "mild";
+  const symptomsAt =
+    stage === "incubating" && cold.symptomsAt !== null
+      ? Math.max(now + 10_000, cold.symptomsAt - REPEAT_EXPOSURE_FASTER_MS)
+      : cold.symptomsAt;
+  const minEnd =
+    (symptomsAt ?? now) +
+    (severity === "severe" ? SEVERE_COLD_MS : MILD_COLD_MS);
+  const endsAt = cold.endsAt !== null ? Math.max(cold.endsAt, minEnd) : minEnd;
   return {
     ...cold,
-    infectedAt: now,
-    symptomsAt,
-    endsAt: symptomsAt + duration,
     severity,
-    lastSneezeAt: null,
+    exposures,
+    symptomsAt,
+    endsAt,
   };
 }
 
@@ -296,6 +341,7 @@ export function stepCold(
       symptomsAt: null,
       endsAt: null,
       severity: null,
+      exposures: 0,
       lastSneezeAt: null,
     };
     event = "recovered";
@@ -322,6 +368,7 @@ export function stepCold(
           symptomsAt: null,
           endsAt: null,
           severity: null,
+          exposures: 0,
           lastSneezeAt: null,
         };
         stage = "healthy";
@@ -483,11 +530,18 @@ export function validateCold(value: unknown): ColdSave {
     typeof value.energy === "number" && Number.isFinite(value.energy)
       ? Math.max(0, Math.min(100, value.energy))
       : DEFAULT_COLD.energy;
+  const exposures =
+    typeof value.exposures === "number" &&
+    Number.isFinite(value.exposures) &&
+    value.exposures >= 0
+      ? Math.floor(value.exposures)
+      : 0;
   return {
     infectedAt: finiteOrNull(value.infectedAt),
     symptomsAt: finiteOrNull(value.symptomsAt),
     endsAt: finiteOrNull(value.endsAt),
     severity,
+    exposures,
     energy,
     resting: value.resting === true,
     passedOut: value.passedOut === true,

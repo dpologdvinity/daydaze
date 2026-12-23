@@ -7,7 +7,11 @@ import { useEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { playSneeze } from "../../audio/coldSounds.ts";
-import { npcHasCold, SNEEZE_MAX_DIST } from "../../game/cold.ts";
+import {
+  npcColdSeverity,
+  npcHasCold,
+  SNEEZE_MAX_DIST,
+} from "../../game/cold.ts";
 import { coldDesk } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
@@ -91,6 +95,7 @@ function QueueSneezes(): null {
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
         sneezerMasked: false,
+        severity: npcColdSeverity(`queue-${i}`, hourBucket),
       });
       break;
     }

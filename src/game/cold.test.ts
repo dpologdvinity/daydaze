@@ -21,6 +21,7 @@ import {
   exposeToCold,
   isForcedDown,
   markSneezed,
+  npcColdSeverity,
   npcHasCold,
   setResting,
   shouldSneeze,
@@ -105,10 +106,24 @@ test("exposure incubates before symptoms appear and mask blocks exposure", () =>
   const masked = toggleMask(DEFAULT_COLD);
   assert.equal(exposeToCold(masked, 1000), masked);
 
-  const exposed = exposeToCold(DEFAULT_COLD, 1000, 0, 0.9);
+  const exposed = exposeToCold(DEFAULT_COLD, 1000, 0, "mild");
   assert.equal(coldStage(exposed, 1000), "incubating");
   assert.equal(coldStage(exposed, 1000 + INCUBATION_MIN_MS - 1), "incubating");
   assert.equal(coldStage(exposed, 1000 + INCUBATION_MIN_MS), "mild");
+
+  // Severe sneeze causes severe cold directly
+  const bad = exposeToCold(DEFAULT_COLD, 1000, 0, "severe");
+  assert.equal(bad.severity, "severe");
+  assert.equal(bad.exposures, 1);
+
+  // Repeated mild sneezes escalate to severe and hit sooner (shorter incubation)
+  const twice = exposeToCold(exposed, 2000, 0.5, "mild");
+  assert.equal(twice.exposures, 2);
+  assert.equal(twice.severity, "severe");
+  assert.ok((twice.symptomsAt ?? Infinity) < (exposed.symptomsAt ?? 0));
+
+  // npcColdSeverity is deterministic
+  assert.equal(npcColdSeverity("ped-1", 10), npcColdSeverity("ped-1", 10));
 });
 
 test("mild cold resolves on its own and faster with care", () => {
@@ -295,7 +310,7 @@ test("stepCold covers invalid dt, incubation symptoms, hydration, bed rest, and 
   assert.ok(rested.cold.energy > 50);
 
   // Incubation crosses into symptoms
-  const incubating = exposeToCold(DEFAULT_COLD, t0, 0, 0.9);
+  const incubating = exposeToCold(DEFAULT_COLD, t0, 0, "mild");
   const sym = stepCold(incubating, (incubating.symptomsAt ?? t0) + 100, 1, {
     moving: false,
     inBed: false,

@@ -443,7 +443,12 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [notice]);
   useEffect(() => {
-    coldDesk.onExpose = ({ fromPos, fromYaw, sneezerMasked }) => {
+    coldDesk.onExpose = ({
+      fromPos,
+      fromYaw,
+      sneezerMasked,
+      severity = "mild",
+    }) => {
       const chance = sneezeInfectionChance({
         fromPos,
         fromYaw,
@@ -469,7 +474,7 @@ export function App() {
       if (coldRoll() < chance) {
         setSave((s) => ({
           ...s,
-          cold: exposeToCold(s.cold, Date.now(), coldRoll(), coldRoll()),
+          cold: exposeToCold(s.cold, Date.now(), coldRoll(), severity),
         }));
       }
     };

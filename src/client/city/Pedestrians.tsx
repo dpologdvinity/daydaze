@@ -25,6 +25,7 @@ import {
 } from "../../game/reactions.ts";
 import {
   coldRoll,
+  npcColdSeverity,
   npcHasCold,
   sneezeInfectionChance,
 } from "../../game/cold.ts";
@@ -183,6 +184,7 @@ function Walker({ index }: { index: number }) {
           fromPos: [now.x, now.z],
           fromYaw: now.yaw,
           sneezerMasked: false,
+          severity: npcColdSeverity(npcId, hourBucket),
         });
       }
     }
