@@ -737,6 +737,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-day", "city-sidewalk", "market", "park-wide"],
   ],
   [
+    /^public\/models\/meshy\/street\/fruit-stand(?:-lo)?\.glb$/,
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\//,
     ["little-manila-market-street", "city-sidewalk", "city-day"],
   ],

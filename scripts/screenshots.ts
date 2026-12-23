@@ -2963,6 +2963,18 @@ const SHOTS: {
     act: cityReady,
   },
   {
+    name: "fruit-stand-detail",
+    query:
+      "room=city&quality=low&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
+    act: cityReady,
+  },
+  {
+    name: "fruit-stand-detail-high",
+    query:
+      "room=city&quality=high&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
+    act: cityReady,
+  },
+  {
     name: "city-day-overview",
     query: "room=city&time=12:00",
     // the overview draws no New York bays (baysWanted in budget.ts), so
