@@ -677,3 +677,73 @@ test("unmapped doll and closet assets run the avatar smoke set when smoke is on"
     "all",
   );
 });
+
+test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
+  const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: [
+      "src/client/avatar/human/HumanDoll.tsx",
+      "src/client/avatar/human/faceCanvas.ts",
+      "src/game/look.ts",
+      "src/net/networkProtocol.ts",
+      ...(i >= 35
+        ? [
+            "src/client/ui/MirrorPanel.tsx",
+            "src/client/ui/Dressing.tsx",
+            "public/closet/hair-a.webp",
+          ]
+        : []),
+      ...(i < 5
+        ? ["src/client/net/FriendsPanel.tsx", "server/src/chat.ts"]
+        : []),
+    ],
+  }));
+
+  // avatar + look + net together (like a liner/lash PR) union their smoke sets
+  const lines: string[] = [];
+  const pick = selectTests(
+    [
+      "src/client/avatar/human/faceCanvas.ts",
+      "src/game/look.ts",
+      "src/net/networkProtocol.ts",
+    ],
+    map,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  if (pick.kind !== "some") assert.fail(`expected some, got ${pick.kind}`);
+  assert.ok(pick.titles.includes("t39")); // avatar reach winner
+  assert.ok(pick.titles.includes("t00")); // net reach winner
+  assert.ok(pick.titles.length <= 25); // 15 avatar + 10 net max
+  assert.ok(lines.some((l) => l.includes("avatar smoke set of 15 tests")));
+  assert.ok(lines.some((l) => l.includes("net smoke set of 10 tests")));
+
+  // without smoke opt-in (merge train, catch-up), still falls back to all
+  assert.equal(
+    selectTests(["src/client/avatar/human/faceCanvas.ts"], map, none, false)
+      .kind,
+    "all",
+  );
+  assert.equal(selectTests(["src/game/look.ts"], map, none, false).kind, "all");
+  assert.equal(
+    selectTests(["src/net/networkProtocol.ts"], map, none, false).kind,
+    "all",
+  );
+
+  // mixed with a broad file outside every smoke area, still falls back to all
+  const wide = map.map((t) => ({
+    ...t,
+    files: [...t.files, "src/client/App.tsx"],
+  }));
+  assert.equal(
+    selectTests(
+      ["src/client/avatar/human/faceCanvas.ts", "src/client/App.tsx"],
+      wide,
+      none,
+      false,
+      { smoke: true },
+    ).kind,
+    "all",
+  );
+});

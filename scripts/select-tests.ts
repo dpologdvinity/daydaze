@@ -48,14 +48,16 @@ export type Selection =
 /** Past this share of the suite a selection saves little; run everything. */
 const MOST = 0.7;
 
-/** Areas whose code every test loads (the app mounts the city eagerly) but few
- * exercise. A change confined to one runs a smoke set, not the full suite. */
-const SMOKE_AREAS: readonly (readonly string[])[] = [
-  ["src/client/city/", "src/game/city/"],
-];
-
-/** How many tests a smoke set holds: the ones that load most of the area. */
-const SMOKE_SIZE = 25;
+interface SmokeArea {
+  /** Human-readable name for logs. */
+  name: string;
+  /** Changed file prefixes (ending in "/") or exact paths in this area. */
+  match: readonly string[];
+  /** Loaded file prefixes or paths used to rank tests by reach into it. */
+  rank: readonly string[];
+  /** Maximum number of smoke tests selected for this area. */
+  limit: number;
+}
 
 /** Directories of shipped doll/garment/hair assets and closet thumbnails;
  * unmapped ones run the avatar smoke set instead of forcing the entire suite. */
@@ -70,6 +72,42 @@ const AVATAR_SMOKE_DIR = "src/client/avatar/";
 
 /** How many avatar smoke tests run for unmapped doll/closet assets. */
 const AVATAR_SMOKE_SIZE = 10;
+
+/** Areas whose code every test loads (the app mounts them eagerly) but few
+ * exercise. A change confined to them runs bounded smoke sets, not the full suite. */
+const SMOKE_AREAS: readonly SmokeArea[] = [
+  {
+    name: "city",
+    match: ["src/client/city/", "src/game/city/"],
+    rank: ["src/client/city/", "src/game/city/"],
+    limit: 25,
+  },
+  {
+    name: "avatar",
+    match: ["src/client/avatar/", "src/game/look.ts"],
+    rank: [
+      ...AVATAR_ASSET_DIRS,
+      "src/client/ui/MirrorPanel.tsx",
+      "src/client/ui/Dressing.tsx",
+      "src/client/ui/SavedLooks.tsx",
+    ],
+    limit: 15,
+  },
+  {
+    name: "net",
+    match: ["src/net/"],
+    rank: ["src/net/", "src/client/net/", "server/src/"],
+    limit: 10,
+  },
+];
+
+/** Matches a file against a SmokeArea entry (prefix for dirs, exact for files). */
+const matchesPath = (file: string, pattern: string): boolean =>
+  pattern.endsWith("/") ? file.startsWith(pattern) : file === pattern;
+
+/** Returns the smoke area owning `file`, if any. */
+const smokeAreaFor = (file: string): SmokeArea | undefined =>
+  SMOKE_AREAS.find((a) => a.match.some((m) => matchesPath(file, m)));
 
 /** Returns up to `limit` candidates ranked by loaded-file count under `dirs`. */
 function topByReach(
@@ -275,11 +313,12 @@ export function selectTests(
         return { kind: "all", reason: `${f} is imported by a spec` };
       // a smoke-area file every test loads: a spec bigger than a smoke set is
       // represented by the smoke set, not run whole
-      const smoky =
-        map.filter((t) => t.files.includes(f)).length > map.length * MOST &&
-        SMOKE_AREAS.some((dirs) => dirs.some((d) => f.startsWith(d)));
+      const area =
+        map.filter((t) => t.files.includes(f)).length > map.length * MOST
+          ? smokeAreaFor(f)
+          : undefined;
       for (const list of own)
-        if (list && !(smoky && list.length > SMOKE_SIZE))
+        if (list && !(area && list.length > area.limit))
           for (const t of list) titles.add(t);
     }
     const users = map.filter((t) => t.files.includes(f));
@@ -333,24 +372,33 @@ export function selectTests(
     );
   }
   if (broad.length > 0) {
-    const area = SMOKE_AREAS.find((dirs) =>
-      broad.every((f) => dirs.some((d) => f.startsWith(d))),
-    );
-    if (!ctx.smoke || !area)
+    if (!ctx.smoke) {
       return {
         kind: "all",
         reason: `most tests load ${broad[0]}, outside a smoke area`,
       };
-    // candidates: tests that load a changed broad file at all; rank by how much
-    // of the area a test loads (those that walk the city)
-    const candidates = map.filter((t) =>
-      broad.some((f) => t.files.includes(f)),
-    );
-    const smoke = topByReach(candidates, area, SMOKE_SIZE);
-    for (const t of smoke) titles.add(t.title);
-    ctx.log?.(
-      `${broad.join(", ")}: loaded by most tests; smoke set of the ${smoke.length} that reach most of the city`,
-    );
+    }
+    const byArea = new Map<SmokeArea, string[]>();
+    for (const f of broad) {
+      const area = smokeAreaFor(f);
+      if (!area) {
+        return {
+          kind: "all",
+          reason: `most tests load ${f}, outside a smoke area`,
+        };
+      }
+      byArea.set(area, [...(byArea.get(area) ?? []), f]);
+    }
+    for (const [area, files] of byArea) {
+      const candidates = map.filter((t) =>
+        files.some((f) => t.files.includes(f)),
+      );
+      const smoke = topByReach(candidates, area.rank, area.limit);
+      for (const t of smoke) titles.add(t.title);
+      ctx.log?.(
+        `${files.join(", ")}: loaded by most tests; ${area.name} smoke set of ${smoke.length} tests`,
+      );
+    }
   }
   if (titles.size === 0) return { kind: "none" };
   if (titles.size > map.length * MOST)
