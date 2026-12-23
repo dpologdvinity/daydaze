@@ -71,7 +71,7 @@ function Look({
 /** Ambient sneeze emitter for sick bystanders waiting in club queues. */
 function QueueSneezes(): null {
   const nextCheck = useRef(0);
-  const cooldowns = useRef<Map<number, number>>(new Map());
+  const readyTimes = useRef<Map<number, number>>(new Map());
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (t < nextCheck.current) return;
@@ -82,9 +82,9 @@ function QueueSneezes(): null {
       if (Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z) > SNEEZE_MAX_DIST)
         continue;
       if (!npcHasCold(`queue-${i}`, hourBucket)) continue;
-      const readyAt = cooldowns.current.get(i) ?? 0;
+      const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
-      cooldowns.current.set(i, t + 25 + ((i * 11) % 20));
+      readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
