@@ -140,8 +140,8 @@ STYLES: dict[str, dict] = {
     # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
     # over an opaque scalp, with their own base color, alpha and normal map;
     # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
-    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "lift": 0.003},
-    "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "lift": 0.003},
+    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "lift": 0.003, "crown_ease": 0.12},
+    "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "lift": 0.003, "crown_ease": 0.12, "fringe": 0.045},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
@@ -597,6 +597,41 @@ def fit(ctx, co, ref, opts):
     return out + np.array(opts.get("offset", (0.0, 0.0, 0.0)))
 
 
+def ease_crown(ctx, co, ease):
+    """Give a crown clearance without scaling the curls or tail below it.
+
+    Fade the expansion in from the jaw to the eye line, so the upper hair
+    keeps its sculpted thickness and lower locks retain their source spread.
+    """
+    lo, hi = head_box(ctx)
+    center = (lo + hi) / 2
+    eye_z = ctx.JB["lEye"][2]
+    weight = np.clip((co[:, 2] - (eye_z - 0.07)) / 0.07, 0, 1)
+    weight = weight * weight * (3 - 2 * weight)
+    return center + (co - center) * (1 + ease * weight[:, None])
+
+
+def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
+    """Shortens a fringe that hangs over the eyes: hair in front of the eyes
+    from `top` metres over their middle down to `reach` under it is squeezed
+    up into `top` .. `clear` over their middle, so the bangs stop above the
+    eyes and keep their shape. It fades out past the outer eye corners (side
+    locks keep their length) and below the squeezed band everything in front
+    of the face moves up with its lower edge."""
+    eye = ctx.JB["lEye"]
+    eye_z, half = eye[2], abs(eye[0])
+    hi, lo, new_lo = eye_z + top, eye_z - reach, eye_z + clear
+    # in front of the eyes, fading over 1.5 cm past their outer corners
+    across = np.clip((half + 0.05 - np.abs(co[:, 0])) / 0.015, 0, 1)
+    ahead = np.clip((eye[1] + 0.01 - co[:, 1]) / 0.01, 0, 1)
+    z = co[:, 2]
+    squeezed = np.where(z >= lo, hi - (hi - z) * (hi - new_lo) / (hi - lo), z + (new_lo - lo))
+    out = co.copy()
+    out[:, 2] = np.where(z < hi, z + (squeezed - z) * across * ahead, z)
+    print(f"  fringe: {int(((out[:, 2] - z) > 0.001).sum())} vertices shortened")
+    return out
+
+
 def bend(ctx, co, below, degrees):
     """Swings hair hanging more than `below` metres under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
@@ -689,7 +724,13 @@ def build_style(ctx, sid, opts):
     co = np.concatenate(verts)
     if "bend" in opts:
         co = bend(ctx, co, *opts["bend"])
-    co = clear_of_body(ctx, clear_of_skin(ctx, co))
+    if "crown_ease" in opts:
+        co = ease_crown(ctx, co, opts["crown_ease"])
+    if "fringe" in opts:
+        co = shorten_fringe(ctx, co, opts["fringe"])
+    if "crown_ease" not in opts:
+        co = clear_of_skin(ctx, co)
+    co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)
