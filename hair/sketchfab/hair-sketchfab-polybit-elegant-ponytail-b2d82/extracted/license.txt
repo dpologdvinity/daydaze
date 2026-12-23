@@ -1,0 +1,11 @@
+Model Information:
+* title:	Elegant Ponytail
+* source:	https://sketchfab.com/3d-models/elegant-ponytail-b2d820ee1c1640f683c27b376ca21955
+* author:	Digital 3D Vision (https://sketchfab.com/Digital3DVision)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Elegant Ponytail" (https://sketchfab.com/3d-models/elegant-ponytail-b2d820ee1c1640f683c27b376ca21955) by Digital 3D Vision (https://sketchfab.com/Digital3DVision) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
