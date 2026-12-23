@@ -582,6 +582,14 @@ test("two friends take a photo booth polaroid and both receive it", async ({
     .click();
   const boothA = a.getByRole("dialog", { name: "Photo booth" });
   const boothB = b.getByRole("dialog", { name: "Photo booth" });
+  // A room snapshot can arrive before the first position update. Walk both
+  // participants to the booth and wait until each sees the other nearby.
+  await b
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  await expect(boothB.getByRole("button", { name: /^Invite / })).toBeVisible({
+    timeout: 120_000,
+  });
   await boothA
     .getByRole("button", { name: /^Invite / })
     .click({ timeout: 120_000 });

@@ -94,14 +94,17 @@ export function PhotoBooth({ player }: { player: Player }) {
     } else if (player.walk.target !== pending.current) pending.current = null;
   });
   useEffect(() => {
+    boothProximity(nearBooth(player.pos.x, player.pos.z) && !player.seat);
     const timer = window.setInterval(() => tickBooth(Date.now()), 500);
     return () => {
       window.clearInterval(timer);
       leaveBoothRoom();
     };
-  }, []);
+  }, [player]);
   const approach = useCallback(() => {
     if (nearBooth(player.pos.x, player.pos.z) && !player.seat) {
+      // An explicit walk-up interaction may arrive before the next proximity frame.
+      boothProximity(true);
       openBooth();
       return;
     }
