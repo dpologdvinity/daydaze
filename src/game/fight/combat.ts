@@ -25,7 +25,12 @@ export type Fighter = {
   knockdowns: number;
   injuries: number;
   downUntil: number;
-  action: { move: FightMove; at: number; landed: boolean } | null;
+  action: {
+    move: FightMove;
+    at: number;
+    landed: boolean;
+    inRange: boolean;
+  } | null;
   hit: number;
   blocks: number;
   hitAt: number;
@@ -101,7 +106,14 @@ function impact(s: Fight, who: FighterIndex, inRange: boolean): void {
   const action = source.action;
   if (!action) return;
   action.landed = true;
-  if (!inRange || source.downUntil > s.now || target.downUntil > s.now) return;
+  // Online peers share the range sampled when a move was committed. Their
+  // asynchronously relayed positions can differ when the impact is resolved.
+  if (
+    !(s.online ? action.inRange : inRange) ||
+    source.downUntil > s.now ||
+    target.downUntil > s.now
+  )
+    return;
   const defend = target.action;
   if (
     defend &&
@@ -171,7 +183,7 @@ export function chooseMove(
   fighters[who] = {
     ...f,
     stamina: f.stamina - MOVES[move].cost,
-    action: { move, at: now, landed: false },
+    action: { move, at: now, landed: false, inRange },
   };
   return { ...s, fighters };
 }

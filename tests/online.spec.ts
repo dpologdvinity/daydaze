@@ -568,6 +568,18 @@ test("boxing challenges require consent and either fighter can leave", async ({
   const boutB = b.getByRole("region", { name: "Sparring" });
   await expect(boutA).toBeVisible({ timeout: 60_000 });
   await expect(boutB).toBeVisible();
+  const hitsA = boutA.locator("[data-fight-hits]");
+  const hitsB = boutB.locator("[data-fight-hits]");
+  await boutA.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "0:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:0");
+  await boutB.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "1:1");
   await boutA.getByRole("button", { name: "Walk away", exact: true }).click();
   await expect(boutA).toHaveCount(0);
   await expect(boutB).toHaveCount(0, { timeout: 60_000 });

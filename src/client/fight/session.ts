@@ -12,6 +12,7 @@ import {
 } from "../../game/city/pedestrians.ts";
 import {
   holdForFight,
+  heldForFight,
   releaseFightWatcher,
 } from "../../game/city/streetKnocks.ts";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
@@ -21,7 +22,11 @@ import {
   type RecentLines,
 } from "../../game/dialogue/pick.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
-import { streetSeconds, walkerState } from "../city/streetHits.ts";
+import {
+  liveStreetPose,
+  streetSeconds,
+  walkerState,
+} from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { isOffFootAction } from "../../game/peerAction.ts";
@@ -52,7 +57,7 @@ import {
   type Opponent,
 } from "./state.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-import { crime, crashHeat, wantedHud } from "../world/heat.ts";
+import { crime } from "../world/heat.ts";
 import { injuryDesk } from "../world/injury.ts";
 import { react, reaction, reactingNow } from "../world/reaction.ts";
 import type { ReactionId } from "../../game/reactions.ts";
@@ -131,7 +136,7 @@ function allowed(id: string): boolean {
   );
 }
 
-function warmClips() {
+export function warmClips() {
   void import("../avatar/human/anims.ts").then(({ loadPack }) =>
     Promise.all([loadPack("", "fight"), loadPack("-m", "fight")]),
   );
@@ -175,19 +180,15 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     if (opponent.kind === "npc" && opponent.index >= 0) {
       const time = streetSeconds();
       const center = [opponent.x, opponent.z] as const;
-      if (
-        holdForFight(
-          walkerState(opponent.index),
-          PEDESTRIANS[opponent.index],
-          time,
-          center,
-          [playerSpot.x, playerSpot.z],
-        )
-      )
-        witnesses.push(opponent.index);
-      const near = nearestPedestrians(center, time, 6, 8, cityHour()).filter(
-        (i) => i !== opponent.index && !PEDESTRIANS[i].dog,
-      );
+      const near = nearestPedestrians(
+        center,
+        time,
+        6,
+        8,
+        cityHour(),
+        false,
+        (i) => liveStreetPose(i, time),
+      ).filter((i) => i !== opponent.index && !PEDESTRIANS[i].dog);
       near.forEach((index, i) => {
         const angle = (i * Math.PI * 2) / near.length;
         const point = [
@@ -209,16 +210,9 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   }
 }
 export function stopFight(note = "", sendStop = true) {
-  const { challenge, bout } = fightHud.get();
+  const { challenge } = fightHud.get();
   if (challenge && sendStop)
     send(challenge.peer, { k: "fight-stop", bout: challenge.bout });
-  if (
-    bout?.fight.kind === "street" &&
-    note === "You walked away." &&
-    fightPosition.eligible &&
-    wantedHud.get().inSight
-  )
-    crashHeat(10);
   fightHud.set({ challenge: null, bout: null, note, near: null });
   fighting.set({ active: false, npc: null, sparring: false });
   for (const index of witnesses)
@@ -247,6 +241,19 @@ export function startNpc(index: number, x: number, z: number) {
     fightHud.set({ note: "They walk away." });
     lastNpc = clock();
     return;
+  }
+  if (index >= 0) {
+    if (
+      !holdForFight(
+        walkerState(index),
+        PEDESTRIANS[index],
+        streetSeconds(),
+        [x, z],
+        [playerSpot.x, playerSpot.z],
+      )
+    )
+      return;
+    witnesses.push(index);
   }
   start({ kind: "npc", index, x, z }, 0, safe);
 }
@@ -282,12 +289,12 @@ export function listenForFights(): () => void {
       if (!message) return;
       const { challenge, bout } = fightHud.get();
       if (message.k === "fight-move") {
-        if (
-          !bout ||
-          !acceptsFightMove(challenge, from, message, bout.receive) ||
-          !allowed(from)
-        )
+        if (!bout || !acceptsFightMove(challenge, from, message, bout.receive))
           return;
+        if (!allowed(from)) {
+          stopFight("Opponent moved away.");
+          return;
+        }
         const now = clock();
         if (
           message.at < bout.fight.now ||
@@ -302,6 +309,7 @@ export function listenForFights(): () => void {
           who: opponentOf(bout.self),
           move: message.move,
           at: message.at,
+          inRange: message.inRange,
         });
         return;
       }
@@ -350,6 +358,9 @@ export function fightMove(move: FightMove) {
     return;
   const now = clock();
   if (!canMove(bout.fight.fighters[bout.self], move, bout.fight.now)) return;
+  const position = opponentPosition(bout);
+  if (!position) return;
+  const inRange = distance(position.x, position.z) <= RANGE;
   if (bout.opponent.kind === "peer") {
     const challenge = fightHud.get().challenge;
     if (
@@ -361,19 +372,24 @@ export function fightMove(move: FightMove) {
         n: bout.send,
         at: now,
         move,
+        inRange,
       })
     )
       return;
     bout.send++;
   }
-  bout.queue.push({ who: bout.self, at: now, move });
+  bout.queue.push({ who: bout.self, at: now, move, inRange });
 }
 
 /** The opponent's latest world position for facing and range. */
 export function opponentPosition(bout: Bout) {
-  return bout.opponent.kind === "npc"
-    ? bout.opponent
-    : peerPosition(bout.opponent.id);
+  const opponent = bout.opponent;
+  if (opponent.kind === "peer") return peerPosition(opponent.id);
+  if (opponent.index < 0) return opponent;
+  const time = streetSeconds();
+  return heldForFight(walkerState(opponent.index), time)
+    ? liveStreetPose(opponent.index, time)
+    : undefined;
 }
 
 export function tickFight() {
@@ -387,10 +403,13 @@ export function tickFight() {
     return;
   }
   const at = opponentPosition(bout);
+  if (!at) {
+    stopFight("The fight was interrupted.");
+    return;
+  }
   if (
     !fightPosition.eligible ||
     driving.session ||
-    !at ||
     bout.venue !== fightPosition.venue ||
     distance(at.x, at.z) > LEAVE_RANGE ||
     (bout.opponent.kind === "peer" && !allowed(bout.opponent.id))
@@ -424,7 +443,7 @@ export function tickFight() {
         : rng() < 0.7
           ? "jab"
           : "shove";
-    bout.queue.push({ who: other, at: now, move });
+    bout.queue.push({ who: other, at: now, move, inRange });
     bout.nextNpc = now + 750 + rng() * 500;
   }
   let next = previous;
@@ -432,7 +451,13 @@ export function tickFight() {
   while (bout.queue[0] && bout.queue[0].at <= time) {
     const command = bout.queue.shift();
     if (command)
-      next = chooseMove(next, command.who, command.move, command.at, inRange);
+      next = chooseMove(
+        next,
+        command.who,
+        command.move,
+        command.at,
+        bout.opponent.kind === "peer" ? command.inRange : inRange,
+      );
   }
   next = stepFight(next, time, inRange);
   for (const who of [0, 1] as const) {

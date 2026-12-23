@@ -17,7 +17,11 @@ import {
 import type { RoomId } from "../../game/roomTypes.ts";
 import { Button, Panel } from "../ui/kit/index.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-import { streetSeconds, walkerState } from "../city/streetHits.ts";
+import {
+  liveStreetPose,
+  streetSeconds,
+  walkerState,
+} from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
 import {
@@ -28,6 +32,7 @@ import {
   startNpc,
   stopFight,
   tickFight,
+  warmClips,
 } from "./session.ts";
 import { fightHud, fightPosition } from "./state.ts";
 
@@ -64,26 +69,37 @@ export function FightPanel({ venue }: { venue: RoomId }) {
   useEffect(() => listenForFights(), []);
   useEffect(() => {
     fightPosition.venue = venue;
+    let lastX = playerSpot.x;
+    let lastZ = playerSpot.z;
     const tick = () => {
+      const previousX = lastX;
+      const previousZ = lastZ;
+      lastX = playerSpot.x;
+      lastZ = playerSpot.z;
       tickFight();
       if (fightHud.get().bout || !fightPosition.eligible) return;
       const street = venue === "city";
       let index: number | null = null;
       if (street) {
+        const time = streetSeconds();
         const candidates = nearestPedestrians(
           [playerSpot.x, playerSpot.z],
-          streetSeconds(),
+          time,
           4,
           2.5,
           cityHour(),
+          false,
+          (i) => liveStreetPose(i, time),
         );
         index =
           candidates.find((i) => !PEDESTRIANS[i].dog && !npcAt(i).held) ?? null;
         if (index !== null) {
           const at = npcAt(index);
-          const bumped =
-            Math.hypot(at.x - playerSpot.x, at.z - playerSpot.z) < 0.5;
-          if (bumped && lastBump.current !== index) {
+          const gap = Math.hypot(at.x - lastX, at.z - lastZ);
+          const bumped = gap < 0.5;
+          const approaching =
+            Math.hypot(at.x - previousX, at.z - previousZ) > gap + 0.02;
+          if (bumped && approaching && lastBump.current !== index) {
             lastBump.current = index;
             provoke(index);
           } else if (!bumped) lastBump.current = null;
@@ -99,7 +115,10 @@ export function FightPanel({ venue }: { venue: RoomId }) {
         Math.hypot(barAt[0] - playerSpot.x, barAt[1] - playerSpot.z) <= 3.5
       )
         index = -2;
-      if (index !== fightHud.get().near) fightHud.set({ near: index });
+      if (index !== fightHud.get().near) {
+        if (index !== null) warmClips();
+        fightHud.set({ near: index });
+      }
     };
     const timer = window.setInterval(tick, 75);
     return () => {
@@ -171,7 +190,10 @@ export function FightPanel({ venue }: { venue: RoomId }) {
         <label>
           Opponent stamina <meter min={0} max={100} value={other.stamina} />
         </label>
-        <p>
+        <p
+          data-fight-hits={`${me.hit}:${other.hit}`}
+          data-fight-contacts={me.hit + other.hit + me.blocks + other.blocks}
+        >
           Knockdowns {me.knockdowns} / {other.knockdowns}
         </p>
         <p>

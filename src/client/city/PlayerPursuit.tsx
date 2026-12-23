@@ -10,6 +10,7 @@ import type { Vec2 } from "../../game/walk.ts";
 import {
   CAPTURE_MS,
   captureTime,
+  fledFightIntervention,
   hasPoliceSight,
   responseFor,
   starsOf,
@@ -19,7 +20,14 @@ import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
 import { driving } from "../world/driving.ts";
 import { fightHud } from "../fight/state.ts";
-import { captureWanted, heat, tickHeat, wantedHud } from "../world/heat.ts";
+import {
+  captureWanted,
+  crashHeat,
+  heat,
+  tickHeat,
+  wantedHud,
+} from "../world/heat.ts";
+import { getStaminaSnapshot } from "../world/stamina.ts";
 import type { Player } from "../world/PlayerController.tsx";
 
 const TICK_MS = 50;
@@ -58,6 +66,8 @@ export function PlayerPursuit({ player }: { player: Player }) {
     let captureMs = 0;
     let respondingInCar = false;
     let nextDispatch = 0;
+    let intervention: { start: Vec2; officer: Vec2; until: number } | null =
+      null;
     let previous = performance.now();
     const tick = () => {
       const now = performance.now();
@@ -71,6 +81,7 @@ export function PlayerPursuit({ player }: { player: Player }) {
       setData(canvas.dataset, "heat", heat.state.heat.toFixed(0));
       if (stars === 0) {
         unit = null;
+        intervention = null;
         captureMs = 0;
         pursuer.cruiser = false;
         if (officer.current) officer.current.visible = false;
@@ -79,6 +90,20 @@ export function PlayerPursuit({ player }: { player: Player }) {
       const car = driving.session?.kind === "city" ? driving.session.car : null;
       const onWheels = car !== null;
       const target: Vec2 = car?.position ?? player.walk.pos;
+      if (intervention) {
+        if (now > intervention.until) intervention = null;
+        else if (
+          fledFightIntervention(
+            intervention.start,
+            intervention.officer,
+            target,
+            onWheels || getStaminaSnapshot().mode !== "walk",
+          )
+        ) {
+          crashHeat(10);
+          intervention = null;
+        }
+      }
       if (!unit && now >= nextDispatch) {
         nextDispatch = now + 500;
         const start = spawnNear(target, player.yaw);
@@ -123,10 +148,22 @@ export function PlayerPursuit({ player }: { player: Player }) {
         car?.speed ?? null,
         sees,
       );
-      if (sees && distance < 6 && fightHud.get().bout?.fight.kind === "street")
-        void import("../fight/session.ts").then(({ stopFight }) =>
-          stopFight("Police broke up the fight."),
-        );
+      if (
+        unit &&
+        sees &&
+        distance < 6 &&
+        fightHud.get().bout?.fight.kind === "street"
+      ) {
+        intervention ??= {
+          start: [target[0], target[1]],
+          officer: [unit[0], unit[1]],
+          until: now + 10_000,
+        };
+        void import("../fight/session.ts").then(({ stopFight }) => {
+          if (fightHud.get().bout?.fight.kind === "street")
+            stopFight("Police broke up the fight.");
+        });
+      }
       if (captureMs >= CAPTURE_MS) captureWanted(Date.now());
     };
     const timer = window.setInterval(tick, TICK_MS);

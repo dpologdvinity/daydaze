@@ -11,7 +11,12 @@ import type { Challenge } from "../../game/fight/consent.ts";
 export type Opponent =
   | { kind: "npc"; index: number; x: number; z: number }
   | { kind: "peer"; id: string };
-type Command = { who: FighterIndex; move: FightMove; at: number };
+type Command = {
+  who: FighterIndex;
+  move: FightMove;
+  at: number;
+  inRange: boolean;
+};
 export type Bout = {
   fight: Fight;
   opponent: Opponent;

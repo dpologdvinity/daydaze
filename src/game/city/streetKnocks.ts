@@ -382,6 +382,11 @@ export function releaseFightWatcher(s: StreetState, time: number): void {
     s.ev.hold = Math.max(0, time - s.ev.at);
 }
 
+/** A car hit, remote reaction or elapsed hold can interrupt an encounter. */
+export function heldForFight(s: StreetState, time: number): boolean {
+  return s.ev?.kind === "watch" && s.ev.hold === 120 && busy(s, time);
+}
+
 /** A peer's fight can animate a pedestrian, never another player. */
 export function replayFightReaction(
   s: StreetState,

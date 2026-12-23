@@ -47,7 +47,14 @@ test("a challenge requires a local acceptance before becoming active", () => {
 });
 
 test("fight relay validates move names, bout identity and sequence", () => {
-  const move = { k: "fight-move", bout: "a123", n: 1, move: "jab", at: 1000 };
+  const move = {
+    k: "fight-move",
+    bout: "a123",
+    n: 1,
+    move: "jab",
+    at: 1000,
+    inRange: true,
+  };
   assert.deepEqual(parseFightMessage(JSON.stringify(move)), move);
   for (const bad of [
     { ...move, n: -1 },
@@ -55,6 +62,8 @@ test("fight relay validates move names, bout identity and sequence", () => {
     { ...move, at: "1000" },
     { ...move, bout: "" },
     { ...move, at: null },
+    { ...move, inRange: "true" },
+    { ...move, inRange: undefined },
   ]) {
     assert.equal(parseFightMessage(JSON.stringify(bad)), null);
   }
@@ -69,6 +78,7 @@ test("a relayed move is gated on consent, matching player, bout and next sequenc
     n: 0,
     at: 1000,
     move: "jab",
+    inRange: true,
   } as const;
   const active = { ...ask, phase: "active" } as const;
   assert.equal(acceptsFightMove(active, "alice", message, 0), true);
