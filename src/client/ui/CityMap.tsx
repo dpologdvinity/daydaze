@@ -275,12 +275,16 @@ export function CityMap({
     );
   }, [mode, zoom, view]);
 
+  const clampPan = (x: number, y: number, z: number) => {
+    const maxX = (WIDTH - WIDTH / z) / 2;
+    const maxY = (HEIGHT - HEIGHT / z) / 2;
+    return { x: clamp(x, -maxX, maxX), y: clamp(y, -maxY, maxY) };
+  };
+
   const adjustZoom = (delta: number) => {
-    setZoom((z) => {
-      const next = clamp(Number((z + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
-      if (next === 1) setPan({ x: 0, y: 0 });
-      return next;
-    });
+    const next = clamp(Number((zoom + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
+    setZoom(next);
+    setPan((p) => (next === 1 ? { x: 0, y: 0 } : clampPan(p.x, p.y, next)));
   };
 
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
@@ -289,7 +293,11 @@ export function CityMap({
   };
 
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.target instanceof Element && e.target.closest("button")) return;
+    if (
+      e.target instanceof Element &&
+      e.target.closest("button, .city-map-pin, .city-map-bus")
+    )
+      return;
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / rect.width;
     const ny = (e.clientY - rect.top) / rect.height;
@@ -297,13 +305,14 @@ export function CityMap({
     const worldY = view.y + ny * view.h;
     const nextZoom = clamp(Number((zoom * 1.6).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
     setZoom(nextZoom);
-    setPan({ x: worldX - WIDTH / 2, y: worldY - HEIGHT / 2 });
+    setPan(clampPan(worldX - WIDTH / 2, worldY - HEIGHT / 2, nextZoom));
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (
       zoom <= 1 ||
-      (e.target instanceof Element && e.target.closest("button"))
+      (e.target instanceof Element &&
+        e.target.closest("button, .city-map-pin, .city-map-bus"))
     )
       return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -316,10 +325,13 @@ export function CityMap({
     const rect = e.currentTarget.getBoundingClientRect();
     const scaleX = WIDTH / zoom / rect.width;
     const scaleY = HEIGHT / zoom / rect.height;
-    setPan({
-      x: start.px - (e.clientX - start.x) * scaleX,
-      y: start.py - (e.clientY - start.y) * scaleY,
-    });
+    setPan(
+      clampPan(
+        start.px - (e.clientX - start.x) * scaleX,
+        start.py - (e.clientY - start.y) * scaleY,
+        zoom,
+      ),
+    );
   };
 
   const onPointerUp = () => {
@@ -380,7 +392,7 @@ export function CityMap({
               onClick={() => onGo(place.spawn)}
             >
               {place.label}
-              {fareTo && ` · ${fareTo(place.spawn)}`}
+              {fareTo && ` · ${fareTo(place.spawn)} coins`}
             </button>
           ))}
         </div>
@@ -478,38 +490,6 @@ export function CityMap({
                     ))}
                   </g>
                 </g>
-
-                {/* Close-up building signs & street lamps */}
-                {showCloseDetail && (
-                  <>
-                    <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
-                      {LAMPS.map((l, i) => (
-                        <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.75} />
-                      ))}
-                    </g>
-                    <g
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                      pointerEvents="none"
-                    >
-                      {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
-                        <text
-                          key={`sg-${b.id}`}
-                          x={b.cx}
-                          y={b.cy}
-                          fill="#fff4d6"
-                          fontSize="3.8"
-                          fontWeight="700"
-                          stroke="#111"
-                          strokeWidth="1.1"
-                          paintOrder="stroke"
-                        >
-                          {b.sign}
-                        </text>
-                      ))}
-                    </g>
-                  </>
-                )}
               </>
             ) : (
               <>
@@ -704,30 +684,6 @@ export function CityMap({
                   </g>
                 )}
 
-                {showCloseDetail && (
-                  <g
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    pointerEvents="none"
-                  >
-                    {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
-                      <text
-                        key={`sg-${b.id}`}
-                        x={b.cx}
-                        y={b.cy}
-                        fill="#fff4d6"
-                        fontSize="4.2"
-                        fontWeight="700"
-                        stroke="#111"
-                        strokeWidth="1.2"
-                        paintOrder="stroke"
-                      >
-                        {b.sign}
-                      </text>
-                    ))}
-                  </g>
-                )}
-
                 <circle
                   cx={FOUNTAIN.x - X0}
                   cy={FOUNTAIN.z - Z0}
@@ -793,14 +749,38 @@ export function CityMap({
                     </g>
                   </>
                 )}
+              </>
+            )}
 
-                {showCloseDetail && (
-                  <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
-                    {LAMPS.map((l, i) => (
-                      <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.8} />
-                    ))}
-                  </g>
-                )}
+            {/* Close-up street lamps & building signs (shared across both modes) */}
+            {showCloseDetail && (
+              <>
+                <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
+                  {LAMPS.map((l, i) => (
+                    <circle key={`lp-${i}`} cx={l.x} cy={l.y} r={0.75} />
+                  ))}
+                </g>
+                <g
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  pointerEvents="none"
+                >
+                  {BUILDING_PATHS.filter((b) => b.sign).map((b) => (
+                    <text
+                      key={`sg-${b.id}`}
+                      x={b.cx}
+                      y={b.cy}
+                      fill="#fff4d6"
+                      fontSize="3.8"
+                      fontWeight="700"
+                      stroke="#111"
+                      strokeWidth="1.1"
+                      paintOrder="stroke"
+                    >
+                      {b.sign}
+                    </text>
+                  ))}
+                </g>
               </>
             )}
 

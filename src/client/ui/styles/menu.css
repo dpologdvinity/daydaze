@@ -299,11 +299,12 @@
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 12px;
   background: #1b1f2b;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
 }
 
 .city-map-canvas[data-zoomed="true"] {
+  touch-action: none;
   cursor: grab;
 }
 

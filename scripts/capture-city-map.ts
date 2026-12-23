@@ -354,18 +354,20 @@ async function main() {
 
             const prevSize = new THREE.Vector2();
             gl.getSize(prevSize);
-            gl.setSize(w, h, false);
-            gl.render(scene, ortho);
-            const tris = gl.info.render.triangles;
-            const calls = gl.info.render.calls;
-            const url = gl.domElement.toDataURL("image/png");
-
-            gl.setSize(prevSize.x, prevSize.y, false);
-            scene.fog = prevFog;
-            for (const o of hidden) o.visible = true;
-            for (const reset of matResets) reset();
-            for (const reset of sunResets) reset();
-            return { url, tris, calls };
+            try {
+              gl.setSize(w, h, false);
+              gl.render(scene, ortho);
+              const tris = gl.info.render.triangles;
+              const calls = gl.info.render.calls;
+              const url = gl.domElement.toDataURL("image/png");
+              return { url, tris, calls };
+            } finally {
+              gl.setSize(prevSize.x, prevSize.y, false);
+              scene.fog = prevFog;
+              for (const o of hidden) o.visible = true;
+              for (const reset of matResets) reset();
+              for (const reset of sunResets) reset();
+            }
           },
           {
             cx,
