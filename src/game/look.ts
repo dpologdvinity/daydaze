@@ -164,20 +164,20 @@ export const HAIR_STYLES = [
   { id: "straight-bangs", label: "Straight with bangs" },
   // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (women's
   // cuts; refit_hair.py)
-  { id: "tousled-pony", label: "Tousled low ponytail" },
+  { id: "tousled-pony", sourceColor: true, label: "Tousled low ponytail" },
   { id: "choppy-half-bun", label: "Choppy half-up bun" },
-  { id: "pony-bangs", label: "Long ponytail with bangs" },
-  { id: "bangs-bob", label: "Bob with blunt bangs" },
+  { id: "pony-bangs", sourceColor: true, label: "Long ponytail with bangs" },
+  { id: "bangs-bob", sourceColor: true, label: "Bob with blunt bangs" },
   { id: "braid-tail", label: "Curled high pony" },
-  { id: "layered-bangs", label: "Long layers with bangs" },
-  { id: "rolled-updo", label: "Rolled low updo" },
-  { id: "wavy-bob", label: "Half-up knot bob" },
+  { id: "layered-bangs", sourceColor: true, label: "Long layers with bangs" },
+  { id: "rolled-updo", sourceColor: true, label: "Rolled low updo" },
+  { id: "wavy-bob", sourceColor: true, label: "Half-up knot bob" },
   { id: "bangs-top-knot", label: "Bangs and top knot" },
-  { id: "choppy-crop", label: "Choppy crop" },
+  { id: "choppy-crop", sourceColor: true, label: "Choppy crop" },
   { id: "swept-curls", label: "Long side-swept layers" },
-  { id: "side-tail", label: "Low side tail" },
-  { id: "center-waves", label: "Center-part waves" },
-  { id: "curled-ends", label: "Long with curled ends" },
+  { id: "side-tail", sourceColor: true, label: "Low side tail" },
+  { id: "center-waves", sourceColor: true, label: "Center-part waves" },
+  { id: "curled-ends", sourceColor: true, label: "Long with curled ends" },
   // five sculpts from his "12 Real-time woman Hairstyles collection 09"
   { id: "temple-braids", label: "Long with temple braids" },
   { id: "curl-locks", label: "Layered flip with curls" },
@@ -360,6 +360,20 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 /** The style whose model file (`hair-<id>.glb`) a style wears. */
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
+
+/** Original-color selection follows the actual source-backed model, including aliases. */
+export function hasOriginalHairColor(style: HairStyle): boolean {
+  return HAIR_STYLES.some(
+    (entry) => entry.id === hairModelOf(style) && "sourceColor" in entry,
+  );
+}
+
+/** A saved original-color selection has a dye fallback on a model without it. */
+export function hairColorForStyle(style: HairStyle, color: string): string {
+  return color === "original" && !hasOriginalHairColor(style)
+    ? "#1b1014"
+    : color;
+}
 
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
