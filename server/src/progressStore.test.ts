@@ -6,16 +6,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+} from "../../src/game/save.ts";
 import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
   scoreBoard,
+  persistAccountSave,
   updateProgress,
   type Db,
   type Statement,
 } from "./progressStore.ts";
+import { cleanCooking } from "../../src/game/cooking.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -809,4 +815,36 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
+});
+
+test("concurrent cooking account uploads preserve distinct recipe records", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    cooking: cleanCooking({
+      records: { practice: { completed: 2, best: 100 } },
+    }),
+  };
+  const second = {
+    ...save,
+    cooking: cleanCooking({
+      records: { "tomato-salad": { completed: 1, best: 75 } },
+    }),
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.deepEqual(loadSave(String(row?.data), save.name).cooking.records, {
+    practice: { completed: 2, best: 100 },
+    "tomato-salad": { completed: 1, best: 75 },
+  });
 });

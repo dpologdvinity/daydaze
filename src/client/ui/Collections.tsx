@@ -12,6 +12,8 @@ import {
   setProgress,
   stickers,
 } from "../../game/collections.ts";
+import type { CookingSave } from "../../game/cooking.ts";
+import { RecipeRecords } from "./RecipeRecords.tsx";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
@@ -20,7 +22,7 @@ import { loadSnaps, snaps } from "../albumSnaps.ts";
 export const collectionsBook = createStore({ open: false });
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
-const TABS = ["Album", "Sets", "Stickers"] as const;
+const TABS = ["Album", "Sets", "Stickers", "Recipes"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collections({
@@ -28,6 +30,7 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  cooking,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -35,6 +38,7 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  cooking: CookingSave;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open } = collectionsBook.use();
@@ -102,6 +106,11 @@ export function Collections({
               ) : (
                 <p>Take a photo anywhere and it lands here.</p>
               )}
+            </div>
+          )}
+          {tab === "Recipes" && (
+            <div className="collections-page">
+              <RecipeRecords cooking={cooking} />
             </div>
           )}
           {tab === "Sets" && (

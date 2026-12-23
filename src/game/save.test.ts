@@ -1,5 +1,6 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
+import { EMPTY_COOKING } from "./cooking.ts";
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -71,6 +72,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -141,6 +143,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     sets: [],
     pet: { kind: "cat", name: "Mochi", adoptedAt: 5, fedAt: 9 },
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -255,6 +258,7 @@ test("a save from before the swimsuit slot still loads", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -342,6 +346,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -402,6 +407,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -603,6 +609,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },

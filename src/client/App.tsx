@@ -38,6 +38,7 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
+import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushScores,
@@ -545,6 +546,7 @@ export function App() {
     [],
   );
   useCloudSave(save, restoreSave, adoptProgress);
+  const onCook = useCooking(save, latest, setSave, adoptProgress);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, strictChat } }));
@@ -847,6 +849,7 @@ export function App() {
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          cooking={save.cooking}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1135,6 +1138,8 @@ export function App() {
               stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
+              save={save}
+              onCook={onCook}
             />
           </LazyPanel>
         )}

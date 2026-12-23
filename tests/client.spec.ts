@@ -4755,6 +4755,42 @@ test("the player takes a seat at the Velvet Room bar and stands to walk", async 
   await page.keyboard.up("KeyS");
 });
 
+test("apartment home cooking: complete a recipe from the farm and garden", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    farm: { groceries: { tomato: 1 } },
+    garden: { produce: { tomato: 1, herb: 1 } },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  await page
+    .getByRole("button", { name: "Home cooking", exact: true })
+    .click({ timeout: 150_000 });
+  const panel = page.getByRole("region", { name: "Home cooking" });
+  await panel.getByRole("button", { name: "Heirloom tomato salad" }).click();
+  await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
+    "tomato: 2 / 2",
+  );
+  await panel.getByRole("button", { name: "Start cooking" }).click();
+  for (const action of ["Wash", "Chop", "Mix", "Plate"])
+    await panel.getByRole("button", { name: action, exact: true }).click();
+  await expect(panel.getByRole("status")).toContainText("Quality 100%");
+  await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
+    "tomato: 0 / 2",
+  );
+  await expect(
+    panel.getByRole("list", { name: "Recipe mastery" }),
+  ).toContainText("1 cooked");
+  await expect(
+    panel.getByRole("button", { name: "Start cooking" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("status", { name: "Prize" })).toContainText(
+    "Home cooking",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("apartment: place, rotate and remove furniture, lock the door, and it persists", async ({
   page,
 }) => {

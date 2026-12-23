@@ -1400,6 +1400,35 @@ const SHOTS: {
       }
     },
   },
+  ...(["high", "low"] as const).map((detail) => ({
+    name: `apartment-cooking-${detail}`,
+    query: `room=apartment&quality=${detail}&cam=1,2.5,2,0,0.8,-0.5`,
+    live: true,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            home: { furniture: [{ id: "table", cell: [3, 2], rotation: 0 }] },
+            farm: { groceries: { tomato: 1 } },
+            garden: { produce: { tomato: 1, herb: 1 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Home cooking", exact: true })
+        .click({ timeout: 150_000 });
+      await page
+        .getByRole("region", { name: "Home cooking" })
+        .getByRole("button", { name: "Heirloom tomato salad" })
+        .click();
+      await expect(
+        page.getByRole("list", { name: "Ingredients" }),
+      ).toContainText("tomato: 2 / 2");
+    },
+  })),
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),

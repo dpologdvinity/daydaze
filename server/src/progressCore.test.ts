@@ -718,3 +718,13 @@ test("fit-check accepts plausible scores, records the best, and pays no Fame XP"
   assert.equal(r.state.bests["fit-check"], 100);
   assert.equal(r.state.xp.fame, 0);
 });
+
+test("home cooking accepts only attainable grades and pays Hustle XP", () => {
+  const state = freshState();
+  const result = applyScore(state, "home-cooking", 100, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "hustle");
+  assert.ok(result.xp > 0);
+  assert.equal(applyScore(state, "home-cooking", 99, NOW), null);
+  assert.equal(applyScore(state, "home-cooking", 125, NOW), null);
+});

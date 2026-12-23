@@ -1,0 +1,155 @@
+// A free portable home cooking station. Learn the four steps, then perform
+// them in order; a complete dish spends the ingredients and can be eaten.
+import { useEffect, useRef, useState, type JSX } from "react";
+import {
+  answerRecipe,
+  beginRecipe,
+  canCook,
+  COOK_ACTIONS,
+  COOK_LABEL,
+  pantryCount,
+  recipeIngredients,
+  RECIPES,
+  RECIPE_IDS,
+  type CookAction,
+  type CookingRun,
+  type RecipeId,
+} from "../../../game/cooking.ts";
+import type { SaveV1 } from "../../../game/save.ts";
+import { Panel } from "../../ui/kit/index.ts";
+import { RecipeRecords } from "../../ui/RecipeRecords.tsx";
+import { cookingDisplay } from "./display.ts";
+import { playClip } from "../homeUses.ts";
+
+export function CookingPanel({
+  save,
+  onCook,
+  onClose,
+}: {
+  save: SaveV1;
+  onCook: (run: CookingRun) => void;
+  onClose: () => void;
+}): JSX.Element {
+  const [recipe, setRecipe] = useState<RecipeId>("practice");
+  useEffect(() => {
+    cookingDisplay.set({ recipe });
+    return () => cookingDisplay.set({ recipe: null });
+  }, [recipe]);
+  const [run, setRun] = useState<CookingRun | null>(null);
+  const active = useRef<CookingRun | null>(null);
+  const start = () => {
+    if (!canCook(save, recipe)) return;
+    const next = beginRecipe(save.cooking, recipe, crypto.randomUUID());
+    active.current = next;
+    setRun(next);
+  };
+  const step = (action: CookAction, seen: number) => {
+    const previous = active.current;
+    if (!previous || previous.step !== seen) return;
+    const next = answerRecipe(previous, action);
+    if (next === previous) return;
+    active.current = next;
+    setRun(next);
+    playClip(action === "mix" || action === "heat" ? "stir" : "interact", 2.6);
+    if (next.step === RECIPES[next.recipe].steps.length) onCook(next);
+  };
+  const clear = () => {
+    active.current = null;
+    setRun(null);
+  };
+  const finished = run && run.step === RECIPES[run.recipe].steps.length;
+  return (
+    <Panel
+      title="Home cooking"
+      className="home-panel"
+      aria-label="Home cooking"
+    >
+      <button type="button" onClick={onClose}>
+        Back to apartment
+      </button>
+      {!save.home.furniture.some(
+        (piece) => piece.id === "table" || piece.id === "kitchen-cabinet",
+      ) && (
+        <p>
+          Place your starter table or a kitchen counter to see ingredients in
+          the room.
+        </p>
+      )}
+      {run && !finished ? (
+        <>
+          <h3>{RECIPES[run.recipe].title}</h3>
+          <p className="game-score">
+            Step {run.step + 1} / 4 · Quality {run.score}%
+          </p>
+          <p>Choose the next action in the recipe.</p>
+          <div className="game-row" role="group" aria-label="Cooking actions">
+            {COOK_ACTIONS.map((action) => (
+              <button
+                key={action}
+                type="button"
+                onClick={() => step(action, run.step)}
+              >
+                {COOK_LABEL[action]}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={clear}>
+            Cancel recipe
+          </button>
+        </>
+      ) : (
+        <>
+          {finished && (
+            <p role="status">
+              {save.cooking.last?.id === run.id
+                ? `${RECIPES[run.recipe].title} · Quality ${run.score}%`
+                : "The pantry changed. Choose a recipe again."}
+            </p>
+          )}
+          <div className="game-row" role="group" aria-label="Recipes">
+            {RECIPE_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === recipe}
+                onClick={() => {
+                  setRecipe(id);
+                  clear();
+                }}
+              >
+                {RECIPES[id].title}
+              </button>
+            ))}
+          </div>
+          <h3>Ingredients</h3>
+          {recipeIngredients(recipe).length ? (
+            <ul aria-label="Ingredients">
+              {recipeIngredients(recipe).map(([ingredient, amount]) => (
+                <li key={ingredient}>
+                  {ingredient}: {pantryCount(save, ingredient)} / {amount}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Free practice supplies.</p>
+          )}
+          <p>
+            Recipe:{" "}
+            {RECIPES[recipe].steps
+              .map((action) => COOK_LABEL[action])
+              .join(" → ")}
+          </p>
+          <button
+            className="game-main"
+            type="button"
+            disabled={!canCook(save, recipe)}
+            onClick={start}
+          >
+            Start cooking
+          </button>
+          <RecipeRecords cooking={save.cooking} />
+        </>
+      )}
+    </Panel>
+  );
+}

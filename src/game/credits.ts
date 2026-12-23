@@ -2312,6 +2312,13 @@ export const CREDITS: readonly {
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
       },
       {
+        title: "Heirloom Tomato",
+        author: "Abby Crawford",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/heirloom-tomato-72f284b2cbfd4a2192e35764195b4ae7",
+        usedFor: "Home cooking ingredient display (three detail levels).",
+      },
+      {
         title: "Giraffe",
         author: "BlueMesh",
         license: "CC-BY 4.0",

@@ -38,6 +38,12 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import {
+  cleanCooking,
+  EMPTY_COOKING,
+  mergeCookingRecords,
+  type CookingSave,
+} from "./cooking.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -112,6 +118,8 @@ export type SaveV1 = {
   pet: PetSave | null;
   /** Sunny Acres Farm plot state, harvested produce and animal interactions. */
   farm: FarmSave;
+  /** Permanent home cooking recipe records. */
+  cooking: CookingSave;
   /** Latest fired Clay Day piece (mirrors newest entry in `pots`). */
   pottery: FiredPot | null;
   /** Fired Clay Day pieces displayed at home, newest last. */
@@ -178,6 +186,7 @@ export function createDefaultSave(name: string): SaveV1 {
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
@@ -284,6 +293,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
+    cooking: cleanCooking(save.get("cooking")),
     ...(() => {
       const pots = cleanPots(save.get("pots"), save.get("pottery"));
       return { pottery: pots.at(-1) ?? null, pots };
@@ -311,7 +321,10 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const cooking = mergeCookingRecords(stored.cooking, current.cooking);
+  return cooking === stored.cooking ? stored : { ...stored, cooking };
 }
 
 /**

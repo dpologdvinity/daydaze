@@ -1,6 +1,7 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
+import { mergeCookingRecords, type CookingSave } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -26,6 +27,14 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmed = useRef<CookingSave>({
+    records: {},
+    sequence: 0,
+    last: null,
+  });
+  useEffect(() => {
+    confirmed.current = { records: {}, sequence: 0, last: null };
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -36,8 +45,23 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
+              if (r.ok && sent === account.get().me?.id) {
+                confirmed.current = mergeCookingRecords(
+                  confirmed.current,
+                  r.value.cooking,
+                );
                 onProgress(r.value.progression);
+                onSave((current) => {
+                  if (current.name !== r.value.name) return current;
+                  const cooking = mergeCookingRecords(
+                    current.cooking,
+                    r.value.cooking,
+                  );
+                  return cooking === current.cooking
+                    ? current
+                    : { ...current, cooking };
+                });
+              }
             });
         },
         delayMs: 4000,
@@ -46,7 +70,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -67,6 +91,7 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        confirmed.current = cloud.value.cooking;
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -74,8 +99,16 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          const cooking =
+            current.name === cloud.value.name
+              ? mergeCookingRecords(
+                  mergeCookingRecords(next.cooking, current.cooking),
+                  cloud.value.cooking,
+                )
+              : next.cooking;
+          const merged = cooking === next.cooking ? next : { ...next, cooking };
+          if (dirty || merged !== next) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
@@ -90,6 +123,18 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const local = latestSaveRef.current;
+      if (
+        mergeCookingRecords(confirmed.current, local.cooking) !==
+        confirmed.current
+      )
+        sync.push(local);
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing, sync]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();
