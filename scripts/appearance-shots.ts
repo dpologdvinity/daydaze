@@ -56,6 +56,8 @@ async function capture(
   try {
     const url = new URL("/src/client/avatar/lineup.html", base);
     url.searchParams.set("appearance", entry.id);
+    url.searchParams.set("adult", "1");
+    url.searchParams.set("quality", "ultra");
     await page.goto(url.href, { timeout: TIMEOUT });
     await page.waitForFunction(
       (id) => document.body.dataset.appearanceReady === id,
