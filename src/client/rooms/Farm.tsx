@@ -5,7 +5,7 @@
 // and perimeter trees and split-rail fencing.
 
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
   useEffect,
@@ -96,14 +96,29 @@ const BASKET_MODELS: Record<StaticAssetDetail, string> = {
   high: "/models/farm/harvest-basket-high.glb",
 };
 
+/** Report the actual mounted detail variant for the model review captures. */
+function HarvestBasketVariant({ detail }: { detail: StaticAssetDetail }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.dataset.harvestBasketDetail = detail;
+    return () => {
+      if (canvas.dataset.harvestBasketDetail === detail)
+        delete canvas.dataset.harvestBasketDetail;
+    };
+  }, [canvas, detail]);
+  return <ModelInstance path={BASKET_MODELS[detail]} />;
+}
+
 /** The harvest basket swaps to a more detailed source as the camera
  * approaches. The low model remains visible while a detailed one loads. */
 function HarvestBasket() {
   const quality = useQuality();
+  const invalidate = useThree((state) => state.invalidate);
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
   const current = useRef<StaticAssetDetail>("low");
+  useEffect(() => invalidate(), [detail, quality, invalidate]);
   useFrame(({ camera }) => {
     if (!group.current) return;
     group.current.getWorldPosition(center);
@@ -128,10 +143,10 @@ function HarvestBasket() {
         <Suspense fallback={null}>
           <AssetBoundary
             key={detail}
-            fallback={<ModelInstance path={BASKET_MODELS.low} />}
+            fallback={<HarvestBasketVariant detail="low" />}
           >
-            <Suspense fallback={<ModelInstance path={BASKET_MODELS.low} />}>
-              <ModelInstance path={BASKET_MODELS[detail]} />
+            <Suspense fallback={<HarvestBasketVariant detail="low" />}>
+              <HarvestBasketVariant detail={detail} />
             </Suspense>
           </AssetBoundary>
         </Suspense>
