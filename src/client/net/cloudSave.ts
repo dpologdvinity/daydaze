@@ -5,6 +5,7 @@ import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
+import { missingCraftRuns } from "../../game/crafting.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
@@ -49,9 +50,12 @@ export function useCloudSave(
         // When the server accepted or refused material-bearing receipts, adopt
         // the journal and inventory as a unit if no newer local edit touched it.
         const changed =
-          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking);
+          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
+          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
         const untouched =
           current.cooking === uploaded.cooking &&
+          current.crafts === uploaded.crafts &&
+          current.pots === uploaded.pots &&
           current.farm.groceries === uploaded.farm.groceries &&
           current.garden.produce === uploaded.garden.produce;
         const base =
@@ -59,6 +63,9 @@ export function useCloudSave(
             ? {
                 ...current,
                 cooking: value.cooking,
+                crafts: value.crafts,
+                pots: value.pots,
+                pottery: value.pottery,
                 farm: { ...current.farm, groceries: value.farm.groceries },
                 garden: { ...current.garden, produce: value.garden.produce },
               }
@@ -145,7 +152,8 @@ export function useCloudSave(
       const current = latestSaveRef.current;
       const needsPantry =
         !!confirmed.current &&
-        missingCookingRuns(current.cooking, confirmed.current.cooking);
+        (missingCookingRuns(current.cooking, confirmed.current.cooking) ||
+          missingCraftRuns(current.crafts, confirmed.current.crafts));
       if (
         needsPantry ||
         !confirmed.current ||

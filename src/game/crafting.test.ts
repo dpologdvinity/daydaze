@@ -11,6 +11,7 @@ import {
   EMPTY_CRAFTS,
   cleanCrafts,
   mergeCraftRecords,
+  mergeCraftSave,
 } from "./crafting.ts";
 
 function perfectPot(): FiredPot {
@@ -112,4 +113,37 @@ test("stale saves retain distinct craft records and their highest quality", () =
   });
   assert.equal(merged.sequence, 3);
   assert.equal(mergeCraftRecords(merged, second), merged);
+});
+
+test("two distinct craft receipts use materials once and stale retries cannot restore them", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.wheat = 4;
+  const first = beginCraft(base, "straw-charm", null, 100, "first");
+  const second = beginCraft(base, "straw-charm", null, 100, "second");
+  assert.ok(first && second);
+  const a = finishCraft(base, first, 3100);
+  const b = finishCraft(base, second, 3100);
+  const merged = mergeCraftSave(a, b.crafts);
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.equal(mergeCraftSave(merged, b.crafts), merged);
+  assert.equal(mergeCraftSave(base, a.crafts).farm.groceries.wheat, 2);
+});
+
+test("a ceramic receipt consumes the original selected piece and never another piece", () => {
+  const base = createDefaultSave("Guest");
+  const pot = perfectPot();
+  const other = { ...pot, glaze: GLAZES[1].color };
+  base.pots = [pot, other];
+  base.pottery = other;
+  base.garden.produce.sunflower = 2;
+  const first = beginCraft(base, "collector-ceramic", 0, 100, "first");
+  const second = beginCraft(base, "collector-ceramic", 0, 100, "second");
+  assert.ok(first && second);
+  const a = finishCraft(base, first, 3100);
+  const b = finishCraft(base, second, 3100);
+  const retry = mergeCraftSave(base, a.crafts);
+  assert.deepEqual(retry.pots, [other]);
+  assert.equal(retry.garden.produce.sunflower, 1);
+  assert.equal(mergeCraftSave(a, b.crafts), a);
 });

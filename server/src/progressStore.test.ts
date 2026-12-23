@@ -21,7 +21,11 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
-import { cleanCrafts } from "../../src/game/crafting.ts";
+import {
+  cleanCrafts,
+  beginCraft,
+  finishCraft,
+} from "../../src/game/crafting.ts";
 import {
   cleanCooking,
   beginRecipe,
@@ -1271,4 +1275,38 @@ test("cooking receipt retries consume ingredients, and a stale normal upload can
   assert.ok(stale !== "busy");
   assert.equal(stale.farm.groceries.tomato, 0);
   assert.equal(stale.cooking.records["tomato-salad"]?.completed, 2);
+});
+
+test("craft-only retries consume materials and ordinary stale uploads preserve both independent crafts", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 4;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const craft = (id: string) => {
+    const run = beginCraft(save, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(save, run, 3100);
+  };
+  const first = craft("first");
+  const second = craft("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.wheat, 2);
+  assert.equal(retry.crafts.records["straw-charm"]?.owned, 1);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.wheat, 0);
+  assert.equal(stale.crafts.records["straw-charm"]?.owned, 2);
 });

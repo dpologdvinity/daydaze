@@ -57,6 +57,7 @@ export function useCrafting(
         save.crafts.last.score,
         prizeDesk.get().at,
         adoptProgress,
+        completion.run.id,
       );
     }
   }, [save.crafts.last, adoptProgress]);

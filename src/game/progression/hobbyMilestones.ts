@@ -1,11 +1,16 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
-import { mergeCraftRecords, type CraftSave } from "../crafting.ts";
+import {
+  mergeCraftSave,
+  missingCraftRuns,
+  type CraftSave,
+} from "../crafting.ts";
 import {
   mergeCookingSave,
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
+import type { FiredPot } from "../pottery.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
@@ -23,6 +28,8 @@ type HobbyRecords = CropRecords & {
   pet: PetSave | null;
   cooking: CookingSave;
   crafts: CraftSave;
+  pots: FiredPot[];
+  pottery: FiredPot | null;
 };
 
 export const CROP_MILESTONES = [
@@ -126,8 +133,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
       ? crops
       : { ...crops, fishJournal, pet };
   const cooked = mergeCookingSave(merged, incoming.cooking);
-  const crafts = mergeCraftRecords(cooked.crafts, incoming.crafts);
-  return crafts === cooked.crafts ? cooked : { ...cooked, crafts };
+  return mergeCraftSave(cooked, incoming.crafts);
 }
 
 /** An ordinary stale upload may have missed material consumption. Keep the
@@ -138,11 +144,17 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   hobbiesOnly: boolean,
 ): T {
   if (hobbiesOnly) return mergeHobbyRecords(stored, incoming);
-  if (!missingCookingRuns(stored.cooking, incoming.cooking))
+  if (
+    !missingCookingRuns(stored.cooking, incoming.cooking) &&
+    !missingCraftRuns(stored.crafts, incoming.crafts)
+  )
     return mergeHobbyRecords(incoming, stored);
   const base = {
     ...incoming,
     cooking: stored.cooking,
+    crafts: stored.crafts,
+    pots: stored.pots,
+    pottery: stored.pottery,
     farm: { ...incoming.farm, groceries: stored.farm.groceries },
     garden: { ...incoming.garden, produce: stored.garden.produce },
   };
