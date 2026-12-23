@@ -7,7 +7,7 @@ import {
   type StrainCollection,
 } from "../../game/inventory.ts";
 import type { SaveV1 } from "../../game/save.ts";
-import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision, type Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
@@ -56,7 +56,16 @@ export function useCloudSave(
                   confirmedStrains.current,
                   r.value.strainCollection,
                 );
-                onProgress(r.value.progression);
+                if (
+                  sent !== undefined &&
+                  acceptProgressRevision(sent, r.progressRev)
+                ) {
+                  onProgress(
+                    r.progressRev !== undefined
+                      ? { ...r.value.progression, rev: r.progressRev }
+                      : r.value.progression,
+                  );
+                }
                 onSave((current) => {
                   if (current.name !== r.value.name) return current;
                   const fishJournal = mergeFishJournals(
@@ -102,6 +111,8 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        const activeId = account.get().me?.id;
+        if (activeId) acceptProgressRevision(activeId, cloud.progressRev);
         confirmedJournal.current = cloud.value.fishJournal;
         confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {

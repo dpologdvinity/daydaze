@@ -11,6 +11,7 @@ import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
+  createProgressRevisionGate,
   dequeueScore,
   enqueueScore,
   isTransient,
@@ -27,7 +28,9 @@ import { account } from "./account.ts";
 import { onlineSession } from "./session.ts";
 
 /** Puts the server's XP and title into the local save. */
-export type Adopt = (server: Pick<ServerProgress, "xp" | "title">) => void;
+export type Adopt = (
+  server: Pick<ServerProgress, "xp" | "title"> & { rev?: number },
+) => void;
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -50,12 +53,36 @@ const SWITCHED = {
  * lower the XP again. */
 let started = 0;
 let adopted = 0;
+const revisionGate = createProgressRevisionGate();
 
-/** `adopt`, but ignoring this write's reply once a later write's was adopted. */
-function inOrder(adopt: Adopt): Adopt {
+/** Records a committed server progress revision; false when older than already adopted. */
+export function acceptProgressRevision(
+  accountId: string,
+  rev: number | undefined,
+): boolean {
+  return revisionGate.accept(accountId, rev);
+}
+
+/** Clears adopted revision state when switching accounts or logging out. */
+export function resetProgressRevision(accountId: string | null = null): void {
+  revisionGate.reset(accountId);
+  started = 0;
+  adopted = 0;
+}
+
+/** `adopt`, preferring the authoritative server revision and falling back to
+ * client request order only when no server revision is present. */
+function inOrder(id: string, adopt: Adopt): Adopt {
   const mine = ++started;
   return (server) => {
-    if (mine < adopted) return;
+    const rev = "rev" in server ? server.rev : undefined;
+    if (rev !== undefined) {
+      if (!revisionGate.accept(id, rev)) return;
+      adopted = Math.max(adopted, mine);
+      adopt(server);
+      return;
+    }
+    if (revisionGate.currentRev() !== null || mine < adopted) return;
     adopted = mine;
     adopt(server);
   };
@@ -96,7 +123,7 @@ export async function reportScore(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
-  const adoptNow = inOrder(adopt);
+  const adoptNow = inOrder(id, adopt);
   const result = await forAccount(id, () =>
     session.progress.submitScore(game, score),
   );
@@ -132,7 +159,7 @@ export async function flushScores(adopt: Adopt): Promise<void> {
         pendingScores = dequeueScore(pendingScores, next);
         continue;
       }
-      const adoptNow = inOrder(adopt);
+      const adoptNow = inOrder(id, adopt);
       const result = await forAccount(id, () =>
         session.progress.submitScore(next.game, next.score),
       );
@@ -201,7 +228,7 @@ export async function flushVisits(adopt: Adopt, here: RoomId): Promise<void> {
     // a snapshot: a walk-in's visit that isn't ready yet must not hold up the rest
     for (const room of visitsToSend(unreported, here)) {
       const visiting = room;
-      const adoptNow = inOrder(adopt);
+      const adoptNow = inOrder(id, adopt);
       const result = await forAccount(id, () =>
         session.progress.visit(visiting),
       );
@@ -228,7 +255,7 @@ export async function reportCityEvent(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
-  const adoptNow = inOrder(adopt);
+  const adoptNow = inOrder(id, adopt);
   const result = await forAccount(id, () =>
     session.progress.joinCityEvent(event.kind, event.slot),
   );
@@ -257,7 +284,7 @@ export async function reportEventNights(
   const fresh = keys.filter((key) => !nightsReported.has(key));
   if (fresh.length === 0) return;
   for (const key of fresh) nightsReported.add(key);
-  const adoptNow = inOrder(adopt);
+  const adoptNow = inOrder(id, adopt);
   const result = await forAccount(id, () =>
     session.progress.joinEventNight(room),
   );
@@ -280,7 +307,7 @@ export async function reportShift(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
-  const adoptNow = inOrder(adopt);
+  const adoptNow = inOrder(id, adopt);
   const reply = await forAccount(id, () =>
     session.progress.finishShift(job, result.right, result.tips),
   );
@@ -299,7 +326,7 @@ export async function reportLift(
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
-  const adoptNow = inOrder(adopt);
+  const adoptNow = inOrder(id, adopt);
   const reply = await forAccount(id, () => session.progress.lift(item, store));
   if (current() === id && reply.ok) adoptNow(reply.value);
 }
@@ -324,8 +351,17 @@ export async function reportTitle(
       : Promise.resolve(SWITCHED),
   );
   if (current() !== id || mine !== latestTitle) return;
-  if (result.ok) return adopt(result.value);
+  if (result.ok) {
+    if (acceptProgressRevision(id, result.value.rev)) adopt(result.value);
+    return;
+  }
   if (result.status !== 422) return;
   const own = await forAccount(id, () => session.progress.progress());
-  if (own.ok && current() === id && mine === latestTitle) adopt(own.value);
+  if (
+    own.ok &&
+    current() === id &&
+    mine === latestTitle &&
+    acceptProgressRevision(id, own.value.rev)
+  )
+    adopt(own.value);
 }
