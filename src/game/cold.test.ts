@@ -59,10 +59,15 @@ import {
   npcColdRateMultiplier,
   npcColdSeverity,
   npcHasCold,
+  npcWearsMask,
   pickSneezeLine,
   setResting,
+  shouldDoubleCough,
+  shouldReboundAfterMedicine,
+  shouldShiver,
   shouldSneeze,
   shouldStumble,
+  surfaceExposureChance,
   sneezeInfectionChance,
   startColdNow,
   stepCold,
@@ -678,4 +683,30 @@ test("time-of-day and rain raise NPC cold prevalence realistically", () => {
     if (npcHasCold(`npc-${i}`, 10, rainyNight)) rainyCount++;
   }
   assert.ok(rainyCount > baseCount);
+});
+
+test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () => {
+  const t0 = 7_000_000;
+  const flu = { ...startColdNow(DEFAULT_COLD, t0, "flu"), energy: 20 };
+  const med = { ...flu, suppressedUntil: t0 + 1000, resting: false };
+  assert.equal(shouldReboundAfterMedicine(med, t0 + 500, t0 + 1500, 0.1), true);
+  assert.equal(
+    shouldReboundAfterMedicine(
+      { ...med, resting: true },
+      t0 + 500,
+      t0 + 1500,
+      0.01,
+    ),
+    false,
+  );
+  assert.equal(shouldDoubleCough(flu, t0, 0.2), true);
+  assert.equal(shouldShiver(DEFAULT_COLD, t0, 0), false);
+  assert.equal(shouldShiver(flu, t0, 0.05), true);
+  let masked = 0;
+  for (let i = 0; i < 300; i++) if (npcWearsMask(`npc-${i}`, 5)) masked++;
+  assert.ok(masked > 20 && masked < 100);
+  assert.ok(
+    surfaceExposureChance(10, "flu") > surfaceExposureChance(120, "flu") &&
+      surfaceExposureChance(200, "flu") === 0,
+  );
 });

@@ -970,6 +970,73 @@ export function pickSneezeLine(kind: "annoyed" | "hit", roll: number): string {
   return list[idx] ?? list[0];
 }
 
+/** Chance a cough escalates into a brief double-cough fit (higher with severe/flu/fever). */
+export function shouldDoubleCough(
+  cold: ColdSave,
+  now: number,
+  roll: number,
+): boolean {
+  const stage = coldStage(cold, now);
+  if (stage !== "mild" && stage !== "severe" && stage !== "flu") return false;
+  const base = stage === "flu" ? 0.55 : stage === "severe" ? 0.35 : 0.12;
+  return roll < Math.min(0.85, base + feverLevel(cold, now) * 0.25);
+}
+
+/**
+ * Small chance symptoms rebound briefly when medicine wears off if the player
+ * kept moving instead of resting.
+ */
+export function shouldReboundAfterMedicine(
+  cold: ColdSave,
+  prevNow: number,
+  now: number,
+  roll: number,
+): boolean {
+  if (cold.suppressedUntil === null) return false;
+  const justExpired =
+    cold.suppressedUntil > prevNow && cold.suppressedUntil <= now;
+  if (!justExpired || cold.resting || !isSick(cold, now)) return false;
+  const stage = coldStage(cold, now);
+  const chance = stage === "flu" ? 0.45 : stage === "severe" ? 0.3 : 0.15;
+  return roll < chance;
+}
+
+/** Probability of a brief shiver/chill tick when running a noticeable fever. */
+export function shouldShiver(
+  cold: ColdSave,
+  now: number,
+  roll: number,
+): boolean {
+  const temp = feverTempF(cold, now);
+  if (temp < 100.8) return false;
+  const chance = Math.min(0.5, ((temp - 100.8) / 3.4) * 0.45 + 0.08);
+  return roll < chance;
+}
+
+/** Deterministic chance a sick NPC already put on a mask themselves (~18%). */
+export const NPC_SELF_MASK_CHANCE = 0.18;
+
+export function npcWearsMask(npcId: string, hourBucket: number): boolean {
+  return hashString(`mask:${npcId}:${hourBucket}`) < NPC_SELF_MASK_CHANCE;
+}
+
+/** Chance of picking up germs from touching a recently contaminated shared surface. */
+export function surfaceExposureChance(
+  secondsSinceContamination: number,
+  sourceSeverity: ColdSeverity,
+): number {
+  if (
+    !Number.isFinite(secondsSinceContamination) ||
+    secondsSinceContamination < 0 ||
+    secondsSinceContamination > 180
+  )
+    return 0;
+  const decay = Math.max(0, 1 - secondsSinceContamination / 180);
+  const peak =
+    sourceSeverity === "flu" ? 0.28 : sourceSeverity === "severe" ? 0.2 : 0.1;
+  return peak * decay;
+}
+
 /** Occasional stumble while walking around with a bad cold or the flu. */
 export function shouldStumble(
   cold: ColdSave,
