@@ -225,13 +225,13 @@ STYLES: dict[str, dict] = {
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
-    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
+    "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
+    "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
@@ -496,13 +496,26 @@ def _maps(material):
 def _pixels(img, size=1024):
     """An image's RGBA texels, top row last, shrunk to at most `size` square
     (the client loads hair at 1024 px, and greying a 4K atlas takes minutes)."""
-    if max(img.size) > size:
+    if size is not None and max(img.size) > size:
         w, h = img.size
         img.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h)))
     w, h = img.size
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
     return px.reshape(h, w, 4)
+
+
+def set_source_luminance(material, pixels):
+    """Mean of visible diffuse texels in linear RGB, used by the runtime dye."""
+    sample = pixels[::4, ::4]
+    rgb = sample[..., :3]
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    alpha = sample[..., 3]
+    mean = (linear * alpha[..., None]).sum(axis=(0, 1)) / max(alpha.sum(), 1)
+    material["hair_source_luminance"] = max(float(mean @ np.array([0.2126, 0.7152, 0.0722])), 0.001)
+    srgb = np.where(mean <= 0.0031308, 12.92 * mean, 1.055 * mean ** (1 / 2.4) - 0.055)
+    material["hair_source_color"] = "#" + "".join(f"{v:02x}" for v in np.rint(255 * np.clip(srgb, 0, 1)).astype(int))
+
 
 
 def _matches(name, fragments):
@@ -572,20 +585,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm))
-    images = {id(i): _pixels(i) for p in pieces for i in (p[3], p[6]) if i is not None}
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None))
+    images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)))
-        for co, f, uv, img, cap, whole, nrm in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material)
+        for co, f, uv, img, cap, whole, nrm, material in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm)
-        for co, f, uv, px, cap, whole, nrm in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material)
+        for co, f, uv, px, cap, whole, nrm, material in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -707,15 +720,30 @@ def build_style(ctx, sid, opts):
     materials, mat_of = [], {}
     verts, faces, uvs, mat_idx, base = [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
-        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None)
+        key = (id(px) if px is not None else None, cap, id(nrm) if nrm is not None else None, id(original_material))
         if key not in mat_of:
             mname = f"hair_{sid}_cap" if cap else f"hair_{sid}" + (f"_{len(materials)}" if materials else "")
-            if px is not None:
-                img = grey_atlas(px, mname)
+            if original_material is not None:
+                m = original_material.copy()
+                m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
+                if px is not None:
+                    set_source_luminance(m, px)
+                if m.node_tree:
+                    for node in m.node_tree.nodes:
+                        if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
+                            node.image.pack()
+            elif px is not None:
+                if opts.get("original_maps"):
+                    height, width = px.shape[:2]
+                    img = bpy.data.images.new(mname, width, height, alpha=True)
+                    img.pixels.foreach_set(px.ravel())
+                    img.pack()
+                else:
+                    img = grey_atlas(px, mname)
                 # a kept texture cuts out only where its source has alpha: an
                 # opaque sculpt stays opaque (no cut-out edge, no strand shine)
                 alpha = not cap and (not opts.get("textures") or bool((px[..., 3] < 0.99).any()))
@@ -724,7 +752,7 @@ def build_style(ctx, sid, opts):
                     with_normal_map(m, nrm, f"{mname}_normal")
             else:
                 m = bpy.data.materials.new(mname)
-            if cap:
+            if cap and original_material is None:
                 # fully rough: optimize-doll.sh's dedup would otherwise merge
                 # it with the cards' and lose the cap's name
                 m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
