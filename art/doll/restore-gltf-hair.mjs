@@ -1,6 +1,6 @@
 // Transfer an authored glTF material to an already-fitted full-resolution
 // hairstyle, leaving all fitted geometry, skin and morph data intact.
-// Usage: node scripts/restore-gltf-hair.mjs source.gltf old=source[,old=source] hair.glb ...
+// Usage: node art/doll/restore-gltf-hair.mjs source.gltf old=source[,old=source] hair.glb ...
 // The exact source triangle count and required texture UV attributes are
 // checked on near models. Distant twins retain a 128 px diffuse.
 import { readFileSync, writeFileSync } from "node:fs";
