@@ -653,7 +653,7 @@ const SHOTS = {
     get looks() {
       return hairsOnce();
     },
-    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.36,
+    x: (i: number) => (i - (hairsOnce().length - 1) / 2) * 0.42,
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
@@ -1264,6 +1264,7 @@ function Probe({
 
 function Lab() {
   const [previewFace, setPreviewFace] = useState<string | null>(null);
+  const hairReview = shot === "hairs" || shot === "portrait";
   useEffect(() => {
     if (shot !== "eyetile" && shot !== "lipTile") return;
     // Reuse one WebGL context while the capture script changes native presets.
@@ -1382,7 +1383,7 @@ function Lab() {
                       })
                     : undefined
                 }
-                seed={shot === "builds" ? 0 : i}
+                seed={shot === "builds" || hairReview ? 0 : i}
                 body={
                   appearance
                     ? appearance.body
@@ -1395,6 +1396,7 @@ function Lab() {
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
+                still={hairReview}
                 walk={
                   appearanceWalk ??
                   (walksInPlace ? WALKING[i % WALKING.length] : undefined)

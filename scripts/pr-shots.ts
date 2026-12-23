@@ -1034,10 +1034,12 @@ function requiredModelShots(files: readonly string[]): string[] {
     for (let i = 0; i < ids.length; i += 4) {
       const query = `lineup=1&shot=hairs&styles=${ids.slice(i, i + 4).join(",")}&colors=f1d78f${men}${lod}&studio=1&w=1600&h=1000`;
       const name = `hair-models-${key}-${i / 4 + 1}`;
-      required.add(`name=${name}-front&${query}`);
+      required.add(
+        `name=${name}-front&${query}&cam=0,1.52,1.9&target=0,1.46,0`,
+      );
       if (!far)
         required.add(
-          `name=${name}-back&${query}&cam=0,1.52,-2.4&target=0,1.4,0`,
+          `name=${name}-back&${query}&cam=0,1.52,-1.9&target=0,1.46,0`,
         );
     }
   }
