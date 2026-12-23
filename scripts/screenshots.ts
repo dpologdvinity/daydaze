@@ -2401,6 +2401,30 @@ const SHOTS: {
   },
   { name: "amusement-park-wide", query: "room=amusement-park" },
   {
+    name: "photo-booth-exterior",
+    query: "room=amusement-park&at=-7.9,-7.4&yaw=1.57&view=full&dist=5",
+  },
+  {
+    name: "photo-booth-print",
+    query: "room=amusement-park&at=-7.9,-7.4",
+    act: async (page) => {
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-frames", "10", { timeout: 240_000 });
+      await page
+        .getByRole("button", { name: "Visit photo booth", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog", { name: "Photo booth" });
+      await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+      await dialog
+        .getByRole("button", { name: "Ready for photo" })
+        .click({ timeout: 120_000 });
+      await expect(
+        dialog.getByRole("img", { name: "Your instant print" }),
+      ).toBeVisible({ timeout: 60_000 });
+    },
+  },
+  {
     name: "amusement-park-coaster",
     query: "room=amusement-park&ride=coaster",
     live: true,

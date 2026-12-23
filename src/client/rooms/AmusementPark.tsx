@@ -95,7 +95,7 @@ function Ring({
   return (
     <>
       {/* the ride's name over its ring, a button too (keyboard, tests) */}
-      <Html position={[at[0], 2.3, at[1]]} center zIndexRange={[10, 0]}>
+      <Html position={[at[0], 2.3, at[1]]} center zIndexRange={[3, 0]}>
         <button type="button" className="ride-sign" onClick={onBoard}>
           {label}
         </button>

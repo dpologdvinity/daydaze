@@ -189,7 +189,7 @@ export function PhotoBooth({ player }: { player: Player }) {
           yaw={-2.5}
         />
       </Suspense>
-      <Html position={[0, 1.1, 1.27]} center zIndexRange={[10, 0]}>
+      <Html position={[0, 1.1, 1.27]} center zIndexRange={[3, 0]}>
         <button type="button" className="ride-sign" onClick={approach}>
           Photo booth
         </button>

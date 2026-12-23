@@ -97,7 +97,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
   "InjuryHud.tsx": ["hospital"],
-  "Minigames.tsx": ["minigame-from-world"],
+  "Minigames.tsx": ["minigame-from-world", "photo-booth-exterior"],
+  "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
     "closet-makeup-find",
@@ -158,6 +159,14 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
+    "photo-booth-exterior",
+  ],
+  [
+    /^(src\/client\/net\/photoBooth\.ts|src\/client\/ui\/styles\/photoBooth\.css)$/,
+    "photo-booth-print",
+  ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
