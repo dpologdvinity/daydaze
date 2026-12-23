@@ -1,18 +1,107 @@
 {
-  "jewelry01_cc0": {
-    "hero-gem": ["culturalibre_hero_gem"],
-    "heroine-lightning-earrings": ["culturalibre_heroine_lightning_earrings"],
-    "hoop-earrings": ["ews_hoop_earrings"],
-    "industrial-piercing-left-ear": ["ews_industrial_piercing_left_ear_"],
-    "industrial-piercing-right-ear": ["ews_industrial_piercing_right_ear_"],
-    "septum-ring": ["ews_septum_ring"],
-    "ring-1": ["joachip_ring_1"],
-    "collar-chain": ["learning_slave_collar_chain"],
-    "lace-choker": ["punkduck_lace-choker"],
-    "diamond-ring-and-wedding-band": ["toigo_diamond_ring_and_wedding_band"],
-    "pearl-earrings": ["toigo_pearl_earrings"],
-    "pearl-necklace": ["toigo_pearl_necklace"],
-    "wedding-ring": ["toigo_wedding_ring"],
-    "diamond-ring-01": ["wolgade_diamond_ring_01"]
+  "hero-gem": {
+    "sources": [
+      "culturalibre_hero_gem"
+    ],
+    "kind": "forehead",
+    "role": "stone",
+    "stone": true
+  },
+  "heroine-lightning-earrings": {
+    "sources": [
+      "culturalibre_heroine_lightning_earrings"
+    ],
+    "kind": "lobe",
+    "role": "metal",
+    "stone": false
+  },
+  "hoop-earrings": {
+    "sources": [
+      "ews_hoop_earrings"
+    ],
+    "kind": "lobe",
+    "role": "metal",
+    "stone": false
+  },
+  "industrial-piercing": {
+    "sources": [
+      "ews_industrial_piercing_left_ear_",
+      "ews_industrial_piercing_right_ear_"
+    ],
+    "kind": "upper",
+    "role": "metal",
+    "stone": false
+  },
+  "septum-ring": {
+    "sources": [
+      "ews_septum_ring"
+    ],
+    "kind": "septum",
+    "role": "metal",
+    "stone": false
+  },
+  "ring-1": {
+    "sources": [
+      "joachip_ring_1"
+    ],
+    "kind": "hand",
+    "role": "metal",
+    "stone": false
+  },
+  "collar-chain": {
+    "sources": [
+      "learning_slave_collar_chain"
+    ],
+    "kind": "collar",
+    "role": "metal",
+    "stone": false
+  },
+  "lace-choker": {
+    "sources": [
+      "punkduck_lace-choker"
+    ],
+    "kind": "collar",
+    "role": "dark",
+    "stone": false
+  },
+  "diamond-ring-and-wedding-band": {
+    "sources": [
+      "toigo_diamond_ring_and_wedding_band"
+    ],
+    "kind": "hand",
+    "role": "metal",
+    "stone": true
+  },
+  "pearl-earrings": {
+    "sources": [
+      "toigo_pearl_earrings"
+    ],
+    "kind": "lobe",
+    "role": "pearl",
+    "stone": false
+  },
+  "pearl-necklace": {
+    "sources": [
+      "toigo_pearl_necklace"
+    ],
+    "kind": "necklace",
+    "role": "pearl",
+    "stone": false
+  },
+  "wedding-ring": {
+    "sources": [
+      "toigo_wedding_ring"
+    ],
+    "kind": "hand",
+    "role": "metal",
+    "stone": false
+  },
+  "diamond-ring-01": {
+    "sources": [
+      "wolgade_diamond_ring_01"
+    ],
+    "kind": "hand",
+    "role": "metal",
+    "stone": true
   }
 }
