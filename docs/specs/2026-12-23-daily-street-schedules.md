@@ -75,12 +75,14 @@ Reuse existing sign and label surfaces, instance counts, and clock refreshes.
 ## Shop services
 
 Keep every venue explorable, subject to its existing age and access rules.
-Shop and staff hours honor posted hours when they exist. Use 10 a.m.–8 p.m.
+Shop and staff hours honor posted hours when they exist, including weekday
+windows. Use the previous day’s opening window when it spans midnight.
+Use 10 a.m.–8 p.m.
 for ordinary retail without a posted schedule, 10 a.m.–10 p.m. for the mall,
 extended hours for evening food venues, and round-the-clock availability
 for essential services, unattended vending, and existing late-night activities. Show
 staffed counters as closed at the proper hour and make the reopening hour
-available to players. Schedule clerk and service availability through the
+available to players, including the next open day for a weekly closure. Schedule clerk and service availability through the
 existing interaction paths, including direct taps and HUD buttons. A normal
 sale cannot complete after closing. Cover physical wardrobe shops (in the mall, thrift store and salon),
 piercing and jewelry, vinyl records, car dealership sales, and dispensary
@@ -92,6 +94,20 @@ guard new starts while allowing an active session to finish or exit normally.
 Shoplifting attempts already in progress can also finish or exit. Owned
 item use, private outfits, autonomous vending and phone delivery retain
 their existing behavior. No saved schedules or new network records are needed.
+
+### Posted hours
+
+| Venue        | Hours on the city clock                         |
+| ------------ | ----------------------------------------------- |
+| Patisserie   | Tue–Sun 8 a.m.–6 p.m.                           |
+| Boba Matcha  | Mon–Thu 11 a.m.–9 p.m., Fri–Sun 11 a.m.–11 p.m. |
+| Espresso Lab | Mon–Fri 7 a.m.–6 p.m., Sat–Sun 8 a.m.–5 p.m.    |
+| Market       | Daily 6 a.m.–midnight                           |
+| Florist      | Mon–Sat 8 a.m.–6 p.m., Sun 9 a.m.–3 p.m.        |
+| Salon        | Tue–Sun 10 a.m.–8 p.m.                          |
+| Bookshop     | Daily 10 a.m.–8 p.m.                            |
+| Skate Diner  | Sun–Thu 11 a.m.–11 p.m., Fri–Sat 11 a.m.–2 a.m. |
+| Kamayan Hall | Daily 11 a.m.–11 p.m.                           |
 
 ## Test and visual review
 
