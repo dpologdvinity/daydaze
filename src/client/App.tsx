@@ -10,8 +10,10 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
+  type SetStateAction,
 } from "react";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
@@ -109,6 +111,7 @@ import {
   type SwimLook,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
+import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
 import { buyCar, repairPrice } from "../game/garage.ts";
@@ -129,6 +132,7 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { failCourier } from "../game/city/courier.ts";
 import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
@@ -173,6 +177,8 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { recordFish } from "../game/fishJournal.ts";
+import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
@@ -298,6 +304,9 @@ const CityEventPopup = lazy(() =>
     default: m.CityEventPopup,
   })),
 );
+const CourierHud = lazy(() =>
+  import("./city/CourierHud.tsx").then((m) => ({ default: m.CourierHud })),
+);
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
@@ -308,6 +317,28 @@ const Onboarding = lazy(() =>
 const StreakPanel = lazy(() =>
   import("./ui/StreakPanel.tsx").then((m) => ({ default: m.StreakPanel })),
 );
+
+type GrowReceipt = { ok: boolean; resolve: (ok: boolean) => void };
+type AppSave = { save: SaveV1; growReceipt: GrowReceipt | null };
+type SaveAction =
+  | SetStateAction<SaveV1>
+  | {
+      growChange: (current: GrowWallet) => GrowWallet | null;
+      resolve: GrowReceipt["resolve"];
+    };
+
+/** Keep action receipts with the authoritative save until React commits it. */
+function reduceSave(current: AppSave, action: SaveAction): AppSave {
+  if (typeof action !== "function" && "growChange" in action) {
+    const next = action.growChange(current.save);
+    return {
+      save: next ? { ...current.save, ...next } : current.save,
+      growReceipt: { ok: next !== null, resolve: action.resolve },
+    };
+  }
+  const save = typeof action === "function" ? action(current.save) : action;
+  return save === current.save ? current : { ...current, save };
+}
 
 /**
  * The whole game: the 3D World, the overlay UI and the panels around it. Travel
@@ -321,16 +352,17 @@ export function App() {
   );
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
-  const [save, setSave] = useState(() => {
+  const [{ save, growReceipt }, setSave] = useReducer(reduceSave, null, () => {
     const loaded = loadSave(readStorage(), generateGuestName(Math.random));
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
     void import("./avatar/human/HumanDoll.tsx").then((m) =>
       m.preloadLook(loaded.look),
     );
-    return loaded;
+    return { save: loaded, growReceipt: null };
   });
   const latest = useRef(save);
+  const saveReplaced = useRef(false);
   // a doll opened later starts moving: the freeze ends with the dressing room
   const dressingOpen = save.settings.panelOpen;
   useEffect(() => {
@@ -348,6 +380,7 @@ export function App() {
     );
     if (!("adopt" in step)) return false;
     lastKnownRaw = stored;
+    latest.current = step.adopt;
     setSave(step.adopt);
     return true;
   }, []);
@@ -360,7 +393,8 @@ export function App() {
   }, [syncFromOtherTab]);
   useEffect(() => {
     latest.current = save;
-    if (!syncFromOtherTab()) writeStorage(save);
+    saveReplaced.current = syncFromOtherTab();
+    if (!saveReplaced.current) writeStorage(save);
   }, [save, syncFromOtherTab]);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
@@ -392,10 +426,18 @@ export function App() {
     coldDesk.cold = save.cold;
   }, [save.cold]);
   const previousCoins = useRef(save.coins);
+  const previousCourier = useRef(save.courier.run);
   useEffect(() => {
-    if (save.coins > previousCoins.current) void playSoundFile("coin");
+    const delivered =
+      previousCourier.current &&
+      !save.courier.run &&
+      save.courier.result === "delivered";
+    // Courier delivery has its own cash and success recordings.
+    if (save.coins > previousCoins.current && !delivered)
+      void playSoundFile("coin");
     previousCoins.current = save.coins;
-  }, [save.coins]);
+    previousCourier.current = save.courier.run;
+  }, [save.coins, save.courier.run, save.courier.result]);
 
   const [here, setHere] = useState(() => {
     // a sentence still running resumes in the cell block
@@ -403,7 +445,11 @@ export function App() {
     // new players (and returning ones) start out on Downtown's square
     // a sentence can't be skipped with ?room=
     const asked = jailed ? "jail" : (flags.room ?? flags.join?.room ?? "city");
-    const room = mayEnter(asked, ADULT_OK) ? asked : "city";
+    // Resume a saved contract in the city even when an old room link was used.
+    const room =
+      (!jailed && save.courier.run) || !mayEnter(asked, ADULT_OK)
+        ? "city"
+        : asked;
     return visit(room, (room === asked && flags.at) || ROOMS[room].spawn);
   });
   // online play (?online=1): be in the same room as everyone else here,
@@ -853,6 +899,7 @@ export function App() {
       }
       if (traveling.current) return false;
       traveling.current = true;
+      if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
       void playSoundFile("door");
       setFading(true);
       window.setTimeout(() => {
@@ -862,7 +909,7 @@ export function App() {
       }, FADE_MS);
       return true;
     },
-    [],
+    [here.room],
   );
 
   // following a party leader through a door; a sentence in the cells
@@ -972,6 +1019,21 @@ export function App() {
       setSave((s) => ({ ...s, settings: { ...s.settings, panelOpen } })),
     [],
   );
+  // Landings are saved immediately, including catches from incomplete trips.
+  useEffect(
+    () => fishJournalDesk.set({ journal: save.fishJournal }),
+    [save.fishJournal],
+  );
+  useEffect(() => {
+    fishJournalDesk.set({
+      record: (spot, caught) =>
+        setSave((s) => {
+          const journal = recordFish(s.fishJournal, spot, caught);
+          return journal === s.fishJournal ? s : { ...s, fishJournal: journal };
+        }),
+    });
+    return () => fishJournalDesk.set({ record: null });
+  }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
   useEffect(() => petDesk.set({ pet: save.pet }), [save.pet]);
   useEffect(
@@ -1034,15 +1096,24 @@ export function App() {
   );
   // The weed pouch, the gift day and coins: the pouch panels, shops and the
   // lounger read them from pouchDesk and write back through `commit`
-  useEffect(
-    () =>
-      pouchDesk.set({
-        inventory: save.inventory,
-        giftDay: save.giftDay,
-        coins: save.coins,
-      }),
-    [save.inventory, save.giftDay, save.coins],
-  );
+  useEffect(() => {
+    // Cross-tab adoption may already have replaced this render's save.
+    const current = latest.current;
+    pouchDesk.set({
+      inventory: current.inventory,
+      grow: current.grow,
+      atOwnHome: here.room === "apartment" && !visiting.owner,
+      giftDay: current.giftDay,
+      coins: current.coins,
+    });
+  }, [
+    save.inventory,
+    save.grow,
+    save.giftDay,
+    save.coins,
+    here.room,
+    visiting.owner,
+  ]);
   useEffect(
     () =>
       pouchDesk.set({
@@ -1053,9 +1124,18 @@ export function App() {
             giftDay: next.giftDay,
             coins: next.coins,
           })),
+        commitGrow: (growChange) =>
+          new Promise<boolean>((resolve) => {
+            // Use the same priority as asynchronous save updates already in
+            // the queue, so the receipt reflects all of them.
+            setTimeout(() => setSave({ growChange, resolve }), 0);
+          }),
       }),
     [],
   );
+  useEffect(() => {
+    growReceipt?.resolve(growReceipt.ok && !saveReplaced.current);
+  }, [growReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
   const setCar = (car: ParkedCar) =>
     setSave((s) => {
@@ -1092,7 +1172,7 @@ export function App() {
     const { store } = arrest.caught;
     const { penalty } = arrest;
     setSave((s) => ({
-      ...s,
+      ...failCourier(s, "seized"),
       crime: recordCaught(s.crime, store.id, now, penalty),
       jail: jailAfterArrest(now, penalty) ?? s.jail,
       // the fine takes what the player has, up to the fine
@@ -1120,7 +1200,7 @@ export function App() {
       if (traveling.current) return false;
       releaseControls();
       driving.request = "leave";
-      setSave((s) => ({ ...s, jail }));
+      setSave((s) => ({ ...failCourier(s, "seized"), jail }));
       travel("jail", ROOMS.jail.spawn);
       return true;
     };
@@ -1262,6 +1342,7 @@ export function App() {
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          fishJournal={save.fishJournal}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1375,6 +1456,16 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
+        {(here.room === "city" || save.courier.run || save.courier.result) && (
+          <LazyPanel>
+            <CourierHud
+              save={save}
+              setSave={setSave}
+              inCity={here.room === "city"}
+              fading={fading}
+            />
+          </LazyPanel>
+        )}
         {here.room === "city" && <CityNews />}
         <FeverOverlay cold={save.cold} />
         <InjuryHud

@@ -2,6 +2,7 @@
 // a step that would cross a curb slides along it, or stops. Legacy route vehicles and events still act as solid obstacles. Pure and deterministic.
 import {
   stepCar,
+  type CarImpact,
   type CarInput,
   type CarSpec,
   type CarState,
@@ -204,10 +205,11 @@ export function stepCityCar(
   input: CarInput,
   traffic: readonly Vec2[] = [],
   impact?: ParkedImpact,
+  roadImpact?: CarImpact,
 ): CarState {
   if (impact) impact.speed = 0;
   const half = spec.width / 2;
-  const next = stepCar(spec, state, input, ISLANDS);
+  const next = stepCar(spec, state, input, ISLANDS, roadImpact);
   let out: CarState;
   if (onRoad(next.position, half)) out = next;
   else {
@@ -221,12 +223,14 @@ export function stepCityCar(
       out = { ...next, position: alongZ, speed: next.speed * 0.7 };
     else out = { ...next, position: state.position, speed: 0 };
   }
+  if (roadImpact) roadImpact.deltaV += Math.abs(next.speed - out.speed);
   const reach = half + TRAFFIC_RADIUS;
   for (const [tx, tz] of traffic) {
     const dx = out.position[0] - tx;
     const dz = out.position[1] - tz;
     const d = Math.hypot(dx, dz);
     if (d >= reach || d < 1e-6) continue;
+    if (roadImpact) roadImpact.deltaV += Math.abs(out.speed * 1.25);
     // pushed back out to touching, and the hit soaks up most of the speed
     out = {
       ...out,

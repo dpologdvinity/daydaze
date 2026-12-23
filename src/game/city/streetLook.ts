@@ -529,6 +529,7 @@ const COVERINGS: readonly HairStyle[] = ["hijab", "head-wrap"];
 export const LO_COST: Readonly<
   Record<string, { tris: number; parts: number }>
 > = {
+  "bag:briefcase": { tris: 1001, parts: 2 },
   "bottom:asymmetrical-skirt": { tris: 548, parts: 1 },
   "top:baby-tee": { tris: 326, parts: 1 },
   "top:basic-top": { tris: 900, parts: 1 },
@@ -902,7 +903,7 @@ const FALLBACK_WEAR = encodeWear({
  */
 export function streetLook(
   i: number,
-  opts: { man: boolean; jogs: boolean; gait: string },
+  opts: { man: boolean; jogs: boolean; gait: string; commuter?: boolean },
 ): Look {
   const { man, jogs, gait } = opts;
   // dice 20 and up are this module's: the walker's own (path, speed, skin)
@@ -934,6 +935,15 @@ export function streetLook(
     : dyed
       ? pickOf(DYED_HAIR, roll())
       : pickOf(naturals, rand(i, 6));
+  if (wear && opts.commuter && rand(i, 16) < 0.65) {
+    const withBag: Wear = {
+      ...wear,
+      bag: { id: "briefcase", color: "#302a28" },
+    };
+    const cost = dollCost(hair, withBag, shoes);
+    if (cost.tris <= PED_DOLL_TRIS && cost.parts <= PED_DOLL_CALLS)
+      wear = withBag;
+  }
   const encoded = wear ? encodeWear(wear) : FALLBACK_WEAR;
   const top = wear?.top ?? wear?.dress;
   return {

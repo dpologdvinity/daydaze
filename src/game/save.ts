@@ -3,10 +3,16 @@
 // stored JSON so a corrupt or older save never loses the rest. Also
 // display-name rules and random guest names.
 
+import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
 import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import {
+  cleanFishJournal,
+  mergeFishJournals,
+  type FishJournal,
+} from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
@@ -18,6 +24,7 @@ import {
   validateCrime,
   type CrimeSave,
 } from "./crime/record.ts";
+import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
 import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
@@ -91,6 +98,7 @@ export type SaveV1 = {
   injury: Injury;
   cold: ColdSave;
   crime: CrimeSave;
+  courier: CourierSave;
   /** Each game's personal best. */
   bests: Bests;
   /** Today's challenges already reached. */
@@ -122,11 +130,15 @@ export type SaveV1 = {
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
   contests: ContestsSave;
+  /** Heaviest landed fish by species and fishing spot. */
+  fishJournal: FishJournal;
   bouquet: Bouquet | null;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
   inventory: Inventory;
+  /** The private adult-tier home grow pots. */
+  grow: GrowSave;
   /** The day (challenges.ts `dayOf`) the friend's free item was last taken. */
   giftDay: number;
   /** The daily streak (streak.ts); saves from before it start with none. */
@@ -168,6 +180,7 @@ export function createDefaultSave(name: string): SaveV1 {
     injury: { ...DEFAULT_INJURY },
     cold: { ...DEFAULT_COLD },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
+    courier: { ...NO_COURIER },
     bests: {},
     challenges: { ...NO_CHALLENGES, done: [] },
     progression: freshProgression(),
@@ -185,9 +198,11 @@ export function createDefaultSave(name: string): SaveV1 {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    grow: emptyGrow(),
     giftDay: 0,
     npcs: {},
   };
@@ -271,6 +286,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     injury: validateInjury(save.get("injury")),
     cold: validateCold(save.get("cold")),
     crime: validateCrime(save.get("crime")),
+    courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
@@ -294,9 +310,11 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     })(),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
+    fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
+    grow: cleanGrow(save.get("grow")),
     giftDay: cleanGiftDay(save.get("giftDay")),
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),
@@ -315,7 +333,15 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const fishJournal = mergeFishJournals(
+    stored.fishJournal,
+    current.fishJournal,
+  );
+  return fishJournal === stored.fishJournal
+    ? stored
+    : { ...stored, fishJournal };
 }
 
 /**

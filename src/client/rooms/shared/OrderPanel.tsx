@@ -1,5 +1,6 @@
 // The panel shared by the order stations (espresso bar, boba bar): read the
 // ticket, build the order from the station's ingredients, hand it over.
+import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { score, shiftOver, ticket, TICKETS } from "../../../game/orders.ts";
@@ -34,6 +35,7 @@ export function OrderPanel({
   tipsWord?: string;
 }): JSX.Element {
   const { station } = session;
+  const closed = useServiceStatus(session.service);
   const s = session.store.use();
   const { slip } = shiftDesk.use();
   const label = (id: string) =>
@@ -41,10 +43,11 @@ export function OrderPanel({
   if (!s.on)
     return (
       <Panel title={title} className="game-panel" aria-label={title}>
-        <p className="game-call">{intro}</p>
+        <p className="game-call">{closed ?? intro}</p>
         <button
           type="button"
           className="game-main"
+          disabled={!!closed}
           onClick={() => session.start(performance.now())}
         >
           {startLabel}
@@ -123,11 +126,16 @@ export function OrderPanel({
           </details>
         </>
       )}
+      {over && closed && <p role="status">{closed}</p>}
       <button
         type="button"
-        onClick={over ? () => session.start(performance.now()) : session.leave}
+        onClick={
+          over && !closed
+            ? () => session.start(performance.now())
+            : session.leave
+        }
       >
-        {over ? "Work another shift" : "Clock out"}
+        {over && !closed ? "Work another shift" : "Clock out"}
       </button>
     </Panel>
   );
