@@ -278,25 +278,6 @@ export function playClick(): boolean {
   return true;
 }
 
-/** Small handling sounds for the three adult-tier weed items. */
-export function playWeedUse(dose: "joint" | "vape" | "edible"): boolean {
-  const out = sfx();
-  if (!out) return false;
-  const { ctx, dest } = out;
-  if (dose === "joint") {
-    // a short paper rustle and flint-like crackle
-    burst(ctx, dest, "highpass", 4200, 0.045, 0.06);
-    burst(ctx, dest, "bandpass", 1800, 0.018, 0.18, 0.04);
-  } else if (dose === "vape") {
-    // a softer, airy puff
-    burst(ctx, dest, "bandpass", 1600, 0.025, 0.22);
-  } else {
-    // a small wrapper crinkle
-    burst(ctx, dest, "highpass", 3000, 0.035, 0.12);
-  }
-  return true;
-}
-
 /** A prize fanfare: a rising major arpeggio, brighter for a better grade
  * (`level` 0..1), with a sparkle of noise on top. */
 export function playFanfare(level: number): boolean {

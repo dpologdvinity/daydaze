@@ -95,7 +95,7 @@ test("every shipped motion capture provider has a credit", () => {
   }
 });
 
-test("Green Haze stock attribution is only shown in the adult tier", () => {
+test("Green Haze stock and sound attribution is only shown in the adult tier", () => {
   const adultUrls = creditsFor("adult").flatMap((group) =>
     group.entries.map((entry) => entry.url),
   );
@@ -106,6 +106,12 @@ test("Green Haze stock attribution is only shown in the adult tier", () => {
     "e08566610e344b418d387fe5aab41e79",
     "6da4f3bb4c3d464a9139b17acb803ef0",
     "00b86fecb88f4e5aa9a3f492dfae8448",
+    "728224/",
+    "880768/",
+    "879801/",
+    "339065/",
+    "608216/",
+    "37166/",
   ]) {
     assert.ok(adultUrls.some((url) => url.endsWith(id)));
     assert.ok(!teenUrls.some((url) => url.endsWith(id)));

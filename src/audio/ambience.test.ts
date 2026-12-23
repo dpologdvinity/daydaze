@@ -1,6 +1,7 @@
 // Ambience follows the active room, district, and the city's own daylight.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
 
 test("city ambience follows daylight and beachside", () => {
@@ -86,4 +87,22 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
     assert.equal(levels.park, 0.35);
     assert.equal(levels.creek, 0.3);
   }
+});
+
+test("only the adult tier preloads the Green Haze sound files, wherever the pouch can be used", () => {
+  assert.deepEqual(soundsFor("apartment", "teen"), []);
+  assert.deepEqual(soundsFor("apartment", "adult"), [
+    "strain-purchase",
+    "strain-discovery",
+    "strain-gift",
+    "strain-light",
+    "strain-puff",
+    "strain-wrapper",
+  ]);
+  assert.ok(soundsFor("city", "adult").includes("step-wood"));
+  for (const id of soundsFor("apartment", "adult"))
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
 });

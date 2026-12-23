@@ -24,8 +24,11 @@ Buying the first item of a named variety discovers its collection entry.
 Different methods of the same variety count once. Discoveries persist after
 the items are used. The pouch lists discovered varieties and progress, even
 when the last item has been used. There is no completion reward. Successful purchases and first discoveries
-have distinct audio cues, and use plays a short handling sound for the
-selected method. All sounds follow the shared SFX volume and mute settings.
+have distinct new audio files. Taking a joint, vape or edible plays a
+lighter flick, inhale or wrapper crinkle respectively. The six Freesound
+high-quality downloads are used at their source quality and archived with
+the models. They follow the shared SFX volume and mute settings and preload
+at 18+ after sound unlock.
 
 Pouch item IDs are still method plus strain (for example,
 `joint-mango-mosaic`). The save's `strainCollection` array stores unique

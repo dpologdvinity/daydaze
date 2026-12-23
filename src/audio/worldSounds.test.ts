@@ -27,7 +27,6 @@ import {
   playStep,
   playThump,
   playWhoosh,
-  playWeedUse,
   startAlarmBell,
   startAmbience,
   startSiren,
@@ -49,9 +48,6 @@ test("world sounds stay silent and never throw without Web Audio", () => {
   assert.equal(playStep("sand"), false);
   assert.equal(playWhoosh(), false);
   assert.equal(playClick(), false);
-  assert.equal(playWeedUse("joint"), false);
-  assert.equal(playWeedUse("vape"), false);
-  assert.equal(playWeedUse("edible"), false);
   assert.equal(playFanfare(1), false);
   assert.equal(playFireworkBoom(1), false);
   assert.equal(playCrashBoom(1), false);
@@ -133,10 +129,6 @@ test("playStep synthesizes audio for all supported surface types when running", 
       },
     );
     resetSharedAudioBusForTests();
-
-    assert.equal(playWeedUse("joint"), true);
-    assert.equal(playWeedUse("vape"), true);
-    assert.equal(playWeedUse("edible"), true);
 
     const surfaces = [
       "hard",

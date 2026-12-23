@@ -4,7 +4,7 @@
 // nothing. The curves and the body language are in
 // game/effects/substances.ts.
 
-import { playWeedUse } from "../../audio/worldSounds.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import {
   readMeters,
@@ -56,9 +56,9 @@ export function take(dose: Dose, strain?: Strain): boolean {
   taken.push(strain ? { dose, at: clock, strain } : { dose, at: clock });
   changed();
   if (hint) doseToastListener?.(hint);
-  if (dose === "joint" || dose === "vape" || dose === "edible") {
-    playWeedUse(dose);
-  }
+  if (dose === "joint") void playSoundFile("strain-light", 0.45);
+  else if (dose === "vape") void playSoundFile("strain-puff", 0.35);
+  else if (dose === "edible") void playSoundFile("strain-wrapper", 0.9);
   return true;
 }
 

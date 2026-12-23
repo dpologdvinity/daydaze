@@ -5,8 +5,7 @@
 // spend or use the same thing twice. Everything is 18+ only: at 13+ nothing
 // here does anything.
 
-import { playSaleChime } from "../../audio/cozyLoopsSound.ts";
-import { playChime } from "../../audio/worldSounds.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
@@ -70,8 +69,8 @@ export function buy(shop: Shop, id: ItemId): boolean {
     },
     `Bought a ${itemOf(id)?.name ?? "thing"}${discovered ? " · New strain discovered" : ""}`,
   );
-  if (discovered) playChime(2);
-  else playSaleChime();
+  if (discovered) void playSoundFile("strain-discovery", 0.85);
+  else void playSoundFile("strain-purchase", 0.45);
   return true;
 }
 
@@ -120,6 +119,6 @@ export function takeGift(now = Date.now()): ItemId | null {
     },
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
-  playChime(1);
+  void playSoundFile("strain-gift", 0.75);
   return got.item;
 }
