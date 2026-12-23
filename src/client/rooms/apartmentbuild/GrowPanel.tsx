@@ -1,7 +1,7 @@
 // The private apartment grow station. It shares the pouch's live saved state.
 import { useState } from "react";
 import { useGrowClock } from "./growClock.ts";
-import { STRAINS } from "../../../game/effects/substances.ts";
+import { BASE_STRAINS } from "../../../game/effects/substances.ts";
 import {
   GROW_SEED_PRICE,
   GROW_YIELD,
@@ -58,7 +58,7 @@ export function GrowPanel({ onClose }: { onClose: () => void }) {
             {!plot ? (
               <>
                 <p>Choose a seed · {GROW_SEED_PRICE} coins</p>
-                {STRAINS.map((strain) => (
+                {BASE_STRAINS.map((strain) => (
                   <button
                     key={strain}
                     type="button"

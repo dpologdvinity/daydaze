@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
+import { soundFileFormats } from "./soundIds.ts";
 
 test("city ambience follows daylight and beachside", () => {
   assert.deepEqual(ambienceFor("city", "downtown", 12), {
@@ -76,8 +77,9 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 
 test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), []);
-  const chores = ["farm-plant", "farm-water", "farm-harvest"];
-  assert.deepEqual(soundsFor("apartment", true), chores);
+  const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
+  for (const id of chores)
+    assert.ok(soundsFor("apartment", "adult").includes(id));
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.ok(soundsFor("city").includes("step-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
@@ -98,4 +100,44 @@ test("the farm and garden preload their chore sounds", () => {
   assert.deepEqual(soundsFor("farm"), [...chores, "splash"]);
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.equal(soundsFor("apartment").includes("crop-water"), false);
+});
+
+test("only the adult tier preloads the Green Haze sound files, wherever the pouch can be used", () => {
+  assert.deepEqual(soundsFor("apartment", "teen"), []);
+  assert.deepEqual(soundsFor("apartment", "adult"), [
+    "strain-purchase",
+    "strain-discovery",
+    "strain-gift",
+    "strain-light",
+    "strain-puff",
+    "strain-wrapper",
+    "farm-plant",
+    "farm-water",
+    "farm-harvest",
+  ]);
+  assert.ok(soundsFor("city", "adult").includes("step-wood"));
+  for (const id of soundsFor("apartment", "adult"))
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+});
+
+test("new original sound downloads are preferred over their Ogg fallbacks", () => {
+  assert.deepEqual(soundFileFormats("strain-purchase"), ["mp3", "ogg"]);
+  assert.deepEqual(soundFileFormats("strain-discovery"), ["wav", "ogg"]);
+  assert.deepEqual(soundFileFormats("strain-gift"), ["wav", "ogg"]);
+  assert.deepEqual(soundFileFormats("strain-light"), ["wav", "ogg"]);
+  assert.deepEqual(soundFileFormats("strain-puff"), ["wav", "ogg"]);
+  assert.deepEqual(soundFileFormats("strain-wrapper"), ["wav", "ogg"]);
+  assert.deepEqual(soundFileFormats("door"), ["ogg", "mp3"]);
+  for (const id of soundsFor("apartment", "adult")) {
+    const [preferred] = soundFileFormats(id);
+    assert.ok(
+      existsSync(
+        new URL(`../../public/audio/${id}.${preferred}`, import.meta.url),
+      ),
+      id,
+    );
+  }
 });

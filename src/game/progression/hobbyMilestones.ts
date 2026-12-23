@@ -24,6 +24,7 @@ import {
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
+import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
@@ -40,6 +41,7 @@ type HobbyRecords = CropRecords & {
   crafts: CraftSave;
   pots: FiredPot[];
   pottery: FiredPot | null;
+  strainCollection: StrainCollection;
 };
 
 export const CROP_MILESTONES = [
@@ -139,10 +141,16 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     incoming.fishJournal,
   );
   const pet = mergePetRecords(crops.pet, incoming.pet);
+  const strainCollection = mergeStrainCollections(
+    crops.strainCollection,
+    incoming.strainCollection,
+  );
   const merged =
-    fishJournal === crops.fishJournal && pet === crops.pet
+    fishJournal === crops.fishJournal &&
+    pet === crops.pet &&
+    strainCollection === crops.strainCollection
       ? crops
-      : { ...crops, fishJournal, pet };
+      : { ...crops, fishJournal, pet, strainCollection };
   const cooked = mergeCookingSave(
     merged,
     incoming.cooking,

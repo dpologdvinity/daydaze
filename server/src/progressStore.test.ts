@@ -1207,10 +1207,12 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   addUser(sqlite, "u", "MangoFan");
   const crop = createDefaultSave("MangoFan");
   crop.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  crop.strainCollection = ["mango-mosaic"];
   const fish = {
     ...createDefaultSave("MangoFan"),
     fishJournal: { marina: { Sardine: 0.3 } },
   };
+  fish.strainCollection = ["velvet-orbit"];
   await Promise.all([
     persistAccountSave(db, "u", crop.name, crop, NOW),
     persistAccountSave(db, "u", crop.name, fish, NOW + 1),
@@ -1223,6 +1225,7 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   assert.deepEqual(merged.farm.mastery.carrot, { harvests: 1, rare: 1 });
   assert.equal(merged.fishJournal.marina?.Sardine, 0.3);
   assert.equal(merged.progression.xp.hustle, 70);
+  assert.deepEqual(merged.strainCollection, ["mango-mosaic", "velvet-orbit"]);
 });
 
 test("a show journal and its score receipt commit together even when retried concurrently", async () => {
@@ -1716,4 +1719,39 @@ test("concurrent first uploads preserve each distinct earned crop milestone", as
     new Set(state.hobbies),
     new Set(["farm:carrot:1", "farm:tomato:1"]),
   );
+});
+
+test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "Collector");
+  const save = createDefaultSave("Collector");
+  const first = createDefaultSave("Collector");
+  first.strainCollection = ["mango-mosaic"];
+  const second = createDefaultSave("Collector");
+  second.strainCollection = ["velvet-orbit"];
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const later = createDefaultSave("Collector");
+  later.coins = 10;
+  later.strainCollection = ["sunlit-prism"];
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    later,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, save.coins);
+  assert.deepEqual(merged.strainCollection, [
+    "mango-mosaic",
+    "sunlit-prism",
+    "velvet-orbit",
+  ]);
 });
