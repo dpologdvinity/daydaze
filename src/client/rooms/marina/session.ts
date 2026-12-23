@@ -18,6 +18,7 @@ import {
 import { award } from "../../ui/prizeDesk.ts";
 import { driving } from "../../world/driving.ts";
 import { createStore } from "../shared/store.ts";
+import { fishJournalDesk } from "./fishJournalDesk.ts";
 
 /**
  * Five casts off the spot. Press to start the power sweeping, press to cast;
@@ -78,6 +79,7 @@ export function leave() {
 
 function land(c: Catch, now: number) {
   const s = fishing.get();
+  if (c.outcome === "landed") fishJournalDesk.get().record?.(s.spot, c);
   fishing.set({
     phase: "result",
     trip: addCatch(s.trip, c),

@@ -5892,6 +5892,7 @@ test("collections: the album counts places, a full set pays, stickers show grade
       "#ffb3d9",
     ],
     bests: { bowling: 190 },
+    fishJournal: { boardwalk: { Pompano: 2.1 } },
   });
   await page.goto(VELVET);
   await (await fromMenu(page, "Collections")).click();
@@ -5913,6 +5914,15 @@ test("collections: the album counts places, a full set pays, stickers show grade
   await expect(
     panel.getByRole("listitem").filter({ hasText: "Bowling" }),
   ).toContainText("grade S");
+  await panel.getByRole("button", { name: "Fishing", exact: true }).click();
+  const pier = panel.getByRole("region", { name: "Boardwalk Pier" });
+  await expect(pier).toContainText("Boardwalk Pier · 1/4");
+  await expect(
+    pier.getByRole("listitem").filter({ hasText: "Pompano" }),
+  ).toContainText("Best 2.1 kg");
+  await expect(
+    pier.getByRole("listitem").filter({ hasText: "Sea bass" }),
+  ).toContainText("Undiscovered");
 });
 
 test("city audio files load only after a gesture", async ({ page }) => {
