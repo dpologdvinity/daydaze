@@ -1892,6 +1892,11 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    name: "marina-fishing-props",
+    query:
+      "room=marina&quality=ultra&at=0,-11.2&cam=1.3,1.6,-11.2,0.6,1.1,-11.92",
+  },
+  {
     // from the promenade junction back to the gateway and the sail monument
     name: "marina-gateway",
     query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
@@ -2328,6 +2333,10 @@ const SHOTS: {
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
+  {
+    name: "clay-day-keepsakes",
+    query: "room=pottery&quality=ultra&cam=0.5,2.8,-3.6,0.4,2.5,-4.85",
+  },
   {
     name: "clay-day-crafting",
     query: "room=pottery&quality=low",
@@ -2926,6 +2935,11 @@ const SHOTS: {
     name: "city-find-low",
     query:
       "room=city&quality=low&at=-71,-42&time=12:00&cam=-70,1.4,-40,-71,0.1,-42",
+  },
+  {
+    name: "city-find-ultra",
+    query:
+      "room=city&quality=ultra&at=-71,-42&time=12:00&cam=-70.5,0.55,-41.4,-71,0.1,-42",
   },
   // the city by day and at sunset (daylight.ts), pinned with ?time=
   {

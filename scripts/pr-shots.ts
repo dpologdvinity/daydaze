@@ -170,8 +170,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/museum\/(?:Donation|donation|useMuseum)/,
     ["museum-donations"],
   ],
-  [/^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/, ["city-find-low"]],
-  [/^src\/client\/rooms\/crafting\//, ["clay-day", "clay-day-crafting"]],
+  [
+    /^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/,
+    ["city-find-low", "city-find-ultra"],
+  ],
+  [
+    /^src\/client\/rooms\/crafting\//,
+    ["clay-day", "clay-day-crafting", "clay-day-keepsakes"],
+  ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
@@ -795,7 +801,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [
     /^src\/client\/rooms\/shared\/Fishing\.tsx$|^src\/client\/rooms\/shared\/(?:seaWater|beachProps)\.ts$|^src\/client\/rooms\/shared\/Palm\.tsx$/,
-    ["open-water", "city-beach"],
+    ["open-water", "city-beach", "marina-fishing-props"],
   ],
   [
     /^src\/client\/rooms\/shared\/(?:Jumbotron|Stands)\.tsx$/,

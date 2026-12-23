@@ -2466,6 +2466,112 @@ export const CREDITS: readonly {
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
       },
       {
+        title: "Wicker Basket",
+        author: "Dudzy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/8f1a56956f5d454fa67c637a707fc9b0",
+        usedFor: "Craft studio shelf (three detail levels).",
+      },
+      {
+        title: "Fishing Bobber Red & White",
+        author: "cody977",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bf30a035c30340c3a0e3db1c7788a3a5",
+        usedFor: "Animated fishing float (three detail levels).",
+      },
+      {
+        title: "Simple Button",
+        author: "Blender3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c43d7365730c4d15ad20181b31d4d363",
+        usedFor:
+          "City button keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Ensign Midget (model 55) — a miniature camera",
+        author: "Virtual Museums of Małopolska",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/6b166fb7157f4416b4bd509484c98696",
+        usedFor:
+          "City miniature keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "I Heart Lightning Charm",
+        author: "vivaciousdark",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b32a5eb14d304a1b9b02eedadbfa49d7",
+        usedFor:
+          "City charm keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Wooden cutting board",
+        author: "Enkarra",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90ca8b84767543f8aee1427954df4323",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Fossil - photogrammetry",
+        author: "scotdiver",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/4690d103c9ac40dbab64cd4a096e135c",
+        usedFor:
+          "City fossil keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Waw-7bcca5 Roman Enamelled Disc Brooch",
+        author: "WestMidlandsFLA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/28ac69c31023476cb568d68b24a35d27",
+        usedFor:
+          "City pin keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Papers & Envelopes",
+        author: "Michael V",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/303f54d7a6e84aad9af3f341c2fa4ad7",
+        usedFor:
+          "City postcard keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Kitchen Cooking Pot",
+        author: "Replexx",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c2acd4b4956c4a04a7bd7402bf918743",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Old fishing reel",
+        author: "radioape",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ac429a9eefc84591bcd1ed0fed1b07fd",
+        usedFor: "Fishing rod reel (three detail levels).",
+      },
+      {
+        title: "Roll of Stamps",
+        author: "josephcan232",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cfdbc2a701d1456faad2fa2f42617ffa",
+        usedFor:
+          "City stamp keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Old Tea Cup",
+        author: "Saba.Lanchava",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/eec2cfa2536d42239b3b3c1ca2021c51",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Brass Coins",
+        author: "kirubis",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3f9bc2a0d4c04b548799c5a10ac08be3",
+        usedFor:
+          "City token keepsakes and museum exhibits (three detail levels).",
+      },
+      {
         title: "Heirloom Tomato",
         author: "Abby Crawford",
         license: "CC-BY 4.0",
