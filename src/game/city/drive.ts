@@ -32,29 +32,53 @@ export function parkedMoveFits(
   from: CarState,
   to: CarState,
 ): boolean {
-  if (
-    from.position[0] === to.position[0] &&
-    from.position[1] === to.position[1] &&
-    from.yaw === to.yaw
-  )
-    return true;
-  const previous = {
-    x: from.position[0],
-    z: from.position[1],
-    yaw: from.yaw,
-    halfWidth: spec.width / 2,
-    halfLength: spec.length / 2,
-  };
-  const next = {
-    ...previous,
-    x: to.position[0],
-    z: to.position[1],
-    yaw: to.yaw,
-  };
+  const [x, z] = from.position;
+  const dx = to.position[0] - x;
+  const dz = to.position[1] - z;
+  const yawDelta = Math.atan2(
+    Math.sin(to.yaw - from.yaw),
+    Math.cos(to.yaw - from.yaw),
+  );
+  if (dx === 0 && dz === 0 && yawDelta === 0) return true;
+
+  const halfWidth = spec.width / 2;
+  const halfLength = spec.length / 2;
+  const radius = Math.hypot(halfWidth, halfLength);
+  // Bound each substep by the travel of the farthest corner, so a long
+  // traffic displacement cannot skip through an entire parked body.
+  const steps = Math.max(
+    1,
+    Math.ceil(
+      (Math.hypot(dx, dz) + radius * Math.abs(yawDelta)) / (halfWidth / 2),
+    ),
+  );
+  const previous = { x, z, yaw: from.yaw, halfWidth, halfLength };
+  const next = { ...previous };
+  const minX = Math.min(x, to.position[0]);
+  const maxX = Math.max(x, to.position[0]);
+  const minZ = Math.min(z, to.position[1]);
+  const maxZ = Math.max(z, to.position[1]);
+
   for (const parked of PARKED_BODIES) {
-    const depth = overlapDepth(next, parked);
-    if (depth > 0 && depth > overlapDepth(previous, parked) + 1e-9)
-      return false;
+    // Cheap rejection against the entire path before checking oriented boxes.
+    const reach = radius + parked.halfWidth + parked.halfLength;
+    if (
+      parked.x < minX - reach ||
+      parked.x > maxX + reach ||
+      parked.z < minZ - reach ||
+      parked.z > maxZ + reach
+    )
+      continue;
+    let depth = overlapDepth(previous, parked);
+    for (let i = 1; i <= steps; i++) {
+      const fraction = i / steps;
+      next.x = x + dx * fraction;
+      next.z = z + dz * fraction;
+      next.yaw = from.yaw + yawDelta * fraction;
+      const overlap = overlapDepth(next, parked);
+      if (overlap > depth + 1e-9) return false;
+      depth = overlap;
+    }
   }
   return true;
 }

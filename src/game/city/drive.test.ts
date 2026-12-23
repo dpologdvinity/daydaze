@@ -141,6 +141,19 @@ test("a sideways crash slide cannot carry the player into a parked car", () => {
   assert.equal(session.slideZ, 0);
 });
 
+test("a large crash slide cannot jump through a parked car in one tick", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x - 3.6, car.z], 0);
+  session.fleet = createTraffic(0);
+  session.slideX = 360; // 7.2 meters at 50 Hz, with both endpoints clear
+  stepSession(session, { throttle: 0, brake: 0, steer: 0 });
+  assert.deepEqual(session.car.position, [car.x - 3.6, car.z]);
+  assert.equal(session.slideX, 0);
+});
+
 test("a car saved overlapping a parked car can reverse out", () => {
   const car = PARKED_CARS.find(
     (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
@@ -192,6 +205,19 @@ test("a saved parked car is checked before use", () => {
   assert.equal(cleanParkedCar({ ...good, at: [30, 50] }, known), null);
   assert.equal(cleanParkedCar({ ...good, yaw: NaN }, known), null);
   assert.equal(cleanParkedCar("car", known), null);
+});
+
+test("parked cars leave the station entrances clear", () => {
+  for (const station of GAS_STATIONS) {
+    for (const car of PARKED_CARS) {
+      if (Math.abs(car.x - station.street) >= 2) continue;
+      const halfLength = BODY_LENGTH[car.body] / 2;
+      assert.ok(
+        car.z + halfLength <= station.z0 || car.z - halfLength >= station.z1,
+        `car at ${car.x},${car.z} blocks ${station.id}`,
+      );
+    }
+  }
 });
 
 test("a car drives off the street onto a gas station's forecourt", () => {
