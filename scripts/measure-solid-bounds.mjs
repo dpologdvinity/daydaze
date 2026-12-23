@@ -71,9 +71,20 @@ function stripTextures(buf) {
   return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
 }
 
+/** Resolves a model path under `MODELS_ROOT`, rejecting path traversal. */
+function resolveModelPath(...segments) {
+  const resolved = path.resolve(MODELS_ROOT, ...segments);
+  const rel = path.relative(MODELS_ROOT, resolved);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error(`Refusing to read outside ${MODELS_ROOT}: ${resolved}`);
+  }
+  return resolved;
+}
+
 /** Loads a GLB from disk and parses it with Meshopt decompression enabled. */
 function loadGlb(filePath) {
-  const buf = fs.readFileSync(filePath);
+  const safePath = resolveModelPath(filePath);
+  const buf = fs.readFileSync(safePath);
   const ab = stripTextures(buf);
   return new Promise((resolve, reject) => {
     loader.parse(ab, "", resolve, reject);
@@ -357,7 +368,7 @@ const BASE_BAND_PROPS = new Map([
 ]);
 for (const kind of FURNITURE_KINDS) {
   const dir = MODEL_DIR[kind] ?? "street";
-  const filePath = path.join(MODELS_ROOT, dir, `${kind}.glb`);
+  const filePath = resolveModelPath(dir, `${kind}.glb`);
   if (!fs.existsSync(filePath)) {
     console.log(`${kind}: MISSING (${dir}/${kind}.glb)`);
     continue;
@@ -384,7 +395,7 @@ for (const kind of FURNITURE_KINDS) {
 console.log("\n=== CARS ===");
 const BOX_ONLY_CARS = new Set(["ambulance", "schoolbus"]);
 for (const key of BODY_KEYS) {
-  const filePath = path.join(MODELS_ROOT, "cars", `${key}.glb`);
+  const filePath = resolveModelPath("cars", `${key}.glb`);
   const gltf = await loadGlb(filePath);
   const vertices = collectSampledVertices(gltf.scene, WHEEL_MESH_NAMES);
   const p = measureCarProfile(vertices, "z", BOX_ONLY_CARS.has(key));
@@ -417,11 +428,11 @@ for (const key of BODY_KEYS) {
 if (SHOW_ALL) {
   console.log("\n=== ALL OTHER GLBs ===");
   for (const dir of SCAN_DIRS) {
-    const fullDir = path.join(MODELS_ROOT, dir);
+    const fullDir = resolveModelPath(dir);
     if (!fs.existsSync(fullDir)) continue;
     for (const file of fs.readdirSync(fullDir).sort()) {
       if (!file.endsWith(".glb") || file.endsWith("-lo.glb")) continue;
-      const filePath = path.join(fullDir, file);
+      const filePath = resolveModelPath(dir, file);
       const gltf = await loadGlb(filePath);
       const vertices = collectVertices(
         gltf.scene,

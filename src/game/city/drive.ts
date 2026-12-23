@@ -7,23 +7,112 @@ import {
   type CarState,
 } from "../driving/car.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
-import {
-  circleVsSolidMtv,
-  queryNearbySolids,
-  type MtvResult,
-  type SolidVolume,
-} from "../solids.ts";
-import { carObb } from "./carSolids.ts";
-import { PARKED_CARS } from "./dressing.ts";
 import { ROAD_EDGES, roadRect, rect } from "./layout.ts";
 import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
+import { PARKED_CARS, HOME_PARKING } from "./dressing.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
+import { BODY_WHEELS } from "../driving/wheels.ts";
+import { overlapDepth, type CarFootprint } from "../driving/crash.ts";
 
-/** The player's car waits here until it's first driven: the avenue's curb by
- * Downtown's square, nose east. */
-export const HOME_PARKING: { at: Vec2; yaw: number } = {
-  at: [14, 5.4],
-  yaw: Math.PI / 2,
+export { HOME_PARKING };
+
+const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
+  x: car.x,
+  z: car.z,
+  yaw: car.yaw + Math.PI / 2,
+  halfWidth:
+    Math.max(BODY_WHEELS[car.body].frontX, BODY_WHEELS[car.body].rearX) + 0.17,
+  halfLength: BODY_LENGTH[car.body] / 2,
+}));
+
+// These probes are used synchronously by the fixed-tick collision check.
+const previousFootprint: CarFootprint = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  halfWidth: 0,
+  halfLength: 0,
 };
+const nextFootprint: CarFootprint = { ...previousFootprint };
+
+/** Parked cars are solid, including their bumpers. A legacy save already
+ * intersecting scenery may still move out of it. */
+export function parkedMoveFits(
+  spec: Pick<CarSpec, "width" | "length">,
+  from: CarState,
+  to: CarState,
+  normal?: { x: number; z: number },
+): boolean {
+  const [x, z] = from.position;
+  const dx = to.position[0] - x;
+  const dz = to.position[1] - z;
+  const yawDelta = Math.atan2(
+    Math.sin(to.yaw - from.yaw),
+    Math.cos(to.yaw - from.yaw),
+  );
+  if (dx === 0 && dz === 0 && yawDelta === 0) return true;
+
+  const halfWidth = spec.width / 2;
+  const halfLength = spec.length / 2;
+  const radius = Math.hypot(halfWidth, halfLength);
+  // Bound each substep by the travel of the farthest corner, so a long
+  // traffic displacement cannot skip through an entire parked body.
+  const steps = Math.max(
+    1,
+    Math.ceil(
+      (Math.hypot(dx, dz) + radius * Math.abs(yawDelta)) / (halfWidth / 2),
+    ),
+  );
+  const previous = previousFootprint;
+  previous.x = x;
+  previous.z = z;
+  previous.yaw = from.yaw;
+  previous.halfWidth = halfWidth;
+  previous.halfLength = halfLength;
+  const next = nextFootprint;
+  next.halfWidth = halfWidth;
+  next.halfLength = halfLength;
+  const minX = Math.min(x, to.position[0]);
+  const maxX = Math.max(x, to.position[0]);
+  const minZ = Math.min(z, to.position[1]);
+  const maxZ = Math.max(z, to.position[1]);
+
+  for (const parked of PARKED_BODIES) {
+    // Cheap rejection against the entire path before checking oriented boxes.
+    const reach = radius + parked.halfWidth + parked.halfLength;
+    if (
+      parked.x < minX - reach ||
+      parked.x > maxX + reach ||
+      parked.z < minZ - reach ||
+      parked.z > maxZ + reach
+    )
+      continue;
+    let depth = overlapDepth(previous, parked);
+    let distanceSquared = (x - parked.x) ** 2 + (z - parked.z) ** 2;
+    for (let i = 1; i <= steps; i++) {
+      const fraction = i / steps;
+      next.x = x + dx * fraction;
+      next.z = z + dz * fraction;
+      next.yaw = from.yaw + yawDelta * fraction;
+      const overlap = overlapDepth(next, parked, normal);
+      if (overlap > depth + 1e-9) return false;
+      const nextDistanceSquared =
+        (next.x - parked.x) ** 2 + (next.z - parked.z) ** 2;
+      // A side overlap can have constant penetration even while the player
+      // drives lengthwise into the parked car. Only permit that plateau if
+      // the centers are moving apart, so an old save can escape its overlap.
+      if (
+        overlap > 1e-9 &&
+        overlap >= depth - 1e-9 &&
+        nextDistanceSquared <= distanceSquared
+      )
+        return false;
+      depth = overlap;
+      distanceSquared = nextDistanceSquared;
+    }
+  }
+  return true;
+}
 
 /** How near (meters) you must stand to get in. */
 export const REACH = 4;
@@ -102,21 +191,8 @@ export function collisionMoveFits(p: Vec2, radius: number): boolean {
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
-/** Static full-length OBB solid per parked car, built from shared `carObb`. */
-const PARKED_CAR_OBB_SOLIDS: readonly SolidVolume[] = PARKED_CARS.map(
-  (car, i) => ({
-    id: `parked-car-${i}`,
-    shape: carObb(car.x, car.z, car.yaw, car.body),
-    baseY: 0,
-    topY: 2,
-    role: "solid",
-    climbable: false,
-  }),
-);
-const NO_DYNAMICS: readonly SolidVolume[] = [];
-const _nearbyParked: SolidVolume[] = [];
-const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
-const _prevMtv: MtvResult = { x: 0, z: 0, depth: 0 };
+/** Reusable output for the speed into a parked car's contact normal. */
+export type ParkedImpact = { x: number; z: number; speed: number };
 
 /**
  * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
@@ -127,7 +203,9 @@ export function stepCityCar(
   state: CarState,
   input: CarInput,
   traffic: readonly Vec2[] = [],
+  impact?: ParkedImpact,
 ): CarState {
+  if (impact) impact.speed = 0;
   const half = spec.width / 2;
   const next = stepCar(spec, state, input, ISLANDS);
   let out: CarState;
@@ -156,31 +234,14 @@ export function stepCityCar(
       speed: -out.speed * 0.25,
     };
   }
-  const [px0, pz0] = state.position;
-  queryNearbySolids(
-    PARKED_CAR_OBB_SOLIDS,
-    NO_DYNAMICS,
-    out.position[0],
-    out.position[1],
-    half,
-    _nearbyParked,
-  );
-  for (let i = 0; i < _nearbyParked.length; i++) {
-    const parked = _nearbyParked[i];
-    if (!circleVsSolidMtv(out.position[0], out.position[1], half, parked, _mtv))
-      continue;
-    // Skip parked cars already overlapped at tick start (e.g. HOME_PARKING
-    // overlapping a curb hatch) so the car can escape instead of getting stuck.
-    if (circleVsSolidMtv(px0, pz0, half, parked, _prevMtv)) continue;
-    const pushed: Vec2 = [
-      out.position[0] + _mtv.x * _mtv.depth,
-      out.position[1] + _mtv.z * _mtv.depth,
-    ];
-    if (onRoad(pushed, half)) {
-      out = { ...out, position: pushed, speed: -out.speed * 0.25 };
-    } else {
-      out = { ...out, position: state.position, speed: 0 };
-    }
+  if (!parkedMoveFits(spec, state, out, impact)) {
+    if (impact)
+      impact.speed = Math.max(
+        0,
+        out.speed *
+          (Math.sin(out.yaw) * impact.x + Math.cos(out.yaw) * impact.z),
+      );
+    return { ...state, speed: 0 };
   }
   return out;
 }

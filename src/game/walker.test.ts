@@ -2,7 +2,7 @@
 // yaw eases toward travel, blocked edges stop it, and a portal fires once per visit.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roomArea } from "./area.ts";
+import { isBlocked, roomArea } from "./area.ts";
 import type { WalkArea } from "./areaTypes.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
@@ -474,4 +474,68 @@ test("applySupportMotion / stepSupportMotion: custom knockOffSpeed = MIN_HIT_SPE
   assert.equal(w.grounded, false);
   assert.equal(w.supportId, null);
   assert.equal(w.vy, SUPPORT_KNOCKOFF_VY);
+});
+
+const gallery = roomArea(ROOMS.gallery);
+const northSeat: Vec2 = [-0.6, -0.65];
+
+test("a routed walk keeps the final target visible and reaches it without touching furniture", () => {
+  const w = createWalker(ROOMS.gallery.spawn);
+  setTarget(w, gallery, northSeat);
+  let steps = 0;
+  while (w.target && steps++ < 500) {
+    assert.deepEqual(w.target, northSeat);
+    stepWalker(w, gallery, null, SIM_STEP);
+    assert.equal(isBlocked(gallery, w.pos), false);
+  }
+  assert.deepEqual(w.pos, northSeat);
+  assert.equal(w.target, null);
+  assert.equal(w.route, undefined);
+});
+
+test("a new click replaces a detour and a movement key cancels it", () => {
+  const w = createWalker(ROOMS.gallery.spawn);
+  setTarget(w, gallery, northSeat);
+  assert.ok(w.route);
+  stepWalker(w, gallery, null, SIM_STEP);
+
+  const southSeat: Vec2 = [0.6, 0.65];
+  setTarget(w, gallery, southSeat);
+  assert.equal(w.route, undefined);
+  for (let i = 0; w.target && i < 500; i++)
+    stepWalker(w, gallery, null, SIM_STEP);
+  assert.deepEqual(w.pos, southSeat);
+
+  setTarget(w, gallery, northSeat);
+  assert.ok(w.route);
+  stepWalker(w, gallery, [0, 1], SIM_STEP);
+  assert.equal(w.target, null);
+  assert.equal(w.route, undefined);
+  const stopped = w.pos;
+  assert.equal(stepWalker(w, gallery, null, SIM_STEP).moved, false);
+  assert.deepEqual(w.pos, stopped);
+});
+
+test("an external cancellation clears the route and an exit click fires its portal", () => {
+  const w = createWalker({ position: northSeat, yaw: 0 });
+  const exit = gallery.portals[0];
+  setTarget(w, gallery, exit.position);
+  assert.ok(w.route);
+  w.target = null;
+  assert.equal(stepWalker(w, gallery, null, SIM_STEP).moved, false);
+  assert.equal(w.route, undefined);
+  setTarget(w, gallery, exit.position);
+  let fired = null;
+  for (let i = 0; w.target && i < 500; i++)
+    fired = stepWalker(w, gallery, null, SIM_STEP).portal;
+  assert.equal(fired, exit);
+  assert.equal(w.route, undefined);
+});
+
+test("an unobstructed seat click uses the ordinary direct walk", () => {
+  const w = createWalker(ROOMS.gallery.spawn);
+  const southSeat: Vec2 = [0.6, 0.65];
+  setTarget(w, gallery, southSeat);
+  assert.equal(w.route, undefined);
+  assert.deepEqual(w.target, southSeat);
 });

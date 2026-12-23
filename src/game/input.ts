@@ -17,8 +17,18 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
 
 export const MOVE_CODES: ReadonlySet<string> = new Set(Object.keys(MOVE_KEYS));
 
-/** Keyboard codes that trigger a jump/climb alongside `Space` in the city. */
-export const JUMP_CODES: ReadonlySet<string> = new Set(["KeyQ", "Slash"]);
+/** Keys that hold to sprint (run faster while walking). */
+export const SPRINT_CODES: ReadonlySet<string> = new Set([
+  "ShiftLeft",
+  "ShiftRight",
+]);
+
+/** Keys that jump in any room when no minigame claims Space (KeyQ/Slash also trigger climb/jump in 3D areas). */
+export const JUMP_CODES: ReadonlySet<string> = new Set([
+  "Space",
+  "KeyQ",
+  "Slash",
+]);
 
 /**
  * The move action as a unit vector: x is right, z is forward, both from the
