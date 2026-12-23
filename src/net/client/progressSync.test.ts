@@ -260,3 +260,19 @@ test("account progress adopts durable hobby claims and keeps them across older r
   });
   assert.deepEqual(updated.progression.hobbies, ["farm:carrot:1"]);
 });
+
+test("an older hobby progress reply cannot remove XP for a confirmed claim", () => {
+  const saved = adoptServerProgress(createDefaultSave("Mango Fan"), {
+    xp: { street: 0, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1", "farm:carrot:rare"],
+  });
+  assert.equal(
+    adoptServerProgress(saved, {
+      xp: { street: 0, fame: 0, hustle: 20 },
+      title: null,
+      hobbies: ["farm:carrot:1"],
+    }),
+    saved,
+  );
+});
