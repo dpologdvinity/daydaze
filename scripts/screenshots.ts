@@ -2336,6 +2336,11 @@ const SHOTS: {
     query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
   },
   { name: "green-haze", query: "room=green-haze&adult=1" },
+  {
+    name: "green-haze-stock",
+    query:
+      "room=green-haze&adult=1&quality=high&cam=-2.9,2.6,-0.9,-4.8,1.1,-3.8",
+  },
   { name: "piercing", query: "room=piercing" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
   {

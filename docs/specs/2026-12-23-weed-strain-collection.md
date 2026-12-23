@@ -31,3 +31,21 @@ named IDs in catalog order. Older saves start with an empty collection and
 keep their existing item IDs. Invalid IDs and duplicates are discarded.
 All shops, the pouch, collection display and dose use follow the existing
 18+ gate. Saves retain inventory and discoveries when loaded at 13+.
+
+## Dispensary models
+
+The display uses the full source geometry and texture resolution at all
+graphics settings. The plant and bud have no source textures, so the room
+colors their materials green. The pre-rolls retain their original texture.
+Copies are instanced to keep draw calls low.
+
+| Shipped model   | Sketchfab source ID              | Kitbash normalization |
+| --------------- | -------------------------------- | --------------------- |
+| cannabis-plant  | e08566610e344b418d387fe5aab41e79 | `--height 0.8`        |
+| cannabis-bud    | 6da4f3bb4c3d464a9139b17acb803ef0 | `--height 0.1`        |
+| cannabis-joints | 00b86fecb88f4e5aa9a3f492dfae8448 | `--length 0.12`       |
+
+Archive the original Sketchfab downloads in `original-assets` under
+`green-haze/`. Extract the archive for each model, then use
+`art/lib/blender/kitbash.py` with the extracted `scene.gltf`, the option in
+the table, and `--glb public/models/green-haze/<model>.glb`.

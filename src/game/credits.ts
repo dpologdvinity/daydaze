@@ -1,10 +1,12 @@
 // Third-party sources shown in-game; keep the asset ledger in docs/assets.md in sync.
+import { allows, type ContentTier } from "./age.ts";
 export interface Credit {
   readonly title: string;
   readonly author: string;
   readonly license: string;
   readonly url: string;
   readonly usedFor: string;
+  readonly adultOnly?: boolean;
 }
 
 export const CREDITS: readonly {
@@ -140,6 +142,30 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Cannabis Sativa Plant - Stage 1 🌿",
+        author: "Kafeena",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cannabis-sativa-plant-stage-1-e08566610e344b418d387fe5aab41e79",
+        usedFor: "Green Haze: grow wall, normalized and tinted.",
+        adultOnly: true,
+      },
+      {
+        title: "canabis bud",
+        author: "MrFakatonni",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/canabis-bud-6da4f3bb4c3d464a9139b17acb803ef0",
+        usedFor: "Green Haze: glass jar display, normalized and tinted.",
+        adultOnly: true,
+      },
+      {
+        title: "Cannabis Joints",
+        author: "streetpharmacy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cannabis-joints-00b86fecb88f4e5aa9a3f492dfae8448",
+        usedFor: "Green Haze: glass counter samples, normalized.",
+        adultOnly: true,
+      },
       {
         title: "Wisteria Flowers",
         author: "omiyaio",
@@ -5869,3 +5895,12 @@ export const CREDITS: readonly {
     ],
   },
 ];
+
+/** Credits for assets available in the active content tier. */
+export function creditsFor(tier: ContentTier): typeof CREDITS {
+  if (allows(tier, "drugs")) return CREDITS;
+  return CREDITS.map((group) => ({
+    ...group,
+    entries: group.entries.filter((entry) => !entry.adultOnly),
+  }));
+}

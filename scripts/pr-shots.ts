@@ -294,6 +294,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the Green Haze couches the doll sits on (game/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   [
+    /^src\/client\/rooms\/GreenHaze\.tsx$|^public\/models\/green-haze\//,
+    ["green-haze", "green-haze-stock"],
+  ],
+  [
     /^src\/client\/rooms\/MermaidCove\.tsx$|^public\/models\/meshy\/cove\//,
     ["mermaid-cove", "mermaid-cove-beach"],
   ],

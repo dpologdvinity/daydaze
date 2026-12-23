@@ -56,6 +56,7 @@ Jurita
 KIRA
 Kaamura
 Kababayan
+Kafeena
 Kastila
 Kervran
 Khromov
@@ -79,6 +80,7 @@ Miley
 Monsta
 Moroz
 Mouilleron
+MrFakatonni
 Negroni
 Netw
 Neue
@@ -350,6 +352,7 @@ caldo
 callharvey
 camo
 camptown
+canabis
 capcom
 capiz
 cardinalfish
@@ -1403,6 +1406,7 @@ stefani
 steph
 stracciatella
 strada
+streetpharmacy
 streetwear
 studiobuild
 stylised
