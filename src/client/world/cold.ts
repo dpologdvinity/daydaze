@@ -7,6 +7,7 @@ import {
   type ColdSeverity,
 } from "../../game/cold.ts";
 import type { Vec2 } from "../../game/walk.ts";
+import { playerSpot } from "./playerSpot.ts";
 
 export type ColdSneezeEvent = {
   fromPos: Vec2;
@@ -24,6 +25,9 @@ export const coldDesk: {
   onSneeze: (() => void) | null;
   onDebugStart: ((severity: ColdSeverity) => void) | null;
   onDebugClear: (() => void) | null;
+  onDebugSetEnergy: ((energy: number) => void) | null;
+  onDebugToggleMask: (() => void) | null;
+  onDebugToggleRest: (() => void) | null;
 } = {
   cold: DEFAULT_COLD,
   moving: false,
@@ -34,10 +38,24 @@ export const coldDesk: {
   onSneeze: null,
   onDebugStart: null,
   onDebugClear: null,
+  onDebugSetEnergy: null,
+  onDebugToggleMask: null,
+  onDebugToggleRest: null,
 };
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
+
+/** Simulates an unmasked sneeze 0.8 m directly in front of the player. */
+export function simulateSneezeOnPlayer(sneezerMasked = false): void {
+  const sin = Math.sin(coldDesk.yaw);
+  const cos = Math.cos(coldDesk.yaw);
+  coldDesk.onExpose?.({
+    fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
+    fromYaw: coldDesk.yaw + Math.PI,
+    sneezerMasked,
+  });
+}
 
 // ?debug=1 exposes helpers for testing and screenshots.
 if (
@@ -50,6 +68,9 @@ if (
         coldDesk.onDebugStart?.(severity),
       clear: () => coldDesk.onDebugClear?.(),
       sneeze: () => coldDesk.onSneeze?.(),
+      setEnergy: (energy: number) => coldDesk.onDebugSetEnergy?.(energy),
+      toggleMask: () => coldDesk.onDebugToggleMask?.(),
+      toggleRest: () => coldDesk.onDebugToggleRest?.(),
       expose: (fromPos: Vec2, fromYaw: number, sneezerMasked = false) =>
         coldDesk.onExpose?.({ fromPos, fromYaw, sneezerMasked }),
     },

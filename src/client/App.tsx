@@ -490,12 +490,35 @@ export function App() {
         ...s,
         cold: { ...DEFAULT_COLD, masked: s.cold.masked },
       }));
+    coldDesk.onDebugSetEnergy = (energy) =>
+      setSave((s) => ({
+        ...s,
+        cold: {
+          ...s.cold,
+          energy: Math.max(0, Math.min(100, energy)),
+          passedOut: energy <= 0 ? s.cold.passedOut : false,
+        },
+      }));
+    coldDesk.onDebugToggleMask = () =>
+      setSave((s) => {
+        const next = toggleMask(s.cold);
+        setNotice(next.masked ? "Mask on." : "Mask off.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onDebugToggleRest = () =>
+      setSave((s) => ({
+        ...s,
+        cold: { ...s.cold, resting: !s.cold.resting, passedOut: false },
+      }));
     return () => {
       coldDesk.onExpose = null;
       coldDesk.onDrink = null;
       coldDesk.onSneeze = null;
       coldDesk.onDebugStart = null;
       coldDesk.onDebugClear = null;
+      coldDesk.onDebugSetEnergy = null;
+      coldDesk.onDebugToggleMask = null;
+      coldDesk.onDebugToggleRest = null;
     };
   }, []);
   useEffect(() => {

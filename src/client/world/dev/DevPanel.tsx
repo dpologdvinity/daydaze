@@ -59,6 +59,8 @@ import {
   setCamOverride,
   subscribeCamOverride,
 } from "../camOverride.ts";
+import { coldLabel, coldStage } from "../../../game/cold.ts";
+import { coldDesk, simulateSneezeOnPlayer } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
@@ -118,6 +120,106 @@ const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "render", label: "Render" },
   { id: "scene", label: "Scene" },
 ];
+
+/** Live cold controls inside the dev panel (Player tab). */
+function ColdSection() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const cold = coldDesk.cold;
+  const stage = coldStage(cold, now);
+  const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
+  return (
+    <Section title="Cold & health">
+      <div className="dp-muted" style={{ marginBottom: 6 }}>
+        {coldLabel(cold, now)} ({stage}) · Energy {Math.round(cold.energy)}%
+        {cold.masked ? " · Mask on" : ""}
+        {left > 0 ? ` · ${Math.ceil(left / 1000)}s left` : ""}
+      </div>
+      <div className="dp-grid-3">
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("mild")}
+        >
+          Mild cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("severe")}
+        >
+          Bad cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugClear?.()}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onSneeze?.()}
+        >
+          Sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false)}
+        >
+          Sneezed on
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleMask?.()}
+        >
+          {cold.masked ? "Mask off" : "Mask on"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleRest?.()}
+        >
+          {cold.resting ? "Get up" : "Rest"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(20)}
+        >
+          Energy 20%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(0)}
+        >
+          Pass out (0%)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(100)}
+        >
+          Energy 100%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDrink?.()}
+        >
+          Drink water
+        </button>
+      </div>
+    </Section>
+  );
+}
 
 /** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
 function NetLog() {
@@ -671,6 +773,8 @@ function PlayerSection({
           ))}
         </div>
       </Section>
+
+      <ColdSection />
 
       {ADULT_OK && <SubstancesSection />}
 
