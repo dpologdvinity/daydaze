@@ -15,7 +15,13 @@ import {
   type FishingSpotId,
   type Trip,
 } from "../../../game/fishing.ts";
+import { fullCastOdds } from "../../../game/fishJournal.ts";
 import { award } from "../../ui/prizeDesk.ts";
+import {
+  playChime,
+  playSplash,
+  playWhoosh,
+} from "../../../audio/worldSounds.ts";
 import { driving } from "../../world/driving.ts";
 import { createStore } from "../shared/store.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
@@ -79,7 +85,14 @@ export function leave() {
 
 function land(c: Catch, now: number) {
   const s = fishing.get();
-  if (c.outcome === "landed") fishJournalDesk.get().record?.(s.spot, c);
+  if (c.outcome === "landed") {
+    fishJournalDesk.get().record?.(s.spot, c);
+    playSplash(0.5);
+    const fish = FISHING_SPOTS[s.spot].species.find(
+      (species) => species.name === c.species,
+    );
+    playChime(fish && fullCastOdds(s.spot, fish) < 0.08 ? 3 : 1);
+  }
   fishing.set({
     phase: "result",
     trip: addCatch(s.trip, c),
@@ -96,6 +109,7 @@ export function press(now: number, seen?: Phase) {
   const spotDef = FISHING_SPOTS[s.spot];
   if (s.phase === "power") {
     const power = powerAt(now, s.since);
+    playWhoosh();
     fishing.set({
       phase: "flying",
       power,
@@ -118,13 +132,14 @@ export function press(now: number, seen?: Phase) {
 export function tick(now: number) {
   const s = fishing.get();
   const spotDef = FISHING_SPOTS[s.spot];
-  if (s.phase === "flying" && now - s.since >= FLIGHT * 1000)
+  if (s.phase === "flying" && now - s.since >= FLIGHT * 1000) {
+    playSplash(0.2);
     fishing.set({
       phase: "waiting",
       since: now,
       biteAt: now + biteDelay(s.seed) * 1000,
     });
-  else if (s.phase === "waiting" && now >= s.biteAt)
+  } else if (s.phase === "waiting" && now >= s.biteAt)
     fishing.set({ phase: "bite", since: now });
   else if (s.phase === "bite" && now > s.biteAt + HOOK_WINDOW * 1000)
     land(strike(s.seed, s.distance, HOOK_WINDOW + 1, spotDef.species), now);
