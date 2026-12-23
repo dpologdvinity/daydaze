@@ -600,14 +600,15 @@ export function App() {
     return () => fishJournalDesk.set({ record: null });
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
+  const petAccountBound = accountHobby(save);
   useEffect(
     () =>
       petDesk.set({
         pet: save.pet,
         name: save.name,
-        accountBound: accountHobby(save),
+        accountBound: petAccountBound,
       }),
-    [save.pet, save.name, save.hobbyCoins, me?.id],
+    [save.pet, save.name, petAccountBound],
   );
   usePetShowCompletion(save, latest, setSave);
   useEffect(
