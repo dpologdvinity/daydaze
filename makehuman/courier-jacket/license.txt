@@ -2,5 +2,5 @@ Motorcycle Jacket by punkduck
 CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
 https://files.makehumancommunity.org/sites/default/files/clothes/1665/373576589/motorcyclejacket.mhclo
 Original source files match the pinned hashes in art/doll/blender/src/garments-community.json.
-The existing Daydaze bomber repaint (bomber.jpg) and the full-resolution Night runner repaint (courier-jacket.jpg) are included for reproducibility.
+The existing Daydaze bomber and track jacket repaints (bomber.jpg and track-jacket.jpg) and the full-resolution Night runner repaint (courier-jacket.jpg) are included for reproducibility.
 Night runner artwork is adapted by Daydaze using art/doll/repaint-courier-jacket.mjs.
