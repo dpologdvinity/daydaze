@@ -92,7 +92,6 @@ import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
-import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
@@ -137,6 +136,10 @@ import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/closet.ts";
 
 import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
+
+const GameOverlay = lazy(() =>
+  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
+);
 
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
