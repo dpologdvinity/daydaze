@@ -1,0 +1,6 @@
+Food Truck
+Creator: bernardokj (https://sketchfab.com/ddddbbbbkj)
+License: CC BY 4.0 (embedded in source GLB)
+Source: https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71
+License text: https://creativecommons.org/licenses/by/4.0/
+Unmodified original GLB.
