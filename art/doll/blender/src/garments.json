@@ -818,5 +818,41 @@
   "pajama-set": {
     "slot": "Dress",
     "source": "jpujolar-male-pajamas"
+  },
+  "culturalibre-hero-heroine-gloves-1": {
+    "slot": "Top",
+    "source": "culturalibre_hero-heroine_gloves_1"
+  },
+  "culturalibre-hero-heroine-gloves-2": {
+    "slot": "Top",
+    "source": "culturalibre_hero-heroine_gloves_2"
+  },
+  "culturalibre-hero-heroine-gloves-3": {
+    "slot": "Top",
+    "source": "culturalibre_hero-heroine_gloves_3"
+  },
+  "culturalibre-hero-heroine-gloves-4": {
+    "slot": "Top",
+    "source": "culturalibre_hero-heroine_gloves_4"
+  },
+  "culturalibre-hero-heroine-gloves-5": {
+    "slot": "Top",
+    "source": "culturalibre_hero-heroine_gloves_5"
+  },
+  "learning-mma-fighting-gloves": {
+    "slot": "Top",
+    "source": "learning_mma_fighting_gloves"
+  },
+  "toigo-gloves-long": {
+    "slot": "Top",
+    "source": "toigo_gloves_long"
+  },
+  "toigo-gloves-medium": {
+    "slot": "Top",
+    "source": "toigo_gloves_medium"
+  },
+  "toigo-gloves-short": {
+    "slot": "Bottom",
+    "source": "toigo_gloves_short"
   }
 }

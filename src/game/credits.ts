@@ -4312,6 +4312,78 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Culturalibre hero heroine gloves 1",
+        author: "Unknown",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Culturalibre hero heroine gloves 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Culturalibre hero heroine gloves 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Culturalibre hero heroine gloves 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Culturalibre hero heroine gloves 3",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Culturalibre hero heroine gloves 3, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Culturalibre hero heroine gloves 4",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Culturalibre hero heroine gloves 4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Culturalibre hero heroine gloves 5",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Culturalibre hero heroine gloves 5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Learning mma fighting gloves",
+        author: "Unknown",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Learning mma fighting gloves, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo gloves long",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Toigo gloves long, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo gloves medium",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Toigo gloves medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo gloves short",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Toigo gloves short, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",
