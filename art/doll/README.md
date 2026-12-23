@@ -28,7 +28,9 @@ entry, provide comma-separated style IDs and their matching folder names under
 `hair/sketchfab/` on `original-assets`, and choose a body. The entries must
 keep original maps and full near geometry. The workflow verifies the license
 and every source file against `hair/SHA256SUMS`, then uploads near and far GLBs,
-source commit and checksums, licenses, logs, and glTF inspection reports. Review
+source commit and checksums, licenses, logs, and glTF inspection reports. Near
+hair uses the optimizer’s original-resolution, original-encoding texture options;
+only the distant twin receives the reduced atlas. Review
 the source comparison and resulting models before adding them to the game.
 The workflow does not commit its artifacts.
 
