@@ -1,0 +1,11 @@
+Model Information:
+* title:	Stylised Pixie Haircut
+* source:	https://sketchfab.com/3d-models/stylised-pixie-haircut-247375418ba645a3ab98e62737a47e24
+* author:	DLM (https://sketchfab.com/DLM96)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Stylised Pixie Haircut" (https://sketchfab.com/3d-models/stylised-pixie-haircut-247375418ba645a3ab98e62737a47e24) by DLM (https://sketchfab.com/DLM96) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

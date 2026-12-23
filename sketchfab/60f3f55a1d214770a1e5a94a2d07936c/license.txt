@@ -1,0 +1,11 @@
+Model Information:
+* title:	Popcorn Cart_T_1
+* source:	https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c
+* author:	rosieov (https://sketchfab.com/rosieov)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Popcorn Cart_T_1" (https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c) by rosieov (https://sketchfab.com/rosieov) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
