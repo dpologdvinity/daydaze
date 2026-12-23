@@ -5,7 +5,15 @@ accept = [200, 202, 206, 403, 429]
 timeout = 20
 max_retries = 2
 no_progress = true
-exclude = ['^https?://localhost', '^https?://127\.0\.0\.1', 'example\.(com|org)']
+exclude = [
+  '^https?://localhost',
+  '^https?://127\.0\.0\.1',
+  'example\.(com|org)',
+  # DeepScan closes TLS connections with an empty reply from automated runners.
+  '^https://deepscan\.io/',
+  # CMU's mocap server intermittently times out; keep the original credit URL in docs/assets.md.
+  '^https?://mocap\.cs\.cmu\.edu/?$',
+]
 exclude_path = ["node_modules", ".worktrees", ".claude", ".agents", "docs/agents"]
 
 # ccMixter's old Apache server drops or times out on bursts of concurrent requests.

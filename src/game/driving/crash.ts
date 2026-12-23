@@ -1,21 +1,28 @@
 // Planar oriented-box contacts and impact damage. Callers own and reuse bodies.
 
-export type CrashBody = {
+export type CarFootprint = {
   x: number;
   z: number;
-  vx: number;
-  vz: number;
   yaw: number;
   halfWidth: number;
   halfLength: number;
+};
+
+export type CrashBody = CarFootprint & {
+  vx: number;
+  vz: number;
   mass: number;
 };
 
 const RESTITUTION = 0.2;
 
-/** Separates overlapping boxes by inverse mass and returns impact energy in joules.
- * The impulse acts along the minimum translation axis and preserves linear momentum. */
-export function resolveCrash(a: CrashBody, b: CrashBody): number {
+/** Minimum translation distance for overlapping vehicle footprints, or zero
+ * for disjoint boxes. When supplied, normal points from a toward b. */
+export function overlapDepth(
+  a: CarFootprint,
+  b: CarFootprint,
+  normal?: { x: number; z: number },
+): number {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const reach = a.halfWidth + a.halfLength + b.halfWidth + b.halfLength;
@@ -48,6 +55,21 @@ export function resolveCrash(a: CrashBody, b: CrashBody): number {
     }
   }
 
+  if (normal) {
+    normal.x = nx;
+    normal.z = nz;
+  }
+  return depth;
+}
+
+const contactNormal = { x: 0, z: 0 };
+
+/** Separates overlapping boxes by inverse mass and returns impact energy in joules.
+ * The impulse acts along the minimum translation axis and preserves linear momentum. */
+export function resolveCrash(a: CrashBody, b: CrashBody): number {
+  const depth = overlapDepth(a, b, contactNormal);
+  if (depth === 0) return 0;
+  const { x: nx, z: nz } = contactNormal;
   const inverseA = 1 / a.mass;
   const inverseB = 1 / b.mass;
   const reduced = 1 / (inverseA + inverseB);

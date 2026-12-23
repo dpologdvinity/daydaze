@@ -20,7 +20,7 @@ import { DROP_IN } from "./skatepark.ts";
 import { TEE as RANGE_TEE } from "./drivingRange.ts";
 import { SPOT as PENALTY_SPOT } from "./stadium.ts";
 import { HOLE_XS as LINKS_HOLE_XS } from "./lagoonLinks.ts";
-import { MIC } from "./karaoke.ts";
+import { MIC } from "./karaoke/karaoke.ts";
 import { FISH_SPOT as MARINA_FISH_SPOT } from "./marina.ts";
 import { FARM_FISH_SPOT } from "./farm.ts";
 import { FOREST_FISH_SPOT } from "./forest.ts";

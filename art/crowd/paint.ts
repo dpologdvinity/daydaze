@@ -24,6 +24,7 @@ import {
   DEFAULT_MAKEUP,
   encodeFace,
   encodeMakeup,
+  hairModelOf,
   modelSuffix,
   seededFace,
   seededMakeup,
@@ -93,7 +94,7 @@ async function paint() {
     looks[id] = {
       suffix: m,
       // HumanDoll's partsFor, for the hair styles crowds wear
-      hair: `hair-${look.hairStyle}${m}.glb`,
+      hair: `hair-${hairModelOf(look.hairStyle)}${m}.glb`,
       // one file per garment (wardrobe.ts); crowd looks wear their outfit,
       // all in its one color
       outfit: worn.map((id) => `${garment(id)?.slot}-${id}${m}.glb`),

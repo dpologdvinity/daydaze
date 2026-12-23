@@ -9,6 +9,9 @@ import {
   BUS_STOPS,
   busAt,
   busRiderAt,
+  busRiderScheduled,
+  BUS_CYCLE,
+  busStopPhase,
   canBoard,
   canGetOff,
   nextBusIn,
@@ -22,7 +25,7 @@ import { playSoundFile, setLoop } from "../../audio/soundFiles.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
-import { useDaylight } from "./daylight.ts";
+import { useCityHour, useDaylight } from "./daylight.ts";
 import { busMotion, busRide } from "./busRide.ts";
 import {
   useTransitModels,
@@ -40,22 +43,36 @@ function Rider({
   stop,
   leaving,
   origin,
+  hour,
 }: {
   stop: number;
   leaving: boolean;
   origin: React.RefObject<number | null>;
+  hour: number;
 }) {
   const group = useRef<THREE.Group>(null);
   const pose = useMemo(() => ({ x: 0, z: 0, yaw: 0, stop: -1, next: 0 }), []);
   const walk = useMemo(() => ({ current: { speed: 1.2 } }), []);
+  const scheduled = useRef({ cycle: -Infinity, visible: false });
   useFrame(() => {
     if (!group.current || origin.current === null) return;
-    const visible = busRiderAt(
-      performance.now() / 1000 - origin.current,
-      stop,
-      leaving,
-      pose,
-    );
+    const seconds = performance.now() / 1000 - origin.current;
+    const moving = busRiderAt(seconds, stop, leaving, pose);
+    if (moving) {
+      const phase = busStopPhase(seconds, stop);
+      const arrival = seconds - phase + (phase > BUS_CYCLE - 5 ? BUS_CYCLE : 0);
+      const cycle = Math.round(arrival / BUS_CYCLE);
+      if (scheduled.current.cycle !== cycle) {
+        scheduled.current.cycle = cycle;
+        scheduled.current.visible = busRiderScheduled(
+          cycle,
+          stop,
+          leaving,
+          hour,
+        );
+      }
+    }
+    const visible = moving && scheduled.current.visible;
     group.current.visible = visible;
     if (visible) {
       group.current.position.set(pose.x, 0, pose.z);
@@ -84,6 +101,7 @@ export function CityTransit({ player }: { player: Player }) {
     [shelter],
   );
   const { neon } = useDaylight();
+  const hour = useCityHour();
   useEffect(() => dimMeshes(stopMeshes, 1 - 0.55 * neon), [stopMeshes, neon]);
   useEffect(() => {
     const matrix = new THREE.Matrix4(),
@@ -121,6 +139,30 @@ export function CityTransit({ player }: { player: Player }) {
   const at = useMemo<[number, number]>(() => [0, 0], []);
   const carried = useMemo<[number, number]>(() => [0, 0], []);
   const shown = busRide.use();
+  useEffect(() => {
+    const stop = BUS_STOPS[shown.stop];
+    if (!stop) return;
+    const distance = Math.hypot(
+      player.pos.x - stop.road[0],
+      player.pos.z - stop.road[1],
+    );
+    if (distance < 22)
+      void playSoundFile("bus-door", 0.45 * (1 - distance / 22));
+  }, [shown.stop, player]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const pose = busMotion.pose;
+      const distance = Math.hypot(player.pos.x - pose.x, player.pos.z - pose.z);
+      const level = busMotion.active
+        ? riding.current
+          ? 0.16
+          : 0.12 * Math.max(0, 1 - distance / 25)
+        : 0;
+      setLoop("bus-engine", level, pose.stop >= 0 ? 0.8 : 1);
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [player]);
+
   useEffect(
     () => () => {
       riding.current = false;
@@ -216,9 +258,8 @@ export function CityTransit({ player }: { player: Player }) {
     const eta = near < 0 ? 0 : Math.ceil(nextBusIn(t, near));
     const state = busRide.get();
     if (state.riding !== riding.current) {
-      // the doors open as you board or step off; the engine runs while you ride
+      // The doors open as you board or step off.
       void playSoundFile("bus-door", 0.8);
-      setLoop("bus-engine", riding.current ? 0.16 : 0);
     }
     if (
       state.riding !== riding.current ||
@@ -258,10 +299,16 @@ export function CityTransit({ player }: { player: Player }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={i} stop={i} leaving={false} origin={origin} />
+        <Rider key={i} stop={i} leaving={false} origin={origin} hour={hour} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={`leave-${i}`} stop={i} leaving origin={origin} />
+        <Rider
+          key={`leave-${i}`}
+          stop={i}
+          leaving
+          origin={origin}
+          hour={hour}
+        />
       ))}
       <group visible={!HIDE_FOR_SHOT}>
         {all.map((mesh) => (

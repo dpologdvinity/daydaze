@@ -5,6 +5,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
+import { claimSpace } from "../../world/jump.ts";
 import { HOLES, holeIndex, totals } from "../../../game/minigolf.ts";
 import {
   leaveCourse,
@@ -109,6 +110,7 @@ export function GolfPanel(): JSX.Element {
 
   useEffect(() => {
     if (course.phase === "off") return;
+    const releaseSpace = claimSpace();
     const key = (e: KeyboardEvent) => {
       if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.code === "Space" || e.code === "Enter") {
@@ -124,7 +126,10 @@ export function GolfPanel(): JSX.Element {
       } else if (e.code === "Escape") leaveCourse();
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      releaseSpace();
+    };
   }, [course.phase]);
 
   if (course.phase === "off")

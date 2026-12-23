@@ -4,7 +4,7 @@
 
 /**
  * The content tiers scenes branch on. Low is the Performance preset and must
- * stay inside the low-tier budget (under 250 draw calls, 300k triangles, 4
+ * stay inside the low-tier budget (under 250 draw calls, 600k triangles, 4
  * real lights); high is Balanced; ultra is Realistic.
  */
 export type QualityTier = "low" | "high" | "ultra";

@@ -198,3 +198,16 @@ Cover a walk that ends while the voter has left the room, two walkers at
 once, a verdict with zero voters, a theme flip during a walk, a reload
 mid-walk (no prize, no stuck strip), and a blocked pair trying to vote. Check
 that the gym and rink routines are untouched by the session change in task 3.
+
+## Review triage (PR #865)
+
+Triaged inline bot review comments from PR #865:
+
+- **Blocked players:** Check current visibility (`RoomCore` block state) in addition to the opening `eligible` snapshot before accepting votes or broadcasting `tally` / `verdict` (still delivering to the walker).
+- **NPC verdict timing:** Defer `npcVerdict` until the judges' score is complete (after the final cue); use a theme-only preview for any early reaction ramp.
+- **Online cheer level and voter count:** Include the opening eligible `voters` count (excluding the walker) in `tally` payloads.
+- **Live tally privacy:** Omit exact live counts when `eligible.size < 2` so a sole eligible voter's choice is not exposed mid-walk.
+- **Fit-check Fame XP:** Skip Fame XP in offline `scorePrize`/`applyPrize` and exclude `fit-check` `CHALLENGE_XP` in server `applyScore`.
+- **Back-to-back prize cards:** Keep the first prize card visible until its display period ends before showing the next queued award.
+- **Vote-strip layout:** Aligned spec with plan on a scrollable row list (no 3-row cap).
+- **Stale tabs:** Preserve unknown best-score keys when migrating or merging saves across older tabs.

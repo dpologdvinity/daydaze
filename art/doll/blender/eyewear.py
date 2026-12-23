@@ -35,10 +35,10 @@ def styles():
     for _pack, entries in json.loads(SPEC.read_text()).items():
         for style, (folder, *rest) in entries.items():
             ratio = next((r for r in rest if isinstance(r, float)), 1.0)
-            yield style, folder, ratio, "faces" if "faces" in rest else "pieces"
+            yield style, folder, ratio, next((m for m in ("color", "faces") if m in rest), "pieces")
 
 
-def texture_alpha(folder):
+def texture_alpha(folder, color=False):
     """The alpha channel of the proxy's diffuse texture, as rows of floats."""
     root = Path(proxies.ASSETS) / "clothes" / folder
     mhmat = next(root.glob("*.mhmat"))
@@ -49,7 +49,10 @@ def texture_alpha(folder):
     )
     image = bpy.data.images.load(str(root / os.path.basename(name)))
     w, h = image.size
-    alpha = np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4)[..., 3]
+    pixels = np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    # These two sources paint their frames green or blue and their lenses
+    # neutral grey. Their alpha channels do not distinguish the two parts.
+    alpha = (np.ptp(pixels[..., :3], axis=2) > 0.08).astype(np.float32) if color else pixels[..., 3]
     bpy.data.images.remove(image)
     return alpha
 
@@ -225,7 +228,7 @@ def build(ctx):
             ctx, f"Glasses_{style}", f"clothes/{folder}/{folder}.mhclo", material("frame"), ratio=ratio
         )
         ob.data.materials.append(material("lens"))
-        split_lens(ob, texture_alpha(folder), mode)
+        split_lens(ob, texture_alpha(folder, color=mode == "color"), "faces" if mode == "color" else mode)
         if not any(p.material_index for p in ob.data.polygons):
             fill_lenses(ob)
         # rigid on the head: one group, full weight (the face keys stay)

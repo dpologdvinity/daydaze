@@ -365,7 +365,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
     [],
   );
   // the kind/detail pairs the plan has spots for now, and every pair it has
-  // had since; the low tier only asks for the far twin when one exists
+  // had since. Nearby small transit fixtures can use their full model on low.
   const wanted = useMemo(() => {
     const map = new Map<
       MeshKey,

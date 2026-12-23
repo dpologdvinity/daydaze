@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CREDITS } from "./credits.ts";
+import { CREDITS, creditsFor } from "./credits.ts";
 import { MOCAP_SOURCES } from "./dance/mocapSources.ts";
 
 /** All pipe-table rows are assets; prose and headings can change freely. */
@@ -93,4 +93,29 @@ test("every shipped motion capture provider has a credit", () => {
       `missing attribution for ${source}`,
     );
   }
+});
+
+test("Green Haze stock and sound attribution is only shown in the adult tier", () => {
+  const adultUrls = creditsFor("adult").flatMap((group) =>
+    group.entries.map((entry) => entry.url),
+  );
+  const teenUrls = creditsFor("teen").flatMap((group) =>
+    group.entries.map((entry) => entry.url),
+  );
+  for (const id of [
+    "e08566610e344b418d387fe5aab41e79",
+    "6da4f3bb4c3d464a9139b17acb803ef0",
+    "ea31a5768c06457ea2fd67c3eb3458b8",
+    "00b86fecb88f4e5aa9a3f492dfae8448",
+    "728224/",
+    "880768/",
+    "879801/",
+    "339065/",
+    "608216/",
+    "37166/",
+  ]) {
+    assert.ok(adultUrls.some((url) => url.endsWith(id)));
+    assert.ok(!teenUrls.some((url) => url.endsWith(id)));
+  }
+  assert.ok(teenUrls.length > 0);
 });

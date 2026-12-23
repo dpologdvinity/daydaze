@@ -1,5 +1,9 @@
 # src/net
 
+- **What's here**: network protocol, validators, shared multiplayer types, and framework-free client (`client/`).
+- **Related**: UI in `src/client/net/`, Worker adapters in `server/`, game rules in `src/game/`.
+- **Start with**: `networkProtocol.ts`, `client/OnlineSession.ts`.
+
 The network protocol and shared data shapes for multiplayer. The room server, validators and in-memory loopback live here as pure TypeScript with no browser APIs; the Cloudflare Worker in `server/` and the browser client in [`client/`](client/README.md) both import them, so the two sides agree on every message.
 
 ## Files

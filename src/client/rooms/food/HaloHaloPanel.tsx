@@ -7,7 +7,7 @@ import { HALO_HALO } from "../../../game/haloHalo.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 
-const session = createOrderSession(HALO_HALO, "halo-halo");
+const session = createOrderSession(HALO_HALO, "halo-halo", "halo-halo-cafe");
 
 /** The halo-halo counter: build each glass the ticket asks for. */
 export function HaloHaloPanel(): JSX.Element {

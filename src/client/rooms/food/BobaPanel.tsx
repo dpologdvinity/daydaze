@@ -7,7 +7,7 @@ import { BOBA } from "../../../game/boba.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 
-const session = createOrderSession(BOBA, "boba");
+const session = createOrderSession(BOBA, "boba", "boba-matcha");
 
 /** The boba bar: read the ticket, build the cup, hand it over. */
 export function BobaPanel(): JSX.Element {

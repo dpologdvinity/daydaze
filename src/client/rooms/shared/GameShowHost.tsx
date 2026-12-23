@@ -39,6 +39,7 @@ export function GameShowHost({
       <TalkingNpc
         name="Game-show host"
         role="dj"
+        afterHours
         look={HOST_LOOK}
         mood="idle"
         at={[host.at[0], 0, host.at[1]]}

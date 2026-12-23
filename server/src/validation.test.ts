@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { DEFAULT_LOOK } from "../../src/game/look.ts";
 import { presetGraphics } from "../../src/game/graphics.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import { freshClay, GLAZES, scorePot } from "../../src/game/pottery.ts";
 import {
   MAX_SAVE_BYTES,
   parseAttachment,
@@ -61,6 +62,11 @@ test("credentials need a clean display name and an 8 to 128 character password",
 test("saves are stored only when loadSave keeps every field as sent", () => {
   const save = {
     ...createDefaultSave("Kai"),
+    courier: {
+      run: { drop: 0, endsAt: 100_000, health: 75 },
+      result: null,
+      reputation: 40,
+    },
     settings: {
       graphics: presetGraphics("performance"),
       muted: true,
@@ -94,14 +100,21 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     pet: save.pet,
     farm: save.farm,
     pottery: save.pottery,
+    pots: save.pots,
+    consigned: save.consigned,
+    contests: save.contests,
+    fishJournal: save.fishJournal,
     bouquet: save.bouquet,
     garden: save.garden,
+    grow: save.grow,
     inventory: save.inventory,
+    strainCollection: save.strainCollection,
     giftDay: save.giftDay,
     streak: save.streak,
     shifts: save.shifts,
     npcs: save.npcs,
     crime: save.crime,
+    courier: save.courier,
     jail: save.jail,
     injury: save.injury,
     home: save.home,
@@ -125,8 +138,22 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, name: "x" }),
     JSON.stringify({ ...save, version: 2 }),
     JSON.stringify({ ...save, coins: -5 }),
+    JSON.stringify({
+      ...save,
+      courier: { run: { drop: 999 }, result: null, reputation: 0 },
+    }),
     JSON.stringify({ ...save, injury: { endsAt: "later" } }),
     JSON.stringify({ ...save, settings: { quality: "ultra", muted: true } }),
+    // Upload from a cached old client missing the new cozy-loop keys is rejected.
+    JSON.stringify({ ...save, pots: undefined }),
+    JSON.stringify({ ...save, consigned: undefined }),
+    JSON.stringify({ ...save, contests: undefined }),
+    // A stale upload must not silently discard a grow station from a new client.
+    JSON.stringify({ ...save, grow: undefined }),
+    JSON.stringify({ ...save, grow: [{ strain: "invalid" }, null] }),
+    // A cached client cannot erase the saved fishing journal by omitting it.
+    JSON.stringify({ ...save, fishJournal: undefined }),
+    JSON.stringify({ ...save, fishJournal: { marina: { Sardine: 99 } } }),
     JSON.stringify({
       ...save,
       settings: { quality: "low", muted: true, effects: "loud" },
@@ -349,4 +376,28 @@ test("a title choice is a ladder rank or null to clear", () => {
     { title: "street:1 " },
   ])
     assert.equal(parseTitleChoice(bad), null, JSON.stringify(bad));
+});
+
+test("parseSave accepts a slightly future consigned listedAt without clamping", () => {
+  const clay = freshClay();
+  const pot = {
+    clay,
+    target: "bowl" as const,
+    glaze: GLAZES[0].color,
+    score: scorePot(clay, "bowl").score,
+  };
+  const listedAt = Date.now() + 60_000;
+  const save = {
+    ...createDefaultSave("Kai"),
+    pots: [],
+    pottery: null,
+    consigned: {
+      pieces: [{ pot, listedAt, price: 40 }],
+      day: 20_000,
+      collected: 0,
+    },
+  };
+  const parsed = parseSave(JSON.stringify(save), "Fallback");
+  assert.ok(parsed);
+  assert.equal(parsed.consigned.pieces[0]?.listedAt, listedAt);
 });
