@@ -38,6 +38,7 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
+import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
 import { useCityFinds } from "./city/useCityFinds.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
@@ -416,6 +417,7 @@ export function App() {
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
+  useMuseumDonations(save, latest, setSave);
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 4000);
@@ -847,6 +849,7 @@ export function App() {
         <Collections
           visited={save.visited}
           finds={save.finds}
+          donations={save.donations}
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}

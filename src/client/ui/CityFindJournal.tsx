@@ -9,7 +9,13 @@ import {
 import { typedKeys } from "../../game/typed.ts";
 import type { Neighborhood } from "../../game/city/buildingTypes.ts";
 
-export function CityFindJournal({ found }: { found: readonly string[] }) {
+export function CityFindJournal({
+  found,
+  donations,
+}: {
+  found: readonly string[];
+  donations: readonly string[];
+}) {
   const [district, setDistrict] = useState<Neighborhood>("downtown");
   const items = CITY_FINDS.filter((item) => item.district === district);
   return (
@@ -47,7 +53,13 @@ export function CityFindJournal({ found }: { found: readonly string[] }) {
         {items.map((item) => (
           <li key={item.id}>
             <strong>{item.title}</strong>
-            <span>{found.includes(item.id) ? "Found" : findClue(item)}</span>
+            <span>
+              {found.includes(item.id)
+                ? donations.includes(`city:${item.id}`)
+                  ? "Donated to the museum"
+                  : "Found"
+                : findClue(item)}
+            </span>
           </li>
         ))}
       </ul>

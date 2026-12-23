@@ -592,18 +592,20 @@ function earnedGuestHobbies(save: SaveV1): string[] {
 export function applyHobbyMilestones(
   state: ProgressState,
   save: SaveV1,
-): { state: ProgressState; xp: number } {
+): { state: ProgressState; xp: Partial<Record<Ladder, number>> } {
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !state.hobbies.includes(milestone.id),
   );
-  if (!earned.length) return { state, xp: 0 };
-  const xp = earned.reduce((total, milestone) => total + milestone.xp, 0);
-  return withXp(
-    {
-      ...state,
-      hobbies: [...state.hobbies, ...earned.map((milestone) => milestone.id)],
-    },
-    "hustle",
-    xp,
-  );
+  if (!earned.length) return { state, xp: {} };
+  let next = {
+    ...state,
+    hobbies: [...state.hobbies, ...earned.map((milestone) => milestone.id)],
+  };
+  const xp: Partial<Record<Ladder, number>> = {};
+  for (const milestone of earned) {
+    const paid = withXp(next, milestone.ladder, milestone.xp);
+    next = paid.state;
+    xp[milestone.ladder] = (xp[milestone.ladder] ?? 0) + paid.xp;
+  }
+  return { state: next, xp };
 }

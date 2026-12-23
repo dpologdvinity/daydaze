@@ -257,8 +257,10 @@ export function payHobbyMilestones(save: SaveV1): SaveV1 {
     (milestone) => !save.progression.hobbies.includes(milestone.id),
   );
   if (!earned.length) return save;
-  const xp = earned.reduce((total, milestone) => total + milestone.xp, 0);
-  const paid = rewardXp(save, "hustle", xp);
+  const paid = earned.reduce(
+    (current, milestone) => rewardXp(current, milestone.ladder, milestone.xp),
+    save,
+  );
   return {
     ...paid,
     progression: {

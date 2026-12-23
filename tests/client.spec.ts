@@ -44,6 +44,7 @@ interface SavedGame {
   garage?: string[];
   records?: string[];
   finds?: string[];
+  donations?: string[];
   bouquet?: unknown;
   car?: { id: string; rims: string; glow: string; wrap: string; at: number[] };
   look?: Partial<
@@ -7100,5 +7101,41 @@ test("city finds: pick up a sidewalk discovery and retain it after reload", asyn
   await expect(journal).toContainText("City finds · 1 / 216");
   await expect(
     journal.getByRole("list", { name: "Downtown discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+});
+
+test("museum donations preserve the city find and pay once", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await seedSave(page, { finds: ["downtown-1"] });
+  await page.goto(`${STILL}&room=museum`, { timeout: 150_000 });
+  await expect(roomTitle(page)).toHaveText("Museo ng Little Manila", {
+    timeout: 150_000,
+  });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  const panel = page.getByRole("region", { name: "Museum donations" });
+  const donate = panel.getByRole("button", {
+    name: "Donate Downtown Sunburst pin",
+  });
+  await donate.click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+  await expect(donate).toHaveCount(0);
+  await expect
+    .poll(() => readSave(page).then((save) => save.donations))
+    .toEqual(["city:downtown-1"]);
+  expect((await readSave(page)).finds).toEqual(["downtown-1"]);
+  await page.reload();
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
   ).toContainText("Downtown Sunburst pin");
 });

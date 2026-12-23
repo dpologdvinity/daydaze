@@ -2006,6 +2006,28 @@ const SHOTS: {
   },
   { name: "skate-diner", query: "room=skate-diner" },
   { name: "museum", query: "room=museum" },
+  {
+    name: "museum-donations",
+    query: "room=museum&quality=low&at=-2.9,3.6",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            finds: ["downtown-1", "downtown-2", "downtown-3"],
+            donations: ["city:downtown-1", "city:downtown-2"],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Donations" })
+        .click({ timeout: 150_000 });
+    },
+  },
   { name: "salon", query: "room=salon" },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market" },

@@ -30,6 +30,7 @@ export function Collections({
   claimed,
   bests,
   finds,
+  donations,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -38,6 +39,7 @@ export function Collections({
   claimed: readonly string[];
   bests: Bests;
   finds: readonly string[];
+  donations: readonly string[];
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open } = collectionsBook.use();
@@ -78,7 +80,9 @@ export function Collections({
               </button>
             ))}
           </div>
-          {tab === "City finds" && <CityFindJournal found={finds} />}
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>

@@ -16,6 +16,7 @@ export type OneShotId =
   | "splash"
   | "find-pickup"
   | "find-discovery"
+  | "museum-donation"
   | "bus-door"
   | "bus-brake"
   | "step-pavement"

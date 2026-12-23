@@ -37,6 +37,13 @@ export const CREDITS: readonly {
         usedFor: "Confirming a city collectible discovery.",
       },
       {
+        title: "XP Gain",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878620/",
+        usedFor: "Museum donation reward.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",

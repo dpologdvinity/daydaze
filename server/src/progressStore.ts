@@ -7,6 +7,7 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
+import { eligibleMuseumItems } from "../../src/game/museumDonations.ts";
 import { mergeFindRecords } from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
@@ -140,6 +141,7 @@ export type WeeklyEffects = {
   /** The score to offer the game's board (its best this week wins). */
   score?: { game: PrizeGame; value: number };
   xp?: { ladder: Ladder; amount: number };
+  hobbyXp?: Partial<Record<Ladder, number>>;
   /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
   save?: SaveV1;
 };
@@ -166,7 +168,7 @@ async function write(
   const applied =
     "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
   const statements: Statement[] = [];
-  const { score, xp, save } = effects;
+  const { score, xp, hobbyXp, save } = effects;
   if (score) {
     // `better` is one of two fixed operators, never request input
     const better = PRIZE_TABLES[score.game].lower ? "<" : ">";
@@ -183,17 +185,33 @@ async function write(
         .bind(week, score.game, userId, score.value, now, userId, from.rev),
     );
   }
-  if (xp && xp.amount > 0)
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+  const xpEntries = [
+    ...(xp ? [xp] : []),
+    ...(["street", "hustle", "fame"] as const).map((ladder) => ({
+      ladder,
+      amount: hobbyXp?.[ladder] ?? 0,
+    })),
+  ];
+  for (const entry of xpEntries)
+    if (entry.amount > 0)
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
          SELECT ?, ?, ?, ?, ? WHERE ${applied}
          ON CONFLICT (week, ladder, user_id) DO UPDATE SET
            xp = xp + excluded.xp, at = excluded.at`,
-        )
-        .bind(week, xp.ladder, userId, xp.amount, now, userId, from.rev),
-    );
+          )
+          .bind(
+            week,
+            entry.ladder,
+            userId,
+            entry.amount,
+            now,
+            userId,
+            from.rev,
+          ),
+      );
   if (save)
     statements.push(
       db
@@ -428,11 +446,16 @@ export async function persistAccountSave(
     const stored =
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
     if (hobbiesOnly && !stored) return "busy";
+    const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
+    const validated = {
+      ...save,
+      donations: save.donations.filter((id) => eligible.has(id)),
+    };
     const combined = stored
       ? hobbiesOnly
-        ? mergeFindRecords(stored, save)
-        : mergeFindRecords(save, stored)
-      : save;
+        ? mergeFindRecords(stored, validated)
+        : mergeFindRecords(validated, stored)
+      : validated;
     const paid = applyHobbyMilestones(from.state, combined);
     const owned = { ...combined, progression: progressionOf(paid.state) };
     if (
@@ -442,7 +465,7 @@ export async function persistAccountSave(
         from,
         paid.state,
         {
-          ...(paid.xp > 0 ? { xp: { ladder: "hustle", amount: paid.xp } } : {}),
+          hobbyXp: paid.xp,
           save: owned,
         },
         now,

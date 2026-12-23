@@ -92,6 +92,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     onboarded: save.onboarded,
     visited: save.visited,
     finds: save.finds,
+    donations: save.donations,
     sets: save.sets,
     pet: save.pet,
     farm: save.farm,

@@ -38,6 +38,7 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { cleanMuseumDonations } from "./museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
 import { mergeFindRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
@@ -110,6 +111,8 @@ export type SaveV1 = {
   visited: RoomId[];
   /** Public city collectibles discovered permanently. */
   finds: readonly string[];
+  /** City objects and rare discovery certificates accepted by the museum. */
+  donations: readonly string[];
   /** Closet sets whose reward you've claimed (collections.ts). */
   sets: string[];
   /** The pet adopted at the Zoo, or null (pet.ts). */
@@ -180,6 +183,7 @@ export function createDefaultSave(name: string): SaveV1 {
     onboarded: false,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -287,6 +291,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
     finds: cleanFinds(save.get("finds")),
+    donations: cleanMuseumDonations(save.get("donations")),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),

@@ -847,3 +847,46 @@ test("concurrent city finds earn their permanent reward once and retain ordinary
   assert.notEqual(retry, "busy");
   if (retry !== "busy") assert.equal(retry.progression.xp.hustle, 20);
 });
+
+test("museum donations and finds award each ladder once with concurrent saves", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1", "city:uptown-1"],
+  };
+  const second = {
+    ...save,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.equal(stored.progression.xp.hustle, 20);
+  assert.equal(stored.progression.xp.fame, 40);
+  assert.deepEqual(
+    new Set(stored.donations),
+    new Set(["city:downtown-1", "city:beachside-1"]),
+  );
+  const board = await ladderBoard(db, "fame", "u", NOW);
+  assert.equal(board.you?.value, 40);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.fame, 40);
+});

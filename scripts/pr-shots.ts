@@ -159,6 +159,10 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/client\/rooms\/museum\/(?:Donation|donation|useMuseum)/,
+    ["museum-donations"],
+  ],
   [/^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/, ["city-find-low"]],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
