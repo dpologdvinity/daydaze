@@ -68,9 +68,14 @@ import { CompileGate } from "./compileGate.ts";
 import { Photo } from "./Photo.tsx";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
 import { useDaylight } from "../city/daylight.ts";
+
+const PetFollower = lazy(() =>
+  import("../creatures/PetFollower.tsx").then((m) => ({
+    default: m.PetFollower,
+  })),
+);
 
 // The dressing studio opens on demand and brings the whole human doll with it.
 const DressingStudio = lazy(() =>
