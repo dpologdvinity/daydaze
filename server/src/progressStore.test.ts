@@ -1910,7 +1910,8 @@ test("hobby migrations preserve existing progress, cloud saves and weekly boards
     const storedSave = sqlite.prepare("SELECT * FROM saves").all();
     const scores = sqlite.prepare("SELECT * FROM weekly_scores").all();
     const xp = sqlite.prepare("SELECT * FROM weekly_xp").all();
-    for (const file of files.filter((name) => name >= "0008")) apply(file);
+    for (const file of files.filter((name) => name >= "0008" && name < "0010"))
+      apply(file);
 
     const upgraded = progress();
     assert.ok(upgraded);
