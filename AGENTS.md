@@ -390,6 +390,7 @@ first. Formatting and lint are CI's job; don't comment on them.
 
 ## Asset pipeline
 
+- Archive licensed original source files and maps on `original-assets` before optimizing. Keep authored near models at full detail when possible, and use reduced geometry and texture resolution for distant variants. Include source and fitted model views in the PR review shots.
 - glTF: `npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt --texture-compress webp`
   (on demand, not a dependency). Add
   `--flatten false --palette false --prune-attributes false` when node names,
