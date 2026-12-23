@@ -3929,6 +3929,38 @@ export const CREDITS: readonly {
           "Sunny Acres Farm chickens, with idle, walk, peck and sit clips.",
       },
       {
+        title: "Seth Becker Foliage - Carrot",
+        author: "sbecker2048",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/70ce290a382f413fbc60ceb3fb4ffce2",
+        usedFor:
+          "Mature carrot plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Tomato Plant",
+        author: "zvanstone",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e0b559690e384fc0a9f3a05913f609c4",
+        usedFor:
+          "Mature tomato plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Maize Corn Plant",
+        author: "gilles.schaeck",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5fd3b104d8104519b061469c365d4974",
+        usedFor:
+          "Mature corn plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Wheat",
+        author: "DittyDos",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/16dfae0b9c3d46f5a0c33a8bf4831248",
+        usedFor:
+          "Mature wheat plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
         title: "Fruit and vegetable basket",
         author: "Katydid",
         license: "CC-BY 4.0",

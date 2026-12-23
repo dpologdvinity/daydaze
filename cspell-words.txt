@@ -649,6 +649,7 @@ genshin
 geoms
 ggot
 giacomo
+gilles
 glitterbox
 glowier
 glowstick
@@ -1330,10 +1331,12 @@ sarif
 sariwa
 savva
 sawsawan
+sbecker
 scailman
 scand
 scanline
 scanlines
+schaeck
 schlienz
 schoolbus
 schrute
@@ -1675,6 +1678,7 @@ zooble
 zsky
 zumi
 zushi
+zvanstone
 zzpebble
 Élodie
 ángel
