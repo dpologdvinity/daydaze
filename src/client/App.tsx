@@ -88,7 +88,6 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
-import { CourierHud } from "./city/CourierHud.tsx";
 import { failCourier } from "../game/city/courier.ts";
 import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
@@ -253,6 +252,9 @@ const CityEventPopup = lazy(() =>
   import("./ui/CityEventPopup.tsx").then((m) => ({
     default: m.CityEventPopup,
   })),
+);
+const CourierHud = lazy(() =>
+  import("./city/CourierHud.tsx").then((m) => ({ default: m.CourierHud })),
 );
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
@@ -1039,12 +1041,16 @@ export function App() {
           </p>
         )}
         <WantedHud inCity={here.room === "city"} />
-        <CourierHud
-          save={save}
-          setSave={setSave}
-          inCity={here.room === "city"}
-          fading={fading}
-        />
+        {(here.room === "city" || save.courier.run || save.courier.result) && (
+          <LazyPanel>
+            <CourierHud
+              save={save}
+              setSave={setSave}
+              inCity={here.room === "city"}
+              fading={fading}
+            />
+          </LazyPanel>
+        )}
         {here.room === "city" && <CityNews />}
         <InjuryHud
           injury={save.injury}
