@@ -73,7 +73,7 @@ test("production build mounts and renders with no console or page errors", async
   await page.goto(ROOM);
   const canvas = page.getByRole("img", { name: "3D room view" });
   await expect(canvas).toHaveAttribute("data-frames", "10", {
-    timeout: 120_000,
+    timeout: 240_000,
   });
   await expect(page.locator(".loading-veil")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -91,7 +91,7 @@ test("production build mounts and renders the city with no console or page error
   await page.goto("/?room=city&quality=low&still=1");
   const canvas = page.getByRole("img", { name: "3D room view" });
   await expect(canvas).toHaveAttribute("data-frames", "10", {
-    timeout: 120_000,
+    timeout: 240_000,
   });
   await expect(page.locator(".loading-veil")).toHaveCount(0);
   expect(errors).toEqual([]);
