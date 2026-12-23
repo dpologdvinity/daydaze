@@ -35,10 +35,10 @@ CARTS = {
 }
 
 
-def optimize(source, name, ratio, error, texture_size):
+def optimize(source, name, ratio, error, texture_size, destination=DEST):
     subprocess.run([
         *COMMAND, "optimize",
-        str(source), str(DEST / f"{name}.glb"), "--compress", "meshopt",
+        str(source), str(destination / f"{name}.glb"), "--compress", "meshopt",
         "--texture-compress", "webp", "--texture-size", str(texture_size),
         "--instance", "false", "--simplify", str(ratio < 1).lower(),
         "--simplify-ratio", str(ratio), "--simplify-error", str(error),
@@ -119,7 +119,6 @@ with TemporaryDirectory(prefix="daydaze-street-food-") as directory:
         (temp / "vietnam.glb").write_bytes(archive.read("source/xe nuoc.glb"))
     for name, (filename, near_ratio, far_ratio) in CARTS.items():
         source = temp / filename if filename == "vietnam.glb" else SOURCE / filename
-        near = DEST / f"{name}.glb"
         far = DEST / f"{name}-lo.glb"
         if "--high-only" not in sys.argv:
             if name == "vietnam-drinks-cart":
@@ -135,11 +134,12 @@ with TemporaryDirectory(prefix="daydaze-street-food-") as directory:
                     ], check=True, cwd=ROOT)
                     optimize(reduced, f"{name}-lo", 1, 0.001, 256)
             else:
-                if not ("--resume" in sys.argv and near.exists()):
-                    optimize(source, name, near_ratio, 0.02, 512)
                 if not ("--resume" in sys.argv and far.exists()):
-                    optimize(near, f"{name}-lo", far_ratio / near_ratio, 0.2, 256)
-                reduce_lod(far, temp)
+                    # The intermediate never overwrites the shipped close model.
+                    optimize(source, name, near_ratio, 0.02, 512, temp)
+                    optimize(temp / f"{name}.glb", f"{name}-lo",
+                             far_ratio / near_ratio, 0.2, 256)
+                    reduce_lod(far, temp)
         if "--low-only" not in sys.argv:
             # Preserve the author's complete geometry and higher resolution
             # color, normal and metal/roughness maps in close views.

@@ -195,11 +195,17 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
-/** One-shot files; a live gain can cancel or adjust playback while decoding. */
+export type SoundPlayback = {
+  setGain: (gain: number) => void;
+  stop: () => void;
+};
+
+/** One-shot files; a live gain can cancel or adjust playback while decoding.
+ * Spatial emitters can also control a recording once it has started. */
 export async function playSoundFile(
   id: OneShotId,
   gain: number | (() => number) = 1,
-): Promise<void> {
+): Promise<SoundPlayback | undefined> {
   const bus = getSharedAudioBus();
   const ctx = bus.getContext();
   const dest = bus.getSfxDestination();
@@ -210,15 +216,32 @@ export async function playSoundFile(
     if (ctx.state !== "running" || volume <= 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    if (volume >= 1) source.connect(dest);
-    else {
-      const level = ctx.createGain();
-      level.gain.value = Math.max(0, volume);
-      source.connect(level).connect(dest);
-    }
+    const level = ctx.createGain();
+    level.gain.value = Math.min(1, volume);
+    source.connect(level).connect(dest);
+    let ended = false;
+    source.onended = () => {
+      ended = true;
+      source.disconnect();
+      level.disconnect();
+    };
     source.start();
+    return {
+      setGain(value) {
+        if (!ended)
+          level.gain.setTargetAtTime(
+            Math.max(0, Math.min(1, value)),
+            ctx.currentTime,
+            0.1,
+          );
+      },
+      stop() {
+        if (!ended) source.stop();
+      },
+    };
   } catch {
     /* Missing audio should never interrupt the game. */
+    return undefined;
   }
 }
 

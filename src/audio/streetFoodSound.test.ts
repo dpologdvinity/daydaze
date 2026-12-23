@@ -32,7 +32,7 @@ test("a first visit starts a recording immediately and delayed playback stays lo
   const player = createVendorSoundPlayer(
     (id, gain = 1) => {
       calls.push({ id, gain });
-      return Promise.resolve();
+      return Promise.resolve(undefined);
     },
     () => undefined,
   );
@@ -63,4 +63,31 @@ test("a first visit starts a recording immediately and delayed playback stays lo
   assert.ok(last && typeof last.gain === "function");
   player.stop();
   assert.equal(last.gain(), 0);
+});
+
+test("an audible recording follows the listener and stops on departure", async () => {
+  const spot = STREET_PROPS.find((p) => p.file === "vietnam-drinks-cart")
+    ?.spots[0];
+  assert.ok(spot);
+  const gains: number[] = [];
+  let stopped = 0;
+  const player = createVendorSoundPlayer(
+    async () => ({
+      setGain: (gain: number) => gains.push(gain),
+      stop: () => {
+        stopped++;
+      },
+    }),
+    () => undefined,
+  );
+  player.update([spot.x, spot.z], 0);
+  await Promise.resolve();
+  player.update([spot.x, spot.z + 4], 0.1);
+  assert.ok(gains.some((gain) => gain > 0 && gain < 0.35));
+  player.update([0, 100], 0.2);
+  assert.equal(stopped, 1);
+  player.update([spot.x, spot.z], 0.3);
+  player.stop();
+  await Promise.resolve();
+  assert.equal(stopped, 2, "a late playback handle is immediately stopped");
 });

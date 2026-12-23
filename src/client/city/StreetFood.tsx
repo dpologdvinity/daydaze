@@ -2,7 +2,7 @@
 // nearby vendors. Timers own UI/audio; the frame callback only mutates meshes.
 import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import {
   FOOD_CARTS,
@@ -20,6 +20,7 @@ import { createVendorSoundPlayer } from "../../audio/streetFoodSound.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";
 import { TalkingNpc } from "../rooms/shared/TalkingNpc.tsx";
+import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
 import { disposeInstanced } from "./dispose.ts";
 import { useDaylight } from "./daylight.ts";
@@ -30,12 +31,53 @@ import { foodMotion, foodVendors, walkingForFood } from "./foodVendors.ts";
 const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 WHITE.needsUpdate = true;
 
+const HOTDOG = FOOD_CARTS.find((cart) => cart.kind === "hot-dog");
+
+/** This optional import can fail independently of the original vendor layer. */
+function ImportedHotdog({
+  player,
+  ready,
+}: {
+  player: Player;
+  ready: RefObject<boolean>;
+}) {
+  const gltf = useGLTF("/models/meshy/street/ny-hotdog-cart.glb");
+  const meshes = useMemo(() => partsOf(gltf.scene, null, 1), [gltf]);
+  const day = useDaylight();
+  useEffect(() => {
+    if (!HOTDOG) return;
+    const matrix = new THREE.Matrix4().makeTranslation(
+      HOTDOG.at[0],
+      0.14,
+      HOTDOG.at[1],
+    );
+    for (const mesh of meshes) {
+      mesh.setMatrixAt(0, matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    ready.current = true;
+    return () => {
+      ready.current = false;
+      disposeInstanced(meshes, true);
+    };
+  }, [meshes, ready]);
+  useEffect(() => dimMeshes(meshes, 1 - 0.55 * day.neon), [meshes, day.neon]);
+  useFrame(() => {
+    const visible =
+      HOTDOG &&
+      Math.hypot(HOTDOG.at[0] - player.pos.x, HOTDOG.at[1] - player.pos.z) <=
+        FOOD_DRAW_RANGE;
+    for (const mesh of meshes) mesh.count = visible ? 1 : 0;
+  });
+  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />);
+}
+
 export function StreetFood({ player }: { player: Player }) {
   const assets = useGLTF([
     "/models/vendors/truck.glb",
     "/models/vendors/cart.glb",
-    "/models/meshy/street/ny-hotdog-cart.glb",
   ]);
+  const importedHotdog = useRef(false);
   const truck = useRef<THREE.Group>(null);
   const colors = useMemo(
     () => FOOD_CARTS.map((cart) => new THREE.Color(cart.color)),
@@ -51,7 +93,7 @@ export function StreetFood({ player }: { player: Player }) {
           i === 1 ? FOOD_CARTS.length : 1,
         );
         for (const mesh of meshes) {
-          if (i !== 2 && mesh.material instanceof THREE.MeshStandardMaterial) {
+          if (mesh.material instanceof THREE.MeshStandardMaterial) {
             mesh.material.map = WHITE;
             boxMapped(mesh.material, 0.5, { weather: true });
           }
@@ -127,7 +169,6 @@ export function StreetFood({ player }: { player: Player }) {
       truck.current.rotation.y = pose.yaw;
     }
     let count = 0;
-    let hotdogCount = 0;
     for (let i = 0; i < FOOD_CARTS.length; i++) {
       const cart = FOOD_CARTS[i];
       if (
@@ -138,12 +179,7 @@ export function StreetFood({ player }: { player: Player }) {
       scratch.position.set(cart.at[0], 0.14, cart.at[1]);
       scratch.rotation.set(0, 0, 0);
       scratch.updateMatrix();
-      if (cart.kind === "hot-dog") {
-        // The imported cart has its authored food, canopy and menu textures.
-        for (const mesh of parts[2]) mesh.setMatrixAt(0, scratch.matrix);
-        hotdogCount = 1;
-        continue;
-      }
+      if (cart.kind === "hot-dog" && importedHotdog.current) continue;
       for (let k = 0; k < parts[1].length; k++) {
         parts[1][k].setMatrixAt(count, scratch.matrix);
         parts[1][k].setColorAt(count, colors[i]);
@@ -156,12 +192,11 @@ export function StreetFood({ player }: { player: Player }) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
-    for (const mesh of parts[2]) {
-      mesh.count = hotdogCount;
-      mesh.instanceMatrix.needsUpdate = true;
-    }
     // Fixed strings only: no formatting or UI allocations in this callback.
     gl.domElement.dataset.streetFood = "ready";
+    gl.domElement.dataset.hotdogModel = importedHotdog.current
+      ? "imported"
+      : "fallback";
   });
   useEffect(() => {
     scratch.position.set(0, 0, 0);
@@ -194,9 +229,9 @@ export function StreetFood({ player }: { player: Player }) {
       {parts[1].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
-      {parts[2].map((mesh) => (
-        <primitive key={mesh.uuid} object={mesh} />
-      ))}
+      <AssetSlot>
+        <ImportedHotdog player={player} ready={importedHotdog} />
+      </AssetSlot>
       {FOOD_CARTS.map((cart, index) =>
         (state.vendors & (1 << index)) !== 0 ? (
           <Suspense key={cart.kind} fallback={null}>

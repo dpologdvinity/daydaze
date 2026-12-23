@@ -6245,6 +6245,15 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
     .poll(
       async () => {
         await page.clock.runFor(100);
+        return canvas.getAttribute("data-hotdog-model");
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("imported");
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100);
         return canvas.getAttribute("data-food-near");
       },
       { timeout: 180_000 },
@@ -6259,6 +6268,34 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   );
   await expect(hotDog).toContainText("85 coins");
   expect(errors).toEqual([]);
+});
+
+test("a missing imported hot dog model leaves the original vendor working", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await seedSave(page, { coins: 100 });
+  await page.route("**/models/meshy/street/ny-hotdog-cart.glb", (route) =>
+    route.abort(),
+  );
+  const brokenModel = page.waitForEvent("requestfailed", {
+    predicate: (request) => request.url().endsWith("/ny-hotdog-cart.glb"),
+    timeout: 180_000,
+  });
+  await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
+  await brokenModel;
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-hotdog-model", "fallback", {
+    timeout: 180_000,
+  });
+  const vendor = page.getByRole("region", { name: "Hot dogs", exact: true });
+  await vendor
+    .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
+    .press("Enter");
+  await expect(vendor.locator("[data-food-receipt]")).toHaveText(
+    "Classic hot dog purchased",
+  );
+  await expect(vendor).toContainText("94 coins");
 });
 
 test("taxi: hail on a sidewalk, pick Beachside on the map, pay the fare and ride", async ({

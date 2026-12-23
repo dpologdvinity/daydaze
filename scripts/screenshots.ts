@@ -22,6 +22,7 @@ import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
 import { CHAT_GROUPS } from "../src/game/city/chatGroups.ts";
+import { MESHY_TWINS } from "../src/game/city/meshyStreet.ts";
 import { yawTowards } from "../src/game/walk.ts";
 import {
   FURNITURE_CATALOG,
@@ -72,8 +73,13 @@ function streetFoodShot(
   quality: "low" | "high",
   at: string,
   cam: string,
-  file = "",
+  file: string | readonly string[] = "",
 ) {
+  const files = typeof file === "string" ? (file ? [file] : []) : file;
+  const models = files.map(
+    (name) =>
+      `meshy ${name}${quality === "low" && MESHY_TWINS.has(name) ? "-lo" : ""}`,
+  );
   return {
     name,
     query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
@@ -81,10 +87,11 @@ function streetFoodShot(
     act: async (page: Page) => {
       await furnitureReady(page);
       await page.waitForFunction(
-        (model) => {
-          if (!model)
+        (names) => {
+          if (!names.length)
             return (
-              document.querySelector("canvas")?.dataset.streetFood === "ready"
+              document.querySelector("canvas")?.dataset.hotdogModel ===
+              "imported"
             );
           const dd: unknown = Reflect.get(window, "__dd");
           if (!dd || typeof dd !== "object") return false;
@@ -93,16 +100,18 @@ function streetFoodShot(
           const children: unknown = Reflect.get(scene, "children");
           return (
             Array.isArray(children) &&
-            children.some(
-              (child: unknown) =>
-                !!child &&
-                typeof child === "object" &&
-                Reflect.get(child, "name") === model &&
-                Number(Reflect.get(child, "count")) > 0,
+            names.every((model) =>
+              children.some(
+                (child: unknown) =>
+                  !!child &&
+                  typeof child === "object" &&
+                  Reflect.get(child, "name") === model &&
+                  Number(Reflect.get(child, "count")) > 0,
+              ),
             )
           );
         },
-        file && `meshy ${file}${quality === "low" ? "-lo" : ""}`,
+        models,
         { timeout: 300_000 },
       );
     },
@@ -3254,42 +3263,74 @@ const SHOTS: {
     "low",
     "39,-9.3",
     "31.5,1.75,-7.5,35.5,0.8,-10.5",
-    "vendor-stool",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
   ),
   streetFoodShot(
     "street-food-vendor-details-high",
     "high",
     "39,-9.3",
     "31.5,1.75,-7.5,35.5,0.8,-10.5",
-    "vendor-stool",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
   ),
   streetFoodShot(
     "street-food-produce-display",
     "low",
     "180,11.8",
     "178.8,2.6,8.5,175.1,0.95,12",
-    "vendor-vegetable-rack",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
   ),
   streetFoodShot(
     "street-food-produce-display-high",
     "high",
     "180,11.8",
     "178.8,2.6,8.5,175.1,0.95,12",
-    "vendor-vegetable-rack",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
   ),
   streetFoodShot(
     "street-food-market-dishes",
     "low",
     "-16,8.5",
     "-16.8,1.9,7.4,-18.5,0.95,10.1",
-    "vendor-bento",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
   ),
   streetFoodShot(
     "street-food-market-dishes-high",
     "high",
     "-16,8.5",
     "-16.8,1.9,7.4,-18.5,0.95,10.1",
-    "vendor-bento",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
   ),
   streetFoodShot(
     "street-food-bread-rack",

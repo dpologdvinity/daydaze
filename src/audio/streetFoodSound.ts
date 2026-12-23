@@ -2,7 +2,12 @@
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
 import { FOOD_CARTS } from "../game/city/vendors.ts";
 import type { Vec2 } from "../game/walk.ts";
-import { playSoundFile, setLoop, type OneShotId } from "./soundFiles.ts";
+import {
+  playSoundFile,
+  setLoop,
+  type OneShotId,
+  type SoundPlayback,
+} from "./soundFiles.ts";
 
 type VendorSound = "grill" | "steam" | "popcorn" | "drinks";
 const SOUND_RANGE = 8;
@@ -57,15 +62,22 @@ export function createVendorSoundPlayer(play = playSoundFile, loop = setLoop) {
   let generation = 0;
   let nextPulse = 0;
   let pulseIndex = 0;
+  let playback: SoundPlayback | undefined;
+  const stopPlayback = () => {
+    playback?.stop();
+    playback = undefined;
+  };
   return {
     update(at: Vec2, now: number) {
       const sound = vendorSoundAt(at);
       if (sound?.kind !== active?.kind) {
         generation++;
+        stopPlayback();
         nextPulse = now;
         pulseIndex = 0;
       }
       active = sound;
+      playback?.setGain(sound?.level ?? 0);
       loop("street-grill", sound?.kind === "grill" ? sound.level : 0);
       if (!sound || now < nextPulse) return;
       nextPulse = now + 6;
@@ -73,12 +85,19 @@ export function createVendorSoundPlayer(play = playSoundFile, loop = setLoop) {
       const id = sounds[pulseIndex % sounds.length];
       pulseIndex++;
       const pulse = ++generation;
+      stopPlayback();
       if (!id) return;
-      void play(id, () => (pulse === generation ? (active?.level ?? 0) : 0));
+      void play(id, () =>
+        pulse === generation ? (active?.level ?? 0) : 0,
+      ).then((current) => {
+        if (pulse === generation) playback = current;
+        else current?.stop();
+      });
     },
     stop() {
       generation++;
       active = null;
+      stopPlayback();
       loop("street-grill", 0);
     },
   };
