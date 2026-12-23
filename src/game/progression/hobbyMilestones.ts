@@ -7,7 +7,7 @@ import {
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
-import { confirmEveryReceipt } from "./hobbyHistory.ts";
+import { confirmEveryReceipt, historyCheckpoint } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
@@ -154,8 +154,10 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   if (hobbiesOnly)
     return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
   const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
-  const checkpoint =
-    stored.cooking.sequence - (stored.cooking.history?.length ?? 0);
+  const checkpoint = historyCheckpoint(
+    stored.cooking.sequence,
+    stored.cooking.history,
+  );
   const olderNovel =
     !!knownCooking &&
     incoming.cooking.history?.some(
@@ -185,6 +187,8 @@ export type HobbyScoreReceipt = {
   practice?: true;
   score: number;
   sequence: number;
+  confirmed?: true;
+  accountPending?: true;
 };
 export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
   return [
@@ -201,8 +205,20 @@ export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
 
 export function freeHobbyPractices(
   save: HobbyRecords,
+  beforeAccount = false,
 ): Set<HobbyScoreReceipt["game"]> {
-  return new Set(save.cooking.records.practice ? ["home-cooking"] : []);
+  const practiced = new Set<HobbyScoreReceipt["game"]>();
+  const pendingRecipes = beforeAccount
+    ? (save.cooking.history ?? []).filter(
+        (entry) =>
+          entry.recipe === "practice" &&
+          entry.accountPending &&
+          !entry.confirmed,
+      ).length
+    : 0;
+  if ((save.cooking.records.practice?.completed ?? 0) > pendingRecipes)
+    practiced.add("home-cooking");
+  return practiced;
 }
 
 /** The server calls this only in the same revision as accepted scores. */

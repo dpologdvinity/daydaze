@@ -134,8 +134,9 @@ test("evicted show receipts cannot be counted repeatedly by a stale snapshot", (
 test("an account's full unconfirmed show history waits for sync before another show", () => {
   let training = EMPTY_TRAINING;
   for (let i = 1; i <= 128; i++) {
-    let show = beginPetShow(training, i);
-    for (const cue of show.cues) show = answerShowCue(show, cue);
+    let show = { ...beginPetShow(training, i), accountPending: true as const };
+    for (const cue of show.cues)
+      show = { ...answerShowCue(show, cue), accountPending: true };
     training = recordPetShow(training, show);
   }
   assert.equal(historyFull(training.showHistory, true), true);
