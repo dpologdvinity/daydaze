@@ -62,17 +62,29 @@ export function setDevWeather(weather: DevWeather): void {
   for (const fn of devListeners) fn();
 }
 
+/** Computes the weather override reading for a non-null dev weather pin. */
+export function devWeatherReading(
+  weather: Exclude<DevWeather, null>,
+  hour: number,
+  fallbackKind: WeatherKind,
+) {
+  return {
+    rain: weather === "clear" ? 0 : 1,
+    kind: weather === "clear" ? fallbackKind : weather,
+    quiet: quietAt(hour),
+    storm: weather === "storm" ? 1 : 0,
+  };
+}
+
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
   if (import.meta.env?.DEV && devWeather !== null) {
-    const rain = devWeather === "clear" ? 0 : 1;
-    const storm = devWeather === "storm" ? 1 : 0;
-    const kind: WeatherKind =
-      devWeather === "clear"
-        ? weatherKindFor(locationSearch(), cityTime(date))
-        : devWeather;
-    return { rain, kind, quiet: quietAt(hour), storm };
+    return devWeatherReading(
+      devWeather,
+      hour,
+      weatherKindFor(locationSearch(), cityTime(date)),
+    );
   }
   const flag = parseWeatherFlag(locationSearch());
   const base = flag ?? rainAt(cityTime(date), hour);

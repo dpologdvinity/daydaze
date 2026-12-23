@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   cityHour,
   devDaySeconds,
+  devWeatherReading,
   setDevHour,
   setDevWeather,
 } from "./daylight.ts";
@@ -29,4 +30,26 @@ test("setDevWeather is a safe no-op outside dev builds", () => {
     setDevWeather("clear");
     setDevWeather(null);
   });
+});
+
+test("devWeatherReading maps clear, rain, storm, and snow overrides", () => {
+  const clear = devWeatherReading("clear", 12, "rain");
+  assert.equal(clear.rain, 0);
+  assert.equal(clear.storm, 0);
+  assert.equal(clear.kind, "rain");
+
+  const rain = devWeatherReading("rain", 12, "snow");
+  assert.equal(rain.rain, 1);
+  assert.equal(rain.storm, 0);
+  assert.equal(rain.kind, "rain");
+
+  const storm = devWeatherReading("storm", 12, "rain");
+  assert.equal(storm.rain, 1);
+  assert.equal(storm.storm, 1);
+  assert.equal(storm.kind, "storm");
+
+  const snow = devWeatherReading("snow", 12, "rain");
+  assert.equal(snow.rain, 1);
+  assert.equal(snow.storm, 0);
+  assert.equal(snow.kind, "snow");
 });
