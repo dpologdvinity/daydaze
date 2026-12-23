@@ -7073,3 +7073,31 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
 });
+
+test("boxing trainer sparring starts and ends without street heat or injury", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=city&at=156,-75.9&debug=1`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  const bout = page.getByRole("region", { name: "Sparring" });
+  await expect(bout).toBeVisible();
+  await bout.getByRole("button", { name: "2 Jab" }).click();
+  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
+    "data-fight-contacts",
+    "0",
+    { timeout: 60_000 },
+  );
+  await expect(
+    bout.getByRole("button", { name: "Walk away", exact: true }),
+  ).toBeVisible();
+  await bout.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(bout).toHaveCount(0);
+  await expect(canvasOf(page)).toHaveAttribute("data-heat", "0");
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+    .toBeNull();
+});

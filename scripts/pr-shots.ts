@@ -160,7 +160,7 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
-    ["boxing-gym", "boxing-gym-door"],
+    ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
   ],
   [/^public\/models\/hospital\//, "hospital"],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it

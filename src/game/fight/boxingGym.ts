@@ -12,6 +12,8 @@ export const BOXING_FLOOR: readonly Vec2[] = [
 ];
 export const BOXING_SPAWN: Vec2 = [0, 4.5];
 export const BOXING_OPPONENT: Vec2 = [0, -1.1];
+/** The adult-preview bar encounter is beside the open dance floor. */
+export const BAR_OPPONENT: Vec2 = [2.6, 1.1];
 export const BOXING_BLOCKERS: readonly (readonly Vec2[])[] = [
   [
     [-6.3, -4.7],

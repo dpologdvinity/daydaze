@@ -2,6 +2,7 @@
 // where a car has put her: knocked down, dodging, staring; streetHits.ts),
 // and only the ones nearest the player are full dolls or creatures.
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import { useGLTF } from "@react-three/drei";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -18,6 +19,8 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
+import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
+import { npcFightReaction } from "../fight/npcPose.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
@@ -26,7 +29,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { cityHour } from "./daylight.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
 import { FAN_LOOKS, RIDER_LOOKS, crowdUrl } from "../../game/crowd.ts";
-import { streetHits, streetSeconds } from "./streetHits.ts";
+import { liveStreetPose, streetHits, streetSeconds } from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
 function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
@@ -54,6 +57,7 @@ function Walker({ index }: { index: number }) {
   const pose = useRef<StreetPose>(standing());
   const shown = useRef<ReactionId | null>(null);
   const p = PEDESTRIANS[index];
+  const fighting = fightStatus.use().npc === index;
   // her own pace over the ground, so her legs keep up with it
   const walking = useMemo<{ current: WalkState }>(
     () => ({ current: { speed: p.speed } }),
@@ -66,11 +70,12 @@ function Walker({ index }: { index: number }) {
     g.current.rotation.y = now.yaw;
     // knocked down, frozen or staring, she stands; a reaction plays once
     walking.current.speed = now.held ? 0 : p.speed;
-    if (now.reaction !== shown.current) {
-      shown.current = now.reaction;
-      if (now.reaction)
+    const fightReaction = npcFightReaction(index) ?? now.reaction;
+    if (fightReaction !== shown.current) {
+      shown.current = fightReaction;
+      if (fightReaction)
         walking.current.react = {
-          id: reactionClip(now.reaction),
+          id: reactionClip(fightReaction),
           n: (walking.current.react?.n ?? 0) + 1,
         };
     }
@@ -88,7 +93,13 @@ function Walker({ index }: { index: number }) {
   return (
     <>
       <group ref={g}>
-        <Doll look={p.look} mood="idle" walk={walking} seed={100 + index} />
+        <Doll
+          look={p.look}
+          mood={fighting ? "dance" : "idle"}
+          dance={fighting ? "fight-stance" : undefined}
+          walk={walking}
+          seed={100 + index}
+        />
       </group>
       {dog && <Creature kind={dog} drive={drive} />}
     </>
@@ -224,6 +235,7 @@ function CrowdFigures({
         CROWD_RADIUS[tier],
         cityHour(),
         true,
+        (i) => liveStreetPose(i, t),
       );
       const rest = all.filter((i) => !dolls.current.includes(i));
       picked.current = rest.filter((i) => !PEDESTRIANS[i].bike);
@@ -231,6 +243,7 @@ function CrowdFigures({
     }
     counts.current.fill(0);
     for (const i of picked.current) {
+      if (dolls.current.includes(i)) continue;
       const look = i % LOOKS.length;
       walkerAt(i, t, pose.current);
       // standing still (stopped by a car, staring): one pose, not a stride
@@ -280,22 +293,31 @@ function CrowdFigures({
  * she comes back into range.
  */
 export function Pedestrians({ player }: { player: Player }) {
+  const { bubble } = fightWitness.use();
+  const { npc } = fightStatus.use();
   const tier = useDetail();
   const drawn = PEDESTRIAN_DOLLS[tier];
   const radius = PEDESTRIAN_DOLL_RADIUS[tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
   const dolls = useRef<readonly number[]>([]);
-  dolls.current = shown;
+  const selected =
+    npc !== null && npc >= 0
+      ? [npc, ...shown.filter((i) => i !== npc).slice(0, drawn - 1)]
+      : shown;
+  dolls.current = selected;
   useFrame(({ clock }) => {
     if (clock.elapsedTime - last.current < REPICK) return;
     last.current = clock.elapsedTime;
+    const t = streetSeconds();
     const next = nearestPedestrians(
       [player.pos.x, player.pos.z],
-      streetSeconds(),
+      t,
       drawn,
       radius,
       cityHour(),
+      false,
+      (i) => liveStreetPose(i, t),
     );
     // only re-render when the set changes, not when the order does
     const same =
@@ -304,10 +326,17 @@ export function Pedestrians({ player }: { player: Player }) {
   });
   return (
     <>
-      {shown.map((i) => (
+      {selected.map((i) => (
         <Walker key={i} index={i} />
       ))}
       <CrowdFigures player={player} dolls={dolls} />
+      {bubble && (
+        <Html position={[bubble.x, 2.4, bubble.z]} center>
+          <p className="bubble" style={{ width: "max-content" }}>
+            {bubble.text}
+          </p>
+        </Html>
+      )}
     </>
   );
 }

@@ -180,6 +180,9 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -958,6 +961,13 @@ export function App() {
           <p className="notice" role="status">
             {notice}
           </p>
+        )}
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel venue={venue} />
+          </LazyPanel>
         )}
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
