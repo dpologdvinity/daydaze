@@ -26,7 +26,7 @@ export function roomArea(room: RoomDefinition): WalkArea {
     surfaces: [room.walkable],
     blockers: room.blockers ?? [],
     portals: room.portals,
-    routes: waypoints ? [{ floor: room.walkable, waypoints }] : [],
+    routes: waypoints ? [{ surfaces: [room.walkable], waypoints }] : [],
   };
 }
 

@@ -1,6 +1,6 @@
-// Find a short, clear detour via one or two aisle points around furniture.
-// Plans only within opted-in floors, once per target, so city walks and key
-// movement continue to use the ordinary collision step.
+// Find a short, clear detour via aisle and doorway points around furniture.
+// Plans only within opted-in venues, once per target, so long city walks and
+// key movement continue to use the ordinary collision step.
 import { isBlocked, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
@@ -10,7 +10,9 @@ const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** Intermediate points for a click, or an empty list for the normal walk. */
 export function walkDetour(area: WalkArea, from: Vec2, to: Vec2): Vec2[] {
   const region = area.routes?.find(
-    ({ floor }) => pointInPolygon(floor, from) && pointInPolygon(floor, to),
+    ({ surfaces }) =>
+      surfaces.some((s) => pointInPolygon(s, from)) &&
+      surfaces.some((s) => pointInPolygon(s, to)),
   );
   if (!region) return [];
   const destinationPortal = portalAt(area, to);
@@ -22,7 +24,7 @@ export function walkDetour(area: WalkArea, from: Vec2, to: Vec2): Vec2[] {
       const portal = portalAt(area, p);
       if (
         isBlocked(area, p) ||
-        !pointInPolygon(region.floor, p) ||
+        !region.surfaces.some((s) => pointInPolygon(s, p)) ||
         (portal && (b !== to || portal !== destinationPortal))
       )
         return false;
@@ -31,18 +33,34 @@ export function walkDetour(area: WalkArea, from: Vec2, to: Vec2): Vec2[] {
   };
   if (clear(from, to)) return [];
 
-  let best: Vec2[] = [];
-  let shortest = Infinity;
-  const starts = region.waypoints.filter((p) => clear(from, p));
-  const ends = region.waypoints.filter((p) => clear(p, to));
-  for (const a of starts) {
-    for (const b of ends) {
-      const length = distance(from, a) + distance(a, b) + distance(b, to);
-      if (length < shortest && clear(a, b)) {
-        shortest = length;
-        best = a === b ? [a] : [a, b];
+  // Dijkstra on the small graph of visible aisle and doorway legs.
+  const points = [from, ...region.waypoints, to];
+  const end = points.length - 1;
+  const costs = points.map(() => Infinity);
+  const previous = points.map(() => -1);
+  const remaining = new Set(points.keys());
+  costs[0] = 0;
+  while (remaining.size) {
+    let nearest = -1;
+    let cost = Infinity;
+    for (const i of remaining) {
+      if (costs[i] < cost) {
+        nearest = i;
+        cost = costs[i];
+      }
+    }
+    if (nearest < 0 || nearest === end) break;
+    remaining.delete(nearest);
+    for (const i of remaining) {
+      const nextCost = cost + distance(points[nearest], points[i]);
+      if (nextCost < costs[i] && clear(points[nearest], points[i])) {
+        costs[i] = nextCost;
+        previous[i] = nearest;
       }
     }
   }
-  return best;
+
+  const route: Vec2[] = [];
+  for (let i = previous[end]; i > 0; i = previous[i]) route.unshift(points[i]);
+  return route;
 }

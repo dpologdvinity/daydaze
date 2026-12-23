@@ -167,3 +167,11 @@ test("an external cancellation clears the route and an exit click fires its port
   assert.equal(fired, exit);
   assert.equal(w.route, undefined);
 });
+
+test("an unobstructed seat click uses the ordinary direct walk", () => {
+  const w = createWalker(ROOMS.gallery.spawn);
+  const southSeat: Vec2 = [0.6, 0.65];
+  setTarget(w, gallery, southSeat);
+  assert.equal(w.route, undefined);
+  assert.deepEqual(w.target, southSeat);
+});

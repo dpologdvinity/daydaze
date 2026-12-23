@@ -5,7 +5,7 @@ import { simulateWalk } from "../../scripts/walk-sim.ts";
 import { ROOMS, type RoomDefinition, type Spawn } from "./rooms.ts";
 import { SEATS, type Seat } from "./seats.ts";
 import { WALK_IN_SEATS } from "./city/walkInSeats.ts";
-import { walkInArrival } from "./city/walkIns.ts";
+import { WALK_INS, pointOutFrom, walkInArrival } from "./city/walkIns.ts";
 
 function assertReachable(room: RoomDefinition, seat: Seat, spawn: Spawn) {
   const { arrived, summary } = simulateWalk(room, spawn, seat.approach);
@@ -24,7 +24,10 @@ for (const seat of SEATS) {
 // Both venues are also walk-ins: their placed seats use the city walker.
 for (const venue of ["gallery", "kamayan-hall"] as const) {
   const spawn = walkInArrival("city", venue);
+  const placement = WALK_INS.find((w) => w.venue === venue);
   assert.ok(spawn);
+  assert.ok(placement);
+  const sidewalk: Spawn = { ...spawn, position: pointOutFrom(placement, 2.5) };
   for (const seat of WALK_IN_SEATS.filter((s) => s.room === venue)) {
     test(`city/${seat.id} is reachable from the venue arrival`, () => {
       assertReachable(ROOMS.city, seat, spawn);
@@ -34,6 +37,15 @@ for (const venue of ["gallery", "kamayan-hall"] as const) {
         spawn.position,
       );
       assert.ok(back.arrived, `${seat.id} back to arrival: ${back.summary}`);
+    });
+    test(`city/${seat.id} is reachable from the sidewalk and back`, () => {
+      assertReachable(ROOMS.city, seat, sidewalk);
+      const back = simulateWalk(
+        ROOMS.city,
+        { position: seat.approach, yaw: seat.yaw },
+        sidewalk.position,
+      );
+      assert.ok(back.arrived, `${seat.id} back to sidewalk: ${back.summary}`);
     });
   }
 }
