@@ -16,23 +16,12 @@ STRAND_TEX = None
 
 
 def strand_texture(size=(256, 1024), seed=3):
-    """The lock (strand_pixels) as a packed image, made once."""
+    """A lock of hair: a soft, dense core with hundreds of fine strands over
+    it, low in contrast so the hair reads as one glossy mass that breaks
+    into strands at its edges and tips. Roots at v=0, tips at v=1."""
     global STRAND_TEX
     if STRAND_TEX is not None:
         return STRAND_TEX
-    w, h = size
-    im = bpy.data.images.new("strands", w, h, alpha=True)
-    im.pixels.foreach_set(strand_pixels(size, seed)[::-1].ravel())
-    im.pack()
-    STRAND_TEX = im
-    return im
-
-
-def strand_pixels(size=(256, 1024), seed=3):
-    """A lock of hair: a soft, dense core with hundreds of fine strands over
-    it, low in contrast so the hair reads as one glossy mass that breaks
-    into strands at its edges and tips. RGBA rows, roots in row 0 (v=0),
-    tips in the last."""
     w, h = size
     rng = np.random.default_rng(seed)
     v = np.linspace(0, 1, h)[:, None]
@@ -63,35 +52,11 @@ def strand_pixels(size=(256, 1024), seed=3):
     img = np.zeros((h, w, 4), np.float32)
     img[..., 0] = img[..., 1] = img[..., 2] = shade
     img[..., 3] = alpha * roots
-    return img
-
-
-def card_atlas(boxes, size=1024):
-    """A strand atlas fitted to a downloaded card mesh's UV strips, for card
-    hair that ships without its own maps: each strip ((u0, v0, u1, v1),
-    root_high) gets the lock of strand_pixels stretched over it, feathered
-    at its sides and tapering to its tip, so the cards' edges read as
-    strands instead of a cut. Roots at v1 when root_high, else at v0.
-    Strips paint in order, a later one over an earlier one where they
-    overlap. RGBA rows in Blender's order (row 0 is v=0), alpha 0 between
-    strips."""
-    lock = strand_pixels()
-    lh, lw = lock.shape[:2]
-    out = np.zeros((size, size, 4), np.float32)
-    centre = (np.arange(size) + 0.5) / size
-    for (u0, v0, u1, v1), root_high in boxes:
-        cols = np.flatnonzero((centre >= u0) & (centre <= u1))
-        rows = np.flatnonzero((centre >= v0) & (centre <= v1))
-        if not len(cols) or not len(rows):
-            continue
-        across = (centre[cols] - u0) / max(u1 - u0, 1e-9)
-        along = (centre[rows] - v0) / max(v1 - v0, 1e-9)
-        if root_high:
-            along = 1 - along
-        ci = np.clip(np.round(across * (lw - 1)).astype(int), 0, lw - 1)
-        ri = np.clip(np.round(along * (lh - 1)).astype(int), 0, lh - 1)
-        out[np.ix_(rows, cols)] = lock[np.ix_(ri, ci)]
-    return out
+    im = bpy.data.images.new("strands", w, h, alpha=True)
+    im.pixels.foreach_set(img[::-1].ravel())
+    im.pack()
+    STRAND_TEX = im
+    return im
 
 
 def scalp_points(ctx, count, rng, front_line=0.0, max_above=None):

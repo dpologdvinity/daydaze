@@ -214,32 +214,23 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    # The other seven, the same way: the two bobs left in hair13 and the
-    # clump sculpts hair02 and hair04 get the strand image; hair01, hair03 and
-    # hair05 are strand cards whose maps the author sells, so they get a
-    # strand atlas fitted to their UV strips instead (`atlas`)
-    "wispy-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.5), "strands": True, "tris": FULL, "lift": 0.003},
-    "round-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0), "strands": True, "tris": FULL, "lift": 0.003},
-    "swept-pixie": {"src": V09, "keep": ["hair01"], "atlas": True, "tris": FULL, "lift": 0.003},
-    "swept-lob": {"src": V09, "keep": ["hair02"], "strands": True, "tris": FULL, "lift": 0.003},
-    "slick-twist": {"src": V09, "keep": ["hair03"], "atlas": True, "tris": FULL, "lift": 0.003},
-    "curly-top-bun": {"src": V09, "keep": ["hair04"], "strands": True, "tris": FULL, "lift": 0.003},
-    "tousled-bob": {"src": V09, "keep": ["hair05"], "atlas": True, "tris": FULL, "lift": 0.003},
-    # Vincent Page, CC-BY: all twelve cuts of "12 Real-time woman Hairstyles
-    # collection 02", one merged sculpt (Hair13) cut head by head, the same
-    # recipe as collection 09's sculpts
-    "big-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5), "strands": True, "tris": FULL, "lift": 0.003},
-    "wavy-low-pony": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2), "strands": True, "tris": FULL, "lift": 0.003},
-    "short-side-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9), "strands": True, "tris": FULL, "lift": 0.003},
-    "sleek-side-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
-    "flip-layers": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
-    "half-up-braid": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0), "strands": True, "tris": FULL, "lift": 0.003},
-    "swoop-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    "center-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    "loose-braids": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    "fringe-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    "flared-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3, back=True), "strands": True, "tris": FULL, "lift": 0.003},
-    "long-bangs": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Vincent Page source-material sculpt candidates; fit and geometry QA pending.
+    "wispy-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(-1.5), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "round-bob": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "swept-lob": {"src": V09, "keep": ["hair02"], "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "curly-top-bun": {"src": V09, "keep": ["hair04"], "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "big-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "wavy-low-pony": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "short-side-waves": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "sleek-side-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "flip-layers": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "half-up-braid": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "swoop-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.5, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "center-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-1.2, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "loose-braids": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.9, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "fringe-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.6, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "flared-bob": {"src": V02, "keep": ["hair13"], "boxes": v09(-0.3, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
+    "long-bangs": {"src": V02, "keep": ["hair13"], "boxes": v09(0.0, back=True), "textures": True, "original_maps": True, "grow": 1.0, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
@@ -721,31 +712,6 @@ def thin(faces, keep_share, seed):
     rng = np.random.default_rng(seed)
     kept = {i for i in sorted(set(roots)) if rng.random() < keep_share}
     return [n for n, r in enumerate(roots) if r in kept]
-
-
-def strips(co, faces, uvs):
-    """The UV strips a card mesh's islands use, for strands.card_atlas:
-    ((u0, v0, u1, v1), root_high) each, wrapped into the unit square, the
-    strips most islands share last (painted on top). Roots are the higher
-    end of a card, decided once for the whole mesh by its islands' vote (an
-    atlas lays every strip out the same way up)."""
-    starts = np.cumsum([0] + [len(f) for f in faces])
-    corners = {}
-    for n, r in enumerate(islands(faces)):
-        corners.setdefault(r, []).append(n)
-    boxes, votes = {}, []
-    for fs in corners.values():
-        loops = np.concatenate([np.arange(starts[n], starts[n + 1]) for n in fs])
-        uv = uvs[loops]
-        z = co[np.concatenate([faces[n] for n in fs])][:, 2]
-        if np.ptp(uv[:, 1]) > 1e-6 and np.ptp(z) > 1e-6:
-            votes.append(np.corrcoef(uv[:, 1], z)[0, 1])
-        lo, hi = uv.min(axis=0), uv.max(axis=0)
-        shift = np.floor(lo + 1e-6)
-        key = tuple(np.round(np.concatenate([lo - shift, np.minimum(hi - shift, 1.0)]), 2))
-        boxes[key] = boxes.get(key, 0) + 1
-    root_high = float(np.median(votes)) > 0 if votes else True
-    return [(key, root_high) for key, _ in sorted(boxes.items(), key=lambda kv: kv[1])]
 
 
 def in_boxes(co, faces, boxes):
