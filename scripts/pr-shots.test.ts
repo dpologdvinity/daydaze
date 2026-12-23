@@ -228,7 +228,7 @@ test("the hunger and thirst HUD maps to its own shot", () => {
 test("the karaoke songbook's genre shelves map to the genres shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/game/karaokeBook/tango.ts"],
+      ["src/game/karaoke/book/tango.ts"],
       [...KNOWN, "karaoke-songbook-genres"],
     ),
     ["karaoke-songbook-genres"],

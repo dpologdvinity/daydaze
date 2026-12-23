@@ -60,7 +60,7 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | `cliffDive.ts`, `dive.ts`, `fishing.ts`, `reefSpotter.ts`, `safari.ts`, `sirenSong.ts`, `speedSlide.ts`, `waterGuns.ts`, `sushiCatch.ts`, `macaronTower.ts`, `winePour.ts`, `pottery.ts`, `nails.ts`, `painting.ts` | Water, wildlife and craft games: cliff diving, scuba, fishing, Reef Spotter, the safari photo hunt, Siren Song, the speed slide, water guns, Sushi Catch, the macaron tower, the wine pour, Clay Day, the nail station, the easel painting. |
 | `laserTag.ts` (+ `laserTag.test.ts`), `paintball.ts` (+ `paintball.test.ts`), `targetRange.ts` (+ `targetRange.test.ts`), `opponents.ts` (+ `opponents.test.ts`), `reactions.ts` (+ `reactions.test.ts`)            | Tag games with their arenas (Photon Zone laser tag, Splat City paintball, the target range), which clip each opponent plays, and how the doll reacts to a hit or trip.                                                                      |
 | `hauntedRun.ts`, `hauntedSets.ts`                                                                                                                                                                                   | The haunted house escape: the door choices and each depth's room set and scares.                                                                                                                                                            |
-| `karaokeGame.ts`, `karaokeDuet.ts`, `karaokeSongs.ts`, `karaokeTypes.ts`                                                                                                                                            | Karaoke: the melody lane game, duets over the `game` relay, the public-domain songbook (built from [`karaokeBook/`](karaokeBook/README.md)) and its types.                                                                                  |
+| `karaokeGame.ts`, `karaokeDuet.ts`, `karaokeSongs.ts`, `karaokeTypes.ts`                                                                                                                                            | Karaoke: the melody lane game, duets over the `game` relay, the public-domain songbook (built from [`karaoke/book/`](karaoke/book/README.md)) and its types.                                                                                |
 | `orders.ts`, `barista.ts`, `boba.ts`, `haloHalo.ts`, `ramen.ts`, `feeding.ts`, `cookOff.ts`                                                                                                                         | Order stations: a shift of tickets built from a station's ingredients (coffee, boba, halo-halo, ramen, zoo feeding) and the two-cook Filipino cook-off.                                                                                     |
 | `danceOff.ts`, `triviaNight.ts`, `peerAction.ts`                                                                                                                                                                    | Dance-offs on the shared clock, the trivia night host's pad, and the 24-character action string other players see.                                                                                                                          |
 
@@ -108,21 +108,21 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 
 ## Subfolders
 
-| Folder                                  | What it holds                                  |
-| --------------------------------------- | ---------------------------------------------- |
-| [`cards/`](cards/README.md)             | Crazy Eights, solo and online.                 |
-| [`city/`](city/README.md)               | The open city: layout, traffic, clock, events. |
-| [`crime/`](crime/README.md)             | Shoplifting and the crime record.              |
-| [`dance/`](dance/README.md)             | Dance moves, clips and walking pace.           |
-| [`dialogue/`](dialogue/README.md)       | Handwritten NPC line banks and the picker.     |
-| [`driving/`](driving/README.md)         | Car physics, roster and race data.             |
-| [`effects/`](effects/README.md)         | 18+ substance models.                          |
-| [`food/`](food/README.md)               | Restaurants, hunger, thirst and delivery.      |
-| [`home/`](home/README.md)               | The player's apartment.                        |
-| [`jail/`](jail/README.md)               | Sentences and bail.                            |
-| [`karaokeBook/`](karaokeBook/README.md) | The public-domain songbook.                    |
-| [`motion/`](motion/README.md)           | Ball flight and particle bursts.               |
-| [`police/`](police/README.md)           | The arrest script.                             |
-| [`progression/`](progression/README.md) | Levels, ladders and streak rewards.            |
-| [`speedway/`](speedway/README.md)       | Speedway tracks, bots, bumper cars.            |
-| [`wanted/`](wanted/README.md)           | The wanted level.                              |
+| Folder                                    | What it holds                                  |
+| ----------------------------------------- | ---------------------------------------------- |
+| [`cards/`](cards/README.md)               | Crazy Eights, solo and online.                 |
+| [`city/`](city/README.md)                 | The open city: layout, traffic, clock, events. |
+| [`crime/`](crime/README.md)               | Shoplifting and the crime record.              |
+| [`dance/`](dance/README.md)               | Dance moves, clips and walking pace.           |
+| [`dialogue/`](dialogue/README.md)         | Handwritten NPC line banks and the picker.     |
+| [`driving/`](driving/README.md)           | Car physics, roster and race data.             |
+| [`effects/`](effects/README.md)           | 18+ substance models.                          |
+| [`food/`](food/README.md)                 | Restaurants, hunger, thirst and delivery.      |
+| [`home/`](home/README.md)                 | The player's apartment.                        |
+| [`jail/`](jail/README.md)                 | Sentences and bail.                            |
+| [`karaoke/book/`](karaoke/book/README.md) | The public-domain songbook.                    |
+| [`motion/`](motion/README.md)             | Ball flight and particle bursts.               |
+| [`police/`](police/README.md)             | The arrest script.                             |
+| [`progression/`](progression/README.md)   | Levels, ladders and streak rewards.            |
+| [`speedway/`](speedway/README.md)         | Speedway tracks, bots, bumper cars.            |
+| [`wanted/`](wanted/README.md)             | The wanted level.                              |

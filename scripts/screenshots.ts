@@ -1699,7 +1699,7 @@ const SHOTS: {
     },
   },
   {
-    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // a tango from the songbook's Tango group (src/game/karaoke/book/tango.ts),
     // picked in the Loft's song select: the frame shows the picked song and its
     // credit, not the group name (a closed native select can't show its groups)
     name: "karaoke-songbook-genres",
