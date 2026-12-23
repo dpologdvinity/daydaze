@@ -276,3 +276,19 @@ test("an older hobby progress reply cannot remove XP for a confirmed claim", () 
     saved,
   );
 });
+
+test("a legacy progress reply cannot erase a confirmed crop reward", () => {
+  const save = createDefaultSave("Mango Fan");
+  const paid = adoptServerProgress(save, {
+    xp: { street: 0, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1", "farm:carrot:rare"],
+  });
+  assert.equal(
+    adoptServerProgress(paid, {
+      xp: { street: 0, fame: 0, hustle: 0 },
+      title: null,
+    }),
+    paid,
+  );
+});
