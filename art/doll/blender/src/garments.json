@@ -818,5 +818,85 @@
   "pajama-set": {
     "slot": "Dress",
     "source": "jpujolar-male-pajamas"
+  },
+  "frankyaye-mini-skirt-01": {
+    "slot": "Bottom",
+    "source": "frankyaye_mini_skirt_01"
+  },
+  "frankyaye-mini-skirt-02": {
+    "slot": "Bottom",
+    "source": "frankyaye_mini_skirt_02"
+  },
+  "toigo-long-full-skirt": {
+    "slot": "Bottom",
+    "source": "toigo_long_full_skirt"
+  },
+  "toigo-skirt-with-lace-ruffle": {
+    "slot": "Bottom",
+    "source": "toigo_skirt_with_lace_ruffle"
+  },
+  "toigo-tiered-mini-skirt": {
+    "slot": "Bottom",
+    "source": "toigo_tiered_mini_skirt"
+  },
+  "toigo-tiered-skirt": {
+    "slot": "Bottom",
+    "source": "toigo_tiered_skirt"
+  },
+  "callharvey3d-harvey-pskirt01": {
+    "slot": "Bottom",
+    "source": "callharvey3d_harvey_pskirt01"
+  },
+  "elvs-asymmetrical-skirt": {
+    "slot": "Bottom",
+    "source": "elvs_asymmetrical_skirt"
+  },
+  "elvs-disco-mini-skirt": {
+    "slot": "Bottom",
+    "source": "elvs_disco_mini_skirt"
+  },
+  "elvs-gored-midi-skirt": {
+    "slot": "Bottom",
+    "source": "elvs_gored_midi_skirt"
+  },
+  "elvs-pencil-skirt": {
+    "slot": "Bottom",
+    "source": "elvs_pencil_skirt"
+  },
+  "elvs-pleated-plaid-mini-skirt": {
+    "slot": "Bottom",
+    "source": "elvs_pleated_plaid_mini_skirt"
+  },
+  "mtknife-low-mini-skirt": {
+    "slot": "Bottom",
+    "source": "mtknife_low_mini_skirt"
+  },
+  "mtknife-pleated-mini-skirt": {
+    "slot": "Bottom",
+    "source": "mtknife_pleated_mini_skirt"
+  },
+  "punkduck-black-mini-skirt": {
+    "slot": "Bottom",
+    "source": "punkduck_black_mini_skirt"
+  },
+  "punkduck-jeans-skirt": {
+    "slot": "Bottom",
+    "source": "punkduck_jeans_skirt"
+  },
+  "punkduck-retro-polka-dot-skirt": {
+    "slot": "Bottom",
+    "source": "punkduck_retro_polka_dot_skirt"
+  },
+  "punkduck-skirt-native-american-fashion": {
+    "slot": "Bottom",
+    "source": "punkduck_skirt_native_american_fashion"
+  },
+  "scsouza-mini-denin-skirt": {
+    "slot": "Bottom",
+    "source": "scsouza_mini_denin_skirt"
+  },
+  "sonicteam998-maria-skirt": {
+    "slot": "Bottom",
+    "source": "sonicteam998_maria_skirt"
   }
 }

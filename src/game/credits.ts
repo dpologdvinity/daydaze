@@ -4312,6 +4312,166 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Frankyaye mini skirt 01",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Frankyaye mini skirt 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Frankyaye mini skirt 02",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Frankyaye mini skirt 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo long full skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Toigo long full skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo skirt with lace ruffle",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Toigo skirt with lace ruffle, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo tiered mini skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Toigo tiered mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo tiered skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Toigo tiered skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Callharvey3d harvey pskirt01",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Callharvey3d harvey pskirt01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs asymmetrical skirt",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Elvs asymmetrical skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs disco mini skirt",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Elvs disco mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs gored midi skirt",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Elvs gored midi skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs pencil skirt",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Elvs pencil skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs pleated plaid mini skirt",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Elvs pleated plaid mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mtknife low mini skirt",
+        author: "MTKnife",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Mtknife low mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mtknife pleated mini skirt",
+        author: "MTKnife",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Mtknife pleated mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck black mini skirt",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Punkduck black mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck jeans skirt",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Punkduck jeans skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck retro polka dot skirt",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Punkduck retro polka dot skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck skirt native american fashion",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Punkduck skirt native american fashion, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Scsouza mini denin skirt",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Scsouza mini denin skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sonicteam998 maria skirt",
+        author: "sonicteam998",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Sonicteam998 maria skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",
