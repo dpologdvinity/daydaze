@@ -10,8 +10,7 @@ import {
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../game/save.ts";
-import { reportScore, type Adopt } from "../../net/progress.ts";
-import { postPrize, prizeDesk } from "../../ui/prizeDesk.ts";
+import { postPrize } from "../../ui/prizeDesk.ts";
 import { craftDesk } from "./craftDesk.ts";
 
 type Pending = { run: CraftRun; prize: ScoredPrize | null };
@@ -19,7 +18,6 @@ export function useCrafting(
   save: SaveV1,
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
-  adoptProgress: Adopt,
 ): void {
   const pending = useRef<Pending | null>(null);
   const commit = useCallback(
@@ -52,13 +50,6 @@ export function useCrafting(
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
       postPrize(prize, daily, xp);
-      void reportScore(
-        "crafting",
-        save.crafts.last.score,
-        prizeDesk.get().at,
-        adoptProgress,
-        completion.run.id,
-      );
     }
-  }, [save.crafts.last, adoptProgress]);
+  }, [save.crafts.last]);
 }

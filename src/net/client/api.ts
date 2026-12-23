@@ -286,11 +286,11 @@ export function createApi({
         parseProgress(parseJson(text)),
       ),
     /** A finished minigame: the server grades the score and pays XP itself. */
-    submitScore: (game: PrizeGame, score: number, operationId?: string) =>
+    submitScore: (game: PrizeGame, score: number) =>
       call(
         "POST",
         "/api/progress/score",
-        JSON.stringify({ game, score, operationId }),
+        JSON.stringify({ game, score }),
         (text) => parseScoreOutcome(parseJson(text)),
       ),
     /** Entering a place: its first-visit XP, once. */
