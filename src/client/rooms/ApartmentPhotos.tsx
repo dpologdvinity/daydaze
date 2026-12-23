@@ -82,7 +82,7 @@ export function ApartmentPhotos() {
         <button
           type="button"
           className="ride-sign"
-          onClick={() => collectionsBook.set({ open: true, album: true })}
+          onClick={() => collectionsBook.set({ open: true, tab: "Album" })}
         >
           Photo album
         </button>

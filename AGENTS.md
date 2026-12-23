@@ -96,8 +96,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   the age check and 18+ servers ship. No real alcohol or tobacco brands.
 - No AI-generated dialogue. NPC lines are handwritten in `src/game/dialogue/`
   (10+ per situation; venue lines use `when: { venue: "<room-id>" }`).
-- Audio is procedural Web Audio first; CC0 or credited sound files where
-  synthesis falls short.
+- Include sound effects whenever something in the game would realistically
+  make a sound, such as footsteps, doors, impacts, machinery, or weather.
+  Use procedural Web Audio first; CC0 or credited sound files where synthesis
+  falls short. Search [Freesound.org](https://freesound.org/) for suitable CC0
+  or CC-BY recordings, using the tools in `docs/agents/TOOLS.md`.
 - Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
 - Clothes fit the body, never the other way around: no garment may move,
@@ -384,6 +387,14 @@ first. Formatting and lint are CI's job; don't comment on them.
 
 ## Asset pipeline
 
+- When building or improving game content, consider adding suitable new models
+  and assets from Sketchfab (CC0 or CC-BY). See `docs/agents/TOOLS.md` for
+  the existing search and download tools.
+- Archive every downloaded asset in its original, unmodified form on the remote
+  `original-assets` branch, including bundled textures and license or attribution
+  files, before conversion or optimization. Record its source, creator, license,
+  and SHA-256 checksum in the archive. For assets with redistribution restrictions,
+  retain the original locally and archive the permitted version instead.
 - glTF: `npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt --texture-compress webp`
   (on demand, not a dependency). Add
   `--flatten false --palette false --prune-attributes false` when node names,

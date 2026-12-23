@@ -1,4 +1,5 @@
 // The doll's look: every closet catalog (skin, hair, makeup, shoes, face,
+// cspell:ignore sagerfrogs
 // piercings, swimsuits; the outfits and their garments are in wardrobe.ts),
 // the Look type, its validator, and the short codes that pack a face, makeup, piercings and swimsuit into strings. Looks go
 // over the network as flat maps of short strings, so new parts are optional
@@ -1056,7 +1057,7 @@ export const BIRTHMARKS = [
 ] as const;
 
 /** Glasses frames (art/doll/blender/eyewear.py fits each to the doll; one
- * code digit, so ten at most, and new ones go on the end). */
+ * base-36 code character; new ones go on the end). */
 export const GLASSES = [
   { id: "none", label: "No glasses" },
   { id: "round", label: "Round" },
@@ -1068,6 +1069,12 @@ export const GLASSES = [
   { id: "oval", label: "Oval" },
   { id: "sport", label: "Sport wrap" },
   { id: "shield", label: "Shield" },
+  { id: "round-goggles", label: "Round goggles" },
+  { id: "sagerfrogs-02", label: "Sagerfrog glasses 02" },
+  { id: "sagerfrogs-03", label: "Sagerfrog glasses 03" },
+  { id: "sagerfrogs-04", label: "Sagerfrog glasses 04" },
+  { id: "covid-goggles", label: "Protective goggles" },
+  { id: "goggles", label: "Goggles" },
 ] as const;
 
 /** What a frame is made in. */
@@ -1225,7 +1232,7 @@ export function encodeMakeup(m: Makeup): string {
     Math.max(
       0,
       list.findIndex((o) => o.id === m[key]),
-    ),
+    ).toString(key === "glasses" ? 36 : 10),
   ).join("");
   const blush = isColor(m.blush) ? m.blush : "";
   const highlight = isColor(m.highlight) ? m.highlight : "";
@@ -1259,8 +1266,11 @@ export function decodeMakeup(value: unknown): Makeup | null {
   const out: Makeup = { ...DEFAULT_MAKEUP };
   for (const [i, [key, list]] of MAKEUP_PARTS.entries()) {
     if (i >= code.length) break;
-    const option = list[Number(code[i])];
-    if (!option || !/^[0-9]$/.test(code[i])) return null;
+    const digit = code[i];
+    if (!(key === "glasses" ? /^[0-9a-z]$/ : /^[0-9]$/).test(digit))
+      return null;
+    const option = list[Number.parseInt(digit, key === "glasses" ? 36 : 10)];
+    if (!option) return null;
     Object.assign(out, { [key]: option.id });
   }
   if (colors[0]) out.blush = colors[0];
