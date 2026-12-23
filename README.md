@@ -18,3 +18,5 @@ Additional hospital model: `hospital/prescription.zip`, [3Dexter, Prescription P
 Hair source packages, license records, and per-file checksums are in [hair/](hair/README.md).
 
 MakeHuman community wardrobe originals, license records, and per-file checksums are in [makehuman/](makehuman/README.md).
+
+Original transit and street vendor WAV recordings are indexed in [audio/transit/](audio/transit/README.md).
