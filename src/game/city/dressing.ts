@@ -36,6 +36,7 @@ import type { FurnitureKind, FurnitureSpot } from "./furniture.ts";
 import { parkFurniture } from "./park.ts";
 import { boardwalkFurniture } from "./boardwalk.ts";
 import { detailBuilding } from "./detail.ts";
+import { GAS_STATIONS } from "./gasStations.ts";
 import { YARD_CARS, YARD_FURNITURE } from "./yards.ts";
 import { DISTRICT_NAMES } from "./districtNames.ts";
 import type { Placed, Buckets, Front } from "./dressingTypes.ts";
@@ -802,6 +803,12 @@ export type ParkedSpot = {
   lot?: true;
 };
 
+/** The player's reserved parking space on the avenue, facing east. */
+export const HOME_PARKING: { at: Vec2; yaw: number } = {
+  at: [14, 5.4],
+  yaw: Math.PI / 2,
+};
+
 /** The parked cars wear the bodies of ordinary traffic, never a bus. */
 function parked(
   out: ParkedSpot[],
@@ -841,6 +848,19 @@ function parkedCars(): ParkedSpot[] {
       for (const side of [1, -1]) {
         const x = a[0] + ux * s - uz * off * side;
         const z = a[1] + uz * s + ux * off * side;
+        // Leave the home parking space free for the player's own car.
+        if (Math.hypot(x - HOME_PARKING.at[0], z - HOME_PARKING.at[1]) < 5)
+          continue;
+        // Keep the station driveways open, including clearance at their ends.
+        if (
+          GAS_STATIONS.some(
+            (station) =>
+              Math.abs(x - station.street) < 2 &&
+              z > station.z0 - 2.5 &&
+              z < station.z1 + 2.5,
+          )
+        )
+          continue;
         if (hash(x, z) < 0.3) continue;
         parked(out, x, z, Math.atan2(uz, ux), hash(z, x));
       }
