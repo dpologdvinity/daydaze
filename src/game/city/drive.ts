@@ -25,6 +25,16 @@ const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
   halfLength: BODY_LENGTH[car.body] / 2,
 }));
 
+// These probes are used synchronously by the fixed-tick collision check.
+const previousFootprint: CarFootprint = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  halfWidth: 0,
+  halfLength: 0,
+};
+const nextFootprint: CarFootprint = { ...previousFootprint };
+
 /** Parked cars are solid, including their bumpers. A legacy save already
  * intersecting scenery may still move out of it. */
 export function parkedMoveFits(
@@ -53,8 +63,15 @@ export function parkedMoveFits(
       (Math.hypot(dx, dz) + radius * Math.abs(yawDelta)) / (halfWidth / 2),
     ),
   );
-  const previous = { x, z, yaw: from.yaw, halfWidth, halfLength };
-  const next = { ...previous };
+  const previous = previousFootprint;
+  previous.x = x;
+  previous.z = z;
+  previous.yaw = from.yaw;
+  previous.halfWidth = halfWidth;
+  previous.halfLength = halfLength;
+  const next = nextFootprint;
+  next.halfWidth = halfWidth;
+  next.halfLength = halfLength;
   const minX = Math.min(x, to.position[0]);
   const maxX = Math.max(x, to.position[0]);
   const minZ = Math.min(z, to.position[1]);
