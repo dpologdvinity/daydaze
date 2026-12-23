@@ -305,6 +305,7 @@ export function App() {
     return { save: loaded, growReceipt: null };
   });
   const latest = useRef(save);
+  const saveReplaced = useRef(false);
   // a doll opened later starts moving: the freeze ends with the dressing room
   const dressingOpen = save.settings.panelOpen;
   useEffect(() => {
@@ -322,6 +323,7 @@ export function App() {
     );
     if (!("adopt" in step)) return false;
     lastKnownRaw = stored;
+    latest.current = step.adopt;
     setSave(step.adopt);
     return true;
   }, []);
@@ -334,7 +336,8 @@ export function App() {
   }, [syncFromOtherTab]);
   useEffect(() => {
     latest.current = save;
-    if (!syncFromOtherTab()) writeStorage(save);
+    saveReplaced.current = syncFromOtherTab();
+    if (!saveReplaced.current) writeStorage(save);
   }, [save, syncFromOtherTab]);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
@@ -644,24 +647,24 @@ export function App() {
   );
   // The weed pouch, the gift day and coins: the pouch panels, shops and the
   // lounger read them from pouchDesk and write back through `commit`
-  useEffect(
-    () =>
-      pouchDesk.set({
-        inventory: save.inventory,
-        grow: save.grow,
-        atOwnHome: here.room === "apartment" && !visiting.owner,
-        giftDay: save.giftDay,
-        coins: save.coins,
-      }),
-    [
-      save.inventory,
-      save.grow,
-      save.giftDay,
-      save.coins,
-      here.room,
-      visiting.owner,
-    ],
-  );
+  useEffect(() => {
+    // Cross-tab adoption may already have replaced this render's save.
+    const current = latest.current;
+    pouchDesk.set({
+      inventory: current.inventory,
+      grow: current.grow,
+      atOwnHome: here.room === "apartment" && !visiting.owner,
+      giftDay: current.giftDay,
+      coins: current.coins,
+    });
+  }, [
+    save.inventory,
+    save.grow,
+    save.giftDay,
+    save.coins,
+    here.room,
+    visiting.owner,
+  ]);
   useEffect(
     () =>
       pouchDesk.set({
@@ -682,7 +685,7 @@ export function App() {
     [],
   );
   useEffect(() => {
-    growReceipt?.resolve(growReceipt.ok);
+    growReceipt?.resolve(growReceipt.ok && !saveReplaced.current);
   }, [growReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
   const setCar = (car: ParkedCar) =>

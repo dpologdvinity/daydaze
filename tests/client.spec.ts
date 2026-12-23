@@ -2011,6 +2011,36 @@ test("private home grow garden plants, waters, harvests and persists only for ad
       { coins, queued },
     );
   const plant = station.getByRole("button", { name: "Plant hybrid in pot 1" });
+  // Reproduce a different tab writing storage before this action persists.
+  // Writing directly in the page avoids delivering the storage event early.
+  await page.evaluate(async (key) => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    type DeskModule = typeof import("../src/client/inventory/pouchDesk.ts");
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    const isDesk = (value: unknown): value is DeskModule =>
+      typeof value === "object" && value !== null && "pouchDesk" in value;
+    if (!isDesk(mod)) throw new Error("Missing pouch desk");
+    const { pouchDesk } = mod;
+    const { commitGrow } = pouchDesk.get();
+    if (!commitGrow) throw new Error("Missing save callback");
+    pouchDesk.set({
+      commitGrow: (change) => {
+        pouchDesk.set({ commitGrow });
+        const stored: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        if (typeof stored !== "object" || stored === null)
+          throw new Error("Missing save");
+        localStorage.setItem(key, JSON.stringify({ ...stored, coins: 99 }));
+        return commitGrow(change);
+      },
+    });
+  }, SAVE);
+  await plant.click();
+  await expect(station.getByRole("status")).toHaveText(
+    "Could not complete that action.",
+  );
+  await expect(plant).toBeEnabled();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(99);
+  expect((await readSave(page)).grow?.[0]).toBeNull();
   // A concurrent debit must leave the pot empty and report failure.
   await changeWallet(7, true);
   await plant.click();
