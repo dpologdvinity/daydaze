@@ -4,7 +4,7 @@ import test from "node:test";
 import { driving } from "../../world/driving.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
 import { recordFish, type FishJournal } from "../../../game/fishJournal.ts";
-import { fishing, leave, press, start } from "./session.ts";
+import { fishing, leave, press, start, tick, FLIGHT } from "./session.ts";
 
 test("starting boardwalk fishing cancels a pending drive request", () => {
   driving.request = "city-drive";
@@ -39,5 +39,28 @@ test("a landed catch stays in the journal when the player leaves the trip", () =
   } finally {
     leave();
     fishJournalDesk.set({ record: null });
+  }
+});
+
+test("casting, water-entry, early reeling and a missed bite advance the session", () => {
+  try {
+    start(100);
+    press(650, "power");
+    assert.equal(fishing.get().phase, "flying");
+    const landing = 650 + FLIGHT * 1000;
+    tick(landing);
+    assert.equal(fishing.get().phase, "waiting");
+    press(landing + 50, "waiting");
+    assert.equal(fishing.get().last?.outcome, "early");
+    start(3000);
+    press(3600, "power");
+    tick(3600 + FLIGHT * 1000);
+    const bite = fishing.get().biteAt;
+    tick(bite);
+    assert.equal(fishing.get().phase, "bite");
+    tick(bite + 5000);
+    assert.equal(fishing.get().last?.outcome, "lost");
+  } finally {
+    leave();
   }
 });
