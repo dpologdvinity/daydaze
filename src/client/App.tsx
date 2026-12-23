@@ -82,7 +82,7 @@ import {
   serializeSave,
   type SaveV1,
 } from "../game/save.ts";
-import { spend, type PayGrade } from "../game/wallet.ts";
+import { earn, spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
@@ -636,9 +636,13 @@ export function App() {
   useEffect(
     () =>
       farmDesk.set({
-        commit: (next) =>
+        commit: (next, coinDelta) =>
           setSave((s) =>
-            payHobbyMilestones({ ...s, farm: next.farm, coins: next.coins }),
+            payHobbyMilestones({
+              ...s,
+              farm: next.farm,
+              coins: Math.max(0, earn(s.coins, coinDelta)),
+            }),
           ),
       }),
     [],
@@ -676,12 +680,12 @@ export function App() {
   useEffect(
     () =>
       gardenDesk.set({
-        commit: (next) =>
+        commit: (next, coinDelta) =>
           setSave((s) =>
             payHobbyMilestones({
               ...s,
               garden: next.garden,
-              coins: next.coins,
+              coins: Math.max(0, earn(s.coins, coinDelta)),
             }),
           ),
       }),
