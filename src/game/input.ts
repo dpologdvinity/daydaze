@@ -17,6 +17,15 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
 
 export const MOVE_CODES: ReadonlySet<string> = new Set(Object.keys(MOVE_KEYS));
 
+/** Keys that hold to sprint (run faster while walking). */
+export const SPRINT_CODES: ReadonlySet<string> = new Set([
+  "ShiftLeft",
+  "ShiftRight",
+]);
+
+/** Keys that jump in any room without stealing Space from room minigames. */
+export const JUMP_CODES: ReadonlySet<string> = new Set(["KeyQ", "Slash"]);
+
 /**
  * The move action as a unit vector: x is right, z is forward, both from the
  * player's point of view. Held keys and the stick add up, then the result is

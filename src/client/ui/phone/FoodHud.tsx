@@ -5,6 +5,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./phone.css";
 import { needLabel } from "../../../game/food/needs.ts";
+import { maxStamina } from "../../../game/stamina.ts";
+import { getStaminaSnapshot, onStaminaChange } from "../../world/stamina.ts";
 import { CloseIcon } from "../icons.tsx";
 import {
   clearToast,
@@ -25,6 +27,7 @@ const TICK_MS = 250;
  */
 export function FoodHud() {
   const food = useSyncExternalStore(onFoodChange, getFoodState);
+  const stamina = useSyncExternalStore(onStaminaChange, getStaminaSnapshot);
   // the high meter publishes nothing as it fades, so the timer samples it
   const [weedy, setWeedy] = useState(weedFelt);
   const [dismissed, setDismissed] = useState(false);
@@ -54,6 +57,11 @@ export function FoodHud() {
 
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
+  const staminaCap = maxStamina(stamina.energy, food.needs);
+  const showStamina =
+    stamina.exhausted ||
+    stamina.level < staminaCap - 0.01 ||
+    stamina.energy < 0.75;
   // Once needs clear, let the next round of hunger or thirst announce itself.
   if (heading === null && dismissed) setDismissed(false);
   return (
@@ -61,6 +69,34 @@ export function FoodHud() {
       <p className="food-toast" role="status" aria-live="polite">
         {food.toast ?? ""}
       </p>
+      {showStamina && (
+        <section className="food-needs" aria-label="Stamina and energy">
+          <label>
+            {stamina.exhausted ? "Catching breath" : "Stamina"}{" "}
+            <meter
+              aria-label="Stamina"
+              min={0}
+              max={1}
+              low={0.25}
+              high={0.6}
+              optimum={1}
+              value={stamina.level}
+            />
+          </label>
+          <label>
+            Energy{" "}
+            <meter
+              aria-label="Energy"
+              min={0}
+              max={1}
+              low={0.3}
+              high={0.7}
+              optimum={1}
+              value={stamina.energy}
+            />
+          </label>
+        </section>
+      )}
       {heading && !dismissed && (
         <section className="food-needs" aria-label="Food and water needs">
           <div className="food-needs-head">

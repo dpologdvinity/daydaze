@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { paceBoost, soberMeters } from "../effects/substances.ts";
+import { RUN_SPEED } from "../stamina.ts";
 import { WALK_SPEED } from "../walk.ts";
 import { naturalPace } from "./clips.ts";
 import { MAX_TEMPO, needsRun } from "./stride.ts";
@@ -163,4 +164,28 @@ test("the cocaine boost still quickens a free walk past the carry pace", () => {
   assert.equal(groundSpeed(2, boost, true), 2);
   // a slowed pace (empty stomach) still slows her while carrying
   assert.equal(groundSpeed(2, 0.8, true), 1.6);
+});
+
+test("sprinting ramps up to RUN_SPEED, and carrying blocks it", () => {
+  const s = createPace(1);
+  for (let i = 0; i < 60; i++)
+    stepPace(s, { ...idle, held: true, sprint: true }, 1 / 30);
+  assert.equal(s.hurry, true);
+  assert.equal(s.pace, RUN_SPEED);
+
+  const carry = createPace(0.643);
+  for (let i = 0; i < 60; i++)
+    stepPace(
+      carry,
+      {
+        clipSpeed: 0.643,
+        remaining: null,
+        held: true,
+        sprint: true,
+        handsFull: true,
+      },
+      1 / 30,
+    );
+  assert.equal(carry.hurry, false);
+  assert.ok(carry.pace <= strollPace(0.643) + 1e-9);
 });

@@ -35,7 +35,12 @@ import {
   type Mood,
   type SwimLook,
 } from "../../game/look.ts";
-import { moveAction, MOVE_CODES } from "../../game/input.ts";
+import {
+  JUMP_CODES,
+  moveAction,
+  MOVE_CODES,
+  SPRINT_CODES,
+} from "../../game/input.ts";
 import type { Portal, Spawn } from "../../game/rooms.ts";
 import {
   pathLength,
@@ -64,6 +69,11 @@ import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { reactingNow, tickReactionClock } from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { endJump, jumping, startJump } from "./jump.ts";
+import {
+  getStaminaSnapshot,
+  spendJumpStamina,
+  tickStamina,
+} from "./stamina.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
@@ -271,7 +281,8 @@ function useHeldKeys() {
   const held = useRef(new Set<string>());
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (!MOVE_CODES.has(e.code) || e.altKey || e.ctrlKey || e.metaKey) return;
+      const tracked = MOVE_CODES.has(e.code) || SPRINT_CODES.has(e.code);
+      if (!tracked || e.altKey || e.ctrlKey || e.metaKey) return;
       if (driving.session || driving.passenger) return;
       if (ignoresKeys(e.target, e.code)) return;
       held.current.add(e.code);
@@ -395,24 +406,29 @@ export function PlayerController({
   const swimY = useRef(0);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
-  // Space jumps, in the city (other rooms give Space to their games)
+  // Space jumps in the city (other rooms give Space to their games);
+  // Q and / jump in any room, even while walking or running, when stamina allows.
   useEffect(() => {
-    if (area !== CITY_AREA || editing) return;
+    if (editing) return;
     const key = (e: KeyboardEvent) => {
-      if (e.code !== "Space" || e.repeat) return;
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const isSpace = e.code === "Space";
+      const isAltJump = JUMP_CODES.has(e.code);
+      if (!isSpace && !isAltJump) return;
+      if (isSpace && area !== CITY_AREA) return;
       if (driving.session || driving.passenger) return;
       if (
         ignoresKeys(e.target, e.code) ||
         e.target instanceof HTMLButtonElement
       )
         return;
-      // not while walking, seated, riding, afloat or already in the air
-      if (walking.current || player.walk.target) return;
+      // Space stays standing-only in the city; Q and / work while moving too
+      if (isSpace && (walking.current || player.walk.target)) return;
       if (player.seat || player.sitting || player.ride || afloat.on) return;
       if (jumping(performance.now())) return;
+      if (!spendJumpStamina(getFoodState().needs)) return;
       e.preventDefault();
-      startJump(performance.now());
+      startJump(performance.now(), isSpace);
       gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);
@@ -519,8 +535,20 @@ export function PlayerController({
     } else {
       // cocaine quickens her, legs and all (1 when sober); an empty stomach
       // or a dry mouth trims it a little (1 when fed)
-      quick = paceBoost(getMeters()) * needPace(getFoodState().needs);
-      // short trips stroll in her walk style; long ones ramp up to the jog
+      const needs = getFoodState().needs;
+      quick = paceBoost(getMeters()) * needPace(needs);
+      const wantSprint =
+        !carried &&
+        (held.current.has("ShiftLeft") || held.current.has("ShiftRight"));
+      const sprinting = tickStamina(
+        {
+          sprinting: wantSprint,
+          moving: !!intent,
+          needs,
+        },
+        dt,
+      );
+      // short trips stroll in her walk style; long ones ramp up to the jog; Shift sprints
       const target = player.walk.target;
       stepPace(
         pace.current,
@@ -534,6 +562,7 @@ export function PlayerController({
             : null,
           held: !!intent,
           handsFull: !!carried,
+          sprint: sprinting,
         },
         dt,
       );
@@ -541,6 +570,16 @@ export function PlayerController({
       const shown = pace.current.pace.toFixed(1);
       if (state.gl.domElement.dataset.pace !== shown)
         state.gl.domElement.dataset.pace = shown;
+      const staminaNow = getStaminaSnapshot();
+      const shownStamina = staminaNow.level.toFixed(2);
+      if (state.gl.domElement.dataset.stamina !== shownStamina)
+        state.gl.domElement.dataset.stamina = shownStamina;
+      const shownEnergy = staminaNow.energy.toFixed(2);
+      if (state.gl.domElement.dataset.energy !== shownEnergy)
+        state.gl.domElement.dataset.energy = shownEnergy;
+      const shownSprinting = sprinting ? "true" : "false";
+      if (state.gl.domElement.dataset.sprinting !== shownSprinting)
+        state.gl.domElement.dataset.sprinting = shownSprinting;
       // simulate in fixed steps, however fast frames arrive
       player.acc = Math.min(player.acc + dt, MAX_CATCH_UP);
       while (player.acc >= SIM_STEP) {
@@ -635,8 +674,8 @@ export function PlayerController({
     const jumped = String(gait.current.jump ?? 0);
     if (state.gl.domElement.dataset.jumps !== jumped)
       state.gl.domElement.dataset.jumps = jumped;
-    // walking off ends a jump for the others too
-    if (moving) endJump();
+    // walking off ends a standing Space jump for the others too
+    if (moving) endJump(true);
     // facing and the hurry, for her set-off and turn clips (locomotion.ts)
     gait.current.yaw = player.seat?.yaw ?? player.yaw;
     gait.current.hurry = pace.current.hurry;
