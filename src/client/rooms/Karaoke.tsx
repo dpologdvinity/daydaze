@@ -8,7 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { MIC, STAGE } from "../../game/karaoke.ts";
+import { MIC, STAGE } from "../../game/karaoke/karaoke.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";

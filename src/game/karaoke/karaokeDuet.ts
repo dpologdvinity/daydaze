@@ -5,7 +5,7 @@
 // never need to agree; each sends their part's score when the song ends, and
 // both see the two parts and the total. Pure.
 
-import { MAX_GAME_DATA } from "../net/networkProtocol.ts";
+import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import { POINTS, type Song } from "./karaokeGame.ts";
 import { MAX_SONG_NOTES, songById } from "./karaokeSongs.ts";
 
