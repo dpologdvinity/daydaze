@@ -12,3 +12,5 @@ Downloaded source assets used by Daydaze, before in-game normalization, mesh or 
 | `transit/metro-card-machine.zip` | johhny3D | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873) |
 | `transit/train-ticket-machine.zip` | neosearch | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77) |
 | `transit/briefcase.zip` | BryanSanchinolo | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/briefcase-2b576e4feafc42cb9064d0e8724dc54e) |
+
+Hair source packages, license records, and per-file checksums are in [hair/](hair/README.md).
