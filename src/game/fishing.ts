@@ -23,7 +23,7 @@ export type Species = {
   weight: number;
 };
 
-export const MARINA_SPECIES: readonly Species[] = [
+export const SPECIES: readonly Species[] = [
   { name: "Sardine", kg: [0.1, 0.3], reach: 0, weight: 5 },
   { name: "Mackerel", kg: [0.5, 1.5], reach: 0, weight: 4 },
   { name: "Sea bass", kg: [1, 4], reach: 10, weight: 3 },
@@ -32,8 +32,6 @@ export const MARINA_SPECIES: readonly Species[] = [
   { name: "Sunset marlin", kg: [15, 40], reach: 22, weight: 0.4 },
   { name: "Moonfish", kg: [5, 12], reach: 23, weight: 0.6 },
 ];
-
-export const SPECIES = MARINA_SPECIES;
 
 export const BOARDWALK_SPECIES: readonly Species[] = [
   { name: "Sardine", kg: [0.1, 0.3], reach: 0, weight: 5 },
@@ -102,7 +100,7 @@ export const FISHING_SPOTS: Record<FishingSpotId, FishingSpotConfig> = {
     dir: -1,
     yaw: Math.PI,
     waterY: -0.5,
-    species: MARINA_SPECIES,
+    species: SPECIES,
     description: "Five casts off the end of the marina dock.",
   },
   boardwalk: {
