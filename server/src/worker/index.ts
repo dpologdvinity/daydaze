@@ -448,7 +448,11 @@ async function handle(
         : createDefaultSave(session.name);
       // XP and the title are the server's; the stored copy only carries them
       const { state } = await loadProgress(env.DB, session.id, session.name);
-      const save = { ...stored, progression: progressionOf(state) };
+      const save = {
+        ...stored,
+        hobbyCoins: stored.hobbyCoins ?? 0,
+        progression: progressionOf(state),
+      };
       return new Response(serializeSave(save), {
         headers: { "Content-Type": "application/json" },
       });
