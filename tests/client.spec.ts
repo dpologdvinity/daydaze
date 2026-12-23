@@ -7095,7 +7095,7 @@ test("physical shops stay accessible while counters close after hours", async ({
 }) => {
   test.setTimeout(330_000);
   await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
-  await page.goto(`${LOW}&room=thrift-temple`);
+  await page.goto(`${STILL}&room=thrift-temple`);
   await expect(roomTitle(page)).toHaveText("Thrift Temple", {
     timeout: 150_000,
   });
@@ -7149,20 +7149,20 @@ test("street-food counters close overnight while their carts remain", async ({
 
 test("a barista shift can finish after its shop closes", async ({ page }) => {
   test.setTimeout(330_000);
-  await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
-  await page.goto(`${LOW}&room=espresso-lab`);
+  await page.clock.setFixedTime(new Date("2026-12-23T22:59:00Z"));
+  await page.goto(`${STILL}&room=espresso-lab`);
   const panel = page.getByRole("region", { name: "Barista station" });
   await panel
     .getByRole("button", { name: "Start a shift" })
-    .click({ timeout: 150_000 });
-  await page.clock.setFixedTime(new Date("2026-12-24T02:00:00Z"));
+    .press("Enter", { timeout: 150_000 });
+  await page.clock.setFixedTime(new Date("2026-12-23T23:01:00Z"));
   for (let i = 0; i < 8; i++)
-    await panel.getByRole("button", { name: "Hand it over" }).click();
+    await panel.getByRole("button", { name: "Hand it over" }).press("Enter");
   await expect(panel).toContainText("Shift done");
   await expect(
     panel.getByRole("button", { name: "Work another shift" }),
   ).toHaveCount(0);
-  await panel.getByRole("button", { name: "Clock out" }).click();
+  await panel.getByRole("button", { name: "Clock out" }).press("Enter");
   await expect(
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
