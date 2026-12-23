@@ -6,7 +6,11 @@
 import type { CarMods } from "../city/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
 import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
-import { collisionMoveFits, stepCityCar } from "../city/drive.ts";
+import {
+  collisionMoveFits,
+  parkedMoveFits,
+  stepCityCar,
+} from "../city/drive.ts";
 import { BODY_MASS, bodyOfCar } from "../driving/bodies.ts";
 import { impactDamage, type CrashBody } from "../driving/crash.ts";
 import {
@@ -216,7 +220,8 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     position[1] = car.position[1] + s.slideZ / TICK_HZ;
     if (
       (s.slideX !== 0 || s.slideZ !== 0) &&
-      !collisionMoveFits(position, body.halfWidth)
+      (!collisionMoveFits(position, body.halfWidth) ||
+        !parkedMoveFits(s.spec, car, { ...car, position }))
     ) {
       position[0] = car.position[0];
       position[1] = car.position[1];
@@ -230,7 +235,11 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     crashWithTraffic(fleet, body, s.report);
     position[0] = body.x;
     position[1] = body.z;
-    if (collisionMoveFits(position, body.halfWidth)) car.position = position;
+    if (
+      collisionMoveFits(position, body.halfWidth) &&
+      parkedMoveFits(s.spec, car, { ...car, position })
+    )
+      car.position = position;
     car.speed = body.vx * fx + body.vz * fz;
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;

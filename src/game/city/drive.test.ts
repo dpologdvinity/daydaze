@@ -19,7 +19,10 @@ import {
   pumpBays,
   stationAt,
 } from "./gasStations.ts";
+import { PARKED_CARS } from "./dressing.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
 import { startCity, stepSession } from "../speedway/session.ts";
+import { createTraffic } from "./traffic.ts";
 
 const sedan = carById("quill-lite");
 if (!sedan) throw new Error("starter sedan missing");
@@ -39,7 +42,7 @@ test("the home parking spot is on the avenue", () => {
 
 test("driving down the avenue moves the car east", () => {
   const s = run(
-    { position: HOME_PARKING.at, yaw: Math.PI / 2, speed: 0 },
+    { position: [HOME_PARKING.at[0], 3], yaw: Math.PI / 2, speed: 0 },
     GAS,
     100,
   );
@@ -72,6 +75,82 @@ test("traffic is solid: hitting a car bounces you back", () => {
   assert.ok(s.speed <= 0);
   assert.ok(
     Math.hypot(s.position[0] - 22, s.position[1] - 3) >= 2.2 + half - 1e-6,
+  );
+});
+
+test("the starter parking space is clear of scenery cars", () => {
+  assert.ok(
+    PARKED_CARS.every(
+      (car) =>
+        Math.hypot(car.x - HOME_PARKING.at[0], car.z - HOME_PARKING.at[1]) >
+        4.5,
+    ),
+  );
+});
+
+test("the player can pull forward from the starter spot", () => {
+  const s = run(
+    { position: HOME_PARKING.at, yaw: HOME_PARKING.yaw, speed: 0 },
+    GAS,
+    100,
+  );
+  assert.ok(s.position[0] > HOME_PARKING.at[0] + 1);
+});
+
+test("the city session stops at a parked car's bumper and can reverse away", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const contactX = car.x - (BODY_LENGTH[car.body] + spec.length) / 2;
+  const session = startCity(
+    spec,
+    "#ffffff",
+    [contactX - 2, car.z],
+    Math.PI / 2,
+  );
+  for (let i = 0; i < 250; i++) stepSession(session, GAS);
+  assert.ok(session.car.position[0] <= contactX + 1e-6);
+  assert.ok(session.car.position[0] > contactX - 0.5);
+  assert.equal(session.car.speed, 0);
+  for (let i = 0; i < 50; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(session.car.position[0] < contactX - 0.5);
+});
+
+test("the side of a parked car blocks a car turning toward the curb", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 29.2) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const s = run({ position: [car.x, 0], yaw: 0, speed: 20 }, GAS, 150);
+  assert.ok(s.position[1] < car.z - spec.length / 2);
+  assert.equal(s.speed, 0);
+});
+
+test("a sideways crash slide cannot carry the player into a parked car", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 29.2) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x, car.z - 2], Math.PI / 2);
+  session.fleet = createTraffic(0);
+  session.slideZ = 25;
+  stepSession(session, { throttle: 0, brake: 0, steer: 0 });
+  assert.deepEqual(session.car.position, [car.x, car.z - 2]);
+  assert.equal(session.slideZ, 0);
+});
+
+test("a car saved overlapping a parked car can reverse out", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x - 3, car.z], Math.PI / 2);
+  for (let i = 0; i < 100; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(
+    session.car.position[0] < car.x - (BODY_LENGTH[car.body] + spec.length) / 2,
   );
 });
 
@@ -120,8 +199,9 @@ test("a car drives off the street onto a gas station's forecourt", () => {
   // southbound on Cross Street A, a right turn west, then straight in
   let s: CarState = { position: [-63, -125], yaw: 0, speed: 0 };
   s = run(s, GAS, 40);
-  while (s.yaw > -Math.PI / 2)
+  for (let i = 0; i < 150 && s.yaw > -Math.PI / 2; i++)
     s = stepCityCar(spec, s, { throttle: 0.5, brake: 0, steer: -1 });
+  assert.ok(s.yaw <= -Math.PI / 2, "could not turn into the station");
   s = run(s, GAS, 100);
   assert.ok(
     s.position[0] < glow.street,

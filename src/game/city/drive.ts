@@ -9,13 +9,55 @@ import {
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { ROAD_EDGES, roadRect, rect } from "./layout.ts";
 import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
+import { PARKED_CARS, HOME_PARKING } from "./dressing.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
+import { BODY_WHEELS } from "../driving/wheels.ts";
+import { overlapDepth, type CarFootprint } from "../driving/crash.ts";
 
-/** The player's car waits here until it's first driven: the avenue's curb by
- * Downtown's square, nose east. */
-export const HOME_PARKING: { at: Vec2; yaw: number } = {
-  at: [14, 5.4],
-  yaw: Math.PI / 2,
-};
+export { HOME_PARKING };
+
+const PARKED_BODIES: readonly CarFootprint[] = PARKED_CARS.map((car) => ({
+  x: car.x,
+  z: car.z,
+  yaw: car.yaw + Math.PI / 2,
+  halfWidth:
+    Math.max(BODY_WHEELS[car.body].frontX, BODY_WHEELS[car.body].rearX) + 0.17,
+  halfLength: BODY_LENGTH[car.body] / 2,
+}));
+
+/** Parked cars are solid, including their bumpers. A legacy save already
+ * intersecting scenery may still move out of it. */
+export function parkedMoveFits(
+  spec: CarSpec,
+  from: CarState,
+  to: CarState,
+): boolean {
+  if (
+    from.position[0] === to.position[0] &&
+    from.position[1] === to.position[1] &&
+    from.yaw === to.yaw
+  )
+    return true;
+  const previous = {
+    x: from.position[0],
+    z: from.position[1],
+    yaw: from.yaw,
+    halfWidth: spec.width / 2,
+    halfLength: spec.length / 2,
+  };
+  const next = {
+    ...previous,
+    x: to.position[0],
+    z: to.position[1],
+    yaw: to.yaw,
+  };
+  for (const parked of PARKED_BODIES) {
+    const depth = overlapDepth(next, parked);
+    if (depth > 0 && depth > overlapDepth(previous, parked) + 1e-9)
+      return false;
+  }
+  return true;
+}
 
 /** How near (meters) you must stand to get in. */
 export const REACH = 4;
@@ -132,6 +174,7 @@ export function stepCityCar(
       speed: -out.speed * 0.25,
     };
   }
+  if (!parkedMoveFits(spec, state, out)) return { ...state, speed: 0 };
   return out;
 }
 
