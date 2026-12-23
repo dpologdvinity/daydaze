@@ -2,7 +2,15 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createSaveSync, mayPush, stillReady } from "./saveSync.ts";
+import { createDefaultSave } from "../../game/save.ts";
+import { cleanStrainCollection } from "../../game/inventory.ts";
+import {
+  createSaveSync,
+  mayPush,
+  mergeCloudSave,
+  mergePlayerCloudSave,
+  stillReady,
+} from "./saveSync.ts";
 
 function fakeTimers() {
   let now = 0;
@@ -78,4 +86,88 @@ test("a refresh as the same account keeps the save loaded; a new one starts over
   assert.equal(stillReady(a, true, { id: "u_b" }), false);
   assert.equal(stillReady(a, true, null), false);
   assert.equal(stillReady(null, false, a), false);
+});
+
+test("mergeCloudSave returns cloud untouched when no local edits happened", () => {
+  const base = { coins: 10, closet: ["a"], progression: { xp: 1 } };
+  const cloud = { coins: 50, closet: ["b"], progression: { xp: 9 } };
+  const res = mergeCloudSave(base, base, cloud, ["progression"]);
+  assert.equal(res.save, cloud);
+  assert.equal(res.dirty, false);
+});
+
+test("mergeCloudSave preserves local edits made while the cloud fetch was pending", () => {
+  const base = { coins: 10, closet: ["a"], progression: { xp: 1 } };
+  const current = {
+    coins: 10,
+    closet: ["a", "new-look"],
+    progression: { xp: 99 },
+  };
+  const cloud = { coins: 50, closet: ["b"], progression: { xp: 9 } };
+  const res = mergeCloudSave(base, current, cloud, ["progression"]);
+  assert.deepEqual(res.save, {
+    coins: 50,
+    closet: ["a", "new-look"],
+    progression: { xp: 9 },
+  });
+  assert.equal(res.dirty, true);
+});
+
+test("mergeCloudSave keeps cloud cleanly if only server-owned keys changed", () => {
+  const base = { coins: 10, progression: { xp: 1 } };
+  const current = { coins: 10, progression: { xp: 5 } };
+  const cloud = { coins: 50, progression: { xp: 9 } };
+  const res = mergeCloudSave(base, current, cloud, ["progression"]);
+  assert.deepEqual(res.save, cloud);
+  assert.equal(res.dirty, false);
+});
+
+test("mergeCloudSave preserves local key deletions made during fetch", () => {
+  const base: Record<string, unknown> = { coins: 10, temp: "old" };
+  const current: Record<string, unknown> = { coins: 10 };
+  const cloud: Record<string, unknown> = { coins: 50, temp: "cloud" };
+  const res = mergeCloudSave(base, current, cloud);
+  assert.deepEqual(res.save, { coins: 50 });
+  assert.equal("temp" in res.save, false);
+  assert.equal(res.dirty, true);
+});
+
+test("merging an account save keeps cloud strain discoveries and only new local entries", () => {
+  const base = {
+    ...createDefaultSave("Previous Player"),
+    strainCollection: cleanStrainCollection(["moonlit-linen"]),
+  };
+  const current = {
+    ...base,
+    strainCollection: cleanStrainCollection(["moonlit-linen", "mango-mosaic"]),
+  };
+  const cloud = {
+    ...createDefaultSave("Kai"),
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
+  };
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(res.save.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+  assert.equal(res.dirty, true);
+  assert.deepEqual(mergePlayerCloudSave(base, base, cloud), {
+    save: cloud,
+    dirty: false,
+  });
+  const alreadyDiscovered = {
+    ...cloud,
+    strainCollection: res.save.strainCollection,
+  };
+  assert.deepEqual(mergePlayerCloudSave(base, current, alreadyDiscovered), {
+    save: alreadyDiscovered,
+    dirty: false,
+  });
+});
+
+test("merging the same player's cloud save retains unconfirmed local discoveries after reload", () => {
+  const local = createDefaultSave("Collector");
+  local.strainCollection = ["mango-mosaic"];
+  const cloud = createDefaultSave("Collector");
+  cloud.strainCollection = ["velvet-orbit"];
+  const res = mergePlayerCloudSave(local, local, cloud);
+  assert.deepEqual(res.save.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+  assert.equal(res.dirty, true);
 });

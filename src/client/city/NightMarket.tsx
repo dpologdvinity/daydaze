@@ -1,5 +1,7 @@
 // The night market: food stalls with sign atlas, hanging lanterns and steam,
 // plus full dolls for the few vendors and shoppers nearest the player.
+import { Html } from "@react-three/drei";
+import { useServiceStatus } from "./daylight.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -295,10 +297,12 @@ function MarketPerson({ index }: { index: number }) {
  */
 export function NightMarket({ player }: { player: Player }) {
   const calm = useReducedMotion();
+  const closed = useServiceStatus("night-market");
   const root = useRef<THREE.Group>(null);
   const lanterns = useRef<THREE.InstancedMesh>(null);
   const steam = useRef<THREE.InstancedMesh>(null);
   const [shown, setShown] = useState<readonly number[]>([]);
+  const [nearSign, setNearSign] = useState(false);
   const last = useRef(-Infinity);
   const atlas = useMemo(() => signAtlas(), []);
   const stalls = useMemo(() => buildStalls(atlas), [atlas]);
@@ -329,9 +333,14 @@ export function NightMarket({ player }: { player: Player }) {
     const t = clock.elapsedTime;
     if (t - last.current >= REPICK) {
       last.current = t;
-      const next = near
-        ? nearestMarketPeople([px, pz], DRAWN, PEOPLE_RADIUS)
-        : [];
+      const showSign =
+        Math.hypot(px - MARKET_CENTER[0], pz - MARKET_CENTER[1]) <
+        PEOPLE_RADIUS;
+      if (showSign !== nearSign) setNearSign(showSign);
+      const next =
+        near && !closed
+          ? nearestMarketPeople([px, pz], DRAWN, PEOPLE_RADIUS)
+          : [];
       const same =
         next.length === shown.length && next.every((i) => shown.includes(i));
       if (!same) setShown(next);
@@ -356,6 +365,8 @@ export function NightMarket({ player }: { player: Player }) {
     }
     const s = steam.current;
     if (s) {
+      s.visible = !closed;
+      if (closed) return;
       STEAMERS.forEach((stall, si) => {
         const front = stall.facing * (STALL_D / 2 - 0.4);
         const potX = stall.at[0] + 0.4 * stall.facing;
@@ -405,9 +416,16 @@ export function NightMarket({ player }: { player: Player }) {
           />
         </instancedMesh>
       </group>
-      {shown.map((i) => (
-        <MarketPerson key={i} index={i} />
-      ))}
+      {nearSign && closed && (
+        <Html
+          position={[MARKET_CENTER[0], 3, MARKET_CENTER[1]]}
+          center
+          distanceFactor={16}
+        >
+          <span className="food-world-label">Night market · {closed}</span>
+        </Html>
+      )}
+      {!closed && shown.map((i) => <MarketPerson key={i} index={i} />)}
     </>
   );
 }

@@ -59,7 +59,7 @@ import {
   BLOCKERS as KARAOKE_BLOCKERS,
   KARAOKE_DOOR,
   SPAWN as KARAOKE_SPAWN,
-} from "./karaoke.ts";
+} from "./karaoke/karaoke.ts";
 import {
   BLOCKERS as BOWLING_BLOCKERS,
   BOWLING_DOOR,
@@ -1267,6 +1267,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "mermaid-cove",
     name: "Mermaid Cove",
     walkable: COVE.FLOOR,
+    blockers: COVE.BLOCKERS,
     spawn: { position: COVE.SPAWN, yaw: Math.PI },
     portals: [
       {

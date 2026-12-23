@@ -1,5 +1,6 @@
 // The nail station's client session: the shift in progress, when this client
 // sat, and the last result, over the pure nail rules in `src/game/`.
+import { serviceIsOpen } from "../../city/daylight.ts";
 import {
   finish,
   newSession,
@@ -29,6 +30,7 @@ const OFF: State = {
 export const nails = createStore(OFF);
 
 export function start(now: number) {
+  if (!serviceIsOpen("salon")) return;
   nails.set({
     on: true,
     session: newSession(Math.floor(Math.random() * 1e6)),

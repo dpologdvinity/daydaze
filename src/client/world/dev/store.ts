@@ -4,6 +4,22 @@
 // Development only; see DevTools.tsx.
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
+import type { DevWeather } from "../../city/daylight.ts";
+
+export type DevTab = "go" | "view" | "player" | "render" | "scene" | "net";
+
+export const DEV_TABS: readonly DevTab[] = [
+  "go",
+  "view",
+  "player",
+  "render",
+  "scene",
+  "net",
+];
+
+function isDevTab(value: unknown): value is DevTab {
+  return typeof value === "string" && DEV_TABS.some((t) => t === value);
+}
 
 /** Readouts the probe samples twice a second. */
 export type DevStats = {
@@ -15,11 +31,15 @@ export type DevStats = {
   textures: number;
   lights: number;
   objects: number;
+  player: string;
+  playerYaw: number;
 };
 
 /** Switches and layout, all remembered across reloads. */
 export type DevPrefs = {
   open: boolean;
+  minimized: boolean;
+  tab: DevTab;
   wireframe: boolean;
   freeCam: boolean;
   helpers: boolean;
@@ -41,12 +61,18 @@ export type DevState = DevStats &
   DevPrefs & {
     paused: boolean;
     selection: Selection | null;
+    /** Active city clock override in hours, or null for the real clock. */
+    devHour: number | null;
+    /** Active city weather override, or null for auto/URL flag. */
+    devWeather: DevWeather;
   };
 
-const PREFS_KEY = "daydaze:dev-panel";
+export const PREFS_KEY = "daydaze:dev-panel";
 
-const DEFAULT_PREFS: DevPrefs = {
+export const DEFAULT_PREFS: DevPrefs = {
   open: false,
+  minimized: false,
+  tab: "go",
   wireframe: false,
   freeCam: false,
   helpers: false,
@@ -66,11 +92,20 @@ export function parsePrefs(raw: string | null): DevPrefs {
     return prefs;
   }
   if (typeof parsed !== "object" || parsed === null) return prefs;
-  const flags = ["open", "wireframe", "freeCam", "helpers", "halfRes"] as const;
+  const flags = [
+    "open",
+    "minimized",
+    "wireframe",
+    "freeCam",
+    "helpers",
+    "halfRes",
+  ] as const;
   for (const key of flags) {
     const v: unknown = Reflect.get(parsed, key);
     if (typeof v === "boolean") prefs[key] = v;
   }
+  const tab: unknown = Reflect.get(parsed, "tab");
+  if (isDevTab(tab)) prefs.tab = tab;
   const closed: unknown = Reflect.get(parsed, "closed");
   if (Array.isArray(closed)) {
     prefs.closed = closed.filter((c): c is string => typeof c === "string");
@@ -102,6 +137,8 @@ const initialState = (): DevState => ({
   ...loadPrefs(),
   paused: false,
   selection: null,
+  devHour: null,
+  devWeather: null,
   fps: 0,
   camera: "",
   calls: 0,
@@ -110,6 +147,8 @@ const initialState = (): DevState => ({
   textures: 0,
   lights: 0,
   objects: 0,
+  player: "",
+  playerYaw: 0,
 });
 const listeners = new Set<() => void>();
 
@@ -123,12 +162,24 @@ export function patch(next: Partial<DevState>): void {
   state = { ...devState(), ...next };
   // the stats tick (twice a second) touches no prefs, so it never writes
   if (Object.keys(next).some((k) => PREF_KEYS.has(k))) {
-    const { open, wireframe, freeCam, helpers, halfRes, closed, at } = state;
+    const {
+      open,
+      minimized,
+      tab,
+      wireframe,
+      freeCam,
+      helpers,
+      halfRes,
+      closed,
+      at,
+    } = state;
     try {
       localStorage.setItem(
         PREFS_KEY,
         JSON.stringify({
           open,
+          minimized,
+          tab,
           wireframe,
           freeCam,
           helpers,
@@ -144,6 +195,15 @@ export function patch(next: Partial<DevState>): void {
   for (const fn of listeners) fn();
 }
 
+/** Resets layout, tab and view switches back to defaults (keeping panel open). */
+export function resetPrefs(): void {
+  patch({
+    ...DEFAULT_PREFS,
+    open: true,
+    paused: false,
+  });
+}
+
 export function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -154,9 +214,15 @@ export function useDev(): DevState {
   return useSyncExternalStore(subscribe, devState);
 }
 
+const subscribeNoop = () => () => {};
+const alwaysFalse = () => false;
+
 /** Whether the free camera is on, so World can pause its own camera rig. */
 export function useFreeCam(): boolean {
-  return useSyncExternalStore(subscribe, () => devState().freeCam);
+  return useSyncExternalStore(
+    import.meta.env?.DEV ? subscribe : subscribeNoop,
+    import.meta.env?.DEV ? () => devState().freeCam : alwaysFalse,
+  );
 }
 
 /** The live scene and renderer, registered by the probe for the panel. */
@@ -166,11 +232,21 @@ export const canvas: {
   camera: () => THREE.Camera | null;
   /** Where the orbit controls look, when the rig has them. */
   lookTarget: () => THREE.Vector3 | null;
-} = { scene: null, gl: null, camera: () => null, lookTarget: () => null };
+  /** Live player pose, read on demand so copy buttons are never stale. */
+  playerPose: () => { pos: string; yaw: number } | null;
+} = {
+  scene: null,
+  gl: null,
+  camera: () => null,
+  lookTarget: () => null,
+  playerPose: () => null,
+};
 
 /** Panel buttons that act inside the Canvas; the probe fills them in. */
 export const actions: {
   teleport: (() => void) | null;
+  /** Places the player at room/world coordinates (clamped to the walkable area). */
+  teleportTo: ((x: number, z: number, yaw?: number) => void) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
-} = { teleport: null, focus: null };
+} = { teleport: null, teleportTo: null, focus: null };

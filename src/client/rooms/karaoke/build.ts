@@ -7,7 +7,7 @@
 // are in ../Karaoke.tsx. The south side stays open for the camera.
 
 import * as THREE from "three";
-import { BOOTH_ZS, STAGE } from "../../../game/karaoke.ts";
+import { BOOTH_ZS, STAGE } from "../../../game/karaoke/karaoke.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

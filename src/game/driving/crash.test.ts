@@ -1,11 +1,29 @@
 // Oriented contacts, mass-weighted momentum, and collision damage.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { damageStage, impactDamage, resolveCrash } from "./crash.ts";
+import {
+  damageStage,
+  impactDamage,
+  overlapDepth,
+  resolveCrash,
+} from "./crash.ts";
 
 function car(x: number, z: number, vx = 0, mass = 1000, yaw = 0) {
   return { x, z, vx, vz: 0, mass, yaw, halfWidth: 1, halfLength: 2 };
 }
+
+test("overlap depth respects orientation and reports the contact normal", () => {
+  const a = car(0, 0);
+  const b = car(3, 0);
+  const normal = { x: 0, z: 0 };
+  assert.equal(overlapDepth(a, b, normal), 0);
+  b.yaw = Math.PI / 2;
+  b.x = 2.5;
+  assert.ok(Math.abs(overlapDepth(a, b, normal) - 0.5) < 1e-9);
+  assert.ok(Math.abs(normal.x - 1) < 1e-9);
+  assert.ok(Math.abs(normal.z) < 1e-9);
+  assert.equal(b.x, 2.5);
+});
 
 test("parallel cars in adjacent lanes do not collide", () => {
   assert.equal(resolveCrash(car(0, 0), car(2.1, 0)), 0);

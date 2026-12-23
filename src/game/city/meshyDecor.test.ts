@@ -317,14 +317,13 @@ test("the sundial stands in the open passage between the Museo and its neighbor"
   assert.ok(sx - half > -251 + 0.7 && sx + half < -243 - 0.7);
 });
 
-test("the passage is not walkable ground, so the sundial cannot be reached", () => {
+test("the passage is walkable ground, and the sundial's dais keeps a body off it", () => {
   const [sx, , sz] = piece(SUNDIAL_ID).position;
-  // today the passage has no walkable surface; if one is ever laid there, the
-  // dais's solid footprint above already keeps a body off it
   assert.equal(
     CITY_AREA.surfaces.some((surface) => pointInPolygon(surface, [sx, sz])),
-    false,
+    true,
   );
+  assert.equal(isBlocked(CITY_AREA, [sx, sz]), true);
   // and the sidewalk in front of the passage stays walkable end to end
   const end = walk([sx - 8, 9], [sx + 8, 9]);
   assert.ok(Math.abs(end[0] - (sx + 8)) < 0.2, `stopped at ${end}`);

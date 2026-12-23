@@ -21,6 +21,12 @@ import { FOOD_VENUES, foodVenuesFor } from "../../game/food/venues.ts";
 import { DELIVERY_SECONDS } from "../../game/food/delivery.ts";
 import { setActiveTier } from "../../game/age.ts";
 import { ageBuzz, getBuzz, drink } from "../effects/drunk.ts";
+import {
+  getStaminaSnapshot,
+  resetStamina,
+  tickStaminaFrame,
+} from "../world/stamina.ts";
+import { freshNeeds } from "../../game/food/needs.ts";
 
 const item = FOOD_VENUES[0].menu[0];
 
@@ -191,6 +197,46 @@ test("drinking alcohol while on molly toasts combo warning", () => {
     ageHigh(100_000);
     ageBuzz(100_000);
     setActiveTier("teen");
+    resetFood();
+  }
+});
+
+test("eating food restores 0.25 energy, drinking restores 0.15, alcohol restores none", () => {
+  resetFood();
+  resetStamina();
+  setActiveTier("adult");
+  try {
+    // Passive walking drains energy cleanly to ~0.5 without triggering exhaustion recovery
+    tickStaminaFrame("walk", true, freshNeeds(), 1200);
+    const depleted = getStaminaSnapshot().energy;
+    assert.ok(depleted < 0.6, `expected depleted energy, got ${depleted}`);
+
+    consumeFood("food");
+    const afterFood = getStaminaSnapshot().energy;
+    assert.ok(
+      Math.abs(afterFood - Math.min(1, depleted + 0.25)) < 1e-6,
+      `food should restore +0.25 (${depleted} -> ${afterFood})`,
+    );
+
+    consumeFood("drink");
+    const afterDrink = getStaminaSnapshot().energy;
+    assert.ok(
+      Math.abs(afterDrink - Math.min(1, afterFood + 0.15)) < 1e-6,
+      `drink should restore +0.15 (${afterFood} -> ${afterDrink})`,
+    );
+
+    const flight = foodVenuesFor("adult")
+      .flatMap((v) => v.menu)
+      .find((m) => m.alcohol);
+    assert.ok(flight);
+    const beforeAlc = getStaminaSnapshot().energy;
+    holdItem(flight);
+    eatHeld();
+    assert.equal(getStaminaSnapshot().energy, beforeAlc);
+  } finally {
+    ageBuzz(100_000);
+    setActiveTier("teen");
+    resetStamina();
     resetFood();
   }
 });

@@ -14,19 +14,14 @@ import {
 import { cityHour } from "../city/daylight.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { driving } from "../world/driving.ts";
-import { pouchDesk } from "../inventory/pouchDesk.ts";
+import { pouchDesk, takeFromPouch } from "../inventory/pouchDesk.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
-import {
-  ITEMS,
-  itemOf,
-  removeItem,
-  type ItemId,
-} from "../../game/inventory.ts";
+import { ITEMS, itemOf, type ItemId } from "../../game/inventory.ts";
 
 export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   const [spot, setSpot] = useState<SmokingSpot | null>(null);
-  const { inventory, giftDay, coins } = pouchDesk.use();
+  const { inventory } = pouchDesk.use();
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -64,18 +59,7 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
     if (!currentSpot) return;
 
     if (itemId) {
-      const item = itemOf(itemId);
-      const left = removeItem(inventory, itemId);
-      if (item && left && take(item.dose, item.strain)) {
-        triggerSmoke(item.dose);
-        pouchDesk.set({
-          inventory: left,
-          giftDay,
-          coins,
-          note: `Used ${item.name}`,
-        });
-        pouchDesk.get().commit?.({ inventory: left, giftDay, coins });
-      }
+      takeFromPouch(itemId);
     } else if (fallbackDose) {
       if (take(fallbackDose)) {
         triggerSmoke(fallbackDose);
@@ -90,10 +74,17 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
       aria-label={`Smoking Spot: ${spot.name}`}
       data-smoking-spot={spot.id}
     >
+      <p
+        style={{
+          fontSize: "0.85rem",
+          fontWeight: 600,
+          color: "#fff",
+          margin: "0 0 0.5rem",
+        }}
+      >
+        {spot.name} (Outdoor smoking area)
+      </p>
       <div className="game-row" style={{ alignItems: "center", gap: "0.5rem" }}>
-        <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#fff" }}>
-          {spot.name} (Outdoor smoking area)
-        </span>
         {jointItem ? (
           <button
             type="button"

@@ -1,4 +1,5 @@
 // City street-food stops, menus and walk-up rules. No renderer or wallet side effects.
+import { serviceOpen } from "./schedules.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../walk.ts";
 import { isCoins, spend } from "../wallet.ts";
@@ -87,8 +88,10 @@ export function canOrderFood(
   at: Vec2,
   truck: StreetPose,
   walking: boolean,
+  day = 0,
+  hour = 12,
 ): boolean {
-  if (!walking) return false;
+  if (!walking || !serviceOpen(kind, day, hour)) return false;
   if (kind === "ice-cream")
     return truck.stop >= 0 && Math.hypot(at[0] - truck.x, at[1] - truck.z) <= 6;
   const cart = FOOD_CARTS.find((c) => c.kind === kind);
@@ -119,11 +122,14 @@ export const FOOD_BLOCKERS: readonly (readonly Vec2[])[] = FOOD_CARTS.map(
 );
 
 /** Bit per cart: every nearby vendor stays present, including adjacent carts. */
-export function visibleFoodVendors(at: Vec2): number {
+export function visibleFoodVendors(at: Vec2, day = 0, hour = 12): number {
   let mask = 0;
   for (let i = 0; i < FOOD_CARTS.length; i++) {
     const cart = FOOD_CARTS[i];
-    if (Math.hypot(cart.at[0] - at[0], cart.at[1] - at[1]) < VENDOR_RANGE)
+    if (
+      serviceOpen(cart.kind, day, hour) &&
+      Math.hypot(cart.at[0] - at[0], cart.at[1] - at[1]) < VENDOR_RANGE
+    )
       mask |= 1 << i;
   }
   return mask;
