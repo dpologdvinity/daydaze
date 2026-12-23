@@ -5,6 +5,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
+import { claimSpace } from "../../world/jump.ts";
 import {
   frameTotals,
   marks,
@@ -103,6 +104,7 @@ export function BowlingPanel(): JSX.Element {
 
   useEffect(() => {
     if (lane.phase === "off") return;
+    const releaseSpace = claimSpace();
     const key = (e: KeyboardEvent) => {
       if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.code === "Space" || e.code === "Enter") {
@@ -119,7 +121,10 @@ export function BowlingPanel(): JSX.Element {
       } else if (e.code === "Escape") leaveLane();
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", key);
+      releaseSpace();
+    };
   }, [lane.phase]);
 
   if (lane.phase === "off")

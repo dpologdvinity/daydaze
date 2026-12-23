@@ -44,7 +44,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
       - id: scope
         name: Which browser tests?
         env:

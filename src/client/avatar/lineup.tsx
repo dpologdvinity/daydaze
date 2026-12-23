@@ -1,6 +1,8 @@
 // Dev-only doll lab, not linked from the game. Open
 // /src/client/avatar/lineup.html?shot=face|body|lineup|far on the dev server.
 // Writes draw-call and triangle counts to data-stats on <body> for before/after.
+import "../adult.ts";
+import { QualityContext } from "../world/quality.ts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -594,6 +596,7 @@ const suited = (look: Look): Look => {
 
 /** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
 function hairColorParam(hex: string): Look["hairColor"] {
+  if (hex === "original") return hex;
   const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
   if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
   return found.id;
@@ -1382,4 +1385,14 @@ function Lab() {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
-createRoot(root).render(<Lab />);
+createRoot(root).render(
+  <QualityContext.Provider
+    value={
+      new URLSearchParams(location.search).get("quality") === "ultra"
+        ? "ultra"
+        : "high"
+    }
+  >
+    <Lab />
+  </QualityContext.Provider>,
+);

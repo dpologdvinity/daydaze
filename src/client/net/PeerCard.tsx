@@ -2,6 +2,7 @@
 // to a party, a ride or a race (friends only), a karaoke duet, cards, a dance or a cook-off, mute, block,
 // report and (for admins) ban.
 
+import { useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { activeTier } from "../../game/age.ts";
@@ -29,6 +30,7 @@ const REASONS = [
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
+  const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
   const [reporting, setReporting] = useState(false);
   const [banning, setBanning] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -150,6 +152,7 @@ export function PeerCard(): JSX.Element | null {
       </button>
       <button
         type="button"
+        disabled={!!cookClosed}
         onClick={() => {
           askToCook(open.id, open.name);
           close();
@@ -157,6 +160,7 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
+      {cookClosed && <p>Kamayan Hall: {cookClosed}</p>}
       <div className="game-row" role="group" aria-label="Do something together">
         {availableTogether(activeTier(), session?.room()?.roomId ?? "city").map(
           (e) => (

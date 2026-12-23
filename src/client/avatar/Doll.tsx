@@ -100,6 +100,7 @@ const TOON_CUT: Record<Outfit, "flares" | "mini" | "fur"> = {
   "white-tee": "flares",
   suit: "flares",
   overalls: "flares",
+  "night-runner": "flares",
 };
 
 function useDollMaterials(look: Look, swim: SwimLook | null) {
@@ -219,6 +220,10 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** Which baked jump clip to play for the latest jump (default "jump"). */
+  jumpClip?: "jump" | "jump-run" | "jump-sprint";
+  /** True when a standing jump should cancel if she walks off (default true). */
+  jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
    * once, where she stands (game/reactions.ts). */
   react?: { id: string; n: number };
