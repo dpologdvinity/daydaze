@@ -552,7 +552,9 @@ test("dressing room isolates the character and saves unrestricted colors", async
   expect(errors).toEqual([]);
 });
 
-test("arrow keys pan the character lab view", async ({ page }) => {
+test("character lab view tools pan with arrow keys, draw wireframe, isolate a piece, spin and save a transparent shot", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
   await page.goto("/?lab=character&quality=low");
@@ -570,20 +572,6 @@ test("arrow keys pan the character lab view", async ({ page }) => {
     )
     .toBeGreaterThan(0);
   await page.keyboard.up("ArrowUp");
-  expect(errors).toEqual([]);
-});
-
-test("character lab view tools draw wireframe, isolate a piece, spin and save a transparent shot", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  const errors = collectErrors(page);
-  await page.goto("/?lab=character&quality=low");
-  await expect(page.locator("canvas")).toHaveAttribute(
-    "data-lab-ready",
-    "true",
-    { timeout: 150_000 },
-  );
   await page.getByLabel("View", { exact: true }).selectOption("wireframe");
   await page.getByLabel("Turntable").check();
   await page.evaluate(
@@ -3151,9 +3139,14 @@ test("the newer game panels pass an axe scan once started", async ({
   }
 });
 
-test("on a phone the dressing room opens from its toggle", async ({ page }) => {
+test("on a phone the dressing room and menu open cleanly with no horizontal overflow", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(VELVET);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
   const toggle = page.getByRole("button", {
     name: "Dressing room",
     exact: true,
@@ -3166,6 +3159,13 @@ test("on a phone the dressing room opens from its toggle", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Get the look" }),
   ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth,
+  );
+  expect(overflow).toBe(false);
 });
 
 test("the dressing room starts closed, closes on Esc and keeps its state", async ({
@@ -4223,7 +4223,7 @@ test("the museum: the guide reads an exhibit's plaque and moves on", async ({
   expect(errors).toEqual([]);
 });
 
-test("Ink & Needle: buy a rose gold stud for the belly button", async ({
+test("Ink & Needle: buy a rose gold stud and a statement hoop", async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -4239,22 +4239,13 @@ test("Ink & Needle: buy a rose gold stud for the belly button", async ({
   await expect(
     counter.getByRole("button", { name: /Rose gold stud/ }),
   ).toContainText("Wearing");
-  expect(errors).toEqual([]);
-});
-
-test("Ink & Needle: buy a statement hoop from the jewelry case", async ({
-  page,
-}) => {
-  const errors = collectErrors(page);
-  await page.goto(`${STILL}&room=piercing`);
-  await expect(roomTitle(page)).toHaveText("Ink & Needle");
   await page.getByRole("radio", { name: "Jewelry case", exact: true }).click();
-  const counter = page.getByRole("region", { name: "Jewelry case" });
-  await counter.getByRole("button", { name: /Statement hoop/ }).click();
-  await expect(counter.getByRole("status")).toHaveText("Statement hoop on.");
-  await expect(page.getByLabel(/coins$/).first()).toHaveText("60 coins");
+  const jewelry = page.getByRole("region", { name: "Jewelry case" });
+  await jewelry.getByRole("button", { name: /Statement hoop/ }).click();
+  await expect(jewelry.getByRole("status")).toHaveText("Statement hoop on.");
+  await expect(page.getByLabel(/coins$/).first()).toHaveText("35 coins");
   await expect(
-    counter.getByRole("button", { name: /Statement hoop/ }),
+    jewelry.getByRole("button", { name: /Statement hoop/ }),
   ).toContainText("Wearing");
   expect(errors).toEqual([]);
 });
@@ -4674,7 +4665,9 @@ test("forest trail: the debug panel opens it", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("Pulse renders within the low-tier draw call budget", async ({ page }) => {
+test("Pulse renders within the low-tier draw call budget and Bassline opens/closes", async ({
+  page,
+}) => {
   test.setTimeout(300_000);
   await page.goto(`${STILL}&room=pulse`);
   const canvas = canvasOf(page);
@@ -4687,20 +4680,6 @@ test("Pulse renders within the low-tier draw call budget", async ({ page }) => {
     .toBeGreaterThan(40);
   const calls = Number(await canvas.getAttribute("data-calls"));
   expect(calls).toBeLessThan(250);
-});
-
-test("Bassline opens from the Pulse DJ booth and closes back to the world", async ({
-  page,
-}) => {
-  await page.goto(`${STILL}&room=pulse`);
-  // Wait for scene warmup before timing the dialog on the software renderer.
-  await expect(canvasOf(page)).toHaveAttribute(
-    "data-frames",
-    /^(?:[1-9]|10)$/,
-    {
-      timeout: 120_000,
-    },
-  );
   await page
     .getByRole("button", { name: "Play Bassline at the DJ booth" })
     .click();
@@ -7073,7 +7052,7 @@ test("panel kit: a failed shelf keeps Reload and Continue inside a narrow card",
   await expect(warning).toHaveCount(0);
 });
 
-test("precinct: a patrol shift shows a call and four ways to handle it", async ({
+test("precinct: a patrol shift shows four actions and completing it pays Street XP", async ({
   page,
 }) => {
   test.setTimeout(330_000);
@@ -7083,20 +7062,9 @@ test("precinct: a patrol shift shows a call and four ways to handle it", async (
   });
   await expect(roomTitle(page)).toHaveText("Daydaze Precinct");
   await page.getByRole("button", { name: "Start patrol" }).click();
+  const panel = page.getByRole("region", { name: "Patrol" });
   for (const name of ["Warn", "Ticket", "Escort", "Help"])
     await expect(page.getByRole("button", { name })).toBeVisible();
-  await page.getByRole("button", { name: /^Warn/ }).click();
-  await expect(page.getByLabel("Shift")).toContainText("2/8");
-});
-
-test("precinct: completing a patrol pays Street XP", async ({ page }) => {
-  test.setTimeout(330_000);
-  await page.goto(`${STILL}&room=precinct`);
-  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
-    timeout: 240_000,
-  });
-  await page.getByRole("button", { name: "Start patrol" }).click();
-  const panel = page.getByRole("region", { name: "Patrol" });
   for (let i = 0; i < 8; i++) {
     await expect(panel.getByLabel("Shift")).toContainText(`${i + 1}/8`);
     await panel.getByRole("button", { name: /^Warn/ }).click();
