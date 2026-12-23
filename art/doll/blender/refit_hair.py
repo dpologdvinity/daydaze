@@ -109,6 +109,23 @@ def v09(x, back=False):
     return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
 
 
+VPM2 = "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c"
+
+
+def vpm2(mesh, x, y):
+    """A cut of the male collection 02 standing at (x, y) in its scene,
+    fitted by hair12's scalp cap (at x 0, y -1) moved there."""
+    return {
+        "src": VPM2,
+        "keep": [mesh],
+        "head": "hair12cap",
+        "shift": (x, y + 1.0, 0.0),
+        "strands": True,
+        "tris": FULL,
+        "lift": 0.003,
+    }
+
+
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -199,6 +216,11 @@ STYLES: dict[str, dict] = {
         "tris": FULL,
         "lift": 0.003,
     },
+    "textured-crop": vpm2("hair03_", -0.4, 0.0),
+    "slick-side-part": vpm2("hair06_", -0.8, -0.5),
+    "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
+    "messy-crop": vpm2("hair08_", 0.0, -0.5),
+    "long-slick": vpm2("hair11_", -0.4, -1.0),
     # Brushed-up crop from Vincent Page's Male Fashion Hair collection 02.
     # Its reference cap is one grid row behind this sculpt.
     "brushed-up": {"src": "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c", "keep": ["hair4_"], "head": "hair12cap", "shift": (0.0, 1.0, 0.0), "strands": True, "tris": FULL, "lift": 0.003},

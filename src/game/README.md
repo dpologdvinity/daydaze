@@ -1,5 +1,9 @@
 # src/game
 
+- **What's here**: pure, tested game logic (rooms, minigames, economy, saves, looks, events, age gating).
+- **Related**: rendering in `src/client/`, networking in `src/net/`, Worker in `server/`.
+- **Start with**: `rooms.ts`, `city/layout.ts`.
+
 Pure, tested game logic: rooms and their layouts, the rules of every minigame, the economy, saves, looks, events and age gating. The React Three Fiber client in `src/client/` stays thin and reads these modules; the network layer is in `src/net/` and the Worker in `server/`.
 
 ## Notes

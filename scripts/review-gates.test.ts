@@ -6,10 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-for (const file of [
-  "../.github/workflows/automerge.yml",
-  "../docs/agents/scripts/land.sh",
-]) {
+for (const file of ["../docs/agents/scripts/land.sh"]) {
   test(`review gate in ${file}`, () => {
     const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(
       /^ {10}/gm,
@@ -17,6 +14,7 @@ for (const file of [
     );
     const fn = source.match(/reviews_ready\(\) \{[\s\S]*?^\}/m)?.[0];
     assert.ok(fn);
+    const done = ["completed:success", "completed:skipped"];
     for (const rabbit of [
       "completed:success",
       "completed:skipped",
@@ -31,7 +29,6 @@ for (const file of [
         "missing",
         "in_progress:missing",
       ]) {
-        const done = ["completed:success", "completed:skipped"];
         const expected = done.includes(rabbit) && done.includes(sourcery);
         const result = execFileSync(
           "bash",

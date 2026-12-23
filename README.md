@@ -103,6 +103,16 @@ next up is [`docs/plans/2026-11-14-next.md`](docs/plans/2026-11-14-next.md).
   parallel AI coding agents (workflow, agent brief, merge scripts, the
   owner's rules and why).
 
+## Asset folders
+
+| Folder          | What lives here                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `public/`       | Exported runtime files (`.glb`, `.png`, `.ogg`, `.woff2`) served to the browser at `/`.    |
+| `art/`          | Source files (Blender scripts, recipes, build tools) used to generate assets in `public/`. |
+| `assets/`       | Shared raw/reference assets used by scripts and tooling.                                   |
+| `local-assets/` | Local-only downloaded assets kept out of the browser bundle.                               |
+| `archive/`      | Historical files kept for reference (see PRs removing unused prototypes).                  |
+
 ## CI
 
 GitHub Actions, in `.github/workflows/`:

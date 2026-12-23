@@ -4558,91 +4558,113 @@ test("Game-show night: the host's pad opens Buzzer & Wheel, and only on the nigh
   expect(errors).toEqual([]);
 });
 
-for (const room of [
-  "rooftop-bar",
-  "sugar-rush",
-  "warehouse",
-  "karaoke",
-  "bowling",
-  "arcade-bar",
-  "orbit",
-  "la-noche",
-  "mini-golf",
-  "dome",
-  "stadium",
-  "kamayan-hall",
-  "galleria",
-  "roller-rink",
-  "skatepark",
-  "gridiron",
-  "driving-range",
-  "gym",
-  "violet-hour",
-  "boba-matcha",
-  "marina",
-  "courtside",
-  "catwalk",
-  "mermaid-cove",
-  "amusement-park",
-  "ice-rink",
-  "aquarium",
-  "skate-diner",
-  "museum",
-  "halo-halo-cafe",
-  "ramen-shop",
-  "sushi-bar",
-  "lune",
-  "bistro",
-  "salon",
-  "piercing",
-  "laser-tag",
-  "market",
-  "paintball",
-  "music-studio",
-  "zoo",
-  "dealership",
-  "jazz-club",
-  "vinyl-vault",
-  "back-room",
-  "video-store",
-  "tiki-bar",
-  "thrift-temple",
-  "espresso-lab",
-  "hotel-rooftop",
-  "bookshop",
-  "patisserie",
-  "florist",
-  "gallery",
-  "surf-shack",
-  "boardwalk-arcade",
-  "drive-in",
-  "wine-bar",
-  "open-water",
-  "reef-dive",
-  "farm",
-  "forest",
-  "garden",
-] as const) {
-  test(`${room} renders within the low-tier draw call budget`, async ({
-    page,
-  }) => {
-    await page.goto(`${STILL}&room=${room}`);
-    const canvas = canvasOf(page);
-    // the doll alone draws under 10 calls: wait for the room's own frame,
-    // which takes a while to compile on the CPU renderer
-    await expect
-      .poll(async () => Number(await canvas.getAttribute("data-calls")), {
-        timeout: 120_000,
-      })
-      .toBeGreaterThan(15);
-    // the first frames draw mid-load (streamed dolls can show both LOD
-    // meshes for a frame), so read the count once the tenth frame settled it
-    await expect(canvas).toHaveAttribute("data-frames", "10", {
-      timeout: 120_000,
-    });
-    expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
+test.describe("room low-tier draw call budgets", () => {
+  // Reuse one browser context and page per worker so read-only room checks do
+  // not pay cold Chromium/WebGL startup for every room. mode "default" keeps
+  // failures isolated (Playwright restarts the worker on failure).
+  test.describe.configure({ mode: "default" });
+  let budgetContext: BrowserContext | undefined;
+  let budgetPage: Page | undefined;
+
+  test.afterAll(async () => {
+    await budgetContext?.close();
+    budgetContext = undefined;
+    budgetPage = undefined;
   });
-}
+
+  for (const room of [
+    "rooftop-bar",
+    "sugar-rush",
+    "warehouse",
+    "karaoke",
+    "bowling",
+    "arcade-bar",
+    "orbit",
+    "la-noche",
+    "mini-golf",
+    "dome",
+    "stadium",
+    "kamayan-hall",
+    "galleria",
+    "roller-rink",
+    "skatepark",
+    "gridiron",
+    "driving-range",
+    "gym",
+    "violet-hour",
+    "boba-matcha",
+    "marina",
+    "courtside",
+    "catwalk",
+    "mermaid-cove",
+    "amusement-park",
+    "ice-rink",
+    "aquarium",
+    "skate-diner",
+    "museum",
+    "halo-halo-cafe",
+    "ramen-shop",
+    "sushi-bar",
+    "lune",
+    "bistro",
+    "salon",
+    "piercing",
+    "laser-tag",
+    "market",
+    "paintball",
+    "music-studio",
+    "zoo",
+    "dealership",
+    "jazz-club",
+    "vinyl-vault",
+    "back-room",
+    "video-store",
+    "tiki-bar",
+    "thrift-temple",
+    "espresso-lab",
+    "hotel-rooftop",
+    "bookshop",
+    "patisserie",
+    "florist",
+    "gallery",
+    "surf-shack",
+    "boardwalk-arcade",
+    "drive-in",
+    "wine-bar",
+    "open-water",
+    "reef-dive",
+    "farm",
+    "forest",
+    "garden",
+  ] as const) {
+    test(`${room} renders within the low-tier draw call budget`, async ({
+      browser,
+    }) => {
+      // Initialize lazily inside the test body so recordTestMap's beforeEach
+      // has already patched browser.newContext() to watch requests.
+      if (!budgetContext || !budgetPage || budgetPage.isClosed()) {
+        budgetContext = await browser.newContext();
+        budgetPage = await budgetContext.newPage();
+      }
+      const page = budgetPage;
+      await page.goto(`${STILL}&room=${room}`);
+      const canvas = canvasOf(page);
+      // the doll alone draws under 10 calls: wait for the room's own frame,
+      // which takes a while to compile on the CPU renderer
+      await expect
+        .poll(async () => Number(await canvas.getAttribute("data-calls")), {
+          timeout: 120_000,
+        })
+        .toBeGreaterThan(15);
+      // the first frames draw mid-load (streamed dolls can show both LOD
+      // meshes for a frame), so read the count once the tenth frame settled it
+      await expect(canvas).toHaveAttribute("data-frames", "10", {
+        timeout: 120_000,
+      });
+      expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
+    });
+  }
+});
 
 test("forest trail: the debug panel opens it", async ({ page }) => {
   const errors = collectErrors(page);

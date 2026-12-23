@@ -417,6 +417,7 @@ cmaj
 cmid
 cocaethylene
 codacy
+codecovcli
 coderabbit
 coily
 colinhume

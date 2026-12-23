@@ -60,3 +60,21 @@ test("a page from another build never gets this worker's cached art", async ({
   });
   expect(cached).toBe(false);
 });
+
+test("production build mounts and renders with no console or page errors", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.text().includes("error from the audio device")) return;
+    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+  });
+  await page.goto(ROOM);
+  const canvas = page.getByRole("img", { name: "3D room view" });
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
+  await expect(page.locator(".loading-veil")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
