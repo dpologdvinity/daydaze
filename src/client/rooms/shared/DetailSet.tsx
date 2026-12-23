@@ -31,7 +31,7 @@ export function DetailSet(props: Props) {
     </AssetSlot>
   );
   return (
-    <group ref={root}>
+    <group ref={root} name={`detail-${props.model}`}>
       {high || near ? (
         <AssetSlot fallback={fallback}>
           <PropSet {...props} model={`${props.model}-hi`} allParts />

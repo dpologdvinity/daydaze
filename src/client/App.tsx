@@ -54,7 +54,6 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
 import { injure, treatInjury } from "../game/injury.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
@@ -186,6 +185,9 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
 const FightPanel = lazy(() =>
   import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
 );
@@ -1062,19 +1064,23 @@ export function App() {
           </LazyPanel>
         )}
         {here.room === "city" && <CityNews />}
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
+          <LazyPanel>
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup

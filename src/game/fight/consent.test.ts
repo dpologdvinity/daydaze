@@ -1,6 +1,7 @@
 // A challenge is scoped to the selected opponent and a fresh match identity.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import {
   parseFightMessage,
   receiveChallenge,
@@ -68,6 +69,12 @@ test("fight relay validates move names, bout identity and sequence", () => {
     assert.equal(parseFightMessage(JSON.stringify(bad)), null);
   }
   assert.equal(parseFightMessage("not JSON"), null);
+  assert.equal(parseFightMessage("null"), null);
+  assert.equal(parseFightMessage("x".repeat(MAX_GAME_DATA + 1)), null);
+  for (const k of ["fight-invite", "fight-accept", "fight-stop"] as const) {
+    const handshake = { k, bout: "a123" };
+    assert.deepEqual(parseFightMessage(JSON.stringify(handshake)), handshake);
+  }
 });
 
 test("a relayed move is gated on consent, matching player, bout and next sequence", async () => {

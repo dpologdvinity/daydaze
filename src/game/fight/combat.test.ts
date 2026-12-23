@@ -79,3 +79,27 @@ test("both peers resolve the same committed attack even if their current positio
     assert.equal(near.fighters[1].hit, inRange ? 1 : 0);
   }
 });
+
+test("a simultaneous knockdown cancels the other fighter's queued impact", () => {
+  let fight = beginFight(0, "sparring");
+  fight = stepFight(chooseMove(fight, 0, "jab", 0), 250);
+  fight = stepFight(chooseMove(fight, 0, "jab", 950), 1200);
+  fight = chooseMove(fight, 0, "jab", 1900);
+  fight = chooseMove(fight, 1, "jab", 1900);
+  const outcome = stepFight(fight, 2150);
+  assert.equal(outcome.fighters[1].knockdowns, 1);
+  assert.equal(outcome.fighters[1].action, null);
+  assert.equal(outcome.fighters[0].hit, 0);
+  // The other side can land a jab after getting back up.
+  const ready = outcome.fighters[1].downUntil + 100;
+  const counter = stepFight(chooseMove(outcome, 1, "jab", ready), ready + 250);
+  assert.equal(counter.fighters[0].hit, 1);
+});
+
+test("nonfinite or stale input cannot rewind a fight", () => {
+  const fight = beginFight(1000, "sparring");
+  for (const time of [Number.NaN, Infinity, 999]) {
+    assert.equal(chooseMove(fight, 0, "jab", time), fight);
+    assert.equal(stepFight(fight, time), fight);
+  }
+});

@@ -3,15 +3,19 @@
 import { useGLTF } from "@react-three/drei";
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
+import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 
-export function BoxingGloves({
-  bones,
-  restInverse,
-}: {
+type Props = {
   bones: ReadonlyMap<string, THREE.Bone>;
   restInverse: ReadonlyMap<string, THREE.Matrix4>;
-}) {
-  const { scene } = useGLTF("/models/boxing/boxing-gloves-hi.glb");
+};
+
+function FittedGloves({
+  bones,
+  restInverse,
+  model,
+}: Props & { model: "boxing-gloves" | "boxing-gloves-hi" }) {
+  const { scene } = useGLTF(`/models/boxing/${model}.glb`);
   const gloves = useMemo(
     () =>
       (["Left", "Right"] as const).flatMap((side) => {
@@ -28,12 +32,13 @@ export function BoxingGloves({
           .applyMatrix4(inverse);
         const axis = knuckleInWrist.normalize();
         const glove = scene.clone(true);
+        glove.name = `${model}-${side}`;
         glove.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
         glove.scale.set(side === "Left" ? -0.58 : 0.58, 0.58, 0.58);
         glove.position.copy(axis).multiplyScalar(-0.05);
         return [{ bone, glove }];
       }),
-    [bones, restInverse, scene],
+    [bones, restInverse, scene, model],
   );
   useLayoutEffect(() => {
     for (const { bone, glove } of gloves) bone.add(glove);
@@ -42,4 +47,18 @@ export function BoxingGloves({
     };
   }, [gloves]);
   return null;
+}
+
+export function BoxingGloves(props: Props) {
+  return (
+    <AssetSlot
+      fallback={
+        <AssetSlot>
+          <FittedGloves {...props} model="boxing-gloves" />
+        </AssetSlot>
+      }
+    >
+      <FittedGloves {...props} model="boxing-gloves-hi" />
+    </AssetSlot>
+  );
 }

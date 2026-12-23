@@ -583,4 +583,11 @@ test("boxing challenges require consent and either fighter can leave", async ({
   await boutA.getByRole("button", { name: "Walk away", exact: true }).click();
   await expect(boutA).toHaveCount(0);
   await expect(boutB).toHaveCount(0, { timeout: 60_000 });
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  await invite.getByRole("button", { name: "Accept" }).click();
+  await expect(boutA).toBeVisible({ timeout: 60_000 });
+  await expect(boutB).toBeVisible();
+  await b.context().close();
+  await expect(boutA).toHaveCount(0, { timeout: 60_000 });
 });

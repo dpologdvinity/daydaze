@@ -2541,9 +2541,7 @@ export function HumanDoll({
     <group {...rest} ref={root} scale={[1, heightScale, 1]}>
       <primitive object={body.scene} />
       {boxing && (
-        <Suspense fallback={null}>
-          <BoxingGloves bones={body.bones} restInverse={body.restInverse} />
-        </Suspense>
+        <BoxingGloves bones={body.bones} restInverse={body.restInverse} />
       )}
       <Jewelry
         piercings={piercings}

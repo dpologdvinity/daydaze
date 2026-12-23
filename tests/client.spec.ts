@@ -7506,6 +7506,61 @@ test("standalone boxing gym trainer uses local coordinates", async ({
   await expect(bout).toHaveCount(0);
 });
 
+test("boxing gym loads detailed models and falls back when downloads fail", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  const loaded = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname);
+  });
+  const waitForGlovesAndBags = async (glove: string) => {
+    await page.waitForFunction(
+      (name) => {
+        const probe: unknown = Reflect.get(window, "__dd");
+        if (typeof probe !== "object" || !probe) return false;
+        const scene: unknown = Reflect.get(probe, "scene");
+        if (typeof scene !== "object" || !scene) return false;
+        const find: unknown = Reflect.get(scene, "getObjectByName");
+        if (typeof find !== "function") return false;
+        const hand: unknown = Reflect.apply(find, scene, [name]);
+        const bag: unknown = Reflect.apply(find, scene, [
+          "detail-punching-bag",
+        ]);
+        if (typeof bag !== "object" || !bag) return false;
+        const parts: unknown = Reflect.get(bag, "children");
+        return (
+          typeof hand === "object" &&
+          hand !== null &&
+          Array.isArray(parts) &&
+          parts.length > 0
+        );
+      },
+      glove,
+      { timeout: 180_000 },
+    );
+  };
+  await page.goto("/?quality=high&room=boxing-gym&at=0,0&debug=1");
+  await waitForGlovesAndBags("boxing-gloves-hi-Left");
+  await expect
+    .poll(() => loaded.has("/models/boxing/punching-bag-hi.glb"))
+    .toBe(true);
+  const failed = new Set<string>();
+  await page.route("**/models/boxing/*-hi.glb", async (route) => {
+    failed.add(new URL(route.request().url()).pathname);
+    await route.abort();
+  });
+  loaded.clear();
+  await page.reload();
+  await waitForGlovesAndBags("boxing-gloves-Left");
+  await expect.poll(() => failed.size).toBe(2);
+  await expect
+    .poll(() => loaded.has("/models/boxing/punching-bag.glb"))
+    .toBe(true);
+  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  await expect(page.getByRole("region", { name: "Sparring" })).toBeVisible();
+});
+
 test("physical shops stay accessible while counters close after hours", async ({
   page,
 }) => {

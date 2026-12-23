@@ -4,10 +4,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { wallSeconds } from "../../game/clock.ts";
+import { PEDESTRIANS, pedestrianAt } from "../../game/city/pedestrians.ts";
 import {
+  holdForFight,
+  releaseFightWatcher,
+} from "../../game/city/streetKnocks.ts";
+import {
+  liveStreetPose,
   resetStreetClock,
+  streetHits,
   streetSeconds,
   tickStreetClock,
+  walkerState,
 } from "./streetHits.ts";
 
 test("streetSeconds returns wallSeconds when scale is 1", () => {
@@ -18,6 +26,37 @@ test("streetSeconds returns wallSeconds when scale is 1", () => {
   assert.ok(now >= before && now <= after);
   tickStreetClock(10, 1);
   assert.ok(Math.abs(streetSeconds(1) - wallSeconds()) < 0.1);
+});
+
+test("live street positions track held fighters and preserve their shared state", (t) => {
+  const index = 0;
+  const previous = streetHits.walkers.get(index);
+  t.after(() => {
+    if (previous) streetHits.walkers.set(index, previous);
+    else streetHits.walkers.delete(index);
+  });
+  streetHits.walkers.delete(index);
+  const time = 20;
+  assert.equal(liveStreetPose(index, time), undefined);
+  const walker = walkerState(index);
+  assert.equal(walkerState(index), walker);
+  const pedestrian = PEDESTRIANS[index];
+  const pose = pedestrianAt(pedestrian, time);
+  assert.ok(
+    holdForFight(
+      walker,
+      pedestrian,
+      time,
+      [pose.x, pose.z],
+      [pose.x + 1, pose.z],
+    ),
+  );
+  const held = liveStreetPose(index, time + 5);
+  assert.ok(held);
+  assert.equal(held.held, true);
+  assert.ok(Math.hypot(held.x - pose.x, held.z - pose.z) < 0.001);
+  releaseFightWatcher(walker, time + 5);
+  assert.equal(liveStreetPose(index, time + 6)?.held, false);
 });
 
 test("tickStreetClock advances by dt * scale and caps long frames", () => {
@@ -32,6 +71,11 @@ test("tickStreetClock advances by dt * scale and caps long frames", () => {
   tickStreetClock(5, 0.05);
   const t2 = streetSeconds(0.05);
   assert.ok(Math.abs(t2 - (t1 + 0.25 * 0.05)) < 1e-6);
+  tickStreetClock(-1, 0.05);
+  assert.equal(streetSeconds(0.05), t2);
 
+  resetStreetClock();
+  tickStreetClock(0, 0.05);
+  assert.ok(Math.abs(streetSeconds(0.05) - wallSeconds()) < 0.1);
   resetStreetClock();
 });
