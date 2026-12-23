@@ -53,8 +53,8 @@ test("the centerpiece stands on the boodle leaf", () => {
   assert.ok(Math.abs(CENTERPIECE.z - TABLE.z) < TABLE.half - 0.25);
 });
 
-/** Walks each leg in turn from where the last one ended: the walker goes
- * straight (it does not path-find), so a player rounds the table in stages. */
+/** Walks each leg in turn from where the last one ended, checking that the
+ * aisles and the routes to the kitchen stay usable. */
 function walkVia(legs: readonly Vec2[]) {
   let position: Vec2 = room.spawn.position;
   for (const at of legs) {
