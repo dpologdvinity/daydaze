@@ -5,15 +5,20 @@ import test from "node:test";
 import {
   DEFAULT_COLD,
   INCUBATION_MIN_MS,
+  MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
+  SNEEZE_INTERVAL_MILD_MS,
+  SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  coldLabel,
   coldPaceMultiplier,
   coldRoll,
   coldStage,
   drinkForCold,
   exposeToCold,
   isForcedDown,
+  markSneezed,
   npcHasCold,
   setResting,
   shouldSneeze,
@@ -210,4 +215,140 @@ test("coldRoll returns a number in [0, 1)", () => {
     const r = coldRoll();
     assert.ok(Number.isFinite(r) && r >= 0 && r < 1);
   }
+});
+
+test("coldLabel, point-blank/NaN sneeze chances, and voluntary rest/medicine edge cases", () => {
+  const t0 = 20_000;
+  assert.equal(coldLabel(DEFAULT_COLD, t0), "Feeling well");
+
+  const mild = startColdNow(DEFAULT_COLD, t0, "mild");
+  assert.equal(coldLabel(mild, t0), "Mild cold");
+  assert.equal(
+    coldLabel(setResting(mild, true, t0), t0),
+    "Resting (mild cold)",
+  );
+  assert.equal(
+    setResting(setResting(mild, true, t0), false, t0).resting,
+    false,
+  );
+
+  const severe = startColdNow(DEFAULT_COLD, t0, "severe");
+  assert.equal(coldLabel(severe, t0), "Bad cold");
+  assert.equal(
+    coldLabel(setResting(severe, true, t0), t0),
+    "Resting (bad cold)",
+  );
+  assert.equal(coldLabel({ ...severe, passedOut: true }, t0), "Passed out");
+
+  // Point-blank and invalid inputs
+  assert.ok(
+    sneezeInfectionChance({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      toPos: [0, 0.01],
+      targetMasked: false,
+      sneezerMasked: false,
+    }) > 0.5,
+  );
+  assert.equal(
+    sneezeInfectionChance({
+      fromPos: [0, 0],
+      fromYaw: Number.NaN,
+      toPos: [0, 0.5],
+      targetMasked: false,
+      sneezerMasked: false,
+    }),
+    0,
+  );
+
+  // Medicine eases severe -> mild and enforces cooldown; fails when healthy
+  assert.equal(takeMedicine(DEFAULT_COLD, t0, 100), null);
+  const treated = takeMedicine(severe, t0, 100);
+  assert.ok(treated);
+  assert.equal(treated.cold.severity, "mild");
+  assert.equal(
+    takeMedicine(treated.cold, t0 + MEDICINE_COOLDOWN_MS - 1000, 100),
+    null,
+  );
+  assert.ok(
+    takeMedicine(treated.cold, t0 + MEDICINE_COOLDOWN_MS + 1000, 100) !== null,
+  );
+});
+
+test("stepCold covers invalid dt, incubation symptoms, hydration, bed rest, and sneezing", () => {
+  const t0 = 30_000;
+  // Invalid dt is a no-op
+  assert.equal(
+    stepCold(DEFAULT_COLD, t0, 0, { moving: false, inBed: false }).event,
+    null,
+  );
+  assert.equal(
+    stepCold(DEFAULT_COLD, t0, -1, { moving: false, inBed: false }).event,
+    null,
+  );
+
+  // Healthy player recovers energy
+  const tired = { ...DEFAULT_COLD, energy: 50 };
+  const rested = stepCold(tired, t0, 2, { moving: false, inBed: false });
+  assert.ok(rested.cold.energy > 50);
+
+  // Incubation crosses into symptoms
+  const incubating = exposeToCold(DEFAULT_COLD, t0, 0, 0.9);
+  const sym = stepCold(incubating, (incubating.symptomsAt ?? t0) + 100, 1, {
+    moving: false,
+    inBed: false,
+  });
+  assert.equal(sym.event, "symptoms");
+
+  // Hydration & bed rest speed healing; mild cold resolves when accelerated past endsAt
+  const hydratedMild = drinkForCold(startColdNow(DEFAULT_COLD, t0, "mild"), t0);
+  const mildStep = stepCold(hydratedMild, t0 + 1000, 1, {
+    moving: true,
+    inBed: false,
+  });
+  assert.ok(mildStep.cold.energy < hydratedMild.energy);
+  const almostDone = {
+    ...startColdNow(DEFAULT_COLD, t0, "mild"),
+    resting: true,
+    endsAt: t0 + 500,
+  };
+  assert.equal(
+    stepCold(almostDone, t0 + 100, 1, { moving: false, inBed: true }).event,
+    "recovered",
+  );
+
+  // Sneezing checks: healthy, passed out, too early, mid-window, overdue
+  assert.equal(
+    shouldSneeze(DEFAULT_COLD, t0, () => 0),
+    false,
+  );
+  const mild = startColdNow(DEFAULT_COLD, t0, "mild");
+  assert.equal(
+    shouldSneeze({ ...mild, passedOut: true }, t0 + 99_000, () => 0),
+    false,
+  );
+  assert.equal(
+    shouldSneeze(mild, t0 + 1000, () => 0),
+    false,
+  );
+  assert.equal(
+    shouldSneeze(mild, t0 + SNEEZE_INTERVAL_MILD_MS * 1.5, () => 1),
+    true,
+  );
+  const severe = startColdNow(DEFAULT_COLD, t0, "severe");
+  const sneezed = markSneezed(severe, t0 + SNEEZE_INTERVAL_SEVERE_MS);
+  assert.equal(sneezed.lastSneezeAt, t0 + SNEEZE_INTERVAL_SEVERE_MS);
+  assert.ok(sneezed.energy < severe.energy);
+  assert.equal(
+    markSneezed(mild, t0 + SNEEZE_INTERVAL_MILD_MS).energy,
+    mild.energy - 1,
+  );
+
+  // validateCold edge cases: invalid severity, bad energy, booleans
+  const validMild = validateCold({ severity: "mild", energy: 42 });
+  assert.equal(validMild.severity, "mild");
+  assert.equal(validMild.energy, 42);
+  const badEnergy = validateCold({ energy: "nope", severity: "other" });
+  assert.equal(badEnergy.energy, 100);
+  assert.equal(badEnergy.severity, null);
 });
