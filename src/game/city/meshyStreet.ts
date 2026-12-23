@@ -120,8 +120,8 @@ const foodSpots = (
 
 const nyCarts = foodSpots([
   [-52.8, -264.6, 5.11],
-  [202.7, -264.6, 5.69],
-  [-436.8, -263.1, 0.43],
+  [205.2, -264.6, 5.69],
+  [-435.8, -263.1, 0.43],
   [-436.3, 246.9, 3.31],
   [74.7, 246.4, 3.29],
 ]);
@@ -132,11 +132,11 @@ const grills = foodSpots([
 ]);
 const hotdogVans = foodSpots([
   [-24.6, -8.7, Math.PI / 2],
-  [-124.6, -263.7, Math.PI / 2],
+  [-125.6, -263.7, Math.PI / 2],
   [312.8, -153.6, 0],
 ]);
 const icecreamVans = foodSpots([
-  [57.3, -180.6, 0],
+  [57.3, -183.1, 0],
   [-247.4, 264.7, -Math.PI / 2],
   [57.3, 231.4, 0],
 ]);
@@ -145,7 +145,7 @@ const icecreamVans = foodSpots([
 // and scan sit on its upper surface, with the player's sidewalk below.
 const MARKET_TABLE_HEIGHT = 0.85;
 const dishTables = foodSpots([
-  [-18.7, 10.1, 0],
+  [-17.7, 10.1, 0],
   [148.2, -10.2, 0],
   [289, 266.5, 0],
 ]);
@@ -192,7 +192,7 @@ const extraFoodProps: readonly Prop[] = [
     height: 1.8,
     range: 50,
     spots: foodSpots([
-      [-30, 10, Math.PI / 2],
+      [-29.5, 10.5, Math.PI / 2],
       [234, -265.5, Math.PI / 2],
       [-140, 266.5, Math.PI / 2],
     ]),
@@ -215,7 +215,7 @@ const extraFoodProps: readonly Prop[] = [
     range: 50,
     spots: foodSpots([
       [285, 266.5, 0],
-      [143, 269, 0],
+      [143, 270.6, 0],
       [-15, -8, Math.PI],
     ]),
   },
@@ -339,7 +339,7 @@ const extraFoodProps: readonly Prop[] = [
     range: 35,
     spots: foodSpots([
       [106.5, 12, Math.PI / 2],
-      [-72.6, -265, -Math.PI / 2],
+      [-72.6, -264, -Math.PI / 2],
       [-185.8, 266, Math.PI / 2],
     ]),
   },

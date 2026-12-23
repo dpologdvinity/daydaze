@@ -460,10 +460,21 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     (f) => !["gas-pump", "hydrant", "subway-entrance"].includes(f),
   );
   assert.deepEqual([...MESHY_TWINS].sort(), used.sort());
+  // Food scans and displays need extra geometry for recognizable ingredients
+  // on Performance. The full city grid still enforces the overall budget.
+  const detailedDisplays = new Set([
+    "vendor-bakery-case",
+    "vendor-bento",
+    "vendor-bread-rack",
+    "vendor-fruit-crate",
+    "vendor-market-scan",
+    "vendor-vegetable-rack",
+  ]);
   for (const name of MESHY_TWINS) {
     const lo = glbCost(`meshy/street/${name}-lo`);
     const full = glbCost(`meshy/street/${name}`);
-    assert.ok(lo.tris <= 1800, `${name}-lo: ${lo.tris}`);
+    const cap = detailedDisplays.has(name) ? 7000 : 1800;
+    assert.ok(lo.tris <= cap, `${name}-lo: ${lo.tris}`);
     assert.ok(lo.tris < full.tris, name);
     assert.ok(lo.parts <= full.parts, name);
   }

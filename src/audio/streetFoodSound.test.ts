@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
-import { vendorSoundAt } from "./streetFoodSound.ts";
+import { createVendorSoundPlayer, vendorSoundAt } from "./streetFoodSound.ts";
+import type { OneShotId } from "./soundFiles.ts";
 
 test("cooking and concession sounds are audible only around their vendors", () => {
   for (const [file, kind] of [
@@ -21,4 +22,45 @@ test("cooking and concession sounds are audible only around their vendors", () =
     assert.ok(farther.level < close.level);
   }
   assert.equal(vendorSoundAt([0, 100]), null);
+});
+
+test("a first visit starts a recording immediately and delayed playback stays local", () => {
+  const spot = STREET_PROPS.find((p) => p.file === "vietnam-drinks-cart")
+    ?.spots[0];
+  assert.ok(spot);
+  const calls: { id: OneShotId; gain: number | (() => number) }[] = [];
+  const player = createVendorSoundPlayer(
+    (id, gain = 1) => {
+      calls.push({ id, gain });
+      return Promise.resolve();
+    },
+    () => undefined,
+  );
+  player.update([0, 100], 5.1);
+  assert.equal(calls.length, 0);
+  player.update([spot.x, spot.z], 5.2);
+  assert.equal(calls.length, 1);
+  const first = calls[0];
+  assert.ok(first);
+  assert.equal(first.id, "street-ice");
+  assert.equal(typeof first.gain, "function");
+  if (typeof first.gain !== "function") throw new Error("expected live gain");
+  assert.equal(first.gain(), 0.35);
+  player.update([spot.x, spot.z + 4], 5.3);
+  assert.ok(first.gain() > 0 && first.gain() < 0.35);
+  assert.equal(calls.length, 1);
+  player.update([0, 100], 5.4);
+  assert.equal(first.gain(), 0);
+  player.update([spot.x, spot.z], 5.5);
+  assert.equal(calls.length, 2);
+  assert.equal(first.gain(), 0, "old visit stays cancelled after reentry");
+  const reentry = calls[1];
+  assert.ok(reentry && typeof reentry.gain === "function");
+  player.update([spot.x, spot.z], 11.6);
+  assert.equal(reentry.gain(), 0, "a superseded pulse stays silent");
+  assert.equal(calls.at(-1)?.id, "street-pour");
+  const last = calls.at(-1);
+  assert.ok(last && typeof last.gain === "function");
+  player.stop();
+  assert.equal(last.gain(), 0);
 });

@@ -2,7 +2,7 @@
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
 import { FOOD_CARTS } from "../game/city/vendors.ts";
 import type { Vec2 } from "../game/walk.ts";
-import { playCachedSound, setLoop, type OneShotId } from "./soundFiles.ts";
+import { playSoundFile, setLoop, type OneShotId } from "./soundFiles.ts";
 
 type VendorSound = "grill" | "steam" | "popcorn" | "drinks";
 const SOUND_RANGE = 8;
@@ -49,16 +49,37 @@ export function vendorSoundAt(
     : null;
 }
 
-/** Play the newly recorded cooking loop and occasional concession sounds. */
-export function updateVendorSound(at: Vec2, pulse: number | null): void {
-  const sound = vendorSoundAt(at);
-  setLoop("street-grill", sound?.kind === "grill" ? sound.level : 0);
-  if (pulse === null || !sound) return;
-  const sounds = VENDOR_PULSES[sound.kind];
-  const id = sounds[pulse % sounds.length];
-  if (id) playCachedSound(id, sound.level);
-}
-
-export function stopVendorSound(): void {
-  setLoop("street-grill", 0);
+/** Start on arrival, then play occasional concession sounds every six seconds.
+ * A delayed recording uses the current volume and cannot outlive its visit.
+ */
+export function createVendorSoundPlayer(play = playSoundFile, loop = setLoop) {
+  let active: ReturnType<typeof vendorSoundAt> = null;
+  let generation = 0;
+  let nextPulse = 0;
+  let pulseIndex = 0;
+  return {
+    update(at: Vec2, now: number) {
+      const sound = vendorSoundAt(at);
+      if (sound?.kind !== active?.kind) {
+        generation++;
+        nextPulse = now;
+        pulseIndex = 0;
+      }
+      active = sound;
+      loop("street-grill", sound?.kind === "grill" ? sound.level : 0);
+      if (!sound || now < nextPulse) return;
+      nextPulse = now + 6;
+      const sounds = VENDOR_PULSES[sound.kind];
+      const id = sounds[pulseIndex % sounds.length];
+      pulseIndex++;
+      const pulse = ++generation;
+      if (!id) return;
+      void play(id, () => (pulse === generation ? (active?.level ?? 0) : 0));
+    },
+    stop() {
+      generation++;
+      active = null;
+      loop("street-grill", 0);
+    },
+  };
 }

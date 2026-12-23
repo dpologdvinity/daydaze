@@ -195,20 +195,25 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
-/** One-shot files; `gain` (0..1) turns a far-off sound down. */
-export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
+/** One-shot files; a live gain can cancel or adjust playback while decoding. */
+export async function playSoundFile(
+  id: OneShotId,
+  gain: number | (() => number) = 1,
+): Promise<void> {
   const bus = getSharedAudioBus();
   const ctx = bus.getContext();
   const dest = bus.getSfxDestination();
   if (!ctx || !dest || ctx.state !== "running") return;
   try {
     const buffer = await load(id, ctx);
+    const volume = typeof gain === "function" ? gain() : gain;
+    if (ctx.state !== "running" || volume <= 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    if (gain >= 1) source.connect(dest);
+    if (volume >= 1) source.connect(dest);
     else {
       const level = ctx.createGain();
-      level.gain.value = Math.max(0, gain);
+      level.gain.value = Math.max(0, volume);
       source.connect(level).connect(dest);
     }
     source.start();

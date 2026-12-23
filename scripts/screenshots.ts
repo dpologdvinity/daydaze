@@ -77,6 +77,7 @@ function streetFoodShot(
   return {
     name,
     query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
+    ...(quality === "high" ? { viewport: { width: 1024, height: 640 } } : {}),
     act: async (page: Page) => {
       await furnitureReady(page);
       await page.waitForFunction(
@@ -3139,15 +3140,15 @@ const SHOTS: {
   streetFoodShot(
     "street-food-cart",
     "low",
-    "202.7,-261.5",
-    "207,2.8,-260,202.7,1.2,-264.6",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
     "ny-hotdog-cart",
   ),
   streetFoodShot(
     "street-food-cart-high",
     "high",
-    "202.7,-261.5",
-    "207,2.8,-260,202.7,1.2,-264.6",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
     "ny-hotdog-cart",
   ),
   streetFoodShot(
@@ -3195,127 +3196,127 @@ const SHOTS: {
   streetFoodShot(
     "street-food-coffee",
     "low",
-    "-24,9.5",
+    "-21.8,8.4",
     "-20,2.8,14,-24,1.2,10",
     "coffee-cart",
   ),
   streetFoodShot(
     "street-food-coffee-high",
     "high",
-    "-24,9.5",
+    "-21.8,8.4",
     "-20,2.8,14,-24,1.2,10",
     "coffee-cart",
   ),
   streetFoodShot(
     "street-food-simit",
     "low",
-    "-30,10",
-    "-32,2.6,14,-30,1,10",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
     "simit-cart",
   ),
   streetFoodShot(
     "street-food-simit-high",
     "high",
-    "-30,10",
-    "-32,2.6,14,-30,1,10",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
     "simit-cart",
   ),
   streetFoodShot(
     "street-food-kokorec",
     "low",
-    "103,12",
-    "107,2.8,8,103,1.2,12",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
     "kokorec-cart",
   ),
   streetFoodShot(
     "street-food-kokorec-high",
     "high",
-    "103,12",
-    "107,2.8,8,103,1.2,12",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
     "kokorec-cart",
   ),
   streetFoodShot(
     "street-food-vietnam",
     "low",
-    "261,275",
+    "261,276.8",
     "264,2.8,279,261,1.2,275",
     "vietnam-drinks-cart",
   ),
   streetFoodShot(
     "street-food-vietnam-high",
     "high",
-    "261,275",
+    "261,276.8",
     "264,2.8,279,261,1.2,275",
     "vietnam-drinks-cart",
   ),
   streetFoodShot(
     "street-food-vendor-details",
     "low",
-    "34.5,-10.5",
+    "39,-9.3",
     "31.5,1.75,-7.5,35.5,0.8,-10.5",
     "vendor-stool",
   ),
   streetFoodShot(
     "street-food-vendor-details-high",
     "high",
-    "34.5,-10.5",
+    "39,-9.3",
     "31.5,1.75,-7.5,35.5,0.8,-10.5",
     "vendor-stool",
   ),
   streetFoodShot(
     "street-food-produce-display",
     "low",
-    "107,12",
-    "110.5,2.6,8.5,107,0.8,12",
+    "112,11.8",
+    "111.8,2.6,8.5,107.5,0.95,12",
     "vendor-vegetable-rack",
   ),
   streetFoodShot(
     "street-food-produce-display-high",
     "high",
-    "107,12",
-    "110.5,2.6,8.5,107,0.8,12",
+    "112,11.8",
+    "111.8,2.6,8.5,107.5,0.95,12",
     "vendor-vegetable-rack",
   ),
   streetFoodShot(
     "street-food-market-dishes",
     "low",
-    "-18.7,10.1",
-    "-17,1.8,7.7,-19.7,0.95,10.1",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
     "vendor-bento",
   ),
   streetFoodShot(
     "street-food-market-dishes-high",
     "high",
-    "-18.7,10.1",
-    "-17,1.8,7.7,-19.7,0.95,10.1",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
     "vendor-bento",
   ),
   streetFoodShot(
     "street-food-bread-rack",
     "low",
-    "-32.3,10",
-    "-33.5,2.1,7.5,-31.5,0.8,10",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
     "vendor-bread-rack",
   ),
   streetFoodShot(
     "street-food-bread-rack-high",
     "high",
-    "-32.3,10",
-    "-33.5,2.1,7.5,-31.5,0.8,10",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
     "vendor-bread-rack",
   ),
   streetFoodShot(
     "street-food-popcorn",
     "low",
-    "143,269",
-    "146,2.5,273,143,0.9,269",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
     "popcorn-vendor",
   ),
   streetFoodShot(
     "street-food-popcorn-high",
     "high",
-    "143,269",
-    "146,2.5,273,143,0.9,269",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
     "popcorn-vendor",
   ),
   // the parked sports car and cop car from the road, by day and at night:
@@ -5743,7 +5744,11 @@ if (process.argv[2] === "--list-spots") {
         // a live frame loop can make the capture wait a long time on SwiftShader
         await page.screenshot({
           path: `docs/screenshots/${shot.name}.png`,
-          timeout: 180_000,
+          timeout:
+            shot.name.startsWith("street-food-") &&
+            shot.query.includes("quality=high")
+              ? 360_000
+              : 180_000,
         });
         const seconds = Math.round((Date.now() - started) / 1000);
         console.log(

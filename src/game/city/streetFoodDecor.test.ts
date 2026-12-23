@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CITY_AREA, CITY_SURFACES } from "./layout.ts";
+import { CITY_AREA, CITY_SURFACES, PROPS } from "./layout.ts";
+import { FURNITURE } from "./dressing.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
 import { STREET_PROPS } from "./meshyStreet.ts";
 
@@ -74,6 +75,41 @@ for (const [file, width, depth, count, oldFile] of models) {
     }
   });
 }
+
+// Ground-level displays cannot stand over an established tree, lamp or bin.
+test("vendor footprints clear existing street furniture centers", () => {
+  const imported = new Set<string>(models.map(([name]) => name));
+  const fixtures = [
+    ...FURNITURE.map(({ kind, x, z }) => ({ kind, x, z })),
+    ...PROPS.map(({ kind, position: [x, z] }) => ({ kind, x, z })),
+    ...STREET_PROPS.filter((p) => !imported.has(p.file)).flatMap((p) =>
+      p.spots.map(({ x, z }) => ({ kind: p.file, x, z })),
+    ),
+  ];
+  for (const [file, width, depth] of models) {
+    if (width <= 0.6 && depth <= 0.6) continue;
+    const prop = STREET_PROPS.find((p) => p.file === file);
+    assert.ok(prop);
+    for (const spot of prop.spots) {
+      if (spot.y !== 0) continue;
+      const cos = Math.cos(spot.yaw);
+      const sin = Math.sin(spot.yaw);
+      const hit = fixtures.find(({ x, z }) => {
+        const dx = x - spot.x;
+        const dz = z - spot.z;
+        return (
+          Math.abs(dx * cos - dz * sin) < width / 2 &&
+          Math.abs(dx * sin + dz * cos) < depth / 2
+        );
+      });
+      assert.equal(
+        hit,
+        undefined,
+        `${file} at ${spot.x},${spot.z} overlaps ${hit?.kind}`,
+      );
+    }
+  }
+});
 
 // The distance atlas must still show the source glass and translucent covers.
 test("translucent vendor distance models keep separate opaque and blended parts", () => {
