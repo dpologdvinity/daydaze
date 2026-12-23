@@ -7073,3 +7073,31 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
 });
+
+test("Clay Day keeps a crafted basket and spends the selected materials", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await seedSave(page, {
+    farm: { groceries: { wheat: 3 } },
+    garden: { produce: { sunflower: 1 } },
+  });
+  await page.goto(`${STILL}&room=pottery`, { timeout: 150_000 });
+  await expect(roomTitle(page)).toHaveText("Clay Day", { timeout: 150_000 });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Craft workshop" })
+    .click();
+  const panel = page.getByRole("region", { name: "Craft workshop" });
+  await panel.getByRole("button", { name: "Woven keepsake basket" }).click();
+  await panel.getByRole("button", { name: "Begin assembly" }).click();
+  const keep = panel.getByRole("button", { name: "Keep craft" });
+  await expect(keep).toBeEnabled();
+  await keep.click();
+  await expect(
+    panel.getByRole("list", { name: "Craft mastery" }),
+  ).toContainText("1 kept");
+  await expect(
+    panel.getByRole("list", { name: "Craft materials" }),
+  ).toContainText("wheat: 0 / 3");
+});

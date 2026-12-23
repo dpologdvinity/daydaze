@@ -2233,6 +2233,35 @@ const SHOTS: {
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
+  {
+    name: "clay-day-crafting",
+    query: "room=pottery&quality=low",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            farm: { groceries: { wheat: 3 } },
+            garden: { produce: { sunflower: 1 } },
+            crafts: {
+              records: { "paper-star": { crafted: 5, owned: 5, best: 95 } },
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Craft workshop" })
+        .click({ timeout: 150_000 });
+      await page
+        .getByRole("region", { name: "Craft workshop" })
+        .getByRole("button", { name: "Woven keepsake basket" })
+        .click();
+    },
+  },
   { name: "florist", query: "room=florist" },
   // the Night-Bloom Fan on the counter, seen from where a shopper stands
   {

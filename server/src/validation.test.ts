@@ -96,6 +96,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     farm: save.farm,
     pottery: save.pottery,
     pots: save.pots,
+    crafts: save.crafts,
     consigned: save.consigned,
     contests: save.contests,
     bouquet: save.bouquet,

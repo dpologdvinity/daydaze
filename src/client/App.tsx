@@ -38,6 +38,7 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account } from "./net/account.ts";
+import { useCrafting } from "./rooms/crafting/useCrafting.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushScores,
@@ -545,6 +546,7 @@ export function App() {
     [],
   );
   useCloudSave(save, restoreSave, adoptProgress);
+  useCrafting(save, latest, setSave, adoptProgress);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, strictChat } }));
@@ -847,6 +849,7 @@ export function App() {
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          crafts={save.crafts}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);

@@ -1249,3 +1249,20 @@
     animation: none;
   }
 }
+
+.craft-records {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.craft-records li {
+  display: grid;
+  gap: 2px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.craft-records li span {
+  font-size: 0.85em;
+}

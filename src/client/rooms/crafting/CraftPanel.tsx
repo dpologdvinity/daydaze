@@ -1,0 +1,174 @@
+// A free workbench in Clay Day. Players select materials and a recipe, wait
+// for assembly, then keep the result. Leaving or canceling spends nothing.
+import { useEffect, useRef, useState, type JSX } from "react";
+import {
+  beginCraft,
+  canCraft,
+  craftInputs,
+  CRAFT_IDS,
+  CRAFT_RECIPES,
+  CRAFT_SECONDS,
+  type CraftId,
+  type CraftRun,
+} from "../../../game/crafting.ts";
+import { GLAZES } from "../../../game/pottery.ts";
+import { Panel } from "../../ui/kit/index.ts";
+import { CraftRecords } from "../../ui/CraftRecords.tsx";
+import { craftDesk } from "./craftDesk.ts";
+
+export function CraftPanel(): JSX.Element {
+  const { save, commit } = craftDesk.use();
+  const [recipe, setRecipe] = useState<CraftId>("paper-star");
+  const [potIndex, setPotIndex] = useState<number | null>(null);
+  const [run, setRun] = useState<CraftRun | null>(null);
+  const [finished, setFinished] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const active = useRef<CraftRun | null>(null);
+  useEffect(() => {
+    if (!run || finished) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(timer);
+  }, [run, finished]);
+  if (!save)
+    return (
+      <Panel
+        title="Craft workshop"
+        className="game-panel"
+        aria-label="Craft workshop"
+      >
+        <p>Loading your materials…</p>
+      </Panel>
+    );
+  const inputs = craftInputs(recipe);
+  const start = () => {
+    const at = Date.now();
+    const next = beginCraft(save, recipe, potIndex, at, crypto.randomUUID());
+    if (!next) return;
+    active.current = next;
+    setRun(next);
+    setNow(at);
+    setFinished(false);
+  };
+  const clear = () => {
+    active.current = null;
+    setRun(null);
+    setFinished(false);
+  };
+  const elapsed = run
+    ? Math.min(CRAFT_SECONDS, Math.max(0, (now - run.startedAt) / 1000))
+    : 0;
+  const finish = () => {
+    const pending = active.current;
+    if (
+      !commit ||
+      !pending ||
+      Date.now() - pending.startedAt < CRAFT_SECONDS * 1000
+    )
+      return;
+    active.current = null;
+    setFinished(true);
+    commit(pending);
+  };
+  return (
+    <Panel
+      title="Craft workshop"
+      className="game-panel"
+      aria-label="Craft workshop"
+    >
+      {run && !finished ? (
+        <>
+          <h3>{CRAFT_RECIPES[run.recipe].title}</h3>
+          <label>
+            Assembly <progress max={CRAFT_SECONDS} value={elapsed} />
+          </label>
+          <button
+            type="button"
+            className="game-main"
+            disabled={elapsed < CRAFT_SECONDS}
+            onClick={finish}
+          >
+            Keep craft
+          </button>
+          <button type="button" onClick={clear}>
+            Cancel assembly
+          </button>
+        </>
+      ) : (
+        <>
+          {run && finished && (
+            <p role="status">
+              {save.crafts.last?.id === run.id
+                ? `${CRAFT_RECIPES[run.recipe].title} kept · Quality ${save.crafts.last.score}%`
+                : "Your materials changed. Choose the recipe again."}
+            </p>
+          )}
+          <div className="game-row" role="group" aria-label="Craft recipes">
+            {CRAFT_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={recipe === id}
+                onClick={() => {
+                  setRecipe(id);
+                  setPotIndex(null);
+                  clear();
+                }}
+              >
+                {CRAFT_RECIPES[id].title}
+              </button>
+            ))}
+          </div>
+          <h3>Materials</h3>
+          <ul aria-label="Craft materials">
+            {inputs.farm.map(([id, amount]) => (
+              <li key={id}>
+                {id}: {save.farm.groceries[id]} / {amount}
+              </li>
+            ))}
+            {inputs.garden.map(([id, amount]) => (
+              <li key={id}>
+                {id}: {save.garden.produce[id]} / {amount}
+              </li>
+            ))}
+            {inputs.pot !== null && (
+              <li>Fired pottery · score {inputs.pot}+ required</li>
+            )}
+            {!inputs.farm.length &&
+              !inputs.garden.length &&
+              inputs.pot === null && <li>Free workshop paper</li>}
+          </ul>
+          {inputs.pot !== null && (
+            <div
+              role="group"
+              aria-label="Choose a fired pot"
+              className="game-row"
+            >
+              {save.pots.map((pot, index) => (
+                <button
+                  key={index}
+                  type="button"
+                  aria-pressed={potIndex === index}
+                  disabled={pot.score < (inputs.pot ?? 0)}
+                  onClick={() => setPotIndex(index)}
+                >
+                  {index + 1}.{" "}
+                  {GLAZES.find((glaze) => glaze.color === pot.glaze)?.name}{" "}
+                  {pot.target} · {pot.score}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="game-main"
+            disabled={!commit || !canCraft(save, recipe, potIndex)}
+            onClick={start}
+          >
+            Begin assembly
+          </button>
+          <CraftRecords crafts={save.crafts} />
+        </>
+      )}
+    </Panel>
+  );
+}

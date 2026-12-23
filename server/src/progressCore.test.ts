@@ -718,3 +718,13 @@ test("fit-check accepts plausible scores, records the best, and pays no Fame XP"
   assert.equal(r.state.bests["fit-check"], 100);
   assert.equal(r.state.xp.fame, 0);
 });
+
+test("craft results pay Hustle XP and reject impossible scores", () => {
+  const result = applyScore(freshState(), "crafting", 95, NOW);
+  assert.ok(result);
+  assert.equal(result.ladder, "hustle");
+  assert.ok(result.state.xp.hustle > 0);
+  for (const score of [69, 101, 95.5]) {
+    assert.equal(applyScore(freshState(), "crafting", score, NOW), null);
+  }
+});

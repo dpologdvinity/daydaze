@@ -38,6 +38,12 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import {
+  cleanCrafts,
+  EMPTY_CRAFTS,
+  mergeCraftRecords,
+  type CraftSave,
+} from "./crafting.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -116,6 +122,8 @@ export type SaveV1 = {
   pottery: FiredPot | null;
   /** Fired Clay Day pieces displayed at home, newest last. */
   pots: FiredPot[];
+  /** Handcrafted keepsakes and their permanent mastery records. */
+  crafts: CraftSave;
   /** Pots consigned at Gallery 44 and the daily collection ledger. */
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
@@ -180,6 +188,7 @@ export function createDefaultSave(name: string): SaveV1 {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -288,6 +297,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
       const pots = cleanPots(save.get("pots"), save.get("pottery"));
       return { pottery: pots.at(-1) ?? null, pots };
     })(),
+    crafts: cleanCrafts(save.get("crafts")),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
@@ -311,7 +321,10 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  if (stored.name !== current.name) return stored;
+  const crafts = mergeCraftRecords(stored.crafts, current.crafts);
+  return crafts === stored.crafts ? stored : { ...stored, crafts };
 }
 
 /**

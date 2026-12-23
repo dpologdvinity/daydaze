@@ -1,5 +1,6 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
+import { EMPTY_CRAFTS } from "./crafting.ts";
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -73,6 +74,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -143,6 +145,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -257,6 +260,7 @@ test("a save from before the swimsuit slot still loads", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -344,6 +348,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -404,6 +409,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,
@@ -605,6 +611,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     farm: createDefaultFarm(),
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     bouquet: null,

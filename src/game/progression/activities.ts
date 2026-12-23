@@ -75,6 +75,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   haunted: "street",
   "reef-dive": "fame",
   pottery: "hustle",
+  crafting: "hustle",
 };
 const GRADE_XP: Record<PayGrade, number> = { C: 25, B: 45, A: 70, S: 100 };
 const BEST_XP = 25;

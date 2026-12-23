@@ -226,9 +226,15 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "SkeePanel",
   ),
   "surf-shack": panel(() => import("../rooms/surf/SurfPanel.tsx"), "SurfPanel"),
-  pottery: panel(
-    () => import("../rooms/pottery/PotteryPanel.tsx"),
-    "PotteryPanel",
+  pottery: games(
+    [
+      "Pottery",
+      panel(() => import("../rooms/pottery/PotteryPanel.tsx"), "PotteryPanel"),
+    ],
+    [
+      "Craft workshop",
+      panel(() => import("../rooms/crafting/CraftPanel.tsx"), "CraftPanel"),
+    ],
   ),
   gallery: panel(() => import("../rooms/gallery/PaintPanel.tsx"), "PaintPanel"),
   florist: panel(
