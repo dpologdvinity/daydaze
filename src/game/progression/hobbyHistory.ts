@@ -38,9 +38,17 @@ export function historyCheckpoint(
   sequence: number,
   history: readonly HobbyReceipt[] | undefined,
 ): number {
-  return history?.length
-    ? Math.max(0, Math.min(...history.map((entry) => entry.sequence)) - 1)
-    : sequence;
+  if (!history?.length) return sequence;
+  const recent = history.filter((entry) => !pending(entry));
+  const window = recent.length ? recent : history;
+  return Math.max(0, Math.min(...window.map((entry) => entry.sequence)) - 1);
+}
+
+export function expiredReceipt(
+  entry: HobbyReceipt,
+  checkpoint: number,
+): boolean {
+  return !pending(entry) && entry.sequence <= checkpoint;
 }
 
 export function confirmHistory<T extends HobbyReceipt>(
