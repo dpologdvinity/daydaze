@@ -68,7 +68,7 @@ import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { reactingNow, tickReactionClock } from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
-import { endJump, jumping, startJump } from "./jump.ts";
+import { endJump, jumping, spaceClaimed, startJump } from "./jump.ts";
 import {
   getStaminaSnapshot,
   spendJumpStamina,
@@ -89,7 +89,6 @@ import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
 import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
-import { CITY_AREA } from "../../game/city/layout.ts";
 import { groundAt } from "../../game/city/ground.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
@@ -432,16 +431,13 @@ export function PlayerController({
   const swimY = useRef(0);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
-  // Space jumps in the city (other rooms give Space to their games);
-  // Q and / jump in any room, standing or while moving, when stamina allows.
+  // Space jumps in any room (standing or moving) unless an active minigame claims it.
   useEffect(() => {
     if (editing) return;
     const key = (e: KeyboardEvent) => {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-      const isSpace = e.code === "Space";
-      const isAltJump = JUMP_CODES.has(e.code);
-      if (!isSpace && !isAltJump) return;
-      if (isSpace && area !== CITY_AREA) return;
+      if (!JUMP_CODES.has(e.code)) return;
+      if (spaceClaimed()) return;
       if (driving.session || driving.passenger) return;
       if (
         ignoresKeys(e.target, e.code) ||
@@ -452,15 +448,15 @@ export function PlayerController({
       if (jumping(performance.now())) return;
       if (!spendJumpStamina(getFoodState().needs)) return;
       e.preventDefault();
-      // Standing Space jumps still cancel on walk; Q, / and moving jumps play through
-      const stopOnMove = isSpace && !walking.current && !player.walk.target;
+      // Standing Space jumps still cancel on walk; moving Space jumps play through
+      const stopOnMove = !walking.current && !player.walk.target;
       startJump(performance.now(), stopOnMove);
       gait.current.jumpStay = stopOnMove;
       gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [area, player, editing]);
+  }, [player, editing]);
   // leaving the room mid-dive must not leave the next one underwater
   useEffect(() => () => submergedView.set({ on: false }), []);
   useFrame((state, rawDt) => {
