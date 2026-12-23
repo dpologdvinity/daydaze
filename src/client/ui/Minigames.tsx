@@ -1,8 +1,7 @@
 // Mounts the open minigame. Each one is lazy-loaded, since they are big and
 // rarely opened.
 import { lazy, Suspense, useState } from "react";
-import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
-import { booth, requestBoothVisit } from "../net/photoBoothStore.ts";
+import type { MinigameId } from "../../game/hotspots.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { hostedTrivia } from "../../game/triviaNight.ts";
 import { themeOfWeek } from "../../minigames/trivia/themes.ts";
@@ -12,7 +11,6 @@ import type { BoothId } from "../../minigames/midway/engine.ts";
 import { award } from "./prizeDesk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { nightClock } from "../city/eventClocks.ts";
-import { useNight } from "../rooms/useNight.ts";
 
 // The minigames are big and rarely opened, so their code loads on first play.
 const Bassline = lazy(() =>
@@ -55,39 +53,6 @@ const Trivia = lazy(() =>
     default: m.Trivia,
   })),
 );
-
-function BoothVisitButton() {
-  const { open } = booth.use();
-  return open ? null : (
-    <button type="button" onClick={requestBoothVisit}>
-      Visit photo booth
-    </button>
-  );
-}
-
-/** The keyboard route to each hotspot in this room, as plain buttons. */
-export function VenueGames({
-  room,
-  onPlay,
-}: {
-  room: RoomId;
-  onPlay: (game: MinigameId) => void;
-}) {
-  // a night's games show while it is on (the hook re-draws as it starts)
-  useNight(room);
-  const spots = hotspotsIn(room, nightClock());
-  if (spots.length === 0) return null;
-  return (
-    <nav className="venue-games" aria-label="Games in this room">
-      {room === "amusement-park" && <BoothVisitButton />}
-      {spots.map((spot) => (
-        <button key={spot.id} type="button" onClick={() => onPlay(spot.game)}>
-          {spot.label}
-        </button>
-      ))}
-    </nav>
-  );
-}
 
 // Cabinets whose best round goes to the prize desk (bests, daily challenges).
 const PRIZES: Partial<Record<MinigameId, PrizeGame>> = {

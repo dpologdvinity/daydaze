@@ -97,7 +97,6 @@ import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
-import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
@@ -190,6 +189,9 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
+);
+const GameOverlay = lazy(() =>
+  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
 );
 const Collections = lazy(() =>
   import("./ui/Collections.tsx").then((m) => ({ default: m.Collections })),
