@@ -1126,7 +1126,7 @@ function hairReviewShots(files: readonly string[]): string[] {
     const id = match[1];
     const lod = match[3] ? "far" : "near";
     tokens.add(
-      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=original&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
+      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=original&review=1&lod=${lod}&quality=${lod === "far" ? "low" : "high"}&studio=1&w=1920&h=1080`,
     );
   }
   return [...tokens];
