@@ -40,6 +40,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { useFarmState } from "./farm/farmSession.ts";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
@@ -116,9 +117,25 @@ function HarvestBasket() {
   });
   return (
     <group ref={group} position={[12.65, 0, 13.45]} rotation={[0, 0.2, 0]}>
-      <Suspense fallback={<ModelInstance path={BASKET_MODELS.low} />}>
-        <ModelInstance path={BASKET_MODELS[detail]} />
-      </Suspense>
+      <AssetBoundary
+        fallback={
+          <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.38, 0.28, 0.4, 12]} />
+            <meshStandardMaterial color="#ae8958" roughness={0.9} />
+          </mesh>
+        }
+      >
+        <Suspense fallback={null}>
+          <AssetBoundary
+            key={detail}
+            fallback={<ModelInstance path={BASKET_MODELS.low} />}
+          >
+            <Suspense fallback={<ModelInstance path={BASKET_MODELS.low} />}>
+              <ModelInstance path={BASKET_MODELS[detail]} />
+            </Suspense>
+          </AssetBoundary>
+        </Suspense>
+      </AssetBoundary>
     </group>
   );
 }

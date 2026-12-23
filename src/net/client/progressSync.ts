@@ -34,7 +34,18 @@ export function adoptServerProgress(
   server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
 ): SaveV1 {
   const { progression } = save;
-  const { street, fame, hustle } = server.xp;
+  // Paid hobby claims only grow on an account. A reply missing a claim we
+  // have already adopted may have been produced before a later save reply.
+  const older =
+    server.hobbies !== undefined &&
+    progression.hobbies.some((claim) => !server.hobbies?.includes(claim));
+  const { street, fame, hustle } = older
+    ? {
+        street: Math.max(progression.xp.street, server.xp.street),
+        fame: Math.max(progression.xp.fame, server.xp.fame),
+        hustle: Math.max(progression.xp.hustle, server.xp.hustle),
+      }
+    : server.xp;
   const hobbies = server.hobbies
     ? [...new Set([...progression.hobbies, ...server.hobbies])]
     : progression.hobbies;
@@ -44,7 +55,8 @@ export function adoptServerProgress(
     title: null,
     hobbies,
   };
-  const next = server.title === null ? base : selectTitle(base, server.title);
+  const title = older ? progression.title : server.title;
+  const next = title === null ? base : selectTitle(base, title);
   const same =
     next.xp.street === progression.xp.street &&
     next.xp.fame === progression.xp.fame &&
