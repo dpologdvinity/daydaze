@@ -2,6 +2,7 @@
 // saved training commit together; the account upload settles the same receipt.
 import { useEffect, useRef, type RefObject } from "react";
 import { playSoundFile } from "../../../audio/soundFiles.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { recordPetShow } from "../../../game/petTraining.ts";
 import {
   applyPrize,
@@ -9,7 +10,7 @@ import {
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../game/save.ts";
-import { account } from "../../net/account.ts";
+import { account, accountHobby } from "../../net/account.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 import { petDesk, type ShowEntry } from "./petDesk.ts";
 
@@ -44,15 +45,18 @@ export function usePetShowCompletion(
         if (!prize) return;
         pending.current = { entry, prize };
         setSave((current) => {
-          if (!matches(current, entry) || !current.pet) return current;
+          if (
+            !matches(current, entry) ||
+            !current.pet ||
+            historyFull(current.pet.training.showHistory, accountHobby(current))
+          )
+            return current;
           const training = recordPetShow(current.pet.training, entry.show);
-          return training === current.pet.training
-            ? current
-            : applyPrize(
-                { ...current, pet: { ...current.pet, training } },
-                "pet-show",
-                prize,
-              );
+          if (training === current.pet.training) return current;
+          const next = { ...current, pet: { ...current.pet, training } };
+          return accountHobby(current)
+            ? next
+            : applyPrize(next, "pet-show", prize);
         });
       },
     });
