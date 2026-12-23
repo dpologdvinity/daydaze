@@ -137,6 +137,9 @@ export function pickClip(s: DollState): Play | null {
   if (s.afloat) return play(s.speed > MOVING ? SWIM_CLIP : TREAD_CLIP);
   // a wheelchair user rolls along sitting: no stride, whatever her mood
   if (s.seated) return play(SEAT_CLIP);
+  // resting sick / passed out: loop the laying cough clip (falls back while moves loads)
+  if (s.hold === "lay-cough-mild" || s.hold === "lay-cough-severe")
+    return play(s.hold, 1, 0, "idle-breathing");
   if (s.speed > MOVING) {
     const walk = clipOf(s.walk);
     if (walk?.kind !== "walk") return null;

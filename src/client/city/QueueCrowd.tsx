@@ -4,7 +4,11 @@
 // runs per frame.
 
 import { useEffect, useMemo, useRef, type JSX } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { npcHasCold, SNEEZE_MAX_DIST } from "../../game/cold.ts";
+import { coldDesk } from "../world/cold.ts";
+import { playerSpot } from "../world/playerSpot.ts";
 import {
   QUEUE_LOOKS,
   QUEUE_NEAR,
@@ -64,11 +68,40 @@ function Look({
   );
 }
 
+/** Ambient sneeze emitter for sick bystanders waiting in club queues. */
+function QueueSneezes(): null {
+  const nextCheck = useRef(0);
+  const cooldowns = useRef<Map<number, number>>(new Map());
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (t < nextCheck.current) return;
+    nextCheck.current = t + 1;
+    const hourBucket = Math.floor(Date.now() / 3_600_000);
+    for (let i = 0; i < QUEUE_SPOTS.length; i++) {
+      const s = QUEUE_SPOTS[i];
+      if (Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z) > SNEEZE_MAX_DIST)
+        continue;
+      if (!npcHasCold(`queue-${i}`, hourBucket)) continue;
+      const readyAt = cooldowns.current.get(i) ?? 0;
+      if (t < readyAt) continue;
+      cooldowns.current.set(i, t + 25 + ((i * 11) % 20));
+      coldDesk.onExpose?.({
+        fromPos: [s.x, s.z],
+        fromYaw: s.yaw,
+        sneezerMasked: false,
+      });
+      break;
+    }
+  });
+  return null;
+}
+
 export function QueueCrowd(): JSX.Element {
   const low = useQuality() === "low";
   const { at } = cityFurniture.use();
   return (
     <>
+      <QueueSneezes />
       {QUEUE_LOOKS.map((look) => (
         <Look
           key={look}

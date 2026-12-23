@@ -18,6 +18,7 @@ export const coldDesk: {
   cold: ColdSave;
   moving: boolean;
   yaw: number;
+  lastPlayerSneezeAt: number;
   onExpose: ((event: ColdSneezeEvent) => void) | null;
   onDrink: (() => void) | null;
   onSneeze: (() => void) | null;
@@ -27,6 +28,7 @@ export const coldDesk: {
   cold: DEFAULT_COLD,
   moving: false,
   yaw: 0,
+  lastPlayerSneezeAt: 0,
   onExpose: null,
   onDrink: null,
   onSneeze: null,

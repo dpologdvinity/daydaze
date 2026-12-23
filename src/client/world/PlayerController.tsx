@@ -1,6 +1,6 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
-import { coldPaceMultiplier } from "../../game/cold.ts";
+import { coldPaceMultiplier, coldStage } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
 import { coldDesk } from "./cold.ts";
 import { injuryDesk } from "./injury.ts";
@@ -385,6 +385,8 @@ export function PlayerController({
   // "lay": lying on a bed, the Sit mood with the lying pose
   const [riding, setRiding] = useState<Mood | "lay" | null>(null);
   const shownRide = useRef<Mood | "lay" | null>(null);
+  const [coughing, setCoughing] = useState<"mild" | "severe" | null>(null);
+  const shownCough = useRef<"mild" | "severe" | null>(null);
   const walking = useRef(false);
   const reactShown = useRef<ReactionId | null>(null);
   const tagAt = useRef<{
@@ -485,6 +487,17 @@ export function PlayerController({
     if (rideMood !== shownRide.current) {
       shownRide.current = rideMood;
       setRiding(rideMood);
+    }
+    const coldNow = Date.now();
+    const stage = coldStage(coldDesk.cold, coldNow);
+    const coughNow: "mild" | "severe" | null = coldDesk.cold.passedOut
+      ? "severe"
+      : coldDesk.cold.resting && (stage === "mild" || stage === "severe")
+        ? stage
+        : null;
+    if (coughNow !== shownCough.current) {
+      shownCough.current = coughNow;
+      setCoughing(coughNow);
     }
     // a reaction (a flinch from a tag, a trip) plays its clip on her doll and
     // holds her where she stands until it is over
@@ -713,23 +726,27 @@ export function PlayerController({
           look={worn}
           swim={swim}
           body={body}
-          mood={riding === "lay" ? "sit" : (riding ?? mood)}
+          mood={coughing ? "sit" : riding === "lay" ? "sit" : (riding ?? mood)}
           dance={dance}
           couple={paired && mirrored(paired.e) ? paired.role : undefined}
           partnerFace={partnerFace}
           hold={
-            riding === "lay"
-              ? LAY_HOLD
-              : (riding ?? mood) === "sit"
-                ? seatedHold({
-                    mood,
-                    dance,
-                    picked: holds.sit,
-                    seatHold: player.seat?.hold,
-                  })
-                : (riding ?? mood) === "pose"
-                  ? holds.pose
-                  : "built"
+            coughing
+              ? coughing === "severe"
+                ? "lay-cough-severe"
+                : "lay-cough-mild"
+              : riding === "lay"
+                ? LAY_HOLD
+                : (riding ?? mood) === "sit"
+                  ? seatedHold({
+                      mood,
+                      dance,
+                      picked: holds.sit,
+                      seatHold: player.seat?.hold,
+                    })
+                  : (riding ?? mood) === "pose"
+                    ? holds.pose
+                    : "built"
           }
           buzzed
           joins={!player.ride}

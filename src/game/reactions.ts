@@ -22,6 +22,7 @@ export type ReactionId =
   | "stumble"
   | "trip"
   | "trip-fall"
+  | "pass-out"
   | "get-up"
   | "hard-landing"
   | "sneeze"
@@ -35,6 +36,7 @@ export const REACTIONS: Readonly<Record<ReactionId, Reaction>> = {
   stumble: { clip: "react-stumble" },
   trip: { clip: "react-trip" },
   "trip-fall": { clip: "react-trip-fall", then: "get-up" },
+  "pass-out": { clip: "react-trip-fall" },
   "get-up": { clip: "react-get-up" },
   "hard-landing": { clip: "react-hard-landing" },
   sneeze: { clip: "react-sneeze" },

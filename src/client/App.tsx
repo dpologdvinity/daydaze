@@ -474,7 +474,9 @@ export function App() {
       setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
     coldDesk.onSneeze = () => {
       if (react("sneeze")) {
-        setSave((s) => ({ ...s, cold: markSneezed(s.cold, Date.now()) }));
+        const now = Date.now();
+        coldDesk.lastPlayerSneezeAt = now;
+        setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
     };
     coldDesk.onDebugStart = (severity) =>
@@ -504,7 +506,7 @@ export function App() {
         const inBed = here.room === "apartment";
         const { cold, event } = stepCold(s.cold, now, 1, { moving, inBed });
         if (event === "passed-out") {
-          react("trip-fall");
+          react("pass-out");
           msg = "You ran out of energy and passed out!";
         } else if (event === "forced-rest") {
           msg = "This cold wiped you out. Rest until you recover some energy.";
@@ -520,6 +522,7 @@ export function App() {
           shouldSneeze(cold, now, Math.random) &&
           react("sneeze")
         ) {
+          coldDesk.lastPlayerSneezeAt = now;
           return { ...s, cold: markSneezed(cold, now) };
         }
         if (cold === s.cold) return s;

@@ -18,7 +18,14 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
-import { reactionClip, type ReactionId } from "../../game/reactions.ts";
+import {
+  reactionClip,
+  reactionSeconds,
+  type ReactionId,
+} from "../../game/reactions.ts";
+import { npcHasCold, sneezeInfectionChance } from "../../game/cold.ts";
+import { coldDesk, infectedNpcs } from "../world/cold.ts";
+import { playerSpot } from "../world/playerSpot.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
@@ -48,24 +55,86 @@ const standing = (): StreetPose => ({
 
 /** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
+/** How often a sick pedestrian sneezes (seconds). */
+const NPC_SNEEZE_MIN_S = 22;
+const NPC_SNEEZE_SPAN_S = 20;
+const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
 function Walker({ index }: { index: number }) {
   const g = useRef<THREE.Group>(null);
   const pose = useRef<StreetPose>(standing());
   const shown = useRef<ReactionId | null>(null);
+  const nextSneeze = useRef(0);
+  const holdUntil = useRef(0);
+  const heldAt = useRef<{ x: number; z: number; yaw: number } | null>(null);
+  const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const p = PEDESTRIANS[index];
+  const npcId = `ped-${index}`;
   // her own pace over the ground, so her legs keep up with it
   const walking = useMemo<{ current: WalkState }>(
     () => ({ current: { speed: p.speed } }),
     [p],
   );
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (!g.current) return;
+    const t = clock.elapsedTime;
     const now = walkerAt(index, streetSeconds(), pose.current);
-    g.current.position.set(now.x, 0, now.z);
-    g.current.rotation.y = now.yaw;
-    // knocked down, frozen or staring, she stands; a reaction plays once
-    walking.current.speed = now.held ? 0 : p.speed;
+    const holding = t < holdUntil.current && !now.held;
+    if (holding && heldAt.current) {
+      g.current.position.set(heldAt.current.x, 0, heldAt.current.z);
+      g.current.rotation.y = heldAt.current.yaw;
+    } else {
+      heldAt.current = null;
+      g.current.position.set(now.x, 0, now.z);
+      g.current.rotation.y = now.yaw;
+    }
+    // player sneezed: check if this walker was in the spray cone
+    if (coldDesk.lastPlayerSneezeAt !== heardSneeze.current) {
+      heardSneeze.current = coldDesk.lastPlayerSneezeAt;
+      const chance = sneezeInfectionChance({
+        fromPos: [playerSpot.x, playerSpot.z],
+        fromYaw: coldDesk.yaw,
+        toPos: [now.x, now.z],
+        targetMasked: false,
+        sneezerMasked: coldDesk.cold.masked,
+      });
+      if (chance > 0) {
+        if (Math.random() < chance) infectedNpcs.set(npcId, Date.now());
+        if (!now.reaction) {
+          walking.current.react = {
+            id: reactionClip("sneezed-on"),
+            n: (walking.current.react?.n ?? 0) + 1,
+          };
+          holdUntil.current = t + reactionSeconds("sneezed-on");
+          heldAt.current = { x: now.x, z: now.z, yaw: now.yaw };
+        }
+      }
+    }
+    // sick pedestrians (natural ~8% or infected by the player) sneeze periodically
+    if (nextSneeze.current === 0) {
+      nextSneeze.current = t + 8 + ((index * 13) % 22);
+    } else if (t >= nextSneeze.current && !now.held && !now.reaction) {
+      const hourBucket = Math.floor(Date.now() / 3_600_000);
+      const isSickNpc =
+        infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
+      nextSneeze.current =
+        t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
+      if (isSickNpc) {
+        walking.current.react = {
+          id: reactionClip("sneeze"),
+          n: (walking.current.react?.n ?? 0) + 1,
+        };
+        holdUntil.current = t + SNEEZE_CLIP_S;
+        heldAt.current = { x: now.x, z: now.z, yaw: now.yaw };
+        coldDesk.onExpose?.({
+          fromPos: [now.x, now.z],
+          fromYaw: now.yaw,
+          sneezerMasked: false,
+        });
+      }
+    }
+    // knocked down, frozen, staring, or sneezing, she stands; a reaction plays once
+    walking.current.speed = now.held || t < holdUntil.current ? 0 : p.speed;
     if (now.reaction !== shown.current) {
       shown.current = now.reaction;
       if (now.reaction)
