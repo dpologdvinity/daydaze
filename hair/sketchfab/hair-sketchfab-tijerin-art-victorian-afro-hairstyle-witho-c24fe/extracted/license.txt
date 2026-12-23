@@ -1,0 +1,11 @@
+Model Information:
+* title:	Victorian Afro hairstyle (Without Uvs)
+* source:	https://sketchfab.com/3d-models/victorian-afro-hairstyle-without-uvs-c24fec4d976341c9a709b9be98a69e77
+* author:	Tijerín Art Studio (https://sketchfab.com/tijerin_art)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Victorian Afro hairstyle (Without Uvs)" (https://sketchfab.com/3d-models/victorian-afro-hairstyle-without-uvs-c24fec4d976341c9a709b9be98a69e77) by Tijerín Art Studio (https://sketchfab.com/tijerin_art) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
