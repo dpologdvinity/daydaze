@@ -11,7 +11,7 @@
 
 import { readFileSync } from "node:fs";
 
-/** Most shots a PR attaches: each one costs minutes on the CPU renderer. */
+/** Cap representative scene shots; changed doll models receive dedicated views. */
 export const MAX_SHOTS = 6;
 
 /** Room folders and single-file room stems whose shot has a different name. */
@@ -953,12 +953,10 @@ const DOLL_ITEM_FRAMING: Readonly<
 };
 
 const DOLL_ITEM_FILE =
-  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?\.glb$/;
+  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(-lo)?\.glb$/;
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
-  // Low-detail twins do not yet have a dedicated lineup selector; fall back to AREA_SHOTS.
-  if (file.endsWith("-lo.glb")) return null;
   // Keep dedicated boots-fit regression shots for straight-jeans.
   if (
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
@@ -969,14 +967,15 @@ export function dollAssetShots(file: string): string[] | null {
   }
   const match = DOLL_ITEM_FILE.exec(file);
   if (!match) return null;
-  const [, category = "", id = "", menFlag] = match;
+  const [, category = "", id = "", menFlag, loFlag] = match;
   const framing = DOLL_ITEM_FRAMING[category];
   if (!framing || !id) return null;
   const men = menFlag === "-m";
   const lift = men ? 0.08 : 0;
   const camY = (framing.y + lift).toFixed(2);
   const tgtY = (framing.targetY + lift).toFixed(2);
-  const suffix = men ? "-m" : "";
+  const suffix = `${men ? "-m" : ""}${loFlag ?? ""}`;
+  const lodQuery = loFlag ? "&lod=far" : "";
   const menQuery = men ? "&men=1" : "";
   const equip =
     category === "hair"
@@ -985,8 +984,46 @@ export function dollAssetShots(file: string): string[] | null {
         ? `shot=body&shoes=${id}`
         : `shot=body&wears=${id}~d8d4e0`;
   const make = (side: "front" | "back", z: number) =>
-    `name=item-${category}-${id}${suffix}-${side}&lineup=1&${equip}${menQuery}&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
+    `name=item-${category}-${id}${suffix}-${side}&lineup=1&${equip}${menQuery}${lodQuery}&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
   return [make("front", framing.dist), make("back", -framing.dist)];
+}
+
+/** Complete model coverage. Hair batches share a lineup of up to four heads. */
+function requiredModelShots(files: readonly string[]): string[] {
+  const hairGroups = new Map<string, Set<string>>();
+  const required = new Set<string>();
+  const hairFiles = files.filter((file) =>
+    /^public\/models\/doll\/hair-.*\.glb$/.test(file.trim()),
+  );
+  const bulkHair = hairFiles.length > 3;
+  for (const raw of files) {
+    const file = raw.trim();
+    const match = DOLL_ITEM_FILE.exec(file);
+    if (bulkHair && match?.[1] === "hair" && match[2]) {
+      const key = `${match[3] ? "m" : "f"}-${match[4] ? "far" : "near"}`;
+      const styles = hairGroups.get(key) ?? new Set<string>();
+      styles.add(match[2]);
+      hairGroups.set(key, styles);
+    } else {
+      for (const shot of dollAssetShots(file) ?? []) required.add(shot);
+    }
+  }
+  for (const [key, styles] of hairGroups) {
+    const ids = [...styles].sort();
+    const men = key.startsWith("m-") ? "&men=1" : "";
+    const far = key.endsWith("-far");
+    const lod = far ? "&lod=far" : "";
+    for (let i = 0; i < ids.length; i += 4) {
+      const query = `lineup=1&shot=hairs&styles=${ids.slice(i, i + 4).join(",")}&colors=f1d78f${men}${lod}&studio=1&w=1600&h=1000`;
+      const name = `hair-models-${key}-${i / 4 + 1}`;
+      required.add(`name=${name}-front&${query}`);
+      if (!far)
+        required.add(
+          `name=${name}-back&${query}&cam=0,1.52,-2.4&target=0,1.4,0`,
+        );
+    }
+  }
+  return [...required];
 }
 
 /** The shots to attach for these changed files, selected round-robin, deduplicated and capped. */
@@ -995,6 +1032,10 @@ export function pickShots(
   known: readonly string[],
 ): string[] {
   const perFile: string[][] = [];
+  const bulkHair =
+    files.filter((file) =>
+      /^public\/models\/doll\/hair-.*\.glb$/.test(file.trim()),
+    ).length > 3;
 
   for (const raw of files) {
     const file = raw.trim();
@@ -1021,6 +1062,7 @@ export function pickShots(
         continue;
       }
     }
+    if (bulkHair && /^public\/models\/doll\/hair-.*\.glb$/.test(file)) continue;
     const itemShots = dollAssetShots(file);
     if (itemShots) {
       addShots(itemShots);
@@ -1056,7 +1098,7 @@ export function pickShots(
       if (picked.size >= MAX_SHOTS) break;
     }
   }
-  return [...picked];
+  return [...new Set([...picked, ...requiredModelShots(files)])];
 }
 
 /** Select shots from the CLI's path list and optional unified diff. */
@@ -1077,7 +1119,12 @@ export function shotsForInput(input: string, diffPath?: string): string[] {
       ].filter(Boolean);
       const diffSpots = pickSpotsFromDiff(diffText, spotIds);
       if (diffSpots.length) {
-        return [...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS);
+        return [
+          ...new Set([
+            ...[...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS),
+            ...requiredModelShots(files),
+          ]),
+        ];
       }
     } catch {
       // fall back to file-based selection

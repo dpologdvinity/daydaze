@@ -555,13 +555,13 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
       "doll-footwear-men",
     ],
   );
-  // low-detail (-lo) twins do not reuse full-detail close-up tokens
-  assert.equal(dollAssetShots("public/models/doll/hair-bob-lo.glb"), null);
-  assert.deepEqual(pickShots(["public/models/doll/hair-bob-lo.glb"], known), [
-    "hair-women-1",
-    "hair-women-1-back",
-    "hair-close-women-back",
-  ]);
+  // A distant twin is explicitly requested rather than showing the near mesh.
+  const far = dollAssetShots("public/models/doll/hair-bob-lo.glb");
+  assert.ok(far?.every((shot) => shot.includes("lod=far")));
+  assert.deepEqual(
+    pickShots(["public/models/doll/hair-bob-lo.glb"], known),
+    far,
+  );
   assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
     "closet-hair-tiles",
   ]);
@@ -703,4 +703,40 @@ test("diff-aware selection puts changed city spots first and falls back without 
   const withSpot = shotsForInput(input, file);
   assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
   assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
+});
+
+test("bulk hair review shots cover each changed body and distance variant", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const styles = [
+    "bob",
+    "lob",
+    "waves",
+    "puffs",
+    "top-knot",
+    "slick-back",
+    "crop",
+  ];
+  const files = styles.flatMap((style) =>
+    ["", "-m", "-lo", "-m-lo"].map(
+      (suffix) => `public/models/doll/hair-${style}${suffix}.glb`,
+    ),
+  );
+  const shots = pickShots(files, known).map(
+    (token) => new URLSearchParams(token),
+  );
+  for (const id of styles) {
+    for (const male of [false, true]) {
+      for (const far of [false, true]) {
+        assert.ok(
+          shots.some(
+            (shot) =>
+              shot.get("styles")?.split(",").includes(id) &&
+              (shot.get("men") === "1") === male &&
+              (shot.get("lod") === "far") === far,
+          ),
+          `${id} male=${male} far=${far}`,
+        );
+      }
+    }
+  }
 });

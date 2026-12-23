@@ -53,6 +53,7 @@ import { GAIT_LIST, gaitOf } from "../../game/gaits.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
+import { QualityContext } from "../world/quality.ts";
 import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
 import { appearanceCases, type Framing } from "./appearanceCases.ts";
@@ -602,18 +603,23 @@ function hairColorParam(hex: string): Look["hairColor"] {
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
- * judging hair. `?cam=0,1.52,-2.4` looks from behind.
+ * judging hair. `?cam=0,1.52,-2.4` looks from behind. `lod=far` selects
+ * the distant models at the same framing.
  */
 function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
   const colors = (q.get("colors") ?? "1b1014").split(",");
   const base = q.get("men") === "1" ? MEN[0] : LINEUP[0];
-  return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
-    ...base,
-    hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
-    hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
-    ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
-  }));
+  return (q.get("styles") ?? "waves").split(",").map((id, i) => {
+    const style = HAIR_STYLES.find((h) => h.id === id);
+    if (!style) throw new Error(`hairs shot: unknown hairstyle ${id}`);
+    return {
+      ...base,
+      hairStyle: style.id,
+      hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
+      ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
+    };
+  });
 }
 
 /**
@@ -1297,67 +1303,75 @@ function Lab() {
         >
           {human ? (
             <Suspense fallback={null}>
-              <HumanDoll
-                look={previewFace ? { ...look, face: previewFace } : look}
-                name={appearance ? "appearance-doll" : ""}
-                capture={Boolean(appearance)}
-                swim={appearance?.swim}
-                joins={!appearance}
-                mood={
-                  shot === "dance" ||
-                  shot === "piggyback" ||
-                  shot === "together"
-                    ? "dance"
-                    : shot === "sit" || shot === "lay"
-                      ? "sit"
-                      : shot === "pose"
-                        ? "pose"
-                        : "idle"
+              <QualityContext.Provider
+                value={
+                  new URLSearchParams(location.search).get("lod") === "far"
+                    ? "low"
+                    : "high"
                 }
-                hold={
-                  shot === "pose" || shot === "sit" || shot === "lay"
-                    ? HOLDS[shot][i]
-                    : "none"
-                }
-                dance={
-                  shot === "piggyback"
-                    ? roleMove("piggyback", i === 0 ? "lead" : "follow")
-                    : shot === "together"
-                      ? roleMove(EMOTE, pairSpot(i).role)
-                      : DANCES[i % DANCES.length]
-                }
-                couple={
-                  shot === "together" && mirrored(EMOTE)
-                    ? pairSpot(i).role
-                    : undefined
-                }
-                partnerFace={
-                  shot === "together"
-                    ? faceHeight(plan.looks[i ^ 1] ?? look, {
-                        ...bodyParams,
-                        height: PAIR_HEIGHTS[i ^ 1] ?? 50,
-                      })
-                    : undefined
-                }
-                seed={shot === "builds" ? 0 : i}
-                body={
-                  appearance
-                    ? appearance.body
-                    : shot === "builds"
-                      ? { ...bodyParams, weight: i * 50 }
+              >
+                <HumanDoll
+                  look={previewFace ? { ...look, face: previewFace } : look}
+                  name={appearance ? "appearance-doll" : ""}
+                  capture={Boolean(appearance)}
+                  swim={appearance?.swim}
+                  joins={!appearance}
+                  mood={
+                    shot === "dance" ||
+                    shot === "piggyback" ||
+                    shot === "together"
+                      ? "dance"
+                      : shot === "sit" || shot === "lay"
+                        ? "sit"
+                        : shot === "pose"
+                          ? "pose"
+                          : "idle"
+                  }
+                  hold={
+                    shot === "pose" || shot === "sit" || shot === "lay"
+                      ? HOLDS[shot][i]
+                      : "none"
+                  }
+                  dance={
+                    shot === "piggyback"
+                      ? roleMove("piggyback", i === 0 ? "lead" : "follow")
                       : shot === "together"
-                        ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
-                        : bodyParams
-                }
-                // the face shot is a portrait of your own doll: she looks
-                // into the camera, as in the game's close zoom
-                own={shot === "face"}
-                walk={
-                  appearanceWalk ??
-                  (walksInPlace ? WALKING[i % WALKING.length] : undefined)
-                }
-                rotation-y={walksInPlace ? Math.PI / 2 : 0}
-              />
+                        ? roleMove(EMOTE, pairSpot(i).role)
+                        : DANCES[i % DANCES.length]
+                  }
+                  couple={
+                    shot === "together" && mirrored(EMOTE)
+                      ? pairSpot(i).role
+                      : undefined
+                  }
+                  partnerFace={
+                    shot === "together"
+                      ? faceHeight(plan.looks[i ^ 1] ?? look, {
+                          ...bodyParams,
+                          height: PAIR_HEIGHTS[i ^ 1] ?? 50,
+                        })
+                      : undefined
+                  }
+                  seed={shot === "builds" ? 0 : i}
+                  body={
+                    appearance
+                      ? appearance.body
+                      : shot === "builds"
+                        ? { ...bodyParams, weight: i * 50 }
+                        : shot === "together"
+                          ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
+                          : bodyParams
+                  }
+                  // the face shot is a portrait of your own doll: she looks
+                  // into the camera, as in the game's close zoom
+                  own={shot === "face"}
+                  walk={
+                    appearanceWalk ??
+                    (walksInPlace ? WALKING[i % WALKING.length] : undefined)
+                  }
+                  rotation-y={walksInPlace ? Math.PI / 2 : 0}
+                />
+              </QualityContext.Provider>
             </Suspense>
           ) : (
             <Doll look={look} mood="idle" seed={i} />
