@@ -42,7 +42,7 @@ import {
 import {
   MAN_STRIDE,
   MOVING,
-  SEAT_CLIP,
+  captureClipFor,
   clipOf,
   pickClip,
   type Play,
@@ -1663,15 +1663,7 @@ export function HumanDoll({
     look.gait ?? (seed ? NPC_GAITS[seed % NPC_GAITS.length] : undefined),
   );
   const captureClip = capture
-    ? clipOf(
-        walk
-          ? gait.seated
-            ? SEAT_CLIP
-            : gait.clip
-          : mood === "pose"
-            ? picked
-            : undefined,
-      )
+    ? captureClipFor(gait, Boolean(walk), mood === "pose" ? picked : undefined)
     : undefined;
   useEffect(() => {
     if (captureClip) void loadPack(body.key, captureClip.pack);

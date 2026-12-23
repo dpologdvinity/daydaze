@@ -328,6 +328,9 @@ export function OnlinePeers({
   const session = onlineSession();
   const me = useMemo(() => ({ look, body }), [look, body]);
   const [peers, setPeers] = useState<Peer[]>([]);
+  // The join resets the server pose, so publish the actual player position
+  // after every snapshot even if the doll has been standing still.
+  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "" });
   const [said, setSaid] = useState<
     Record<string, { text: string; at: number }>
   >({});
@@ -342,7 +345,10 @@ export function OnlinePeers({
     const offs = [
       session.on("profile", refresh),
       session.on("leave", refresh),
-      session.on("snapshot", refresh),
+      session.on("snapshot", () => {
+        sent.current.x = NaN;
+        refresh();
+      }),
       session.on("chat", ({ id, text }) => {
         // a muted player's chat never shows
         if (peerCard.get().mutes.includes(id)) return;
@@ -370,8 +376,6 @@ export function OnlinePeers({
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
-  // only a changed pose goes out; the session throttles what does
-  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "" });
   // where an emote with someone began: walking off from it ends the emote
   const anchor = useRef({ x: 0, z: 0, set: false });
   const canvas = useThree((st) => st.gl.domElement);

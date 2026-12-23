@@ -27,6 +27,7 @@ type Session = {
   partner: Partner | null;
   pose: BoothPose;
   otherPose: BoothPose;
+  nextPoseAt: number;
   ready: boolean;
   otherReady: boolean;
   at: number | null;
@@ -55,6 +56,7 @@ function makeSession(
     partner,
     pose: firstPose,
     otherPose: firstPose,
+    nextPoseAt: 0,
     ready: false,
     otherReady: false,
     at: null,
@@ -166,19 +168,25 @@ export function answerBooth(yes: boolean, body: BodyShape) {
   update(session, { phase: "posing", expires: Date.now() + BOOTH_TIMEOUT_MS });
 }
 
-export function chooseBoothPose(pose: BoothPose) {
+export function chooseBoothPose(pose: BoothPose): boolean {
   const session = booth.get().session;
-  if (!session || session.phase !== "posing" || session.ready) return;
-  const change = changedPose(session.pose, pose);
-  if (!change) return;
+  if (!session || session.phase !== "posing" || session.ready) return false;
+  const change = changedPose(
+    session.pose,
+    pose,
+    Date.now(),
+    session.nextPoseAt,
+  );
+  if (!change) return false;
   if (
     session.partner &&
     !send(session.partner.id, { k: "booth-pose", id: session.id, pose })
   ) {
     closeBooth("Your friend could not be reached.");
-    return;
+    return false;
   }
   update(session, change);
+  return true;
 }
 
 function startCountdown(session: Session) {

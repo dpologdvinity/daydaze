@@ -7,6 +7,7 @@ export const BOOTH_WIDTH = 2.95;
 export const BOOTH_DEPTH = 2.15;
 export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
 export const COUNTDOWN_MS = 3000;
+export const POSE_SEND_INTERVAL_MS = 600;
 export const BOOTH_TIMEOUT_MS = 60_000;
 export const BOOTH_PLACE = "Amusement Park Photo Booth";
 export const BOOTH_POSES = [
@@ -71,8 +72,18 @@ export function countdownAt(now: number): number {
 }
 
 /** Re-selecting the current pose must not invalidate a friend's consent. */
-export function changedPose(current: BoothPose, next: BoothPose) {
-  return current === next ? null : { pose: next, otherReady: false };
+export function changedPose(
+  current: BoothPose,
+  next: BoothPose,
+  now: number,
+  nextPoseAt: number,
+) {
+  if (current === next || now < nextPoseAt) return null;
+  return {
+    pose: next,
+    otherReady: false,
+    nextPoseAt: now + POSE_SEND_INTERVAL_MS,
+  };
 }
 
 export function shutterDue(at: number | null, now: number): boolean {

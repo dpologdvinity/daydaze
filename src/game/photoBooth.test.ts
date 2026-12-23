@@ -5,6 +5,7 @@ import { DEFAULT_BODY } from "./body.ts";
 import {
   BOOTH_APPROACH,
   COUNTDOWN_MS,
+  POSE_SEND_INTERVAL_MS,
   countdownAt,
   changedPose,
   nearBooth,
@@ -59,11 +60,30 @@ test("each device receives a full countdown despite clock skew or delayed delive
 });
 
 test("selecting the same pose preserves partner readiness", () => {
-  assert.equal(changedPose("pose-relaxed", "pose-relaxed"), null);
-  assert.deepEqual(changedPose("pose-relaxed", "pose-thinking"), {
+  assert.equal(changedPose("pose-relaxed", "pose-relaxed", 1000, 0), null);
+  assert.deepEqual(changedPose("pose-relaxed", "pose-thinking", 1000, 0), {
     pose: "pose-thinking",
     otherReady: false,
+    nextPoseAt: 1000 + POSE_SEND_INTERVAL_MS,
   });
+});
+
+test("rapid pose selections cannot exhaust the room relay allowance", () => {
+  const first = changedPose("pose-relaxed", "pose-thinking", 1000, 0);
+  assert.ok(first);
+  assert.equal(
+    changedPose(first.pose, "pose-lean-back", 1100, first.nextPoseAt),
+    null,
+  );
+  assert.ok(
+    changedPose(
+      first.pose,
+      "pose-lean-back",
+      first.nextPoseAt,
+      first.nextPoseAt,
+    ),
+  );
+  assert.ok(POSE_SEND_INTERVAL_MS > 500);
 });
 
 test("a shutter is due only once its countdown has ended", () => {

@@ -7,7 +7,7 @@ import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
-import { BROWS } from "../src/game/look.ts";
+import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -2546,6 +2546,30 @@ test("the photo booth saves a solo polaroid to the apartment gallery", async ({
   await expect(
     page.getByRole("img", { name: "A snapshot at Amusement Park Photo Booth" }),
   ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the photo booth supports a wheelchair portrait", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await seedSave(page, { look: { ...DEFAULT_LOOK, gait: "wheelchair" } });
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=amusement-park&at=-7.9,-7.4`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await expect(dialog.getByText("Seated portrait")).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 

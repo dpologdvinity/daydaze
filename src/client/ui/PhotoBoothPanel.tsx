@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
 import type { BodyShape } from "../../game/body.ts";
 import type { Look } from "../../game/look.ts";
+import { gaitOf } from "../../game/gaits.ts";
 import {
   BOOTH_PLACE,
   BOOTH_POSES,
@@ -112,6 +113,7 @@ function Portrait({ look, body, session }: PortraitProps) {
   const captured = useRef(false);
   const lastTick = useRef(0);
   const [loaded, setLoaded] = useState(false);
+  const [poseCooling, setPoseCooling] = useState(false);
   const [highQuality, setHighQuality] = useState(
     () => readFlags(location.search).quality !== "low",
   );
@@ -122,6 +124,9 @@ function Portrait({ look, body, session }: PortraitProps) {
     const poll = () => {
       setLoaded(ready.current);
       const current = booth.get().session;
+      setPoseCooling(
+        current?.id === session.id && Date.now() < current.nextPoseAt,
+      );
       if (
         !current ||
         current.id !== session.id ||
@@ -161,10 +166,10 @@ function Portrait({ look, body, session }: PortraitProps) {
     return () => window.clearInterval(timer);
   }, [session.id]);
   const select = (pose: BoothPose) => {
-    if (pose === session.pose) return;
+    if (!chooseBoothPose(pose)) return;
+    setPoseCooling(true);
     ready.current = false;
     setLoaded(false);
-    chooseBoothPose(pose);
   };
   if (print)
     return (
@@ -232,19 +237,26 @@ function Portrait({ look, body, session }: PortraitProps) {
             />
             High-quality portrait
           </label>
-          <fieldset className="booth-poses" disabled={session.ready}>
-            <legend>Choose a pose</legend>
-            {BOOTH_POSES.map((pose) => (
-              <button
-                key={pose.id}
-                type="button"
-                aria-pressed={session.pose === pose.id}
-                onClick={() => select(pose.id)}
-              >
-                {pose.label}
-              </button>
-            ))}
-          </fieldset>
+          {gaitOf(look.gait).seated ? (
+            <p>Seated portrait</p>
+          ) : (
+            <fieldset
+              className="booth-poses"
+              disabled={session.ready || poseCooling}
+            >
+              <legend>Choose a pose</legend>
+              {BOOTH_POSES.map((pose) => (
+                <button
+                  key={pose.id}
+                  type="button"
+                  aria-pressed={session.pose === pose.id}
+                  onClick={() => select(pose.id)}
+                >
+                  {pose.label}
+                </button>
+              ))}
+            </fieldset>
+          )}
           <button
             type="button"
             disabled={!loaded || session.ready}
