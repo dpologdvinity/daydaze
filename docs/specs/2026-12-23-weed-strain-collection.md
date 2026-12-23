@@ -25,10 +25,11 @@ Different methods of the same variety count once. Discoveries persist after
 the items are used. The pouch lists discovered varieties and progress, even
 when the last item has been used. There is no completion reward. Successful purchases and first discoveries
 have distinct new audio files. Taking a joint, vape or edible plays a
-lighter flick, inhale or wrapper crinkle respectively. The six Freesound
-high-quality downloads are used at their source quality and archived with
-the models. They follow the shared SFX volume and mute settings and preload
-at 18+ after sound unlock.
+lighter flick, inhale or wrapper crinkle respectively. The six original
+Freesound files supplied by the owner play at their source quality, with the
+downloaded Ogg previews as browser fallbacks. Both versions are archived
+with the models. They follow the shared SFX volume and mute settings and
+preload at 18+ after sound unlock.
 
 Pouch item IDs are still method plus strain (for example,
 `joint-mango-mosaic`). The save's `strainCollection` array stores unique

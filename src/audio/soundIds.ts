@@ -30,3 +30,19 @@ export type OneShotId =
   | "step-pavement"
   | "step-wood"
   | "step-sand";
+
+// The owner's original downloads retain the supplied container and audio data.
+// The same Ogg preview remains available for browsers that cannot decode it.
+const ORIGINAL_FORMATS = new Map<string, string>([
+  ["strain-purchase", "mp3"],
+  ["strain-discovery", "wav"],
+  ["strain-gift", "wav"],
+  ["strain-light", "wav"],
+  ["strain-puff", "wav"],
+  ["strain-wrapper", "wav"],
+]);
+
+export function soundFileFormats(id: string): readonly [string, string] {
+  const preferred = ORIGINAL_FORMATS.get(id) ?? "ogg";
+  return [preferred, preferred === "ogg" ? "mp3" : "ogg"];
+}
