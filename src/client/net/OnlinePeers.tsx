@@ -34,6 +34,7 @@ import { getBuzz } from "../effects/drunk.ts";
 import { getMeters } from "../effects/high.ts";
 import { strongest } from "../../game/effects/substances.ts";
 import { CarMesh } from "../rooms/speedway/CarMesh.tsx";
+import { courierDesk } from "../city/courierDesk.ts";
 import { driving } from "../world/driving.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import {
@@ -206,6 +207,7 @@ function PeerDoll({
         next.seat?.hold !== doing.seat?.hold ||
         next.car?.id !== doing.car?.id ||
         next.car?.color !== doing.car?.color ||
+        next.car?.courier !== doing.car?.courier ||
         next.car?.mods?.rims !== doing.car?.mods?.rims ||
         next.car?.mods?.glow !== doing.car?.mods?.glow ||
         next.car?.mods?.tint !== doing.car?.mods?.tint ||
@@ -278,6 +280,7 @@ function PeerDoll({
           }
         >
           {said && <p className="bubble npc-bubble">{said}</p>}
+          {doing.car?.courier && <span className="peer-courier">Courier</span>}
           {/* a 13+ client never shows a buzz tag, whatever a peer sends */}
           {buzz && (
             <span className="peer-buzz" role="img" aria-label={BUZZ[buzz]}>
@@ -477,7 +480,12 @@ export function OnlinePeers({
           }
         : undefined,
       city
-        ? { id: city.spec.id, color: city.color, mods: city.mods }
+        ? {
+            id: city.spec.id,
+            color: city.color,
+            mods: city.mods,
+            ...(courierDesk.get().run ? { courier: true as const } : {}),
+          }
         : kart && track
           ? { id: kart.spec.id, color: KART_PAINT }
           : undefined,
