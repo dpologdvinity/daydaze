@@ -4,32 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { devState, patch, useDev } from "./store.ts";
 
-export type Tone = "good" | "warn" | "bad" | "neutral";
-
-/** 21.5 as "21:30". */
-export function formatHour(h: number): string {
-  const m = Math.round(h * 60);
-  return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-}
-
-/** Color tone for a readout against the low-tier performance budget. */
-export function fpsTone(fps: number): Tone {
-  if (fps <= 0) return "neutral";
-  if (fps >= 55) return "good";
-  if (fps >= 30) return "warn";
-  return "bad";
-}
-
-export function budgetTone(
-  value: number,
-  limit: number,
-  inclusive = true,
-): Tone {
-  if (value <= 0) return "neutral";
-  if (value > limit * 1.25) return "bad";
-  if (inclusive ? value > limit : value >= limit) return "warn";
-  return "good";
-}
+export { budgetTone, formatHour, fpsTone, type Tone } from "./format.ts";
 
 /** A titled block that folds shut on a click; folded titles are remembered. */
 export function Section({

@@ -60,6 +60,7 @@ import {
   subscribeCamOverride,
 } from "../camOverride.ts";
 import { react } from "../reaction.ts";
+import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
@@ -773,18 +774,6 @@ function CamOverrideControl() {
   );
 }
 
-/** Whether the keyboard event target is a text input control. */
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  return (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable
-  );
-}
-
 export function DevPanel({
   onGo,
   onGame,
@@ -804,7 +793,10 @@ export function DevPanel({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Backquote" && !isEditableTarget(e.target)) {
+      if (
+        e.code === "Backquote" &&
+        !isEditableTarget(e.target instanceof HTMLElement ? e.target : null)
+      ) {
         patch({ open: !devState().open });
       }
     };
