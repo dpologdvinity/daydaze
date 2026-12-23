@@ -167,6 +167,17 @@ test("the imported food vendor models select their dedicated street views", () =
     pickShots(["public/models/meshy/street/avika-grill.glb"], known),
     ["street-food-grill", "street-food-grill-high"],
   );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/vendor-vegetable-rack-lo.glb"],
+      known,
+    ),
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-asian-dishes.glb"], known),
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  );
 });
 
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {

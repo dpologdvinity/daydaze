@@ -2,6 +2,7 @@ Abara
 Abhishek
 Abuzaeed
 Adair
+Alben
 Allariz
 Allerlei
 Andersson
@@ -12,6 +13,7 @@ BLACKPINK
 BRDF
 Bacoor
 Balikbayan
+Bento
 Bhargav
 Burgan
 Burghardt
@@ -47,9 +49,11 @@ Golus
 Greenlight
 Grenache
 Gyzen
+Halabalo
 Hijo
 Hugasan
 Idowu
+Iffah
 Ingenuitee
 ItsBelev
 JOORIN
@@ -60,7 +64,9 @@ Jurita
 KIRA
 Kaamura
 Kababayan
+Kashif
 Kastila
+Kasugay𓅂
 Kervran
 Khromov
 Kiri
@@ -1234,6 +1240,7 @@ purée
 puti
 puto
 pyproject
+qanitaarif
 quaternius
 quaternius's
 queso

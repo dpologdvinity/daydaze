@@ -213,6 +213,70 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "(PSX) - Asian Street Food Pack",
+        author: "Kasugay𓅂",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/psx-asian-street-food-pack-99abdbe53083457e833c6ebd7b78d847",
+        usedFor:
+          "Four small food bowls on sidewalk vendor display tables, preserving the full source geometry and textures (art/street/pack_asian_dishes.py).",
+      },
+      {
+        title: "FREE Japanese Bento Box – 3D Food Model",
+        author: "Halabalo067",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-japanese-bento-box-3d-food-model-519e3aeef157483bb9c4cc1652d6b70d",
+        usedFor:
+          "Bento boxes on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Assorted Glazed Donuts for Sweet Cravings",
+        author: "Iffah Kashif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/assorted-glazed-donuts-for-sweet-cravings-8f6352039db84440901ee36014e29cf4",
+        usedFor:
+          "Plates of donuts on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Bakery Display Case 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bakery-display-case-3d-model-99c1599a256a4c31b71b32acfc7947e0",
+        usedFor:
+          "Bakery display cases beside city coffee vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Rustic Vegetable Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rustic-vegetable-display-rack-3d-model-3518e5fe4c4f4edc9bb6d87dae9a7be1",
+        usedFor:
+          "Fresh produce displays beside city food vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Cute Bakery Bread Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cute-bakery-bread-display-rack-3d-model-688b4a928379458499460f6e7c62af8b",
+        usedFor:
+          "Bread racks beside city bread carts, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "3D Wooden Fruit Crate [Rapid Assets]",
+        author: "RapidAssets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3d-wooden-fruit-crate-rapid-assets-f75a686caf7540a6a41f6067404ce695",
+        usedFor:
+          "Fruit-filled crates beside produce racks, simplified from the 1.47M-triangle original, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Asian Wet Market barbecue street food stall scan",
+        author: "Alben Tan",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/asian-wet-market-barbecue-street-food-stall-scan-89ba4f01b0e048a7b60282c9c4f5a74a",
+        usedFor:
+          "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",
         author: "Saigon Sidewalk Assets",
         license: "CC-BY 4.0",

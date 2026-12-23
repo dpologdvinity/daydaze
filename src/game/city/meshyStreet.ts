@@ -97,6 +97,13 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "traffic-drum",
   "trash-bags",
   "usps-mailbox",
+  "vendor-bakery-case",
+  "vendor-bento",
+  "vendor-bread-rack",
+  "vendor-donuts",
+  "vendor-fruit-crate",
+  "vendor-market-scan",
+  "vendor-vegetable-rack",
   "vendor-cooler",
   "vendor-stool",
   "vendor-table",
@@ -133,6 +140,26 @@ const icecreamVans = foodSpots([
   [-247.4, 264.7, -Math.PI / 2],
   [57.3, 231.4, 0],
 ]);
+
+// A few food displays share the same flat 0.85 m market table. The dishes
+// and scan sit on its upper surface, with the player's sidewalk below.
+const MARKET_TABLE_HEIGHT = 0.85;
+const dishTables = foodSpots([
+  [-18.7, 10.1, 0],
+  [148.2, -10.2, 0],
+  [289, 266.5, 0],
+]);
+const scanTables = foodSpots([
+  [109.5, 12, 0],
+  [-75, -265, 0],
+  [-183.4, 266, 0],
+]);
+const tableTop = (
+  tables: readonly Spot[],
+  offset: number,
+  yaw: number,
+): Spot[] =>
+  tables.map((s) => ({ ...s, x: s.x + offset, y: MARKET_TABLE_HEIGHT, yaw }));
 
 // Smaller vendors and their pavement menu boards bring more local food
 // variety to the avenues, park edge, nightlife blocks and beach boardwalk.
@@ -282,6 +309,85 @@ const extraFoodProps: readonly Prop[] = [
       [104.5, 11.5, Math.PI],
       [236.5, -265.5, 0],
     ]),
+  },
+  {
+    file: "vendor-bread-rack",
+    stream: true,
+    height: 1.1,
+    range: 35,
+    spots: foodSpots([
+      [-32.3, 10, Math.PI / 2],
+      [231.6, -265.5, -Math.PI / 2],
+      [-142.4, 266.5, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-bakery-case",
+    stream: true,
+    height: 0.88,
+    range: 35,
+    spots: foodSpots([
+      [-20.8, 10, Math.PI / 2],
+      [83, -9.5, -Math.PI / 2],
+      [3, 266, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-vegetable-rack",
+    stream: true,
+    height: 1.15,
+    range: 35,
+    spots: foodSpots([
+      [106.5, 12, Math.PI / 2],
+      [-72.6, -265, -Math.PI / 2],
+      [-185.8, 266, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-fruit-crate",
+    stream: true,
+    height: 0.32,
+    range: 25,
+    spots: foodSpots([
+      [107.7, 12, 0],
+      [-71.4, -265, 0],
+      [-184.6, 266, 0],
+    ]),
+  },
+  {
+    file: "vendor-market-table",
+    stream: true,
+    height: MARKET_TABLE_HEIGHT,
+    range: 30,
+    spots: [...dishTables, ...scanTables],
+  },
+  {
+    file: "vendor-donuts",
+    stream: true,
+    height: 0.09,
+    range: 30,
+    spots: tableTop(dishTables, -0.1, 0),
+  },
+  {
+    file: "vendor-bento",
+    stream: true,
+    height: 0.063,
+    range: 30,
+    spots: tableTop(dishTables, -0.49, 0),
+  },
+  {
+    file: "vendor-asian-dishes",
+    stream: true,
+    height: 0.19,
+    range: 30,
+    spots: tableTop(dishTables, 0.53, 0),
+  },
+  {
+    file: "vendor-market-scan",
+    stream: true,
+    height: 0.14,
+    range: 30,
+    spots: tableTop(scanTables, 0, Math.PI / 2),
   },
 ];
 

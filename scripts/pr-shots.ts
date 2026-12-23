@@ -740,6 +740,18 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["street-food-vendor-details", "street-food-vendor-details-high"],
   ],
   [
+    /^public\/models\/meshy\/street\/vendor-(?:vegetable-rack|fruit-crate|market-scan)(?:-lo)?\.glb$/,
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:market-table|bento|donuts|bakery-case|asian-dishes)(?:-lo)?\.glb$/,
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-bread-rack(?:-lo)?\.glb$/,
+    ["street-food-bread-rack", "street-food-bread-rack-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\/popcorn-vendor(?:-lo)?\.glb$/,
     ["street-food-popcorn", "street-food-popcorn-high"],
   ],

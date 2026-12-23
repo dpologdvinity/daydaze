@@ -24,6 +24,15 @@ const models = [
   ["vendor-cooler", 0.42, 0.59, 4, null],
   ["vendor-produce-crate", 0.43, 0.31, 4, null],
   ["vendor-shallow-crate", 0.43, 0.31, 4, null],
+  ["vendor-bread-rack", 0.805, 1.28, 3, null],
+  ["vendor-bakery-case", 0.78, 1.36, 3, null],
+  ["vendor-vegetable-rack", 1.08, 1.76, 3, null],
+  ["vendor-fruit-crate", 0.36, 0.47, 3, null],
+  ["vendor-market-table", 1.65, 0.92, 6, null],
+  ["vendor-donuts", 0.29, 0.35, 3, null],
+  ["vendor-bento", 0.31, 0.22, 3, null],
+  ["vendor-asian-dishes", 0.52, 0.56, 3, null],
+  ["vendor-market-scan", 0.78, 1.55, 3, null],
 ] as const;
 
 for (const [file, width, depth, count, oldFile] of models) {
@@ -90,5 +99,31 @@ test("translucent vendor distance models keep separate opaque and blended parts"
       return "alphaMode" in material ? material.alphaMode : "OPAQUE";
     });
     assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+  }
+});
+
+test("food display models rest on the market tables", () => {
+  const tables = STREET_PROPS.find(
+    (prop) => prop.file === "vendor-market-table",
+  );
+  assert.ok(tables);
+  for (const [file, width, depth] of [
+    ["vendor-donuts", 0.29, 0.35],
+    ["vendor-bento", 0.31, 0.22],
+    ["vendor-asian-dishes", 0.52, 0.56],
+    ["vendor-market-scan", 1.55, 0.78],
+  ] as const) {
+    const prop = STREET_PROPS.find((p) => p.file === file);
+    assert.ok(prop);
+    for (const spot of prop.spots) {
+      assert.equal(spot.y, tables.height);
+      assert.ok(
+        tables.spots.some(
+          (table) =>
+            Math.abs(table.x - spot.x) + width / 2 <= 1.65 / 2 &&
+            Math.abs(table.z - spot.z) + depth / 2 <= 0.92 / 2,
+        ),
+      );
+    }
   }
 });
