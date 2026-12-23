@@ -433,7 +433,7 @@ export function PlayerController({
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
   // Space jumps in the city (other rooms give Space to their games);
-  // Q and / jump in any room, even while walking or running, when stamina allows.
+  // Q and / jump in any room, standing or while moving, when stamina allows.
   useEffect(() => {
     if (editing) return;
     const key = (e: KeyboardEvent) => {
@@ -448,13 +448,14 @@ export function PlayerController({
         e.target instanceof HTMLButtonElement
       )
         return;
-      // Space stays standing-only in the city; Q and / work while moving too
-      if (isSpace && (walking.current || player.walk.target)) return;
       if (player.seat || player.sitting || player.ride || afloat.on) return;
       if (jumping(performance.now())) return;
       if (!spendJumpStamina(getFoodState().needs)) return;
       e.preventDefault();
-      startJump(performance.now(), isSpace);
+      // Standing Space jumps still cancel on walk; Q, / and moving jumps play through
+      const stopOnMove = isSpace && !walking.current && !player.walk.target;
+      startJump(performance.now(), stopOnMove);
+      gait.current.jumpStay = stopOnMove;
       gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);

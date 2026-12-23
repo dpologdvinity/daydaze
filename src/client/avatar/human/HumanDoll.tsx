@@ -285,6 +285,8 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** True when a standing jump should cancel if she walks off (default true). */
+  jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
    * once, where she stands (game/reactions.ts). */
   react?: { id: string; n: number };
@@ -2041,9 +2043,10 @@ export function HumanDoll({
       yaw: walk?.current.yaw,
       hurry: walk?.current.hurry === true,
       man: body.key !== "",
-      // not while a held mood (dancing, posing, a pair's placing) owns her
+      // not while a held mood (dancing, posing, a pair's placing) or jump owns her
       busy:
         a.trans !== null ||
+        (a.run?.id === "jump" && now < a.run.until) ||
         gait.seated ||
         afloatNow ||
         posture === "sit" ||
@@ -2065,7 +2068,7 @@ export function HumanDoll({
     moving: boolean,
     clips: ReturnType<typeof clipsFor>,
   ) {
-    // a jump plays the whole clip, in place: walking off ends it
+    // a standing Space jump cancels if she walks off; Q, / and moving jumps play through
     const jumps = walk?.current.jump ?? 0;
     if (a.jumped < 0) a.jumped = jumps;
     else if (jumps !== a.jumped) {
@@ -2077,7 +2080,7 @@ export function HumanDoll({
           until: now + jump.period,
           rate: 1,
           fade: 0.15,
-          stay: true,
+          stay: walk?.current.jumpStay ?? true,
         };
     }
     // a reaction (a flinch, a trip) plays its clip once, wherever she is
