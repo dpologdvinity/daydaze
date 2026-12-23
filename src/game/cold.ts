@@ -705,6 +705,21 @@ export function runFluTest(
   };
 }
 
+/** How strongly healthy NPCs avoid you and hurry away based on visible sickness. */
+export function sickAvoidance(
+  cold: ColdSave,
+  now: number,
+): { radius: number; speedMult: number } {
+  if (cold.masked || symptomsSuppressed(cold, now)) {
+    return { radius: 0, speedMult: 1 };
+  }
+  const stage = coldStage(cold, now);
+  if (stage === "flu") return { radius: 4.5, speedMult: 1.95 };
+  if (stage === "severe") return { radius: 3.0, speedMult: 1.55 };
+  if (stage === "mild") return { radius: 1.8, speedMult: 1.25 };
+  return { radius: 0, speedMult: 1 };
+}
+
 /** Handwritten NPC reactions when they notice you looking visibly sick. */
 export const NPC_VISIBLE_SICK_LINES: readonly string[] = [
   "Whoa, you don't look so good—are you okay?",

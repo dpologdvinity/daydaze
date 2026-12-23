@@ -30,6 +30,7 @@ import {
   isImmune,
   npcCoversSneeze,
   runFluTest,
+  sickAvoidance,
   symptomPhase,
   takeCoughDrop,
   tissueReady,
@@ -563,4 +564,20 @@ test("immunity, gradual onset/tapering, cough drops, flu test, and visible sick 
 
   // Handwritten reactions bank has 10+ entries.
   assert.ok(NPC_VISIBLE_SICK_LINES.length >= 10);
+
+  // NPC avoidance radius and hurry speed scale with visible sickness; mask/medicine clear it.
+  assert.equal(sickAvoidance(DEFAULT_COLD, t0).radius, 0);
+  const mildAvoid = sickAvoidance(sick, t0);
+  const sevAvoid = sickAvoidance(startColdNow(DEFAULT_COLD, t0, "severe"), t0);
+  const fluAvoid = sickAvoidance(flu, t0);
+  assert.ok(
+    mildAvoid.radius > 0 &&
+      sevAvoid.radius > mildAvoid.radius &&
+      fluAvoid.radius > sevAvoid.radius,
+  );
+  assert.ok(
+    fluAvoid.speedMult > sevAvoid.speedMult &&
+      sevAvoid.speedMult > mildAvoid.speedMult,
+  );
+  assert.equal(sickAvoidance({ ...flu, masked: true }, t0).radius, 0);
 });

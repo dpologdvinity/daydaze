@@ -30,7 +30,9 @@ import {
   npcColdSeverity,
   npcCoversSneeze,
   npcHasCold,
+  NPC_VISIBLE_SICK_LINES,
   pickSneezeLine,
+  sickAvoidance,
   sneezeInfectionChance,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
@@ -120,6 +122,9 @@ function Walker({ index }: { index: number }) {
   const holdUntil = useRef(0);
   const pendingSneeze = useRef(0);
   const pausedLag = useRef(0);
+  const avoidX = useRef(0);
+  const avoidZ = useRef(0);
+  const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const p = PEDESTRIANS[index];
@@ -154,7 +159,40 @@ function Walker({ index }: { index: number }) {
       heardForceSick.current = coldDesk.forceNearestNpcSickAt;
       nextSneeze.current = t + 0.5;
     }
-    g.current.position.set(now.x, 0, now.z);
+    const avoid = sickAvoidance(coldDesk.cold, Date.now());
+    let outX = now.x;
+    let outZ = now.z;
+    if (avoid.radius > 0 && !holding) {
+      const dx = now.x + avoidX.current - playerSpot.x;
+      const dz = now.z + avoidZ.current - playerSpot.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.01 && dist < avoid.radius) {
+        const push = Math.min(dt, 0.25) * 1.4 * avoid.speedMult;
+        avoidX.current = Math.max(
+          -3.2,
+          Math.min(3.2, avoidX.current + (dx / dist) * push),
+        );
+        avoidZ.current = Math.max(
+          -3.2,
+          Math.min(3.2, avoidZ.current + (dz / dist) * push),
+        );
+        if (t - lastSickLine.current > 25 && coldRoll() < 0.02 * avoid.speedMult) {
+          lastSickLine.current = t;
+          const line =
+            NPC_VISIBLE_SICK_LINES[
+              Math.floor(coldRoll() * NPC_VISIBLE_SICK_LINES.length)
+            ];
+          if (line) coldDesk.onNotice?.(line);
+        }
+      }
+    } else if (!holding) {
+      const relax = Math.max(0, 1 - Math.min(dt, 0.25) * 1.5);
+      avoidX.current *= relax;
+      avoidZ.current *= relax;
+    }
+    outX += avoidX.current;
+    outZ += avoidZ.current;
+    g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const hourBucket = Math.floor(Date.now() / 3_600_000);
     const isSickNpc = infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);

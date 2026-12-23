@@ -1286,6 +1286,22 @@ export function App() {
         )}
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
+        {coldStage(save.cold, Date.now()) === "flu" &&
+          !symptomsSuppressed(save.cold, Date.now()) && (
+            <div
+              aria-hidden="true"
+              style={{
+                position: "fixed",
+                inset: 0,
+                pointerEvents: "none",
+                zIndex: 5,
+                backdropFilter: "blur(1.6px)",
+                WebkitBackdropFilter: "blur(1.6px)",
+                background:
+                  "radial-gradient(circle, rgba(255,140,90,0) 48%, rgba(255,110,70,0.18) 100%)",
+              }}
+            />
+          )}
         <InjuryHud
           injury={save.injury}
           hospital={here.room === "hospital"}
