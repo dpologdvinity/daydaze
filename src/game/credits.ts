@@ -4312,6 +4312,454 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Aethelraed flapper dress",
+        author: "AEthelraed_Unraed",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Aethelraed flapper dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront kimono",
+        author: "Mindfront (Sweden)",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Mindfront kimono, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo bodice dress with lace ruffle skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo bodice dress with lace ruffle skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo camisole dress with full skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo camisole dress with full skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo cut out dress",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo cut out dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo dress with tiered skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo dress with tiered skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo halter dress knee length",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo halter dress knee length, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo halter dress midi",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo halter dress midi, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo halter dress with fluted skirt",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo halter dress with fluted skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo keyhole neck dress",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo keyhole neck dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo shift dress",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo shift dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Toigo strapless ruffle top dress",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Toigo strapless ruffle top dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wdg mycenaean tunic",
+        author: "WDG",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Wdg mycenaean tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs crochet baby doll",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs crochet baby doll, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs double handkerchief halter dress",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs double handkerchief halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs fashion stylized qipoa",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs fashion stylized qipoa, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs frilled party dress",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs frilled party dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs fringe hippy dress",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs fringe hippy dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs fringe leather dress",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs fringe leather dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs fringe off shoulder dress",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs fringe off shoulder dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress1",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress2",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress3",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress3, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress4",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress5",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress6",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress6, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress7",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress7, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs goddess dress8",
+        author: "Unknown",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs goddess dress8, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs halter dress knee length",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs halter dress knee length, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs halter dress long",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs halter dress long, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs halter dress mini",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs halter dress mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs halter dress tiered",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs halter dress tiered, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs ladies apron",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs ladies apron, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs sarong cover up",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs sarong cover up, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple 60s dress",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs simple 60s dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple fashion dress 1",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs simple fashion dress 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Elvs simple fashion dress 2",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Elvs simple fashion dress 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront ballet dress the swan",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront ballet dress the swan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 01",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 02",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 03",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 03, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 04",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 04, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 05",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 05, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 06",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 06, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 07",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 07, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 08",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 08, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 09",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 09, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 10",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 10, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mindfront f dress 11",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Mindfront f dress 11, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck black cocktail dress",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck black cocktail dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck evening gown",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck evening gown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck figure skating dress",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck figure skating dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck medieval dress",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck medieval dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck middle length qipao",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck middle length qipao, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck tube dress",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck tube dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Punkduck winter coat",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Punkduck winter coat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Corset raw",
         author: "grinsegold",
         license: "CC-BY",
