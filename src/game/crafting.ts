@@ -364,14 +364,17 @@ export function mergeCraftRecords(
  * Identical pieces are interchangeable; two independent hashes keep the
  * receipt compact without storing a full clay profile for every attempt. */
 function potFingerprint(pot: FiredPot): string {
-  const shape = JSON.stringify([
-    pot.target,
-    pot.glaze,
+  // Preserve the original receipt encoding for validated target/glaze strings
+  // and finite clay values, with a fixed order independent of object keys.
+  const fields = [
+    `"${pot.target}"`,
+    `"${pot.glaze}"`,
     pot.clay.height,
     ...pot.clay.left,
     ...pot.clay.right,
     pot.score,
-  ]);
+  ];
+  const shape = `[${fields.join(",")}]`;
   let a = 0x811c9dc5;
   let b = 0x9e3779b9;
   for (let index = 0; index < shape.length; index++) {
