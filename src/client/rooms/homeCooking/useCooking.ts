@@ -61,6 +61,7 @@ export function useCooking(
         completion.run.score,
         prizeDesk.get().at,
         adoptProgress,
+        completion.run.id,
       );
     }
   }, [save.cooking.last, adoptProgress]);

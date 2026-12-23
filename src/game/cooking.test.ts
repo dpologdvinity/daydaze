@@ -10,6 +10,7 @@ import {
   canCook,
   cleanCooking,
   mergeCookingRecords,
+  mergeCookingSave,
   EMPTY_COOKING,
 } from "./cooking.ts";
 
@@ -93,4 +94,32 @@ test("recipe records combine permanent bests from distinct snapshots", () => {
   });
   assert.equal(merged.sequence, 5);
   assert.equal(mergeCookingRecords(merged, other), merged);
+});
+
+test("independent recipes replay against the pantry once and a competing recipe cannot spend missing ingredients", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.tomato = 4;
+  base.garden.produce.herb = 2;
+  function cook(id: string) {
+    let run = beginRecipe(base.cooking, "tomato-salad", id);
+    for (const step of RECIPES["tomato-salad"].steps)
+      run = answerRecipe(run, step);
+    return finishRecipe(base, run);
+  }
+  const first = cook("first");
+  const second = cook("second");
+  const merged = mergeCookingSave(first, second.cooking);
+  assert.equal(merged.cooking.records["tomato-salad"]?.completed, 2);
+  assert.equal(merged.farm.groceries.tomato, 0);
+  assert.equal(merged.garden.produce.herb, 0);
+  assert.equal(mergeCookingSave(merged, second.cooking), merged);
+  const retry = mergeCookingSave(base, first.cooking);
+  assert.equal(retry.farm.groceries.tomato, 2);
+  assert.equal(retry.garden.produce.herb, 1);
+  assert.equal(retry.cooking.records["tomato-salad"]?.completed, 1);
+  const insufficient = {
+    ...first,
+    farm: { ...first.farm, groceries: { ...first.farm.groceries, tomato: 0 } },
+  };
+  assert.equal(mergeCookingSave(insufficient, second.cooking), insufficient);
 });
