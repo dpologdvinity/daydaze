@@ -542,6 +542,31 @@ export const CREDITS: readonly {
           "Leg warmers, fitted and simplified for both doll rigs, with a grayscale detail map for tinting.",
       },
       {
+        // cspell:ignore Joshi’s
+        title: "Uncle Joshi’s Hat",
+        author: "grinsegold",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Thorn crown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Xmas Cap",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Christmas cap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bag on Head",
+        author: "jujube",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
+        usedFor:
+          "Paper bag costume, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
         title: "Cloche Hat",
         author: "Aethelraed_Unraed",
         license: "CC0 1.0",
