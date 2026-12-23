@@ -1,17 +1,25 @@
 // The midway's retro instant-photo attraction and its walk-up interaction.
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useCallback, useEffect, useRef } from "react";
 import * as THREE from "three";
 import {
   BOOTH_APPROACH,
   BOOTH_AT,
+  BOOTH_DEPTH,
+  BOOTH_WIDTH,
   nearBooth,
 } from "../../../game/photoBooth.ts";
 import { areaOf } from "../../../game/area.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { Vec2 } from "../../../game/walk.ts";
-import { boothProximity, openBooth, tickBooth } from "../../net/photoBooth.ts";
+import {
+  booth,
+  boothProximity,
+  leaveBoothRoom,
+  openBooth,
+  tickBooth,
+} from "../../net/photoBooth.ts";
 import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { Prop } from "../shared/Prop.tsx";
@@ -72,6 +80,8 @@ export function BoothBackdrop() {
 
 export function PhotoBooth({ player }: { player: Player }) {
   const pending = useRef<Vec2 | null>(null);
+  const { visit } = booth.use();
+  const lastVisit = useRef(visit);
   useFrame(() => {
     const { x, z } = player.pos;
     const near = nearBooth(x, z) && !player.seat;
@@ -86,17 +96,22 @@ export function PhotoBooth({ player }: { player: Player }) {
     const timer = window.setInterval(() => tickBooth(Date.now()), 500);
     return () => {
       window.clearInterval(timer);
-      boothProximity(false);
+      leaveBoothRoom();
     };
   }, []);
-  const approach = () => {
+  const approach = useCallback(() => {
     if (nearBooth(player.pos.x, player.pos.z) && !player.seat) {
       openBooth();
       return;
     }
     walkTo(player, areaOf(ROOMS["amusement-park"]), BOOTH_APPROACH);
     pending.current = player.walk.target;
-  };
+  }, [player]);
+  useEffect(() => {
+    if (lastVisit.current === visit) return;
+    lastVisit.current = visit;
+    approach();
+  }, [visit, approach]);
   return (
     <group
       position={[BOOTH_AT[0], 0, BOOTH_AT[1]]}
@@ -104,8 +119,16 @@ export function PhotoBooth({ player }: { player: Player }) {
       name="photo-booth"
     >
       <BoothBackdrop />
-      <Box size={[2.95, 0.12, 2.15]} at={[0, 0.06, 0]} color="#232331" />
-      <Box size={[2.95, 0.28, 2.15]} at={[0, 2.68, 0]} color="#a72a60" />
+      <Box
+        size={[BOOTH_WIDTH, 0.12, BOOTH_DEPTH]}
+        at={[0, 0.06, 0]}
+        color="#232331"
+      />
+      <Box
+        size={[BOOTH_WIDTH, 0.28, BOOTH_DEPTH]}
+        at={[0, 2.68, 0]}
+        color="#a72a60"
+      />
       <Box size={[2.7, 0.52, 0.14]} at={[0, 2.54, 1.06]} color="#33202c" />
       <Box
         size={[2.82, 0.06, 0.16]}

@@ -35,9 +35,10 @@ const firstPose = BOOTH_POSES[0].id;
 export const booth = createStore<{
   near: boolean;
   open: boolean;
+  visit: number;
   session: Session | null;
   note: string;
-}>({ near: false, open: false, session: null, note: "" });
+}>({ near: false, open: false, visit: 0, session: null, note: "" });
 
 function makeSession(
   id: string,
@@ -88,11 +89,29 @@ function update(session: Session, changes: Partial<Session>) {
   booth.set({ session: { ...session, ...changes } });
 }
 
-export function closeBooth(note = "", notify = true) {
+function resetBooth(note: string, notify: boolean) {
   const session = booth.get().session;
-  if (notify && session?.partner && session.phase !== "done")
+  if (
+    notify &&
+    session?.partner &&
+    session.phase !== "done" &&
+    !shutterDue(session.at, Date.now())
+  )
     send(session.partner.id, { k: "booth-cancel", id: session.id });
   booth.set({ open: Boolean(note) && booth.get().near, session: null, note });
+}
+
+export function closeBooth(note = "", notify = true) {
+  const session = booth.get().session;
+  // Once the shutter fires, let this device finish filing its own print.
+  if (session?.phase === "countdown" && shutterDue(session.at, Date.now()))
+    return;
+  resetBooth(note, notify);
+}
+
+export function leaveBoothRoom() {
+  booth.set({ near: false });
+  resetBooth("", true);
 }
 
 /** Called by the physical booth as a walking player approaches or leaves. */
@@ -104,6 +123,13 @@ export function boothProximity(near: boolean) {
 
 export function openBooth() {
   if (booth.get().near) booth.set({ open: true, note: "" });
+}
+
+/** The room activity shortcut still requires reaching the physical booth. */
+export function requestBoothVisit() {
+  const state = booth.get();
+  if (state.near) openBooth();
+  else booth.set({ visit: state.visit + 1 });
 }
 
 export function startSoloBooth() {

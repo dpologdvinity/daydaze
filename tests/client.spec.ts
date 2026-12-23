@@ -2483,7 +2483,9 @@ test("the photo booth saves a solo polaroid to the apartment gallery", async ({
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 240_000,
   });
-  await page.getByRole("button", { name: "Photo booth", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Photo booth" });
   await dialog.getByRole("button", { name: "Take a solo photo" }).click();
   await dialog

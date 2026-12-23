@@ -2,6 +2,7 @@
 // rarely opened.
 import { lazy, Suspense, useState } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
+import { booth, requestBoothVisit } from "../net/photoBooth.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { hostedTrivia } from "../../game/triviaNight.ts";
 import { themeOfWeek } from "../../minigames/trivia/themes.ts";
@@ -55,6 +56,15 @@ const Trivia = lazy(() =>
   })),
 );
 
+function BoothVisitButton() {
+  const { open } = booth.use();
+  return open ? null : (
+    <button type="button" onClick={requestBoothVisit}>
+      Visit photo booth
+    </button>
+  );
+}
+
 /** The keyboard route to each hotspot in this room, as plain buttons. */
 export function VenueGames({
   room,
@@ -69,6 +79,7 @@ export function VenueGames({
   if (spots.length === 0) return null;
   return (
     <nav className="venue-games" aria-label="Games in this room">
+      {room === "amusement-park" && <BoothVisitButton />}
       {spots.map((spot) => (
         <button key={spot.id} type="button" onClick={() => onPlay(spot.game)}>
           {spot.label}

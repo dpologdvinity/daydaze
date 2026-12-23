@@ -559,8 +559,8 @@ test("two friends take a photo booth polaroid and both receive it", async ({
     timeout: 120_000,
   });
   await a
-    .getByRole("button", { name: "Photo booth", exact: true })
-    .dispatchEvent("click");
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
   const boothA = a.getByRole("dialog", { name: "Photo booth" });
   const boothB = b.getByRole("dialog", { name: "Photo booth" });
   await boothA

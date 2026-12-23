@@ -3,6 +3,8 @@ import type { Vec2 } from "./walk.ts";
 import { cleanBody, type BodyShape } from "./body.ts";
 
 export const BOOTH_AT: Vec2 = [-10.5, -7.4];
+export const BOOTH_WIDTH = 2.95;
+export const BOOTH_DEPTH = 2.15;
 export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
 export const COUNTDOWN_MS = 3000;
 export const BOOTH_TIMEOUT_MS = 60_000;
