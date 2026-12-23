@@ -19,6 +19,7 @@ import {
 } from "../../game/city/courier.ts";
 import { playCourierCue } from "../../audio/courierSounds.ts";
 import { neighborhoodAt } from "../../game/city/cells.ts";
+import { seededRng } from "../../game/dialogue/pick.ts";
 import { vec2 } from "../../game/typed.ts";
 import { COURIER_OUTFIT } from "../../game/wardrobe.ts";
 import type { SaveV1 } from "../../game/save.ts";
@@ -156,7 +157,7 @@ export function CourierHud({
     const current = currentCar();
     if (!current || fading || !inCity) return;
     const time = Date.now();
-    const random = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+    const random = seededRng(time)();
     const position = vec2(current.position[0], current.position[1]);
     setSave((s) => acceptCourier(s, position, time, random));
   };

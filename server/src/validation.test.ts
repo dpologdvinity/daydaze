@@ -62,6 +62,11 @@ test("credentials need a clean display name and an 8 to 128 character password",
 test("saves are stored only when loadSave keeps every field as sent", () => {
   const save = {
     ...createDefaultSave("Kai"),
+    courier: {
+      run: { drop: 0, endsAt: 100_000, health: 75 },
+      result: null,
+      reputation: 40,
+    },
     settings: {
       graphics: presetGraphics("performance"),
       muted: true,
@@ -106,6 +111,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     shifts: save.shifts,
     npcs: save.npcs,
     crime: save.crime,
+    courier: save.courier,
     jail: save.jail,
     injury: save.injury,
     home: save.home,
@@ -129,6 +135,10 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, name: "x" }),
     JSON.stringify({ ...save, version: 2 }),
     JSON.stringify({ ...save, coins: -5 }),
+    JSON.stringify({
+      ...save,
+      courier: { run: { drop: 999 }, result: null, reputation: 0 },
+    }),
     JSON.stringify({ ...save, injury: { endsAt: "later" } }),
     JSON.stringify({ ...save, settings: { quality: "ultra", muted: true } }),
     // Upload from a cached old client missing the new cozy-loop keys is rejected.
