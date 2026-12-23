@@ -416,7 +416,7 @@ test("a bindi and hearing aids ride at the end of the makeup code; 10-digit code
 
 test("sunglasses: a frame, its color and a lens tint ride at the end of the makeup code", () => {
   // one digit each, so every catalog holds ten at most
-  for (const list of [GLASSES, FRAME_COLORS, LENSES])
+  for (const list of [FRAME_COLORS, LENSES])
     assert.ok(list.length <= 10, `${list.length} options`);
   // the frames from before stay where they were, so old codes keep them
   assert.deepEqual(
@@ -886,4 +886,18 @@ test("brow sliders ride as a four-letter code; looks without one wear the design
   assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: code }), true);
   assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: "zzzz" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, browTune: undefined }), false);
+});
+
+test("additional glasses retain one character and round-trip through makeup", () => {
+  assert.equal(GLASSES.length, 16);
+  const legacy = encodeMakeup({ ...DEFAULT_MAKEUP, glasses: "shield" });
+  assert.equal(legacy[7], "9");
+  for (const { id } of GLASSES) {
+    const makeup = { ...DEFAULT_MAKEUP, glasses: id };
+    const code = encodeMakeup(makeup);
+    assert.equal(code.length, 26);
+    assert.deepEqual(decodeMakeup(code), makeup);
+    assert.ok(validateLook({ ...DEFAULT_LOOK, makeup: code }));
+  }
+  assert.equal(decodeMakeup(legacy.replace(/^./, "a")), null);
 });

@@ -75,6 +75,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -146,6 +147,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -261,6 +263,7 @@ test("a save from before the swimsuit slot still loads", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -349,6 +352,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -410,6 +414,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -612,6 +617,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     pots: [],
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
+    fishJournal: {},
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
@@ -1161,5 +1167,89 @@ test("named strain discoveries survive an empty pouch and older saves default to
     loadSave(JSON.stringify({ name: "Older Save" }), "Fallback")
       .strainCollection,
     [],
+  );
+});
+
+test("the fish journal survives a save round trip and old saves start empty", () => {
+  const save = createDefaultSave("Mango Fan");
+  const withFish = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.2 }, farm: { "Golden koi": 3 } },
+  };
+  assert.deepEqual(
+    loadSave(serializeSave(withFish), save.name).fishJournal,
+    withFish.fishJournal,
+  );
+  assert.deepEqual(
+    loadSave(JSON.stringify({ version: 1 }), save.name).fishJournal,
+    {},
+  );
+});
+
+test("invalid journal species and weights do not survive loading", () => {
+  const loaded = loadSave(
+    JSON.stringify({
+      version: 1,
+      fishJournal: {
+        marina: { Sardine: 0.2, "Golden koi": 2, Mackerel: 99, "Sea bass": -1 },
+        forest: { "Brook trout": "0.5" },
+        nonexistent: { Sardine: 0.2 },
+      },
+    }),
+    "Mango Fan",
+  );
+  assert.deepEqual(loaded.fishJournal, { marina: { Sardine: 0.2 } });
+});
+
+test("two tabs keep their best caught species when adopting each other's saves", () => {
+  const current = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.3 },
+      farm: { Minnow: 0.1 },
+    },
+  };
+  const other = {
+    ...createDefaultSave("Mango Fan"),
+    fishJournal: {
+      marina: { Sardine: 0.2, Mackerel: 1.5 },
+      forest: { "Brook trout": 0.8 },
+    },
+  };
+  const next = adoptStoredSave(current, serializeSave(other), current.name);
+  assert.deepEqual(next?.fishJournal, {
+    marina: { Sardine: 0.3, Mackerel: 1.5 },
+    forest: { "Brook trout": 0.8 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("a different local player name does not inherit the previous fishing journal", () => {
+  const current = {
+    ...createDefaultSave("Ana"),
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  const other = createDefaultSave("Mango");
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)?.fishJournal,
+    {},
+  );
+});
+
+test("two tabs preserve strain discoveries for the same player only", () => {
+  const current = createDefaultSave("Collector");
+  current.strainCollection = ["mango-mosaic"];
+  const other = createDefaultSave("Collector");
+  other.strainCollection = ["velvet-orbit"];
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)
+      ?.strainCollection,
+    ["mango-mosaic", "velvet-orbit"],
+  );
+  other.name = "Someone Else";
+  assert.deepEqual(
+    adoptStoredSave(current, serializeSave(other), current.name)
+      ?.strainCollection,
+    ["velvet-orbit"],
   );
 });

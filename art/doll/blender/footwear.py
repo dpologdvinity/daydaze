@@ -93,6 +93,19 @@ def build(ctx, male, skin):
                 fit_delta=delta,
                 skin=skin if sheer else None,
             )
+            if name in ("thorn-crown", "xmas-cap", "bag-on-head"):
+                # Some community hats sit inside the shaped scalp. Move
+                # the cloth outward while keeping every body and head key.
+                from doll_outfits import clear_skin, sync_keys
+                coords = np.array([v.co[:] for v in obj.data.vertices])
+                if name in ("xmas-cap", "bag-on-head"):
+                    # Ease the complete shell as well as its vertices so
+                    # long triangles cannot cut across the skull.
+                    center = (coords.min(axis=0) + coords.max(axis=0)) / 2
+                    coords = center + (coords - center) * 1.12
+                coords = clear_skin(ctx, coords, 0.009)
+                obj.data.vertices.foreach_set("co", coords.ravel())
+                sync_keys(obj, coords)
             if kind == "Shoes":
                 obj["lift"] = max(0, -min(v.co.z for v in obj.data.vertices))
             yield obj, None if delta is None else ctx.to_blender(delta, offset=False)

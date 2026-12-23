@@ -104,6 +104,15 @@ export function cleanStrainCollection(raw: unknown): StrainCollection {
   return NAMED_STRAIN_IDS.filter((id) => raw.includes(id));
 }
 
+/** Two snapshots of the same player's discoveries keep every known strain. */
+export function mergeStrainCollections(
+  base: StrainCollection,
+  incoming: Readonly<StrainCollection>,
+): StrainCollection {
+  if (incoming.every((id) => base.includes(id))) return base;
+  return cleanStrainCollection([...base, ...incoming]);
+}
+
 /** Records the named variety of a successfully bought item once, regardless
  * of method. Generic items don't count toward the collection. */
 export function discoverStrain(

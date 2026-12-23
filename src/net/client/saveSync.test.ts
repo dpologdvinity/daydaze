@@ -134,7 +134,7 @@ test("mergeCloudSave preserves local key deletions made during fetch", () => {
 
 test("merging an account save keeps cloud strain discoveries and only new local entries", () => {
   const base = {
-    ...createDefaultSave("Kai"),
+    ...createDefaultSave("Previous Player"),
     strainCollection: cleanStrainCollection(["moonlit-linen"]),
   };
   const current = {
@@ -160,4 +160,14 @@ test("merging an account save keeps cloud strain discoveries and only new local 
     save: alreadyDiscovered,
     dirty: false,
   });
+});
+
+test("merging the same player's cloud save retains unconfirmed local discoveries after reload", () => {
+  const local = createDefaultSave("Collector");
+  local.strainCollection = ["mango-mosaic"];
+  const cloud = createDefaultSave("Collector");
+  cloud.strainCollection = ["velvet-orbit"];
+  const res = mergePlayerCloudSave(local, local, cloud);
+  assert.deepEqual(res.save.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+  assert.equal(res.dirty, true);
 });
