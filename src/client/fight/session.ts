@@ -12,6 +12,7 @@ import {
 } from "../../game/city/pedestrians.ts";
 import {
   holdForFight,
+  heldForFight,
   releaseFightWatcher,
 } from "../../game/city/streetKnocks.ts";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
@@ -21,7 +22,11 @@ import {
   type RecentLines,
 } from "../../game/dialogue/pick.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
-import { streetSeconds, walkerState } from "../city/streetHits.ts";
+import {
+  liveStreetPose,
+  streetSeconds,
+  walkerState,
+} from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import {
   beginFight,
@@ -43,7 +48,7 @@ import {
   type Opponent,
 } from "./state.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-import { crime, crashHeat, wantedHud } from "../world/heat.ts";
+import { crime } from "../world/heat.ts";
 import { injuryDesk } from "../world/injury.ts";
 import { react, reaction, reactingNow } from "../world/reaction.ts";
 import type { ReactionId } from "../../game/reactions.ts";
@@ -94,7 +99,7 @@ const moveReaction: Record<FightMove, ReactionId> = {
   guard: "fight-guard",
   dodge: "fight-dodge",
 };
-function warmClips() {
+export function warmClips() {
   void import("../avatar/human/anims.ts").then(({ loadPack }) =>
     Promise.all([loadPack("", "fight"), loadPack("-m", "fight")]),
   );
@@ -132,19 +137,15 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     if (opponent.index >= 0) {
       const time = streetSeconds();
       const center = [opponent.x, opponent.z] as const;
-      if (
-        holdForFight(
-          walkerState(opponent.index),
-          PEDESTRIANS[opponent.index],
-          time,
-          center,
-          [playerSpot.x, playerSpot.z],
-        )
-      )
-        witnesses.push(opponent.index);
-      const near = nearestPedestrians(center, time, 6, 8, cityHour()).filter(
-        (i) => i !== opponent.index && !PEDESTRIANS[i].dog,
-      );
+      const near = nearestPedestrians(
+        center,
+        time,
+        6,
+        8,
+        cityHour(),
+        false,
+        (i) => liveStreetPose(i, time),
+      ).filter((i) => i !== opponent.index && !PEDESTRIANS[i].dog);
       near.forEach((index, i) => {
         const angle = (i * Math.PI * 2) / near.length;
         const point = [
@@ -166,14 +167,6 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   }
 }
 export function stopFight(note = "") {
-  const { bout } = fightHud.get();
-  if (
-    bout?.fight.kind === "street" &&
-    note === "You walked away." &&
-    fightPosition.eligible &&
-    wantedHud.get().inSight
-  )
-    crashHeat(10);
   fightHud.set({ bout: null, note, near: null });
   fighting.set({ active: false, npc: null, sparring: false });
   for (const index of witnesses)
@@ -202,6 +195,19 @@ export function startNpc(index: number, x: number, z: number) {
     lastNpc = clock();
     return;
   }
+  if (index >= 0) {
+    if (
+      !holdForFight(
+        walkerState(index),
+        PEDESTRIANS[index],
+        streetSeconds(),
+        [x, z],
+        [playerSpot.x, playerSpot.z],
+      )
+    )
+      return;
+    witnesses.push(index);
+  }
   start({ kind: "npc", index, x, z }, 0, safe);
 }
 export function fightMove(move: FightMove) {
@@ -224,7 +230,16 @@ export function tickFight() {
   if (fightWitness.get().bubble && now >= witnessUntil)
     fightWitness.set({ bubble: null });
   if (!bout) return;
-  const at = bout.opponent;
+  const { index } = bout.opponent;
+  const streetTime = streetSeconds();
+  if (index >= 0 && !heldForFight(walkerState(index), streetTime)) {
+    stopFight("The fight was interrupted.");
+    return;
+  }
+  const at =
+    index >= 0
+      ? (liveStreetPose(index, streetTime) ?? bout.opponent)
+      : bout.opponent;
   if (
     !fightPosition.eligible ||
     driving.session ||

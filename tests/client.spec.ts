@@ -7086,6 +7086,11 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
   const bout = page.getByRole("region", { name: "Sparring" });
   await expect(bout).toBeVisible();
   await bout.getByRole("button", { name: "2 Jab" }).click();
+  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
+    "data-fight-contacts",
+    "0",
+    { timeout: 60_000 },
+  );
   await expect(
     bout.getByRole("button", { name: "Walk away", exact: true }),
   ).toBeVisible();

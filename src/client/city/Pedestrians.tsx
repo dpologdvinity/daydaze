@@ -29,7 +29,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { cityHour } from "./daylight.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
 import { FAN_LOOKS, RIDER_LOOKS, crowdUrl } from "../../game/crowd.ts";
-import { streetHits, streetSeconds } from "./streetHits.ts";
+import { liveStreetPose, streetHits, streetSeconds } from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
 function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
@@ -235,6 +235,7 @@ function CrowdFigures({
         CROWD_RADIUS[tier],
         cityHour(),
         true,
+        (i) => liveStreetPose(i, t),
       );
       const rest = all.filter((i) => !dolls.current.includes(i));
       picked.current = rest.filter((i) => !PEDESTRIANS[i].bike);
@@ -242,6 +243,7 @@ function CrowdFigures({
     }
     counts.current.fill(0);
     for (const i of picked.current) {
+      if (dolls.current.includes(i)) continue;
       const look = i % LOOKS.length;
       walkerAt(i, t, pose.current);
       // standing still (stopped by a car, staring): one pose, not a stride
@@ -292,22 +294,30 @@ function CrowdFigures({
  */
 export function Pedestrians({ player }: { player: Player }) {
   const { bubble } = fightWitness.use();
+  const { npc } = fightStatus.use();
   const tier = useDetail();
   const drawn = PEDESTRIAN_DOLLS[tier];
   const radius = PEDESTRIAN_DOLL_RADIUS[tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
   const dolls = useRef<readonly number[]>([]);
-  dolls.current = shown;
+  const selected =
+    npc !== null && npc >= 0
+      ? [npc, ...shown.filter((i) => i !== npc).slice(0, drawn - 1)]
+      : shown;
+  dolls.current = selected;
   useFrame(({ clock }) => {
     if (clock.elapsedTime - last.current < REPICK) return;
     last.current = clock.elapsedTime;
+    const t = streetSeconds();
     const next = nearestPedestrians(
       [player.pos.x, player.pos.z],
-      streetSeconds(),
+      t,
       drawn,
       radius,
       cityHour(),
+      false,
+      (i) => liveStreetPose(i, t),
     );
     // only re-render when the set changes, not when the order does
     const same =
@@ -316,7 +326,7 @@ export function Pedestrians({ player }: { player: Player }) {
   });
   return (
     <>
-      {shown.map((i) => (
+      {selected.map((i) => (
         <Walker key={i} index={i} />
       ))}
       <CrowdFigures player={player} dolls={dolls} />
