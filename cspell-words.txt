@@ -15,6 +15,7 @@ Bacoor
 Balikbayan
 Bento
 Bhargav
+Biggums
 Burgan
 Burghardt
 Bushwick
@@ -58,6 +59,7 @@ Ingenuitee
 ItsBelev
 JOORIN
 Jkkarr
+Joedozer
 Jogetsu
 Joshi
 Juniix
@@ -117,6 +119,8 @@ Rajil
 Rasmus
 Rockingchair
 Rostic
+Rotteveel
+Rudmer
 Sadek
 Sagerfrog
 Sanchinolo
@@ -464,6 +468,7 @@ cranstoun
 crawlesss
 createaccess
 createdwithai
+creosine
 criss
 croque
 crossable
@@ -757,6 +762,7 @@ hwprodution
 hypeddit
 hypercar
 hyponatremia
+iainmccurdy
 iamaviolin
 ianabenaitwe
 icecream
@@ -1630,6 +1636,7 @@ vuelta
 walis
 walkie
 wallcovering
+wallstreetgoat
 warpnik
 wasd
 watercooler
@@ -1656,6 +1663,7 @@ wwwvecarzcom
 xaver
 xgen
 xhigh
+xkeril
 xnigger
 xxxtentacion
 xyzw
