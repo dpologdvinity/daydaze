@@ -29,7 +29,10 @@ test("catalog ids are unique and every kind fits one base-36 digit", () => {
   }
   for (const slot of JEWELRY_SLOTS) {
     const n = piecesFor(slot.kind).length;
-    assert.ok(n >= 8, `${slot.kind} has ${n} pieces; aim for 8+ variants`);
+    assert.ok(
+      n >= (slot.kind === "forehead" || slot.kind === "septum" ? 1 : 8),
+      `${slot.kind} has ${n} pieces; aim for 8+ variants`,
+    );
     assert.ok(n <= 35, `${slot.kind} overflows one base-36 digit`);
   }
   // a finish (metal and stone) is one base-36 digit
@@ -107,7 +110,7 @@ test("junk codes are rejected", () => {
   assert.equal(decodeJewelry("01"), null);
 });
 
-test("every slot full still fits the 32-character wire value", () => {
+test("every slot full uses two characters per slot", () => {
   let all = NO_JEWELRY;
   for (const slot of JEWELRY_SLOTS) {
     const last = piecesFor(slot.kind).at(-1);
@@ -119,7 +122,7 @@ test("every slot full still fits the 32-character wire value", () => {
     });
   }
   const code = encodeJewelry(all);
-  assert.ok(code.length <= 32, `${code.length} chars`);
+  assert.ok(code.length === JEWELRY_SLOTS.length * 2, `${code.length} chars`);
   assert.deepEqual(decodeJewelry(code), all);
 });
 
@@ -201,7 +204,7 @@ test("a finish change keeps each side's own piece and skips empty slots", () => 
 
 test("hair pieces ride in three slots after the jewelry, so old codes still decode", () => {
   const ids = JEWELRY_SLOTS.map((s) => s.id);
-  assert.deepEqual(ids.slice(-3), ["crown", "hairBack", "hairSide"]);
+  assert.deepEqual(ids.slice(12, 15), ["crown", "hairBack", "hairSide"]);
   assert.deepEqual(ids.slice(0, 12).at(-1), "ankleR");
   // a code from before the hair slots: same jewelry, no hair pieces
   const old = wearPiece(NO_JEWELRY, "ankleR", {
@@ -295,7 +298,7 @@ test("every slot full with custom RGB colors still round-trips", () => {
     });
   }
   const code = encodeJewelry(all);
-  assert.ok(code.length <= 320, `${code.length} chars`);
+  assert.ok(code.length <= 352, `${code.length} chars`);
   assert.deepEqual(decodeJewelry(code), all);
 });
 

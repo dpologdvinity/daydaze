@@ -1,5 +1,6 @@
 // The popup for a cook-off challenge from another player; accepting sends you
 // to the match at Kamayan Hall.
+import { useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerCook, cookOff, endCookOff } from "./cookOff.ts";
@@ -8,6 +9,7 @@ import { answerCook, cookOff, endCookOff } from "./cookOff.ts";
  * Kamayan Hall (rooms/food/CookOffPanel.tsx). */
 export function CookOffInvite(): JSX.Element | null {
   const s = cookOff.use();
+  const closed = useServiceStatus(s.invite ? "kamayan-hall" : null);
   if (s.invite)
     return (
       <Panel
@@ -18,10 +20,12 @@ export function CookOffInvite(): JSX.Element | null {
         <p className="game-call">
           {s.invite.name} challenges you to a cook-off at Kamayan Hall.
         </p>
+        {closed && <p role="status">{closed}</p>}
         <div className="game-row">
           <button
             type="button"
             className="game-main"
+            disabled={!!closed}
             onClick={() => answerCook(true)}
           >
             Cook
@@ -48,8 +52,15 @@ export function CookOffInvite(): JSX.Element | null {
       </Panel>
     );
   return s.note ? (
-    <p className="notice" role="status">
-      {s.note}
-    </p>
+    <div>
+      <p className="notice" role="status">
+        {s.note}
+      </p>
+      {s.match && (
+        <button type="button" onClick={endCookOff}>
+          Leave cook-off
+        </button>
+      )}
+    </div>
   ) : null;
 }

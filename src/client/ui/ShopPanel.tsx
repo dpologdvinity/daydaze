@@ -26,6 +26,7 @@ import {
   type Stealth,
 } from "../../game/crime/shoplift.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { closeShop, shopRequest } from "./shopRequest.ts";
 
 const MOVES: readonly { action: Action; label: string }[] = [
@@ -61,7 +62,8 @@ export function ShopPanel({
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
 }): JSX.Element | null {
-  const { open, name } = shopRequest.use();
+  const { open, name, service } = shopRequest.use();
+  const closed = useServiceStatus(service);
   const [note, setNote] = useState("");
   const [lift, setLift] = useState<{ item: ShopItem; state: Stealth } | null>(
     null,
@@ -85,7 +87,7 @@ export function ShopPanel({
       window.removeEventListener("keydown", key);
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, service]);
   if (!open) return null;
   const now = Date.now();
   const day = dayOf(now);
@@ -114,6 +116,7 @@ export function ShopPanel({
     setNote(`Wearing ${itemLabel(item)}.`);
   };
   const buy = (item: ShopItem) => {
+    if (service && !serviceIsOpen(service)) return;
     const r = onBuy(item.id, open, day);
     if (r.ok) {
       setLook(wearItem(look, item));
@@ -139,6 +142,11 @@ export function ShopPanel({
             Close
           </button>
         </div>
+        {closed && (
+          <p className="shop-note" role="status">
+            {closed}
+          </p>
+        )}
         {banned && (
           <p className="shop-note" role="status">
             You're banned from here until tomorrow.
@@ -222,18 +230,19 @@ export function ShopPanel({
                     <>
                       <button
                         type="button"
-                        disabled={banned}
+                        disabled={banned || !!closed}
                         onClick={() => buy(item)}
                       >
                         Buy
                       </button>
-                      {store && (
+                      {store && service && (
                         <button
                           type="button"
                           className="shop-pocket"
-                          disabled={banned}
+                          disabled={banned || !!closed}
                           aria-label={`Pocket ${itemLabel(item)}`}
                           onClick={() => {
+                            if (service && !serviceIsOpen(service)) return;
                             setNote("");
                             setLift({ item, state: startLift(known !== null) });
                           }}

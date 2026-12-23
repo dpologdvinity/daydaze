@@ -73,6 +73,20 @@ export type ClosetCategory =
 
 /** Every jewelry piece's styles; a Record, like GARMENT_STYLES. */
 export const JEWELRY_STYLES: Record<JewelryPiece, readonly Style[]> = {
+  "hero-gem": ["glam", "casual"],
+  "heroine-lightning-earrings": ["glam", "casual"],
+  "hoop-earrings": ["glam", "casual"],
+  "industrial-piercing": ["glam", "casual"],
+  "septum-ring": ["glam", "casual"],
+  "ring-1": ["glam", "casual"],
+  "collar-chain": ["glam", "casual"],
+  "lace-choker": ["glam", "casual"],
+  "diamond-ring-and-wedding-band": ["glam", "casual"],
+  "pearl-earrings": ["glam", "casual"],
+  "pearl-necklace": ["glam", "casual"],
+  "wedding-ring": ["glam", "casual"],
+  "diamond-ring-01": ["glam", "casual"],
+
   stud: ["casual", "formal"],
   "stud-heart": ["casual"],
   "stud-star": ["casual", "festive"],
@@ -249,6 +263,7 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "moto-jacket": ["street", "glam"],
   "track-jacket": ["sporty", "street"],
   bomber: ["street", "casual"],
+  "courier-jacket": ["street", "sporty"],
   windbreaker: ["sporty", "street"],
   blazer: ["formal"],
   "double-breasted-blazer": ["formal", "glam"],
@@ -394,6 +409,9 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
   "knee-socks": ["street", "sporty"],
   "leg-warmers": ["street", "sporty"],
   cloche: ["glam", "formal"],
+  "thorn-crown": ["casual", "festive"],
+  "xmas-cap": ["festive", "winter"],
+  "bag-on-head": ["festive", "street"],
   "newsboy-cap": ["casual", "street"],
   "baseball-cap": ["street", "sporty"],
   beanie: ["casual", "street"],

@@ -10,6 +10,7 @@ import { elBoxes } from "./el.ts";
 import { CHAT_RING } from "../chatSpots.ts";
 import {
   CHAT_GROUPS,
+  chatGroupOut,
   huddleFits,
   huddleReach,
   nearestChatGroups,
@@ -147,4 +148,12 @@ test("no huddle stands in the El's stairs, platform or columns, or within an arm
         `${g.at} is by an El ${b.kind} at ${b.x},${b.z}`,
       );
     }
+});
+
+test("sidewalk conversations thin out after nightlife winds down", () => {
+  const count = (hour: number) =>
+    CHAT_GROUPS.filter((group) => chatGroupOut(group, hour)).length;
+  assert.equal(count(12), CHAT_GROUPS.length);
+  assert.ok(count(4) < count(22));
+  assert.ok(count(22) < count(12));
 });

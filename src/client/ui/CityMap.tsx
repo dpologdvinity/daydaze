@@ -3,6 +3,8 @@
 // street map toggle, clickable venue pins, bus stops, zoom/pan controls, a
 // directory of places per neighborhood, and today's challenges.
 
+import { COURIER_DROPS, COURIER_PICKUPS } from "../../game/city/courier.ts";
+import { courierDesk } from "../city/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
 import {
   useEffect,
@@ -221,6 +223,8 @@ export function CityMap({
   /** In a taxi: the coins a ride to `spawn` costs, shown on each place. */
   fareTo?: (spawn: Spawn) => number;
 }) {
+  const { run } = courierDesk.use();
+  const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
   const panel = useRef<HTMLDivElement>(null);
@@ -383,12 +387,19 @@ export function CityMap({
             </button>
           </div>
         </div>
+        {run && (
+          <p className="city-map-courier-note">
+            Drive to the mint drop marker. Map travel is disabled while carrying
+            cargo.
+          </p>
+        )}
         <div className="city-map-hoods" aria-label="Neighborhoods">
           {CITY_PLACES.map((place) => (
             <button
               key={place.id}
               type="button"
               className="city-map-place"
+              disabled={Boolean(run)}
               onClick={() => onGo(place.spawn)}
             >
               {place.label}
@@ -822,7 +833,10 @@ export function CityMap({
                   <g
                     key={stop.name}
                     className="city-map-bus"
-                    onClick={() => onGo({ position: stop.at, yaw: stop.yaw })}
+                    aria-disabled={Boolean(run)}
+                    onClick={() => {
+                      if (!run) onGo({ position: stop.at, yaw: stop.yaw });
+                    }}
                   >
                     <title>Bus stop: {stop.name}</title>
                     <rect
@@ -840,6 +854,41 @@ export function CityMap({
               })}
             </g>
 
+            {/* Courier pickup/drop markers */}
+            <g pointerEvents="none">
+              {contacts.map((contact) => {
+                const cx = contact.at[0] - X0;
+                const cy = contact.at[1] - Z0;
+                const active = Boolean(run);
+                return (
+                  <g key={contact.label}>
+                    <title>{contact.label}</title>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={active ? 8 : 6}
+                      fill={active ? "#4ff0b7" : "#ffd166"}
+                      stroke="#10131c"
+                      strokeWidth="1.4"
+                    />
+                    <text
+                      x={cx}
+                      y={cy - (active ? 10 : 8)}
+                      textAnchor="middle"
+                      fill={active ? "#4ff0b7" : "#ffd166"}
+                      fontSize="8.5"
+                      fontWeight="700"
+                      stroke="#10131c"
+                      strokeWidth="2.4"
+                      paintOrder="stroke"
+                    >
+                      {active ? "Drop" : "Courier"}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+
             {/* Venue pins */}
             <g>
               {VENUE_PLACES.map((v) => {
@@ -851,9 +900,12 @@ export function CityMap({
                   <g
                     key={v.label}
                     className="city-map-pin"
+                    aria-disabled={Boolean(run)}
                     onMouseEnter={() => setHovered(v.label)}
                     onMouseLeave={() => setHovered(null)}
-                    onClick={() => onGo(v.spawn)}
+                    onClick={() => {
+                      if (!run) onGo(v.spawn);
+                    }}
                   >
                     <title>
                       {v.label}
@@ -957,7 +1009,11 @@ export function CityMap({
                 <ul>
                   {here.map((v) => (
                     <li key={v.label}>
-                      <button type="button" onClick={() => onGo(v.spawn)}>
+                      <button
+                        type="button"
+                        disabled={Boolean(run)}
+                        onClick={() => onGo(v.spawn)}
+                      >
                         {v.label}
                         {fareTo && ` · ${fareTo(v.spawn)} coins`}
                       </button>
