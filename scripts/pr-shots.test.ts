@@ -156,14 +156,6 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.length > 290);
 });
 
-test("the fruit stand distance model selects a close street view", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  assert.deepEqual(
-    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
-    ["fruit-stand-detail", "fruit-stand-detail-high"],
-  );
-});
-
 test("the grow station's models select the normal, closer and higher-quality shots", () => {
   const shots = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const picked = pickShots(
@@ -187,6 +179,14 @@ test("the grow station's models select the normal, closer and higher-quality sho
     assert.ok(shots.includes(shot), shot);
     assert.ok(picked.includes(shot), shot);
   }
+});
+
+test("the fruit stand distance model selects a close street view", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  );
 });
 
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
