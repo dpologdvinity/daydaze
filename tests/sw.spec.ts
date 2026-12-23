@@ -25,15 +25,30 @@ test("a second visit loads the game's files from the service worker", async ({
   expect(files.length).toBeGreaterThan(0);
   // every one of them came out of the worker's cache, none from the network
   expect(files.filter((f) => !f.fromWorker)).toEqual([]);
+  // and the worker answered from its cache: each one is stored there
+  // (poll briefly because cache.put can finish just after the response resolves)
+  await expect
+    .poll(
+      async () => {
+        const urls = await page.evaluate(async () => {
+          const out: string[] = [];
+          for (const name of await caches.keys())
+            for (const r of await (await caches.open(name)).keys())
+              out.push(new URL(r.url).pathname);
+          return out;
+        });
+        const stored = new Set(urls);
+        return files.filter((f) => !stored.has(f.url));
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual([]);
   const cached = await page.evaluate(async () => {
     const urls: string[] = [];
     for (const name of await caches.keys())
       for (const r of await (await caches.open(name)).keys()) urls.push(r.url);
     return urls;
   });
-  // and the worker answered from its cache: each one is stored there
-  const stored = new Set(cached.map((u) => new URL(u).pathname));
-  expect(files.filter((f) => !stored.has(f.url))).toEqual([]);
   expect(cached.some((u) => u.includes("/assets/"))).toBe(true);
   expect(cached.filter((u) => /\/(api|ws)\//.test(u))).toEqual([]);
 });
