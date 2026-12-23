@@ -1,0 +1,11 @@
+Model Information:
+* title:	Simitçi - Street Vendor Car
+* source:	https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78
+* author:	paraverun (https://sketchfab.com/paraverun)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Simitçi - Street Vendor Car" (https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78) by paraverun (https://sketchfab.com/paraverun) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
