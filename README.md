@@ -9,3 +9,6 @@ Downloaded source assets used by Daydaze, before in-game normalization, mesh or 
 | `boxing/punching-bag.zip` | ARTEL_3D_STUDIO | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/2b6abd078fb34603bff4e276fec0ac40) |
 | `hospital/hospital-bed.zip` | Poras_Gamer | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/7b620df120d34bc0b9f4772d5b9c8b3d) |
 | `animations/fight/` | Adobe Mixamo | Mixamo terms | [Mixamo](https://www.mixamo.com/) |
+| `transit/metro-card-machine.zip` | johhny3D | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873) |
+| `transit/train-ticket-machine.zip` | neosearch | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77) |
+| `transit/briefcase.zip` | BryanSanchinolo | CC BY 4.0 | [Sketchfab](https://sketchfab.com/3d-models/briefcase-2b576e4feafc42cb9064d0e8724dc54e) |
