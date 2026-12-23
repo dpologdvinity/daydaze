@@ -78,8 +78,6 @@ test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), []);
   const chores = ["farm-plant", "farm-water", "farm-harvest"];
   assert.deepEqual(soundsFor("apartment", true), chores);
-  assert.deepEqual(soundsFor("garden"), chores);
-  assert.deepEqual(soundsFor("farm"), chores);
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.ok(soundsFor("city").includes("step-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
@@ -95,11 +93,9 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
 });
 
 test("the farm and garden preload their chore sounds", () => {
-  for (const room of ["farm", "garden"] as const) {
-    assert.ok(soundsFor(room).includes("crop-plant"));
-    assert.ok(soundsFor(room).includes("crop-rare"));
-    assert.ok(soundsFor(room).includes("crop-water"));
-    assert.ok(soundsFor(room).includes("crop-harvest"));
-  }
+  const chores = ["crop-plant", "crop-water", "crop-harvest", "crop-rare"];
+  assert.deepEqual(soundsFor("garden"), chores);
+  assert.deepEqual(soundsFor("farm"), [...chores, "splash"]);
+  for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.equal(soundsFor("apartment").includes("crop-water"), false);
 });
