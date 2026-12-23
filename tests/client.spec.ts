@@ -1956,7 +1956,7 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
 test("private home grow garden plants, waters, harvests and persists only for adults", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
   const errors = collectErrors(page);
   const then = Date.now() - 100_000;
   await seedSave(page, {
@@ -2004,6 +2004,54 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   await expect
     .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
     .toBe(2);
+  // The dev scene must contain the station at home and remove it on a visit.
+  const waitForPot = (present: boolean) =>
+    page.waitForFunction(
+      (expected) => {
+        const probe: unknown = Reflect.get(window, "__dd");
+        if (typeof probe !== "object" || !probe) return false;
+        const scene: unknown = Reflect.get(probe, "scene");
+        if (typeof scene !== "object" || !scene) return false;
+        const getObject: unknown = Reflect.get(scene, "getObjectByName");
+        if (typeof getObject !== "function") return false;
+        return (
+          Boolean(Reflect.apply(getObject, scene, ["home-grow-pot-1"])) ===
+          expected
+        );
+      },
+      present,
+      { timeout: 150_000 },
+    );
+  await waitForPot(true);
+  await page.evaluate(async () => {
+    const source = "/src/client/net/home.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod) throw new Error("Missing home module");
+    const visit: unknown = Reflect.get(mod, "visitFriend");
+    if (typeof visit !== "function") throw new Error("Missing visitFriend");
+    Reflect.apply(visit, undefined, [
+      { id: "u_" + "a".repeat(20), name: "Vela" },
+    ]);
+  });
+  await expect(roomTitle(page)).toHaveText("Vela's apartment");
+  await expect(grow).toHaveCount(0);
+  await expect(station).toHaveCount(0);
+  await waitForPot(false);
+  const attempted: unknown = await page.evaluate(async () => {
+    const source = "/src/client/inventory/pouchDesk.ts";
+    const mod: unknown = await import(/* @vite-ignore */ source);
+    if (typeof mod !== "object" || !mod)
+      throw new Error("Missing pouch module");
+    const tend: unknown = Reflect.get(mod, "tendGrow");
+    if (typeof tend !== "function") throw new Error("Missing tendGrow");
+    return Reflect.apply(tend, undefined, [
+      { kind: "plant", plot: 1, strain: "hybrid" },
+    ]);
+  });
+  expect(attempted).toBe(false);
+  const afterVisit = await readSave(page);
+  expect(afterVisit.grow).toEqual(saved.grow);
+  expect(afterVisit.coins).toBe(saved.coins);
   expect(errors).toEqual([]);
 });
 
