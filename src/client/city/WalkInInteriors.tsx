@@ -8,8 +8,10 @@
 // it still mounts is switched off before it is drawn, so the city keeps
 // its light rig and its four-light cap, and its materials take the
 // interior fill (rooms/shared/interiorFill.ts), which lights it by the
-// city's hour instead. The low tier draws the contents when the camera can
-// see through an opening or is inside the shell.
+// city's hour instead. Which rooms mount is the camera's view
+// (game/city/interiorStream.ts): the room she is in, her doorway, then the
+// storefronts whose glass it faces, nearest first within a cap. The low tier
+// also hides a mounted room while the camera cannot see through an opening.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   Suspense,
@@ -23,11 +25,14 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { RoomId } from "../../game/roomTypes.ts";
+import { streetRoomFits } from "../../game/city/interiorBudget.ts";
 import {
-  WALK_INS,
-  interiorsToMount,
-  walkInVenueAt,
-} from "../../game/city/walkIns.ts";
+  InteriorStreamer,
+  ROOM_CAP,
+  STREAM_MOUNT,
+  type StreamView,
+} from "../../game/city/interiorStream.ts";
+import { WALK_INS, walkInVenueAt } from "../../game/city/walkIns.ts";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import { EmbeddedRoom } from "../rooms/shared/embedded.ts";
 import {
@@ -40,8 +45,8 @@ import type { Player } from "../world/PlayerController.tsx";
 import { useQuality } from "../world/quality.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
-/** The venues whose rooms are drawn right now; WalkInShells hides their
- * furnishing proxies. */
+/** The venues whose rooms have loaded and are drawn right now; WalkInShells
+ * hides their furnishing proxies (RoomReady). */
 export const mountedInteriors = createStore<{ venues: readonly RoomId[] }>({
   venues: [],
 });
@@ -50,11 +55,15 @@ export const mountedInteriors = createStore<{ venues: readonly RoomId[] }>({
 const NO_INTERIORS =
   new URLSearchParams(location.search).get("interiors") === "0";
 
-/** The low tier mounts a room only this near (meters). */
-const LOW_REACH = 25;
+/** Higher tiers mount a storefront's room from this far (meters); the low
+ * tier uses STREAM_MOUNT. */
+const HIGH_REACH = 40;
 
 /** Frames between picks: a walk covers well under a meter between them. */
 const PICK_EVERY = 12;
+
+/** A turn of more than about 10 degrees since the last pick picks at once. */
+const TURN_COS = Math.cos((10 * Math.PI) / 180);
 
 /**
  * The room's contents a touch inside the shell (0.4% smaller across the
@@ -118,6 +127,30 @@ function prepare(o: THREE.Object3D): void {
   else fillRoom(o);
 }
 
+/** Half the camera's diagonal field of view, radians (a safe cone for any
+ * aspect ratio); a non-perspective camera sees everything. */
+function halfDiagonalFov(camera: THREE.Camera): number {
+  if (!(camera instanceof THREE.PerspectiveCamera)) return Math.PI;
+  const t = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  return Math.atan(t * Math.hypot(1, camera.aspect));
+}
+
+/**
+ * Rendered inside a room's Suspense boundary, so its effect runs only once
+ * the room's contents have loaded: it tells `mountedInteriors` the room is
+ * drawn, and only then does WalkInShells hide the venue's furnishing proxy.
+ * A room still loading, or one that failed, leaves the proxy up.
+ */
+function RoomReady({ venue }: { venue: RoomId }): null {
+  useEffect(() => {
+    const others = () =>
+      mountedInteriors.get().venues.filter((v) => v !== venue);
+    mountedInteriors.set({ venues: [...others(), venue] });
+    return () => mountedInteriors.set({ venues: others() });
+  }, [venue]);
+  return null;
+}
+
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
@@ -140,14 +173,17 @@ function Interior({
       scale={[...INSET]}
     >
       <AssetBoundary>
-        <Suspense fallback={null}>{children}</Suspense>
+        <Suspense fallback={null}>
+          {children}
+          <RoomReady venue={venue} />
+        </Suspense>
       </AssetBoundary>
     </group>
   );
 }
 
-/** The nearest walk-in rooms: one within 25 m on the low tier, two within
- * 60 m otherwise. */
+/** The walk-in rooms the camera can plausibly see: one on the low tier, two
+ * otherwise. */
 export function WalkInInteriors({
   player,
   renderRoom,
@@ -156,9 +192,29 @@ export function WalkInInteriors({
   renderRoom: (venue: RoomId) => ReactNode;
 }): JSX.Element {
   const tier = useQuality();
-  const max = NO_INTERIORS ? 0 : tier === "low" ? 1 : 2;
+  const max = NO_INTERIORS ? 0 : tier === "low" ? ROOM_CAP.low : ROOM_CAP.high;
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
+  // on the low tier only rooms that fit the frame mount for a view from the
+  // street; the others keep their proxy (game/city/interiorBudget.ts)
+  const streamer = useMemo(
+    () =>
+      new InteriorStreamer(WALK_INS, tier === "low" ? streetRoomFits : null),
+    [tier],
+  );
+  const view = useRef<StreamView>({
+    x: 0,
+    y: 0,
+    z: 0,
+    fx: 0,
+    fy: 0,
+    fz: 1,
+    halfFov: 1,
+  });
+  const scratch = useMemo(() => new THREE.Vector3(), []);
+  const feet = useRef<[number, number]>([0, 0]);
+  const camera = useThree((state) => state.camera);
+  const canvas = useThree((state) => state.gl.domElement);
   const scene = useThree((state) => state.scene);
   const rooms = useRef<THREE.Group>(null);
   const doll = useRef<THREE.Object3D | null>(null);
@@ -203,32 +259,53 @@ export function WalkInInteriors({
   useEffect(
     () => () => {
       mountedInteriors.set({ venues: [] });
+      canvas.dataset.interiors = "";
       PLAYER_FILL.value.setRGB(0, 0, 0);
     },
-    [],
+    [canvas],
   );
-  useFrame(() => {
+  useFrame((state) => {
     // inside a walk-in venue she takes its fill too, so she is no
     // silhouette against a lit room; on the street, none
     const inside =
       walkInVenueAt(player.pos.x, player.pos.z) !== null && !NO_INTERIORS;
     if (inside) PLAYER_FILL.value.copy(INTERIOR_FILL.value);
     else PLAYER_FILL.value.setRGB(0, 0, 0);
-    if (frame.current++ % PICK_EVERY) return;
+    // a quick turn toward a storefront picks at once instead of waiting for
+    // the next sample; `view` still holds the last pick's forward
+    camera.getWorldDirection(scratch);
+    const last = view.current;
+    const turned =
+      scratch.x * last.fx + scratch.y * last.fy + scratch.z * last.fz <
+      TURN_COS;
+    if (!turned && frame.current++ % PICK_EVERY) return;
     if (!doll.current?.parent)
       doll.current = scene.getObjectByName("player-doll") ?? null;
     doll.current?.traverse(fillPlayer);
-    const next = interiorsToMount(
-      player.pos.x,
-      player.pos.z,
-      venues,
+    camera.getWorldPosition(scratch);
+    const v = view.current;
+    v.x = scratch.x;
+    v.y = scratch.y;
+    v.z = scratch.z;
+    camera.getWorldDirection(scratch);
+    v.fx = scratch.x;
+    v.fy = scratch.y;
+    v.fz = scratch.z;
+    v.halfFov = halfDiagonalFov(camera);
+    feet.current[0] = player.pos.x;
+    feet.current[1] = player.pos.z;
+    const next = streamer.update(
+      v,
+      feet.current,
+      state.clock.elapsedTime,
       max,
       // the low tier pays for a room only up close
-      tier === "low" ? LOW_REACH : undefined,
+      tier === "low" ? STREAM_MOUNT : HIGH_REACH,
     );
-    if (next.join() === venues.join()) return;
+    if (next === venues) return;
     setVenues(next);
-    mountedInteriors.set({ venues: next });
+    // tests read which rooms are mounted (data-interiors)
+    canvas.dataset.interiors = next.join(",");
   });
   return (
     <EmbeddedRoom.Provider value>

@@ -2,13 +2,20 @@
 // swimPose fills the object it is given, and the singer sits by the shells.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { areaOf, isBlocked } from "./area.ts";
 import {
   COVE_ROCKS,
+  EXIT,
+  LOG_SEATS,
   SAND,
+  SHELL_SPOTS,
+  SPAWN,
   SINGER_SPOT,
   SWIM_LOOPS,
   swimPose,
 } from "./mermaidCove.ts";
+import { ROOMS } from "./rooms.ts";
+import type { Vec2 } from "./walk.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
 
@@ -64,4 +71,25 @@ test("the singer comes in to sing in the water, in front of the shells", () => {
   const [x, z] = SINGER_SPOT;
   assert.ok(z < SAND.z0 && z > SAND.z0 - 3);
   assert.ok(x > SAND.x0 && x < SAND.x1);
+});
+
+test("cove decorations have blockers and leave the entry and singing shells clear", () => {
+  const area = areaOf(ROOMS["mermaid-cove"]);
+  const blocked = (at: Vec2) => isBlocked(area, at);
+
+  // The throne and fountain both occupy the sand.
+  assert.ok(blocked([-4.8, 5.1]));
+  assert.ok(blocked([6, 3.65]));
+  assert.ok(blocked([1.25, 8.5]));
+
+  // The center aisle and the strip in front of the shells stay connected.
+  for (let z = 3.4; z <= EXIT[1]; z += 0.1) {
+    for (const x of [-0.45, 0, 0.45]) assert.ok(!blocked([x, z]));
+  }
+  for (let x = -4.5; x <= 4.5; x += 0.1) {
+    assert.ok(!blocked([x, 3.4]));
+  }
+  for (const at of [SPAWN, EXIT, ...LOG_SEATS, ...SHELL_SPOTS]) {
+    assert.ok(!blocked(at));
+  }
 });

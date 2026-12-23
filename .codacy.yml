@@ -1,0 +1,12 @@
+exclude_paths:
+  - "docs/**"
+  - "art/**"
+  - "public/**"
+  - "dist/**"
+  - "coverage/**"
+  - "test-results/**"
+  - "server/worker-configuration.d.ts"
+  - "package-lock.json"
+  - "**/*.test.ts"
+  - "tests/**/*.spec.ts"
+  - "**/*.md"

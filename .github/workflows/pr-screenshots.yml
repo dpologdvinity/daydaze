@@ -30,12 +30,14 @@ jobs:
       patch-id: ${{ steps.carry.outputs.patch-id }}
       carried: ${{ steps.carry.outputs.carried }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            src/game/city
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - id: pick
@@ -43,7 +45,8 @@ jobs:
         run: |
           # Compare the checked-out test merge to its base parent. A live
           # PR diff can switch heads while the queued run still uses this SHA.
-          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts)
+          git diff --no-renames -U0 HEAD^1 HEAD > /tmp/pr.diff
+          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
       # Any failure in this lookup prints less, never `carried`: the PR then
@@ -153,7 +156,7 @@ jobs:
   review:
     name: review screenshots
     needs: [pick, shots]
-    if: needs.pick.outputs.shots != '' && needs.shots.outputs.artifact-url != ''
+    if: needs.pick.outputs.shots != '' && needs.shots.outputs.artifact-url != '' && needs.shots.outputs.all-unchanged != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment:
@@ -187,6 +190,7 @@ jobs:
           CARRIED: ${{ needs.pick.outputs.carried }}
           CAPTURE: ${{ needs.shots.result }}
           REVIEW: ${{ needs.review.result }}
+          ALL_UNCHANGED: ${{ needs.shots.outputs.all-unchanged }}
         run: |
           if [[ "$PICK" != success ]]; then
             echo "::error::Screenshot selection did not complete."
@@ -196,6 +200,8 @@ jobs:
             echo "No mapped screenshots for this change."
           elif [[ -n "$CARRIED" ]]; then
             echo "Approval carried over from run $CARRIED"
+          elif [[ "$CAPTURE" == success && "$ALL_UNCHANGED" == true ]]; then
+            echo "Every captured screenshot matched main's baseline; auto-passing review."
           elif [[ "$CAPTURE" != success || "$REVIEW" != success ]]; then
             echo "::error::The current PR head requires a successful capture and approval. Re-run the failed jobs to recapture."
             exit 1
@@ -210,7 +216,7 @@ jobs:
           SHOTS: ${{ needs.pick.outputs.shots }}
         run: |
           jq -cn --arg p "$PATCH_ID" --arg s "$SHOTS" '{patchId: $p, shots: ($s | split(" "))}' > shot-approval.json
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: needs.pick.outputs.shots != '' && needs.pick.outputs.patch-id != ''
         with:
           name: shot-approval

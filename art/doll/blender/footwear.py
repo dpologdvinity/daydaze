@@ -10,25 +10,47 @@ import proxies
 
 SOURCES = Path(__file__).parent / "src" / "footwear.json"
 OPEN = {"flip-flops", "gladiator-sandals", "slingback-heels"}
+LOW_TOE = 0.01  # metres a toe box must sit under the toe joint to lower the foot's axis (tuck_foot)
 
 
 def closed(name):
     return name not in OPEN
 
 
-def tuck_foot(ctx, coords):
-    """Move the part below the ankle toward the foot's lengthwise axis."""
+def tuck_foot(ctx, coords, shoe=None):
+    """Move the part below the ankle toward the foot's lengthwise axis.
+
+    `shoe` (its vertices) lowers the axis's toe end into the shoe's toe
+    box where that box sits well under the toe joint: a heeled
+    boot's does, and the toes pulled toward the flat foot's joint stayed
+    out through its instep (#769)."""
     bones = ctx.rig.data.bones
     move = np.zeros_like(coords)
     for side, selected in (("Left", coords[:, 0] > 0), ("Right", coords[:, 0] <= 0)):
         ankle = np.array(bones[f"mixamorig:{side}Foot"].head_local)
         toe = np.array(bones[f"mixamorig:{side}ToeBase"].head_local)
+        lowered = False
+        if shoe is not None:
+            # the shoe's column straight above and below the toe joint
+            column = shoe[np.hypot(shoe[:, 0] - toe[0], shoe[:, 1] - toe[1]) < 0.015, 2]
+            # only a box well under the joint (a heel's): sneakers and the
+            # platform boots sit a few mm low and keep the old pull
+            if len(column) >= 3 and (column.min() + column.max()) / 2 < toe[2] - LOW_TOE:
+                # a third of the way up the box, not its middle: the vamp of
+                # the man's block heels dips below a line to the middle
+                toe[2], lowered = column.min() + (column.max() - column.min()) / 3, True
         points = coords[selected]
         axis = toe - ankle
         along = np.clip((points - ankle) @ axis / (axis @ axis), 0.12, 1.0)
         center = ankle + along[:, None] * axis
-        fade = np.clip((ankle[2] - points[:, 2]) / 0.05, 0, 1)
-        move[selected] = (center - points) * (0.8 * fade[:, None])
+        pull = 0.8 * np.clip((ankle[2] - points[:, 2]) / 0.05, 0, 1)
+        if lowered:
+            # the top of the foot is only a few cm under the ankle: in a low
+            # toe box it goes all the way onto the axis (inside the box) from
+            # mid-foot on, or it stays out through the instep
+            ramp = np.clip((along - 0.25) / 0.25, 0, 1) * np.clip((ankle[2] - points[:, 2]) / 0.005, 0, 1)
+            pull = np.maximum(pull, ramp)
+        move[selected] = (center - points) * pull[:, None]
     return move
 
 
@@ -71,6 +93,19 @@ def build(ctx, male, skin):
                 fit_delta=delta,
                 skin=skin if sheer else None,
             )
+            if name in ("thorn-crown", "xmas-cap", "bag-on-head"):
+                # Some community hats sit inside the shaped scalp. Move
+                # the cloth outward while keeping every body and head key.
+                from doll_outfits import clear_skin, sync_keys
+                coords = np.array([v.co[:] for v in obj.data.vertices])
+                if name in ("xmas-cap", "bag-on-head"):
+                    # Ease the complete shell as well as its vertices so
+                    # long triangles cannot cut across the skull.
+                    center = (coords.min(axis=0) + coords.max(axis=0)) / 2
+                    coords = center + (coords - center) * 1.12
+                coords = clear_skin(ctx, coords, 0.009)
+                obj.data.vertices.foreach_set("co", coords.ravel())
+                sync_keys(obj, coords)
             if kind == "Shoes":
                 obj["lift"] = max(0, -min(v.co.z for v in obj.data.vertices))
             yield obj, None if delta is None else ctx.to_blender(delta, offset=False)

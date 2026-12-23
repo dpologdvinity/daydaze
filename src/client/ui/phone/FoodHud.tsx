@@ -5,6 +5,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./phone.css";
 import { needLabel } from "../../../game/food/needs.ts";
+import { staminaHudView } from "../../../game/stamina.ts";
+import { getStaminaSnapshot, onStaminaChange } from "../../world/stamina.ts";
+import { CloseIcon } from "../icons.tsx";
 import {
   clearToast,
   eatHeld,
@@ -24,8 +27,10 @@ const TICK_MS = 250;
  */
 export function FoodHud() {
   const food = useSyncExternalStore(onFoodChange, getFoodState);
+  const stamina = useSyncExternalStore(onStaminaChange, getStaminaSnapshot);
   // the high meter publishes nothing as it fades, so the timer samples it
   const [weedy, setWeedy] = useState(weedFelt);
+  const [dismissed, setDismissed] = useState(false);
 
   // Couriers land while the phone is closed too, so the clock runs here.
   useEffect(() => {
@@ -52,14 +57,55 @@ export function FoodHud() {
 
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
+  const staminaHud = staminaHudView(stamina, food.needs);
+  // Once needs clear, let the next round of hunger or thirst announce itself.
+  if (heading === null && dismissed) setDismissed(false);
   return (
     <div className="food-tray">
       <p className="food-toast" role="status" aria-live="polite">
         {food.toast ?? ""}
       </p>
-      {heading && (
+      {staminaHud.visible && (
+        <section className="food-needs" aria-label="Stamina and energy">
+          <label>
+            {staminaHud.label}{" "}
+            <meter
+              aria-label="Stamina"
+              min={0}
+              max={1}
+              low={0.25}
+              high={0.6}
+              optimum={1}
+              value={stamina.level}
+            />
+          </label>
+          <label>
+            Energy{" "}
+            <meter
+              aria-label="Energy"
+              min={0}
+              max={1}
+              low={0.3}
+              high={0.7}
+              optimum={1}
+              value={stamina.energy}
+            />
+          </label>
+        </section>
+      )}
+      {heading && !dismissed && (
         <section className="food-needs" aria-label="Food and water needs">
-          <strong>{heading}</strong>
+          <div className="food-needs-head">
+            <strong>{heading}</strong>
+            <button
+              type="button"
+              className="food-needs-close"
+              aria-label="Close food and water needs"
+              onClick={() => setDismissed(true)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
           <label>
             Hunger{" "}
             <meter
