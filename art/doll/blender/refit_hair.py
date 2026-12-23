@@ -531,6 +531,19 @@ def _matches(name, fragments):
     return any(f.lower() in low for f in fragments)
 
 
+def prepare_sources():
+    """Prepare the VP08 split before the doll scene is built."""
+    requested = set(os.environ.get("HAIR_ONLY", "").split(",")) - {""}
+    vp08 = {sid for sid, opts in STYLES.items() if opts["src"] == VP08}
+    if requested and not requested & vp08:
+        return
+    folder = os.path.join(DOWNLOADS, VP08)
+    if not os.path.isfile(os.path.join(folder, "split", "cuts.glb")):
+        import split_vp08
+
+        split_vp08.split(folder)
+
+
 def load(src, opts):
     """The model's kept meshes as world-space pieces, and its head's points.
 
@@ -538,6 +551,8 @@ def load(src, opts):
     None, is_cap, is_ref, normal-map texels or None); the import is removed
     again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Hair source missing: {path}; run fetch_hair.sh and build_doll.py")
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     added = [o for o in bpy.data.objects if o not in before]

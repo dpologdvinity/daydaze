@@ -12,7 +12,8 @@ lashes (dropped), and the rest is that figure's hair (`hair_<n>`, with its
 UVs). Figures are numbered 0 to 5 along the front row, left to right, and 6
 to 11 along the back row.
 
-Run once after fetch_hair.sh (writes <folder>/split/cuts.glb):
+build_doll.py creates the split automatically when required. To split the
+source on its own (writes <folder>/split/cuts.glb):
   blender --background --factory-startup --python-exit-code 1 \
     --python art/doll/blender/split_vp08.py -- <folder>
 """
@@ -48,10 +49,12 @@ def components(n, edges):
             return label
 
 
-def main():
-    folder = sys.argv[sys.argv.index("--") + 1]
+def split(folder):
+    source = os.path.join(folder, "extracted", "scene.gltf")
+    if not os.path.isfile(source):
+        raise FileNotFoundError(f"VP08 source missing: {source}; run fetch_hair.sh first")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "extracted", "scene.gltf"))
+    bpy.ops.import_scene.gltf(filepath=source)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     bm = bmesh.new()
     for ob in meshes:
@@ -110,7 +113,9 @@ def main():
         subset(mesh, f"head_{n:02d}", (poly_island == b) & (low > body_top - HEAD_BAND))
     out = os.path.join(folder, "split", "cuts.glb")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_materials="NONE")
+    temporary = os.path.join(os.path.dirname(out), f"cuts-{os.getpid()}.glb")
+    bpy.ops.export_scene.gltf(filepath=temporary, export_format="GLB", export_materials="NONE")
+    os.replace(temporary, out)
     print("wrote", out)
 
 
@@ -140,4 +145,5 @@ def subset(mesh, name, faces):
     return ob
 
 
-main()
+if __name__ == "__main__":
+    split(sys.argv[sys.argv.index("--") + 1])
