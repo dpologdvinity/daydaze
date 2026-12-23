@@ -21,6 +21,7 @@ import {
 } from "../../../game/galleria.ts";
 import type { Look } from "../../../game/look.ts";
 import { Doll } from "../../avatar/Doll.tsx";
+import { useServiceStatus } from "../../city/daylight.ts";
 import { holdItem } from "../../food/store.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { openShop } from "../../ui/shopRequest.ts";
@@ -179,6 +180,8 @@ const DINER_LOOKS: readonly Look[] = [
  */
 export function GalleriaNpcs(): JSX.Element {
   const served = useRef<Record<string, number>>({});
+  const closed = useServiceStatus("galleria");
+  if (closed) return <></>;
   return (
     <>
       {STORES.map((store, i) => {

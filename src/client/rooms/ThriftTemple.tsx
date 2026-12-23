@@ -25,6 +25,7 @@ import { useReducedMotion } from "../motion.ts";
 import { openShop } from "../ui/shopRequest.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
+import { useServiceStatus } from "../city/daylight.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
@@ -195,6 +196,7 @@ function Furniture() {
  */
 export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
   const calm = useReducedMotion();
+  const closed = useServiceStatus("thrift-temple");
   const room = useRoom();
   const find = useMemo(() => {
     const id = thriftFind(dayOf(Date.now())).id;
@@ -267,9 +269,11 @@ export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
         onTap={shop}
         context={{ venue: "thrift-temple", neighborhood: "arts-district" }}
       />
-      <group ref={shopper} position={[-5, 0, 0.35]} rotation-y={Math.PI}>
-        <CrowdFigure look={SHOPPER} move="chatting" seed={503} />
-      </group>
+      {!closed && (
+        <group ref={shopper} position={[-5, 0, 0.35]} rotation-y={Math.PI}>
+          <CrowdFigure look={SHOPPER} move="chatting" seed={503} />
+        </group>
+      )}
       <VenuePeople room="thrift-temple" />
       <VenueChats room="thrift-temple" />
     </>

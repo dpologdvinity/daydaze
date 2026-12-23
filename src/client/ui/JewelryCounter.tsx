@@ -172,6 +172,7 @@ export function JewelryCounter({
                   <button
                     type="button"
                     aria-pressed={stoned.stone === s.id}
+                    disabled={closed && !ownsJewel("stone", s.id, wardrobe)}
                     onClick={() => {
                       if (!pay("stone", s.id)) return;
                       finish({ stone: s.id });

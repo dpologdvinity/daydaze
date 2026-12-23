@@ -26,6 +26,7 @@ export function createOrderSession(
   station: Station,
   prize: PrizeGame,
   service: ServiceId | null = null,
+  admitted: (seed: number) => boolean = () => false,
 ) {
   const OFF: {
     on: boolean;
@@ -49,7 +50,7 @@ export function createOrderSession(
     store,
     /** A shared `seed` gives two cooks the same tickets (the cook-off). */
     start(now: number, seed = Math.floor(Math.random() * 1e6)) {
-      if (service && !serviceIsOpen(service)) return;
+      if (service && !serviceIsOpen(service) && !admitted(seed)) return;
       shiftDesk.set({ slip: null });
       store.set({
         on: true,

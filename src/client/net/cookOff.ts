@@ -2,6 +2,7 @@
 // a shared seed, and score exchange, kept in the cookOff store. A muted
 // player's invite, or one during a match, is turned down automatically.
 
+import { serviceIsOpen } from "../city/daylight.ts";
 import { encodeCook, parseCook, type CookMessage } from "../../game/cookOff.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
@@ -40,7 +41,11 @@ export function listenForCookOffs(): () => void {
       if (!m) return;
       const s = cookOff.get();
       if (m.k === "cook-invite") {
-        if (peerCard.get().mutes.includes(from) || s.match) {
+        if (
+          peerCard.get().mutes.includes(from) ||
+          s.match ||
+          !serviceIsOpen("kamayan-hall")
+        ) {
           send(from, { k: "cook-stop" });
           return;
         }
@@ -84,6 +89,7 @@ export function listenForCookOffs(): () => void {
  * message was sent.
  */
 export function askToCook(id: string, name: string) {
+  if (!serviceIsOpen("kamayan-hall")) return;
   const seed = Math.floor(Math.random() * 2 ** 31);
   if (send(id, { k: "cook-invite", seed }))
     cookOff.set({ asked: { id, name, seed }, note: "" });
@@ -96,7 +102,7 @@ export function askToCook(id: string, name: string) {
 export function answerCook(yes: boolean) {
   const { invite } = cookOff.get();
   if (!invite) return;
-  if (!yes) {
+  if (!yes || !serviceIsOpen("kamayan-hall")) {
     send(invite.id, { k: "cook-stop" });
     cookOff.set({ invite: null });
     return;

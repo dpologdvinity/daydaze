@@ -56,6 +56,7 @@ test("every staffed service honors its published opening and closing hours", () 
     ["florist", 0, 9, 15],
     ["salon", 3, 10, 20],
     ["bookshop", 3, 10, 20],
+    ["video-store", 3, 10, 20],
     ["skate-diner", 3, 11, 23],
     ["skate-diner", 5, 11, 26],
     ["kamayan-hall", 3, 11, 23],

@@ -6,7 +6,7 @@
 // knows them.
 
 import { isServiceId, type ServiceId } from "../../../game/city/schedules.ts";
-import { useServiceStatus } from "../../city/daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "../../city/daylight.ts";
 import { stateSituation } from "../../../game/effects/buzz.ts";
 import { eventSituation } from "../../../game/events.ts";
 import { PRIDE_CLUBS, prideNightOn } from "../../../game/prideNight.ts";
@@ -200,11 +200,26 @@ function ScheduledNpc({
   ...props
 }: NpcProps & { service: ServiceId }) {
   const closed = useServiceStatus(service);
-  return closed ? <></> : <Npc {...props} />;
+  return closed ? (
+    <></>
+  ) : (
+    <Npc
+      {...props}
+      onTap={
+        props.onTap &&
+        (() => {
+          if (serviceIsOpen(service)) props.onTap?.();
+        })
+      }
+    />
+  );
 }
-export function TalkingNpc(props: NpcProps) {
+export function TalkingNpc({
+  afterHours,
+  ...props
+}: NpcProps & { afterHours?: boolean }) {
   const venue = props.context.venue;
-  return isServiceId(venue) && props.role !== "guard" ? (
+  return isServiceId(venue) && props.role !== "guard" && !afterHours ? (
     <ScheduledNpc service={venue} {...props} />
   ) : (
     <Npc {...props} />

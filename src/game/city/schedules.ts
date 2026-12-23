@@ -27,6 +27,7 @@ const HOURS = {
   ],
   salon: [[[0, 2, 3, 4, 5, 6], 10, 20]],
   bookshop: retail,
+  "video-store": retail,
   "skate-diner": [
     [[0, 1, 2, 3, 4], 11, 23],
     [[5, 6], 11, 26],

@@ -2,6 +2,7 @@
 // session, read by the panel (CookOffPanel.tsx) and the kitchen scene
 // (kamayan/Stove.tsx).
 
+import { cookOff } from "../../net/cookOff.ts";
 import { COOKOFF } from "../../../game/cookOff.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 
@@ -10,4 +11,5 @@ export const cookOffSession = createOrderSession(
   COOKOFF,
   "cook-off",
   "kamayan-hall",
+  (seed) => cookOff.get().match?.seed === seed,
 );

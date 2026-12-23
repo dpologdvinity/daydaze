@@ -42,10 +42,10 @@ export function CookOffPanel(): JSX.Element {
             ? `Cook-off with ${c.match.name}: the same eight tickets, highest score wins.`
             : "Cook-off: eight tickets of adobo, sinigang, pancit and more. Beat Tita Baby's score."}
         </p>
-        {closed && <p role="status">{closed}</p>}
+        {closed && !c.match && <p role="status">{closed}</p>}
         <button
           type="button"
-          disabled={!!closed}
+          disabled={!!closed && !c.match}
           className="game-main"
           onClick={() => session.start(performance.now(), c.match?.seed)}
         >
