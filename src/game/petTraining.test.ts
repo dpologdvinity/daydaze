@@ -12,6 +12,7 @@ import {
   EMPTY_TRAINING,
   mergePetTraining,
   mergePetRecords,
+  mergeUploadedPet,
   petRibbon,
   practiceTrick,
   answerShowCue,
@@ -147,4 +148,52 @@ test("an account's full unconfirmed show history waits for sync before another s
   };
   const merged = mergePetTraining(training, acknowledged);
   assert.equal(historyFull(merged.showHistory, true), false);
+});
+
+test("saved training rejects malformed or duplicate practice and show receipts", () => {
+  const training = cleanPetTraining({
+    ...EMPTY_TRAINING,
+    practiceIds: { sit: [1, 1, -1, "2", 2], stay: [3] },
+    shows: 2,
+    showHistory: [
+      { id: "show-1", score: 80, sequence: 1, accountPending: true },
+      { id: "show-1", score: 90, sequence: 2 },
+      { id: "show-2", score: 101, sequence: 2 },
+      { id: "show-3", score: 80, sequence: 3 },
+      { id: "show-4", score: 90, sequence: 2, confirmed: true },
+    ],
+    lastShow: { id: "show-4" },
+  });
+  assert.deepEqual(training.practiceIds, { sit: [1, 2], stay: [3] });
+  assert.deepEqual(training.showHistory, [
+    { id: "show-1", score: 80, sequence: 1, accountPending: true },
+    { id: "show-4", score: 90, sequence: 2, confirmed: true },
+  ]);
+  assert.deepEqual(training.lastShow, { id: "show-4", score: 90 });
+});
+
+test("the cloud preserves its adopted pet and combines training with valid local edits", () => {
+  const pet = adopt("cat", "Mochi", 1);
+  const other = adopt("dog", "Buddy", 2);
+  assert.ok(pet && other);
+  const stored = {
+    ...pet,
+    training: practiceTrick(pet.training, "sit", 10_000),
+  };
+  const incoming = {
+    ...pet,
+    name: "Bean",
+    training: practiceTrick(pet.training, "stay", 20_000),
+  };
+  const known = () => false;
+  assert.equal(mergeUploadedPet(null, stored, known), stored);
+  assert.equal(mergeUploadedPet(stored, null, known), stored);
+  assert.equal(mergeUploadedPet(stored, other, known), stored);
+  const merged = mergeUploadedPet(stored, incoming, known);
+  assert.ok(merged);
+  assert.equal(merged.name, "Bean");
+  assert.equal(merged.training.skills.sit, 1);
+  assert.equal(merged.training.skills.stay, 1);
+  assert.equal(mergePetRecords(stored, other), stored);
+  assert.equal(mergePetRecords(stored, null), stored);
 });
