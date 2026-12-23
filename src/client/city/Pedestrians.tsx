@@ -19,7 +19,7 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
-import { fighting as fightStatus, fightWitness } from "../fight/session.ts";
+import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
 import { npcFightReaction } from "../fight/npcPose.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { useDetail } from "../world/quality.ts";

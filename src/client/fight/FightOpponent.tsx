@@ -8,7 +8,7 @@ import { DEFAULT_LOOK } from "../../game/look.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
-import { fighting } from "./session.ts";
+import { fighting } from "./state.ts";
 import { npcFightReaction } from "./npcPose.ts";
 const LOOK = { ...DEFAULT_LOOK, outfitColor: "#2d3044" };
 export function FightOpponent({

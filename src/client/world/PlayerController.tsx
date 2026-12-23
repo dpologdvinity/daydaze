@@ -3,7 +3,7 @@
 import { isInjured, limpAngle } from "../../game/injury.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
-import { fightPosition, fighting } from "../fight/session.ts";
+import { fightPosition, fighting } from "../fight/state.ts";
 import { playerSpot } from "./playerSpot.ts";
 import { liftOf, mirrored, roleMove } from "../../game/dance/together.ts";
 import { faceHeight } from "../../game/dance/reach.ts";

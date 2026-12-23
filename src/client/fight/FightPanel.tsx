@@ -20,14 +20,8 @@ import { playerSpot } from "../world/playerSpot.ts";
 import { streetSeconds, walkerState } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
-import {
-  fightHud,
-  fightMove,
-  fightPosition,
-  startNpc,
-  stopFight,
-  tickFight,
-} from "./session.ts";
+import { fightMove, startNpc, stopFight, tickFight } from "./session.ts";
+import { fightHud, fightPosition } from "./state.ts";
 
 const LABELS: Record<FightMove, string> = {
   shove: "Shove",
@@ -102,6 +96,7 @@ export function FightPanel({ venue }: { venue: RoomId }) {
     return () => {
       window.clearInterval(timer);
       stopFight();
+      fightPosition.venue = "city";
     };
   }, [venue]);
   useEffect(() => {

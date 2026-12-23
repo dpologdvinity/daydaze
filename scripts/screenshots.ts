@@ -2366,7 +2366,7 @@ const SHOTS: {
   },
   {
     name: "boxing-sparring",
-    query: "room=city&at=156,-69.9",
+    query: "room=city&at=156,-75.9",
     act: async (page) => {
       await page.getByRole("button", { name: "Spar with trainer" }).click();
       await expect(
