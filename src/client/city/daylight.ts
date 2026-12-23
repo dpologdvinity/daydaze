@@ -11,6 +11,7 @@ import {
   quietAt,
   rainAt,
   weatherKindFor,
+  type WeatherKind,
 } from "../../game/city/weather.ts";
 import { stormStrength } from "../../game/city/storm.ts";
 import { blackoutPower } from "../../game/city/blackout.ts";
@@ -50,9 +51,41 @@ const cityDate = () => new Date(wallSeconds() * 1000);
 export const cityHour = (date?: Date) =>
   devHour ?? parseTimeFlag(locationSearch()) ?? hourOf(date ?? cityDate());
 
+/** Live weather override from the dev panel (development only); null is auto. */
+export type DevWeather = "clear" | WeatherKind | null;
+let devWeather: DevWeather = null;
+
+/** Dev panel: pin the weather live, or null to follow the clock / URL flag. */
+export function setDevWeather(weather: DevWeather): void {
+  if (!import.meta.env?.DEV) return;
+  devWeather = weather;
+  for (const fn of devListeners) fn();
+}
+
+/** Computes the weather override reading for a non-null dev weather pin. */
+export function devWeatherReading(
+  weather: Exclude<DevWeather, null>,
+  hour: number,
+  fallbackKind: WeatherKind,
+) {
+  return {
+    rain: weather === "clear" ? 0 : 1,
+    kind: weather === "clear" ? fallbackKind : weather,
+    quiet: quietAt(hour),
+    storm: weather === "storm" ? 1 : 0,
+  };
+}
+
 function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
+  if (import.meta.env?.DEV && devWeather !== null) {
+    return devWeatherReading(
+      devWeather,
+      hour,
+      weatherKindFor(locationSearch(), cityTime(date)),
+    );
+  }
   const flag = parseWeatherFlag(locationSearch());
   const base = flag ?? rainAt(cityTime(date), hour);
   // a storm event (storm.ts) forces storm weather while it is live, building
