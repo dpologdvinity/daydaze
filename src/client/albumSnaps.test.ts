@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   addSnap,
   keepSnap,
+  loadSnaps,
   mergeSnaps,
   parseSnaps,
   SNAP_LIMIT,
@@ -114,4 +115,67 @@ test("concurrent album writes converge without duplicate session identities", ()
     first,
   ]);
   assert.deepEqual(mergeSnaps([first], [{ ...first, at: 20 }]), [first]);
+});
+
+test("storage events reconcile simultaneous album writes and update open galleries", () => {
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const oldStorage = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  const state = snaps.get();
+  const events = new EventTarget();
+  let stored: string | null = JSON.stringify([snap(1)]);
+  let writes = 0;
+  let blocked = false;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: events,
+  });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => {
+        if (blocked) throw new Error("Storage is blocked");
+        return stored;
+      },
+      setItem: (_key: string, value: string) => {
+        stored = value;
+        writes++;
+      },
+    },
+  });
+  const notify = (key: string | null, newValue: string | null) =>
+    events.dispatchEvent(
+      Object.assign(new Event("storage"), { key, newValue }),
+    );
+  try {
+    snaps.set({ list: [], loaded: false });
+    loadSnaps();
+    assert.deepEqual(snaps.get().list, [snap(1)]);
+    notify("unrelated", null);
+    assert.deepEqual(snaps.get().list, [snap(1)]);
+    // Another tab's newer write may already have replaced the event value.
+    stored = JSON.stringify([snap(3)]);
+    notify("daydaze-album-v1", JSON.stringify([snap(2)]));
+    assert.deepEqual(snaps.get().list, [snap(3), snap(2), snap(1)]);
+    assert.deepEqual(parseSnaps(stored), snaps.get().list);
+    assert.equal(writes, 1);
+    notify("daydaze-album-v1", stored);
+    assert.equal(writes, 1, "a reconciled write must not cause another write");
+    stored = null;
+    notify(null, null);
+    assert.deepEqual(snaps.get().list, []);
+    blocked = true;
+    snaps.set({ list: [], loaded: false });
+    loadSnaps();
+    assert.deepEqual(snaps.get().list, []);
+  } finally {
+    snaps.set(state);
+    if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (oldStorage)
+      Object.defineProperty(globalThis, "localStorage", oldStorage);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
 });

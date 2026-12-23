@@ -44,6 +44,7 @@ test("booth ignores arbitrary messages and invalid poses", () => {
     '{"k":"booth-ready","id":"booth-1","pose":"pose-relaxed"}',
     '{"k":"unrelated","id":"booth-1"}',
     '{"k":"booth-accept","id":""}',
+    '{"k":"booth-invite","id":"booth-1"}',
     '{"k":"booth-ready","id":"booth-1","pose":"pass-joint"}',
     '{"k":"booth-ready","id":"booth-1","pose":"pose-relaxed","seen":"invalid"}',
   ]) {
