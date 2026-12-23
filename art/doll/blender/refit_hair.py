@@ -106,6 +106,24 @@ def v09(x, back=False):
     return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
 
 
+def msa(folder, **extra):
+    """A MotionStudioArts head of hair (CC-BY): ZBrush FiberMesh strand layers
+    on one spec-gloss atlas (Blender's importer wires its diffuse to Base
+    Color), cm, y up, grown on a `Sclup` scalp mesh. The scalp hugs the skull
+    they were made on, so it fits them to ours, and stays under the curls as
+    an opaque cap in its own root texture. Each strand keeps all its rows,
+    and it is lifted 3 mm off the skin."""
+    return {
+        "src": f"hair-sketchfab-motionstudioarts-{folder}",
+        "ref": ["Sclup"],
+        "cap": ["Sclup"],
+        "tris": FULL,
+        "lift": 0.003,
+        "textures": True,
+        **extra,
+    }
+
+
 STYLES: dict[str, dict] = {
     # summer66, CC-BY: high twin tails, swung back to fall behind the shoulders
     "twin-tails": {
@@ -187,6 +205,11 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # MotionStudioArts, CC-BY: coils and afros, with the source strand atlas
+    "kinky-puff": msa("brown-kink-hairs-08-0a77b"),
+    "fuzzy-coils": msa("black-short-hairs-fuzzy-v2-b9519"),
+    "long-wavy-afro": msa("long-wavy-afro-hairs-015-3e920"),
+    "thick-curls": msa("thick-curly-hairs-v7-1-d4b56"),
     # miccall, CC-BY: "Female hairs", nine sculpted heads of hair in one
     # scene (cm, y up, no head), each with its own baked color texture (no
     # alpha, no normal map). Each style keeps one mesh by its glTF object
@@ -512,7 +535,11 @@ def load(src, opts):
             continue
         if _matches(ob.name, opts.get("drop", ())):
             continue
-        if _matches(ob.name, opts.get("ref", ())):
+        # a ref is named by its mesh or by its material (a scalp)
+        is_ref = _matches(ob.name, opts.get("ref", ())) or any(
+            m is not None and _matches(m.name, opts.get("ref", ())) for m in me.materials
+        )
+        if is_ref:
             ref.append(co)
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
         # one piece per material, so a mesh's cards and cap stay apart
@@ -532,7 +559,6 @@ def load(src, opts):
                 faces = [[index[v] for v in p.vertices] for p in polys]
                 piece_co = co[used]
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
-            is_ref = _matches(ob.name, opts.get("ref", ()))
             img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
             if not opts.get("textures"):
                 nrm = None
