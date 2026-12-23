@@ -18,7 +18,7 @@ for src in "$DIR"/*.glb; do
   # Imported vendors and the new market props use their own packing scripts.
   case "$name" in
     vendor-table) ;; # Legacy Meshy prop, packed here.
-    *-lo | gas-pump | hydrant | subway-entrance | ny-hotdog-cart | avika-grill | hotdog-van | icecream-van | coffee-cart | kokorec-cart | popcorn-vendor | simit-cart | vietnam-drinks-cart | vendor-*) continue ;;
+    *-lo | gas-pump | hydrant | subway-entrance | ny-hotdog-cart | avika-grill | hotdog-van | icecream-van | coffee-cart | kokorec-cart | popcorn-vendor | simit-cart | vietnam-drinks-cart | sketchfab-food-truck | panipuri-cart | vendor-*) continue ;;
   esac
   if [ -n "${ONLY:-}" ] && ! echo "$name" | grep -Eq "^($ONLY)$"; then continue; fi
   tris="$(node -e '
