@@ -21,6 +21,23 @@ import {
 /** Set by the gateway Worker only; clients never reach this object directly. */
 export const IDENTITY_HEADER = "X-Daydaze-Identity";
 export const DIRECTORY_NAME = "world";
+// Cloudflare Durable Object WebSocket attachments are capped at 2,048 bytes.
+const MAX_ATTACHMENT_BYTES = 2048;
+const encoder = new TextEncoder();
+
+function sameEntityPose(
+  a: Attachment["entity"],
+  b: Attachment["entity"],
+): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.id === b.id &&
+    a.x === b.x &&
+    a.z === b.z &&
+    a.yaw === b.yaw &&
+    a.action === b.action
+  );
+}
 
 /** The Durable Object name of one room copy. */
 export function roomObjectName(roomId: string, copy: number): string {
@@ -65,12 +82,13 @@ export class RoomInstance extends DurableObject<Env> {
           ws.close(CLOSE_CODES.invalid, "invalid");
           continue;
         }
-        const { identity, look } = attachment;
+        const { identity, look, entity } = attachment;
         if (
           this.coreFor(attachment).restore(
             { ...identity, look },
             (message) => ws.send(message),
             (reason) => this.close(ws, reason),
+            entity,
           )
         )
           ids.push(identity.id);
@@ -126,8 +144,32 @@ export class RoomInstance extends DurableObject<Env> {
     // Binary frames are not part of the protocol; "" counts as invalid.
     core.handle(id, typeof message === "string" ? message : "");
     const look = core.look(id);
-    if (look && JSON.stringify(look) !== JSON.stringify(attachment.look))
-      ws.serializeAttachment({ ...attachment, look });
+    const entity = core.entity(id);
+    const lookChanged =
+      look !== null && JSON.stringify(look) !== JSON.stringify(attachment.look);
+    const entityChanged =
+      entity !== null && !sameEntityPose(entity, attachment.entity);
+    if (lookChanged || entityChanged) {
+      const nextBase: Attachment = {
+        ...attachment,
+        look: look ?? attachment.look,
+      };
+      if (entity) {
+        const withEntity: Attachment = { ...nextBase, entity };
+        if (
+          encoder.encode(JSON.stringify(withEntity)).length <=
+          MAX_ATTACHMENT_BYTES
+        ) {
+          ws.serializeAttachment(withEntity);
+        } else {
+          // Keep the socket valid even if a large look leaves no room for entity.
+          const { entity: _dropped, ...withoutEntity } = nextBase;
+          ws.serializeAttachment(withoutEntity);
+        }
+      } else {
+        ws.serializeAttachment(nextBase);
+      }
+    }
     // a venue change reports too, so friends and counts follow a walk-in
     // without a reconnect; movement is rate limited, which bounds this
     if (
