@@ -217,12 +217,15 @@ export async function playControlledSoundFile(
   if (!ctx || !dest || ctx.state !== "running") return;
   try {
     const buffer = await load(id, ctx);
-    const volume = typeof gain === "function" ? gain() : gain;
+    const volume = Math.max(
+      0,
+      Math.min(1, typeof gain === "function" ? gain() : gain),
+    );
     if (ctx.state !== "running" || volume <= 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const level = ctx.createGain();
-    level.gain.value = Math.min(1, volume);
+    level.gain.value = volume;
     source.connect(level).connect(dest);
     let ended = false;
     source.onended = () => {

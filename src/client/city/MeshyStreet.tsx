@@ -7,7 +7,7 @@
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { partsOf } from "./CityFurniture.tsx";
 import { disposeInstanced } from "./dispose.ts";
@@ -15,6 +15,7 @@ import { useDetail } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import {
   LOW_RANGE,
+  MARKET_TABLE_HEIGHT,
   MESHY_TWINS,
   NEAR_FULL,
   STREET_PROPS,
@@ -36,6 +37,34 @@ const PROPS: readonly Prop[] = [...STREET_PROPS, ...facadeStreetProps()];
 const NO_SPOTS: readonly Spot[] = [];
 type Picked = { full: readonly Spot[]; twin: readonly Spot[] };
 const NOTHING: Picked = { full: NO_SPOTS, twin: NO_SPOTS };
+
+/** Keep the food supported while the authored table loads or if it fails. */
+function MarketTableFallback({ spots }: { spots: readonly Spot[] }) {
+  return (
+    <group name="market-table-fallback">
+      {spots.map((spot) => (
+        <group
+          key={`${spot.x},${spot.z}`}
+          position={[spot.x, spot.y + 0.14, spot.z]}
+          rotation-y={spot.yaw}
+        >
+          <mesh position-y={MARKET_TABLE_HEIGHT - 0.0275}>
+            <boxGeometry args={[1.65, 0.055, 0.92]} />
+            <meshStandardMaterial color="#98724e" roughness={0.82} />
+          </mesh>
+          {[-0.71, 0.71].flatMap((x) =>
+            [-0.36, 0.36].map((z) => (
+              <mesh key={`${x},${z}`} position={[x, 0.4, z]}>
+                <boxGeometry args={[0.05, 0.8, 0.05]} />
+                <meshStandardMaterial color="#626a6d" roughness={0.62} />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
 
 /**
  * One prop's spots, split between its full model and its `-lo` twin. The low
@@ -97,8 +126,11 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
       <Instances prop={prop} file={file} spots={spots} capacity={capacity} />
     );
     if (!prop.stream) return instances;
-    const fallback =
-      twinned && file === prop.file ? (
+    let fallback: ReactNode = null;
+    if (file === "vendor-market-table") {
+      fallback = <MarketTableFallback spots={spots} />;
+    } else if (twinned && file === prop.file) {
+      fallback = (
         <AssetSlot>
           <Instances
             prop={prop}
@@ -107,7 +139,8 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
             capacity={capacity}
           />
         </AssetSlot>
-      ) : null;
+      );
+    }
     return (
       <AssetSlot key={file} fallback={fallback}>
         {instances}

@@ -6640,6 +6640,7 @@ test("missing street food models leave the original vendor working", async ({
     "ny-hotdog-cart.glb",
     "coffee-cart.glb",
     "coffee-cart-lo.glb",
+    "vendor-market-table.glb",
   ];
   for (const file of missing)
     await page.route(`**/models/meshy/street/${file}`, (route) =>
@@ -6656,13 +6657,29 @@ test("missing street food models leave the original vendor working", async ({
   );
   // High exercises the coffee cart's full model and its distance fallback.
   await page.goto(
-    `/?quality=high&still=1&prizehold=1&room=city&time=12:00&at=-18,15.6`,
+    `/?quality=high&still=1&prizehold=1&room=city&time=12:00&at=-18,15.6&debug=1`,
   );
   await failures;
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-hotdog-model", "fallback", {
     timeout: 360_000,
   });
+  await page.waitForFunction(
+    () => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || !probe) return false;
+      const scene: unknown = Reflect.get(probe, "scene");
+      if (typeof scene !== "object" || !scene) return false;
+      const find: unknown = Reflect.get(scene, "getObjectByName");
+      if (typeof find !== "function") return false;
+      const fallback: unknown = Reflect.apply(find, scene, [
+        "market-table-fallback",
+      ]);
+      return typeof fallback === "object" && fallback !== null;
+    },
+    undefined,
+    { timeout: 180_000 },
+  );
   const vendor = page.getByRole("region", { name: "Hot dogs", exact: true });
   await vendor
     .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })

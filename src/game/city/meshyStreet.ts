@@ -143,7 +143,7 @@ const icecreamVans = foodSpots([
 
 // A few food displays share the same flat 0.85 m market table. The dishes
 // and scan sit on its upper surface, with the player's sidewalk below.
-const MARKET_TABLE_HEIGHT = 0.85;
+export const MARKET_TABLE_HEIGHT = 0.85;
 const dishTables = foodSpots([
   [-17.7, 10.1, 0],
   [148.2, -10.2, 0],
