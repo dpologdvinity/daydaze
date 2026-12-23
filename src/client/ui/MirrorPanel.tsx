@@ -597,11 +597,15 @@ export function Mirror({
         </section>
         <section>
           <h3>Glasses</h3>
-          <Chips
+          <Tiles
             label="Glasses"
-            options={find("glasses", GLASSES, makeup.glasses)}
+            options={find("glasses", GLASSES, makeup.glasses).map((g) => ({
+              ...g,
+              thumbnail: g.id !== "none",
+            }))}
             value={makeup.glasses}
             onPick={(glasses) => setMakeup({ ...makeup, glasses })}
+            tiles="glasses"
           />
           {makeup.glasses !== "none" && (
             <>
