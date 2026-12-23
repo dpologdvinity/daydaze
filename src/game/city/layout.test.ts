@@ -160,6 +160,25 @@ test("the spawn is walkable and not blocked", () => {
   assert.equal(isBlocked(CITY_AREA, CITY_SPAWN.position), false);
 });
 
+test("outdoor land inside city bounds is walkable, past the shoreline is not", () => {
+  // Open grass outside any explicit road/sidewalk/lawn surface polygon.
+  const openGrass: Vec2 = [400, -280];
+  assert.equal(
+    CITY_SURFACES.some((s) => pointInPolygon(s.polygon, openGrass)),
+    false,
+  );
+  assert.equal(
+    CITY_AREA.surfaces.some((s) => pointInPolygon(s, openGrass)),
+    true,
+  );
+  // Open ocean away from the pier is not walkable.
+  const ocean: Vec2 = [-300, 360];
+  assert.equal(
+    CITY_AREA.surfaces.some((s) => pointInPolygon(s, ocean)),
+    false,
+  );
+});
+
 test("the Velvet Room's exit leads to the sidewalk outside its door, not into the door's trigger", () => {
   const exit = ROOMS["velvet-room"].portals.find((p) => p.target === "city");
   assert.ok(exit, "the Velvet Room needs an exit to the city");
