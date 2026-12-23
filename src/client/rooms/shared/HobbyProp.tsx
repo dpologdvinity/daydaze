@@ -2,7 +2,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import type { FindSet } from "../../../game/city/finds.ts";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
@@ -11,36 +10,9 @@ import { useQuality } from "../../world/quality.ts";
 import { AssetSlot } from "./AssetBoundary.tsx";
 import { Prop, PropSet } from "./Prop.tsx";
 
-const SIZE = {
-  token: 0.16,
-  fossil: 0.22,
-  pin: 0.15,
-  button: 0.14,
-  charm: 0.16,
-  camera: 0.2,
-  stamps: 0.18,
-  postcard: 0.24,
-  basket: 0.38,
-  "tea-cup": 0.12,
-  pot: 0.28,
-  "cutting-board": 0.38,
-  bobber: 0.1,
-  reel: 0.22,
-};
+import { HOBBY_MODEL_SIZE, type HobbyModel } from "./hobbyModels.ts";
 
-export type HobbyModel = keyof typeof SIZE;
-export const FIND_MODELS: Record<FindSet, HobbyModel> = {
-  tokens: "token",
-  fossils: "fossil",
-  pins: "pin",
-  buttons: "button",
-  charms: "charm",
-  miniatures: "camera",
-  stamps: "stamps",
-  postcards: "postcard",
-};
-
-function fit(model: HobbyModel, size = SIZE[model]) {
+function fit(model: HobbyModel, size = HOBBY_MODEL_SIZE[model]) {
   return { width: size, height: size, depth: size };
 }
 

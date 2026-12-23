@@ -1,4 +1,4 @@
-// Eight instanced groups of small city keepsakes. Collection uses the live
+// Instanced groups of small city keepsakes. Collection uses the live
 // walk position so leaving the item, sitting or riding cancels the action.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -8,15 +8,16 @@ import {
 } from "../../game/graphics.ts";
 import { useQuality } from "../world/quality.ts";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
-import { FIND_MODELS, HobbyPropSet } from "../rooms/shared/HobbyProp.tsx";
+import { HobbyPropSet } from "../rooms/shared/HobbyProp.tsx";
+import { FIND_MODELS } from "../rooms/shared/hobbyModels.ts";
 import {
   CITY_FINDS,
   FIND_SETS,
   FIND_GROUND_Y,
   nearestFind,
   type FindSet,
+  type FindName,
 } from "../../game/city/finds.ts";
-import { typedKeys } from "../../game/typed.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { driving } from "../world/driving.ts";
@@ -33,7 +34,6 @@ const COLORS: Record<FindSet, string> = {
   miniatures: "#9a5c44",
   stamps: "#5d9c86",
 };
-const SETS = typedKeys(FIND_SETS);
 
 type Placement = readonly [number, number, number, number];
 const DETAILS: readonly StaticAssetDetail[] = ["low", "medium", "high"];
@@ -41,28 +41,33 @@ const DETAILS: readonly StaticAssetDetail[] = ["low", "medium", "high"];
 /** The mounted variant records its detail after its model has loaded. */
 function LoadedFindBatch({
   set,
+  name,
   detail,
   at,
 }: {
   set: FindSet;
+  name: FindName;
   detail: StaticAssetDetail;
   at: readonly Placement[];
 }) {
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
-    const attribute = `data-city-find-${set}-${detail}`;
+    const variant = FIND_SETS[set][0] === name ? set : FIND_MODELS[name];
+    const attribute = `data-city-find-${variant}-${detail}`;
     canvas.setAttribute(attribute, "true");
     return () => canvas.removeAttribute(attribute);
-  }, [canvas, set, detail]);
-  return <HobbyPropSet model={FIND_MODELS[set]} detail={detail} at={at} />;
+  }, [canvas, set, name, detail]);
+  return <HobbyPropSet model={FIND_MODELS[name]} detail={detail} at={at} />;
 }
 
 function FindBatch({
   set,
+  name,
   detail,
   at,
 }: {
   set: FindSet;
+  name: FindName;
   detail: StaticAssetDetail;
   at: readonly Placement[];
 }) {
@@ -76,7 +81,7 @@ function FindBatch({
         </mesh>
       ))}
     >
-      <LoadedFindBatch set={set} detail={detail} at={at} />
+      <LoadedFindBatch set={set} name={name} detail={detail} at={at} />
     </AssetSlot>
   );
 }
@@ -102,31 +107,41 @@ function FindModels({ found }: { found: readonly string[] }) {
     if (!cell) return [];
     const [x, y, z] = cell;
     const collected = new Set(found);
-    return SETS.flatMap((set) => {
-      const at: Record<StaticAssetDetail, Placement[]> = {
-        low: [],
-        medium: [],
-        high: [],
-      };
-      for (const item of CITY_FINDS) {
-        if (item.set !== set || collected.has(item.id)) continue;
-        const distance =
-          (item.position[0] - x) ** 2 + (item.position[1] - z) ** 2 + y ** 2;
-        if (distance > 34 ** 2) continue;
-        at[staticAssetDetail(quality, distance)].push([
-          item.position[0],
-          FIND_GROUND_Y,
-          item.position[1],
-          item.position[0] * 0.73,
-        ]);
+    const groups = new Map<
+      FindName,
+      { set: FindSet; at: Record<StaticAssetDetail, Placement[]> }
+    >();
+    for (const item of CITY_FINDS) {
+      if (collected.has(item.id)) continue;
+      const distance =
+        (item.position[0] - x) ** 2 + (item.position[1] - z) ** 2 + y ** 2;
+      if (distance > 34 ** 2) continue;
+      let group = groups.get(item.name);
+      if (!group) {
+        group = { set: item.set, at: { low: [], medium: [], high: [] } };
+        groups.set(item.name, group);
       }
-      return DETAILS.map((detail) => ({ set, detail, at: at[detail] }));
-    });
+      group.at[staticAssetDetail(quality, distance)].push([
+        item.position[0],
+        FIND_GROUND_Y,
+        item.position[1],
+        item.position[0] * 0.73,
+      ]);
+    }
+    return [...groups].flatMap(([name, { set, at }]) =>
+      DETAILS.map((detail) => ({ set, name, detail, at: at[detail] })),
+    );
   }, [cell, found, quality]);
   return (
     <>
-      {batches.map(({ set, detail, at }) => (
-        <FindBatch key={`${set}-${detail}`} set={set} detail={detail} at={at} />
+      {batches.map(({ set, name, detail, at }) => (
+        <FindBatch
+          key={`${name}-${detail}`}
+          set={set}
+          name={name}
+          detail={detail}
+          at={at}
+        />
       ))}
     </>
   );
