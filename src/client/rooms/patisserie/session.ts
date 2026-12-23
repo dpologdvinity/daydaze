@@ -1,5 +1,6 @@
 // The macaron tower session: a sliding macaron dropped onto the stack, over
 // the pure rules in `game/macaronTower.ts`, paying tickets at the prize desk.
+import { serviceIsOpen } from "../../city/daylight.ts";
 import {
   drop,
   newTower,
@@ -21,6 +22,7 @@ const OFF = {
 export const tower = createStore(OFF);
 
 export function start(now: number) {
+  if (!serviceIsOpen("patisserie")) return;
   tower.set({ on: true, tower: newTower(), since: now, perfect: false });
 }
 

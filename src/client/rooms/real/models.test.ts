@@ -1,4 +1,4 @@
-// Every Poly Haven model the real shops load (`<ShopSet model=...>`)
+// Every downloaded model the real shops load (`<ShopSet model=...>`)
 // ships in public/models/<dir>/ (shops, or the `dir` it names) and has a credit.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -45,6 +45,21 @@ function used(): Set<string> {
   return ids;
 }
 
+const SKETCHFAB_CREDITS = new Map([
+  [
+    "green-haze/cannabis-plant",
+    "https://sketchfab.com/3d-models/cannabis-sativa-plant-stage-1-e08566610e344b418d387fe5aab41e79",
+  ],
+  [
+    "green-haze/cannabis-bud",
+    "https://sketchfab.com/3d-models/canabis-bud-6da4f3bb4c3d464a9139b17acb803ef0",
+  ],
+  [
+    "green-haze/cannabis-joints",
+    "https://sketchfab.com/3d-models/cannabis-joints-00b86fecb88f4e5aa9a3f492dfae8448",
+  ],
+]);
+
 test("every model a shop loads ships and is credited", () => {
   const urls = CREDITS.flatMap((g) => g.entries.map((e) => e.url));
   const ids = used();
@@ -56,7 +71,9 @@ test("every model a shop loads ships and is credited", () => {
       `${path}.glb is missing`,
     );
     assert.ok(
-      urls.includes(`https://polyhaven.com/a/${id}`),
+      urls.includes(
+        SKETCHFAB_CREDITS.get(path) ?? `https://polyhaven.com/a/${id}`,
+      ),
       `${id} has no credit`,
     );
   }

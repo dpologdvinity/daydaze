@@ -11,6 +11,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7 c63a74cf3b3246d2a56911353a535df8"
   "hair-sketchfab-summer66-twintail-19984 199844b5b2d94e0fb75b0a9e11f2a7b4"
   "hair-sketchfab-greedyengine-hair-double-buns-f77fc f77fc793db8c40e09781dccd629b7f1b"
   "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069 cb0690a6891d4d528dc1a6b49702dbd3"
@@ -19,6 +20,7 @@ MODELS=(
   "hair-sketchfab-dlm96-stylised-pixie-haircut-24737 247375418ba645a3ab98e62737a47e24"
   "hair-sketchfab-alexm777-female-hair-ponytail-bb4d9 bb4d9bb056d34391b5a9aec8210c38c7"
   "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2 89ed2c07a0d9418d9d6b231bedf2772a"
+  "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1 9d4f1ac5464f49ba880ee4c8c7f55c15"
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
   "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"

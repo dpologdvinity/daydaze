@@ -156,6 +156,31 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.length > 290);
 });
 
+test("the grow station's models select the normal, closer and higher-quality shots", () => {
+  const shots = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const picked = pickShots(
+    [
+      "public/models/home-grow/cannabis-mature-hq.glb",
+      "public/models/home-grow/cannabis-mature.glb",
+      "public/models/home-grow/cannabis-young.glb",
+      "src/client/inventory/pouchDesk.ts",
+      "src/client/rooms/Apartment.tsx",
+      "src/client/rooms/apartmentbuild/GrowStation.tsx",
+      "src/client/rooms/shared/game3d/workClip.ts",
+      "src/client/ui/ApartmentPanel.tsx",
+    ],
+    shots,
+  );
+  for (const shot of [
+    "apartment-grow",
+    "apartment-grow-close",
+    "apartment-grow-high",
+  ]) {
+    assert.ok(shots.includes(shot), shot);
+    assert.ok(picked.includes(shot), shot);
+  }
+});
+
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
   const known = [...KNOWN, "barista-pay-slip"];
   for (const file of [
@@ -180,6 +205,16 @@ test("the Green Haze couches map to the seated couch shot", () => {
   assert.deepEqual(
     pickShots(["src/game/greenHaze.ts"], [...KNOWN, "green-haze-couch-sit"]),
     ["green-haze-couch-sit"],
+  );
+});
+
+test("the Green Haze stock assets prioritize the high-quality close-up", () => {
+  assert.deepEqual(
+    pickShots(
+      ["public/models/green-haze/cannabis-plant.glb"],
+      [...KNOWN, "green-haze", "green-haze-stock"],
+    ),
+    ["green-haze-stock", "green-haze"],
   );
 });
 
@@ -255,6 +290,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "city-map",
     "event-calendar",
     "collections",
+    "fish-journal",
     "graphics-menu",
     "streak-panel",
     "closet-mirror",
@@ -295,6 +331,7 @@ test("on-demand UI panels map to their respective shots", () => {
   ]);
   assert.deepEqual(pickShots(["src/client/ui/Collections.tsx"], known), [
     "collections",
+    "fish-journal",
   ]);
   assert.deepEqual(pickShots(["src/client/ui/GraphicsPanel.tsx"], known), [
     "graphics-menu",
@@ -567,6 +604,22 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   ]);
 });
 
+test("courier jacket variants select their fitted outfit captures", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(
+      [
+        "public/models/doll/outer-courier-jacket-lo.glb",
+        "public/models/doll/outer-courier-jacket-m-lo.glb",
+        "public/models/doll/outer-courier-jacket.glb",
+        "public/models/doll/outer-courier-jacket-m.glb",
+      ],
+      known,
+    ),
+    ["courier-jacket", "courier-jacket-men"],
+  );
+});
+
 test("single-file room components map to their room shots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
@@ -703,4 +756,26 @@ test("diff-aware selection puts changed city spots first and falls back without 
   const withSpot = shotsForInput(input, file);
   assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
   assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
+});
+
+test("PR captures every changed hairstyle including its far twin on both bodies", () => {
+  const styles = ["bob", "waves", "crop", "puffs", "lob", "fringe", "top-knot"];
+  const files = styles.flatMap((id) =>
+    ["", "-m", "-lo", "-m-lo"].map(
+      (suffix) => `public/models/doll/hair-${id}${suffix}.glb`,
+    ),
+  );
+  const planned = shotsForInput(files.join("\0"))
+    .map((shot) => new URLSearchParams(shot))
+    .filter((shot) => shot.get("review") === "1");
+  assert.equal(planned.length, styles.length * 2);
+  for (const id of styles)
+    for (const lod of ["near", "far"]) {
+      assert.ok(
+        planned.some(
+          (shot) => shot.get("styles") === id && shot.get("lod") === lod,
+        ),
+        `${id} ${lod}`,
+      );
+    }
 });

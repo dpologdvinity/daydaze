@@ -26,12 +26,16 @@ async function prepareCityPage(page: Page): Promise<string[]> {
   return errors;
 }
 
-test("real city: facades build across distinct streets", async ({ page }) => {
-  test.setTimeout(420_000);
-  const errors = await prepareCityPage(page);
-  const canvas = page.getByRole("img", { name: "3D room view" });
-  // downtown by the spawn, Nightlife Row and Little Manila's walk-in row
-  for (const at of ["8,12", "113,9", "-316,60"]) {
+// downtown by the spawn, Nightlife Row and Little Manila's walk-in row
+for (const [street, at] of [
+  ["downtown spawn", "8,12"],
+  ["Nightlife Row", "113,9"],
+  ["Little Manila", "-316,60"],
+] as const) {
+  test(`real city: facades build at ${street}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = await prepareCityPage(page);
+    const canvas = page.getByRole("img", { name: "3D room view" });
     await page.goto(
       `/?room=city&view=full&quality=low&at=${at}&time=12:00&still=1`,
     );
@@ -42,11 +46,11 @@ test("real city: facades build across distinct streets", async ({ page }) => {
     await expect(canvas).toHaveAttribute("data-frames", "10", {
       timeout: 150_000,
     });
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
-test("real city: the Velvet Room's room stands inside its storefront", async ({
+test("real city: the Velvet Room's room stands inside its storefront @city", async ({
   page,
 }) => {
   test.setTimeout(360_000);

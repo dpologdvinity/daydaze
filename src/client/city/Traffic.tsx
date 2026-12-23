@@ -526,7 +526,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         1 / TICK_HZ,
         onFoot || inCar ? here.current : null,
         busMotion.active ? busPosition.current : null,
-        foodMotion.origin !== null ? truckPosition.current : null,
+        foodMotion.active ? truckPosition.current : null,
         inCar,
         true,
         here.current,
@@ -698,7 +698,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       const bus = busMotion.pose;
       const n = 0;
       const truckStart = n + (busMotion.active ? 3 : 0);
-      const truckActive = foodMotion.origin !== null;
+      const truckActive = foodMotion.active;
       city.traffic.length = truckStart + (truckActive ? 3 : 0);
       if (truckActive) {
         const truck = foodMotion.pose;

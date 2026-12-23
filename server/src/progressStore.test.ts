@@ -6,12 +6,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+} from "../../src/game/save.ts";
 import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
   scoreBoard,
+  persistAccountSave,
   updateProgress,
   type Db,
   type Statement,
@@ -809,4 +814,121 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
+});
+
+test("concurrent fishing account uploads preserve all discovered species and personal bests", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.3 }, farm: { Minnow: 0.1 } },
+  };
+  const second = {
+    ...save,
+    fishJournal: { marina: { Sardine: 0.2, Mackerel: 1.5 } },
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.equal(typeof row?.data, "string");
+  const merged = loadSave(String(row?.data), save.name);
+  assert.deepEqual(merged.fishJournal, {
+    marina: { Sardine: 0.3, Mackerel: 1.5 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("a permanently contested fishing save returns busy without replacing a saved journal", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = { ...save, fishJournal: { marina: { Sardine: 0.3 } } };
+  await persistAccountSave(db, "u", save.name, first, NOW);
+  const losing: Db = {
+    ...db,
+    batch: async () => [{ meta: { changes: 0 }, results: [] }],
+  };
+  assert.equal(
+    await persistAccountSave(losing, "u", save.name, save, NOW + 1),
+    "busy",
+  );
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.deepEqual(
+    loadSave(String(row?.data), save.name).fishJournal,
+    first.fishJournal,
+  );
+});
+
+test("a journal-only retry preserves the newer ordinary cloud save", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const latest = {
+    ...save,
+    coins: 4321,
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  await persistAccountSave(db, "u", save.name, latest, NOW);
+  const stale = { ...save, coins: 10, fishJournal: { farm: { Minnow: 0.1 } } };
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    stale,
+    NOW + 1,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, 4321);
+  assert.deepEqual(merged.fishJournal, {
+    marina: { Sardine: 0.3 },
+    farm: { Minnow: 0.1 },
+  });
+});
+
+test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "Collector");
+  const save = createDefaultSave("Collector");
+  const first = createDefaultSave("Collector");
+  first.strainCollection = ["mango-mosaic"];
+  const second = createDefaultSave("Collector");
+  second.strainCollection = ["velvet-orbit"];
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const later = createDefaultSave("Collector");
+  later.coins = 10;
+  later.strainCollection = ["sunlit-prism"];
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    later,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, save.coins);
+  assert.deepEqual(merged.strainCollection, [
+    "mango-mosaic",
+    "sunlit-prism",
+    "velvet-orbit",
+  ]);
 });

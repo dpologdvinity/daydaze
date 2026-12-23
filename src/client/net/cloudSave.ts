@@ -1,12 +1,17 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
+import { mergeFishJournals, type FishJournal } from "../../game/fishJournal.ts";
+import {
+  mergeStrainCollections,
+  type StrainCollection,
+} from "../../game/inventory.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -26,6 +31,12 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedJournal = useRef<FishJournal>({});
+  const confirmedStrains = useRef<StrainCollection>([]);
+  useEffect(() => {
+    confirmedJournal.current = {};
+    confirmedStrains.current = [];
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -36,8 +47,32 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
+              if (r.ok && sent === account.get().me?.id) {
+                confirmedJournal.current = mergeFishJournals(
+                  confirmedJournal.current,
+                  r.value.fishJournal,
+                );
+                confirmedStrains.current = mergeStrainCollections(
+                  confirmedStrains.current,
+                  r.value.strainCollection,
+                );
                 onProgress(r.value.progression);
+                onSave((current) => {
+                  if (current.name !== r.value.name) return current;
+                  const fishJournal = mergeFishJournals(
+                    current.fishJournal,
+                    r.value.fishJournal,
+                  );
+                  const strainCollection = mergeStrainCollections(
+                    current.strainCollection,
+                    r.value.strainCollection,
+                  );
+                  return fishJournal === current.fishJournal &&
+                    strainCollection === current.strainCollection
+                    ? current
+                    : { ...current, fishJournal, strainCollection };
+                });
+              }
             });
         },
         delayMs: 4000,
@@ -46,7 +81,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -67,15 +102,27 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        confirmedJournal.current = cloud.value.fishJournal;
+        confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
+          const { save: next, dirty } = mergePlayerCloudSave(
             base,
             current,
             cloud.value,
-            ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          // Fishing discoveries are monotonic. Keep both local and cloud
+          // records when the save belongs to this same player.
+          const fishJournal =
+            current.name === cloud.value.name
+              ? mergeFishJournals(
+                  mergeFishJournals(cloud.value.fishJournal, next.fishJournal),
+                  current.fishJournal,
+                )
+              : next.fishJournal;
+          const merged =
+            fishJournal === next.fishJournal ? next : { ...next, fishJournal };
+          if (dirty || merged !== next) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
@@ -90,6 +137,38 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const local = latestSaveRef.current;
+      if (
+        mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
+          confirmedJournal.current ||
+        mergeStrainCollections(
+          confirmedStrains.current,
+          local.strainCollection,
+        ) !== confirmedStrains.current
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(local, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id) {
+              confirmedJournal.current = mergeFishJournals(
+                confirmedJournal.current,
+                r.value.fishJournal,
+              );
+              confirmedStrains.current = mergeStrainCollections(
+                confirmedStrains.current,
+                r.value.strainCollection,
+              );
+            }
+          })
+          .catch(() => undefined);
+      }
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

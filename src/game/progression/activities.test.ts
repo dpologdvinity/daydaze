@@ -308,3 +308,17 @@ test("a patrol shift pays Street XP and leaves the order jobs on Hustle", () => 
   assert.equal(cook.save.progression.xp.hustle, cook.xp);
   assert.equal(cook.save.progression.xp.street, 0);
 });
+
+test("fishing trip grades still pay coins and Hustle XP alongside journal records", () => {
+  const save = {
+    ...createDefaultSave("Mango"),
+    fishJournal: { marina: { Sardine: 0.3, Mackerel: 1.5 } },
+  };
+  const result = finishPrize(save, "fishing", 25, Date.UTC(2026, 11, 23));
+  assert.ok(result);
+  assert.ok(result.save.coins > save.coins);
+  assert.ok(result.save.progression.xp.hustle > 0);
+  assert.equal(result.save.progression.xp.fame, 0);
+  assert.deepEqual(result.save.fishJournal, save.fishJournal);
+  assert.equal(result.save.bests.fishing, 25);
+});
