@@ -10,6 +10,7 @@ import {
 } from "../appearanceSettings.ts";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { afterSceneReady } from "../../world/ready.ts";
+import { isJumpClip } from "../../world/jump.ts";
 import {
   useFrame,
   useThree,
@@ -291,6 +292,10 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** Which baked jump clip to play for the latest jump (default "jump"). */
+  jumpClip?: "jump" | "jump-run" | "jump-sprint";
+  /** True when a standing jump should cancel if she walks off (default true). */
+  jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
    * once, where she stands (game/reactions.ts). */
   react?: { id: string; n: number };
@@ -2065,9 +2070,10 @@ export function HumanDoll({
       yaw: walk?.current.yaw,
       hurry: walk?.current.hurry === true,
       man: body.key !== "",
-      // not while a held mood (dancing, posing, a pair's placing) owns her
+      // not while a held mood (dancing, posing, a pair's placing) or jump owns her
       busy:
         a.trans !== null ||
+        (isJumpClip(a.run?.id) && now < (a.run?.until ?? 0)) ||
         gait.seated ||
         afloatNow ||
         posture === "sit" ||
@@ -2089,19 +2095,21 @@ export function HumanDoll({
     moving: boolean,
     clips: ReturnType<typeof clipsFor>,
   ) {
-    // a jump plays the whole clip, in place: walking off ends it
+    // a standing Space jump cancels if she walks off; moving jumps play through
     const jumps = walk?.current.jump ?? 0;
     if (a.jumped < 0) a.jumped = jumps;
     else if (jumps !== a.jumped) {
       a.jumped = jumps;
-      const jump = clipOf("jump");
-      if (jump && clips?.has("jump"))
+      const wanted = walk?.current.jumpClip ?? "jump";
+      const jumpId = clips?.has(wanted) ? wanted : "jump";
+      const jump = clipOf(jumpId);
+      if (jump && clips?.has(jumpId))
         a.run = {
-          id: "jump",
+          id: jumpId,
           until: now + jump.period,
           rate: 1,
-          fade: 0.15,
-          stay: true,
+          fade: 0.12,
+          stay: walk?.current.jumpStay ?? true,
         };
     }
     // a reaction (a flinch, a trip) plays its clip once, wherever she is

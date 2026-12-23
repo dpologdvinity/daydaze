@@ -5,7 +5,8 @@
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
-import { WALK_INS, walkInFor } from "./walkIns.ts";
+import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
+import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./meshyDecor.ts";
@@ -103,7 +104,7 @@ import {
   SPAWN as LA_NOCHE_SPAWN,
 } from "../laNoche.ts";
 import { BOWLING_DOOR, SPAWN as BOWLING_SPAWN } from "../bowlingAlley.ts";
-import { KARAOKE_DOOR, SPAWN as KARAOKE_SPAWN } from "../karaoke.ts";
+import { KARAOKE_DOOR, SPAWN as KARAOKE_SPAWN } from "../karaoke/karaoke.ts";
 import {
   ALLEY,
   SPAWN as WAREHOUSE_SPAWN,
@@ -2603,11 +2604,36 @@ const CITY_BLOCKERS: readonly (readonly Vec2[])[] = [
 /** The walk rules for the whole city: surfaces, solid blockers and doors. */
 export const CITY_AREA: WalkArea = {
   surfaces: [
+    // Walk anywhere outdoors on land (grass, medians, open lots) down to the
+    // shoreline; solid obstacles and non-walk-in buildings still block you.
+    rect(WEST_EDGE, NORTH_EDGE, EAST_EDGE, WATER_Z),
     ...CITY_SURFACES.map((s) => s.polygon),
     // walk-in floors and the thresholds that join them to the sidewalk
     ...WALK_INS.flatMap((w) => w.surfaces),
   ],
   blockers: CITY_BLOCKERS,
+  routes: WALK_INS.flatMap((w) => {
+    const waypoints = ROOM_WAYPOINTS[w.venue];
+    if (!waypoints) return [];
+    // Include the threshold and the nearby sidewalk so the route can pass
+    // through the actual doorway in either direction.
+    const doorstep = [
+      pointOutFrom(w, 0, -2.5),
+      pointOutFrom(w, 3.5, -2.5),
+      pointOutFrom(w, 3.5, 2.5),
+      pointOutFrom(w, 0, 2.5),
+    ];
+    return [
+      {
+        surfaces: [...w.surfaces, doorstep],
+        waypoints: [
+          ...waypoints.map((p) => cityPoint(w.floor, p)),
+          cityPoint(w.floor, [w.floor.entrance[0], w.floor.entrance[1] - 1.6]),
+          pointOutFrom(w, 0.7),
+        ],
+      },
+    ];
+  }),
   // a walk-in venue's building keeps its door marker (facade, map) but its
   // way in is the open doorway, not a teleport
   portals: BUILDINGS.flatMap((b) =>

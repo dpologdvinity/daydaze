@@ -43,6 +43,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          cache: npm
       - id: scope
         name: Which browser tests?
         env:
@@ -107,6 +108,9 @@ jobs:
               total_shards=4
               shards='[1,2,3,4]'
             else
+              # The title extractor uses the TypeScript compiler API. Only
+              # selected-test plans need dependencies in this lightweight job.
+              npm ci --ignore-scripts --no-audit --no-fund
               count=$(PW_GREP="$pick" node --experimental-strip-types -e 'import { extractTestTitles } from "./scripts/shard.ts"; const re = new RegExp(process.env.PW_GREP ?? ""); const all = [...extractTestTitles("tests/client.spec.ts"), ...extractTestTitles("tests/dream-city.spec.ts")]; console.log(all.filter((t) => re.test(t)).length);')
               if [ "$count" -le 25 ]; then
                 total_shards=1
