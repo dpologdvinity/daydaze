@@ -1,13 +1,63 @@
 // The player's walking state and its fixed-rate step. The renderer
 // interpolates between steps, so speed is the same at any frame rate.
-import { stepInArea, clampToArea, type WalkArea } from "./area.ts";
+import { BODY_RADIUS, clampToArea, stepInArea, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
+import {
+  autoSitCandidate,
+  BODY_HEIGHT,
+  circleVsSolidMtv,
+  CLIMB_MAX_HEIGHT,
+  climbTarget,
+  KNEE_HEIGHT,
+  queryNearbySolids,
+  SEAT_EXIT_GRACE,
+  STEP_DOWN_SNAP,
+  supportAt,
+  unstickFromSolids,
+  type MtvResult,
+  type SolidVolume,
+} from "./solids.ts";
 import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
 
 /** Seconds per simulation step: walking runs at a fixed rate, whatever the frame rate. */
 export const SIM_STEP = 1 / SIM_HZ;
+/** Initial vertical velocity on a jump (apex ~0.65 m at GRAVITY = 20 m/s²). */
+export const JUMP_VY = 5.1;
+/** Downward acceleration in m/s² for jumping and falling. */
+export const GRAVITY = 20;
+
+const CLIMB_MIN_DURATION = 0.3;
+const CLIMB_MAX_DURATION = 0.45;
+const SUBSTEP_MAX = 0.25;
+const MAX_SUBSTEPS = 64;
+const MTV_SOLVER_ITERS = 4;
+const EMPTY_SOLIDS: readonly SolidVolume[] = [];
+
+// Module-private scratch buffers to avoid per-step allocations.
+const _nearbySolids: SolidVolume[] = [];
+const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
+
+/** Active climb interpolation state between `from` and `to`. */
+export type ClimbState = {
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+  t: number;
+  duration: number;
+  solidId: string;
+};
+
+/** Vertical, climbing, and seat-trigger fields carried by a 3D walker. */
+export type Walker3DFields = {
+  y: number;
+  vy: number;
+  grounded: boolean;
+  supportId: string | null;
+  climb: ClimbState | null;
+  lastSeatId: string | null;
+  seatExitCooldown: number;
+};
 
 /** The simulated walking state. The renderer interpolates between steps. */
 export type Walker = {
@@ -16,10 +66,45 @@ export type Walker = {
   target: Vec2 | null;
   /** Set once a portal fires, so it fires once per visit. */
   leaving: boolean;
+} & Walker3DFields;
+
+export type Step3DOptions = {
+  statics: readonly SolidVolume[];
+  dynamics?: readonly SolidVolume[];
+  groundHeightAt?: (x: number, z: number) => number;
+  jumpPressed?: boolean;
+  occupiedSeats?: ReadonlySet<string>;
+};
+
+export type Step3DResult = {
+  moved: boolean;
+  portal: Portal | null;
+  autoSit: string | null;
+  jumped: boolean;
+  climbed: boolean;
+  landed: boolean;
 };
 
 export function createWalker(spawn: Spawn): Walker {
-  return { pos: spawn.position, yaw: spawn.yaw, target: null, leaving: false };
+  return {
+    pos: spawn.position,
+    yaw: spawn.yaw,
+    target: null,
+    leaving: false,
+    y: 0,
+    vy: 0,
+    grounded: true,
+    supportId: null,
+    climb: null,
+    lastSeatId: null,
+    seatExitCooldown: 0,
+  };
+}
+
+/** Records that the walker just stood up from `seatId` so auto-sit waits out the grace window. */
+export function markSeatExit(walker: Walker, seatId: string): void {
+  walker.lastSeatId = seatId;
+  walker.seatExitCooldown = SEAT_EXIT_GRACE;
 }
 
 /** Sends a click on the floor to the walker as a target. */
@@ -70,4 +155,276 @@ export function stepWalker(
     walker.target = null;
   }
   return { moved, portal };
+}
+
+/**
+ * One 3D simulation step with gravity, knee-high auto-step-up, curb snap-down,
+ * climbable ledge transitions, front-side auto-sit detection, solid MTV wall
+ * sliding, and unstick recovery.
+ */
+export function stepWalker3D(
+  walker: Walker,
+  area: WalkArea,
+  intent: Vec2 | null,
+  dt: number,
+  speedScale = 1,
+  options: Step3DOptions,
+): Step3DResult {
+  if (walker.seatExitCooldown > 0) {
+    walker.seatExitCooldown = Math.max(0, walker.seatExitCooldown - dt);
+    if (walker.seatExitCooldown === 0) walker.lastSeatId = null;
+  }
+
+  if (walker.leaving) {
+    return {
+      moved: false,
+      portal: null,
+      autoSit: null,
+      jumped: false,
+      climbed: false,
+      landed: false,
+    };
+  }
+
+  // (1) Advance active climb interpolation.
+  if (walker.climb) {
+    const c = walker.climb;
+    c.t = Math.min(1, c.t + dt / c.duration);
+    const t = c.t;
+    const easeY = 1 - (1 - t) * (1 - t);
+    walker.pos = [
+      c.from[0] + (c.to[0] - c.from[0]) * t,
+      c.from[2] + (c.to[2] - c.from[2]) * t,
+    ];
+    walker.y = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+    walker.vy = 0;
+    if (t >= 1) {
+      walker.y = c.to[1];
+      walker.grounded = true;
+      walker.supportId = c.solidId;
+      walker.climb = null;
+    }
+    return {
+      moved: true,
+      portal: null,
+      autoSit: null,
+      jumped: false,
+      climbed: false,
+      landed: false,
+    };
+  }
+
+  const statics = options.statics;
+  const dynamics = options.dynamics ?? EMPTY_SOLIDS;
+
+  // (6) Safety unstick at step start in case geometry moved around the walker.
+  const unstuck = unstickFromSolids(
+    statics,
+    dynamics,
+    walker.pos[0],
+    walker.pos[1],
+    walker.y,
+    BODY_RADIUS,
+  );
+  if (unstuck[0] !== walker.pos[0] || unstuck[1] !== walker.pos[1]) {
+    walker.pos = unstuck;
+  }
+
+  let jumped = false;
+  let landed = false;
+  let autoSit: string | null = null;
+
+  const from = walker.pos;
+  let goal = walker.target;
+  if (intent) {
+    walker.target = null;
+    goal = [from[0] + intent[0], from[1] + intent[1]];
+  }
+
+  // (2) Jump / climb press: climbTarget takes priority over a normal hop.
+  if (options.jumpPressed && walker.grounded) {
+    const candidate = climbTarget(
+      statics,
+      dynamics,
+      walker.pos[0],
+      walker.pos[1],
+      walker.yaw,
+      walker.y,
+      BODY_RADIUS,
+    );
+    if (candidate) {
+      const rise = Math.max(0, candidate.landing[1] - walker.y);
+      const frac =
+        (rise - KNEE_HEIGHT) / Math.max(1e-6, CLIMB_MAX_HEIGHT - KNEE_HEIGHT);
+      const duration = Math.min(
+        CLIMB_MAX_DURATION,
+        Math.max(
+          CLIMB_MIN_DURATION,
+          CLIMB_MIN_DURATION + frac * (CLIMB_MAX_DURATION - CLIMB_MIN_DURATION),
+        ),
+      );
+      walker.climb = {
+        from: [walker.pos[0], walker.y, walker.pos[1]],
+        to: candidate.landing,
+        t: 0,
+        duration,
+        solidId: candidate.solid.id,
+      };
+      walker.target = null;
+      walker.grounded = false;
+      walker.vy = 0;
+      return {
+        moved: true,
+        portal: null,
+        autoSit: null,
+        jumped: false,
+        climbed: true,
+        landed: false,
+      };
+    }
+    walker.vy = JUMP_VY;
+    walker.grounded = false;
+    jumped = true;
+  }
+
+  // (3) Subdivided horizontal movement with front-side seat check before
+  // knee auto-step-up and solid MTV wall-slide.
+  let px = from[0];
+  let pz = from[1];
+  let moved = false;
+
+  if (goal) {
+    const diff = turnBetween(walker.yaw, yawTowards(from, goal));
+    walker.yaw += diff * Math.min(1, dt * 16);
+    const maxStep =
+      WALK_SPEED * speedScale * dt * (Math.abs(diff) < 1.2 ? 1 : 0.5);
+    const distToGoal = Math.hypot(goal[0] - from[0], goal[1] - from[1]);
+    const totalStep = Math.min(maxStep, distToGoal);
+
+    if (totalStep > 0) {
+      const steps = Math.min(
+        MAX_SUBSTEPS,
+        Math.max(1, Math.ceil(totalStep / SUBSTEP_MAX)),
+      );
+      const subStep = totalStep / steps;
+      const bandMin = walker.y + KNEE_HEIGHT;
+      const bandMax = walker.y + BODY_HEIGHT;
+
+      for (let i = 0; i < steps; i++) {
+        const areaNext = stepInArea(area, [px, pz], goal, subStep);
+        let cx = areaNext[0];
+        let cz = areaNext[1];
+
+        const nearCount = queryNearbySolids(
+          statics,
+          dynamics,
+          cx,
+          cz,
+          BODY_RADIUS,
+          _nearbySolids,
+        );
+
+        // Front-side auto-sit runs before knee step-up and solid push-out.
+        if (walker.grounded && !jumped && nearCount > 0) {
+          const seat = autoSitCandidate(
+            _nearbySolids,
+            cx,
+            cz,
+            walker.y,
+            BODY_RADIUS,
+            walker.lastSeatId,
+            walker.seatExitCooldown,
+            options.occupiedSeats,
+          );
+          if (seat?.seatId) {
+            autoSit = seat.seatId;
+            walker.target = null;
+            break;
+          }
+        }
+
+        if (nearCount > 0) {
+          for (let iter = 0; iter < MTV_SOLVER_ITERS; iter++) {
+            let pushed = false;
+            for (let j = 0; j < nearCount; j++) {
+              const solid = _nearbySolids[j];
+              if (solid.topY <= bandMin || solid.baseY >= bandMax) continue;
+              if (circleVsSolidMtv(cx, cz, BODY_RADIUS, solid, _mtv)) {
+                cx += _mtv.x * _mtv.depth;
+                cz += _mtv.z * _mtv.depth;
+                pushed = true;
+              }
+            }
+            if (!pushed) break;
+          }
+          const clamped = clampToArea(area, [cx, cz]);
+          cx = clamped[0];
+          cz = clamped[1];
+        }
+
+        if (Math.hypot(cx - px, cz - pz) <= 1e-6) break;
+        px = cx;
+        pz = cz;
+      }
+
+      const progress = Math.hypot(px - from[0], pz - from[1]);
+      moved = progress > 1e-4;
+      walker.pos = [px, pz];
+      const arrived = px === goal[0] && pz === goal[1];
+      if (!moved || arrived) walker.target = null;
+    }
+  }
+
+  // (4) Knee step-up & STEP_DOWN_SNAP, and (5) gravity & landing.
+  const groundY = options.groundHeightAt
+    ? options.groundHeightAt(walker.pos[0], walker.pos[1])
+    : 0;
+  const support = supportAt(
+    statics,
+    dynamics,
+    walker.pos[0],
+    walker.pos[1],
+    walker.y,
+    groundY,
+    BODY_RADIUS,
+  );
+
+  if (walker.grounded && !jumped) {
+    if (support.y >= walker.y - STEP_DOWN_SNAP) {
+      walker.y = support.y;
+      walker.vy = 0;
+      walker.grounded = true;
+      walker.supportId = support.id;
+    } else {
+      walker.grounded = false;
+      walker.supportId = null;
+      walker.vy -= GRAVITY * dt;
+      walker.y += walker.vy * dt;
+      if (walker.y <= support.y) {
+        walker.y = support.y;
+        walker.vy = 0;
+        walker.grounded = true;
+        walker.supportId = support.id;
+        landed = true;
+      }
+    }
+  } else if (!jumped) {
+    walker.vy -= GRAVITY * dt;
+    walker.y += walker.vy * dt;
+    if (walker.vy <= 0 && walker.y <= support.y) {
+      walker.y = support.y;
+      walker.vy = 0;
+      walker.grounded = true;
+      walker.supportId = support.id;
+      landed = true;
+    }
+  }
+
+  const portal = portalAt(area, walker.pos);
+  if (portal) {
+    walker.leaving = true;
+    walker.target = null;
+  }
+
+  return { moved, portal, autoSit, jumped, climbed: false, landed };
 }

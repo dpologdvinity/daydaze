@@ -5,7 +5,17 @@ import assert from "node:assert/strict";
 import { roomArea } from "./area.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
-import { createWalker, SIM_STEP, setTarget, stepWalker } from "./walker.ts";
+import {
+  createWalker,
+  GRAVITY,
+  JUMP_VY,
+  markSeatExit,
+  SIM_STEP,
+  setTarget,
+  stepWalker,
+  stepWalker3D,
+} from "./walker.ts";
+import { SEAT_EXIT_GRACE, type SolidVolume } from "./solids.ts";
 import { WALK_SPEED, type Vec2 } from "./walk.ts";
 
 const plaza = roomArea(ROOMS.plaza);
@@ -110,4 +120,240 @@ test("a ten-meter walk takes under five seconds", () => {
     steps++;
   }
   assert.ok(steps * SIM_STEP < 5, `${steps * SIM_STEP}s`);
+});
+
+const openArea = {
+  surfaces: [
+    [
+      [-50, -50],
+      [50, -50],
+      [50, 50],
+      [-50, 50],
+    ] as Vec2[],
+  ],
+  blockers: [],
+  portals: [],
+};
+
+function box(
+  id: string,
+  cx: number,
+  cz: number,
+  hx: number,
+  hz: number,
+  topY: number,
+  extra: Partial<SolidVolume> = {},
+): SolidVolume {
+  return {
+    id,
+    shape: { kind: "obb", cx, cz, hx, hz, yaw: 0 },
+    baseY: 0,
+    topY,
+    role: "solid",
+    climbable: false,
+    ...extra,
+  };
+}
+
+test("stepWalker3D: knee-high box auto-steps walker.y up to 0.40 and stays grounded", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  const statics = [box("step", 0, 1.0, 0.8, 0.5, 0.4)];
+  for (let i = 0; i < 25; i++) {
+    stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics });
+  }
+  assert.equal(w.grounded, true);
+  assert.equal(w.y, 0.4);
+  assert.equal(w.supportId, "step");
+});
+
+test("stepWalker3D: curb step-down snaps cleanly from 0.14 to 0.04 while staying grounded", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  w.y = 0.14;
+  w.grounded = true;
+  const statics = [
+    box("curb", 0, 0, 0.5, 0.5, 0.14),
+    box("gutter", 0, 1.2, 1.0, 0.8, 0.04),
+  ];
+  let steppedDown = false;
+  for (let i = 0; i < 60; i++) {
+    stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics });
+    assert.equal(w.grounded, true);
+    if (w.y === 0.04) {
+      steppedDown = true;
+      break;
+    }
+  }
+  assert.equal(steppedDown, true);
+  assert.equal(w.y, 0.04);
+});
+
+test("stepWalker3D: waist-high box blocks walking and jumpPressed climbs to topY = 1.00", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  const statics = [box("crate", 0, 1.0, 0.8, 0.6, 1.0, { climbable: true })];
+  // Walk into the face of the crate
+  for (let i = 0; i < 40; i++) {
+    stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics });
+  }
+  // Crate front is at z = 0.4; player radius is 0.35 -> stopped at z <= 0.05
+  assert.ok(w.pos[1] <= 0.06, `expected stop at face, got z=${w.pos[1]}`);
+  assert.equal(w.y, 0);
+
+  // Press jump to climb
+  const r = stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics,
+    jumpPressed: true,
+  });
+  assert.equal(r.climbed, true);
+  assert.ok(w.climb !== null);
+  assert.ok(
+    w.climb.duration >= 0.3 && w.climb.duration <= 0.45,
+    `duration ${w.climb.duration}`,
+  );
+
+  // Advance until climb completes
+  for (let i = 0; i < 40 && w.climb; i++) {
+    stepWalker3D(w, openArea, null, SIM_STEP, 1, { statics });
+  }
+  assert.equal(w.climb, null);
+  assert.equal(w.grounded, true);
+  assert.equal(w.y, 1.0);
+  assert.equal(w.supportId, "crate");
+});
+
+test("stepWalker3D: too-tall box blocks walking and jumpPressed hops with vy = JUMP_VY", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  const statics = [box("wall", 0, 1.0, 0.8, 0.5, 2.0, { climbable: true })];
+  for (let i = 0; i < 40; i++) {
+    stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics });
+  }
+  assert.ok(w.pos[1] <= 0.16, `expected blocked, got z=${w.pos[1]}`);
+
+  const r = stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics,
+    jumpPressed: true,
+  });
+  assert.equal(r.climbed, false);
+  assert.equal(r.jumped, true);
+  assert.equal(w.climb, null);
+  assert.equal(w.vy, JUMP_VY);
+  assert.equal(w.grounded, false);
+});
+
+test("stepWalker3D: falling off a 1.00 m box accelerates under GRAVITY and lands at groundY = 0", () => {
+  const w = createWalker({ position: [0, 0.4], yaw: 0 });
+  w.y = 1.0;
+  w.grounded = true;
+  const statics = [box("ledge", 0, 0, 0.5, 0.5, 1.0, { climbable: true })];
+  // Step forward off the ledge
+  let sawFall = false;
+  let landed = false;
+  let prevVy = 0;
+  for (let i = 0; i < 100 && !landed; i++) {
+    const r = stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, {
+      statics,
+      groundHeightAt: () => 0,
+    });
+    if (!w.grounded && !sawFall) {
+      sawFall = true;
+      prevVy = w.vy;
+    } else if (!w.grounded && sawFall) {
+      assert.ok(
+        Math.abs(w.vy - (prevVy - GRAVITY * SIM_STEP)) < 1e-6,
+        `expected gravity acceleration ${GRAVITY}, got ${w.vy} vs ${prevVy}`,
+      );
+      prevVy = w.vy;
+    }
+    if (r.landed) landed = true;
+  }
+  assert.equal(sawFall, true);
+  assert.equal(landed, true);
+  assert.equal(w.y, 0);
+  assert.equal(w.vy, 0);
+  assert.equal(w.grounded, true);
+});
+
+test("stepWalker3D: large step (1.8 m) toward a 0.15 m thick wall does not tunnel through", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  // Thin wall centered at z = 1.0, thickness 0.15 (hz = 0.075 -> front face at z = 0.925)
+  const statics = [box("thin-wall", 0, 1.0, 2.0, 0.075, 2.5)];
+  // dt large enough that WALK_SPEED * dt = 1.8 m
+  const bigDt = 1.8 / WALK_SPEED;
+  stepWalker3D(w, openArea, [0, 1], bigDt, 1, { statics });
+  assert.ok(w.pos[1] < 0.925, `tunneled through thin wall: z=${w.pos[1]}`);
+  assert.ok(w.pos[1] <= 0.58, `stopped past face: z=${w.pos[1]}`);
+});
+
+test("stepWalker3D: seat triggers autoSit from front, blocks from back, and respects markSeatExit cooldown", () => {
+  const seat = box("bench-seat", 0, 1.0, 0.8, 0.3, 0.48, {
+    role: "seat",
+    seatId: "bench-1",
+    seatFacing: [0, -1],
+  });
+  // Backrest behind the seat so walking from the back hits a solid
+  const backrest = box("bench-back", 0, 1.35, 0.8, 0.08, 0.95);
+  const statics = [seat, backrest];
+
+  // Front approach triggers autoSit before knee auto-step-up
+  const front = createWalker({ position: [0, 0.2], yaw: 0 });
+  let satId: string | null = null;
+  for (let i = 0; i < 40 && !satId; i++) {
+    const r = stepWalker3D(front, openArea, [0, 1], SIM_STEP, 1, { statics });
+    satId = r.autoSit;
+  }
+  assert.equal(satId, "bench-1");
+  assert.equal(front.y, 0);
+
+  // Back approach blocks without autoSit
+  const back = createWalker({ position: [0, 2.2], yaw: Math.PI });
+  for (let i = 0; i < 40; i++) {
+    const r = stepWalker3D(back, openArea, [0, -1], SIM_STEP, 1, { statics });
+    assert.equal(r.autoSit, null);
+  }
+  assert.ok(
+    back.pos[1] >= 1.77,
+    `expected stopped at backrest, got ${back.pos[1]}`,
+  );
+
+  // After markSeatExit, cooldown prevents re-trigger for 0.3 s
+  markSeatExit(front, "bench-1");
+  assert.equal(front.lastSeatId, "bench-1");
+  assert.equal(front.seatExitCooldown, SEAT_EXIT_GRACE);
+  const steps = Math.round(0.3 / SIM_STEP);
+  for (let i = 0; i < steps; i++) {
+    const r = stepWalker3D(front, openArea, [0, 1], SIM_STEP, 1, { statics });
+    assert.equal(r.autoSit, null);
+  }
+  assert.ok(front.seatExitCooldown > 0);
+  // Advance past remaining cooldown clears lastSeatId
+  for (let i = 0; i < 30; i++) {
+    stepWalker3D(front, openArea, [0, -1], SIM_STEP, 1, { statics });
+  }
+  assert.equal(front.seatExitCooldown, 0);
+  assert.equal(front.lastSeatId, null);
+});
+
+test("stepWalker3D: jumping onto a seat lands at y = 0.48 without triggering autoSit", () => {
+  const seat = box("bench-seat", 0, 1.0, 0.8, 0.4, 0.48, {
+    role: "seat",
+    seatId: "bench-1",
+    seatFacing: [0, -1],
+    climbable: true,
+  });
+  const statics = [seat];
+  const w = createWalker({ position: [0, 0.25], yaw: 0 });
+  const first = stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, {
+    statics,
+    jumpPressed: true,
+  });
+  assert.equal(first.autoSit, null);
+  assert.equal(first.jumped || first.climbed, true);
+
+  for (let i = 0; i < 80; i++) {
+    const r = stepWalker3D(w, openArea, [0, 1], SIM_STEP, 1, { statics });
+    assert.equal(r.autoSit, null);
+    if (w.grounded && w.y === 0.48) break;
+  }
+  assert.equal(w.grounded, true);
+  assert.equal(w.y, 0.48);
+  assert.equal(w.supportId, "bench-seat");
 });
