@@ -596,6 +596,14 @@ export const GARMENTS = [
   { id: "beret", slot: "hat", label: "Beret", from: null },
   { id: "sun-hat", slot: "hat", label: "Sun hat", from: null },
   { id: "cowboy-hat", slot: "hat", label: "Cowboy hat", from: null },
+  {
+    id: "thorn-crown",
+    slot: "hat",
+    label: "Thorn crown",
+    from: null,
+  },
+  { id: "xmas-cap", slot: "hat", label: "Christmas cap", from: null },
+  { id: "bag-on-head", slot: "hat", label: "Paper bag costume", from: null },
   // bags (MakeHuman's equipment03 pack, fitted by footwear.py)
   { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
   { id: "handbag", slot: "bag", label: "Handbag", from: null },
