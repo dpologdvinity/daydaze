@@ -1,8 +1,17 @@
 // Recent completion receipts stay in the save until the account confirms them.
-// A full offline journal pauses new account completions instead of evicting
-// a receipt that still needs to be settled. Guests keep the recent history.
+// Prefer removing confirmed or locally paid guest receipts when trimming.
 export const HOBBY_HISTORY_LIMIT = 128;
-export type HobbyReceipt = { id: string; sequence: number; confirmed?: true };
+const MAX_PENDING_HISTORY = 512;
+export const MAX_MERGED_HISTORY = MAX_PENDING_HISTORY + HOBBY_HISTORY_LIMIT;
+export type HobbyReceipt = {
+  id: string;
+  sequence: number;
+  confirmed?: true;
+  accountPending?: true;
+};
+
+const pending = (entry: HobbyReceipt) =>
+  entry.accountPending && !entry.confirmed;
 
 export function historyFull(
   history: readonly HobbyReceipt[] | undefined,
@@ -10,9 +19,28 @@ export function historyFull(
 ): boolean {
   return (
     accountBound &&
-    (history?.length ?? 0) >= HOBBY_HISTORY_LIMIT &&
-    !history?.[0]?.confirmed
+    (history?.filter(pending).length ?? 0) >= HOBBY_HISTORY_LIMIT
   );
+}
+
+/** Keep pending completions even when independent sessions contribute more
+ * receipts than the recent-history window. */
+export function trimHistory<T extends HobbyReceipt>(history: T[]): T[] {
+  if (history.length <= HOBBY_HISTORY_LIMIT) return history;
+  const waiting = history.filter(pending).slice(-MAX_PENDING_HISTORY);
+  const recent = history
+    .filter((entry) => !pending(entry))
+    .slice(-HOBBY_HISTORY_LIMIT);
+  return [...waiting, ...recent].sort((a, b) => a.sequence - b.sequence);
+}
+
+export function historyCheckpoint(
+  sequence: number,
+  history: readonly HobbyReceipt[] | undefined,
+): number {
+  return history?.length
+    ? Math.max(0, Math.min(...history.map((entry) => entry.sequence)) - 1)
+    : sequence;
 }
 
 export function confirmHistory<T extends HobbyReceipt>(
@@ -29,13 +57,15 @@ export function confirmHistory<T extends HobbyReceipt>(
     changed = true;
     return { ...entry, confirmed: true as const };
   });
-  return changed ? next : history;
+  return changed ? trimHistory(next) : history;
 }
 
 export function confirmEveryReceipt<T extends HobbyReceipt>(
   history: T[] | undefined,
 ): T[] | undefined {
   return history?.some((entry) => !entry.confirmed)
-    ? history.map((entry) => ({ ...entry, confirmed: true as const }))
+    ? trimHistory(
+        history.map((entry) => ({ ...entry, confirmed: true as const })),
+      )
     : history;
 }

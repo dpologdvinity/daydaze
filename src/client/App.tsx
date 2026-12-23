@@ -57,7 +57,6 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
 import { injure, treatInjury } from "../game/injury.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
@@ -89,8 +88,6 @@ import {
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -120,8 +117,6 @@ import {
   selectTitle,
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/Progression.tsx";
-import { PrizeCard } from "./ui/PrizeCard.tsx";
-import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
 import { collectionsBook } from "./ui/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
@@ -137,7 +132,6 @@ import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
-import { WantedHud } from "./ui/WantedHud.tsx";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
@@ -189,6 +183,24 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
 const Collections = lazy(() =>
   import("./ui/Collections.tsx").then((m) => ({ default: m.Collections })),
 );
@@ -817,7 +829,7 @@ export function App() {
     if (grade && game) setSave((s) => rewardLegacy(s, game, grade));
   };
   // a finished sports game pays its grade, and a bonus for a personal best
-  const { pending } = prizeDesk.use();
+  const { pending, shown } = prizeDesk.use();
   useEffect(() => prizeDesk.set({ bests: save.bests }), [save.bests]);
   useEffect(() => {
     if (!pending) return;
@@ -909,13 +921,19 @@ export function App() {
       <main className="app">
         <LoadingVeil />
         <div className="status-cards">
-          <PrizeCard />
+          {shown && (
+            <LazyPanel>
+              <PrizeCard />
+            </LazyPanel>
+          )}
           <RankMoment
             key={restores}
             progression={save.progression}
             muted={save.settings.muted}
           />
-          <UpdatePrompt />
+          <LazyPanel>
+            <UpdatePrompt />
+          </LazyPanel>
         </div>
         <LazyPanel>
           <StreakPanel streak={save.streak} />
@@ -1050,21 +1068,32 @@ export function App() {
             {notice}
           </p>
         )}
-        <WantedHud inCity={here.room === "city"} />
-        {here.room === "city" && <CityNews />}
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
+        <LazyPanel>
+          <WantedHud inCity={here.room === "city"} />
+        </LazyPanel>
+        {here.room === "city" && ONLINE && (
+          <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
+        {(save.injury.endsAt !== null || here.room === "hospital") && (
+          <LazyPanel>
+            {" "}
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
         {here.room === "city" && (
           <LazyPanel>
             <CityEventPopup
@@ -1262,7 +1291,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();

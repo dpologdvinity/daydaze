@@ -1,7 +1,9 @@
 // Permanent pet bond, trick mastery and solo show judging. None of the
 // records decay while a player is away. All animals share the same rules.
 import {
-  HOBBY_HISTORY_LIMIT,
+  MAX_MERGED_HISTORY,
+  trimHistory,
+  historyCheckpoint,
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
@@ -72,7 +74,7 @@ export function cleanPetTraining(value: unknown): PetTraining {
   const shows = count(value.shows, 10_000);
   const showHistory: NonNullable<PetTraining["showHistory"]> = [];
   if (Array.isArray(value.showHistory))
-    for (const entry of value.showHistory.slice(-HOBBY_HISTORY_LIMIT)) {
+    for (const entry of value.showHistory.slice(-MAX_MERGED_HISTORY)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -92,6 +94,7 @@ export function cleanPetTraining(value: unknown): PetTraining {
         score: entry.score,
         sequence: entry.sequence,
         ...(entry.confirmed === true ? { confirmed: true } : {}),
+        ...(entry.accountPending === true ? { accountPending: true } : {}),
       });
     }
   const last = value.lastShow;
@@ -157,6 +160,7 @@ export function practiceTrick(
 
 export type PetShow = {
   id: string;
+  accountPending?: true;
   cues: readonly Trick[];
   skills: Readonly<Record<Trick, number>>;
   step: number;
@@ -217,10 +221,15 @@ export function recordPetShow(
     ...bondWithPet(training),
     bestShow: Math.max(training.bestShow, show.score),
     shows: training.shows + 1,
-    showHistory: [
+    showHistory: trimHistory([
       ...(training.showHistory ?? []),
-      { id: show.id, score: show.score, sequence: training.shows + 1 },
-    ].slice(-HOBBY_HISTORY_LIMIT),
+      {
+        id: show.id,
+        score: show.score,
+        sequence: training.shows + 1,
+        ...(show.accountPending ? { accountPending: true as const } : {}),
+      },
+    ]),
     lastShow: { id: show.id, score: show.score },
   };
 }
@@ -252,7 +261,7 @@ export function mergePetTraining(
     }
   }
   const history = [...(base.showHistory ?? [])];
-  const checkpoint = base.shows - history.length;
+  const checkpoint = historyCheckpoint(base.shows, history);
   let addedShows = 0;
   for (const entry of incoming.showHistory ?? []) {
     if (
@@ -267,10 +276,9 @@ export function mergePetTraining(
     10_000,
     Math.max(base.shows + addedShows, incoming.shows),
   );
-  const retained =
-    confirmHistory(history, incoming.showHistory)?.slice(
-      -HOBBY_HISTORY_LIMIT,
-    ) ?? [];
+  const retained = trimHistory(
+    confirmHistory(history, incoming.showHistory) ?? [],
+  );
   const confirmationChanged = retained.some(
     (entry) =>
       entry.confirmed &&
