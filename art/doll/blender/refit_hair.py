@@ -166,9 +166,9 @@ STYLES: dict[str, dict] = {
     # Keep the source head only as the fitting reference, not as worn hair.
     "textured-low-bun": {"src": "hair-sketchfab-cliffunderside-messy-low-bun-female-hairstyle-db7a6", "head": "geo_Head_M_Head_0", "keep": ["geo_Hair_M_Hair_0"], "textures": True, "original_maps": True, "lift": 0.003},
     "ray-ponytail": {"src": "hair-sketchfab-chambersu1996-hair-for-ray-ii-demo-aaa7d", "head": "human_female_base_Head_0", "textures": True, "original_maps": True, "lift": 0.003},
-    "reddish-waves": {"src": "hair-sketchfab-carlostorresvfx-long-reddish-hair-for-game-0664c", "cap": ["Wig_GEO"], "textures": True, "original_maps": True, "lift": 0.003},
-    "whitewash-long": {"src": "hair-sketchfab-whitewashstudio-long-black-hair-for-character-6c066", "textures": True, "original_maps": True, "lift": 0.003},
-    "whitewash-mid": {"src": "hair-sketchfab-whitewashstudio-mid-length-hair-for-character-fee63", "textures": True, "original_maps": True, "lift": 0.003},
+    "reddish-waves": {"src": "hair-sketchfab-carlostorresvfx-long-reddish-hair-for-game-0664c", "cap": ["Wig_GEO"], "textures": True, "original_maps": True, "lift": 0.003, "grow": 1.0},
+    "whitewash-long": {"src": "hair-sketchfab-whitewashstudio-long-black-hair-for-character-6c066", "textures": True, "original_maps": True, "lift": 0.003, "grow": 1.0},
+    "whitewash-mid": {"src": "hair-sketchfab-whitewashstudio-mid-length-hair-for-character-fee63", "textures": True, "original_maps": True, "lift": 0.003, "grow": 1.0},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
