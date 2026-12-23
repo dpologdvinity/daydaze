@@ -587,9 +587,25 @@ test("two friends take a photo booth polaroid and both receive it", async ({
   await b
     .getByRole("button", { name: "Visit photo booth", exact: true })
     .click();
-  await expect(boothB.getByRole("button", { name: /^Invite / })).toBeVisible({
-    timeout: 120_000,
-  });
+  try {
+    await expect(boothB.getByRole("button", { name: /^Invite / })).toBeVisible({
+      timeout: 120_000,
+    });
+  } catch (error) {
+    for (const [label, page] of [
+      ["host", a],
+      ["guest", b],
+    ] as const) {
+      const frames = await page.evaluate(() =>
+        JSON.stringify(Reflect.get(window, "__ddNet") ?? []),
+      );
+      await test.info().attach(`booth-${label}-network`, {
+        body: frames,
+        contentType: "application/json",
+      });
+    }
+    throw error;
+  }
   await boothA
     .getByRole("button", { name: /^Invite / })
     .click({ timeout: 120_000 });

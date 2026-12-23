@@ -61,13 +61,9 @@ export function ApartmentPhotos() {
     };
   }, [texture, list, invalidate, gl]);
   return (
-    <group
-      name="apartment-photo-gallery"
-      position={[-3.92, 1.95, 0]}
-      rotation-y={Math.PI / 2}
-    >
+    <group name="apartment-photo-gallery" position={[0.28, 2.02, -2.91]}>
       <mesh>
-        <boxGeometry args={[2.15, 1.64, 0.035]} />
+        <boxGeometry args={[1.36, 1.04, 0.035]} />
         <meshStandardMaterial
           color="#b88955"
           metalness={0.35}
@@ -75,10 +71,10 @@ export function ApartmentPhotos() {
         />
       </mesh>
       <mesh position-z={0.022}>
-        <planeGeometry args={[2.05, 1.54]} />
+        <planeGeometry args={[1.28, 0.96]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
-      <Html position={[0, -0.9, 0.1]} center zIndexRange={[10, 0]}>
+      <Html position={[0, -0.58, 0.1]} center zIndexRange={[3, 0]}>
         <button
           type="button"
           className="ride-sign"

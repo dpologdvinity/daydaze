@@ -27,7 +27,7 @@ import {
 } from "../net/photoBooth.ts";
 import { BoothBackdrop } from "../rooms/amusementpark/PhotoBooth.tsx";
 import { downloadPhoto, filePhoto, type PhotoPrint } from "../world/Photo.tsx";
-import { Sheet } from "./kit/index.ts";
+import { Button, Sheet } from "./kit/index.ts";
 import "./styles/photoBooth.css";
 
 type Session = NonNullable<ReturnType<typeof booth.get>["session"]>;
@@ -180,21 +180,17 @@ function Portrait({ look, body, session }: PortraitProps) {
             ? "Saved to your album and apartment gallery."
             : "Storage is unavailable. Download your print to keep it."}
         </p>
-        <button type="button" onClick={() => downloadPhoto(print)}>
+        <Button variant="primary" onClick={() => downloadPhoto(print)}>
           Download photo
-        </button>
-        <button type="button" onClick={() => closeBooth()}>
-          Done
-        </button>
+        </Button>
+        <Button onClick={() => closeBooth()}>Done</Button>
       </>
     );
   if (failed)
     return (
       <>
         <p role="status">The photo could not be captured. Try again.</p>
-        <button type="button" onClick={() => closeBooth()}>
-          Close
-        </button>
+        <Button onClick={() => closeBooth()}>Close</Button>
       </>
     );
   return (
@@ -203,7 +199,7 @@ function Portrait({ look, body, session }: PortraitProps) {
         <Canvas
           dpr={highQuality ? 2 : 1}
           camera={{
-            position: [0, 1.12, 3.45],
+            position: [0, 0.95, 3.45],
             rotation: [0, 0, 0],
             fov: 37,
             near: 0.05,
@@ -246,28 +242,27 @@ function Portrait({ look, body, session }: PortraitProps) {
             >
               <legend>Choose a pose</legend>
               {BOOTH_POSES.map((pose) => (
-                <button
+                <Button
                   key={pose.id}
-                  type="button"
                   aria-pressed={session.pose === pose.id}
                   onClick={() => select(pose.id)}
                 >
                   {pose.label}
-                </button>
+                </Button>
               ))}
             </fieldset>
           )}
-          <button
-            type="button"
+          <Button
+            variant="primary"
             disabled={!loaded || session.ready}
             onClick={readyBooth}
           >
             {session.ready
-              ? "Ready — waiting for your friend"
+              ? "Waiting for friend…"
               : loaded
                 ? "Ready for photo"
                 : "Preparing your portrait…"}
-          </button>
+          </Button>
           {session.partner && (
             <p role="status">
               {session.partner.name}{" "}
@@ -316,19 +311,18 @@ export function PhotoBoothPanel({
       {note && <p role="status">{note}</p>}
       {!session && (
         <>
-          <button type="button" onClick={startSoloBooth}>
+          <Button variant="primary" onClick={startSoloBooth}>
             Take a solo photo
-          </button>
+          </Button>
           <h3>Invite a friend</h3>
           {partners.length ? (
             partners.map((partner) => (
-              <button
-                type="button"
+              <Button
                 key={partner.id}
                 onClick={() => inviteBooth(partner.id, body)}
               >
                 Invite {partner.name}
-              </button>
+              </Button>
             ))
           ) : (
             <p>Ask a friend to meet you by the booth.</p>
@@ -338,12 +332,10 @@ export function PhotoBoothPanel({
       {session?.phase === "invite" && (
         <>
           <p>{session.partner?.name} wants to take a photo with you.</p>
-          <button type="button" onClick={() => answerBooth(true, body)}>
+          <Button variant="primary" onClick={() => answerBooth(true, body)}>
             Accept photo invitation
-          </button>
-          <button type="button" onClick={() => answerBooth(false, body)}>
-            Decline
-          </button>
+          </Button>
+          <Button onClick={() => answerBooth(false, body)}>Decline</Button>
         </>
       )}
       {session?.phase === "inviting" && (

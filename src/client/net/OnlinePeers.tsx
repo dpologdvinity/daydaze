@@ -328,9 +328,9 @@ export function OnlinePeers({
   const session = onlineSession();
   const me = useMemo(() => ({ look, body }), [look, body]);
   const [peers, setPeers] = useState<Peer[]>([]);
-  // The join resets the server pose, so publish the actual player position
-  // after every snapshot even if the doll has been standing still.
-  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "" });
+  // Publish the actual position after a join, and refresh stationary players
+  // periodically so a late join or a resumed room cannot retain a stale pose.
+  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "", at: -Infinity });
   const [said, setSaid] = useState<
     Record<string, { text: string; at: number }>
   >({});
@@ -343,7 +343,10 @@ export function OnlinePeers({
         ),
       );
     const offs = [
-      session.on("profile", refresh),
+      session.on("profile", () => {
+        sent.current.x = NaN;
+        refresh();
+      }),
       session.on("leave", refresh),
       session.on("snapshot", () => {
         sent.current.x = NaN;
@@ -379,7 +382,7 @@ export function OnlinePeers({
   // where an emote with someone began: walking off from it ends the emote
   const anchor = useRef({ x: 0, z: 0, set: false });
   const canvas = useThree((st) => st.gl.domElement);
-  useFrame(() => {
+  useFrame(({ clock }) => {
     // a passenger sits where the driver's car is (ride.ts)
     keepSeat(player);
     const s = sent.current;
@@ -481,11 +484,12 @@ export function OnlinePeers({
       (Math.abs(x - s.x) < 0.01 &&
         Math.abs(z - s.z) < 0.01 &&
         Math.abs(yaw - s.yaw) < 0.01 &&
-        action === s.action)
+        action === s.action &&
+        clock.elapsedTime - s.at < 5)
     )
       return;
     if (session.sendMove(x, z, yaw, action)) {
-      sent.current = { x, z, yaw, action };
+      sent.current = { x, z, yaw, action, at: clock.elapsedTime };
       // where this player is, for the browser tests (a passenger moves
       // without walking)
       canvas.dataset.spot = `${x.toFixed(1)},${z.toFixed(1)}`;
