@@ -6,9 +6,9 @@ import sharp from "sharp";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("Pass the extracted Metro Card Machine texture folder.");
-// The source atlas uses an upside-down screen island.
+// The source atlas uses rotated label islands.
 const screen = `
-  <g transform="translate(111 890) scale(1 -1)">
+  <g transform="translate(214 890) scale(-1 -1)">
     <rect width="103" height="89" rx="4" fill="#132632"/>
     <rect x="4" y="4" width="95" height="16" fill="#264b5f"/>
     <text x="51" y="15" text-anchor="middle" font-size="9" fill="#fff">DAYDAZE</text>
@@ -17,12 +17,12 @@ const screen = `
     <rect x="12" y="58" width="79" height="17" rx="3" fill="#e1b35c"/>
     <text x="51" y="69" text-anchor="middle" font-size="8" font-weight="bold" fill="#102632">CITY PASS</text>
   </g>
-  <g transform="translate(100 624) scale(1 -1)">
+  <g transform="translate(352 624) scale(-1 -1)">
     <rect width="252" height="21" rx="10" fill="#181d20"/>
     <text x="126" y="14" text-anchor="middle" font-size="11" fill="#b8d97e">DAYDAZE TRANSIT · LINE 1</text>
   </g>`;
 const slots = `
-  <g transform="translate(919 87) scale(1 -1)">
+  <g transform="translate(954 87) scale(-1 -1)">
     <rect width="35" height="22" fill="#292522"/>
     <text x="17.5" y="9" text-anchor="middle" font-size="7" fill="#fff">CITY</text>
     <text x="17.5" y="17" text-anchor="middle" font-size="7" fill="#fff">PASS</text>
