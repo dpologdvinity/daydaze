@@ -26,6 +26,7 @@ import {
   shopName,
 } from "../../game/shop.ts";
 import {
+  COURIER_OUTFIT,
   GARMENTS,
   encodeWear,
   garment,
@@ -76,7 +77,9 @@ export function WardrobePicker({
   const [note, setNote] = useState("");
   const wear = wearOf(look);
   const shown = filterGarments(
-    GARMENTS,
+    GARMENTS.filter(
+      (g) => g.from !== COURIER_OUTFIT || ownsGarment(g, wardrobe),
+    ),
     {
       query,
       style: style === "all" ? undefined : style,

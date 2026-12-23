@@ -157,8 +157,11 @@ STYLES: dict[str, dict] = {
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
     "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
-    # pocolov, CC-BY: long waves with a fringe
-    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
+    # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
+    # over an opaque scalp, with their own base color, alpha and normal map;
+    # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
+    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
+    "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
@@ -790,7 +793,8 @@ def build_style(ctx, sid, opts):
     # lengths don't clip the neck, shoulders, or back.
     if "crown_ease" not in opts:
         co = clear_of_skin(ctx, co)
-    co = clear_of_body(ctx, co)
+    if not opts.get("smooth_body"):
+        co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)

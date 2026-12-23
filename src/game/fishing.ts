@@ -30,6 +30,7 @@ export const MARINA_SPECIES: readonly Species[] = [
   { name: "Red snapper", kg: [2, 6], reach: 14, weight: 2.5 },
   { name: "Yellowtail", kg: [4, 10], reach: 18, weight: 1.5 },
   { name: "Sunset marlin", kg: [15, 40], reach: 22, weight: 0.4 },
+  { name: "Moonfish", kg: [5, 12], reach: 23, weight: 0.6 },
 ];
 
 export const SPECIES: readonly Species[] = [
@@ -39,12 +40,14 @@ export const SPECIES: readonly Species[] = [
   { name: "Red snapper", kg: [2, 6], reach: 14, weight: 2.5 },
   { name: "Yellowtail", kg: [4, 10], reach: 18, weight: 1.5 },
   { name: "Sunset marlin", kg: [15, 40], reach: 22, weight: 0.4 },
+  { name: "Moonfish", kg: [5, 12], reach: 23, weight: 0.6 },
 ];
 
 export const BOARDWALK_SPECIES: readonly Species[] = [
   { name: "Sardine", kg: [0.1, 0.3], reach: 0, weight: 5 },
   { name: "Mackerel", kg: [0.5, 1.5], reach: 0, weight: 4 },
   { name: "Sea bass", kg: [1, 4], reach: 10, weight: 3 },
+  { name: "Pompano", kg: [1, 3], reach: 20, weight: 0.6 },
 ];
 
 export const FARM_SPECIES: readonly Species[] = [
@@ -53,6 +56,7 @@ export const FARM_SPECIES: readonly Species[] = [
   { name: "Pond perch", kg: [0.4, 1.4], reach: 3, weight: 3 },
   { name: "Mud carp", kg: [1.0, 3.5], reach: 5, weight: 2 },
   { name: "Golden koi", kg: [1.5, 5.0], reach: 7, weight: 1 },
+  { name: "Mirror carp", kg: [1.5, 4.5], reach: 8, weight: 0.6 },
 ];
 
 export const FOREST_SPECIES: readonly Species[] = [
@@ -61,6 +65,7 @@ export const FOREST_SPECIES: readonly Species[] = [
   { name: "Smallmouth bass", kg: [1.0, 3.2], reach: 3, weight: 3 },
   { name: "Silver salmon", kg: [2.5, 7.0], reach: 4, weight: 2 },
   { name: "Pike", kg: [4.0, 10.0], reach: 5, weight: 1 },
+  { name: "Golden trout", kg: [0.5, 3], reach: 5, weight: 0.6 },
 ];
 
 export const OPEN_WATER_SPECIES: readonly Species[] = [
@@ -70,6 +75,7 @@ export const OPEN_WATER_SPECIES: readonly Species[] = [
   { name: "Kingfish", kg: [8.0, 18.0], reach: 18, weight: 2 },
   { name: "Giant trevally", kg: [12.0, 28.0], reach: 22, weight: 1.5 },
   { name: "Bluefin tuna", kg: [25.0, 55.0], reach: 26, weight: 0.8 },
+  { name: "Swordfish", kg: [18, 45], reach: 28, weight: 0.6 },
 ];
 
 export type FishingSpotId =

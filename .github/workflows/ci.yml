@@ -109,22 +109,47 @@ jobs:
     name: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - id: scope
+        name: Docs-only check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          run=true
+          if [ -n "$PR" ]; then
+            bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
+            if [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
+              run=false
+              echo "Docs-only change: skipping build."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.run == 'true'
+        run: npm ci
       - name: Check the dependency tree
+        if: steps.scope.outputs.run == 'true'
         run: npm ls --omit=optional > /dev/null
       - name: Audit production dependencies
+        if: steps.scope.outputs.run == 'true'
         run: npm audit --omit=dev --audit-level=high
       - name: Production build
+        if: steps.scope.outputs.run == 'true'
         run: npm run build
       - name: Performance budget (initial JS under 600 KB gzipped)
+        if: steps.scope.outputs.run == 'true'
         run: npm run perf:budget
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.scope.outputs.run == 'true'
         with:
           name: dist
           path: dist/
