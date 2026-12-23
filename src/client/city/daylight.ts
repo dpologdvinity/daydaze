@@ -3,7 +3,7 @@
 // uniforms the sky dome reads. CityScene applies the rest (fog, lights, how
 // lit the neon is) whenever the light changes, about every half minute.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import * as THREE from "three";
 import {
   nextOpening,
@@ -142,7 +142,7 @@ export const SKY_UNIFORMS = {
 
 function useCityClockReading<T>(
   read: () => T,
-  everyMs = 30_000,
+  everyMs: number | null = 30_000,
   same: (a: T, b: T) => boolean = Object.is,
 ): T {
   const [value, setValue] = useState(read);
@@ -151,6 +151,8 @@ function useCityClockReading<T>(
       const next = read();
       setValue((prev) => (same(prev, next) ? prev : next));
     };
+    refresh();
+    if (everyMs === null) return;
     const id = window.setInterval(refresh, everyMs);
     devListeners.add(refresh);
     return () => {
@@ -203,17 +205,6 @@ export function serviceStatus(id: ServiceId): string | null {
 }
 
 export function useServiceStatus(id: ServiceId | null): string | null {
-  const [status, setStatus] = useState(() => (id ? serviceStatus(id) : null));
-  useEffect(() => {
-    const refresh = () => setStatus(id ? serviceStatus(id) : null);
-    refresh();
-    if (id === null) return;
-    const timer = window.setInterval(refresh, 1000);
-    devListeners.add(refresh);
-    return () => {
-      window.clearInterval(timer);
-      devListeners.delete(refresh);
-    };
-  }, [id]);
-  return status;
+  const read = useCallback(() => (id ? serviceStatus(id) : null), [id]);
+  return useCityClockReading(read, id === null ? null : 1000);
 }
