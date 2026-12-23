@@ -10,7 +10,7 @@
 set -euo pipefail
 # DOLL_OUT: where build_doll.py wrote them, when not the default
 IN="${DOLL_OUT:-$(dirname "$0")/../art/doll/blender/.cache/out}"
-OUT="$(dirname "$0")/../public/models/doll"
+OUT="${DOLL_OPT_OUT:-$(dirname "$0")/../public/models/doll}"
 mkdir -p "$OUT"
 OPTS=(--compress meshopt --texture-compress webp --texture-size 1024
   --simplify false --join false --instance false --flatten false --palette false --prune-attributes false)

@@ -20,6 +20,18 @@ blender --background --factory-startup --python-exit-code 1 --python art/doll/bl
 Use Blender 5.3 or newer to import the optimized GLBs from step 4. The command
 writes 192 px WebPs to `public/closet/`.
 
+## Remote hair bake
+
+The manually dispatched `Hair bake` workflow builds source-textured refit styles
+on a GitHub runner. Select the branch containing the style's `refit_hair.STYLES`
+entry, provide comma-separated style IDs and their matching folder names under
+`hair/sketchfab/` on `original-assets`, and choose a body. The entries must
+keep original maps and full near geometry. The workflow verifies the license
+and every source file against `hair/SHA256SUMS`, then uploads near and far GLBs,
+source commit and checksums, licenses, logs, and glTF inspection reports. Review
+the source comparison and resulting models before adding them to the game.
+The workflow does not commit its artifacts.
+
 ## Folders
 
 | Folder or file | What it holds |
