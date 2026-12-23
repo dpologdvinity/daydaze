@@ -66,6 +66,8 @@ export function findById(id: string): CityFind | undefined {
   return byId.get(id);
 }
 
+/** Keep collectible geometry just above the sidewalk surface (0.14 m). */
+export const FIND_GROUND_Y = 0.145;
 export const FIND_REACH = 2.2;
 export const FIND_XP = 10;
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);

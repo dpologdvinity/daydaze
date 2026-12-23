@@ -6,6 +6,7 @@ import * as THREE from "three";
 import {
   CITY_FINDS,
   FIND_SETS,
+  FIND_GROUND_Y,
   nearestFind,
   type FindSet,
 } from "../../game/city/finds.ts";
@@ -48,15 +49,11 @@ function FindBatch({ set, found }: { set: FindSet; found: readonly string[] }) {
     if (!mesh.current) return;
     const scratch = new THREE.Object3D();
     const collected = new Set(found);
+    geometry.computeBoundingBox();
+    const y = FIND_GROUND_Y - (geometry.boundingBox?.min.y ?? 0);
     let index = 0;
     for (const item of items) {
       if (collected.has(item.id)) continue;
-      const y =
-        set === "postcards" || set === "stamps"
-          ? 0.09
-          : set === "tokens" || set === "pins" || set === "buttons"
-            ? 0.1
-            : 0.18;
       scratch.position.set(item.position[0], y, item.position[1]);
       scratch.rotation.y = index * 0.73;
       scratch.updateMatrix();
@@ -65,7 +62,7 @@ function FindBatch({ set, found }: { set: FindSet; found: readonly string[] }) {
     mesh.current.count = index;
     mesh.current.instanceMatrix.needsUpdate = true;
     mesh.current.computeBoundingSphere();
-  }, [found, items, set]);
+  }, [found, geometry, items]);
   return (
     <instancedMesh
       ref={mesh}
