@@ -62,7 +62,15 @@ for src in "${files[@]}"; do
   if [[ "$name" == hair-* ]]; then
     near_opts+=(--texture-compress false --texture-size 65536)
   fi
-  npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}"
+  # The thin seams of the shared motorcycle jacket collapse at meshopt's
+  # default 14-bit position precision. Keep every fitted face with 16 bits.
+  case "$name" in
+    outer-moto-jacket | outer-moto-jacket-m | outer-track-jacket | outer-track-jacket-m | outer-bomber | outer-bomber-m | outer-courier-jacket | outer-courier-jacket-m)
+      npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
+      npx -y @gltf-transform/cli@4.5.1 meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
+      ;;
+    *) npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
+  esac
   # worn parts get a low-poly twin for far-off dolls: the same vertices'
   # attributes (skin weights, shape keys) on about a fifth of the triangles
   # (or the hand-made one that came with it: pruned like the automatic
