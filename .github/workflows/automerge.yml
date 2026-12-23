@@ -5,9 +5,9 @@ name: automerge
 # parallel); a catch-up merge pushed by hand re-runs only the fast checks
 # (scripts/main-merged-only.sh). Drafts wait until they are marked ready.
 # The required screenshot-review check applies on every head, even if
-# auto-merge is already enabled or CodeRabbit times out.
-# It first waits for CodeRabbit and Sourcery review to finish (or skip, as Sourcery does at its review limit, #1012) reviewing the
-# PR's head (up to 30 minutes, then it stops with a warning): neither is
+# auto-merge is already enabled.
+# It first waits for Sourcery review to finish (or skip, as Sourcery does at its review limit, #1012) reviewing the
+# PR's head (up to 30 minutes, then it stops with a warning): it is not
 # a required check, so a PR whose checks finish first could otherwise merge
 # unreviewed (#554). Only this first enable waits; later catch-up merges don't,
 # which a required check would force on every catch-up push.
@@ -54,8 +54,7 @@ jobs:
           EVENT_ACTION: ${{ github.event.action }}
         run: |
           reviews_ready() {
-            [[ $1 == completed:success || $1 == completed:neutral || $1 == completed:skipped ]] &&
-              [[ $2 == completed:success || $2 == completed:skipped ]]
+            [[ $1 == completed:success || $1 == completed:skipped ]]
           }
           # Arms auto-merge bound to head $1. GitHub merges as whoever armed
           # it, and a GITHUB_TOKEN merge starts no push runs on main (#987),
@@ -84,8 +83,6 @@ jobs:
             fi
             # Re-read the head each pass: a new push cancels reviews on the old
             # head and starts new ones on the new head.
-            coderabbit=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=CodeRabbit" \
-              --jq '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
             sourcery=$(gh api "repos/$REPO/commits/$sha/check-runs?check_name=Sourcery%20review" \
               --jq '(.check_runs[0] // {}) | (.status // "missing") + ":" + (.conclusion // "missing")' 2>/dev/null || echo missing)
             # Wait out unresolved review threads. More than 100 threads counts as
@@ -100,7 +97,7 @@ jobs:
               --jq '[.check_runs[].started_at // empty] | min // empty' 2>/dev/null || true)
             head_age=0
             [[ -n $first_check ]] && head_age=$(($(date +%s) - $(date -d "$first_check" +%s)))
-            if reviews_ready "$coderabbit" "$sourcery" && [[ $open_threads == 0 ]] &&
+            if reviews_ready "$sourcery" && [[ $open_threads == 0 ]] &&
               ((head_age >= SETTLE_SECONDS)); then
               # Bind to the reviewed head: if a push moved it since the read,
               # GitHub refuses and the next pass waits for the new head.
@@ -109,7 +106,7 @@ jobs:
             # The deadline applies whatever the review state, so a bound enable
             # that keeps failing still ends in the fallback.
             if ((SECONDS >= deadline)); then
-              echo "::warning::No auto-merge on a reviewed head after 30 minutes (CodeRabbit on $sha: $coderabbit, Sourcery: $sourcery); leaving auto-merge disabled."
+              echo "::warning::No auto-merge on a reviewed head after 30 minutes (Sourcery on $sha: $sourcery); leaving auto-merge disabled."
               exit 1
             fi
             sleep 30
