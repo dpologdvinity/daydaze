@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave } from "../../game/save.ts";
+import { cleanStrainCollection } from "../../game/inventory.ts";
 import { adoptSignupSave, detachGuestSave } from "./account.ts";
 
 test("logout preserves later local harvests and pays only unacknowledged guest milestones", () => {
@@ -13,6 +14,7 @@ test("logout preserves later local harvests and pays only unacknowledged guest m
     ...uploaded,
     coins: uploaded.coins + 100,
     hobbyCoins: 100,
+    strainCollection: cleanStrainCollection(["mango-mosaic"]),
     progression: {
       ...uploaded.progression,
       xp: { ...uploaded.progression.xp, hustle: 250 },
@@ -22,12 +24,14 @@ test("logout preserves later local harvests and pays only unacknowledged guest m
   const current = {
     ...uploaded,
     coins: uploaded.coins - 10,
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
     garden: { ...uploaded.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
   };
   const guest = detachGuestSave(uploaded, current, accepted, "Guest Friend");
   assert.equal(guest.name, "Guest Friend");
   assert.equal(guest.hobbyCoins, undefined);
   assert.equal(guest.coins, 190);
+  assert.deepEqual(guest.strainCollection, ["mango-mosaic", "velvet-orbit"]);
   assert.equal(guest.progression.xp.hustle, 270);
   assert.deepEqual(guest.progression.hobbies, [
     "farm:carrot:1",
@@ -64,6 +68,7 @@ test("signup acknowledges rank rewards while preserving edits made during upload
     name: "Mango Fan",
     coins: uploaded.coins + 100,
     hobbyCoins: 100,
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
     progression: {
       ...uploaded.progression,
       xp: { ...uploaded.progression.xp, hustle: 250 },
@@ -77,6 +82,7 @@ test("signup acknowledges rank rewards while preserving edits made during upload
   const current = {
     ...uploaded,
     coins: uploaded.coins - 10,
+    strainCollection: cleanStrainCollection(["mango-mosaic"]),
     onboarded: true,
     progression: {
       ...uploaded.progression,
@@ -87,5 +93,6 @@ test("signup acknowledges rank rewards while preserving edits made during upload
   assert.equal(newer.coins, accepted.coins - 10);
   assert.equal(newer.name, accepted.name);
   assert.equal(newer.onboarded, true);
+  assert.deepEqual(newer.strainCollection, ["mango-mosaic", "velvet-orbit"]);
   assert.equal(newer.progression.xp.hustle, 270);
 });

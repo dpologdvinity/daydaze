@@ -11,7 +11,7 @@ import type { Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -110,7 +110,7 @@ export function useCloudSave(
         confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
         confirmed.current = cloud.value;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
+          const { save: next, dirty } = mergePlayerCloudSave(
             base,
             current,
             cloud.value,

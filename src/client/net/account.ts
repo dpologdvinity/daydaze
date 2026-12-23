@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { generateGuestName, type SaveV1 } from "../../game/save.ts";
 import { mergeHobbyRecords } from "../../game/progression/hobbyMilestones.ts";
+import { mergeStrainCollections } from "../../game/inventory.ts";
 import {
   adoptHobbyPrizeState,
   payHobbyMilestones,
@@ -115,6 +116,10 @@ export function adoptSignupSave(
       { hobbyCoins: accepted.hobbyCoins ?? 0 },
     ),
     name: accepted.name,
+    strainCollection: mergeStrainCollections(
+      current.strainCollection,
+      accepted.strainCollection,
+    ),
     progression: untouched
       ? {
           ...current.progression,

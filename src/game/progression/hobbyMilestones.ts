@@ -1,6 +1,7 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
+import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
@@ -12,6 +13,7 @@ import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
   fishJournal: FishJournal;
+  strainCollection: StrainCollection;
 };
 
 export const CROP_MILESTONES = [
@@ -109,5 +111,12 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.fishJournal,
     incoming.fishJournal,
   );
-  return fishJournal === crops.fishJournal ? crops : { ...crops, fishJournal };
+  const strainCollection = mergeStrainCollections(
+    crops.strainCollection,
+    incoming.strainCollection,
+  );
+  return fishJournal === crops.fishJournal &&
+    strainCollection === crops.strainCollection
+    ? crops
+    : { ...crops, fishJournal, strainCollection };
 }
