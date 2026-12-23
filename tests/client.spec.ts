@@ -1692,8 +1692,22 @@ test("Green Haze (18+, dev flag): the dispensary fills the pouch, using it takes
   await page.getByRole("button", { name: "Pouch (1)" }).click();
   await page.getByRole("button", { name: "Use Sativa joint" }).click();
   await expect(canvas).toHaveAttribute("data-doses", "1");
-  // the last one is gone, and with it the pouch
+  // the last generic item is gone, and with it the pouch
   await expect(page.getByRole("region", { name: "Pouch" })).toHaveCount(0);
+  await shop.getByText("Named strains", { exact: true }).click();
+  await shop.getByRole("button", { name: "Buy Mango Mosaic joint" }).click();
+  await expect(page.getByRole("button", { name: "Pouch (1)" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pouch" })).toContainText(
+    "Strain collection (1/4)",
+  );
+  await page.getByRole("button", { name: "Use Mango Mosaic joint" }).click();
+  await expect(page.getByRole("button", { name: "Pouch (0)" })).toBeVisible();
+  await page.reload();
+  await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
+  await page.getByRole("button", { name: "Pouch (0)" }).click();
+  await expect(page.getByRole("region", { name: "Pouch" })).toContainText(
+    "Mango Mosaic",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -1720,7 +1734,10 @@ test("at 13+ a gas-station counter is closed and a pouch in the save is hidden, 
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
-  await seedSave(page, { inventory: { "joint-sativa": 2 } });
+  await seedSave(page, {
+    inventory: { "joint-sativa": 2 },
+    strainCollection: ["mango-mosaic"],
+  });
   await page.goto(`${LOW}&room=city`);
   const canvas = canvasOf(page);
   await expect(canvas).toHaveAttribute("data-frames", "10", {
@@ -1735,7 +1752,10 @@ test("at 13+ a gas-station counter is closed and a pouch in the save is hidden, 
   const saved: unknown = await page.evaluate((): unknown =>
     JSON.parse(localStorage.getItem("daydaze-save-v1") ?? "{}"),
   );
-  expect(saved).toMatchObject({ inventory: { "joint-sativa": 2 } });
+  expect(saved).toMatchObject({
+    inventory: { "joint-sativa": 2 },
+    strainCollection: ["mango-mosaic"],
+  });
   expect(errors).toEqual([]);
 });
 
@@ -2148,16 +2168,17 @@ test("private home grow garden plants, waters, harvests and persists only for ad
           typeof value === "object" && value !== null && "pouchDesk" in value;
         if (!isDesk(mod)) throw new Error("Missing pouch module");
         const { pouchDesk } = mod;
-        const { commit, commitGrow, inventory, giftDay } = pouchDesk.get();
+        const { commit, commitGrow, inventory, strainCollection, giftDay } =
+          pouchDesk.get();
         if (!commit || !commitGrow) throw new Error("Missing save callbacks");
         if (!queued) {
-          commit({ inventory, giftDay, coins });
+          commit({ inventory, strainCollection, giftDay, coins });
           return;
         }
         pouchDesk.set({
           commitGrow: (change) => {
             pouchDesk.set({ commitGrow });
-            commit({ inventory, giftDay, coins });
+            commit({ inventory, strainCollection, giftDay, coins });
             return commitGrow(change);
           },
         });
