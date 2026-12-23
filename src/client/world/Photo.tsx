@@ -1,19 +1,10 @@
 // The photo button's snapshot: the overlay bumps a counter and the scene takes
 // the picture, tagged with the place's name.
-import { playSoundFile } from "../../audio/soundFiles.ts";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { photoCaption, photoFileName } from "../../game/photo.ts";
 import { keepSnap } from "../albumSnaps.ts";
-import { createStore } from "../rooms/shared/store.ts";
-
-/** A pending snapshot: the overlay's button bumps `n`, the scene takes it. */
-export const photoRequest = createStore({ n: 0, place: "" });
-
-export function takePhoto(place: string) {
-  void playSoundFile("camera");
-  photoRequest.set({ n: photoRequest.get().n + 1, place });
-}
+import { photoRequest } from "./photoRequest.ts";
 
 /**
  * Takes the requested snapshot: renders the view once more, frames it like

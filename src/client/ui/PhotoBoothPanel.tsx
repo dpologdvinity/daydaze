@@ -16,15 +16,16 @@ import { useReducedMotion } from "../motion.ts";
 import { HumanDoll } from "../avatar/human/HumanDoll.tsx";
 import {
   answerBooth,
-  booth,
   boothPartners,
   chooseBoothPose,
   closeBooth,
   finishBooth,
   inviteBooth,
+  listenForBooth,
   readyBooth,
   startSoloBooth,
 } from "../net/photoBooth.ts";
+import { booth } from "../net/photoBoothStore.ts";
 import { BoothBackdrop } from "../rooms/amusementpark/PhotoBooth.tsx";
 import { downloadPhoto, filePhoto, type PhotoPrint } from "../world/Photo.tsx";
 import { Button, Sheet } from "./kit/index.ts";
@@ -278,10 +279,13 @@ function Portrait({ look, body, session }: PortraitProps) {
 export function PhotoBoothPanel({
   look,
   body,
+  inPark,
 }: {
   look: Look;
   body: BodyShape;
+  inPark: boolean;
 }) {
+  useEffect(() => (inPark ? listenForBooth() : undefined), [inPark]);
   const { open, session, note } = booth.use();
   const [partners, setPartners] = useState(boothPartners);
   useEffect(() => {

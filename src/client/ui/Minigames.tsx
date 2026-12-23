@@ -2,7 +2,7 @@
 // rarely opened.
 import { lazy, Suspense, useState } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
-import { booth, requestBoothVisit } from "../net/photoBooth.ts";
+import { booth, requestBoothVisit } from "../net/photoBoothStore.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { hostedTrivia } from "../../game/triviaNight.ts";
 import { themeOfWeek } from "../../minigames/trivia/themes.ts";

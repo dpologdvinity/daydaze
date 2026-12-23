@@ -13,35 +13,12 @@ import {
   type BoothMessage,
   type BoothPose,
 } from "../../game/photoBooth.ts";
-import type { Look } from "../../game/look.ts";
 import type { BodyShape } from "../../game/body.ts";
-import { createStore } from "../rooms/shared/store.ts";
+import { booth, type Partner, type Session } from "./photoBoothStore.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";
 
-type Partner = { id: string; name: string; look: Look; body?: BodyShape };
-type Session = {
-  id: string;
-  role: "solo" | "host" | "guest";
-  phase: "inviting" | "invite" | "posing" | "countdown" | "done";
-  partner: Partner | null;
-  pose: BoothPose;
-  otherPose: BoothPose;
-  nextPoseAt: number;
-  ready: boolean;
-  otherReady: boolean;
-  at: number | null;
-  expires: number;
-};
-
 const firstPose = BOOTH_POSES[0].id;
-export const booth = createStore<{
-  near: boolean;
-  open: boolean;
-  visit: number;
-  session: Session | null;
-  note: string;
-}>({ near: false, open: false, visit: 0, session: null, note: "" });
 
 function makeSession(
   id: string,
@@ -123,17 +100,6 @@ export function boothProximity(near: boolean) {
   if (booth.get().near === near) return;
   booth.set({ near });
   if (!near) closeBooth();
-}
-
-export function openBooth() {
-  if (booth.get().near) booth.set({ open: true, note: "" });
-}
-
-/** The room activity shortcut still requires reaching the physical booth. */
-export function requestBoothVisit() {
-  const state = booth.get();
-  if (state.near) openBooth();
-  else booth.set({ visit: state.visit + 1 });
 }
 
 export function startSoloBooth() {
@@ -320,7 +286,7 @@ function receiveBooth(from: string, message: BoothMessage) {
   }
 }
 
-/** Listen from App, before the portrait panel has been loaded. */
+/** Listen while the midway booth panel host is mounted, before a portrait is opened. */
 export function listenForBooth(): () => void {
   const net = onlineSession();
   if (!net) return () => {};

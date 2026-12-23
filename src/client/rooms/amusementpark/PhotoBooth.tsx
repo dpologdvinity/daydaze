@@ -14,12 +14,11 @@ import { areaOf } from "../../../game/area.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { Vec2 } from "../../../game/walk.ts";
 import {
-  booth,
   boothProximity,
   leaveBoothRoom,
-  openBooth,
   tickBooth,
 } from "../../net/photoBooth.ts";
+import { booth, openBooth } from "../../net/photoBoothStore.ts";
 import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { Prop } from "../shared/Prop.tsx";

@@ -4,7 +4,7 @@ import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
-import { collectionsBook } from "../ui/Collections.tsx";
+import { collectionsBook } from "../ui/collectionsBook.ts";
 import { canvasTex } from "./shared/materials.ts";
 
 const WIDTH = 2048;

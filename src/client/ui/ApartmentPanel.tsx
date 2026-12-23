@@ -4,7 +4,7 @@
 // null when a piece does not fit.
 
 import { Panel } from "./kit/index.ts";
-import { collectionsBook } from "./Collections.tsx";
+import { collectionsBook } from "./collectionsBook.ts";
 import { ADULT_OK } from "../adult.ts";
 import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
 import { useState } from "react";
