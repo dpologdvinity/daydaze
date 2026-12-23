@@ -1,5 +1,7 @@
 // Commit assembly, materials and the local prize together. A completed local
 // run reports its score once through the existing account prize path.
+import { playSoundFile } from "../../../audio/soundFiles.ts";
+import { CRAFT_RECIPES } from "../../../game/crafting.ts";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { finishCraft, type CraftRun } from "../../../game/crafting.ts";
 import {
@@ -45,6 +47,8 @@ export function useCrafting(
     const completion = pending.current;
     if (!completion || save.crafts.last?.id !== completion.run.id) return;
     pending.current = null;
+    if (CRAFT_RECIPES[completion.run.recipe].pot !== null)
+      void playSoundFile("craft-ceramic", 0.7);
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
       postPrize(prize, daily, xp);

@@ -23,6 +23,27 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Paper Folding 01",
+        author: "Anthousai",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Anthousai/sounds/398896/",
+        usedFor: "Folding paper crafts.",
+      },
+      {
+        title: "Plants or Straw, Hay, Dried Cereals",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/734643/",
+        usedFor: "Assembling straw and flower crafts.",
+      },
+      {
+        title: "Tea Pot Set Down",
+        author: "TheHiraHira",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/TheHiraHira/sounds/460243/",
+        usedFor: "Setting down a finished ceramic keepsake.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",

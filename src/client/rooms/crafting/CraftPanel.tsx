@@ -11,12 +11,17 @@ import {
   type CraftId,
   type CraftRun,
 } from "../../../game/crafting.ts";
+import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { GLAZES } from "../../../game/pottery.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { CraftRecords } from "../../ui/CraftRecords.tsx";
 import { craftDesk } from "./craftDesk.ts";
 
 export function CraftPanel(): JSX.Element {
+  useEffect(
+    () => preloadSounds(["craft-paper", "craft-straw", "craft-ceramic"]),
+    [],
+  );
   const { save, commit } = craftDesk.use();
   const [recipe, setRecipe] = useState<CraftId>("paper-star");
   const [potIndex, setPotIndex] = useState<number | null>(null);
@@ -44,6 +49,9 @@ export function CraftPanel(): JSX.Element {
     const at = Date.now();
     const next = beginCraft(save, recipe, potIndex, at, crypto.randomUUID());
     if (!next) return;
+    if (recipe === "paper-star") void playSoundFile("craft-paper", 0.7);
+    else if (CRAFT_RECIPES[recipe].pot === null)
+      void playSoundFile("craft-straw", 0.6);
     active.current = next;
     setRun(next);
     setNow(at);
