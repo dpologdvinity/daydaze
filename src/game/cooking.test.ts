@@ -5,6 +5,7 @@ import {
   confirmEveryReceipt,
   historyFull,
 } from "./progression/hobbyHistory.ts";
+import { rebaseHobbyMaterials } from "./progression/hobbyMilestones.ts";
 import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
 import {
   RECIPES,
@@ -188,4 +189,40 @@ test("retained pending recipes do not replay expired confirmed cloud receipts", 
     512,
   );
   assert.ok(merged.cooking.history?.some((entry) => entry.id === "waiting-1"));
+});
+
+test("a rejected upload cannot replay after a later harvest and recipe", () => {
+  const initial = createDefaultSave("Guest");
+  initial.farm.groceries.tomato = 2;
+  initial.garden.produce.herb = 1;
+  function cook(save: typeof initial, id: string) {
+    let run = beginRecipe(save.cooking, "tomato-salad", id);
+    for (const step of RECIPES["tomato-salad"].steps)
+      run = answerRecipe(run, step);
+    return finishRecipe(save, { ...run, accountPending: true });
+  }
+  const uploaded = cook(initial, "refused");
+  const harvested = {
+    ...uploaded,
+    farm: {
+      ...uploaded.farm,
+      groceries: { ...uploaded.farm.groceries, tomato: 2, carrot: 1 },
+    },
+    garden: {
+      ...uploaded.garden,
+      produce: { ...uploaded.garden.produce, herb: 1 },
+    },
+  };
+  const current = cook(harvested, "newer");
+  const accepted = createDefaultSave("Guest");
+  accepted.farm.groceries.tomato = 2;
+  accepted.garden.produce.herb = 1;
+  const merged = rebaseHobbyMaterials(uploaded, current, accepted);
+  assert.deepEqual(
+    merged.cooking.history?.map((entry) => entry.id),
+    ["newer"],
+  );
+  assert.equal(merged.farm.groceries.tomato, 2);
+  assert.equal(merged.farm.groceries.carrot, 1);
+  assert.equal(merged.garden.produce.herb, 1);
 });

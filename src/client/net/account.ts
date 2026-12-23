@@ -9,6 +9,7 @@ import { mergeCloudSave, stillReady } from "../../net/client/saveSync.ts";
 import {
   confirmHobbyScores,
   mergeHobbyRecords,
+  rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
 import {
   adoptHobbyPrizeState,
@@ -149,8 +150,15 @@ export function detachGuestSave(
     );
   const base = { ...accepted, name };
   delete base.hobbyCoins;
+  const materials = rebaseHobbyMaterials(uploaded, current, accepted);
+  const reconciled = {
+    ...wallet,
+    cooking: materials.cooking,
+    farm: { ...wallet.farm, groceries: materials.farm.groceries },
+    garden: { ...wallet.garden, produce: materials.garden.produce },
+  };
   const next = {
-    ...mergeHobbyRecords(wallet, accepted),
+    ...mergeHobbyRecords(reconciled, accepted),
     name,
     progression: { ...progression, xp },
   };

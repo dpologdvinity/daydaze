@@ -6,6 +6,7 @@ import {
   earnedHobbyScores,
   mergeHobbyRecords,
   mergeHobbyUpload,
+  rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
@@ -60,23 +61,12 @@ export function useCloudSave(
       onProgress(value.progression);
       onSave((current) => {
         if (current.name !== value.name) return current;
-        // When the server accepted or refused material-bearing receipts, adopt
-        // the journal and inventory as a unit if no newer local edit touched it.
+        // Apply the accepted pantry and replay only post-upload edits.
         const changed =
           JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking);
-        const untouched =
-          current.cooking === uploaded.cooking &&
-          current.farm.groceries === uploaded.farm.groceries &&
-          current.garden.produce === uploaded.garden.produce;
-        const base =
-          changed && untouched
-            ? {
-                ...current,
-                cooking: value.cooking,
-                farm: { ...current.farm, groceries: value.farm.groceries },
-                garden: { ...current.garden, produce: value.garden.produce },
-              }
-            : current;
+        const base = changed
+          ? rebaseHobbyMaterials(uploaded, current, value)
+          : current;
         return mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base

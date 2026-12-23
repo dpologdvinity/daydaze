@@ -7,7 +7,11 @@ import {
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
-import { confirmEveryReceipt, historyCheckpoint } from "./hobbyHistory.ts";
+import {
+  confirmEveryReceipt,
+  expiredReceipt,
+  historyCheckpoint,
+} from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
@@ -131,6 +135,56 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     merged,
     incoming.cooking,
     known ? (id) => known("home-cooking", id) : undefined,
+  );
+}
+
+/** Reconcile the accepted journal and pantry, then replay only edits made
+ * after this upload. A server-refused receipt must never become eligible again. */
+export function rebaseHobbyMaterials<T extends HobbyRecords>(
+  uploaded: T,
+  current: T,
+  accepted: T,
+): T {
+  if (current === accepted) return current;
+  const refunded = refundCookingRuns(
+    current,
+    uploaded.cooking,
+    current.cooking,
+  );
+  const groceries = { ...accepted.farm.groceries };
+  const produce = { ...accepted.garden.produce };
+  for (const crop of CROP_IDS)
+    groceries[crop] = Math.max(
+      0,
+      groceries[crop] +
+        refunded.farm.groceries[crop] -
+        uploaded.farm.groceries[crop],
+    );
+  for (const crop of GARDEN_CROP_IDS)
+    produce[crop] = Math.max(
+      0,
+      produce[crop] +
+        refunded.garden.produce[crop] -
+        uploaded.garden.produce[crop],
+    );
+  const checkpoint = historyCheckpoint(
+    accepted.cooking.sequence,
+    accepted.cooking.history,
+  );
+  const handled = new Set(
+    (uploaded.cooking.history ?? []).map((entry) => entry.id),
+  );
+  for (const entry of current.cooking.history ?? [])
+    if (expiredReceipt(entry, checkpoint)) handled.add(entry.id);
+  return mergeCookingSave(
+    {
+      ...current,
+      cooking: accepted.cooking,
+      farm: { ...current.farm, groceries },
+      garden: { ...current.garden, produce },
+    },
+    current.cooking,
+    (id) => handled.has(id),
   );
 }
 
