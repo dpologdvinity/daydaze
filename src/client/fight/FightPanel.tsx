@@ -44,9 +44,9 @@ const LABELS: Record<FightMove, string> = {
 };
 const KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
 const gym = WALK_INS.find((w) => w.venue === "boxing-gym");
-const gymAt = gym ? cityPoint(gym.floor, BOXING_OPPONENT) : BOXING_OPPONENT;
+const gymCityAt = gym ? cityPoint(gym.floor, BOXING_OPPONENT) : BOXING_OPPONENT;
 const bar = WALK_INS.find((w) => w.venue === "la-noche");
-const barAt = bar ? cityPoint(bar.floor, BAR_OPPONENT) : BAR_OPPONENT;
+const barCityAt = bar ? cityPoint(bar.floor, BAR_OPPONENT) : BAR_OPPONENT;
 const pose: StreetPose = { x: 0, z: 0, yaw: 0, held: false, reaction: null };
 
 function npcAt(index: number) {
@@ -62,7 +62,9 @@ function provoke(index: number) {
   startNpc(index, at.x, at.z);
 }
 
-export function FightPanel({ venue }: { venue: RoomId }) {
+export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
+  const gymAt = room === "city" ? gymCityAt : BOXING_OPPONENT;
+  const barAt = room === "city" ? barCityAt : BAR_OPPONENT;
   const { challenge, bout, note, near } = fightHud.use();
   const active = bout !== null;
   const lastBump = useRef<number | null>(null);
@@ -126,7 +128,7 @@ export function FightPanel({ venue }: { venue: RoomId }) {
       stopFight();
       fightPosition.venue = "city";
     };
-  }, [venue]);
+  }, [venue, gymAt, barAt]);
   useEffect(() => {
     if (!active) return;
     const key = (event: KeyboardEvent) => {

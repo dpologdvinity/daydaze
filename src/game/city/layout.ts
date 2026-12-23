@@ -7,6 +7,7 @@ import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
 import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
+import { TRANSIT_MACHINE_BLOCKERS } from "./transit.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./meshyDecor.ts";
@@ -139,6 +140,25 @@ export const CITY_BOUNDS: readonly Vec2[] = [
 // SHORE_Z with the two cross streets coming down to it; south of its
 // sidewalk the boardwalk, then the sand, then the water from WATER_Z.
 export const SHORE_Z = 256;
+
+/** Courier contact phones sit on the sidewalk, with their pickup in the lane. */
+export const COURIER_PHONES = [
+  {
+    label: "Gallery Row phone",
+    model: "classic-phone",
+    at: [-110, GALLERY_Z + 8],
+    road: [-110, GALLERY_Z + 3],
+    yaw: Math.PI,
+  },
+  {
+    label: "Marina phone",
+    model: "modern-phone",
+    at: [-120, SHORE_Z - 9],
+    road: [-120, SHORE_Z - 3],
+    yaw: 0,
+  },
+] as const;
+export const COURIER_PHONE_HALF = 0.65;
 // The Fairground, south-east between the avenue's old edge and Shore
 // Boulevard: its gates stand on a forecourt along the boulevard's north side.
 export const FAIR_FORECOURT_Z = 239;
@@ -2597,8 +2617,17 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
   ...PROPS.map(({ position: [x, z] }) =>
     rect(x - PROP_HALF, z - PROP_HALF, x + PROP_HALF, z + PROP_HALF),
   ),
+  ...COURIER_PHONES.map(({ at: [x, z] }) =>
+    rect(
+      x - COURIER_PHONE_HALF,
+      z - COURIER_PHONE_HALF,
+      x + COURIER_PHONE_HALF,
+      z + COURIER_PHONE_HALF,
+    ),
+  ),
   ...MARKET_BLOCKERS,
   ...FOOD_BLOCKERS,
+  ...TRANSIT_MACHINE_BLOCKERS,
   // Meshy decor with a foot on the ground (the night market's moon gate)
   ...DECOR_BLOCKERS,
   ...PARK_BLOCKERS,

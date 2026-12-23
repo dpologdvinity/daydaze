@@ -88,8 +88,8 @@ test("two players meet in the Plaza, talk, become friends and play cards", async
 }) => {
   // chat, cards, emotes and a cook-off on two SwiftShader pages
   test.setTimeout(1_800_000);
-  const a = await player(browser);
-  const b = await player(browser);
+  const a = await player(browser, "room=plaza&debug=1&time=12:00");
+  const b = await player(browser, "room=plaza&debug=1&time=12:00");
   logErrors(a, b);
   const tagOnA = a.locator(".peer-tag .nametag");
   const tagOnB = b.locator(".peer-tag .nametag");

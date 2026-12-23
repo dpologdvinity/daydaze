@@ -20,10 +20,13 @@ export function BoxingGloves({
         const inverse = restInverse.get(key);
         const middle = restInverse.get(`${key}Middle1`);
         if (!bone || !inverse || !middle) return [];
-        const hand = new THREE.Vector3()
+        // Both inverse matrices come from the same unparented rest pose.
+        // Recover the knuckle's model-space position, then map it into the
+        // wrist's local frame, where the wrist itself is at the origin.
+        const knuckleInWrist = new THREE.Vector3()
           .setFromMatrixPosition(middle.clone().invert())
           .applyMatrix4(inverse);
-        const axis = hand.normalize();
+        const axis = knuckleInWrist.normalize();
         const glove = scene.clone(true);
         glove.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
         glove.scale.set(side === "Left" ? -0.58 : 0.58, 0.58, 0.58);

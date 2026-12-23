@@ -243,10 +243,10 @@ def garment_tiles(group="garment"):
     models = Path(DEST).parent / "models" / "doll"
     slots = ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf") if group == "garment" else (group,)
     sources = {
-        path.stem.split("-", 1)[1]: path
+        path.stem.split("-", 1)[1].removesuffix("-l") if group == "jewelry" else path.stem.split("-", 1)[1]: path
         for slot in slots
         for path in models.glob(f"{slot}-*.glb")
-        if not path.stem.endswith(("-m", "-lo"))
+        if not path.stem.endswith(("-m", "-lo", "-hi")) and (group != "jewelry" or not path.stem.endswith("-r"))
     }
     if group == "garment" and "sheer-tights" in sources:
         sources["fishnet-tights"] = sources["sheer-tights"]
@@ -304,6 +304,8 @@ def main():
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if "garments" in only:
         garment_tiles()
+    if "jewelry" in only:
+        garment_tiles("jewelry")
     if "glasses" in only:
         garment_tiles("glasses")
     if not only or "outfits" in only:
