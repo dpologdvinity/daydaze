@@ -616,7 +616,7 @@ async function handle(
           const next = title ? applyTitle(state, title.title) : null;
           return next && { state: next, effects: {}, result: {} };
         },
-        score?.operationId,
+        score ? score.operationId : undefined,
       );
       if (outcome === "busy") return error(409, "busy");
       if (!outcome) return error(422, "refused");

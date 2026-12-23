@@ -5,6 +5,7 @@ import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
+import { missingCookingRuns } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -37,19 +38,33 @@ export function useCloudSave(
     confirmedHobbies.current = new Set();
   }, [me?.id]);
   const accept = useCallback(
-    (value: SaveV1, sent: string | undefined) => {
+    (value: SaveV1, sent: string | undefined, uploaded: SaveV1) => {
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
-      confirmed.current = confirmed.current
-        ? mergeHobbyRecords(value, confirmed.current)
-        : value;
+      confirmed.current = value;
       onProgress(value.progression);
-      onSave((current) =>
-        current.name === value.name
-          ? mergeHobbyRecords(current, value)
-          : current,
-      );
+      onSave((current) => {
+        if (current.name !== value.name) return current;
+        // When the server accepted or refused material-bearing receipts, adopt
+        // the journal and inventory as a unit if no newer local edit touched it.
+        const changed =
+          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking);
+        const untouched =
+          current.cooking === uploaded.cooking &&
+          current.farm.groceries === uploaded.farm.groceries &&
+          current.garden.produce === uploaded.garden.produce;
+        const base =
+          changed && untouched
+            ? {
+                ...current,
+                cooking: value.cooking,
+                farm: { ...current.farm, groceries: value.farm.groceries },
+                garden: { ...current.garden, produce: value.garden.produce },
+              }
+            : current;
+        return mergeHobbyRecords(base, value);
+      });
     },
     [onProgress, onSave],
   );
@@ -63,7 +78,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok) accept(r.value, sent);
+              if (r.ok) accept(r.value, sent, value);
             });
         },
         delayMs: 4000,
@@ -128,7 +143,11 @@ export function useCloudSave(
     if (!pushing) return;
     const timer = window.setInterval(() => {
       const current = latestSaveRef.current;
+      const needsPantry =
+        !!confirmed.current &&
+        missingCookingRuns(current.cooking, confirmed.current.cooking);
       if (
+        needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
         earnedHobbyMilestones(current).some(
@@ -137,9 +156,9 @@ export function useCloudSave(
       ) {
         const sent = account.get().me?.id;
         void onlineSession()
-          ?.storeSave(current, confirmed.current !== null)
+          ?.storeSave(current, confirmed.current !== null && !needsPantry)
           .then((r) => {
-            if (r.ok) accept(r.value, sent);
+            if (r.ok) accept(r.value, sent, current);
           })
           .catch(() => undefined);
       }

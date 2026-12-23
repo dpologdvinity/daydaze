@@ -7,7 +7,7 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { mergeHobbyRecords } from "../../src/game/progression/hobbyMilestones.ts";
+import { mergeHobbyUpload } from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   applyHobbyMilestones,
@@ -466,9 +466,7 @@ export async function persistAccountSave(
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
     if (hobbiesOnly && !stored) return "busy";
     const combined = stored
-      ? hobbiesOnly
-        ? mergeHobbyRecords(stored, save)
-        : mergeHobbyRecords(save, stored)
+      ? mergeHobbyUpload(stored, save, hobbiesOnly)
       : save;
     const paid = applyHobbyMilestones(from.state, combined);
     const owned = { ...combined, progression: progressionOf(paid.state) };

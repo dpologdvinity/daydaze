@@ -63,10 +63,18 @@ export type RecipeId = keyof typeof RECIPES;
 export const RECIPE_IDS = typedKeys(RECIPES);
 
 type RecipeRecord = { completed: number; best: number };
+type CompletedRecipe = {
+  id: string;
+  recipe: RecipeId;
+  score: number;
+  sequence: number;
+};
+const HISTORY_LIMIT = 128;
 export type CookingSave = {
   records: Partial<Record<RecipeId, RecipeRecord>>;
   sequence: number;
   last: { id: string; recipe: RecipeId; score: number } | null;
+  history?: CompletedRecipe[];
 };
 export const EMPTY_COOKING: CookingSave = {
   records: {},
@@ -106,9 +114,33 @@ export function cleanCooking(value: unknown): CookingSave {
     sequence += entry.completed;
   }
   const last = value.last;
+  const history: CompletedRecipe[] = [];
+  if (Array.isArray(value.history))
+    for (const entry of value.history.slice(-HISTORY_LIMIT)) {
+      if (
+        !isRecord(entry) ||
+        !validId(entry.id) ||
+        !isRecipeId(entry.recipe) ||
+        !records[entry.recipe] ||
+        !validScore(entry.score) ||
+        typeof entry.sequence !== "number" ||
+        !Number.isSafeInteger(entry.sequence) ||
+        entry.sequence < 1 ||
+        entry.sequence > sequence ||
+        history.some((prior) => prior.id === entry.id)
+      )
+        continue;
+      history.push({
+        id: entry.id,
+        recipe: entry.recipe,
+        score: entry.score,
+        sequence: entry.sequence,
+      });
+    }
   return {
     records,
     sequence,
+    ...(history.length ? { history } : {}),
     last:
       isRecord(last) &&
       validId(last.id) &&
@@ -176,6 +208,7 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
 ): T {
   if (
     run.sequence !== save.cooking.sequence ||
+    save.cooking.history?.some((entry) => entry.id === run.id) ||
     run.step !== RECIPES[run.recipe].steps.length ||
     !validScore(run.score) ||
     !validId(run.id) ||
@@ -211,6 +244,15 @@ export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
       },
       sequence: save.cooking.sequence + 1,
       last: { id: run.id, recipe: run.recipe, score: run.score },
+      history: [
+        ...(save.cooking.history ?? []),
+        {
+          id: run.id,
+          recipe: run.recipe,
+          score: run.score,
+          sequence: save.cooking.sequence + 1,
+        },
+      ].slice(-HISTORY_LIMIT),
     },
   };
 }
@@ -234,4 +276,47 @@ export function mergeCookingRecords(
     sequence += completed - (previous?.completed ?? 0);
   }
   return records === base.records ? base : { ...base, records, sequence };
+}
+
+/** Recover an independently completed recipe by consuming its ingredients on
+ * the current pantry. Already incorporated operations may never spend twice.
+ * Old saves without operation IDs retain their earlier journal records. */
+export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
+  base: T,
+  incoming: CookingSave,
+): T {
+  if (!incoming.history?.length) {
+    const cooking = mergeCookingRecords(base.cooking, incoming);
+    return cooking === base.cooking ? base : { ...base, cooking };
+  }
+  let merged = base;
+  const oldest = base.cooking.sequence - (base.cooking.history?.length ?? 0);
+  for (const entry of incoming.history) {
+    if (
+      entry.sequence <= oldest ||
+      merged.cooking.history?.some((done) => done.id === entry.id)
+    )
+      continue;
+    merged = finishRecipe(merged, {
+      id: entry.id,
+      recipe: entry.recipe,
+      score: entry.score,
+      sequence: merged.cooking.sequence,
+      step: RECIPES[entry.recipe].steps.length,
+    });
+  }
+  return merged;
+}
+
+/** Detect an upload originating before a receipt the cloud already accepted. */
+export function missingCookingRuns(
+  base: CookingSave,
+  incoming: CookingSave,
+): boolean {
+  const checkpoint = incoming.sequence - (incoming.history?.length ?? 0);
+  return (base.history ?? []).some(
+    (entry) =>
+      entry.sequence > checkpoint &&
+      !incoming.history?.some((candidate) => candidate.id === entry.id),
+  );
 }

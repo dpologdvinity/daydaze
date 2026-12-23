@@ -21,7 +21,13 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
-import { cleanCooking } from "../../src/game/cooking.ts";
+import {
+  cleanCooking,
+  beginRecipe,
+  answerRecipe,
+  finishRecipe,
+  RECIPES,
+} from "../../src/game/cooking.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1168,4 +1174,40 @@ test("a retried score receipt pays XP and weekly progress once, including simult
   assert.ok(third && third !== "busy");
   assert.equal(third.result.gained, 0);
   assert.equal(weeklyXp(sqlite, "player"), paid);
+});
+
+test("cooking receipt retries consume ingredients, and a stale normal upload cannot restore them", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.tomato = 4;
+  save.garden.produce.herb = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const cook = (id: string) => {
+    let run = beginRecipe(save.cooking, "tomato-salad", id);
+    for (const step of RECIPES["tomato-salad"].steps)
+      run = answerRecipe(run, step);
+    return finishRecipe(save, run);
+  };
+  const first = cook("first");
+  const second = cook("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.tomato, 2);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.tomato, 0);
+  assert.equal(merged.garden.produce.herb, 0);
+  assert.equal(merged.cooking.records["tomato-salad"]?.completed, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.tomato, 0);
+  assert.equal(stale.cooking.records["tomato-salad"]?.completed, 2);
 });
