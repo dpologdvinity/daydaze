@@ -130,6 +130,7 @@ def subset(mesh, name, faces):
     out.loops.foreach_set("vertex_index", local.astype(np.int32))
     out.polygons.add(len(picked))
     out.polygons.foreach_set("loop_start", np.concatenate([[0], np.cumsum(sizes)[:-1]]).astype(np.int32))
+    out.polygons.foreach_set("loop_total", sizes.astype(np.int32))
     out.uv_layers.new(name="UVMap").data.foreach_set("uv", uv[loops].ravel())
     out.update(calc_edges=True)
     out.validate()
