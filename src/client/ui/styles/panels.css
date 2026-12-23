@@ -633,3 +633,22 @@
   top: auto;
   bottom: calc(84px + env(safe-area-inset-bottom));
 }
+
+/* The bout controls remain reachable with either pointer or keyboard. */
+.fight-panel .game-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+
+.fight-panel label {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s2);
+}
+
+.fight-panel meter {
+  width: 100%;
+  accent-color: var(--accent);
+}

@@ -2,6 +2,7 @@
 // where a car has put her: knocked down, dodging, staring; streetHits.ts),
 // and only the ones nearest the player are full dolls or creatures.
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import { useGLTF } from "@react-three/drei";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -18,6 +19,8 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
+import { fighting as fightStatus, fightWitness } from "../fight/session.ts";
+import { npcFightReaction } from "../fight/npcPose.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
@@ -54,6 +57,7 @@ function Walker({ index }: { index: number }) {
   const pose = useRef<StreetPose>(standing());
   const shown = useRef<ReactionId | null>(null);
   const p = PEDESTRIANS[index];
+  const fighting = fightStatus.use().npc === index;
   // her own pace over the ground, so her legs keep up with it
   const walking = useMemo<{ current: WalkState }>(
     () => ({ current: { speed: p.speed } }),
@@ -66,11 +70,12 @@ function Walker({ index }: { index: number }) {
     g.current.rotation.y = now.yaw;
     // knocked down, frozen or staring, she stands; a reaction plays once
     walking.current.speed = now.held ? 0 : p.speed;
-    if (now.reaction !== shown.current) {
-      shown.current = now.reaction;
-      if (now.reaction)
+    const fightReaction = npcFightReaction(index) ?? now.reaction;
+    if (fightReaction !== shown.current) {
+      shown.current = fightReaction;
+      if (fightReaction)
         walking.current.react = {
-          id: reactionClip(now.reaction),
+          id: reactionClip(fightReaction),
           n: (walking.current.react?.n ?? 0) + 1,
         };
     }
@@ -88,7 +93,13 @@ function Walker({ index }: { index: number }) {
   return (
     <>
       <group ref={g}>
-        <Doll look={p.look} mood="idle" walk={walking} seed={100 + index} />
+        <Doll
+          look={p.look}
+          mood={fighting ? "dance" : "idle"}
+          dance={fighting ? "fight-stance" : undefined}
+          walk={walking}
+          seed={100 + index}
+        />
       </group>
       {dog && <Creature kind={dog} drive={drive} />}
     </>
@@ -280,6 +291,7 @@ function CrowdFigures({
  * she comes back into range.
  */
 export function Pedestrians({ player }: { player: Player }) {
+  const { bubble } = fightWitness.use();
   const tier = useDetail();
   const drawn = PEDESTRIAN_DOLLS[tier];
   const radius = PEDESTRIAN_DOLL_RADIUS[tier];
@@ -308,6 +320,13 @@ export function Pedestrians({ player }: { player: Player }) {
         <Walker key={i} index={i} />
       ))}
       <CrowdFigures player={player} dolls={dolls} />
+      {bubble && (
+        <Html position={[bubble.x, 2.4, bubble.z]} center>
+          <p className="bubble" style={{ width: "max-content" }}>
+            {bubble.text}
+          </p>
+        </Html>
+      )}
     </>
   );
 }

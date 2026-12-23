@@ -2364,6 +2364,16 @@ const SHOTS: {
     name: "boxing-gym-door",
     query: "spot=boxing-gym&view=full&dist=12&pitch=10",
   },
+  {
+    name: "boxing-sparring",
+    query: "room=city&at=156,-69.9",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Spar with trainer" }).click();
+      await expect(
+        page.getByRole("region", { name: "Sparring" }),
+      ).toBeVisible();
+    },
+  },
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
