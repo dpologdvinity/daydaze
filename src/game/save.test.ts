@@ -10,6 +10,7 @@ import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { encodeWear, outfitWear } from "./wardrobe.ts";
 import { freshProgression } from "./progression/progression.ts";
+import { payHobbyMilestones } from "./progression/activities.ts";
 import { STARTING_COINS } from "./wallet.ts";
 import { createDefaultFarm } from "./farm.ts";
 import { createDefaultGarden } from "./garden.ts";
@@ -1270,5 +1271,41 @@ test("a different local player name does not inherit the previous fishing journa
   assert.deepEqual(
     adoptStoredSave(current, serializeSave(other), current.name)?.fishJournal,
     {},
+  );
+});
+
+test("adopting concurrent harvest journals reconciles both permanent XP claims", () => {
+  const base = createDefaultSave("Mango Fan");
+  const farm = payHobbyMilestones({
+    ...base,
+    farm: { ...base.farm, mastery: { carrot: { harvests: 1, rare: 0 } } },
+  });
+  const garden = payHobbyMilestones({
+    ...base,
+    garden: { ...base.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
+  });
+  const merged = adoptStoredSave(farm, serializeSave(garden), base.name);
+  assert.equal(merged?.progression.xp.hustle, 40);
+  assert.deepEqual(
+    new Set(merged?.progression.hobbies),
+    new Set(["farm:carrot:1", "garden:herb:1"]),
+  );
+  assert.equal(
+    merged &&
+      adoptStoredSave(merged, serializeSave(farm), base.name)?.progression.xp
+        .hustle,
+    40,
+  );
+});
+
+test("two guest tabs discovering different finds retain both paid XP claims", () => {
+  const base = createDefaultSave("Mango Fan");
+  const first = payHobbyMilestones({ ...base, finds: ["downtown-1"] });
+  const second = payHobbyMilestones({ ...base, finds: ["uptown-1"] });
+  const merged = adoptStoredSave(first, serializeSave(second), base.name);
+  assert.equal(merged?.progression.xp.hustle, 20);
+  assert.deepEqual(
+    new Set(merged?.progression.hobbies),
+    new Set(["find:downtown-1", "find:uptown-1"]),
   );
 });

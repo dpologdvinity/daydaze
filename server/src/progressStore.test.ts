@@ -21,8 +21,18 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
-import { cleanCrafts } from "../../src/game/crafting.ts";
-import { cleanCooking } from "../../src/game/cooking.ts";
+import {
+  cleanCrafts,
+  beginCraft,
+  finishCraft,
+} from "../../src/game/crafting.ts";
+import {
+  cleanCooking,
+  beginRecipe,
+  answerRecipe,
+  finishRecipe,
+  RECIPES,
+} from "../../src/game/cooking.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1189,6 +1199,116 @@ test("a craft record retry preserves newer account balances", async () => {
   if (merged === "busy") return;
   assert.equal(merged.coins, 4321);
   assert.equal(merged.crafts.records["paper-star"]?.owned, 1);
+});
+
+test("a retried score receipt pays XP and weekly progress once, including simultaneous retries", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "player", "Player");
+  const operation = "d1f8f582-9bff-4c05-8e17-4b152337c91f";
+  const submit = () =>
+    updateProgress(
+      db,
+      "player",
+      "Player",
+      NOW,
+      (state) => {
+        const result = applyScore(state, "pet-show", 80, NOW);
+        assert.ok(result);
+        return {
+          state: result.state,
+          effects: {
+            xp: { ladder: result.ladder, amount: result.xp },
+            score: { game: "pet-show", value: 80 },
+          },
+          result: { gained: result.xp },
+        };
+      },
+      operation,
+    );
+  const [first, second] = await Promise.all([submit(), submit()]);
+  assert.ok(first && first !== "busy");
+  assert.ok(second && second !== "busy");
+  const paid = Number(first.result.gained) + Number(second.result.gained);
+  assert.ok(paid > 0);
+  assert.equal(weeklyXp(sqlite, "player"), paid);
+  assert.equal(
+    (await loadProgress(db, "player", "Player")).state.xp.fame,
+    paid,
+  );
+  const third = await submit();
+  assert.ok(third && third !== "busy");
+  assert.equal(third.result.gained, 0);
+  assert.equal(weeklyXp(sqlite, "player"), paid);
+});
+
+test("cooking receipt retries consume ingredients, and a stale normal upload cannot restore them", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.tomato = 4;
+  save.garden.produce.herb = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const cook = (id: string) => {
+    let run = beginRecipe(save.cooking, "tomato-salad", id);
+    for (const step of RECIPES["tomato-salad"].steps)
+      run = answerRecipe(run, step);
+    return finishRecipe(save, run);
+  };
+  const first = cook("first");
+  const second = cook("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.tomato, 2);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.tomato, 0);
+  assert.equal(merged.garden.produce.herb, 0);
+  assert.equal(merged.cooking.records["tomato-salad"]?.completed, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.tomato, 0);
+  assert.equal(stale.cooking.records["tomato-salad"]?.completed, 2);
+});
+
+test("craft-only retries consume materials and ordinary stale uploads preserve both independent crafts", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 4;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const craft = (id: string) => {
+    const run = beginCraft(save, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(save, run, 3100);
+  };
+  const first = craft("first");
+  const second = craft("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.wheat, 2);
+  assert.equal(retry.crafts.records["straw-charm"]?.owned, 1);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.wheat, 0);
+  assert.equal(stale.crafts.records["straw-charm"]?.owned, 2);
 });
 
 test("concurrent city finds earn their permanent reward once and retain ordinary cloud data", async () => {
