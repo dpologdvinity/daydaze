@@ -1,0 +1,11 @@
+Model Information:
+* title:	Brass Coins
+* source:	https://sketchfab.com/3d-models/brass-coins-3f9bc2a0d4c04b548799c5a10ac08be3
+* author:	kirubis (https://sketchfab.com/kirubis)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Brass Coins" (https://sketchfab.com/3d-models/brass-coins-3f9bc2a0d4c04b548799c5a10ac08be3) by kirubis (https://sketchfab.com/kirubis) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

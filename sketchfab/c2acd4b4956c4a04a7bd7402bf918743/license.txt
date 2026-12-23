@@ -1,0 +1,11 @@
+Model Information:
+* title:	Kitchen Cooking Pot
+* source:	https://sketchfab.com/3d-models/kitchen-cooking-pot-c2acd4b4956c4a04a7bd7402bf918743
+* author:	Replexx (https://sketchfab.com/Replexx)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Kitchen Cooking Pot" (https://sketchfab.com/3d-models/kitchen-cooking-pot-c2acd4b4956c4a04a7bd7402bf918743) by Replexx (https://sketchfab.com/Replexx) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

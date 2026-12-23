@@ -1,0 +1,11 @@
+Model Information:
+* title:	Wooden cutting board
+* source:	https://sketchfab.com/3d-models/wooden-cutting-board-90ca8b84767543f8aee1427954df4323
+* author:	Enkarra (https://sketchfab.com/Enkarra)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Wooden cutting board" (https://sketchfab.com/3d-models/wooden-cutting-board-90ca8b84767543f8aee1427954df4323) by Enkarra (https://sketchfab.com/Enkarra) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

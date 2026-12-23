@@ -1,0 +1,11 @@
+Model Information:
+* title:	Fossil - photogrammetry
+* source:	https://sketchfab.com/3d-models/fossil-photogrammetry-4690d103c9ac40dbab64cd4a096e135c
+* author:	scotdiver (https://sketchfab.com/scotdiver)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Fossil - photogrammetry" (https://sketchfab.com/3d-models/fossil-photogrammetry-4690d103c9ac40dbab64cd4a096e135c) by scotdiver (https://sketchfab.com/scotdiver) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
