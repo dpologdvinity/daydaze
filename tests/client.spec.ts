@@ -6477,6 +6477,7 @@ test("a missing imported hot dog model leaves the original vendor working", asyn
   await page.route("**/models/meshy/street/ny-hotdog-cart.glb", (route) =>
     route.abort(),
   );
+  // cspell:disable-next-line
   const brokenModel = page.waitForEvent("requestfailed", {
     predicate: (request) => request.url().endsWith("/ny-hotdog-cart.glb"),
     timeout: 180_000,
