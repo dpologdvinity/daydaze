@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
+  earnedHobbyScores,
   mergeHobbyRecords,
   mergeHobbyUpload,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
+import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
+import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -43,6 +46,16 @@ export function useCloudSave(
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
+      if (
+        earnedHobbyScores(value).some(
+          (entry) =>
+            !confirmed.current ||
+            !earnedHobbyScores(confirmed.current).some(
+              (prior) => prior.game === entry.game && prior.id === entry.id,
+            ),
+        )
+      )
+        notifyScoreLanded();
       confirmed.current = value;
       onProgress(value.progression);
       onSave((current) => {
@@ -64,7 +77,15 @@ export function useCloudSave(
                 garden: { ...current.garden, produce: value.garden.produce },
               }
             : current;
-        return mergeHobbyRecords(base, value);
+        return mergeHobbyRecords(
+          value.hobbyCoins === undefined
+            ? base
+            : adoptHobbyPrizeState(base, {
+                ...value,
+                hobbyCoins: value.hobbyCoins,
+              }),
+          value,
+        );
       });
     },
     [onProgress, onSave],

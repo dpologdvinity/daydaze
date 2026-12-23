@@ -2,11 +2,14 @@
 // guest XP and account XP; neither can select a reward amount from saved data.
 import {
   mergeCookingSave,
+  refundCookingRuns,
+  subtractCookingRuns,
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
+import { confirmEveryReceipt } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
-import { mergePetRecords } from "../petTraining.ts";
+import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
@@ -112,6 +115,7 @@ export function mergeCropRecords<T extends CropRecords>(
 export function mergeHobbyRecords<T extends HobbyRecords>(
   base: T,
   incoming: HobbyRecords,
+  known?: KnownHobbyReceipt,
 ): T {
   const crops = mergeCropRecords(base, incoming);
   const fishJournal = mergeFishJournals(
@@ -123,7 +127,11 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     fishJournal === crops.fishJournal && pet === crops.pet
       ? crops
       : { ...crops, fishJournal, pet };
-  return mergeCookingSave(merged, incoming.cooking);
+  return mergeCookingSave(
+    merged,
+    incoming.cooking,
+    known ? (id) => known("home-cooking", id) : undefined,
+  );
 }
 
 /** An ordinary stale upload may have missed material consumption. Keep the
@@ -132,24 +140,48 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   stored: T,
   incoming: T,
   hobbiesOnly: boolean,
+  known?: KnownHobbyReceipt,
 ): T {
-  if (hobbiesOnly) return mergeHobbyRecords(stored, incoming);
-  const merged = mergeHobbyRecords(incoming, stored);
-  if (!missingCookingRuns(stored.cooking, merged.cooking)) return merged;
-  const base = {
-    ...incoming,
-    cooking: stored.cooking,
-    farm: { ...incoming.farm, groceries: stored.farm.groceries },
-    garden: { ...incoming.garden, produce: stored.garden.produce },
-  };
-  return mergeHobbyRecords(mergeHobbyRecords(base, stored), incoming);
+  const pet = known
+    ? mergeUploadedPet(stored.pet, incoming.pet, (id) => known("pet-show", id))
+    : mergePetRecords(
+        hobbiesOnly ? stored.pet : incoming.pet,
+        hobbiesOnly ? incoming.pet : stored.pet,
+      );
+  const knownCooking = known
+    ? (id: string) => known("home-cooking", id)
+    : undefined;
+  if (hobbiesOnly)
+    return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
+  const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
+  const checkpoint =
+    stored.cooking.sequence - (stored.cooking.history?.length ?? 0);
+  const olderNovel =
+    !!knownCooking &&
+    incoming.cooking.history?.some(
+      (entry) => entry.sequence <= checkpoint && !knownCooking(entry.id),
+    );
+  if (!olderNovel && !missingCookingRuns(stored.cooking, merged.cooking))
+    return merged;
+  const restored = subtractCookingRuns(
+    refundCookingRuns(incoming, stored.cooking, incoming.cooking, knownCooking),
+    stored.cooking,
+    incoming.cooking,
+  );
+  const base = { ...restored, cooking: stored.cooking, pet };
+  return mergeHobbyRecords(
+    mergeHobbyRecords(base, { ...stored, pet }),
+    { ...incoming, pet },
+    known,
+  );
 }
 
 /** The completion receipts in a validated journal are the scored activities
  * eligible for a server award. The server records each ID with the same write. */
+export const HOBBY_SCORE_GAMES = ["pet-show", "home-cooking"] as const;
 export type HobbyScoreReceipt = {
   id: string;
-  game: "pet-show" | "home-cooking";
+  game: (typeof HOBBY_SCORE_GAMES)[number];
   practice?: true;
   score: number;
   sequence: number;
@@ -172,3 +204,28 @@ export function freeHobbyPractices(
 ): Set<HobbyScoreReceipt["game"]> {
   return new Set(save.cooking.records.practice ? ["home-cooking"] : []);
 }
+
+/** The server calls this only in the same revision as accepted scores. */
+export function confirmHobbyScores<T extends HobbyRecords>(save: T): T {
+  const pet = save.pet;
+  const showHistory = confirmEveryReceipt(pet?.training.showHistory);
+  const history = confirmEveryReceipt(save.cooking.history);
+  if (
+    showHistory === pet?.training.showHistory &&
+    history === save.cooking.history
+  )
+    return save;
+  return {
+    ...save,
+    pet:
+      pet && showHistory
+        ? { ...pet, training: { ...pet.training, showHistory } }
+        : pet,
+    cooking:
+      history === save.cooking.history
+        ? save.cooking
+        : { ...save.cooking, history },
+  };
+}
+
+export type KnownHobbyReceipt = (game: string, id: string) => boolean;

@@ -34,6 +34,7 @@ import {
   answerShowCue,
   recordPetShow,
 } from "../../src/game/petTraining.ts";
+import { parseSave } from "./validation.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1128,6 +1129,10 @@ test("a show journal and its score receipt commit together even when retried con
   );
   assert.ok(retry !== "busy");
   assert.equal(retry.pet?.training.shows, 1);
+  assert.equal(retry.pet?.training.showHistory?.[0]?.confirmed, true);
+  assert.ok(retry.coins > save.coins);
+  assert.equal(retry.hobbyCoins, retry.coins - save.coins);
+  assert.deepEqual(parseSave(serializeSave(retry), save.name), retry);
   assert.equal(retry.progression.xp.fame, paid);
 });
 
@@ -1226,7 +1231,11 @@ test("only accepted cooking receipts pay account XP, and concurrent free practic
   await persistAccountSave(db, "u", save.name, save, NOW);
   function cook(recipe: "tomato-salad" | "practice", id: string) {
     let run = beginRecipe(save.cooking, recipe, id);
-    for (const step of RECIPES[recipe].steps) run = answerRecipe(run, step);
+    for (const step of RECIPES[recipe].steps)
+      run = answerRecipe(
+        run,
+        id === "a" ? (step === "plate" ? "wash" : "plate") : step,
+      );
     return finishRecipe(save, run);
   }
   const accepted = await persistAccountSave(
@@ -1247,6 +1256,10 @@ test("only accepted cooking receipts pay account XP, and concurrent free practic
   assert.ok(rejected !== "busy");
   assert.equal(rejected.cooking.records["tomato-salad"]?.completed, 1);
   assert.equal(rejected.progression.xp.hustle, accepted.progression.xp.hustle);
+  assert.equal(rejected.coins, accepted.coins);
+  assert.equal(rejected.bests["home-cooking"], 0);
+  assert.equal(rejected.hobbyCoins, accepted.hobbyCoins);
+  assert.deepEqual(parseSave(serializeSave(accepted), save.name), accepted);
   const a = await persistAccountSave(
     db,
     "u",

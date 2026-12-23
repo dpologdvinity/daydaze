@@ -12,6 +12,8 @@ import {
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../game/save.ts";
+import { accountHobby } from "../../net/account.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../food/store.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 
@@ -33,8 +35,10 @@ export function useCooking(
           : null;
       pending.current = { run, prize };
       setSave((current) => {
+        if (historyFull(current.cooking.history, accountHobby(current)))
+          return current;
         const next = finishRecipe(current, run);
-        return next !== current && prize
+        return next !== current && prize && !accountHobby(current)
           ? applyPrize(next, "home-cooking", prize)
           : next;
       });

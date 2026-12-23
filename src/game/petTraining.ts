@@ -1,5 +1,10 @@
 // Permanent pet bond, trick mastery and solo show judging. None of the
 // records decay while a player is away. All animals share the same rules.
+import {
+  HOBBY_HISTORY_LIMIT,
+  confirmHistory,
+  type HobbyReceipt,
+} from "./progression/hobbyHistory.ts";
 import { isRecord } from "./typed.ts";
 
 export const TRICKS = ["sit", "stay", "come"] as const;
@@ -17,7 +22,7 @@ export type PetTraining = {
   bestShow: number;
   shows: number;
   practiceIds?: Partial<Record<Trick, number[]>>;
-  showHistory?: { id: string; score: number; sequence: number }[];
+  showHistory?: (HobbyReceipt & { score: number })[];
   lastShow?: { id: string; score: number };
 };
 
@@ -38,7 +43,6 @@ function count(value: unknown, max: number): number {
     : 0;
 }
 
-const SHOW_HISTORY = 128;
 const validId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(value);
 function cleanPracticeIds(value: unknown): PetTraining["practiceIds"] {
@@ -68,7 +72,7 @@ export function cleanPetTraining(value: unknown): PetTraining {
   const shows = count(value.shows, 10_000);
   const showHistory: NonNullable<PetTraining["showHistory"]> = [];
   if (Array.isArray(value.showHistory))
-    for (const entry of value.showHistory.slice(-SHOW_HISTORY)) {
+    for (const entry of value.showHistory.slice(-HOBBY_HISTORY_LIMIT)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -87,6 +91,7 @@ export function cleanPetTraining(value: unknown): PetTraining {
         id: entry.id,
         score: entry.score,
         sequence: entry.sequence,
+        ...(entry.confirmed === true ? { confirmed: true } : {}),
       });
     }
   const last = value.lastShow;
@@ -215,7 +220,7 @@ export function recordPetShow(
     showHistory: [
       ...(training.showHistory ?? []),
       { id: show.id, score: show.score, sequence: training.shows + 1 },
-    ].slice(-SHOW_HISTORY),
+    ].slice(-HOBBY_HISTORY_LIMIT),
     lastShow: { id: show.id, score: show.score },
   };
 }
@@ -223,6 +228,7 @@ export function recordPetShow(
 export function mergePetTraining(
   base: PetTraining,
   incoming: PetTraining,
+  known?: (id: string) => boolean,
 ): PetTraining {
   const skills = { ...base.skills };
   const practiceIds = { ...base.practiceIds };
@@ -250,7 +256,7 @@ export function mergePetTraining(
   let addedShows = 0;
   for (const entry of incoming.showHistory ?? []) {
     if (
-      entry.sequence <= checkpoint ||
+      (known ? known(entry.id) : entry.sequence <= checkpoint) ||
       history.some((prior) => prior.id === entry.id)
     )
       continue;
@@ -261,7 +267,15 @@ export function mergePetTraining(
     10_000,
     Math.max(base.shows + addedShows, incoming.shows),
   );
-  const retained = history.slice(-SHOW_HISTORY);
+  const retained =
+    confirmHistory(history, incoming.showHistory)?.slice(
+      -HOBBY_HISTORY_LIMIT,
+    ) ?? [];
+  const confirmationChanged = retained.some(
+    (entry) =>
+      entry.confirmed &&
+      !base.showHistory?.find((prior) => prior.id === entry.id)?.confirmed,
+  );
   const lastShow =
     base.lastShow && retained.some((entry) => entry.id === base.lastShow?.id)
       ? base.lastShow
@@ -295,6 +309,7 @@ export function mergePetTraining(
   };
   return !changed &&
     addedShows === 0 &&
+    !confirmationChanged &&
     merged.bond === base.bond &&
     merged.lastPractice === base.lastPractice &&
     merged.bestShow === base.bestShow &&
@@ -307,7 +322,11 @@ export function mergePetTraining(
 /** Keep the base pet's name, and preserve progress for the same adoption. */
 export function mergePetRecords<
   T extends { kind: string; adoptedAt: number; training: PetTraining },
->(base: T | null, incoming: T | null): T | null {
+>(
+  base: T | null,
+  incoming: T | null,
+  known?: (id: string) => boolean,
+): T | null {
   if (!base) return incoming;
   if (
     !incoming ||
@@ -315,6 +334,26 @@ export function mergePetRecords<
     base.adoptedAt !== incoming.adoptedAt
   )
     return base;
-  const training = mergePetTraining(base.training, incoming.training);
+  const training = mergePetTraining(base.training, incoming.training, known);
   return training === base.training ? base : { ...base, training };
+}
+
+/** Keep the cloud adoption and its receipts, and the current player's ordinary
+ * pet edits when the adoption matches. Then replay even an old unaccepted ID. */
+export function mergeUploadedPet<
+  T extends { kind: string; adoptedAt: number; training: PetTraining },
+>(
+  stored: T | null,
+  incoming: T | null,
+  known: (id: string) => boolean,
+): T | null {
+  if (!stored) return incoming;
+  if (
+    !incoming ||
+    incoming.kind !== stored.kind ||
+    incoming.adoptedAt !== stored.adoptedAt
+  )
+    return stored;
+  const training = mergePetTraining(stored.training, incoming.training, known);
+  return { ...incoming, training };
 }
