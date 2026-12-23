@@ -4,15 +4,13 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { byTier } from "../../game/age.ts";
+import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { VenueCard } from "./VenueCard.tsx";
-import { CityFindAction } from "../city/CityFindAction.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
-import { InviteButton } from "../net/InviteButton.tsx";
 import {
   lazy,
   Suspense,
@@ -33,14 +31,8 @@ import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
-import { GasMartPanel } from "../inventory/GasMartPanel.tsx";
-import { PouchPanel } from "../inventory/PouchPanel.tsx";
-import { WeedShopPanel } from "../inventory/WeedShopPanel.tsx";
-import { TaxiPanel } from "../city/TaxiPanel.tsx";
 import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
-import { FuelStop } from "../city/FuelStop.tsx";
-import { SmokingPrompt } from "../city/SmokingPrompt.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/body.ts";
@@ -73,7 +65,6 @@ import {
 import { holdChatSlot } from "./ChatBar.tsx";
 import { MoodSwitch } from "./MoodSwitch.tsx";
 import type { ChallengeSave } from "../../game/challenges.ts";
-import { Dressing } from "./Dressing.tsx";
 import type { MirrorTab } from "./MirrorPanel.tsx";
 
 import { seatsIn } from "../../game/seats.ts";
@@ -87,6 +78,43 @@ import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const GasMartPanel = lazy(() =>
+  import("../inventory/GasMartPanel.tsx").then((m) => ({
+    default: m.GasMartPanel,
+  })),
+);
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
+const WeedShopPanel = lazy(() =>
+  import("../inventory/WeedShopPanel.tsx").then((m) => ({
+    default: m.WeedShopPanel,
+  })),
+);
+const TaxiPanel = lazy(() =>
+  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
+);
+const FuelStop = lazy(() =>
+  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
+);
+const SmokingPrompt = lazy(() =>
+  import("../city/SmokingPrompt.tsx").then((m) => ({
+    default: m.SmokingPrompt,
+  })),
+);
+const InviteButton = lazy(() =>
+  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
+);
+const CityFindAction = lazy(() =>
+  import("../city/CityFindAction.tsx").then((m) => ({
+    default: m.CityFindAction,
+  })),
+);
+const Dressing = lazy(() =>
+  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
+);
 const CarPicker = lazy(() =>
   import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
 );
@@ -539,36 +567,38 @@ export function Overlay({
       )}
       <FoodHud />
 
-      <Dressing
-        open={panelOpen}
-        onOpenChange={setPanelOpen}
-        frozen={dollFrozen}
-        onFrozenChange={setDollFrozen}
-        toggleHost={clusterHost}
-      >
-        {closetOpened && (
-          // a failed download shows the Reload card; the drawer stays closable
-          <LazyPanel>
-            <Mirror
-              tab={tab}
-              setTab={setTab}
-              look={look}
-              setLook={setLook}
-              swim={swim}
-              setSwim={setSwim}
-              wardrobe={wardrobe}
-              body={body}
-              setBody={setBody}
-              closet={closet}
-              setCloset={setCloset}
-              effects={effects}
-              setEffects={setEffects}
-              highAudio={highAudio}
-              setHighAudio={setHighAudio}
-            />
-          </LazyPanel>
-        )}
-      </Dressing>
+      <LazyPanel>
+        <Dressing
+          open={panelOpen}
+          onOpenChange={setPanelOpen}
+          frozen={dollFrozen}
+          onFrozenChange={setDollFrozen}
+          toggleHost={clusterHost}
+        >
+          {closetOpened && (
+            // a failed download shows the Reload card; the drawer stays closable
+            <LazyPanel>
+              <Mirror
+                tab={tab}
+                setTab={setTab}
+                look={look}
+                setLook={setLook}
+                swim={swim}
+                setSwim={setSwim}
+                wardrobe={wardrobe}
+                body={body}
+                setBody={setBody}
+                closet={closet}
+                setCloset={setCloset}
+                effects={effects}
+                setEffects={setEffects}
+                highAudio={highAudio}
+                setHighAudio={setHighAudio}
+              />
+            </LazyPanel>
+          )}
+        </Dressing>
+      </LazyPanel>
 
       <ShopPanelGate
         coins={coins}
@@ -581,7 +611,11 @@ export function Overlay({
         onCaught={onCaught}
       />
       <RoomPanel room={venue} />
-      {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
+      {room === "city" && (
+        <LazyPanel>
+          <FuelStop coins={coins} onSpend={onSpend} />
+        </LazyPanel>
+      )}
       {room === "city" && (
         <>
           <LazyPanel>
@@ -602,11 +636,25 @@ export function Overlay({
         </>
       )}
       <VendingPanel coins={coins} onSpend={onSpend} />
-      <PouchPanel />
-      <SmokingPrompt room={room} />
-      {room === "city" && <GasMartPanel />}
-      {room === "green-haze" && (
-        <WeedShopPanel shop="dispensary" title="Dispensary" />
+      {allows(activeTier(), "drugs") && (
+        <>
+          <LazyPanel>
+            <PouchPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <SmokingPrompt room={room} />
+          </LazyPanel>
+          {room === "city" && (
+            <LazyPanel>
+              <GasMartPanel />
+            </LazyPanel>
+          )}
+          {room === "green-haze" && (
+            <LazyPanel>
+              <WeedShopPanel shop="dispensary" title="Dispensary" />
+            </LazyPanel>
+          )}
+        </>
       )}
       <Suspense fallback={null}>
         {room === "vinyl-vault" && (
@@ -666,8 +714,16 @@ export function Overlay({
                 <ElPanel />
               </Suspense>
             )}
-            {room === "city" && <TaxiPanel />}
-            {room === "city" && <CityFindAction />}
+            {room === "city" && (
+              <Suspense fallback={null}>
+                <TaxiPanel />
+              </Suspense>
+            )}
+            {room === "city" && (
+              <Suspense fallback={null}>
+                <CityFindAction />
+              </Suspense>
+            )}
             {room === "city" && !inCab && (
               <DockAction
                 id="drive"
@@ -968,7 +1024,11 @@ export function Overlay({
                 </button>
               )}
             </div>
-            <InviteButton />
+            {ONLINE && (
+              <LazyPanel>
+                <InviteButton />
+              </LazyPanel>
+            )}
             {room === "city" && (
               <LazyPanel>
                 <CarPicker car={car} garage={garage} onChange={setCar} />

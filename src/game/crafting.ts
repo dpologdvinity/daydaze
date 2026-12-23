@@ -1,5 +1,10 @@
 // Clay Day's handcraft workshop. Gather materials in the farm, garden or
 // pottery studio, then complete an assembly to keep a crafted item.
+import {
+  HOBBY_HISTORY_LIMIT,
+  confirmHistory,
+  type HobbyReceipt,
+} from "./progression/hobbyHistory.ts";
 import type { CropId, FarmSave } from "./farm.ts";
 import type { GardenCropId, GardenSave } from "./garden.ts";
 import { cleanPot, type FiredPot } from "./pottery.ts";
@@ -58,14 +63,12 @@ type CraftRecord = {
   /** The actual glazed piece used in the player's best ceramic keepsake. */
   pot?: FiredPot;
 };
-type CompletedCraft = {
-  id: string;
+type CompletedCraft = HobbyReceipt & {
   recipe: CraftId;
   score: number;
-  sequence: number;
   potKey?: string;
+  pot?: FiredPot;
 };
-const HISTORY_LIMIT = 128;
 export type CraftSave = {
   records: Partial<Record<CraftId, CraftRecord>>;
   sequence: number;
@@ -113,7 +116,7 @@ export function cleanCrafts(value: unknown): CraftSave {
   const last = value.last;
   const history: CompletedCraft[] = [];
   if (Array.isArray(value.history))
-    for (const entry of value.history.slice(-HISTORY_LIMIT)) {
+    for (const entry of value.history.slice(-HOBBY_HISTORY_LIMIT)) {
       if (
         !isRecord(entry) ||
         !validId(entry.id) ||
@@ -131,12 +134,15 @@ export function cleanCrafts(value: unknown): CraftSave {
           ? entry.potKey
           : undefined;
       if (requiresPot !== (potKey !== undefined)) continue;
+      const pot = cleanPot(entry.pot);
       history.push({
         id: entry.id,
         recipe: entry.recipe,
         score: entry.score,
         sequence: entry.sequence,
         ...(potKey ? { potKey } : {}),
+        ...(entry.confirmed === true ? { confirmed: true } : {}),
+        ...(pot && potKey === potFingerprint(pot) ? { pot } : {}),
       });
     }
   return {
@@ -300,9 +306,11 @@ function settleCraft<T extends CraftState>(
           recipe: run.recipe,
           score,
           sequence: save.crafts.sequence + 1,
-          ...(selected ? { potKey: potFingerprint(selected) } : {}),
+          ...(selected
+            ? { potKey: potFingerprint(selected), pot: selected }
+            : {}),
         },
-      ].slice(-HISTORY_LIMIT),
+      ].slice(-HOBBY_HISTORY_LIMIT),
     },
   };
 }
@@ -366,6 +374,7 @@ function potFingerprint(pot: FiredPot): string {
 export function mergeCraftSave<T extends CraftState>(
   base: T,
   incoming: CraftSave,
+  known?: (id: string) => boolean,
 ): T {
   if (!incoming.history?.length) {
     const crafts = mergeCraftRecords(base.crafts, incoming);
@@ -375,7 +384,7 @@ export function mergeCraftSave<T extends CraftState>(
   const oldest = base.crafts.sequence - (base.crafts.history?.length ?? 0);
   for (const entry of incoming.history) {
     if (
-      entry.sequence <= oldest ||
+      (known ? known(entry.id) : entry.sequence <= oldest) ||
       merged.crafts.history?.some((done) => done.id === entry.id)
     )
       continue;
@@ -386,7 +395,10 @@ export function mergeCraftSave<T extends CraftState>(
     if (run)
       merged = settleCraft(merged, run, CRAFT_SECONDS * 1000, entry.score);
   }
-  return merged;
+  const history = confirmHistory(merged.crafts.history, incoming.history);
+  return history === merged.crafts.history
+    ? merged
+    : { ...merged, crafts: { ...merged.crafts, history } };
 }
 
 export function missingCraftRuns(
@@ -399,4 +411,71 @@ export function missingCraftRuns(
       entry.sequence > checkpoint &&
       !incoming.history?.some((candidate) => candidate.id === entry.id),
   );
+}
+
+function newCraftReceipts(
+  base: CraftSave,
+  incoming: CraftSave,
+  known?: (id: string) => boolean,
+): CompletedCraft[] {
+  const checkpoint = base.sequence - (base.history?.length ?? 0);
+  return (incoming.history ?? []).filter(
+    (entry) =>
+      !(known ? known(entry.id) : entry.sequence <= checkpoint) &&
+      !base.history?.some((prior) => prior.id === entry.id),
+  );
+}
+
+export function refundCraftRuns<T extends CraftState>(
+  save: T,
+  stored: CraftSave,
+  incoming: CraftSave,
+  known?: (id: string) => boolean,
+): T {
+  const groceries = { ...save.farm.groceries };
+  const produce = { ...save.garden.produce };
+  const pots = [...save.pots];
+  for (const entry of newCraftReceipts(stored, incoming, known)) {
+    const cost = craftInputs(entry.recipe);
+    for (const [crop, amount] of cost.farm) groceries[crop] += amount;
+    for (const [crop, amount] of cost.garden) produce[crop] += amount;
+    if (entry.pot) pots.push(entry.pot);
+  }
+  return {
+    ...save,
+    farm: { ...save.farm, groceries },
+    garden: { ...save.garden, produce },
+    pots,
+    pottery: pots.at(-1) ?? null,
+  };
+}
+
+export function subtractCraftRuns<T extends CraftState>(
+  save: T,
+  stored: CraftSave,
+  incoming: CraftSave,
+): T {
+  const groceries = { ...save.farm.groceries };
+  const produce = { ...save.garden.produce };
+  const pots = [...save.pots];
+  for (const entry of newCraftReceipts(incoming, stored)) {
+    const cost = craftInputs(entry.recipe);
+    for (const [crop, amount] of cost.farm)
+      groceries[crop] = Math.max(0, groceries[crop] - amount);
+    for (const [crop, amount] of cost.garden)
+      produce[crop] = Math.max(0, produce[crop] - amount);
+    if (entry.potKey) {
+      const index = pots.findIndex(
+        (pot) => potFingerprint(pot) === entry.potKey,
+      );
+      if (index >= 0) pots.splice(index, 1);
+    }
+  }
+  return {
+    ...save,
+    farm: { ...save.farm, groceries },
+    garden: { ...save.garden, produce },
+    pots,
+    pottery: pots.at(-1) ?? null,
+  };
 }

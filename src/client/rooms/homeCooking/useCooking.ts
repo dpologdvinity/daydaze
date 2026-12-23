@@ -12,6 +12,8 @@ import {
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../game/save.ts";
+import { accountHobby } from "../../net/account.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../food/store.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 
@@ -22,6 +24,7 @@ export function useCooking(
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
 ): (run: CookingRun) => void {
+  const accountBound = accountHobby(save);
   const pending = useRef<Pending | null>(null);
   const complete = useCallback(
     (run: CookingRun) => {
@@ -33,8 +36,10 @@ export function useCooking(
           : null;
       pending.current = { run, prize };
       setSave((current) => {
+        if (historyFull(current.cooking.history, accountHobby(current)))
+          return current;
         const next = finishRecipe(current, run);
-        return next !== current && prize
+        return next !== current && prize && !accountHobby(current)
           ? applyPrize(next, "home-cooking", prize)
           : next;
       });
@@ -53,8 +58,8 @@ export function useCooking(
     });
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
-      postPrize(prize, daily, xp);
+      postPrize(prize, daily, xp, accountBound ? completion.run.id : null);
     }
-  }, [save.cooking.last]);
+  }, [save.cooking.last, accountBound]);
   return complete;
 }

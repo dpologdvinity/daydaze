@@ -4,12 +4,17 @@
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
 import type { PrizeGame } from "../../src/game/prizes.ts";
+import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
+import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
+import { earn } from "../../src/game/wallet.ts";
+import { addXp } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import {
   earnedHobbyScores,
   freeHobbyPractices,
+  confirmHobbyScores,
   mergeHobbyUpload,
   mergeHobbyRecords,
 } from "../../src/game/progression/hobbyMilestones.ts";
@@ -440,6 +445,21 @@ export async function ladderBoard(
   };
 }
 
+async function acceptedHobbyReceipts(
+  db: Db,
+  userId: string,
+  ids: string[],
+): Promise<Set<unknown>> {
+  if (!ids.length) return new Set();
+  const rows = await db
+    .prepare(
+      "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id IN (SELECT value FROM json_each(?))",
+    )
+    .bind(userId, JSON.stringify(ids))
+    .all();
+  return new Set(rows.results.map((row) => row.operation_id));
+}
+
 /** Score only completions present in the accepted journal, once per account.
  * The game leaderboard and XP are committed with the save and receipt IDs. */
 async function settleHobbyScores(
@@ -454,20 +474,13 @@ async function settleHobbyScores(
   const receiptId = (entry: (typeof completions)[number]) =>
     `${entry.game}:${entry.id}`;
   const ids = completions.map(receiptId);
-  const previous = ids.length
-    ? await db
-        .prepare(
-          "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id IN (SELECT value FROM json_each(?))",
-        )
-        .bind(userId, JSON.stringify(ids))
-        .all()
-    : { results: [] };
-  const accepted = new Set(previous.results.map((row) => row.operation_id));
+  const accepted = await acceptedHobbyReceipts(db, userId, ids);
   const receipts: string[] = [];
   const scores = new Map<PrizeGame, number>();
   const xp: Partial<Record<Ladder, number>> = {};
   let next = state;
   const practiced = stored ? freeHobbyPractices(stored) : new Set<PrizeGame>();
+  let coins = 0;
   for (const completion of completions) {
     const id = receiptId(completion);
     if (accepted.has(id)) continue;
@@ -481,6 +494,22 @@ async function settleHobbyScores(
     }
     const result = applyScore(next, completion.game, completion.score, now);
     if (!result) continue;
+    const prize = scorePrize(
+      {
+        ...combined,
+        bests: next.bests,
+        challenges: next.challenges,
+        progression: progressionOf(next),
+      },
+      completion.game,
+      completion.score,
+      now,
+    );
+    if (prize)
+      coins +=
+        prize.prize.coins +
+        prize.daily +
+        addXp(progressionOf(next), result.ladder, result.xp).coins;
     next = result.state;
     xp[result.ladder] = (xp[result.ladder] ?? 0) + result.xp;
     scores.set(
@@ -491,6 +520,7 @@ async function settleHobbyScores(
   return {
     state: next,
     xp,
+    coins,
     receipts,
     scores: [...scores].map(([game, value]) => ({ game, value })),
   };
@@ -517,8 +547,15 @@ export async function persistAccountSave(
     const stored =
       typeof row?.data === "string" ? loadSave(row.data, name) : null;
     if (hobbiesOnly && !stored) return "busy";
+    const known = await acceptedHobbyReceipts(
+      db,
+      userId,
+      earnedHobbyScores(save).map((entry) => `${entry.game}:${entry.id}`),
+    );
     const combined = stored
-      ? mergeHobbyUpload(stored, save, hobbiesOnly)
+      ? mergeHobbyUpload(stored, save, hobbiesOnly, (game, id) =>
+          known.has(`${game}:${id}`),
+        )
       : mergeHobbyRecords(save, save);
     const paid = applyHobbyMilestones(from.state, combined);
     const scored = await settleHobbyScores(
@@ -529,7 +566,24 @@ export async function persistAccountSave(
       stored,
       now,
     );
-    const owned = { ...combined, progression: progressionOf(scored.state) };
+    const priorCoins = stored?.hobbyCoins ?? 0;
+    const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
+    const base = { ...combined, hobbyCoins: included };
+    const restored = earn(base.coins, priorCoins - included);
+    const rewardCoins = earn(restored, scored.coins) - restored;
+    const owned = {
+      ...confirmHobbyScores(
+        adoptHobbyPrizeState(
+          base,
+          {
+            ...scored.state,
+            hobbyCoins: priorCoins + rewardCoins,
+          },
+          true,
+        ),
+      ),
+      progression: progressionOf(scored.state),
+    };
     const hobbyXp = {
       street: (paid.xp.street ?? 0) + (scored.xp.street ?? 0),
       fame: (paid.xp.fame ?? 0) + (scored.xp.fame ?? 0),

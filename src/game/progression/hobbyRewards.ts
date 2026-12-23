@@ -3,6 +3,7 @@ import {
   earnedHobbyMilestones,
   earnedHobbyScores,
   freeHobbyPractices,
+  HOBBY_SCORE_GAMES,
 } from "./hobbyMilestones.ts";
 import { addXp, type Progression } from "./progression.ts";
 import { earn } from "../wallet.ts";
@@ -13,6 +14,7 @@ import type { ChallengeSave } from "../challenges.ts";
 type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
   progression: Progression;
   coins: number;
+  hobbyCoins?: number;
 };
 
 export function payHobbyMilestones<T extends Rewardable>(save: T): T {
@@ -48,6 +50,7 @@ export function payMergedHobbyScores<
       challenges: ChallengeSave;
     },
 >(base: T, merged: T, now: number): T {
+  if (base.hobbyCoins !== undefined) return merged;
   const existing = new Set(
     earnedHobbyScores(base).map((entry) => `${entry.game}:${entry.id}`),
   );
@@ -63,4 +66,57 @@ export function payMergedHobbyScores<
     if (prize) paid = applyPrize(paid, entry.game, prize);
   }
   return paid;
+}
+
+/** Account score-derived wallet and personal records are monotonic. Preserve
+ * unrelated local earnings/spending and other games' bests and challenges. */
+export function adoptHobbyPrizeState<
+  T extends {
+    coins: number;
+    hobbyCoins?: number;
+    bests: Bests;
+    challenges: ChallengeSave;
+  },
+>(
+  save: T,
+  server: Pick<T, "bests" | "challenges"> & { hobbyCoins: number },
+  authoritative = false,
+): T {
+  const acknowledged = save.hobbyCoins ?? 0;
+  const hobbyCoins = Math.max(acknowledged, server.hobbyCoins);
+  const coins = earn(save.coins, hobbyCoins - acknowledged);
+  const bests = { ...save.bests };
+  for (const game of HOBBY_SCORE_GAMES) {
+    const best = server.bests[game];
+    if (best === undefined) {
+      if (authoritative) delete bests[game];
+    } else
+      bests[game] = authoritative ? best : Math.max(bests[game] ?? best, best);
+  }
+  const day = Math.max(save.challenges.day, server.challenges.day);
+  const isHobby = (game: string) =>
+    HOBBY_SCORE_GAMES.some((hobby) => hobby === game);
+  const challenges = {
+    day,
+    done: [
+      ...new Set([
+        ...(save.challenges.day === day
+          ? save.challenges.done.filter(
+              (game) => !authoritative || !isHobby(game),
+            )
+          : []),
+        ...(server.challenges.day === day
+          ? server.challenges.done.filter(isHobby)
+          : []),
+      ]),
+    ],
+  };
+  if (
+    save.hobbyCoins === hobbyCoins &&
+    coins === save.coins &&
+    JSON.stringify(bests) === JSON.stringify(save.bests) &&
+    JSON.stringify(challenges) === JSON.stringify(save.challenges)
+  )
+    return save;
+  return { ...save, coins, hobbyCoins, bests, challenges };
 }

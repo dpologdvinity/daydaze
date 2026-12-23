@@ -1,6 +1,10 @@
 // Pet care and show records survive reloads and reward practice over time.
 import assert from "node:assert/strict";
 import test from "node:test";
+import {
+  historyFull,
+  confirmEveryReceipt,
+} from "./progression/hobbyHistory.ts";
 import { adopt, feed, validatePet } from "./pet.ts";
 import {
   beginPetShow,
@@ -125,4 +129,21 @@ test("evicted show receipts cannot be counted repeatedly by a stale snapshot", (
   }
   assert.equal(training.shows, 129);
   assert.equal(mergePetTraining(training, stale), training);
+});
+
+test("an account's full unconfirmed show history waits for sync before another show", () => {
+  let training = EMPTY_TRAINING;
+  for (let i = 1; i <= 128; i++) {
+    let show = beginPetShow(training, i);
+    for (const cue of show.cues) show = answerShowCue(show, cue);
+    training = recordPetShow(training, show);
+  }
+  assert.equal(historyFull(training.showHistory, true), true);
+  assert.equal(historyFull(training.showHistory, false), false);
+  const acknowledged = {
+    ...training,
+    showHistory: confirmEveryReceipt(training.showHistory),
+  };
+  const merged = mergePetTraining(training, acknowledged);
+  assert.equal(historyFull(merged.showHistory, true), false);
 });

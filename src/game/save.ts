@@ -41,13 +41,26 @@ import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanMuseumDonations } from "./museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
-import { cleanCrafts, EMPTY_CRAFTS, type CraftSave } from "./crafting.ts";
-import { cleanCooking, EMPTY_COOKING, type CookingSave } from "./cooking.ts";
+import {
+  cleanCrafts,
+  EMPTY_CRAFTS,
+  missingCraftRuns,
+  type CraftSave,
+} from "./crafting.ts";
+import {
+  cleanCooking,
+  EMPTY_COOKING,
+  missingCookingRuns,
+  type CookingSave,
+} from "./cooking.ts";
 import {
   payHobbyMilestones,
   payMergedHobbyScores,
 } from "./progression/hobbyRewards.ts";
-import { mergeHobbyRecords } from "./progression/hobbyMilestones.ts";
+import {
+  mergeHobbyRecords,
+  mergeHobbyUpload,
+} from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -75,6 +88,8 @@ export type SaveV1 = {
   look: Look;
   swim: SwimLook;
   coins: number;
+  /** Cumulative account hobby coin payouts included in this wallet. */
+  hobbyCoins?: number;
   /** Shop items the player owns; unowned shop looks are never worn. */
   wardrobe: string[];
   body: BodyShape;
@@ -240,6 +255,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const look = save.get("look");
   const swim = save.get("swim");
   const coins = save.get("coins");
+  const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
@@ -265,6 +281,11 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     swim: validateSwim(swim) ? { ...swim } : defaults.swim,
     // saves from before the economy start with the starting coins
     coins: isCoins(coins) ? coins : defaults.coins,
+    ...(typeof hobbyCoins === "number" &&
+    Number.isSafeInteger(hobbyCoins) &&
+    hobbyCoins >= 0
+      ? { hobbyCoins }
+      : {}),
     wardrobe,
     body: cleanBody(save.get("body")),
     closet: cleanCloset(save.get("closet")),
@@ -342,15 +363,24 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  return stored.name === current.name
-    ? payHobbyMilestones(
-        payMergedHobbyScores(
-          stored,
-          mergeHobbyRecords(stored, current),
-          Date.now(),
-        ),
-      )
-    : stored;
+  if (stored.name !== current.name) return stored;
+  let merged = mergeHobbyRecords(stored, current);
+  if (
+    missingCookingRuns(current.cooking, merged.cooking) ||
+    missingCraftRuns(current.crafts, merged.crafts)
+  ) {
+    const materials = mergeHobbyUpload(stored, current, false);
+    merged = {
+      ...merged,
+      cooking: materials.cooking,
+      crafts: materials.crafts,
+      pots: materials.pots,
+      pottery: materials.pottery,
+      farm: { ...merged.farm, groceries: materials.farm.groceries },
+      garden: { ...merged.garden, produce: materials.garden.produce },
+    };
+  }
+  return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 
 /**
