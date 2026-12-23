@@ -113,7 +113,7 @@ export const isDose = (x: unknown): x is Dose =>
  * terpenes predict effects better; docs/research/substances.md section 2), so
  * the nudges are small. `hybrid` is the unlabeled default; `hemp` is the weak
  * gas-station kind (CBD, delta-8). */
-const BASE_STRAINS = ["hybrid", "sativa", "indica", "hemp"] as const;
+export const BASE_STRAINS = ["hybrid", "sativa", "indica", "hemp"] as const;
 type BaseStrain = (typeof BASE_STRAINS)[number];
 
 export const NAMED_STRAIN_IDS = [

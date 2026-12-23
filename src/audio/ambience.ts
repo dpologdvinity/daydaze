@@ -111,6 +111,12 @@ export function soundsFor(
   tier: ContentTier = "teen",
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = allows(tier, "drugs") ? [...WEED_SOUND_IDS] : [];
+  if (
+    room === "garden" ||
+    room === "farm" ||
+    (room === "apartment" && allows(tier, "drugs"))
+  )
+    sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "city")
     sounds.push("step-pavement", "step-wood", "step-sand", "bus-door");
   else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");

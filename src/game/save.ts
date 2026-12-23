@@ -30,6 +30,7 @@ import {
   validateCrime,
   type CrimeSave,
 } from "./crime/record.ts";
+import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
 import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
@@ -141,6 +142,8 @@ export type SaveV1 = {
   inventory: Inventory;
   /** Named varieties collected through the 18+ shops. */
   strainCollection: StrainCollection;
+  /** The private adult-tier home grow pots. */
+  grow: GrowSave;
   /** The day (challenges.ts `dayOf`) the friend's free item was last taken. */
   giftDay: number;
   /** The daily streak (streak.ts); saves from before it start with none. */
@@ -203,6 +206,7 @@ export function createDefaultSave(name: string): SaveV1 {
     garden: createDefaultGarden(),
     inventory: {},
     strainCollection: [],
+    grow: emptyGrow(),
     giftDay: 0,
     npcs: {},
   };
@@ -313,6 +317,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
+    grow: cleanGrow(save.get("grow")),
     giftDay: cleanGiftDay(save.get("giftDay")),
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),

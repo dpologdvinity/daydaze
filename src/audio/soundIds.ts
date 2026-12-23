@@ -34,7 +34,10 @@ export type OneShotId =
   | "bus-brake"
   | "step-pavement"
   | "step-wood"
-  | "step-sand";
+  | "step-sand"
+  | "farm-plant"
+  | "farm-water"
+  | "farm-harvest";
 
 // The owner's original downloads retain the supplied container and audio data.
 // The same Ogg preview remains available for browsers that cannot decode it.

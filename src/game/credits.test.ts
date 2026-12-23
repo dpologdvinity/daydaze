@@ -105,6 +105,7 @@ test("Green Haze stock and sound attribution is only shown in the adult tier", (
   for (const id of [
     "e08566610e344b418d387fe5aab41e79",
     "6da4f3bb4c3d464a9139b17acb803ef0",
+    "ea31a5768c06457ea2fd67c3eb3458b8",
     "00b86fecb88f4e5aa9a3f492dfae8448",
     "728224/",
     "880768/",

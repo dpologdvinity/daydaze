@@ -74,6 +74,30 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "dig.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540264/",
+        usedFor:
+          "Planting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
+        title: "Elm Cir 5_1.3MOISES M WATERING SOIL_3.wav",
+        author: "moma18",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/moma18/sounds/540008/",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
+      },
+      {
+        title: "cut topiary.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540265/",
+        usedFor:
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
         title: "Fishing Rod Cast - Swoosh",
         author: "mwchristian95",
         license: "CC0 1.0",
@@ -231,7 +255,8 @@ export const CREDITS: readonly {
         author: "Kafeena",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/cannabis-sativa-plant-stage-1-e08566610e344b418d387fe5aab41e79",
-        usedFor: "Green Haze: grow wall, normalized and tinted.",
+        usedFor:
+          "Green Haze grow wall, normalized and tinted; private apartment grow station plant, scaled by game progress.",
         adultOnly: true,
       },
       {
@@ -248,6 +273,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/cannabis-joints-00b86fecb88f4e5aa9a3f492dfae8448",
         usedFor: "Green Haze: glass counter samples, normalized.",
+        adultOnly: true,
+      },
+      {
+        title: "Cannabis Sativa plant",
+        author: "Zbrojmistrz (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
+        usedFor:
+          "Private apartment grow station mature plant, optimized and full-detail variants.",
         adultOnly: true,
       },
       {
@@ -3650,6 +3684,22 @@ export const CREDITS: readonly {
         url: "https://poly.pizza/m/57rxXzowK8w",
         usedFor:
           "Signal heads at the avenue crossings; head copied to four faces, lenses redrawn lit.",
+      },
+      {
+        title: "Metro Card Machine",
+        author: "johhny3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/metro-card-machine-e4cc90575285419faa3c7ce852a59873",
+        usedFor:
+          "Bus stop fare kiosks, normalized and relabeled for Daydaze; full and distant models.",
+      },
+      {
+        title: "train ticket vending machine",
+        author: "neosearch",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/train-ticket-vending-machine-bd7a03a15df947f6bd40bb89da218e77",
+        usedFor:
+          "Bus stop ticket terminals, normalized and recolored; full and distant models.",
       },
       {
         title: "Newspaper Box With Mat",

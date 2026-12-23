@@ -77,6 +77,12 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 
 test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), []);
+  const chores = ["farm-plant", "farm-water", "farm-harvest"];
+  for (const id of chores)
+    assert.ok(soundsFor("apartment", "adult").includes(id));
+  assert.deepEqual(soundsFor("garden"), chores);
+  assert.deepEqual(soundsFor("farm"), chores);
+  for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.ok(soundsFor("city").includes("step-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
   assert.deepEqual(soundsFor("water-park"), ["splash"]);
@@ -99,6 +105,9 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "strain-light",
     "strain-puff",
     "strain-wrapper",
+    "farm-plant",
+    "farm-water",
+    "farm-harvest",
   ]);
   assert.ok(soundsFor("city", "adult").includes("step-wood"));
   for (const id of soundsFor("apartment", "adult"))

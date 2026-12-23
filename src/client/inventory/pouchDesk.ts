@@ -7,6 +7,14 @@
 
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { activeTier, allows } from "../../game/age.ts";
+import {
+  emptyGrow,
+  growAction,
+  type GrowAction,
+  type GrowSave,
+  type GrowWallet,
+} from "../../game/home/grow.ts";
+import { homeVisit } from "../net/home.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
   buyItem,
@@ -33,15 +41,30 @@ export type PouchSave = {
 const NONE: Inventory = {};
 
 export const pouchDesk = createStore<
-  PouchSave & { note: string; commit: ((next: PouchSave) => void) | null }
+  PouchSave & {
+    grow: GrowSave;
+    atOwnHome: boolean;
+    growPending: boolean;
+    note: string;
+    commit: ((next: PouchSave) => void) | null;
+    commitGrow:
+      | ((
+          change: (current: GrowWallet) => GrowWallet | null,
+        ) => Promise<boolean>)
+      | null;
+  }
 >({
   inventory: NONE,
   strainCollection: [],
+  grow: emptyGrow(),
+  atOwnHome: false,
+  growPending: false,
   giftDay: 0,
   coins: 0,
   /** What just happened, for the pouch panel's status line. */
   note: "",
   commit: null,
+  commitGrow: null,
 });
 
 const commit = (next: PouchSave, note: string) => {
@@ -49,7 +72,8 @@ const commit = (next: PouchSave, note: string) => {
   pouchDesk.get().commit?.(next);
 };
 
-const open = () => allows(activeTier(), "drugs");
+const open = () =>
+  !pouchDesk.get().growPending && allows(activeTier(), "drugs");
 
 /** Buys `id` at `shop` into the pouch. Returns whether it was bought. */
 export function buy(shop: Shop, id: ItemId): boolean {
@@ -121,4 +145,33 @@ export function takeGift(now = Date.now()): ItemId | null {
   );
   void playSoundFile("strain-gift", 0.75);
   return got.item;
+}
+
+/** Applies a home-garden action through the same desk as every pouch change. */
+export async function tendGrow(
+  action: GrowAction,
+  now = Date.now(),
+): Promise<boolean> {
+  const d = pouchDesk.get();
+  if (
+    !d.atOwnHome ||
+    homeVisit.get().owner !== null ||
+    !d.commitGrow ||
+    d.growPending
+  )
+    return false;
+  const tier = activeTier();
+  // Reserve the shared desk until App has committed the action. A simultaneous
+  // pouch action cannot publish a snapshot from before the save update.
+  pouchDesk.set({ growPending: true });
+  try {
+    const ok = await d.commitGrow((current) =>
+      growAction(tier, current, action, now),
+    );
+    if (ok && action.kind === "harvest")
+      pouchDesk.set({ note: "Harvest added to your pouch" });
+    return ok;
+  } finally {
+    pouchDesk.set({ growPending: false });
+  }
 }
