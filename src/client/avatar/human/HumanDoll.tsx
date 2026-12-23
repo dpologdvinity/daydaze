@@ -75,7 +75,12 @@ import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
-import { coldHeavyLid, coldRedEyes, coldStage } from "../../../game/cold.ts";
+import {
+  coldHeavyLid,
+  coldRedEyes,
+  coldStage,
+  symptomsSuppressed,
+} from "../../../game/cold.ts";
 import { coldDesk } from "../../world/cold.ts";
 import { ADULT_OK } from "../../adult.ts";
 import {
@@ -1612,9 +1617,12 @@ function NoseDrip({
   useFrame(({ clock }) => {
     const mesh = drop.current;
     if (!mesh) return;
-    const stage = coldStage(coldDesk.cold, Date.now());
+    const now = Date.now();
+    const stage = coldStage(coldDesk.cold, now);
     const show =
-      !coldDesk.cold.masked && (stage === "mild" || stage === "severe");
+      !coldDesk.cold.masked &&
+      !symptomsSuppressed(coldDesk.cold, now) &&
+      (stage === "mild" || stage === "severe");
     if (!show) {
       mesh.visible = false;
       return;

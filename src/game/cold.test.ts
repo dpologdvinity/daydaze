@@ -7,6 +7,7 @@ import {
   INCUBATION_MIN_MS,
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
+  MEDICINE_SUPPRESS_MS,
   SNEEZE_INTERVAL_MILD_MS,
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
@@ -28,6 +29,7 @@ import {
   sneezeInfectionChance,
   startColdNow,
   stepCold,
+  symptomsSuppressed,
   takeMedicine,
   toggleMask,
   validateCold,
@@ -283,6 +285,16 @@ test("coldLabel, point-blank/NaN sneeze chances, and voluntary rest/medicine edg
   const treated = takeMedicine(severe, t0, 100);
   assert.ok(treated);
   assert.equal(treated.cold.severity, "mild");
+  assert.equal(symptomsSuppressed(treated.cold, t0), true);
+  assert.equal(coldRedEyes(treated.cold, t0), 0);
+  assert.equal(
+    shouldSneeze(treated.cold, t0 + 99_000, () => 0),
+    false,
+  );
+  assert.equal(
+    symptomsSuppressed(treated.cold, t0 + MEDICINE_SUPPRESS_MS + 1),
+    false,
+  );
   assert.equal(
     takeMedicine(treated.cold, t0 + MEDICINE_COOLDOWN_MS - 1000, 100),
     null,

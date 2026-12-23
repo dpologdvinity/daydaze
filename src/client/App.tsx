@@ -66,6 +66,7 @@ import {
   sneezeInfectionChance,
   startColdNow,
   stepCold,
+  symptomsSuppressed,
   takeMedicine,
   toggleMask,
 } from "../game/cold.ts";
@@ -518,6 +519,13 @@ export function App() {
         ...s,
         cold: { ...s.cold, resting: !s.cold.resting, passedOut: false },
       }));
+    coldDesk.onDebugMedicine = () =>
+      setSave((s) => {
+        const result = takeMedicine(s.cold, Date.now(), Math.max(s.coins, 100));
+        if (!result) return s;
+        setNotice("Medicine eased your symptoms temporarily.");
+        return { ...s, cold: result.cold };
+      });
     return () => {
       coldDesk.onExpose = null;
       coldDesk.onDrink = null;
@@ -527,6 +535,7 @@ export function App() {
       coldDesk.onDebugSetEnergy = null;
       coldDesk.onDebugToggleMask = null;
       coldDesk.onDebugToggleRest = null;
+      coldDesk.onDebugMedicine = null;
     };
   }, []);
   useEffect(() => {
@@ -559,7 +568,10 @@ export function App() {
           return { ...s, cold: markSneezed(cold, now) };
         }
         const stageNow = coldStage(cold, now);
-        if (stageNow === "mild" || stageNow === "severe") {
+        if (
+          (stageNow === "mild" || stageNow === "severe") &&
+          !symptomsSuppressed(cold, now)
+        ) {
           if (cold.resting || cold.passedOut) {
             if (coldRoll() < (stageNow === "severe" ? 0.35 : 0.18)) {
               playCough(stageNow === "severe", 0);

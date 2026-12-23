@@ -32,6 +32,7 @@ export const coldDesk: {
   onDebugSetEnergy: ((energy: number) => void) | null;
   onDebugToggleMask: (() => void) | null;
   onDebugToggleRest: (() => void) | null;
+  onDebugMedicine: (() => void) | null;
 } = {
   cold: DEFAULT_COLD,
   moving: false,
@@ -47,6 +48,7 @@ export const coldDesk: {
   onDebugSetEnergy: null,
   onDebugToggleMask: null,
   onDebugToggleRest: null,
+  onDebugMedicine: null,
 };
 
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
@@ -101,6 +103,7 @@ if (
       setEnergy: (energy: number) => coldDesk.onDebugSetEnergy?.(energy),
       toggleMask: () => coldDesk.onDebugToggleMask?.(),
       toggleRest: () => coldDesk.onDebugToggleRest?.(),
+      medicine: () => coldDesk.onDebugMedicine?.(),
       expose: (fromPos: Vec2, fromYaw: number, sneezerMasked = false) =>
         coldDesk.onExpose?.({ fromPos, fromYaw, sneezerMasked }),
     },

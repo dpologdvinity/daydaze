@@ -9,6 +9,7 @@ import {
   isSick,
   MEDICINE_COOLDOWN_MS,
   MEDICINE_COST,
+  symptomsSuppressed,
   type ColdSave,
 } from "../../game/cold.ts";
 import { Panel } from "./kit/index.ts";
@@ -56,13 +57,18 @@ export function ColdHud({
     cold.lastMedicineAt !== null &&
     now - cold.lastMedicineAt < MEDICINE_COOLDOWN_MS;
   const energy = Math.round(cold.energy);
+  const eased = symptomsSuppressed(cold, now);
 
   return (
     <Panel title="Health" className="home-panel injury-hud" aria-label="Health">
       <p role="status" aria-live="polite">
         {coldLabel(cold, now)}
         {leftMs > 0 ? ` — ${Math.ceil(leftMs / 60_000)}m left` : ""}
-        {stage === "severe" && !cold.resting && " (sneezing often)"}
+        {eased
+          ? " (symptoms eased by medicine)"
+          : stage === "severe" && !cold.resting
+            ? " (sneezing often)"
+            : ""}
       </p>
       <p>
         Energy: {energy}%{cold.masked ? " · Mask on" : ""}

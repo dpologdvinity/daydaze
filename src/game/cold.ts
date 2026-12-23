@@ -31,6 +31,8 @@ export type ColdSave = {
   masked: boolean;
   /** Last time cold medicine was taken (wall-clock ms). */
   lastMedicineAt: number | null;
+  /** Temporary symptom suppression expiry from medicine (wall-clock ms). */
+  suppressedUntil: number | null;
   /** Hydration boost expiry (wall-clock ms) from drinking water/tea/drinks. */
   hydratedUntil: number | null;
   /** Last time the player sneezed (wall-clock ms). */
@@ -48,6 +50,7 @@ export const DEFAULT_COLD: ColdSave = {
   passedOut: false,
   masked: false,
   lastMedicineAt: null,
+  suppressedUntil: null,
   hydratedUntil: null,
   lastSneezeAt: null,
 };
@@ -80,6 +83,7 @@ export const SNEEZE_INTERVAL_SEVERE_MS = 15_000;
 /** Care tuning. */
 export const MEDICINE_COST = 15;
 export const MEDICINE_COOLDOWN_MS = 90_000;
+export const MEDICINE_SUPPRESS_MS = 120_000;
 export const MEDICINE_REDUCTION_MS = 240_000;
 export const MEDICINE_ENERGY_BOOST = 20;
 
@@ -184,6 +188,11 @@ export function coldStage(cold: ColdSave, now: number): ColdStage {
 export function isSick(cold: ColdSave, now: number): boolean {
   const stage = coldStage(cold, now);
   return stage === "mild" || stage === "severe";
+}
+
+/** True while cold medicine is temporarily suppressing symptoms. */
+export function symptomsSuppressed(cold: ColdSave, now: number): boolean {
+  return cold.suppressedUntil !== null && cold.suppressedUntil > now;
 }
 
 export function isForcedDown(cold: ColdSave, now: number): boolean {
@@ -291,7 +300,7 @@ export function shouldSneeze(
 ): boolean {
   const stage = coldStage(cold, now);
   if (stage !== "mild" && stage !== "severe") return false;
-  if (cold.passedOut) return false;
+  if (cold.passedOut || symptomsSuppressed(cold, now)) return false;
   const base =
     stage === "severe" ? SNEEZE_INTERVAL_SEVERE_MS : SNEEZE_INTERVAL_MILD_MS;
   const last = cold.lastSneezeAt ?? cold.symptomsAt ?? now;
@@ -458,6 +467,7 @@ export function takeMedicine(
       endsAt,
       energy: Math.min(100, cold.energy + MEDICINE_ENERGY_BOOST),
       lastMedicineAt: now,
+      suppressedUntil: now + MEDICINE_SUPPRESS_MS,
       passedOut: false,
     },
   };
@@ -504,7 +514,9 @@ export function coldLabel(cold: ColdSave, now: number): string {
 
 /** Droopy/tired eyelids from being sick or low on energy (0..0.6). */
 export function coldHeavyLid(cold: ColdSave, now: number): number {
-  const stage = coldStage(cold, now);
+  const stage = symptomsSuppressed(cold, now)
+    ? "healthy"
+    : coldStage(cold, now);
   let lid = stage === "severe" ? 0.42 : stage === "mild" ? 0.22 : 0;
   if (cold.energy < 40) lid += ((40 - Math.max(0, cold.energy)) / 40) * 0.18;
   return Math.min(0.6, lid);
@@ -512,6 +524,7 @@ export function coldHeavyLid(cold: ColdSave, now: number): number {
 
 /** Red/watery eye intensity from a cold (0..0.7). Works for all ages. */
 export function coldRedEyes(cold: ColdSave, now: number): number {
+  if (symptomsSuppressed(cold, now)) return 0;
   const stage = coldStage(cold, now);
   return stage === "severe" ? 0.7 : stage === "mild" ? 0.35 : 0;
 }
@@ -547,6 +560,7 @@ export function validateCold(value: unknown): ColdSave {
     passedOut: value.passedOut === true,
     masked: value.masked === true,
     lastMedicineAt: finiteOrNull(value.lastMedicineAt),
+    suppressedUntil: finiteOrNull(value.suppressedUntil),
     hydratedUntil: finiteOrNull(value.hydratedUntil),
     lastSneezeAt: finiteOrNull(value.lastSneezeAt),
   };
