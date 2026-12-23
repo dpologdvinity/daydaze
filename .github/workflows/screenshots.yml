@@ -130,16 +130,18 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install chromium
-      # one shot per process (a fresh browser each), against a local dev server;
-      # a failed shot is reported and the rest still run
+      # all shard shots in one process (one browser, fresh context/page per
+      # shot), against a local dev server; a failed shot is reported and the
+      # rest still run
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
           rm -rf shots-out && mkdir shots-out && touch /tmp/started
+          read -r -a shot_args <<< "$SHOTS"
           failed=0
-          for s in $SHOTS; do
-            node --experimental-strip-types scripts/screenshots.ts "$s" || { echo "::error::shot failed: $s"; failed=1; }
-          done
+          if [ "${#shot_args[@]}" -gt 0 ]; then
+            node --experimental-strip-types scripts/screenshots.ts "${shot_args[@]}" || failed=1
+          fi
           # every PNG this run wrote, strips and lineup shots included
           find docs/screenshots -name '*.png' -newer /tmp/started -exec cp {} shots-out/ \;
           # proof this shard finished clean, checked by the gallery job

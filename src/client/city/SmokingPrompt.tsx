@@ -14,19 +14,14 @@ import {
 import { cityHour } from "../city/daylight.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { driving } from "../world/driving.ts";
-import { pouchDesk } from "../inventory/pouchDesk.ts";
+import { pouchDesk, takeFromPouch } from "../inventory/pouchDesk.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
-import {
-  ITEMS,
-  itemOf,
-  removeItem,
-  type ItemId,
-} from "../../game/inventory.ts";
+import { ITEMS, itemOf, type ItemId } from "../../game/inventory.ts";
 
 export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   const [spot, setSpot] = useState<SmokingSpot | null>(null);
-  const { inventory, giftDay, coins } = pouchDesk.use();
+  const { inventory } = pouchDesk.use();
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -64,18 +59,7 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
     if (!currentSpot) return;
 
     if (itemId) {
-      const item = itemOf(itemId);
-      const left = removeItem(inventory, itemId);
-      if (item && left && take(item.dose, item.strain)) {
-        triggerSmoke(item.dose);
-        pouchDesk.set({
-          inventory: left,
-          giftDay,
-          coins,
-          note: `Used ${item.name}`,
-        });
-        pouchDesk.get().commit?.({ inventory: left, giftDay, coins });
-      }
+      takeFromPouch(itemId);
     } else if (fallbackDose) {
       if (take(fallbackDose)) {
         triggerSmoke(fallbackDose);

@@ -11,6 +11,8 @@ import {
   HAIR_MODEL,
   HAIR_STYLES,
   hairModelOf,
+  hasOriginalHairColor,
+  hairColorForStyle,
 } from "./look.ts";
 
 test("every hair style has all four model files", () => {
@@ -97,4 +99,27 @@ test("fetch_hair.sh downloads every model refit_hair.py refits", () => {
     sources.filter((src) => !fetch.includes(`"${src ?? ""} `)),
     [],
   );
+});
+
+test("original color is available exactly for source-backed hair assets", () => {
+  for (const { id } of HAIR_STYLES) {
+    if (id === "bald") {
+      assert.equal(hasOriginalHairColor(id), false);
+      assert.equal(hairColorForStyle(id, "original"), "#1b1014");
+      continue;
+    }
+    const model: string = hairModelOf(id);
+    for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
+      const file = `public/models/doll/hair-${model}${suffix}.glb`;
+      const bytes = readFileSync(file);
+      const gltf = bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString();
+      const original = /"name"\s*:\s*"hair_original_/.test(gltf);
+      assert.equal(hasOriginalHairColor(id), original, file);
+      assert.equal(
+        hairColorForStyle(id, "original"),
+        original ? "original" : "#1b1014",
+      );
+      assert.equal(hairColorForStyle(id, "#f1d78f"), "#f1d78f");
+    }
+  }
 });

@@ -10,6 +10,7 @@ import {
 } from "../appearanceSettings.ts";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { afterSceneReady } from "../../world/ready.ts";
+import { isJumpClip } from "../../world/jump.ts";
 import {
   useFrame,
   useThree,
@@ -158,6 +159,7 @@ import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
+import { dyeSourceHair } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -285,6 +287,10 @@ export type WalkState = {
   hurry?: boolean;
   /** Counts jumps: each new count plays the jump clip. */
   jump?: number;
+  /** Which baked jump clip to play for the latest jump (default "jump"). */
+  jumpClip?: "jump" | "jump-run" | "jump-sprint";
+  /** True when a standing jump should cancel if she walks off (default true). */
+  jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
    * once, where she stands (game/reactions.ts). */
   react?: { id: string; n: number };
@@ -1443,6 +1449,16 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
+    const sourceColor = meshes
+      .map((mesh): unknown =>
+        mesh.material instanceof THREE.MeshStandardMaterial
+          ? mesh.material.userData.hair_source_color
+          : undefined,
+      )
+      .find(
+        (value): value is string =>
+          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
+      );
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
@@ -1465,6 +1481,7 @@ function buildPart(
         src.material instanceof THREE.MeshStandardMaterial
           ? src.material
           : null;
+      const sourceHair = old?.name.startsWith("hair_original_");
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1478,6 +1495,7 @@ function buildPart(
       const g = src.geometry;
       if (
         tint.kind === "hair" &&
+        !sourceHair &&
         strands &&
         cutout &&
         old?.map &&
@@ -1507,37 +1525,48 @@ function buildPart(
       const hardware = HARDWARE[old?.name ?? ""];
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
       const mat =
-        tint.kind === "hair"
-          ? hairMaterial(
-              tint.color,
-              old?.map ?? null,
-              hasShade,
-              rich,
-              cutout,
-              strands,
-              keptNormal(old),
-            )
-          : hardware
-            ? new THREE.MeshStandardMaterial(hardware)
-            : new THREE.MeshStandardMaterial({
-                map: old?.map ?? null,
-                color: tint.kind === "keep" ? "#ffffff" : tint.color,
-                roughness: tint.kind === "gloss" ? 0.22 : 0.8,
-                ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
-                ...(tint.kind === "cloth" && maps
-                  ? fabricLook(maps)
-                  : undefined),
-                ...(tint.kind === "sheer"
-                  ? { transparent: true, opacity: 0.4, depthWrite: false }
-                  : undefined),
-                ...(tint.kind === "fishnet"
-                  ? {
-                      alphaMap: tint.alphaMap ?? null,
-                      alphaTest: 0.35,
-                      alphaToCoverage: true,
-                    }
-                  : undefined),
-              });
+        tint.kind === "hair" && old && sourceHair
+          ? old.clone()
+          : tint.kind === "hair"
+            ? hairMaterial(
+                tint.color === "original" && sourceColor
+                  ? sourceColor
+                  : tint.color,
+                old?.map ?? null,
+                hasShade,
+                rich,
+                cutout,
+                strands,
+                keptNormal(old),
+              )
+            : hardware
+              ? new THREE.MeshStandardMaterial(hardware)
+              : new THREE.MeshStandardMaterial({
+                  map: old?.map ?? null,
+                  color: tint.kind === "keep" ? "#ffffff" : tint.color,
+                  roughness: tint.kind === "gloss" ? 0.22 : 0.8,
+                  ...(tint.kind === "cloth" ? feelOf(old?.name) : undefined),
+                  ...(tint.kind === "cloth" && maps
+                    ? fabricLook(maps)
+                    : undefined),
+                  ...(tint.kind === "sheer"
+                    ? { transparent: true, opacity: 0.4, depthWrite: false }
+                    : undefined),
+                  ...(tint.kind === "fishnet"
+                    ? {
+                        alphaMap: tint.alphaMap ?? null,
+                        alphaTest: 0.35,
+                        alphaToCoverage: true,
+                      }
+                    : undefined),
+                });
+      if (
+        tint.kind === "hair" &&
+        sourceHair &&
+        mat instanceof THREE.MeshStandardMaterial
+      ) {
+        dyeSourceHair(mat, tint.color);
+      }
       if (maps && mat instanceof THREE.MeshStandardMaterial && !hardware)
         keepDetail(mat, old?.map ?? null);
       materials.push(mat);
@@ -2041,9 +2070,10 @@ export function HumanDoll({
       yaw: walk?.current.yaw,
       hurry: walk?.current.hurry === true,
       man: body.key !== "",
-      // not while a held mood (dancing, posing, a pair's placing) owns her
+      // not while a held mood (dancing, posing, a pair's placing) or jump owns her
       busy:
         a.trans !== null ||
+        (isJumpClip(a.run?.id) && now < (a.run?.until ?? 0)) ||
         gait.seated ||
         afloatNow ||
         posture === "sit" ||
@@ -2065,19 +2095,21 @@ export function HumanDoll({
     moving: boolean,
     clips: ReturnType<typeof clipsFor>,
   ) {
-    // a jump plays the whole clip, in place: walking off ends it
+    // a standing Space jump cancels if she walks off; moving jumps play through
     const jumps = walk?.current.jump ?? 0;
     if (a.jumped < 0) a.jumped = jumps;
     else if (jumps !== a.jumped) {
       a.jumped = jumps;
-      const jump = clipOf("jump");
-      if (jump && clips?.has("jump"))
+      const wanted = walk?.current.jumpClip ?? "jump";
+      const jumpId = clips?.has(wanted) ? wanted : "jump";
+      const jump = clipOf(jumpId);
+      if (jump && clips?.has(jumpId))
         a.run = {
-          id: "jump",
+          id: jumpId,
           until: now + jump.period,
           rate: 1,
-          fade: 0.15,
-          stay: true,
+          fade: 0.12,
+          stay: walk?.current.jumpStay ?? true,
         };
     }
     // a reaction (a flinch, a trip) plays its clip once, wherever she is

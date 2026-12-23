@@ -1,6 +1,5 @@
 // Playwright end-to-end tests for multiplayer rooms against a local Worker.
 import { dockAction } from "./dock.ts";
-import { capRetryTimeout } from "./test-map.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 // Two players in one Plaza copy, each in their own browser context (their
@@ -27,14 +26,14 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
-async function player(browser: Browser): Promise<Page> {
+async function player(browser: Browser, time = ""): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
   const context = await browser.newContext({
     viewport: { width: 900, height: 600 },
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto("/?online=1&quality=low&room=plaza&debug=1");
+  await page.goto(`/?online=1&quality=low&room=plaza&debug=1${time}`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -43,7 +42,7 @@ async function player(browser: Browser): Promise<Page> {
 
 // each test opens its own contexts; close them, pass or fail, so their
 // SwiftShader canvases don't keep eating the CPU the next test needs
-capRetryTimeout(test);
+// (do not cap retries to 180s: two-player city loads take several minutes on SwiftShader)
 
 test.afterEach(async ({ browser }) => {
   for (const context of browser.contexts()) await context.close();
@@ -86,8 +85,8 @@ test("two players meet in the Plaza, talk, become friends and play cards", async
 }) => {
   // chat, cards, emotes and a cook-off on two SwiftShader pages
   test.setTimeout(1_800_000);
-  const a = await player(browser);
-  const b = await player(browser);
+  const a = await player(browser, "&time=12:00");
+  const b = await player(browser, "&time=12:00");
   logErrors(a, b);
   const tagOnA = a.locator(".peer-tag .nametag");
   const tagOnB = b.locator(".peer-tag .nametag");
@@ -493,9 +492,12 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
     "velvet-room",
     { timeout: 240_000 },
   );
-  // and she steps back out: the friend list follows
+  // and she steps back out: wait for B's city scene to finish booting before opening Menu
   await placeInCity(a, [112, -8]);
-  await (await fromMenu(b, "Friends")).click();
+  await expect(b.locator("canvas")).toHaveAttribute("data-frames", "10", {
+    timeout: 480_000,
+  });
+  await (await fromMenu(b, "Friends", 240_000)).click();
   await expect(list).toContainText("Downtown and Nightlife Row #1", {
     timeout: 120_000,
   });

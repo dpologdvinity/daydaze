@@ -3,6 +3,7 @@
 // (src/client/net/cookOff.ts). A match only counts when its seed matches the
 // running shift's seed.
 
+import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, type JSX } from "react";
 import { ghostScore, outcome } from "../../../game/cookOff.ts";
@@ -21,6 +22,7 @@ const VERDICT = {
  * score, or the same eight against another player. */
 export function CookOffPanel(): JSX.Element {
   const s = session.store.use();
+  const closed = useServiceStatus(session.service);
   const c = cookOff.use();
   const vs = c.match && s.on && c.match.seed === s.shift.seed ? c.match : null;
   const over = s.on && shiftOver(s.shift);
@@ -40,8 +42,10 @@ export function CookOffPanel(): JSX.Element {
             ? `Cook-off with ${c.match.name}: the same eight tickets, highest score wins.`
             : "Cook-off: eight tickets of adobo, sinigang, pancit and more. Beat Tita Baby's score."}
         </p>
+        {closed && !c.match && <p role="status">{closed}</p>}
         <button
           type="button"
+          disabled={!!closed && !c.match}
           className="game-main"
           onClick={() => session.start(performance.now(), c.match?.seed)}
         >

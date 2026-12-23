@@ -13,3 +13,7 @@ test("keeps the brightness and hue of Ink and custom dark dyes", () => {
 test("leaves a small amount of diffuse color in pure black hair", () => {
   assert.equal(hairDye("#000000").getHexString(), "0d0d0d");
 });
+
+test("untextured hair falls back to its default dye in original color mode", () => {
+  assert.equal(hairDye("original").getHexString(), "1b1014");
+});

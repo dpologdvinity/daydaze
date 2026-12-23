@@ -96,3 +96,16 @@ test("both nearby park carts keep their vendors instead of only the nearest", ()
   assert.equal(visibleFoodVendors(FOOD_CARTS[0].at), 1);
   assert.equal(visibleFoodVendors([0, 100]), 0);
 });
+
+test("a closed street-food counter has no vendor and refuses a nearby order", () => {
+  assert.equal(visibleFoodVendors([254, -270], 2, 4), 0);
+  assert.equal(visibleFoodVendors([254, -270], 2, 12), 12);
+  assert.equal(
+    canOrderFood("hot-dog", FOOD_CARTS[0].service, pose, true, 2, 4),
+    false,
+  );
+  assert.equal(
+    canOrderFood("hot-dog", FOOD_CARTS[0].service, pose, true, 2, 12),
+    true,
+  );
+});

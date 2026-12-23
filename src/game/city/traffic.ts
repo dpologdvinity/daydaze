@@ -24,6 +24,7 @@ import {
   type BodyKey,
 } from "../driving/bodies.ts";
 
+import { cargoDamage } from "./courier.ts";
 import { BODY_WHEELS } from "../driving/wheels.ts";
 import {
   impactDamage,
@@ -473,6 +474,7 @@ export type CrashReport = {
   energy: number;
   faultEnergy: number;
   witnesses: number;
+  cargoDamage: number;
 };
 
 /** Apply contacts against the live ambient fleet, keeping the strongest chargeable contact. */
@@ -480,23 +482,38 @@ export function crashWithTraffic(
   t: Traffic,
   player: CrashBody,
   report: CrashReport,
+  canSeparate?: (fromX: number, fromZ: number, body: CrashBody) => boolean,
 ): void {
   report.energy = 0;
   report.faultEnergy = 0;
   report.witnesses = 0;
+  report.cargoDamage = 0;
   for (const car of t.cars) {
     const c = car.crash;
     if (!c) continue;
     const npc = updateCrashBody(car, c);
     const { x, z, vx: npcVx, vz: npcVz } = npc;
     if ((x - player.x) ** 2 + (z - player.z) ** 2 < 25 ** 2) report.witnesses++;
-    const { vx, vz } = player;
+    const { x: playerX, z: playerZ, vx, vz } = player;
     const energy = resolveCrash(player, npc);
+    if (
+      canSeparate &&
+      (player.x !== playerX || player.z !== playerZ) &&
+      !canSeparate(playerX, playerZ, player)
+    ) {
+      // The player is pinned by a curb or parked car: transfer its share of
+      // the separation to the movable traffic car.
+      npc.x += playerX - player.x;
+      npc.z += playerZ - player.z;
+      player.x = playerX;
+      player.z = playerZ;
+    }
     applyCrash(t, car, c, x, z, energy);
     if (energy <= 0) continue;
     report.energy += energy;
     const nx = vx - player.vx;
     const nz = vz - player.vz;
+    report.cargoDamage += cargoDamage(Math.hypot(nx, nz));
     // Compare pre-impact speeds toward the contact along the impulse axis.
     if (!c.fault && vx * nx + vz * nz >= -(npcVx * nx + npcVz * nz)) {
       report.faultEnergy += energy;

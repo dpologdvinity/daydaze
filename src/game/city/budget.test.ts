@@ -19,6 +19,7 @@ import {
   PED_DOLL_TRIS,
   dollCost,
 } from "./streetLook.ts";
+import { TRANSIT_MACHINES } from "./transit.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
 import { SHOES } from "../look.ts";
 import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
@@ -512,5 +513,16 @@ test("every street prop the low tier draws has a costed model", () => {
     if (p.highOnly || p.live) continue;
     const model = streetPropModel(p);
     assert.ok(MODEL_COST[model], model);
+  }
+});
+
+test("full-detail transit fixtures fit the low tier when the player is nearby", () => {
+  for (const fixture of TRANSIT_MACHINES) {
+    const cost = lowTierCost(fixture.at);
+    assert.ok(cost.drawCalls < 250, `${fixture.kind}: ${cost.drawCalls} draws`);
+    assert.ok(
+      cost.triangles < 600_000,
+      `${fixture.kind}: ${cost.triangles} triangles`,
+    );
   }
 });

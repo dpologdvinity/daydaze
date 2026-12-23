@@ -1,0 +1,15 @@
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 0.5%
+    patch:
+      default:
+        target: 95.55%
+
+ignore:
+  - "**/*.test.ts"
+  - "tests/**"
+  - "art/**"
+  - "docs/**"

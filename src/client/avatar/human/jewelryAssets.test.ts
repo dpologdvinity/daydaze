@@ -36,31 +36,32 @@ test("every piece has a skinned model per side for both dolls, all parts colorab
   // hair pieces are built on the hairstyle from hair-pieces.glb instead
   for (const slot of JEWELRY_SLOTS.filter((s) => !HAIR_KINDS.has(s.kind)))
     for (const piece of piecesFor(slot.kind))
-      for (const suffix of ["", "-m"]) {
-        const url = jewelryUrl(piece.id, slot.id, suffix);
-        if (seen.has(url)) continue;
-        seen.add(url);
-        const path = new URL(`../../../../public${url}`, import.meta.url);
-        assert.ok(existsSync(path), `missing ${url}`);
-        const doc = readDoc(path);
-        // a node must draw a mesh with a skin, and every part of every
-        // drawn mesh must name a role the client colors
-        const drawn = (doc.nodes ?? []).filter(
-          (n) => n.mesh !== undefined && n.skin !== undefined,
-        );
-        assert.ok(drawn.length, `${url} has no skinned mesh`);
-        for (const node of drawn) {
-          const mesh = doc.meshes?.[node.mesh ?? -1];
-          assert.ok(mesh?.primitives.length, `${url}: empty mesh`);
-          for (const prim of mesh.primitives) {
-            const name = doc.materials?.[prim.material ?? -1]?.name ?? "";
-            assert.ok(
-              partTint(name, "gold", "diamond"),
-              `${url}: part "${name}" has no role`,
-            );
+      for (const suffix of ["", "-m"])
+        for (const realistic of [false, true]) {
+          const url = jewelryUrl(piece.id, slot.id, suffix, realistic);
+          if (seen.has(url)) continue;
+          seen.add(url);
+          const path = new URL(`../../../../public${url}`, import.meta.url);
+          assert.ok(existsSync(path), `missing ${url}`);
+          const doc = readDoc(path);
+          // a node must draw a mesh with a skin, and every part of every
+          // drawn mesh must name a role the client colors
+          const drawn = (doc.nodes ?? []).filter(
+            (n) => n.mesh !== undefined && n.skin !== undefined,
+          );
+          assert.ok(drawn.length, `${url} has no skinned mesh`);
+          for (const node of drawn) {
+            const mesh = doc.meshes?.[node.mesh ?? -1];
+            assert.ok(mesh?.primitives.length, `${url}: empty mesh`);
+            for (const prim of mesh.primitives) {
+              const name = doc.materials?.[prim.material ?? -1]?.name ?? "";
+              assert.ok(
+                partTint(name, "gold", "diamond"),
+                `${url}: part "${name}" has no role`,
+              );
+            }
           }
         }
-      }
 });
 
 test("every part of the hair piece library has a role the client colors", () => {

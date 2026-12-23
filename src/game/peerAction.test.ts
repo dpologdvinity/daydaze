@@ -345,3 +345,29 @@ test("seated, riding and driving players are off foot; walkers are not", () => {
   ])
     assert.equal(isOffFootAction(a), false, a);
 });
+
+test("a courier driver's activity fits the car delta without losing its mods", () => {
+  const mods = { rims: "gold", glow: "cyan", tint: "limo", wrap: "stripes" };
+  const a = encodeAction(
+    "idle",
+    "salsa",
+    undefined,
+    {
+      id: "nova-spyder",
+      color: "#ff4fb3",
+      mods,
+      courier: true,
+    },
+    3,
+  );
+  assert.ok(a.length <= 24);
+  assert.deepEqual(decodeAction(a).car, {
+    id: "nova-spyder",
+    color: "#ff4fb3",
+    mods,
+    courier: true,
+  });
+  assert.equal(decodeAction(a).buzz, 3);
+  assert.equal(isOffFootAction(a), true);
+  assert.equal(decodeAction("c:ff4fb3zzpebble").car?.courier, undefined);
+});
