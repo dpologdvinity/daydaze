@@ -21,7 +21,9 @@ export interface Tuck {
 
 export type Tucks = ReadonlyMap<string, Tuck>;
 
-const TUCK = /^(tuck|cover)_/;
+function isTuckName(name: string): boolean {
+  return name.startsWith("tuck_") || name.startsWith("cover_");
+}
 /** Offsets smaller than this (meters) are rounding noise from quantization. */
 const EPSILON = 1e-6;
 /** The tucks taken off each geometry: GLTFLoader's cache shares geometries. */
@@ -61,7 +63,7 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
   const names = Object.entries(dict)
     .sort(([, a], [, b]) => a - b)
     .map(([name]) => name);
-  const keep = names.filter((name) => !TUCK.test(name));
+  const keep = names.filter((name) => !isTuckName(name));
   if (done || keep.length !== names.length) {
     // a clone made before the first call still lists the tucks: drop them
     mesh.morphTargetDictionary = Object.fromEntries(
@@ -76,15 +78,17 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
   const positions = geometry.morphAttributes.position ?? [];
   names.forEach((name, i) => {
     const target = positions[i];
-    if (TUCK.test(name) && target)
+    if (isTuckName(name) && target) {
+      const cover = name.startsWith("cover_");
       tucks.set(
-        name.replace(/^cover_/, "tuck_"),
-        sparse(target, name.startsWith("cover_")),
+        cover ? `tuck_${name.slice("cover_".length)}` : name,
+        sparse(target, cover),
       );
+    }
   });
   const morphs = geometry.morphAttributes;
   for (const key of ["position", "normal", "color"] as const) {
-    const list = morphs[key]?.filter((_, i) => !TUCK.test(names[i] ?? ""));
+    const list = morphs[key]?.filter((_, i) => !isTuckName(names[i] ?? ""));
     if (list?.length) morphs[key] = list;
     else delete morphs[key];
   }

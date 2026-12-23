@@ -86,3 +86,20 @@ test("cover keys hide covered skin without moving vertices or summing mask value
   field.wear([]);
   assert.ok(data.every((v) => v === 0));
 });
+
+test("only literal tuck and cover prefixes are removed from morph targets", () => {
+  const mesh = body();
+  mesh.morphTargetDictionary = {
+    tuckSmile: 0,
+    cover_tee: 1,
+    smile_cover_jacket: 2,
+  };
+  const tucks = takeTucks(mesh);
+  assert.deepEqual([...tucks.keys()], ["tuck_tee"]);
+  assert.equal(tucks.get("tuck_tee")?.cover, true);
+  assert.deepEqual(mesh.morphTargetDictionary, {
+    tuckSmile: 0,
+    smile_cover_jacket: 1,
+  });
+  assert.deepEqual(mesh.morphTargetInfluences, [0.5, 1]);
+});
