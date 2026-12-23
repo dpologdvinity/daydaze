@@ -63,6 +63,8 @@ export const PRIZE_GAMES = [
   "reef-dive",
   "pottery",
   "crafting",
+  "home-cooking",
+  "pet-show",
 ] as const;
 export type PrizeGame = (typeof PRIZE_GAMES)[number];
 
@@ -88,6 +90,18 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     label: "Craft workshop",
     room: "pottery",
     grades: [95, 85, 70],
+    format: plain("/ 100"),
+  },
+  "home-cooking": {
+    label: "Home cooking",
+    room: "apartment",
+    grades: [100, 75, 50],
+    format: plain("/ 100"),
+  },
+  "pet-show": {
+    label: "Pet show",
+    room: "zoo",
+    grades: [95, 80, 60],
     format: plain("/ 100"),
   },
   pottery: {

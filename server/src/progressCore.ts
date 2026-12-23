@@ -61,6 +61,10 @@ import {
   type Ladder,
   type Progression,
 } from "../../src/game/progression/progression.ts";
+import {
+  cleanHobbyClaims,
+  earnedHobbyMilestones,
+} from "../../src/game/progression/hobbyMilestones.ts";
 import type { SaveV1 } from "../../src/game/save.ts";
 import type { PayGrade } from "../../src/game/wallet.ts";
 
@@ -107,6 +111,8 @@ export type ProgressState = {
   shiftAt: number;
   /** Item ids already lifted (crime/lift.ts); each pays its XP once. */
   lifted: string[];
+  /** Paid harvest milestones, independently of the client save. */
+  hobbies: string[];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
   /** The UTC day (challenges.ts `dayOf`) that `dayXp` counts. */
@@ -126,6 +132,7 @@ export function freshState(): ProgressState {
     shifts: NO_SHIFTS,
     shiftAt: 0,
     lifted: [],
+    hobbies: [],
     bests: {},
     day: 0,
     dayXp: 0,
@@ -142,6 +149,10 @@ export function isPlausibleScore(game: PrizeGame, score: number): boolean {
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return false;
   if (game === "crafting")
     return Number.isInteger(score) && score >= 70 && score <= 100;
+  if (game === "home-cooking")
+    return score >= 0 && score <= 100 && score % 25 === 0;
+  if (game === "pet-show")
+    return Number.isInteger(score) && score >= 0 && score <= 100;
   const { grades, lower } = PRIZE_TABLES[game];
   const [top] = grades;
   if (!lower) return score >= 0 && score <= top * PLAUSIBLE_FACTOR;
@@ -398,6 +409,7 @@ export function progressionOf(state: ProgressState): Progression {
     title: state.title,
     events: { ...state.events },
     city: { ...state.city },
+    hobbies: [...state.hobbies],
   };
 }
 
@@ -418,6 +430,7 @@ export function seedState(save: SaveV1 | null): ProgressState {
     challenges: { ...save.challenges, done: [...save.challenges.done] },
     shifts: { ...save.shifts, worked: { ...save.shifts.worked } },
     lifted: cleanLifted(Object.keys(save.crime.stolen)),
+    hobbies: earnedGuestHobbies(save),
     bests: { ...save.bests },
   };
 }
@@ -473,7 +486,19 @@ export function importGuestProgress(
     ...state.lifted,
     ...Object.keys(save.crime.stolen),
   ]);
-  const merged: ProgressState = { ...state, xp, visited, bests, city, lifted };
+  const hobbies = cleanHobbyClaims([
+    ...state.hobbies,
+    ...earnedGuestHobbies(save),
+  ]);
+  const merged: ProgressState = {
+    ...state,
+    xp,
+    visited,
+    bests,
+    city,
+    lifted,
+    hobbies,
+  };
   const titled =
     merged.title === null ? applyTitle(merged, save.progression.title) : null;
   const next = titled ?? merged;
@@ -481,6 +506,7 @@ export function importGuestProgress(
     next.title === state.title &&
     next.visited.length === state.visited.length &&
     next.lifted.length === state.lifted.length &&
+    next.hobbies.length === state.hobbies.length &&
     JSON.stringify(next.city) === JSON.stringify(state.city) &&
     JSON.stringify(next.xp) === JSON.stringify(state.xp) &&
     JSON.stringify(next.bests) === JSON.stringify(state.bests);
@@ -547,6 +573,7 @@ export function parseProgressRow(
     shifts: cleanShifts(parseJson(f.get("shifts"))),
     shiftAt,
     lifted: cleanLifted(parseJson(f.get("lifted"))),
+    hobbies: cleanHobbyClaims(parseJson(f.get("hobbies"))),
     bests: cleanBests(parseJson(f.get("bests"))),
     day,
     dayXp,
@@ -554,4 +581,35 @@ export function parseProgressRow(
   // keep a stored title only while it is still valid for these XP totals
   const kept = typeof title === "string" ? applyTitle(state, title) : null;
   return { state: kept ?? state, rev };
+}
+
+/** Only claims backed by the guest journal are imported, never unknown ids. */
+function earnedGuestHobbies(save: SaveV1): string[] {
+  const earned = new Set(
+    earnedHobbyMilestones(save).map((milestone) => milestone.id),
+  );
+  return cleanHobbyClaims(save.progression.hobbies).filter((id) =>
+    earned.has(id),
+  );
+}
+
+/** Reconcile a validated uploaded hobby journal against the server's paid
+ * claims. The record and XP are committed with the same progress revision. */
+export function applyHobbyMilestones(
+  state: ProgressState,
+  save: SaveV1,
+): { state: ProgressState; xp: number } {
+  const earned = earnedHobbyMilestones(save).filter(
+    (milestone) => !state.hobbies.includes(milestone.id),
+  );
+  if (!earned.length) return { state, xp: 0 };
+  const xp = earned.reduce((total, milestone) => total + milestone.xp, 0);
+  return withXp(
+    {
+      ...state,
+      hobbies: [...state.hobbies, ...earned.map((milestone) => milestone.id)],
+    },
+    "hustle",
+    xp,
+  );
 }

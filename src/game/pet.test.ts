@@ -18,6 +18,8 @@ import {
   type Follower,
 } from "./pet.ts";
 
+import { EMPTY_TRAINING } from "./petTraining.ts";
+
 const free = () => false;
 const you = { x: 0, z: 0, yaw: 0 };
 
@@ -29,12 +31,13 @@ test("adopting needs a valid name, and trims it", () => {
     name: "Mochi",
     adoptedAt: 5,
     fedAt: 5,
+    training: EMPTY_TRAINING,
   });
 });
 
 test("a pet read from storage is checked field by field", () => {
   const ok = { kind: "rabbit", name: "Clover", adoptedAt: 10, fedAt: 20 };
-  assert.deepEqual(validatePet(ok), ok);
+  assert.deepEqual(validatePet(ok), { ...ok, training: EMPTY_TRAINING });
   assert.equal(validatePet(null), null);
   assert.equal(validatePet({ ...ok, kind: "dragon" }), null);
   assert.equal(validatePet({ ...ok, name: "<b>" }), null);

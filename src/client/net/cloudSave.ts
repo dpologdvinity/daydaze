@@ -1,7 +1,10 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
-import { mergeCraftRecords, type CraftSave } from "../../game/crafting.ts";
+import {
+  earnedHobbyMilestones,
+  mergeHobbyRecords,
+} from "../../game/progression/hobbyMilestones.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -27,13 +30,11 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
-  const confirmed = useRef<CraftSave>({
-    records: {},
-    sequence: 0,
-    last: null,
-  });
+  const confirmedHobbies = useRef(new Set<string>());
+  const confirmed = useRef<SaveV1 | null>(null);
   useEffect(() => {
-    confirmed.current = { records: {}, sequence: 0, last: null };
+    confirmed.current = null;
+    confirmedHobbies.current = new Set();
   }, [me?.id]);
   const sync = useMemo(
     () =>
@@ -46,21 +47,17 @@ export function useCloudSave(
             ?.storeSave(value)
             .then((r) => {
               if (r.ok && sent === account.get().me?.id) {
-                confirmed.current = mergeCraftRecords(
-                  confirmed.current,
-                  r.value.crafts,
-                );
+                for (const id of r.value.progression.hobbies)
+                  confirmedHobbies.current.add(id);
+                confirmed.current = confirmed.current
+                  ? mergeHobbyRecords(r.value, confirmed.current)
+                  : r.value;
                 onProgress(r.value.progression);
-                onSave((current) => {
-                  if (current.name !== r.value.name) return current;
-                  const crafts = mergeCraftRecords(
-                    current.crafts,
-                    r.value.crafts,
-                  );
-                  return crafts === current.crafts
-                    ? current
-                    : { ...current, crafts };
-                });
+                onSave((current) =>
+                  current.name === r.value.name
+                    ? mergeHobbyRecords(current, r.value)
+                    : current,
+                );
               }
             });
         },
@@ -91,7 +88,8 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        confirmed.current = cloud.value.crafts;
+        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
+        confirmed.current = cloud.value;
         onSave((current) => {
           const { save: next, dirty } = mergeCloudSave(
             base,
@@ -99,14 +97,10 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          const crafts =
+          const merged =
             current.name === cloud.value.name
-              ? mergeCraftRecords(
-                  mergeCraftRecords(next.crafts, current.crafts),
-                  cloud.value.crafts,
-                )
-              : next.crafts;
-          const merged = crafts === next.crafts ? next : { ...next, crafts };
+              ? mergeHobbyRecords(mergeHobbyRecords(next, cloud.value), current)
+              : next;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
@@ -123,22 +117,30 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  // A failed or interrupted upload leaves its completed milestone in the saved
+  // journal. Retrying the upload is safe because the server owns paid claims.
   useEffect(() => {
     if (!pushing) return;
     const timer = window.setInterval(() => {
-      const local = latestSaveRef.current;
+      const current = latestSaveRef.current;
       if (
-        mergeCraftRecords(confirmed.current, local.crafts) !== confirmed.current
+        (confirmed.current &&
+          mergeHobbyRecords(confirmed.current, current) !==
+            confirmed.current) ||
+        earnedHobbyMilestones(current).some(
+          (milestone) => !confirmedHobbies.current.has(milestone.id),
+        )
       ) {
         const sent = account.get().me?.id;
         void onlineSession()
-          ?.storeSave(local, true)
+          ?.storeSave(current, true)
           .then((r) => {
             if (r.ok && sent === account.get().me?.id) {
-              confirmed.current = mergeCraftRecords(
-                confirmed.current,
-                r.value.crafts,
-              );
+              confirmed.current = confirmed.current
+                ? mergeHobbyRecords(r.value, confirmed.current)
+                : r.value;
+              for (const id of r.value.progression.hobbies)
+                confirmedHobbies.current.add(id);
             }
           })
           .catch(() => undefined);
