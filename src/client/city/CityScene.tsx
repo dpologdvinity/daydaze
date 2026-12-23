@@ -114,7 +114,7 @@ import { CityTransit } from "./CityTransit.tsx";
 import { ParkedCars } from "./ParkedCars.tsx";
 import { Traffic } from "./Traffic.tsx";
 import { PlayerCar } from "./PlayerCar.tsx";
-import { setPlayerParkedCar } from "./carSolidStore.ts";
+import { collectDynamicSolids, setPlayerParkedCar } from "./carSolidStore.ts";
 import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
@@ -123,6 +123,29 @@ import { ROAD_HEIGHT } from "../../game/city/ground.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import { driving } from "../world/driving.ts";
 import { isMesh } from "../world/guards.ts";
+import { CITY_SOLIDS } from "../../game/city/citySolids.ts";
+import { PARKED_CAR_SOLIDS } from "../../game/city/carSolids.ts";
+import {
+  CITY_ALL_SEATS,
+  seatBackingSolidOf,
+} from "../../game/city/citySeats.ts";
+import { groundHeightAt } from "../../game/city/ground.ts";
+import { seatSolidsOf } from "../../game/seats.ts";
+import { stepWalker3D } from "../../game/walker3d.ts";
+import { setCityStaticData, type CityStaticData } from "./cityStaticStore.ts";
+
+const CITY_STATIC_DATA: CityStaticData = {
+  statics: [
+    ...CITY_SOLIDS.map((s) => (s.role === "seat" ? seatBackingSolidOf(s) : s)),
+    ...seatSolidsOf(CITY_ALL_SEATS, groundHeightAt),
+    ...PARKED_CAR_SOLIDS,
+  ],
+  seats: CITY_ALL_SEATS,
+  seatById: new Map(CITY_ALL_SEATS.map((s) => [s.id, s])),
+  groundHeightAt,
+  collectDynamics: collectDynamicSolids,
+  step3D: stepWalker3D,
+};
 
 const CityHdri = lazy(() => import("./CityHdri.tsx"));
 const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
@@ -333,14 +356,15 @@ export function CityScene({
     [],
   );
   useEffect(() => () => groundMaterial.dispose(), [groundMaterial]);
-  // leaving the city leaves any walk-in venue she stood in and clears her parked car solid
-  useEffect(
-    () => () => {
+  // Register static city solids/seats when CityScene mounts and clear on exit.
+  useEffect(() => {
+    setCityStaticData(CITY_STATIC_DATA);
+    return () => {
       setWalkInVenue(null);
       setPlayerParkedCar(null);
-    },
-    [],
-  );
+      setCityStaticData(null);
+    };
+  }, []);
   // Cached scalar state for zero-allocation updates to carSolidStore.
   const parkedSolidRef = useRef<{
     active: boolean;

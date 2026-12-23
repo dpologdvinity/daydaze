@@ -9,7 +9,7 @@ import { carObb } from "./carSolids.ts";
 import { ROAD_HEIGHT } from "./ground.ts";
 import { CAR_HEIGHTS } from "./solidDimensions.ts";
 import type { SolidVolume } from "../solids.ts";
-import { stepWalker, type Walker } from "../walker.ts";
+import { createWalker, stepWalker, type Walker } from "../walker.ts";
 import { portalAt } from "../portals.ts";
 import { stepTowards } from "../walk.ts";
 
@@ -69,12 +69,8 @@ test("simulating walker over pier-to-car route reaches the car without triggerin
   const target = HOME_PARKING.at;
   const route = carApproachRoute(start, target);
 
-  const walker: Walker = {
-    pos: [...start],
-    yaw: 0,
-    target: [...route[0]],
-    leaving: false,
-  };
+  const walker: Walker = createWalker({ position: start, yaw: 0 });
+  walker.target = [...route[0]];
 
   let wpIndex = 0;
   let steps = 0;

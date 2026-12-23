@@ -17,10 +17,10 @@ import {
   setTarget,
   stepSupportMotion,
   stepWalker,
-  stepWalker3D,
   SUPPORT_KNOCKOFF_SPEED,
   SUPPORT_KNOCKOFF_VY,
 } from "./walker.ts";
+import { stepWalker3D } from "./walker3d.ts";
 import { SEAT_EXIT_GRACE, type SolidVolume } from "./solids.ts";
 import { WALK_SPEED, type Vec2 } from "./walk.ts";
 

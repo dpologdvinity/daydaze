@@ -11,9 +11,13 @@ import { ROOMS } from "../../game/rooms.ts";
 import {
   FURNITURE_CATALOG,
   footprint,
+  homeSolids,
   printArtwork,
   type Furniture,
 } from "../../game/home/decor.ts";
+import { homeSeats, seatSolidsOf } from "../../game/seats.ts";
+import { stepWalker3D } from "../../game/walker3d.ts";
+import { setApartmentStaticData } from "../city/cityStaticStore.ts";
 import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -87,6 +91,18 @@ export function Apartment({
   }, []);
   // leaving the flat turns everything back on
   useEffect(() => resetHome, []);
+  const apartmentPhysics = useMemo(() => {
+    const seats = homeSeats(standing.furniture);
+    return {
+      statics: [...homeSolids(standing.furniture), ...seatSolidsOf(seats)],
+      seatById: new Map(seats.map((s) => [s.id, s])),
+      step3D: stepWalker3D,
+    };
+  }, [standing.furniture]);
+  useEffect(() => {
+    setApartmentStaticData(apartmentPhysics);
+    return () => setApartmentStaticData(null);
+  }, [apartmentPhysics]);
   const { wall, floorGroups } = useMemo(
     () => groupApartmentFurniture(standing.furniture, off),
     [standing.furniture, off],

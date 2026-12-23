@@ -21,7 +21,8 @@ import {
 } from "./decor.ts";
 import { typedKeys } from "../typed.ts";
 import { homeSeats, seatSolidsOf } from "../seats.ts";
-import { createWalker, SIM_STEP, stepWalker3D } from "../walker.ts";
+import { createWalker, SIM_STEP } from "../walker.ts";
+import { stepWalker3D } from "../walker3d.ts";
 import type { WalkArea } from "../areaTypes.ts";
 
 test("the starter catalog has named pieces with sizes in grid cells", () => {

@@ -20,7 +20,8 @@ import {
   circleVsSolidMtv,
   type SolidVolume,
 } from "../solids.ts";
-import { createWalker, SIM_STEP, stepWalker3D } from "../walker.ts";
+import { createWalker, SIM_STEP } from "../walker.ts";
+import { stepWalker3D } from "../walker3d.ts";
 import { SQUARE_BENCHES } from "./layout.ts";
 import { WALK_IN_SEATS } from "./walkInSeats.ts";
 

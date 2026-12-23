@@ -158,10 +158,12 @@ function blockedByCitySolids(p: Vec2): boolean {
 export function seatBackingSolidOf(solid: SolidVolume): SolidVolume {
   if (solid.shape.kind !== "obb" || !solid.seatFacing) {
     return {
-      ...solid,
+      id: solid.id,
+      shape: solid.shape,
+      baseY: solid.baseY,
+      topY: solid.topY,
       role: "solid",
-      seatId: undefined,
-      seatFacing: undefined,
+      climbable: solid.climbable,
     };
   }
   const { shape, seatFacing } = solid;

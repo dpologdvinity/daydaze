@@ -54,20 +54,15 @@ import {
   SIM_STEP,
   setTarget,
   stepWalker,
-  stepWalker3D,
   turnBetween,
   type Step3DOptions,
   type Walker,
 } from "../../game/walker.ts";
-import { KNEE_HEIGHT, type SolidVolume } from "../../game/solids.ts";
-import { homeSeats, seatSolidsOf, type Seat } from "../../game/seats.ts";
-import { homeSolids } from "../../game/home/decor.ts";
+import type { SolidVolume } from "../../game/solids.ts";
+
+const KNEE_STEP_HEIGHT = 0.5;
+import type { Seat } from "../../game/seats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { pieceKey } from "../../game/home/pieceUses.ts";
-import {
-  CITY_ALL_SEATS,
-  seatBackingSolidOf,
-} from "../../game/city/citySeats.ts";
 import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
 import {
   riseFrom,
@@ -118,10 +113,17 @@ import { ignoresKeys } from "./keyTargets.ts";
 import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import { CITY_SOLIDS } from "../../game/city/citySolids.ts";
-import { PARKED_CAR_SOLIDS } from "../../game/city/carSolids.ts";
-import { groundAt, groundHeightAt } from "../../game/city/ground.ts";
-import { collectDynamicSolids } from "../city/carSolidStore.ts";
+import { groundAt } from "../../game/city/ground.ts";
+import {
+  collectCityDynamicSolids,
+  getApartmentSeatById,
+  getApartmentStatics,
+  getApartmentStep3D,
+  getCityGroundHeightAt,
+  getCitySeatById,
+  getCityStatics,
+  getCityStep3D,
+} from "../city/cityStaticStore.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { playStepFile } from "../../audio/soundFiles.ts";
@@ -141,21 +143,15 @@ const Doll = lazy(() =>
 /** Frame time the simulation may catch up on; longer gaps (a hidden tab) are dropped. */
 const MAX_CATCH_UP = 0.25;
 
-// Combined once so the 8 m WeakMap spatial grid inside solids.ts is cached
-// forever and PlayerController allocates nothing inside useFrame.
-const CITY_SEAT_BY_ID = new Map(CITY_ALL_SEATS.map((s) => [s.id, s]));
-const ALL_CITY_STATIC_SOLIDS: readonly SolidVolume[] = [
-  // Preserve bench/chaise backing/frame collision while replacing coarse seat
-  // placeholders with authoritative per-slot seat triggers.
-  ...CITY_SOLIDS.map((s) => (s.role === "seat" ? seatBackingSolidOf(s) : s)),
-  ...seatSolidsOf(CITY_ALL_SEATS, groundHeightAt),
-  ...PARKED_CAR_SOLIDS,
-];
 const dynamicCitySolids: SolidVolume[] = [];
 const cityStepOptions: Step3DOptions = {
-  statics: ALL_CITY_STATIC_SOLIDS,
+  statics: [],
   dynamics: dynamicCitySolids,
-  groundHeightAt,
+  groundHeightAt: () => 0,
+  jumpPressed: false,
+};
+const apartmentStepOptions: Step3DOptions = {
+  statics: [],
   jumpPressed: false,
 };
 
@@ -529,30 +525,6 @@ export function PlayerController({
   const inApartment = room === "apartment" && !inCity && home !== undefined;
   const uses3D = inCity || inApartment;
 
-  const apartmentData = useMemo<{
-    options: Step3DOptions | null;
-    seats: Map<string, Seat>;
-  }>(() => {
-    if (!inApartment || !home) {
-      return {
-        options: null,
-        seats: new Map(),
-      };
-    }
-    const standing = carried
-      ? home.furniture.filter((f) => pieceKey(f) !== carried)
-      : home.furniture;
-    const seats = homeSeats(standing);
-    const statics: readonly SolidVolume[] = [
-      ...homeSolids(standing),
-      ...seatSolidsOf(seats),
-    ];
-    return {
-      options: { statics, jumpPressed: false },
-      seats: new Map(seats.map((s) => [s.id, s])),
-    };
-  }, [inApartment, home, carried]);
-
   useEffect(() => {
     liftRef.current = lift;
     waterRef.current = water;
@@ -703,7 +675,7 @@ export function PlayerController({
       jumpPressed.current = false;
       if (uses3D) {
         const groundY = inCity
-          ? groundHeightAt(player.walk.pos[0], player.walk.pos[1])
+          ? getCityGroundHeightAt()(player.walk.pos[0], player.walk.pos[1])
           : 0;
         player.walk.y = groundY;
         player.before.y = groundY;
@@ -776,7 +748,13 @@ export function PlayerController({
       const shown = pace.current.pace.toFixed(1);
       if (state.gl.domElement.dataset.pace !== shown)
         state.gl.domElement.dataset.pace = shown;
-      if (inCity) collectDynamicSolids(dynamicCitySolids);
+      if (inCity) {
+        cityStepOptions.statics = getCityStatics();
+        cityStepOptions.groundHeightAt = getCityGroundHeightAt();
+        collectCityDynamicSolids(dynamicCitySolids);
+      } else if (inApartment) {
+        apartmentStepOptions.statics = getApartmentStatics();
+      }
       // simulate in fixed steps, however fast frames arrive
       player.acc = Math.min(player.acc + dt, MAX_CATCH_UP);
       while (player.acc >= SIM_STEP) {
@@ -796,15 +774,24 @@ export function PlayerController({
           (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
         let movedStep: boolean;
         let portal: Portal | null;
-        const stepOptions = inCity ? cityStepOptions : apartmentData.options;
-        if (stepOptions) {
+        const step3D = inCity
+          ? getCityStep3D()
+          : inApartment
+            ? getApartmentStep3D()
+            : null;
+        const stepOptions = inCity
+          ? cityStepOptions
+          : inApartment
+            ? apartmentStepOptions
+            : null;
+        if (step3D && stepOptions) {
           const prevY = player.walk.y;
           const wasGrounded = player.walk.grounded;
           const wasClimbing = player.walk.climb !== null;
           stepOptions.jumpPressed =
             jumpPressed.current && stateIn(water, player.walk.pos) === "dry";
           jumpPressed.current = false;
-          const step3d = stepWalker3D(
+          const step3d = step3D(
             player.walk,
             stepArea,
             intent,
@@ -816,7 +803,7 @@ export function PlayerController({
           portal = step3d.portal;
           if (step3d.autoSit && !player.sitting && !player.seat) {
             const targetSeat = (
-              inCity ? CITY_SEAT_BY_ID : apartmentData.seats
+              inCity ? getCitySeatById() : getApartmentSeatById()
             ).get(step3d.autoSit);
             if (targetSeat) {
               player.acc = 0;
@@ -824,7 +811,9 @@ export function PlayerController({
                 player,
                 targetSeat,
                 state.gl,
-                inCity ? groundHeightAt(targetSeat.at[0], targetSeat.at[1]) : 0,
+                inCity
+                  ? getCityGroundHeightAt()(targetSeat.at[0], targetSeat.at[1])
+                  : 0,
               );
               break;
             }
@@ -847,7 +836,7 @@ export function PlayerController({
             !player.walk.climb
           ) {
             const dy = player.walk.y - prevY;
-            if (dy !== 0 && Math.abs(dy) <= KNEE_HEIGHT) {
+            if (dy !== 0 && Math.abs(dy) <= KNEE_STEP_HEIGHT) {
               // Anchor interpolation to the new support height and damp only
               // the step-up/down offset so curbs glide with no dip.
               stepOffsetRef.current -= dy;
@@ -1029,7 +1018,9 @@ export function PlayerController({
       const t = player.walk.target;
       marker.current.visible = t !== null;
       if (t) {
-        const markerY = inCity ? groundHeightAt(t[0], t[1]) + 0.02 : 0.02;
+        const markerY = inCity
+          ? getCityGroundHeightAt()(t[0], t[1]) + 0.02
+          : 0.02;
         marker.current.position.set(t[0], markerY, t[1]);
       }
       const s = 1 + Math.sin(state.clock.elapsedTime * 6) * 0.12;

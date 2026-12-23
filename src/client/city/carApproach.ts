@@ -1,7 +1,9 @@
 // Track ownership of the walk requested when approaching the city car.
 import type { Walker } from "../../game/walker.ts";
 import type { Vec2 } from "../../game/walk.ts";
-import { carApproachRoute } from "../../game/city/carRoute.ts";
+import { carApproachRouteWith } from "../../game/city/carRouteCore.ts";
+import { CITY_AREA } from "../../game/city/layout.ts";
+import { getCityStatics } from "./cityStaticStore.ts";
 import { driving } from "../world/driving.ts";
 
 export type CarApproach = {
@@ -59,7 +61,12 @@ export function startCarApproach(
   dest: Vec2,
   walkToPoint: (point: Vec2) => void,
 ): CarApproach {
-  const waypoints = carApproachRoute(walker.pos, dest);
+  const waypoints = carApproachRouteWith(
+    walker.pos,
+    dest,
+    CITY_AREA,
+    getCityStatics(),
+  );
   const target = waypoints[0] ?? dest;
   driving.approaching = true;
   walkToPoint(target);

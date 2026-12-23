@@ -50,8 +50,14 @@ test("startCarApproach sets driving.approaching and calls walkToPoint with first
   });
 
   assert.equal(driving.approaching, true);
-  assert.deepEqual(calledWith, [14, 5.4]);
-  assert.deepEqual(approach.target, [14, 5.4]);
+  assert.ok(calledWith !== null);
+  assert.ok(approach.waypoints.length >= 1);
+  assert.deepEqual(calledWith, approach.waypoints[0]);
+  assert.deepEqual(approach.target, approach.waypoints[0]);
+  assert.deepEqual(
+    approach.waypoints[approach.waypoints.length - 1],
+    [14, 5.4],
+  );
 });
 
 test("advanceCarApproach shifts to next waypoint and resets approaching when interrupted", () => {

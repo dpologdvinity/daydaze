@@ -4,8 +4,10 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { RoomId } from "../../game/rooms.ts";
 import { homeSeats, seatsIn, type Seat } from "../../game/seats.ts";
-import { CITY_ALL_SEATS } from "../../game/city/citySeats.ts";
-import { groundHeightAt } from "../../game/city/ground.ts";
+import {
+  getCityGroundHeightAt,
+  useCitySeats,
+} from "../city/cityStaticStore.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import type { WalkArea } from "../../game/area.ts";
 import { sitInSeat, walkTo, type Player } from "./PlayerController.tsx";
@@ -29,6 +31,7 @@ export function Seats({
   area: WalkArea;
   home: HomeSave;
 }) {
+  const citySeats = useCitySeats();
   // the apartment's seats follow wherever the sofas were placed
   const seats = useMemo(
     () =>
@@ -36,9 +39,9 @@ export function Seats({
         ? homeSeats(home.furniture)
         : // the city includes furniture seats (with solid-checked approaches) and walk-in venues (#669)
           room === "city"
-          ? CITY_ALL_SEATS
+          ? citySeats
           : seatsIn(room),
-    [room, home.furniture],
+    [room, home.furniture, citySeats],
   );
   const pending = useRef<Seat | null>(null);
   const wasSitting = useRef(false);
@@ -87,7 +90,7 @@ export function Seats({
       player,
       seat,
       gl,
-      room === "city" ? groundHeightAt(seat.at[0], seat.at[1]) : 0,
+      room === "city" ? getCityGroundHeightAt()(seat.at[0], seat.at[1]) : 0,
     );
   });
 
@@ -103,7 +106,7 @@ export function Seats({
     <>
       {seats.map((seat) => {
         const baseY =
-          room === "city" ? groundHeightAt(seat.at[0], seat.at[1]) : 0;
+          room === "city" ? getCityGroundHeightAt()(seat.at[0], seat.at[1]) : 0;
         return (
           <mesh
             key={seat.id}
