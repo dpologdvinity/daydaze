@@ -663,7 +663,7 @@ def card_uvs(co, faces, uv, centre):
     strands.build lays its cards. For hair cards whose atlas didn't ship:
     the image's soft edges and tips then feather every card."""
     loops = np.concatenate([[(n, i) for i in f] for n, f in enumerate(faces)])
-    roots = np.array(islands(faces))[loops[:, 0]]
+    roots = np.array(ribbons.islands(faces))[loops[:, 0]]
     dist = np.linalg.norm(co[loops[:, 1]] - centre, axis=1)
     out = np.empty_like(uv)
     for r in np.unique(roots):
