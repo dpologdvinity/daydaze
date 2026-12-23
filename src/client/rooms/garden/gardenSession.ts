@@ -24,7 +24,7 @@ export const gardenDesk = createStore<{
   garden: GardenSave;
   coins: number;
   wateringPlot: number | null;
-  commit: ((next: GardenCoins) => void) | null;
+  commit: ((next: GardenCoins, coinDelta: number) => void) | null;
 }>({
   garden: createDefaultGarden(),
   coins: 0,
@@ -43,9 +43,9 @@ export function useGardenState() {
   }, []);
 
   const { garden, coins, wateringPlot } = desk;
-  const commit = (next: GardenCoins) => {
+  const commit = (next: GardenCoins, previousCoins = coins) => {
     gardenDesk.set(next);
-    desk.commit?.(next);
+    desk.commit?.(next, next.coins - previousCoins);
   };
 
   const claim = (plotIndex: number): boolean => {
@@ -91,7 +91,10 @@ export function useGardenState() {
     const current = gardenDesk.get();
     const res = harvestPlot(current.garden, plotIndex, Date.now());
     if (!res) return null;
-    commit({ coins: earn(current.coins, res.coins), garden: res.garden });
+    commit(
+      { coins: earn(current.coins, res.coins), garden: res.garden },
+      current.coins,
+    );
     doWork("farm-harvest");
     if (res.rare) void playSoundFile("crop-rare", 0.5);
     return {
