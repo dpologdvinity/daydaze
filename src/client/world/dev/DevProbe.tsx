@@ -75,6 +75,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       textures: gl.info.memory.textures,
       lights: countLights(scene),
       objects: countObjects(scene),
+      player: `${player.pos.x.toFixed(2)}, ${player.pos.z.toFixed(2)}`,
+      playerYaw: Number(player.yaw.toFixed(2)),
     });
     t.frames = 0;
     t.since = now;
@@ -145,6 +147,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       const { controls } = get();
       return controls instanceof OrbitControlsImpl ? controls.target : null;
     };
+    canvas.playerPose = () => ({
+      pos: `${player.pos.x.toFixed(2)},${player.pos.z.toFixed(2)}`,
+      yaw: player.yaw,
+    });
     // the extension's hook is an EventTarget on window; it takes the object
     const hook: unknown = Reflect.get(window, "__THREE_DEVTOOLS__");
     if (hook instanceof EventTarget) {
@@ -185,7 +191,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       );
     };
     el.addEventListener("pointerdown", onDown);
-    return () => el.removeEventListener("pointerdown", onDown);
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      canvas.playerPose = () => null;
+    };
   }, [scene, box, gl, get, player]);
   // teleport: put the doll where the middle of the view meets the floor
   // (y 0), clamped to the room's walkable area; not while seated or riding
@@ -199,8 +208,24 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       if (!p) return;
       placePlayer(player, ...clampToArea(area, [p.x, p.z]));
     };
+    actions.teleportTo = (x, z, yaw) => {
+      if (
+        player.seat ||
+        player.ride ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(z)
+      )
+        return;
+      placePlayer(player, ...clampToArea(area, [x, z]));
+      if (yaw !== undefined && Number.isFinite(yaw)) {
+        player.walk.yaw = yaw;
+        player.yaw = yaw;
+        player.before.yaw = yaw;
+      }
+    };
     return () => {
       actions.teleport = null;
+      actions.teleportTo = null;
     };
   }, [player, area, get]);
   // look at: free cam on, orbiting the selection from a little way off

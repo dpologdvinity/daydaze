@@ -2365,7 +2365,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
-          "The Man bun and Brushed-up crop hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
+          "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
         title: "12 Real-time woman Hairstyles collection 09",
@@ -2373,7 +2373,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/a2464050ef6f447dbff9ecde1fdb36ca",
         usedFor:
-          "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+          "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Elephant",
