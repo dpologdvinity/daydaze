@@ -10,6 +10,7 @@ import {
 import {
   COURIER_DEPOSIT,
   COURIER_DROPS,
+  COURIER_PICKUPS,
   COURIER_REWARD,
   acceptCourier,
   damageCourier,
@@ -62,15 +63,20 @@ export function CourierHud({
     courierDesk.set({ run });
     if (run) {
       courierHeat();
-      if (!previousRun.current || previousRun.current.endsAt !== run.endsAt)
-        playCourierCue("accepted");
-      else if (run.health < previousRun.current.health)
-        playCourierCue("damage");
+      if (!previousRun.current || previousRun.current.endsAt !== run.endsAt) {
+        const car = currentCar();
+        const pickup =
+          car && nearCourierPickup(vec2(car.position[0], car.position[1]));
+        void playCourierCue(
+          pickup && pickup !== COURIER_PICKUPS[0] ? "accepted" : "handoff",
+        );
+      } else if (run.health < previousRun.current.health)
+        void playCourierCue("damage");
     } else if (previousRun.current && result) {
       if (result === "delivered") {
         lowerCourierHeat();
-        playCourierCue("delivered");
-      } else playCourierCue("failed");
+        void playCourierCue("delivered");
+      } else void playCourierCue(result === "seized" ? "seized" : "failed");
     }
     if (!run || !previousRun.current) lastDistrict.current = null;
     previousRun.current = run;
@@ -102,7 +108,7 @@ export function CourierHud({
       if (fading) return;
       if (run.endsAt - time <= 15_000 && warnedRun.current !== run.endsAt) {
         warnedRun.current = run.endsAt;
-        playCourierCue("warning");
+        void playCourierCue("warning");
       }
       const car = currentCar();
       if (!car) return;

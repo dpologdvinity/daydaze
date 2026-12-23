@@ -1,89 +1,63 @@
-// Courier cues use the shared audio bus and stay safe before audio unlock.
+// Courier sounds use licensed one-shots, preload in the city, and share mute.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
-import { toAudioContext } from "./fakeAudioContext.ts";
 import { playCourierCue } from "./courierSounds.ts";
+import { soundsFor } from "./ambience.ts";
+import { COURIER_SOUND_IDS, type OneShotId } from "./soundIds.ts";
 
-test("every courier cue is silent when Web Audio is unavailable", () => {
-  resetSharedAudioBusForTests();
+test("courier one-shots have both formats and preload in the city", () => {
+  for (const id of COURIER_SOUND_IDS) {
+    assert.ok(soundsFor("city").includes(id));
+    for (const extension of ["ogg", "mp3"])
+      assert.ok(
+        existsSync(
+          new URL(`../../public/audio/${id}.${extension}`, import.meta.url),
+        ),
+      );
+  }
+});
+
+test("courier events play dedicated recordings and vary cargo impacts", async () => {
+  const played: OneShotId[] = [];
+  const play = (id: OneShotId) => {
+    played.push(id);
+    return Promise.resolve();
+  };
   for (const cue of [
     "accepted",
-    "damage",
+    "handoff",
     "warning",
     "delivered",
     "failed",
+    "seized",
+    "damage",
+    "damage",
+    "damage",
   ] as const)
-    assert.equal(playCourierCue(cue), false);
+    await playCourierCue(cue, play);
+  assert.deepEqual(played.slice(0, 7), [
+    "courier-phone",
+    "courier-handoff",
+    "courier-warning",
+    "courier-success",
+    "courier-cash",
+    "courier-failed",
+    "courier-seized",
+  ]);
+  assert.deepEqual(
+    new Set(played.slice(7)),
+    new Set([
+      "courier-damage-box",
+      "courier-damage-jars",
+      "courier-damage-rattle",
+    ]),
+  );
 });
 
-test("courier cues schedule distinct tones and a cargo rattle", () => {
-  const frequencies: number[] = [];
-  let stops = 0;
-  let noises = 0;
-  const node = () => {
-    const n = {
-      connect: (target: unknown) => target ?? n,
-      disconnect: () => {},
-      gain: {
-        value: 1,
-        setValueAtTime: () => {},
-        exponentialRampToValueAtTime: () => {},
-      },
-      frequency: {
-        setValueAtTime: (frequency: number) => frequencies.push(frequency),
-      },
-      Q: { setValueAtTime: () => {} },
-      start: () => {},
-      stop: () => {
-        stops++;
-      },
-    };
-    return n;
-  };
-  const previous = Reflect.get(globalThis, "AudioContext");
-  try {
-    Reflect.set(
-      globalThis,
-      "AudioContext",
-      class {
-        constructor() {
-          return toAudioContext({
-            currentTime: 0,
-            state: "running",
-            sampleRate: 44100,
-            destination: {},
-            createGain: node,
-            createOscillator: node,
-            createBiquadFilter: node,
-            createBuffer: () => ({
-              getChannelData: () => new Float32Array(88200),
-            }),
-            createBufferSource: () => {
-              noises++;
-              return node();
-            },
-            resume: () => Promise.resolve(),
-            close: () => Promise.resolve(),
-          });
-        }
-      },
-    );
-    resetSharedAudioBusForTests();
-    assert.equal(playCourierCue("accepted"), true);
-    assert.deepEqual(frequencies, [697, 1209, 770, 1336]);
-    assert.equal(stops, 4);
-    frequencies.length = 0;
-    assert.equal(playCourierCue("damage"), true);
-    assert.equal(noises, 2);
-    assert.ok(stops >= 8);
-    for (const cue of ["warning", "delivered", "failed"] as const) {
-      frequencies.length = 0;
-      assert.equal(playCourierCue(cue), true);
-      assert.ok(frequencies.length >= 2);
-    }
-  } finally {
-    Reflect.set(globalThis, "AudioContext", previous);
-    resetSharedAudioBusForTests();
-  }
+test("courier recordings stay safe when Web Audio is unavailable", async () => {
+  resetSharedAudioBusForTests();
+  await playCourierCue("accepted");
+  await playCourierCue("delivered");
 });

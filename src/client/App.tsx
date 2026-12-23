@@ -340,10 +340,18 @@ export function App() {
     };
   }, []);
   const previousCoins = useRef(save.coins);
+  const previousCourier = useRef(save.courier.run);
   useEffect(() => {
-    if (save.coins > previousCoins.current) void playSoundFile("coin");
+    const delivered =
+      previousCourier.current &&
+      !save.courier.run &&
+      save.courier.result === "delivered";
+    // Courier delivery has its own cash and success recordings.
+    if (save.coins > previousCoins.current && !delivered)
+      void playSoundFile("coin");
     previousCoins.current = save.coins;
-  }, [save.coins]);
+    previousCourier.current = save.courier.run;
+  }, [save.coins, save.courier.run, save.courier.result]);
 
   const [here, setHere] = useState(() => {
     // a sentence still running resumes in the cell block

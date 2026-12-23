@@ -1,5 +1,18 @@
 // One-shot sound file ids (public/audio/<id>.ogg).
 
+export const COURIER_SOUND_IDS = [
+  "courier-phone",
+  "courier-handoff",
+  "courier-damage-box",
+  "courier-damage-jars",
+  "courier-damage-rattle",
+  "courier-warning",
+  "courier-cash",
+  "courier-success",
+  "courier-failed",
+  "courier-seized",
+] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | "door"
@@ -18,4 +31,5 @@ export type OneShotId =
   | "bus-brake"
   | "step-pavement"
   | "step-wood"
-  | "step-sand";
+  | "step-sand"
+  | (typeof COURIER_SOUND_IDS)[number];
