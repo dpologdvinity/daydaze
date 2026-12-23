@@ -1,7 +1,11 @@
 // Pure selection of the ambience appropriate to a place and its daylight.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
-import { WEED_SOUND_IDS, type OneShotId } from "./soundIds.ts";
+import {
+  COURIER_SOUND_IDS,
+  WEED_SOUND_IDS,
+  type OneShotId,
+} from "./soundIds.ts";
 import { allows, type ContentTier } from "../game/age.ts";
 import { daylightAt } from "../game/city/daylight.ts";
 
@@ -118,7 +122,13 @@ export function soundsFor(
   )
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "city")
-    sounds.push("step-pavement", "step-wood", "step-sand", "bus-door");
+    sounds.push(
+      "step-pavement",
+      "step-wood",
+      "step-sand",
+      "bus-door",
+      ...COURIER_SOUND_IDS,
+    );
   else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
   else if (
     room === "water-park" ||

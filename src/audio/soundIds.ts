@@ -10,9 +10,23 @@ export const WEED_SOUND_IDS = [
   "strain-wrapper",
 ] as const;
 
+export const COURIER_SOUND_IDS = [
+  "courier-phone",
+  "courier-handoff",
+  "courier-damage-box",
+  "courier-damage-jars",
+  "courier-damage-rattle",
+  "courier-warning",
+  "courier-cash",
+  "courier-success",
+  "courier-failed",
+  "courier-seized",
+] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | (typeof WEED_SOUND_IDS)[number]
+  | (typeof COURIER_SOUND_IDS)[number]
   | "door"
   | "horn"
   | "coin"
