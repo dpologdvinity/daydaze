@@ -1,0 +1,11 @@
+Model Information:
+* title:	Hair For Ray II Demo
+* source:	https://sketchfab.com/3d-models/hair-for-ray-ii-demo-aaa7d92979eb439fa2bd83ddebd290e6
+* author:	ChamberSu1996 (https://sketchfab.com/chambersu1996)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hair For Ray II Demo" (https://sketchfab.com/3d-models/hair-for-ray-ii-demo-aaa7d92979eb439fa2bd83ddebd290e6) by ChamberSu1996 (https://sketchfab.com/chambersu1996) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
