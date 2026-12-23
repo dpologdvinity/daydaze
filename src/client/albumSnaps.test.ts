@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   addSnap,
   keepSnap,
+  mergeSnaps,
   parseSnaps,
   SNAP_LIMIT,
   snaps,
@@ -67,4 +68,50 @@ test("a failed storage write preserves the print for this visit", () => {
     if (prev) Object.defineProperty(globalThis, "localStorage", prev);
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
+});
+
+test("a stale tab merges photos saved by another tab before writing", () => {
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const state = snaps.get();
+  const other = { ...snap(2), id: "booth-other" };
+  let stored = JSON.stringify([other, snap(1)]);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => stored,
+      setItem: (_key: string, value: string) => {
+        stored = value;
+      },
+    },
+  });
+  try {
+    snaps.set({ list: [snap(1)], loaded: true });
+    assert.equal(keepSnap({ ...snap(3), id: "booth-new" }), true);
+    assert.deepEqual(parseSnaps(stored), [
+      { ...snap(3), id: "booth-new" },
+      other,
+      snap(1),
+    ]);
+  } finally {
+    snaps.set(state);
+    if (prev) Object.defineProperty(globalThis, "localStorage", prev);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
+
+test("concurrent album writes converge without duplicate session identities", () => {
+  const first = { ...snap(1), id: "same-session" };
+  const second = { ...snap(2), id: "other-session" };
+  const third = snap(3);
+  assert.deepEqual(mergeSnaps([third, first], [second, first]), [
+    third,
+    second,
+    first,
+  ]);
+  assert.deepEqual(mergeSnaps([second, first], [third, first]), [
+    third,
+    second,
+    first,
+  ]);
+  assert.deepEqual(mergeSnaps([first], [{ ...first, at: 20 }]), [first]);
 });

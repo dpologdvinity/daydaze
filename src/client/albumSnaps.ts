@@ -43,6 +43,27 @@ export const addSnap = (album: readonly Snap[], snap: Snap): Snap[] =>
     ? [...album]
     : [snap, ...album].slice(0, SNAP_LIMIT);
 
+const snapKey = (snap: Snap): string =>
+  snap.id
+    ? `booth:${snap.id}`
+    : JSON.stringify([snap.at, snap.place, snap.src]);
+
+/** Preserve stored captures and merge distinct local entries in date order. */
+export function mergeSnaps(
+  stored: readonly Snap[],
+  local: readonly Snap[],
+): Snap[] {
+  const entries = new Map<string, Snap>();
+  for (const snap of [...stored, ...local]) {
+    const key = snapKey(snap);
+    if (!entries.has(key)) entries.set(key, snap);
+  }
+  return [...entries.entries()]
+    .sort(([aKey, a], [bKey, b]) => b.at - a.at || aKey.localeCompare(bKey))
+    .slice(0, SNAP_LIMIT)
+    .map(([, snap]) => snap);
+}
+
 function read(): Snap[] {
   try {
     return parseSnaps(localStorage.getItem(KEY));
@@ -57,15 +78,7 @@ export const snaps = createStore<{ list: Snap[]; loaded: boolean }>({
   loaded: false,
 });
 
-/** Loads the stored snapshots once. */
-export function loadSnaps(): void {
-  if (!snaps.get().loaded) snaps.set({ list: read(), loaded: true });
-}
-
-/** Files a new snapshot in the album (and on this device). */
-export function keepSnap(snap: Snap): boolean {
-  const list = addSnap(snaps.get().loaded ? snaps.get().list : read(), snap);
-  snaps.set({ list, loaded: true });
+function write(list: Snap[]): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
     return true;
@@ -73,4 +86,39 @@ export function keepSnap(snap: Snap): boolean {
     // full or blocked storage: the album keeps it for this visit only
     return false;
   }
+}
+
+let listening = false;
+function syncSnaps(event: StorageEvent): void {
+  if (event.key !== KEY && event.key !== null) return;
+  if (event.newValue === null) {
+    snaps.set({ list: [], loaded: true });
+    return;
+  }
+  // A simultaneous write may already have replaced the event's value. Merge
+  // both values and the current tab so the two writers converge on one album.
+  const latest = read();
+  const list = mergeSnaps(
+    latest,
+    mergeSnaps(parseSnaps(event.newValue), snaps.get().list),
+  );
+  snaps.set({ list, loaded: true });
+  if (JSON.stringify(latest) !== JSON.stringify(list)) write(list);
+}
+
+/** Load the album and keep other tabs' photos visible while this one is open. */
+export function loadSnaps(): void {
+  if (!listening && typeof window !== "undefined") {
+    window.addEventListener("storage", syncSnaps);
+    listening = true;
+  }
+  if (!snaps.get().loaded) snaps.set({ list: read(), loaded: true });
+}
+
+/** Files a new snapshot in the album (and on this device). */
+export function keepSnap(snap: Snap): boolean {
+  loadSnaps();
+  const list = addSnap(mergeSnaps(read(), snaps.get().list), snap);
+  snaps.set({ list, loaded: true });
+  return write(list);
 }
