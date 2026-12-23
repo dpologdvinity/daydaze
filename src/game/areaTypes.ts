@@ -13,4 +13,9 @@ export type WalkArea = {
   surfaces: readonly (readonly Vec2[])[];
   blockers: readonly (readonly Vec2[])[];
   portals: readonly Portal[];
+  /** Optional local detours around furniture and through venue entrances. */
+  routes?: readonly {
+    surfaces: readonly (readonly Vec2[])[];
+    waypoints: readonly Vec2[];
+  }[];
 };

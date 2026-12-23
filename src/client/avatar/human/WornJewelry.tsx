@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
-import { useGraphics, useDetail } from "../../world/quality.ts";
+import { useGraphics, useDetail, useQuality } from "../../world/quality.ts";
 import {
   hairWorn,
   jewelryFiles,
@@ -179,6 +179,7 @@ function buildJewelry(
   hair: HairBuild | null,
 ): THREE.Group {
   const buckets = new Map<JewelryBucket, Piece[]>();
+  const group = new THREE.Group();
   for (const { mesh, color, bucket } of hair ? hairMeshes(hair, bones) : []) {
     const list = buckets.get(bucket) ?? [];
     list.push({ mesh, color });
@@ -189,6 +190,19 @@ function buildJewelry(
     if (!scene) return;
     for (const mesh of rebound(scene, bones)) {
       const role = Array.isArray(mesh.material) ? "" : mesh.material.name;
+      // The lace's holes and detail come from its original UV texture.
+      if (
+        role === "lace" &&
+        mesh.material instanceof THREE.MeshStandardMaterial
+      ) {
+        mesh.material = mesh.material.clone();
+        mesh.material.alphaTest = 0.5;
+        mesh.material.transparent = false;
+        mesh.frustumCulled = false;
+        mesh.morphTargetInfluences?.fill(0);
+        group.add(mesh);
+        continue;
+      }
       const tint = partTint(role, file.metal, file.stone);
       if (!tint) continue;
       const list = buckets.get(tint.bucket) ?? [];
@@ -196,7 +210,6 @@ function buildJewelry(
       buckets.set(tint.bucket, list);
     }
   });
-  const group = new THREE.Group();
   for (const [bucket, pieces] of buckets) {
     const material = bucketMaterial(bucket, rich);
     const merged = mergeGarments(pieces);
@@ -253,7 +266,12 @@ export function WornJewelry({
   far: { current: boolean };
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
-  const files = useMemo(() => jewelryFiles(jewelry, suffix), [jewelry, suffix]);
+  const quality = useQuality();
+  const useHighDetail = useDetail() !== "low";
+  const files = useMemo(
+    () => jewelryFiles(jewelry, suffix, quality === "ultra" && useHighDetail),
+    [jewelry, suffix, quality, useHighDetail],
+  );
   const worn = useMemo(() => hairWorn(jewelry), [jewelry]);
   // both loads start at once, so hair pieces add no wait after the rest
   const kitLoad = worn.length && hairKey ? loadHairKit() : NO_KIT;
@@ -266,7 +284,7 @@ export function WornJewelry({
         : null,
     [kit, hairKey, worn, suffix, restInverse],
   );
-  const rich = useDetail() !== "low";
+  const rich = useHighDetail;
   const { shadows } = useGraphics();
   const group = useMemo(
     () => buildJewelry(files, scenes, bones, rich, hair),

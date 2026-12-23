@@ -1,6 +1,8 @@
 // Dev-only doll lab, not linked from the game. Open
 // /src/client/avatar/lineup.html?shot=face|body|lineup|far on the dev server.
 // Writes draw-call and triangle counts to data-stats on <body> for before/after.
+import "../adult.ts";
+import { QualityContext } from "../world/quality.ts";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -1492,4 +1494,14 @@ if (asset) {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
-createRoot(root).render(assetUrl ? <AssetPreview url={assetUrl} /> : <Lab />);
+createRoot(root).render(
+  <QualityContext.Provider
+    value={
+      new URLSearchParams(location.search).get("quality") === "ultra"
+        ? "ultra"
+        : "high"
+    }
+  >
+    {assetUrl ? <AssetPreview url={assetUrl} /> : <Lab />}
+  </QualityContext.Provider>,
+);
