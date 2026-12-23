@@ -1,0 +1,154 @@
+// The game menu: a dialog of icon tiles for every control you reach for now
+// and then (sound, photo, map, phone, collections, friends, skates, graphics,
+// credits), with the occasional pickers beneath. Settings is a tile that opens
+// a second pane inside the same dialog. The Menu button lives in the top-right
+// cluster (`MenuButton`). The dialog closes on Escape, on Close, on the scrim,
+// and after a tile that opens something else; focus returns to the Menu button.
+
+import { lazy, Suspense, useEffect, useState, type JSX } from "react";
+import { createPortal } from "react-dom";
+import { BackIcon, CreditsIcon, GraphicsIcon, SettingsIcon } from "./icons.tsx";
+import { Button, Sheet } from "./kit/index.ts";
+import { closeMenu, gameMenu, type GameMenuProps } from "./GameMenu.tsx";
+
+// the graphics sheet and its option tables are only needed once it is opened
+const GraphicsPanel = lazy(() =>
+  import("./GraphicsPanel.tsx").then((m) => ({ default: m.GraphicsPanel })),
+);
+
+// the credits ledger is 50 KB of text nobody needs until they open it
+const CreditsPanel = lazy(() =>
+  import("./CreditsPanel.tsx").then((m) => ({ default: m.CreditsPanel })),
+);
+
+/** Puts focus back on the Menu button after a dialog it opened closes. */
+const focusMenuButton = () =>
+  document.querySelector<HTMLElement>(".menu-open")?.focus();
+
+export function GameMenuPanel({
+  children,
+  settings,
+  graphics,
+  setGraphics,
+}: GameMenuProps): JSX.Element {
+  const { open } = gameMenu.use();
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [graphicsOpen, setGraphicsOpen] = useState(false);
+  const [pane, setPane] = useState<"tiles" | "settings">("tiles");
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      closeMenu();
+      focusMenuButton();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+  // the menu always opens on its tiles
+  useEffect(() => {
+    if (!open) setPane("tiles");
+  }, [open]);
+  return (
+    <>
+      {/* drawn into the body: the dock this component sits in has
+          pointer-events none and its own stacking context */}
+      {open &&
+        createPortal(
+          <>
+            <div
+              className="menu-scrim"
+              aria-hidden="true"
+              onClick={closeMenu}
+            />
+            <Sheet
+              id="game-menu"
+              className="menu-dialog"
+              role="dialog"
+              title="Menu"
+              onClose={closeMenu}
+              closeLabel="Close menu"
+            >
+              {pane === "tiles" ? (
+                <>
+                  {children}
+                  <div className="game-menu-items">
+                    <button
+                      type="button"
+                      className="drink"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        closeMenu();
+                        setGraphicsOpen(true);
+                      }}
+                    >
+                      <GraphicsIcon />
+                      Graphics
+                    </button>
+                    <button
+                      type="button"
+                      className="drink"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        closeMenu();
+                        setCreditsOpen(true);
+                      }}
+                    >
+                      <CreditsIcon />
+                      Credits
+                    </button>
+                    <button
+                      type="button"
+                      className="drink"
+                      onClick={() => setPane("settings")}
+                    >
+                      <SettingsIcon />
+                      Settings
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <section className="menu-settings" aria-label="Settings">
+                  <div className="menu-settings-head">
+                    <Button
+                      variant="ghost"
+                      aria-label="Back to menu"
+                      onClick={() => setPane("tiles")}
+                    >
+                      <BackIcon />
+                      Back
+                    </Button>
+                    <h3>Settings</h3>
+                  </div>
+                  {settings}
+                </section>
+              )}
+            </Sheet>
+          </>,
+          document.body,
+        )}
+      {graphicsOpen && (
+        <Suspense fallback={null}>
+          <GraphicsPanel
+            graphics={graphics}
+            onChange={setGraphics}
+            onClose={() => {
+              setGraphicsOpen(false);
+              focusMenuButton();
+            }}
+          />
+        </Suspense>
+      )}
+      {creditsOpen && (
+        <Suspense fallback={null}>
+          <CreditsPanel
+            onClose={() => {
+              setCreditsOpen(false);
+              focusMenuButton();
+            }}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+}
