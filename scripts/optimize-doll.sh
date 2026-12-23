@@ -57,8 +57,9 @@ for src in "${files[@]}"; do
   if [[ "$name" == hair-*-lo || "$name" == body*-lo ]]; then continue; fi
   node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$src" "$f" $flag
   near_opts=("${OPTS[@]}")
-  # Source-fidelity builds can retain their original near texture dimensions.
-  if [[ "$name" == hair-* && "${HAIR_ORIGINAL_MAPS:-}" == 1 ]]; then
+  # Preserve near hair maps at their authored dimensions and encoding.
+  # The distant model alone uses the reduced atlas.
+  if [[ "$name" == hair-* ]]; then
     near_opts+=(--texture-compress false --texture-size 65536)
   fi
   npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}"
