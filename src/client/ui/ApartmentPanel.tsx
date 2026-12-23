@@ -7,6 +7,8 @@ import { Panel } from "./kit/index.ts";
 import { CookingPanel } from "../rooms/homeCooking/CookingPanel.tsx";
 import type { CookingRun } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
+import { ADULT_OK } from "../adult.ts";
+import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
 import { useState } from "react";
 import {
   FURNITURE_CATALOG,
@@ -54,6 +56,7 @@ export function ApartmentPanel({
   onCook: (run: CookingRun) => void;
 }) {
   const [cooking, setCooking] = useState(false);
+  const [growing, setGrowing] = useState(false);
   const [choice, setChoice] = useState<FurnitureId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [moving, setMoving] = useState(false);
@@ -141,6 +144,9 @@ export function ApartmentPanel({
         onClose={() => setCooking(false)}
       />
     );
+  if (ADULT_OK && growing)
+    return <GrowPanel onClose={() => setGrowing(false)} />;
+
   return (
     <Panel
       title="Decorate your apartment"
@@ -167,6 +173,11 @@ export function ApartmentPanel({
       <button type="button" onClick={() => setCooking(true)}>
         Home cooking
       </button>
+      {ADULT_OK && (
+        <button type="button" onClick={() => setGrowing(true)}>
+          Grow garden
+        </button>
+      )}
       <fieldset>
         <legend>Furniture</legend>
         <p>Buy more at the Thrift Temple.</p>

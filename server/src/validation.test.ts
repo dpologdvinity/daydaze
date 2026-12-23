@@ -104,6 +104,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     fishJournal: save.fishJournal,
     bouquet: save.bouquet,
     garden: save.garden,
+    grow: save.grow,
     inventory: save.inventory,
     giftDay: save.giftDay,
     streak: save.streak,
@@ -139,6 +140,9 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, pots: undefined }),
     JSON.stringify({ ...save, consigned: undefined }),
     JSON.stringify({ ...save, contests: undefined }),
+    // A stale upload must not silently discard a grow station from a new client.
+    JSON.stringify({ ...save, grow: undefined }),
+    JSON.stringify({ ...save, grow: [{ strain: "invalid" }, null] }),
     // A cached client cannot erase the saved fishing journal by omitting it.
     JSON.stringify({ ...save, fishJournal: undefined }),
     JSON.stringify({ ...save, fishJournal: { marina: { Sardine: 99 } } }),
