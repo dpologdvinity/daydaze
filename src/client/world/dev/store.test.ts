@@ -72,7 +72,7 @@ test("patch updates state, notifies subscribers, and resetPrefs restores default
     },
   });
   let calls = 0;
-  const unsub = subscribe(() => {
+  const unsubscribe = subscribe(() => {
     calls++;
   });
   try {
@@ -104,7 +104,7 @@ test("patch updates state, notifies subscribers, and resetPrefs restores default
     assert.equal(devState().wireframe, DEFAULT_PREFS.wireframe);
     assert.equal(devState().paused, false);
   } finally {
-    unsub();
+    unsubscribe();
     if (prevStorage) {
       Object.defineProperty(globalThis, "localStorage", prevStorage);
     } else {
