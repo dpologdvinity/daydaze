@@ -16,3 +16,5 @@ Downloaded source assets used by Daydaze, before in-game normalization, mesh or 
 Additional hospital model: `hospital/prescription.zip`, [3Dexter, Prescription Pill Bottle](https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a), CC BY 4.0. Fight recordings are indexed in `audio/fight/README.md`.
 
 Hair source packages, license records, and per-file checksums are in [hair/](hair/README.md).
+
+MakeHuman community wardrobe originals, license records, and per-file checksums are in [makehuman/](makehuman/README.md).
