@@ -24,23 +24,6 @@ permissions:
   contents: read
 
 jobs:
-  setup:
-    name: setup
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Check the dependency tree
-        run: npm ls --omit=optional > /dev/null
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
   lint:
     name: lint
     runs-on: ubuntu-24.04
@@ -133,6 +116,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Check the dependency tree
+        run: npm ls --omit=optional > /dev/null
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Production build
         run: npm run build
       - name: Performance budget (initial JS under 600 KB gzipped)
