@@ -2,6 +2,7 @@
 // wallet into the pouch. Used by the gas-station counter (hemp), the Green
 // Haze dispensary (every other strain) and the street dealer (a few a day). 18+ only.
 
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { activeTier, allows } from "../../game/age.ts";
@@ -24,6 +25,7 @@ export function WeedShopPanel({
   title: string;
 }): JSX.Element | null {
   const { coins, inventory } = pouchDesk.use();
+  const closed = useServiceStatus(shop === "dispensary" ? "green-haze" : null);
   if (!allows(activeTier(), "drugs")) return null;
   const full = totalOf(inventory) >= MAX_TOTAL;
   return (
@@ -36,6 +38,7 @@ export function WeedShopPanel({
       <p className="game-score">
         {title} · {coins} coins
       </p>
+      {closed && <p role="status">{closed}</p>}
       {full && <p role="status">Your pouch is full</p>}
       <div className="game-row">
         {menuFor(shop, dayOf(Date.now())).map(({ id, price }) => (
@@ -43,9 +46,15 @@ export function WeedShopPanel({
             key={id}
             type="button"
             disabled={
-              coins < price || full || (inventory[id] ?? 0) >= MAX_PER_ITEM
+              !!closed ||
+              coins < price ||
+              full ||
+              (inventory[id] ?? 0) >= MAX_PER_ITEM
             }
-            onClick={() => buy(shop, id)}
+            onClick={() => {
+              if (shop !== "dispensary" || serviceIsOpen("green-haze"))
+                buy(shop, id);
+            }}
           >
             Buy {itemOf(id)?.name} · {price} coins
           </button>

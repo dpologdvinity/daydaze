@@ -5,6 +5,12 @@
 
 import { useEffect, useState } from "react";
 import * as THREE from "three";
+import {
+  nextOpening,
+  serviceOpen,
+  type ServiceId,
+} from "../../game/city/schedules.ts";
+import { parseDateFlag } from "../../game/city/season.ts";
 import { cityTime } from "../../game/city/cityClock.ts";
 import {
   parseWeatherFlag,
@@ -157,6 +163,9 @@ function useCityClockReading<T>(
 
 const readDaylight = () => daylightAt(cityHour());
 
+const readCityHour = () => cityHour();
+export const useCityHour = () => useCityClockReading(readCityHour, 1000);
+
 /** The light now, refreshed every 30 s and whenever the dev pin moves. */
 export function useDaylight(): Daylight {
   const light = useCityClockReading(readDaylight);
@@ -173,3 +182,38 @@ const readColorGrade = () => colorGradeAt(cityHour());
 
 /** The Realistic-look per-hour color grade, refreshed with the city clock. */
 export const useColorGrade = () => useCityClockReading(readColorGrade);
+
+/** Staffed service availability follows the same clock as the street. */
+export function serviceIsOpen(id: ServiceId): boolean {
+  const date = cityDate();
+  const day = cityTime(parseDateFlag(locationSearch()) ?? date).weekday;
+  return serviceOpen(id, day, cityHour(date));
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** A counter's status, with its next opening when closed. */
+export function serviceStatus(id: ServiceId): string | null {
+  const date = cityDate();
+  const day = cityTime(parseDateFlag(locationSearch()) ?? date).weekday;
+  const hour = cityHour(date);
+  if (serviceOpen(id, day, hour)) return null;
+  const next = nextOpening(id, day, hour);
+  const time = `${next.hour % 12 || 12} ${next.hour < 12 ? "AM" : "PM"}`;
+  return `Closed · opens ${next.weekday === day ? "today" : DAYS[next.weekday]} at ${time}`;
+}
+
+export function useServiceStatus(id: ServiceId | null): string | null {
+  const [status, setStatus] = useState(() => (id ? serviceStatus(id) : null));
+  useEffect(() => {
+    const refresh = () => setStatus(id ? serviceStatus(id) : null);
+    refresh();
+    if (id === null) return;
+    const timer = window.setInterval(refresh, 1000);
+    devListeners.add(refresh);
+    return () => {
+      window.clearInterval(timer);
+      devListeners.delete(refresh);
+    };
+  }, [id]);
+  return status;
+}

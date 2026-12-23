@@ -4,6 +4,7 @@
 // is free. Purchases go through onBuy; a failed one says why and changes
 // nothing.
 
+import { serviceIsOpen } from "../city/daylight.ts";
 import { useState, type JSX } from "react";
 import {
   encodeJewelry,
@@ -60,11 +61,13 @@ export function JewelryCounter({
   setLook,
   wardrobe,
   onBuy,
+  closed,
 }: {
   look: Look;
   setLook: (look: Look) => void;
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
+  closed: boolean;
 }): JSX.Element {
   const [group, setGroup] = useState<JewelryKind>("lobe");
   const [side, setSide] = useState<JewelrySide>("both");
@@ -91,6 +94,7 @@ export function JewelryCounter({
   // buys a part that isn't owned yet; false when the purchase fails
   const pay = (part: Part, id: string): boolean => {
     if (ownsJewel(part, id, wardrobe)) return true;
+    if (!serviceIsOpen("piercing")) return false;
     const r = onBuy(jewelId(part, id));
     if (!r.ok) setNote(SAY[r.reason]);
     return r.ok;
@@ -118,6 +122,7 @@ export function JewelryCounter({
             <button
               type="button"
               aria-pressed={worn?.piece === piece.id}
+              disabled={closed && !ownsJewel("piece", piece.id, wardrobe)}
               onClick={() => {
                 if (!pay("piece", piece.id)) return;
                 const { metal, stone } = startFinish(
@@ -147,6 +152,7 @@ export function JewelryCounter({
                 <button
                   type="button"
                   aria-pressed={worn.metal === m.id}
+                  disabled={closed && !ownsJewel("metal", m.id, wardrobe)}
                   onClick={() => {
                     if (!pay("metal", m.id)) return;
                     finish({ metal: m.id });

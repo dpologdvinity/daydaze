@@ -206,7 +206,7 @@ export function ThriftTemple({ onPick }: { onPick: PickHandler }): JSX.Element {
     if (!shopper.current || calm) return;
     shopper.current.position.x = -5 + Math.sin(clock.elapsedTime * 0.25) * 0.9;
   });
-  const shop = () => openShop("thrift", "Thrift Temple");
+  const shop = () => openShop("thrift", "Thrift Temple", "thrift-temple");
   return (
     <>
       <color attach="background" args={["#1a1018"]} />

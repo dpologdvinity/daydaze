@@ -260,3 +260,24 @@ test("street hair is a natural shade, with a few dyed heads", () => {
   assert.ok(dyed <= PEDESTRIANS.length / 10, `${dyed} dyed`);
   assert.ok(shades.size >= 6, `${shades.size} shades`);
 });
+
+test("the street roster favors daytime recreation and late-night social walkers", async () => {
+  const { pedestrianOut } = await import("./pedestrians.ts");
+  const recreation = PEDESTRIANS.filter(
+    (p) => p.dog || p.bike || p.look.gait === "jog",
+  );
+  assert.ok(recreation.every((p) => pedestrianOut(p, 14)));
+  assert.equal(recreation.filter((p) => pedestrianOut(p, 23)).length, 0);
+  const night = PEDESTRIANS.filter((p) => pedestrianOut(p, 23));
+  const overnight = PEDESTRIANS.filter((p) => pedestrianOut(p, 4));
+  assert.ok(night.length > overnight.length && overnight.length > 0);
+  assert.ok(night.some((p) => p.schedule === "nightlife"));
+  assert.ok(PEDESTRIANS.filter((p) => p.schedule === "commuter").length > 0);
+  assert.ok(
+    PEDESTRIANS.filter((p) => p.schedule === "commuter" && pedestrianOut(p, 8))
+      .length >
+      PEDESTRIANS.filter(
+        (p) => p.schedule === "commuter" && pedestrianOut(p, 23),
+      ).length,
+  );
+});

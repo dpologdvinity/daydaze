@@ -107,3 +107,15 @@ test("riders wait, board and leave only at their own stop", () => {
     assert.equal(busRiderAt(arrival + 5, i, true, rider), false);
   }
 });
+
+test("bus rider frequency peaks on the commute and drops overnight", async () => {
+  const { busRiderScheduled } = await import("./transit.ts");
+  const count = (hour: number, stop: number, leaving: boolean) =>
+    Array.from({ length: 30 }, (_, cycle) =>
+      busRiderScheduled(cycle, stop, leaving, hour),
+    ).filter(Boolean).length;
+  assert.ok(count(8, 0, true) > count(14, 0, true));
+  assert.ok(count(18, 0, false) > count(14, 0, false));
+  assert.ok(count(14, 0, true) > count(4, 0, true));
+  assert.ok(count(8, 0, true) > count(8, 0, false));
+});

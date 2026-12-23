@@ -6,4 +6,8 @@ import { COOKOFF } from "../../../game/cookOff.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 
 /** The cook-off's order session. */
-export const cookOffSession = createOrderSession(COOKOFF, "cook-off");
+export const cookOffSession = createOrderSession(
+  COOKOFF,
+  "cook-off",
+  "kamayan-hall",
+);

@@ -1,5 +1,6 @@
 // Line 1: a deterministic street loop. Timetable and poses share the same
 // arc-length path, so signs stay exact even after a tab sleeps or frames drop.
+import { hash2 } from "./hash.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../walk.ts";
 
@@ -98,4 +99,26 @@ export function canBoard(
 }
 export function canGetOff(bus: BusPose): boolean {
   return bus.stop >= 0;
+}
+
+/** Whether a rider appears on a particular bus arrival, keeping two slots per stop. */
+export function busRiderScheduled(
+  cycle: number,
+  stop: number,
+  leaving: boolean,
+  hour: number,
+): boolean {
+  const morning = hour >= 7 && hour < 10;
+  const evening = hour >= 16 && hour < 19;
+  const workStop = stop === 0 || stop === 2;
+  const favored = leaving === (morning ? workStop : !workStop);
+  const probability =
+    morning || evening
+      ? favored
+        ? 1
+        : 0.65
+      : hour >= 2 && hour < 6
+        ? 0.12
+        : 0.45;
+  return hash2(cycle, 224 + stop * 2 + Number(leaving)) < probability;
 }

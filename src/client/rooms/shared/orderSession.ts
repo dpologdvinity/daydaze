@@ -1,5 +1,7 @@
 // The client session for an order station's shift: one ticket at a time, a
 // timer on each for the tip, and a prize at the end.
+import type { ServiceId } from "../../../game/city/schedules.ts";
+import { serviceIsOpen } from "../../city/daylight.ts";
 import {
   dump,
   newShift,
@@ -20,7 +22,11 @@ import { createStore } from "./store.ts";
 /** A shift at an order station (the espresso bar, the boba bar): tickets one
  * at a time, the clock on each for the tip, a prize at the end (and, at a
  * workplace, a wage). */
-export function createOrderSession(station: Station, prize: PrizeGame) {
+export function createOrderSession(
+  station: Station,
+  prize: PrizeGame,
+  service: ServiceId | null = null,
+) {
   const OFF: {
     on: boolean;
     shift: Shift;
@@ -37,11 +43,13 @@ export function createOrderSession(station: Station, prize: PrizeGame) {
   const update = (shift: Shift) => store.set({ ...store.get(), shift });
   return {
     station,
+    service,
     /** The job a finished shift here is paid as; null for a contest. */
     job: isJob(prize) ? prize : null,
     store,
     /** A shared `seed` gives two cooks the same tickets (the cook-off). */
     start(now: number, seed = Math.floor(Math.random() * 1e6)) {
+      if (service && !serviceIsOpen(service)) return;
       shiftDesk.set({ slip: null });
       store.set({
         on: true,

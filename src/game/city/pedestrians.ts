@@ -9,6 +9,7 @@ import { naturalPace } from "../dance/clips.ts";
 import { NPC_GAITS, gaitOf } from "../gaits.ts";
 import type { Vec2 } from "../walk.ts";
 import type { LandKind } from "../creatures.ts";
+import { neighborhoodAt } from "./cells.ts";
 import { PARK } from "./park.ts";
 import { daylightAt } from "./daylight.ts";
 import { SHOP_Z1 } from "./boardwalk.ts";
@@ -28,6 +29,7 @@ export type Pedestrian = {
   dog?: LandKind;
   /** 0..1: she stays out later than those with lower numbers (see pedestrianOut). */
   night: number;
+  schedule: "commuter" | "recreation" | "nightlife" | "regular";
   /** A cyclist on the boardwalk's deck: drawn as a rider on a bicycle, not a doll. */
   bike?: true;
 };
@@ -106,6 +108,17 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
           ? ((k + rand(i, 3)) / count) * ((2 * length) / 1.3)
           : rand(i, 3) * 400,
       night: rand(i, 13),
+      schedule:
+        jogs || bikes || (inPark && k === 0)
+          ? "recreation"
+          : (neighborhoodAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) ===
+                "nightlife-row" ||
+                s.kind === "boardwalk") &&
+              rand(i, 15) < 0.6
+            ? "nightlife"
+            : rand(i, 15) < 0.45
+              ? "commuter"
+              : "regular",
       // dressed from the wardrobe by streetLook.ts
       look: streetLook(i, { man, jogs, gait }),
     };
@@ -140,7 +153,15 @@ export function pedestrianAt(
 /** Whether she is out at `hour` (0..24): everyone by day, a quarter of the
  * crowd after dark and fewer still at 4 a.m. */
 export function pedestrianOut(p: Pedestrian, hour: number): boolean {
-  return p.night >= 0.75 * daylightAt(hour).neon + 0.18 * quietAt(hour);
+  const neon = daylightAt(hour).neon;
+  const quiet = quietAt(hour);
+  if (p.schedule === "recreation") return p.night >= neon;
+  if (p.schedule === "commuter") {
+    const rush = (hour >= 7 && hour < 10) || (hour >= 16 && hour < 19);
+    return p.night >= (rush ? 0 : 0.95 * neon + 0.05 * quiet);
+  }
+  if (p.schedule === "nightlife") return p.night >= 0.4 * neon + 0.52 * quiet;
+  return p.night >= 0.75 * neon + 0.18 * quiet;
 }
 
 const scratch: PedestrianPose = { x: 0, z: 0, yaw: 0 };

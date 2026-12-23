@@ -198,7 +198,7 @@ export function GalleriaNpcs(): JSX.Element {
             seed={181 + i}
             greet={i === 0}
             context={CONTEXT}
-            onTap={() => openShop(shop, store.name)}
+            onTap={() => openShop(shop, store.name, "galleria")}
           />
         );
       })}

@@ -5,6 +5,8 @@
 // remembers of the player (game/npcMemory.ts), and uses their name once it
 // knows them.
 
+import { isServiceId, type ServiceId } from "../../../game/city/schedules.ts";
+import { useServiceStatus } from "../../city/daylight.ts";
 import { stateSituation } from "../../../game/effects/buzz.ts";
 import { eventSituation } from "../../../game/events.ts";
 import { PRIDE_CLUBS, prideNightOn } from "../../../game/prideNight.ts";
@@ -42,7 +44,7 @@ const BUBBLE_MS = 6000;
  * the line, so a venue can hang an action on the tap. `figure="crowd"` swaps
  * the full doll for a cheap CrowdFigure, for background people.
  */
-export function TalkingNpc({
+function Npc({
   name,
   role,
   look,
@@ -189,4 +191,22 @@ const ignore = () => {};
 /** A talking clip id as the dance move the doll plays (undefined if unknown). */
 function isTalkClip(id: string): DanceMoveId | undefined {
   return isDanceMoveId(id) ? id : undefined;
+}
+
+type NpcProps = Parameters<typeof Npc>[0];
+/** Shop staff are off duty outside the venue's service hours. */
+function ScheduledNpc({
+  service,
+  ...props
+}: NpcProps & { service: ServiceId }) {
+  const closed = useServiceStatus(service);
+  return closed ? <></> : <Npc {...props} />;
+}
+export function TalkingNpc(props: NpcProps) {
+  const venue = props.context.venue;
+  return isServiceId(venue) && props.role !== "guard" ? (
+    <ScheduledNpc service={venue} {...props} />
+  ) : (
+    <Npc {...props} />
+  );
 }
