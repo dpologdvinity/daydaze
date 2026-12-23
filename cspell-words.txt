@@ -5,6 +5,7 @@ Adair
 Allariz
 Allerlei
 Andersson
+Anthousai
 BAÑOS
 BLACKPINK
 BRDF
@@ -33,6 +34,7 @@ Dimaculangan
 Dumont
 Dyipni
 Eliseevsky
+Erics
 Fabi
 Ferreira
 Garip
@@ -45,6 +47,7 @@ Greenlight
 Grenache
 Gyzen
 Hijo
+Hira
 Hugasan
 Idowu
 Ingenuitee
@@ -120,6 +123,7 @@ Siitonen
 Slinc
 Soler
 Sosna
+Soundschmiede
 Stuffin
 Sulat
 TONGAU
@@ -130,6 +134,7 @@ Tsui
 Ulan
 Villanueva
 Voss
+Vrymaa
 Walang
 Warriorcats
 Weimer
@@ -200,6 +205,7 @@ arpeggiator
 arrowleft
 arroz
 artjoms
+artur
 asado
 assetfactory
 atihan
@@ -484,6 +490,7 @@ dasy
 datablock
 davide
 davidtest
+davjanus
 daydaze
 daydaze's
 deadzone
@@ -561,6 +568,7 @@ enkarra
 enredo
 ensaymada
 envrc
+eqavox
 esac
 especiales
 estong
@@ -867,6 +875,7 @@ kutsinta
 kuya
 kwnet
 kylie
+kywr
 l'oignon
 labada
 lages
@@ -969,6 +978,7 @@ mdma
 mednios
 medscape
 meep
+megahope
 megaman
 megame
 melas
