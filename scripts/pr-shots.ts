@@ -84,7 +84,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "CityMap.tsx": ["city-map"],
   "cityMapRequest.ts": ["city-map"],
-  "Collections.tsx": ["collections"],
+  "Collections.tsx": ["collections", "fish-journal"],
+  "CropMasteryList.tsx": ["farm-mastery", "garden-mastery"],
   "CreditsPanel.tsx": ["credits"],
   "DancePicker.tsx": ["dance-picker"],
   "DeliveryApp.tsx": ["plate-rush-app"],
@@ -663,6 +664,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/animals\//,
     ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
   ],
+  [/^public\/models\/zoo\/pet-trophy/, ["zoo-trophy-high", "zoo-trophy-low"]],
+  [
+    /^src\/client\/(?:rooms\/zoo\/PetShowPanel|rooms\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
+    ["zoo-pet-show"],
+  ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
   [
     /^public\/models\/food\/cooking-tomato/,
@@ -690,6 +696,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/(?:water|ocean|cove)\//,
     ["open-water", "reef-dive", "mermaid-cove"],
+  ],
+  [
+    /^public\/models\/farm\/harvest-basket/,
+    ["farm-harvest-basket", "farm-harvest-basket-low"],
   ],
   [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
   [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],

@@ -198,6 +198,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
       "Adopt a pet",
       panel(() => import("../rooms/zoo/PetPanel.tsx"), "PetPanel"),
     ],
+    [
+      "Pet show",
+      panel(() => import("../rooms/zoo/PetShowPanel.tsx"), "PetShowPanel"),
+    ],
   ),
   "sushi-bar": panel(
     () => import("../rooms/sushi/SushiPanel.tsx"),

@@ -15,6 +15,7 @@ import type { RoomId } from "../rooms.ts";
 import type { SaveV1 } from "../save.ts";
 import { settleShift, type Job, type ShiftResult } from "../shifts.ts";
 import { earn, payoutFor, type PayGrade } from "../wallet.ts";
+import { earnedHobbyMilestones } from "./hobbyMilestones.ts";
 import { addXp, type Ladder } from "./progression.ts";
 
 /** Exhaustive: a new scored game must choose its ladder here. */
@@ -76,6 +77,7 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "reef-dive": "fame",
   pottery: "hustle",
   "home-cooking": "hustle",
+  "pet-show": "fame",
 };
 const GRADE_XP: Record<PayGrade, number> = { C: 25, B: 45, A: 70, S: 100 };
 const BEST_XP = 25;
@@ -248,4 +250,25 @@ export function rewardSteal(s: SaveV1, id: string, storeId: string): SaveV1 {
     crime: tagStolen(s.crime, id, storeId),
   };
   return owned ? next : rewardXp(next, "street", LIFT_XP);
+}
+
+/** Permanent crop rewards paid to a guest's own save. The account version
+ * runs against the server's claim list when the player uploads their save. */
+export function payHobbyMilestones(save: SaveV1): SaveV1 {
+  const earned = earnedHobbyMilestones(save).filter(
+    (milestone) => !save.progression.hobbies.includes(milestone.id),
+  );
+  if (!earned.length) return save;
+  const xp = earned.reduce((total, milestone) => total + milestone.xp, 0);
+  const paid = rewardXp(save, "hustle", xp);
+  return {
+    ...paid,
+    progression: {
+      ...paid.progression,
+      hobbies: [
+        ...save.progression.hobbies,
+        ...earned.map((milestone) => milestone.id),
+      ],
+    },
+  };
 }

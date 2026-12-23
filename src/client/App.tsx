@@ -107,6 +107,7 @@ import {
   rewardCityEvent,
   rewardVisit,
   rewardLegacy,
+  payHobbyMilestones,
 } from "../game/progression/activities.ts";
 import {
   levelOf,
@@ -123,6 +124,8 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { recordFish } from "../game/fishJournal.ts";
+import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
@@ -559,6 +562,21 @@ export function App() {
       setSave((s) => ({ ...s, settings: { ...s.settings, panelOpen } })),
     [],
   );
+  // Landings are saved immediately, including catches from incomplete trips.
+  useEffect(
+    () => fishJournalDesk.set({ journal: save.fishJournal }),
+    [save.fishJournal],
+  );
+  useEffect(() => {
+    fishJournalDesk.set({
+      record: (spot, caught) =>
+        setSave((s) => {
+          const journal = recordFish(s.fishJournal, spot, caught);
+          return journal === s.fishJournal ? s : { ...s, fishJournal: journal };
+        }),
+    });
+    return () => fishJournalDesk.set({ record: null });
+  }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
   useEffect(() => petDesk.set({ pet: save.pet }), [save.pet]);
   useEffect(
@@ -577,7 +595,9 @@ export function App() {
     () =>
       farmDesk.set({
         commit: (next) =>
-          setSave((s) => ({ ...s, farm: next.farm, coins: next.coins })),
+          setSave((s) =>
+            payHobbyMilestones({ ...s, farm: next.farm, coins: next.coins }),
+          ),
       }),
     [],
   );
@@ -615,7 +635,13 @@ export function App() {
     () =>
       gardenDesk.set({
         commit: (next) =>
-          setSave((s) => ({ ...s, garden: next.garden, coins: next.coins })),
+          setSave((s) =>
+            payHobbyMilestones({
+              ...s,
+              garden: next.garden,
+              coins: next.coins,
+            }),
+          ),
       }),
     [],
   );
@@ -850,6 +876,10 @@ export function App() {
           claimed={save.sets}
           bests={save.bests}
           cooking={save.cooking}
+          pet={save.pet}
+          farm={save.farm}
+          garden={save.garden}
+          fishJournal={save.fishJournal}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);

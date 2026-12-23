@@ -245,3 +245,18 @@ test("a walk-in venue's queued visit waits for her to be inside and never blocks
   assert.deepEqual(visitsToSend([venue, "plaza"], venue), [venue, "plaza"]);
   assert.deepEqual(visitsToSend([], venue), []);
 });
+
+test("account progress adopts durable hobby claims and keeps them across older reply shapes", () => {
+  const save = createDefaultSave("Mango Fan");
+  const next = adoptServerProgress(save, {
+    xp: { street: 0, fame: 0, hustle: 20 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  assert.deepEqual(next.progression.hobbies, ["farm:carrot:1"]);
+  const updated = adoptServerProgress(next, {
+    xp: { street: 0, fame: 0, hustle: 40 },
+    title: null,
+  });
+  assert.deepEqual(updated.progression.hobbies, ["farm:carrot:1"]);
+});

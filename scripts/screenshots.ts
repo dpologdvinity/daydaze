@@ -2050,6 +2050,50 @@ const SHOTS: {
   { name: "paintball", query: "room=paintball" },
   { name: "music-studio", query: "room=music-studio" },
   { name: "zoo", query: "room=zoo" },
+  {
+    name: "zoo-trophy-high",
+    query: "room=zoo&quality=ultra&at=-5,12&cam=-4.6,1.8,12.4,-6,1.05,10.2",
+  },
+  {
+    name: "zoo-trophy-low",
+    query: "room=zoo&quality=low&at=-5,12&cam=-4.6,1.8,12.4,-6,1.05,10.2",
+  },
+  {
+    name: "zoo-pet-show",
+    query: "room=zoo&quality=low&debug=1",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            pet: {
+              kind: "cat",
+              name: "Mochi",
+              adoptedAt: 1,
+              fedAt: Date.now(),
+              training: {
+                bond: 25,
+                skills: { sit: 7, stay: 5, come: 4 },
+                bestShow: 80,
+                shows: 4,
+                lastPractice: 0,
+              },
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Pet show" })
+        .click({ timeout: 150_000 });
+      await expect(
+        page.getByRole("region", { name: "Pet show" }),
+      ).toContainText("Silver");
+    },
+  },
   // close on the savanna: the static giraffes and the zebras
   { name: "zoo-savanna", query: "room=zoo&cam=-8,3.2,-1,-13,1,-9" },
   // close on the elephants and the lions' rocks
@@ -3741,6 +3785,39 @@ const SHOTS: {
     },
   },
   {
+    name: "fish-journal",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            fishJournal: { marina: { Sardine: 0.2, "Sunset marlin": 21.4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Starboard Marina" }),
+      ).toContainText("Best 21.4 kg", { timeout: 120_000 });
+    },
+  },
+  {
     // daily streak dialog with calendar and flame milestone ladder
     name: "streak-panel",
     query: "room=city",
@@ -4874,6 +4951,59 @@ const SHOTS: {
   },
   { name: "farm", query: "room=farm" },
   { name: "garden", query: "room=garden" },
+  {
+    name: "farm-harvest-basket",
+    query: "room=farm&quality=ultra&cam=14.5,1.4,15.2,12.65,0.25,13.45",
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .some((entry) => entry.name.includes("harvest-basket-high.glb")),
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
+  {
+    name: "farm-harvest-basket-low",
+    query: "room=farm&quality=low&cam=14.5,1.4,15.2,12.65,0.25,13.45",
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .some((entry) => entry.name.includes("harvest-basket-medium.glb")),
+        null,
+        { timeout: 120_000 },
+      );
+    },
+  },
+  {
+    name: "farm-mastery",
+    query: "room=farm",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Mastery", exact: true })
+        .click({ timeout: 120_000 });
+      await expect(
+        page.getByRole("list", { name: "Crop mastery" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "garden-mastery",
+    query: "room=garden",
+    act: async (page) => {
+      await page
+        .getByRole("button", { name: "Mastery", exact: true })
+        .click({ timeout: 120_000 });
+      await expect(
+        page.getByRole("list", { name: "Crop mastery" }),
+      ).toBeVisible();
+    },
+  },
+
   // close on the north pasture's fence rails and the plots
   { name: "farm-fence", query: "room=farm&cam=12,3.5,-1,12,0.6,-12" },
   {
