@@ -5,11 +5,17 @@
     "cat-eye": ["spamrakuen_sagerfrogs_glasses_01"],
     "wayfarer": ["spamrakuen_tbm_glasses_frames_01"],
     "oval": ["frankyaye_glasses_library_male"],
-    "shield": ["ews_3d_glasses"]
+    "shield": ["ews_3d_glasses"],
+    "doc-ock": ["culturalibre_doc_ock_glasses"],
+    "sagerfrogs-02": ["spamrakuen_sagerfrogs_glasses_02"],
+    "sagerfrogs-03": ["spamrakuen_sagerfrogs_glasses_03"],
+    "sagerfrogs-04": ["spamrakuen_sagerfrogs_glasses_04"]
   },
   "glasses02_ccby": {
     "aviator": ["elvs_ladies_sunglass1", 0.12],
     "panto": ["punkduck_glasses_modern_form", 0.6],
-    "sport": ["punkduck_sport-sunglasses", "faces"]
+    "sport": ["punkduck_sport-sunglasses", "faces"],
+    "covid-goggles": ["elvs_covid_goggles1"],
+    "goggles": ["punkduck_goggles"]
   }
 }
