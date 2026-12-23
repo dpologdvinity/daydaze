@@ -1709,3 +1709,41 @@ test("concurrent first uploads preserve each distinct earned crop milestone", as
     new Set(["farm:carrot:1", "farm:tomato:1"]),
   );
 });
+
+test("museum and find milestones settle rank coins across both ladders once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  base.progression.xp.hustle = 235;
+  base.progression.xp.fame = 245;
+  const seeded = await persistAccountSave(db, "u", base.name, base, NOW);
+  assert.ok(seeded !== "busy");
+  const first = {
+    ...seeded,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1"],
+  };
+  const second = {
+    ...seeded,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", base.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", base.name, second, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    base.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.hustle, 255);
+  assert.equal(retry.progression.xp.fame, 285);
+  assert.equal(retry.coins, base.coins + 200);
+  assert.equal(retry.hobbyCoins, 200);
+  sqlite.close();
+});

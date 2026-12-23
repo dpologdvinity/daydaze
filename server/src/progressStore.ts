@@ -7,7 +7,7 @@ import type { PrizeGame } from "../../src/game/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
 import { earn } from "../../src/game/wallet.ts";
-import { addXp } from "../../src/game/progression/progression.ts";
+import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
@@ -547,7 +547,14 @@ export async function persistAccountSave(
     const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
     const base = { ...combined, hobbyCoins: included };
     const restored = earn(base.coins, priorCoins - included);
-    const rewardCoins = earn(restored, scored.coins) - restored;
+    const milestoneCoins = LADDERS.reduce(
+      (coins, ladder) =>
+        coins +
+        addXp(progressionOf(initial), ladder, paid.xp[ladder] ?? 0).coins,
+      0,
+    );
+    const rewardCoins =
+      earn(restored, scored.coins + milestoneCoins) - restored;
     const owned = {
       ...confirmHobbyScores(
         adoptHobbyPrizeState(base, {
