@@ -40,7 +40,10 @@ import {
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 import { cleanCooking, EMPTY_COOKING, type CookingSave } from "./cooking.ts";
-import { payHobbyMilestones } from "./progression/hobbyRewards.ts";
+import {
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "./progression/hobbyRewards.ts";
 import { mergeHobbyRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
@@ -325,7 +328,13 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   return stored.name === current.name
-    ? payHobbyMilestones(mergeHobbyRecords(stored, current))
+    ? payHobbyMilestones(
+        payMergedHobbyScores(
+          stored,
+          mergeHobbyRecords(stored, current),
+          Date.now(),
+        ),
+      )
     : stored;
 }
 

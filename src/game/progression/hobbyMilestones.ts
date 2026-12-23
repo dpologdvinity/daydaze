@@ -134,8 +134,8 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
   hobbiesOnly: boolean,
 ): T {
   if (hobbiesOnly) return mergeHobbyRecords(stored, incoming);
-  if (!missingCookingRuns(stored.cooking, incoming.cooking))
-    return mergeHobbyRecords(incoming, stored);
+  const merged = mergeHobbyRecords(incoming, stored);
+  if (!missingCookingRuns(stored.cooking, merged.cooking)) return merged;
   const base = {
     ...incoming,
     cooking: stored.cooking,
@@ -143,4 +143,32 @@ export function mergeHobbyUpload<T extends HobbyRecords>(
     garden: { ...incoming.garden, produce: stored.garden.produce },
   };
   return mergeHobbyRecords(mergeHobbyRecords(base, stored), incoming);
+}
+
+/** The completion receipts in a validated journal are the scored activities
+ * eligible for a server award. The server records each ID with the same write. */
+export type HobbyScoreReceipt = {
+  id: string;
+  game: "pet-show" | "home-cooking";
+  practice?: true;
+  score: number;
+  sequence: number;
+};
+export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
+  return [
+    ...(save.pet?.training.showHistory ?? []).map(
+      (entry): HobbyScoreReceipt => ({ ...entry, game: "pet-show" }),
+    ),
+    ...(save.cooking.history ?? []).map((entry): HobbyScoreReceipt => ({
+      ...entry,
+      game: "home-cooking",
+      ...(entry.recipe === "practice" ? { practice: true } : {}),
+    })),
+  ];
+}
+
+export function freeHobbyPractices(
+  save: HobbyRecords,
+): Set<HobbyScoreReceipt["game"]> {
+  return new Set(save.cooking.records.practice ? ["home-cooking"] : []);
 }

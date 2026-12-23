@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
+  mergeHobbyUpload,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
@@ -74,7 +75,15 @@ export function useCloudSave(
         // the reply carries the server's XP and title, which replace ours,
         // unless we've switched to another account while it was in flight
         put: (value) => {
-          const sent = account.get().me?.id;
+          const sent = me?.id;
+          const owner = account.get();
+          if (
+            !sent ||
+            owner.me?.id !== sent ||
+            owner.busy ||
+            owner.me.name !== value.name
+          )
+            return;
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
@@ -87,7 +96,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [accept],
+    [accept, me?.id],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -117,13 +126,30 @@ export function useCloudSave(
             cloud.value,
             ["progression"],
           );
-          const merged =
-            current.name === cloud.value.name
-              ? mergeHobbyRecords(mergeHobbyRecords(next, cloud.value), current)
-              : next;
+          const samePlayer = current.name === cloud.value.name;
+          const localPantry =
+            samePlayer &&
+            missingCookingRuns(current.cooking, cloud.value.cooking)
+              ? mergeHobbyUpload(cloud.value, current, false)
+              : null;
+          const restored = localPantry
+            ? {
+                ...next,
+                cooking: localPantry.cooking,
+                farm: { ...next.farm, groceries: localPantry.farm.groceries },
+                garden: { ...next.garden, produce: localPantry.garden.produce },
+              }
+            : next;
+          const merged = samePlayer
+            ? mergeHobbyRecords(
+                mergeHobbyRecords(restored, cloud.value),
+                current,
+              )
+            : restored;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
+        onProgress(cloud.value.progression);
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
@@ -132,8 +158,8 @@ export function useCloudSave(
       live = false;
       window.clearTimeout(timer);
     };
-  }, [loadAs, onSave, sync]);
-  const pushing = mayPush(me, cloudReady);
+  }, [loadAs, onSave, onProgress, sync]);
+  const pushing = mayPush(me, cloudReady) && !busy && save.name === me?.name;
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
@@ -154,7 +180,9 @@ export function useCloudSave(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
       ) {
-        const sent = account.get().me?.id;
+        const owner = account.get();
+        const sent = owner.me?.id;
+        if (!sent || owner.busy || owner.me?.name !== current.name) return;
         void onlineSession()
           ?.storeSave(current, confirmed.current !== null && !needsPantry)
           .then((r) => {
