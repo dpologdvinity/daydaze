@@ -206,12 +206,7 @@ const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
 // meters from the camera where a doll swaps to and from the low-poly body
 const LOD_FAR = 9;
 const LOD_NEAR = 8;
-// on the low tier everyone else's doll (NPCs, other players) stays
-// low-poly at any distance, so a game's close shot of the player with a
-// rival or two beside her, or a street vendor at her cart, stays in the
-// city's 300k budget; hers keeps full detail
-const LOW_TIER_FAR = 0;
-const LOW_TIER_NEAR = 0;
+// Low model detail uses the far variants even at close range.
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -318,10 +313,12 @@ type Props = {
   under?: Substance | undefined;
   walk?: { current: WalkState } | undefined;
   seed?: number | undefined;
-  /** The player's own doll: full detail at any distance on the low tier. */
+  /** The player's own doll, with the local controls and full-rate animation. */
   own?: boolean | undefined;
   /** Expose asset and paint readiness to the character lab. */
   capture?: boolean | undefined;
+  /** Force the actual near or far mesh for a dev screenshot. */
+  captureLod?: "near" | "far" | undefined;
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated). */
   joins?: boolean | undefined;
@@ -1090,7 +1087,8 @@ function Part({
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
 }) {
-  const gltfLo = useGLTF(full ? url : lodOf(url));
+  const lowUrl = full ? url : lodOf(url);
+  const gltfLo = useGLTF(lowUrl);
   const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
@@ -1117,8 +1115,10 @@ function Part({
     if (near && near.group.visible === showLo) near.group.visible = !showLo;
   });
   useEffect(() => {
+    lo.group.userData.modelLod = full ? "near" : "far";
+    lo.group.userData.modelUrl = lowUrl;
     castShadows(lo.group, shadows);
-  }, [lo, shadows]);
+  }, [lo, shadows, full, lowUrl]);
   useEffect(() => {
     onMeshes(
       near
@@ -1137,7 +1137,7 @@ function Part({
   return (
     <>
       <primitive object={lo.group} />
-      {wantNear && (
+      {wantNear && !full && (
         <Suspense fallback={null}>
           <NearPart url={url} bones={bones} tint={tint} onBuilt={setNear} />
         </Suspense>
@@ -1182,12 +1182,14 @@ function NearPart({
   useEffect(() => {
     // hidden until Part decides, so it never shows alongside the twin
     part.group.visible = false;
+    part.group.userData.modelLod = "near";
+    part.group.userData.modelUrl = url;
     onBuilt(part);
     return () => {
       onBuilt(null);
       part.materials.forEach((m) => m.dispose());
     };
-  }, [part, onBuilt]);
+  }, [part, onBuilt, url]);
   return <primitive object={part.group} />;
 }
 
@@ -1388,6 +1390,7 @@ function Garments({
   useFrame(() => {
     if (!wantNear && !far.current) setWantNear(true);
     const showLo = far.current || !ready;
+    lo.group.userData.modelLod = "far";
     lo.group.userData.nearPending = !far.current && !ready;
     if (lo.group.visible !== showLo) lo.group.visible = showLo;
     for (let i = 0; i < nearGroups.length; i++) {
@@ -1588,6 +1591,7 @@ export function HumanDoll({
   frozen = false,
   bare = false,
   capture = false,
+  captureLod,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
   onAppearanceParts,
@@ -1635,9 +1639,9 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const lowTierNpc = useDetail() === "low" && !own;
-  const lodNear = lowTierNpc ? LOW_TIER_NEAR : LOD_NEAR;
-  const lodFar = lowTierNpc ? LOW_TIER_FAR : LOD_FAR;
+  const lowDetail = useDetail() === "low";
+  const lowTierNpc = lowDetail && !own;
+  const fullOwn = own && !lowDetail && captureLod !== "far";
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
   const face = useMemo(
@@ -1981,7 +1985,9 @@ export function HumanDoll({
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
       const wasFar = editParts ? farBody.current : body.far.visible;
-      const isFar = d > (wasFar ? lodNear : lodFar);
+      const isFar = captureLod
+        ? captureLod === "far"
+        : lowDetail || d > (wasFar ? LOD_NEAR : LOD_FAR);
       if (isFar !== wasFar || editParts) {
         farBody.current = isFar;
         body.far.visible = isFar;
@@ -1990,6 +1996,7 @@ export function HumanDoll({
         for (const m of body.eyeballs) m.visible = !isFar;
       }
       farParts.current = isFar;
+      root.current.userData.modelLod = body.far.visible ? "far" : "near";
     }
   }
 
@@ -2605,7 +2612,7 @@ export function HumanDoll({
             bones={body.bones}
             tint={{ color: look.hairColor, kind: "hair" }}
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("hair")}
           />
         </Suspense>
@@ -2622,7 +2629,7 @@ export function HumanDoll({
             url: g.url,
             bones: body.bones,
             far: farParts,
-            full: own,
+            full: fullOwn,
             onMeshes: track(g.key),
           };
           return (
@@ -2665,7 +2672,7 @@ export function HumanDoll({
                 : { color: "#ffffff", kind: "keep" }
             }
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("shoes")}
           />
         </Suspense>

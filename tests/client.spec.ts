@@ -7086,3 +7086,29 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
     panel.getByRole("status").filter({ hasText: "Paid" }),
   ).toContainText("Street XP");
 });
+
+test("asset review lineups render the exact near, far and standalone models", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  for (const lod of ["far", "near"]) {
+    await page.goto(
+      `/src/client/avatar/lineup.html?human=1&still=1&shot=hairs&styles=bob&studio=1&lod=${lod}`,
+    );
+    await expect(page.locator("body")).toHaveAttribute("data-model-lod", lod, {
+      timeout: 120_000,
+    });
+    await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
+  }
+  const model = "food/CashRegister_01.glb";
+  const response = page.waitForResponse(
+    (res) => new URL(res.url()).pathname === `/models/${model}`,
+  );
+  await page.goto(
+    `/src/client/avatar/lineup.html?human=1&still=1&asset=${Buffer.from(model).toString("hex")}`,
+  );
+  expect((await response).ok()).toBe(true);
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true", {
+    timeout: 120_000,
+  });
+});

@@ -5441,6 +5441,12 @@ if (process.argv[2] === "--list-spots") {
             null,
             { timeout: 600_000 },
           );
+          if (params.get("lod") === "far" || params.get("lod") === "near") {
+            await expect(page.locator("body")).toHaveAttribute(
+              "data-model-lod",
+              params.get("lod") ?? "",
+            );
+          }
           last = await page.evaluate(() => document.body.dataset.frames ?? "");
           const scene = sceneStats(
             await page.evaluate(() => document.body.dataset.stats ?? ""),

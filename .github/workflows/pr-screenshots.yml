@@ -46,7 +46,8 @@ jobs:
           # Compare the checked-out test merge to its base parent. A live
           # PR diff can switch heads while the queued run still uses this SHA.
           git diff --no-renames -U0 HEAD^1 HEAD > /tmp/pr.diff
-          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff)
+          git diff --no-renames --diff-filter=D --name-only -z HEAD^1 HEAD > /tmp/pr-deleted
+          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff --deleted-file /tmp/pr-deleted)
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           echo "Shots: ${shots:-none}"
       # Any failure in this lookup prints less, never `carried`: the PR then

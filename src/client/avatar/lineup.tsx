@@ -16,6 +16,8 @@ import {
   DEFAULT_LOOK,
   HAIR_COLORS,
   HAIR_STYLES,
+  hairModelOf,
+  modelSuffix,
   isShoe,
   OUTFITS,
   BEARDS,
@@ -53,7 +55,6 @@ import { GAIT_LIST, gaitOf } from "../../game/gaits.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
-import { QualityContext } from "../world/quality.ts";
 import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
 import { appearanceCases, type Framing } from "./appearanceCases.ts";
@@ -103,6 +104,9 @@ const human =
 const shot = appearance
   ? "appearance"
   : (new URLSearchParams(location.search).get("shot") ?? "lineup");
+const requestedLod = new URLSearchParams(location.search).get("lod");
+const captureLod =
+  requestedLod === "far" || requestedLod === "near" ? requestedLod : undefined;
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
 // shots whose dolls walk in place, side on
@@ -1092,6 +1096,14 @@ const plan = appearance
     ? SHOTS[shot]
     : SHOTS.lineup;
 const looks = SHOE_PICK ? plan.looks.map(shod) : plan.looks;
+const captureHairUrls =
+  captureLod && (shot === "hairs" || shot === "portrait")
+    ? looks.map((look) =>
+        look.hairStyle === "bald"
+          ? undefined
+          : `/models/doll/hair-${hairModelOf(look.hairStyle)}${modelSuffix(look)}${captureLod === "far" ? "-lo" : ""}.glb`,
+      )
+    : [];
 // `?cam=x,y,z` moves the shot's camera, to look at a pose from another side
 // and `?target=x,y,z` the point it looks at, for a close-up of one doll
 const vecParam = (name: string) => {
@@ -1106,13 +1118,23 @@ const vecParam = (name: string) => {
 const cam = vecParam("cam") ?? plan.cam;
 const target = vecParam("target") ?? plan.target;
 
+function isShown(object: THREE.Object3D) {
+  for (
+    let parent: THREE.Object3D | null = object;
+    parent;
+    parent = parent.parent
+  ) {
+    if (!parent.visible) return false;
+  }
+  return true;
+}
+
 function measure(root: THREE.Object3D) {
   let calls = 0;
   let tris = 0;
   root.traverse((o) => {
     if (!isMesh(o)) return;
-    for (let p: THREE.Object3D | null = o; p; p = p.parent)
-      if (!p.visible) return;
+    if (!isShown(o)) return;
     const g = o.geometry;
     const n = g.index ? g.index.count : g.attributes.position.count;
     calls += Array.isArray(o.material) ? o.material.length : 1;
@@ -1166,6 +1188,37 @@ function NeutralPreview() {
   return null;
 }
 
+/** Wait for the actual requested meshes and any paint/pose assets. */
+function dollReady(
+  doll: THREE.Object3D | undefined,
+  hairUrl: string | undefined,
+) {
+  if (!doll) return false;
+  if (
+    appearance &&
+    doll.getObjectByName("appearance-doll")?.userData.captureReady !== true
+  )
+    return false;
+  if (
+    captureLod &&
+    !doll.children.some((child) => child.userData.modelLod === captureLod)
+  )
+    return false;
+  let ready = true;
+  let visible = false;
+  let hairVisible = !hairUrl;
+  doll.traverse((o) => {
+    if (o.userData.nearPending === true || o.name === "appearance-pending")
+      ready = false;
+    if (!isShown(o)) return;
+    if (captureLod && o.userData.modelLod && o.userData.modelLod !== captureLod)
+      ready = false;
+    if (hairUrl && o.userData.modelUrl === hairUrl) hairVisible = true;
+    if (isMesh(o)) visible = true;
+  });
+  return ready && visible && hairVisible;
+}
+
 function Probe({
   count,
   selection,
@@ -1182,33 +1235,16 @@ function Probe({
       frames.current += 1;
       let ready = true;
       for (let i = 0; i < count; i++) {
-        const doll = scene.getObjectByName(`doll-${i}`);
-        let visible = false;
-        if (
-          appearance &&
-          doll?.getObjectByName("appearance-doll")?.userData.captureReady !==
-            true
-        )
-          ready = false;
-        doll?.traverse((o) => {
-          // a near doll still in its far twin (HumanDoll's Part, Garments)
-          if (
-            o.userData.nearPending === true ||
-            o.name === "appearance-pending"
-          )
-            ready = false;
-          if (!isMesh(o)) return;
-          let shown = true;
-          for (let p: THREE.Object3D | null = o; p; p = p.parent)
-            if (!p.visible) shown = false;
-          if (shown) visible = true;
-        });
-        if (!visible) ready = false;
+        ready =
+          dollReady(scene.getObjectByName(`doll-${i}`), captureHairUrls[i]) &&
+          ready;
       }
       settled.current = ready ? settled.current + 1 : 0;
       if (still && settled.current < 12) invalidate();
       document.body.dataset.frames = String(frames.current);
       document.body.dataset.ready = settled.current >= 10 ? "true" : "false";
+      if (captureLod && settled.current >= 10)
+        document.body.dataset.modelLod = captureLod;
       if (settled.current >= 10)
         document.body.dataset.previewFace = selection ?? "";
       if (appearance && settled.current >= 12)
@@ -1303,75 +1339,68 @@ function Lab() {
         >
           {human ? (
             <Suspense fallback={null}>
-              <QualityContext.Provider
-                value={
-                  new URLSearchParams(location.search).get("lod") === "far"
-                    ? "low"
-                    : "high"
+              <HumanDoll
+                look={previewFace ? { ...look, face: previewFace } : look}
+                name={appearance ? "appearance-doll" : ""}
+                capture={Boolean(appearance)}
+                captureLod={captureLod}
+                swim={appearance?.swim}
+                joins={!appearance}
+                mood={
+                  shot === "dance" ||
+                  shot === "piggyback" ||
+                  shot === "together"
+                    ? "dance"
+                    : shot === "sit" || shot === "lay"
+                      ? "sit"
+                      : shot === "pose"
+                        ? "pose"
+                        : "idle"
                 }
-              >
-                <HumanDoll
-                  look={previewFace ? { ...look, face: previewFace } : look}
-                  name={appearance ? "appearance-doll" : ""}
-                  capture={Boolean(appearance)}
-                  swim={appearance?.swim}
-                  joins={!appearance}
-                  mood={
-                    shot === "dance" ||
-                    shot === "piggyback" ||
-                    shot === "together"
-                      ? "dance"
-                      : shot === "sit" || shot === "lay"
-                        ? "sit"
-                        : shot === "pose"
-                          ? "pose"
-                          : "idle"
-                  }
-                  hold={
-                    shot === "pose" || shot === "sit" || shot === "lay"
-                      ? HOLDS[shot][i]
-                      : "none"
-                  }
-                  dance={
-                    shot === "piggyback"
-                      ? roleMove("piggyback", i === 0 ? "lead" : "follow")
+                hold={
+                  shot === "pose" || shot === "sit" || shot === "lay"
+                    ? HOLDS[shot][i]
+                    : "none"
+                }
+                dance={
+                  shot === "piggyback"
+                    ? roleMove("piggyback", i === 0 ? "lead" : "follow")
+                    : shot === "together"
+                      ? roleMove(EMOTE, pairSpot(i).role)
+                      : DANCES[i % DANCES.length]
+                }
+                couple={
+                  shot === "together" && mirrored(EMOTE)
+                    ? pairSpot(i).role
+                    : undefined
+                }
+                partnerFace={
+                  shot === "together"
+                    ? faceHeight(plan.looks[i ^ 1] ?? look, {
+                        ...bodyParams,
+                        height: PAIR_HEIGHTS[i ^ 1] ?? 50,
+                      })
+                    : undefined
+                }
+                seed={shot === "builds" ? 0 : i}
+                body={
+                  appearance
+                    ? appearance.body
+                    : shot === "builds"
+                      ? { ...bodyParams, weight: i * 50 }
                       : shot === "together"
-                        ? roleMove(EMOTE, pairSpot(i).role)
-                        : DANCES[i % DANCES.length]
-                  }
-                  couple={
-                    shot === "together" && mirrored(EMOTE)
-                      ? pairSpot(i).role
-                      : undefined
-                  }
-                  partnerFace={
-                    shot === "together"
-                      ? faceHeight(plan.looks[i ^ 1] ?? look, {
-                          ...bodyParams,
-                          height: PAIR_HEIGHTS[i ^ 1] ?? 50,
-                        })
-                      : undefined
-                  }
-                  seed={shot === "builds" ? 0 : i}
-                  body={
-                    appearance
-                      ? appearance.body
-                      : shot === "builds"
-                        ? { ...bodyParams, weight: i * 50 }
-                        : shot === "together"
-                          ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
-                          : bodyParams
-                  }
-                  // the face shot is a portrait of your own doll: she looks
-                  // into the camera, as in the game's close zoom
-                  own={shot === "face"}
-                  walk={
-                    appearanceWalk ??
-                    (walksInPlace ? WALKING[i % WALKING.length] : undefined)
-                  }
-                  rotation-y={walksInPlace ? Math.PI / 2 : 0}
-                />
-              </QualityContext.Provider>
+                        ? { ...bodyParams, height: PAIR_HEIGHTS[i] ?? 50 }
+                        : bodyParams
+                }
+                // the face shot is a portrait of your own doll: she looks
+                // into the camera, as in the game's close zoom
+                own={shot === "face"}
+                walk={
+                  appearanceWalk ??
+                  (walksInPlace ? WALKING[i % WALKING.length] : undefined)
+                }
+                rotation-y={walksInPlace ? Math.PI / 2 : 0}
+              />
             </Suspense>
           ) : (
             <Doll look={look} mood="idle" seed={i} />
@@ -1394,6 +1423,71 @@ function Lab() {
   );
 }
 
+/** Inspect the exact shipped GLB, including models without a fitted lineup. */
+function AssetModel({ url }: { url: string }) {
+  const { scene } = useGLTF(url);
+  const framing = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    return { scale: 2.5 / Math.max(size.x, size.y, size.z, 0.001), center };
+  }, [scene]);
+  return (
+    <group name="doll-0" scale={framing.scale}>
+      <group
+        position={[-framing.center.x, -framing.center.y, -framing.center.z]}
+      >
+        <primitive object={scene} />
+      </group>
+    </group>
+  );
+}
+
+function AssetPreview({ url }: { url: string }) {
+  return (
+    <Canvas
+      frameloop="demand"
+      dpr={1}
+      camera={{ position: [3.8, 2.4, 3.8], fov: 35 }}
+      onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
+    >
+      <color attach="background" args={["#24232a"]} />
+      <ambientLight intensity={0.8} />
+      <directionalLight position={[3, 5, 4]} intensity={2} />
+      <directionalLight position={[-3, 2, -4]} intensity={1} />
+      <Suspense fallback={null}>
+        <Environment resolution={64}>
+          <Lightformer intensity={3} position={[0, 4, 2]} scale={5} />
+        </Environment>
+        <AssetModel url={url} />
+      </Suspense>
+      <Probe count={1} selection={null} />
+    </Canvas>
+  );
+}
+
+const asset = new URLSearchParams(location.search).get("asset");
+let assetUrl: string | undefined;
+if (asset) {
+  if (!/^(?:[0-9a-f]{2})+$/.test(asset)) throw new Error("Invalid model path");
+  const path = new TextDecoder().decode(
+    Uint8Array.from(asset.match(/../g) ?? [], (byte) =>
+      Number.parseInt(byte, 16),
+    ),
+  );
+  if (
+    !path.endsWith(".glb") ||
+    path
+      .split("/")
+      .some(
+        (part) =>
+          !/^[a-z0-9_.-]+$/i.test(part) || part === "." || part === "..",
+      )
+  )
+    throw new Error("Invalid model path");
+  assetUrl = `/models/${path}`;
+}
+
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
-createRoot(root).render(<Lab />);
+createRoot(root).render(assetUrl ? <AssetPreview url={assetUrl} /> : <Lab />);

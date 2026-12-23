@@ -10,6 +10,7 @@
 // Nothing mapped means no screenshots.
 
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 /** Cap representative scene shots; changed doll models receive dedicated views. */
 export const MAX_SHOTS = 6;
@@ -952,6 +953,8 @@ const DOLL_ITEM_FRAMING: Readonly<
   swim: { y: 0.95, dist: 2.8, targetY: 0.9 },
 };
 
+const MODEL_FILE = /^public\/models\/(.+\.glb)$/;
+
 const DOLL_ITEM_FILE =
   /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(-lo)?\.glb$/;
 
@@ -975,7 +978,7 @@ export function dollAssetShots(file: string): string[] | null {
   const camY = (framing.y + lift).toFixed(2);
   const tgtY = (framing.targetY + lift).toFixed(2);
   const suffix = `${men ? "-m" : ""}${loFlag ?? ""}`;
-  const lodQuery = loFlag ? "&lod=far" : "";
+  const lodQuery = loFlag ? "&lod=far" : "&lod=near";
   const menQuery = men ? "&men=1" : "";
   const equip =
     category === "hair"
@@ -1005,14 +1008,29 @@ function requiredModelShots(files: readonly string[]): string[] {
       styles.add(match[2]);
       hairGroups.set(key, styles);
     } else {
-      for (const shot of dollAssetShots(file) ?? []) required.add(shot);
+      const itemShots = dollAssetShots(file);
+      if (itemShots) {
+        for (const shot of itemShots) required.add(shot);
+      } else {
+        const model = MODEL_FILE.exec(file)?.[1];
+        if (model) {
+          const slug = model.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+          const hash = createHash("sha256")
+            .update(model)
+            .digest("hex")
+            .slice(0, 10);
+          required.add(
+            `name=model-${slug}-${hash}&lineup=1&asset=${Buffer.from(model).toString("hex")}`,
+          );
+        }
+      }
     }
   }
   for (const [key, styles] of hairGroups) {
     const ids = [...styles].sort();
     const men = key.startsWith("m-") ? "&men=1" : "";
     const far = key.endsWith("-far");
-    const lod = far ? "&lod=far" : "";
+    const lod = far ? "&lod=far" : "&lod=near";
     for (let i = 0; i < ids.length; i += 4) {
       const query = `lineup=1&shot=hairs&styles=${ids.slice(i, i + 4).join(",")}&colors=f1d78f${men}${lod}&studio=1&w=1600&h=1000`;
       const name = `hair-models-${key}-${i / 4 + 1}`;
@@ -1102,8 +1120,17 @@ export function pickShots(
 }
 
 /** Select shots from the CLI's path list and optional unified diff. */
-export function shotsForInput(input: string, diffPath?: string): string[] {
-  const files = input.split(input.includes("\0") ? "\0" : "\n");
+export function shotsForInput(
+  input: string,
+  diffPath?: string,
+  deletedInput = "",
+): string[] {
+  const deleted = new Set(deletedInput.split("\0"));
+  const files = input
+    .split(input.includes("\0") ? "\0" : "\n")
+    .filter(
+      (file) => !MODEL_FILE.test(file.trim()) || !deleted.has(file.trim()),
+    );
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const picked = pickShots(files, known);
   if (diffPath) {
@@ -1137,5 +1164,10 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const diffIdx = args.indexOf("--diff-file");
   const diffPath = diffIdx !== -1 ? args[diffIdx + 1] : undefined;
-  console.log(shotsForInput(readFileSync(0, "utf8"), diffPath).join(" "));
+  const deletedIdx = args.indexOf("--deleted-file");
+  const deletedPath = deletedIdx !== -1 ? args[deletedIdx + 1] : undefined;
+  const deleted = deletedPath ? readFileSync(deletedPath, "utf8") : "";
+  console.log(
+    shotsForInput(readFileSync(0, "utf8"), diffPath, deleted).join(" "),
+  );
 }
