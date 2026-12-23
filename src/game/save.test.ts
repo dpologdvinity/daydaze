@@ -4,13 +4,23 @@ import { EMPTY_CRAFTS } from "./crafting.ts";
 import { EMPTY_COOKING } from "./cooking.ts";
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
-import { EMPTY_TRAINING } from "./petTraining.ts";
+import {
+  EMPTY_TRAINING,
+  beginPetShow,
+  answerShowCue,
+  recordPetShow,
+} from "./petTraining.ts";
+import { adopt } from "./pet.ts";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { encodeWear, outfitWear } from "./wardrobe.ts";
 import { freshProgression } from "./progression/progression.ts";
-import { payHobbyMilestones } from "./progression/activities.ts";
+import {
+  payHobbyMilestones,
+  scorePrize,
+  applyPrize,
+} from "./progression/activities.ts";
 import { STARTING_COINS } from "./wallet.ts";
 import { createDefaultFarm } from "./farm.ts";
 import { createDefaultGarden } from "./garden.ts";
@@ -1301,6 +1311,35 @@ test("adopting concurrent harvest journals reconciles both permanent XP claims",
       adoptStoredSave(merged, serializeSave(farm), base.name)?.progression.xp
         .hustle,
     40,
+  );
+});
+
+test("two guest shows retain the two prizes when their journals merge", () => {
+  const base = createDefaultSave("Mango Fan");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  base.pet = pet;
+  function completed(id: string) {
+    let show = beginPetShow(pet.training, 42, id);
+    for (const cue of show.cues) show = answerShowCue(show, cue);
+    const next = {
+      ...base,
+      pet: { ...pet, training: recordPetShow(pet.training, show) },
+    };
+    const prize = scorePrize(next, "pet-show", show.score, Date.now());
+    assert.ok(prize);
+    return applyPrize(next, "pet-show", prize);
+  }
+  const a = completed("a");
+  const b = completed("b");
+  const merged = adoptStoredSave(a, serializeSave(b), base.name);
+  assert.ok(merged);
+  assert.equal(merged.pet?.training.shows, 2);
+  assert.ok(merged.progression.xp.fame > a.progression.xp.fame);
+  assert.ok(merged.coins > a.coins);
+  assert.equal(
+    adoptStoredSave(a, serializeSave(merged), base.name)?.progression.xp.fame,
+    merged.progression.xp.fame,
   );
 });
 
