@@ -103,7 +103,7 @@ import {
   SPAWN as LA_NOCHE_SPAWN,
 } from "../laNoche.ts";
 import { BOWLING_DOOR, SPAWN as BOWLING_SPAWN } from "../bowlingAlley.ts";
-import { KARAOKE_DOOR, SPAWN as KARAOKE_SPAWN } from "../karaoke.ts";
+import { KARAOKE_DOOR, SPAWN as KARAOKE_SPAWN } from "../karaoke/karaoke.ts";
 import {
   ALLEY,
   SPAWN as WAREHOUSE_SPAWN,

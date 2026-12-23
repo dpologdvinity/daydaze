@@ -7,7 +7,7 @@ import {
   encodeDuet,
   parseDuetMessage,
   type DuetMessage,
-} from "../../game/karaokeDuet.ts";
+} from "../../game/karaoke/karaokeDuet.ts";
 import {
   duetHooks,
   karaoke,

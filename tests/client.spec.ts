@@ -6,7 +6,7 @@ import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
-import { SONGS } from "../src/game/karaokeSongs.ts";
+import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS } from "../src/game/look.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";

@@ -1,7 +1,7 @@
 // The Karaoke Loft: up a stair off Bassline Alley, a low-lit room with a
 // stage, a big lyric screen and booths. One layout, shared by the room's
 // floor and blockers (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../walk.ts";
 
 /** The walkable floor: the stage at the back (z = -5), the door at the front. */
 export const FLOOR_BOUNDS = { x0: -5.6, x1: 5.6, z0: -4.6, z1: 5.4 } as const;
