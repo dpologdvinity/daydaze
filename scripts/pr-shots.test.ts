@@ -569,6 +569,22 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   ]);
 });
 
+test("courier jacket variants select their fitted outfit captures", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(
+      [
+        "public/models/doll/outer-courier-jacket-lo.glb",
+        "public/models/doll/outer-courier-jacket-m-lo.glb",
+        "public/models/doll/outer-courier-jacket.glb",
+        "public/models/doll/outer-courier-jacket-m.glb",
+      ],
+      known,
+    ),
+    ["courier-jacket", "courier-jacket-men"],
+  );
+});
+
 test("single-file room components map to their room shots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
