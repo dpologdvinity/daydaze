@@ -747,3 +747,25 @@ test("diff-aware selection puts changed city spots first and falls back without 
   assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
   assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
 });
+
+test("PR captures every changed hairstyle including its far twin on both bodies", () => {
+  const styles = ["bob", "waves", "crop", "puffs", "lob", "fringe", "top-knot"];
+  const files = styles.flatMap((id) =>
+    ["", "-m", "-lo", "-m-lo"].map(
+      (suffix) => `public/models/doll/hair-${id}${suffix}.glb`,
+    ),
+  );
+  const planned = shotsForInput(files.join("\0"))
+    .map((shot) => new URLSearchParams(shot))
+    .filter((shot) => shot.get("review") === "1");
+  assert.equal(planned.length, styles.length * 2);
+  for (const id of styles)
+    for (const lod of ["near", "far"]) {
+      assert.ok(
+        planned.some(
+          (shot) => shot.get("styles") === id && shot.get("lod") === lod,
+        ),
+        `${id} ${lod}`,
+      );
+    }
+});

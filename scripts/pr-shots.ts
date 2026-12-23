@@ -1111,11 +1111,31 @@ export function pickShots(
   return [...picked];
 }
 
+/** Every changed hairstyle gets its own front/back comparison on both bodies.
+ * The distant twins are captured separately at a real far camera distance. */
+function hairReviewShots(files: readonly string[]): string[] {
+  const tokens = new Set<string>();
+  for (const file of files) {
+    const match =
+      /^public\/models\/doll\/hair-([a-z0-9-]+?)(-m)?(-lo)?\.glb$/.exec(
+        file.trim(),
+      );
+    if (!match?.[1]) continue;
+    const id = match[1];
+    const lod = match[3] ? "far" : "near";
+    tokens.add(
+      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=f1d78f&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
+    );
+  }
+  return [...tokens];
+}
+
 /** Select shots from the CLI's path list and optional unified diff. */
 export function shotsForInput(input: string, diffPath?: string): string[] {
   const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const picked = pickShots(files, known);
+  const hair = hairReviewShots(files);
   if (diffPath) {
     try {
       const diffText = readFileSync(diffPath, "utf8");
@@ -1129,13 +1149,18 @@ export function shotsForInput(input: string, diffPath?: string): string[] {
       ].filter(Boolean);
       const diffSpots = pickSpotsFromDiff(diffText, spotIds);
       if (diffSpots.length) {
-        return [...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS);
+        return [
+          ...new Set([
+            ...[...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS),
+            ...hair,
+          ]),
+        ];
       }
     } catch {
       // fall back to file-based selection
     }
   }
-  return picked;
+  return [...new Set([...picked, ...hair])];
 }
 
 if (import.meta.main) {
