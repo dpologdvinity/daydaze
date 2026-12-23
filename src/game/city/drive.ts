@@ -7,6 +7,14 @@ import {
   type CarState,
 } from "../driving/car.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
+import {
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type MtvResult,
+  type SolidVolume,
+} from "../solids.ts";
+import { carObb } from "./carSolids.ts";
+import { PARKED_CARS } from "./dressing.ts";
 import { ROAD_EDGES, roadRect, rect } from "./layout.ts";
 import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
 
@@ -94,6 +102,22 @@ export function collisionMoveFits(p: Vec2, radius: number): boolean {
 /** Traffic cars count as circles this wide (meters) around their centers. */
 const TRAFFIC_RADIUS = 2.2;
 
+/** Static full-length OBB solid per parked car, built from shared `carObb`. */
+const PARKED_CAR_OBB_SOLIDS: readonly SolidVolume[] = PARKED_CARS.map(
+  (car, i) => ({
+    id: `parked-car-${i}`,
+    shape: carObb(car.x, car.z, car.yaw, car.body),
+    baseY: 0,
+    topY: 2,
+    role: "solid",
+    climbable: false,
+  }),
+);
+const NO_DYNAMICS: readonly SolidVolume[] = [];
+const _nearbyParked: SolidVolume[] = [];
+const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
+const _prevMtv: MtvResult = { x: 0, z: 0, depth: 0 };
+
 /**
  * One fixed tick on the city streets. `traffic` contains route-vehicle and event-car obstacle points.
  * Off the asphalt, the move slides along the curb or stops dead.
@@ -131,6 +155,32 @@ export function stepCityCar(
       position: [tx + (dx / d) * reach, tz + (dz / d) * reach],
       speed: -out.speed * 0.25,
     };
+  }
+  const [px0, pz0] = state.position;
+  queryNearbySolids(
+    PARKED_CAR_OBB_SOLIDS,
+    NO_DYNAMICS,
+    out.position[0],
+    out.position[1],
+    half,
+    _nearbyParked,
+  );
+  for (let i = 0; i < _nearbyParked.length; i++) {
+    const parked = _nearbyParked[i];
+    if (!circleVsSolidMtv(out.position[0], out.position[1], half, parked, _mtv))
+      continue;
+    // Skip parked cars already overlapped at tick start (e.g. HOME_PARKING
+    // overlapping a curb hatch) so the car can escape instead of getting stuck.
+    if (circleVsSolidMtv(px0, pz0, half, parked, _prevMtv)) continue;
+    const pushed: Vec2 = [
+      out.position[0] + _mtv.x * _mtv.depth,
+      out.position[1] + _mtv.z * _mtv.depth,
+    ];
+    if (onRoad(pushed, half)) {
+      out = { ...out, position: pushed, speed: -out.speed * 0.25 };
+    } else {
+      out = { ...out, position: state.position, speed: 0 };
+    }
   }
   return out;
 }
