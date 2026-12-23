@@ -23,8 +23,6 @@ import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
 
-export { collectionsBook } from "./collectionsBook.ts";
-
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 export function Collections({

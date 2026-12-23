@@ -3879,7 +3879,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true }))",
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true }))",
       );
       await expect(
         page.getByRole("dialog", { name: "Collections" }),
@@ -3912,7 +3912,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
       );
       await expect(
         page.getByRole("region", { name: "Starboard Marina" }),
