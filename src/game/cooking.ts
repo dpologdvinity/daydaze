@@ -1,8 +1,7 @@
 // Home cooking consumes harvested farm and garden groceries only after a
 // complete recipe attempt. The permanent recipe journal tracks mastery.
-import { isCropId } from "./farm.ts";
-import { isGardenCropId } from "./garden.ts";
-import type { SaveV1 } from "./save.ts";
+import { isCropId, type FarmSave } from "./farm.ts";
+import { isGardenCropId, type GardenSave } from "./garden.ts";
 import { isRecord, typedKeys } from "./typed.ts";
 
 export type Ingredient =
@@ -121,7 +120,7 @@ export function cleanCooking(value: unknown): CookingSave {
   };
 }
 
-type Pantry = Pick<SaveV1, "farm" | "garden">;
+type Pantry = { farm: FarmSave; garden: GardenSave };
 export function pantryCount(save: Pantry, ingredient: Ingredient): number {
   return (
     (isCropId(ingredient) ? save.farm.groceries[ingredient] : 0) +
@@ -171,7 +170,10 @@ export function answerRecipe(run: CookingRun, action: CookAction): CookingRun {
 }
 
 /** Incomplete, stale or unaffordable runs never spend any produce. */
-export function finishRecipe(save: SaveV1, run: CookingRun): SaveV1 {
+export function finishRecipe<T extends Pantry & { cooking: CookingSave }>(
+  save: T,
+  run: CookingRun,
+): T {
   if (
     run.sequence !== save.cooking.sequence ||
     run.step !== RECIPES[run.recipe].steps.length ||
