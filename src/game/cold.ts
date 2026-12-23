@@ -121,21 +121,23 @@ function hashString(str: string): number {
 
 const rngBuf = new Uint32Array(1);
 
+type RandomSource = { getRandomValues: (arr: Uint32Array) => unknown };
+
+function isRandomSource(v: unknown): v is RandomSource {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    "getRandomValues" in v &&
+    typeof v.getRandomValues === "function"
+  );
+}
+
 /** Uniform [0, 1) roll using Web Crypto when available so static security checks stay clean. */
 export function coldRoll(): number {
   const c: unknown = Reflect.get(globalThis, "crypto");
-  if (
-    typeof c === "object" &&
-    c !== null &&
-    "getRandomValues" in c &&
-    typeof c.getRandomValues === "function"
-  ) {
-    (
-      c as { getRandomValues: (arr: Uint32Array) => Uint32Array }
-    ).getRandomValues(rngBuf);
-    return rngBuf[0] / 4294967296;
-  }
-  return 0.5;
+  if (!isRandomSource(c)) return 0.5;
+  c.getRandomValues(rngBuf);
+  return rngBuf[0] / 4294967296;
 }
 
 /** Deterministic check for whether an NPC has a cold in this hour bucket. */
