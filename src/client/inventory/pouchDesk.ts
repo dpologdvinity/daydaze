@@ -6,6 +6,13 @@
 // here does anything.
 
 import { activeTier, allows } from "../../game/age.ts";
+import {
+  emptyGrow,
+  growAction,
+  type GrowAction,
+  type GrowSave,
+} from "../../game/home/grow.ts";
+import { homeVisit } from "../net/home.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
   buyItem,
@@ -29,9 +36,16 @@ export type PouchSave = {
 const NONE: Inventory = {};
 
 export const pouchDesk = createStore<
-  PouchSave & { note: string; commit: ((next: PouchSave) => void) | null }
+  PouchSave & {
+    grow: GrowSave;
+    atOwnHome: boolean;
+    note: string;
+    commit: ((next: PouchSave & { grow?: GrowSave }) => void) | null;
+  }
 >({
   inventory: NONE,
+  grow: emptyGrow(),
+  atOwnHome: false,
   giftDay: 0,
   coins: 0,
   /** What just happened, for the pouch panel's status line. */
@@ -39,7 +53,7 @@ export const pouchDesk = createStore<
   commit: null,
 });
 
-const commit = (next: PouchSave, note: string) => {
+const commit = (next: PouchSave & { grow?: GrowSave }, note: string) => {
   pouchDesk.set({ ...next, note });
   pouchDesk.get().commit?.(next);
 };
@@ -93,4 +107,22 @@ export function takeGift(now = Date.now()): ItemId | null {
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
   return got.item;
+}
+
+/** Applies a home-garden action through the same desk as every pouch change. */
+export function tendGrow(action: GrowAction, now = Date.now()): boolean {
+  const d = pouchDesk.get();
+  if (!d.atOwnHome || homeVisit.get().owner !== null || !d.commit) return false;
+  const next = growAction(
+    activeTier(),
+    { grow: d.grow, coins: d.coins, inventory: d.inventory },
+    action,
+    now,
+  );
+  if (!next) return false;
+  commit(
+    { ...next, giftDay: d.giftDay },
+    action.kind === "harvest" ? "Harvest added to your pouch" : d.note,
+  );
+  return true;
 }

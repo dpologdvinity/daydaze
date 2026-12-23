@@ -623,10 +623,19 @@ export function App() {
     () =>
       pouchDesk.set({
         inventory: save.inventory,
+        grow: save.grow,
+        atOwnHome: here.room === "apartment" && !visiting.owner,
         giftDay: save.giftDay,
         coins: save.coins,
       }),
-    [save.inventory, save.giftDay, save.coins],
+    [
+      save.inventory,
+      save.grow,
+      save.giftDay,
+      save.coins,
+      here.room,
+      visiting.owner,
+    ],
   );
   useEffect(
     () =>
@@ -635,6 +644,7 @@ export function App() {
           setSave((s) => ({
             ...s,
             inventory: next.inventory,
+            grow: next.grow ?? s.grow,
             giftDay: next.giftDay,
             coins: next.coins,
           })),

@@ -141,6 +141,21 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Cannabis Sativa Plant - Stage 1 🌿",
+        author: "Kafeena (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e08566610e344b418d387fe5aab41e79",
+        usedFor:
+          "Private apartment grow station plant, scaled by game progress.",
+      },
+      {
+        title: "Cannabis Sativa plant",
+        author: "Zbrojmistrz (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
+        usedFor: "Private apartment grow station mature plant, optimized.",
+      },
+      {
         title: "Wisteria Flowers",
         author: "omiyaio",
         license: "CC-BY 4.0",

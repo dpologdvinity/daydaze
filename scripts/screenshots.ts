@@ -1400,6 +1400,39 @@ const SHOTS: {
       }
     },
   },
+  {
+    name: "apartment-grow",
+    query: "room=apartment&adult=1&quality=low&cam=1.5,2.45,1.4,3.2,2.25,-2.2",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const then = Date.now() - 120_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            grow: [
+              {
+                strain: "hybrid",
+                plantedAt: then,
+                firstWaterAt: then,
+                wateredAt: then,
+              },
+              {
+                strain: "sativa",
+                plantedAt: then,
+                firstWaterAt: null,
+                wateredAt: null,
+              },
+            ],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Grow garden", exact: true })
+        .click();
+    },
+  },
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),

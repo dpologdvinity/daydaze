@@ -32,11 +32,11 @@ plant, water, wait and harvest rhythm.
 ## Presentation and persistence
 
 The apartment's existing practice shelf gets two small clay pots and growing
-foliage using the garden's already vendored herb assets. A Grow garden button
+foliage using licensed Sketchfab plant models. A Grow garden button
 in the apartment panel opens the station, with each pot's strain, remaining
 wait and available actions. It uses the existing farm work clips. The station
-adds no lights and keeps all activity in the apartment. No new dialogue or
-external assets are needed.
+adds no lights and keeps all activity in the apartment. No new dialogue is needed. Downloaded models are credited and reproduced by
+the import script.
 
 Save the two plots alongside the pouch in SaveV1, defaulting older saves to
 empty pots. Validate timestamps, strain IDs and the bounded two-pot shape.

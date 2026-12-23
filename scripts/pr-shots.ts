@@ -67,7 +67,7 @@ function toKebab(stem: string): string {
  */
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
-  "ApartmentPanel.tsx": ["apartment"],
+  "ApartmentPanel.tsx": ["apartment-grow", "apartment"],
   "CardTable.tsx": ["card-table"],
   "kit/Card.tsx": ["prize-card"],
   "ChatBar.tsx": ["hud-mobile-chat", "hud-venue-nav"],
@@ -659,6 +659,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["zoo", "zoo-savanna", "zoo-elephants", "park-deer"],
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
+  [/^public\/models\/home-grow\//, ["apartment-grow"]],
+  [
+    /^src\/client\/rooms\/apartmentbuild\/(?:Grow|growClock)/,
+    ["apartment-grow"],
+  ],
   [
     /^public\/models\/home\//,
     ["apartment", "apartment-furnished", "apartment-lit"],

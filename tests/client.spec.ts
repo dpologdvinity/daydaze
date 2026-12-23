@@ -60,6 +60,13 @@ interface SavedGame {
     >
   >;
   farm?: { groceries: Record<string, number> };
+  grow?: ({
+    strain: string;
+    plantedAt: number;
+    firstWaterAt: number | null;
+    wateredAt: number | null;
+  } | null)[];
+  inventory?: Record<string, number>;
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
   settings?: { graphics?: { preset: string; shadows: boolean } };
@@ -1943,6 +1950,60 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   await feedBtn.click();
   await expect(page.getByText("You fed the cow! ❤️")).toBeVisible();
 
+  expect(errors).toEqual([]);
+});
+
+test("private home grow garden plants, waters, harvests and persists only for adults", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  const then = Date.now() - 100_000;
+  await seedSave(page, {
+    coins: 100,
+    grow: [
+      null,
+      {
+        strain: "indica",
+        plantedAt: then,
+        firstWaterAt: then,
+        wateredAt: then,
+      },
+    ],
+  });
+  await page.goto(`${LOW}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Your apartment", {
+    timeout: 150_000,
+  });
+  const grow = page.getByRole("button", { name: "Grow garden", exact: true });
+  await expect(
+    page.getByRole("region", { name: "Decorate your apartment" }),
+  ).toBeVisible();
+  await expect(grow).toHaveCount(0);
+  await page.goto(`${LOW}&room=apartment&adult=1`);
+  await grow.click();
+  const station = page.getByRole("region", { name: "Home grow garden" });
+  await station.getByRole("button", { name: "Plant hybrid in pot 1" }).click();
+  await station.getByRole("button", { name: "Water pot 1" }).click();
+  await station.getByRole("button", { name: "Harvest pot 2" }).click();
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
+  const saved = await readSave(page);
+  expect(saved.grow?.[1]).toBeNull();
+  expect(saved.grow?.[0]?.firstWaterAt).toBeGreaterThan(0);
+  expect(saved.coins).toBe(92);
+  await page.reload();
+  await grow.click();
+  await expect(
+    station.getByRole("button", { name: "Plant indica in pot 2" }),
+  ).toBeVisible();
+  await expect(
+    station.getByRole("button", { name: "Plant hybrid in pot 1" }),
+  ).toHaveCount(0);
+  await expect
+    .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
+    .toBe(2);
   expect(errors).toEqual([]);
 });
 
