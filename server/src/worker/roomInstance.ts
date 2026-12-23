@@ -25,17 +25,15 @@ export const DIRECTORY_NAME = "world";
 const MAX_ATTACHMENT_BYTES = 2048;
 const encoder = new TextEncoder();
 
-function sameEntityPose(
-  a: Attachment["entity"],
-  b: Attachment["entity"],
-): boolean {
+function sameEntity(a: Attachment["entity"], b: Attachment["entity"]): boolean {
   if (!a || !b) return a === b;
   return (
     a.id === b.id &&
     a.x === b.x &&
     a.z === b.z &&
     a.yaw === b.yaw &&
-    a.action === b.action
+    a.action === b.action &&
+    a.timestamp === b.timestamp
   );
 }
 
@@ -148,7 +146,7 @@ export class RoomInstance extends DurableObject<Env> {
     const lookChanged =
       look !== null && JSON.stringify(look) !== JSON.stringify(attachment.look);
     const entityChanged =
-      entity !== null && !sameEntityPose(entity, attachment.entity);
+      entity !== null && !sameEntity(entity, attachment.entity);
     if (lookChanged || entityChanged) {
       const nextBase: Attachment = {
         ...attachment,
