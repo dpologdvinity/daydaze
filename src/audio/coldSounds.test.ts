@@ -2,9 +2,10 @@
 // safely route through the shared audio bus and handle silent contexts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getSharedAudioBus, resetSharedAudioBusForTests } from "./audioBus.ts";
+import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { playCough, playSneeze, playSniffle } from "./coldSounds.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
+import { unlockAudio } from "./worldSounds.ts";
 
 function makeFakeAudioContext(counter: { nodes: number }) {
   const param = () => ({
@@ -71,7 +72,7 @@ test("cold sounds emit noise bursts scaled by distance and skip far sources", ()
         }
       },
     );
-    getSharedAudioBus().ensureContext();
+    unlockAudio();
 
     const before = counter.nodes;
     playSneeze(0);

@@ -455,6 +455,20 @@ export function coldLabel(cold: ColdSave, now: number): string {
   return "Feeling well";
 }
 
+/** Droopy/tired eyelids from being sick or low on energy (0..0.6). */
+export function coldHeavyLid(cold: ColdSave, now: number): number {
+  const stage = coldStage(cold, now);
+  let lid = stage === "severe" ? 0.42 : stage === "mild" ? 0.22 : 0;
+  if (cold.energy < 40) lid += ((40 - Math.max(0, cold.energy)) / 40) * 0.18;
+  return Math.min(0.6, lid);
+}
+
+/** Red/watery eye intensity from a cold (0..0.7). Works for all ages. */
+export function coldRedEyes(cold: ColdSave, now: number): number {
+  const stage = coldStage(cold, now);
+  return stage === "severe" ? 0.7 : stage === "mild" ? 0.35 : 0;
+}
+
 function finiteOrNull(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }

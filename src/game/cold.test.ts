@@ -11,8 +11,10 @@ import {
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  coldHeavyLid,
   coldLabel,
   coldPaceMultiplier,
+  coldRedEyes,
   coldRoll,
   coldStage,
   drinkForCold,
@@ -351,4 +353,19 @@ test("stepCold covers invalid dt, incubation symptoms, hydration, bed rest, and 
   const badEnergy = validateCold({ energy: "nope", severity: "other" });
   assert.equal(badEnergy.energy, 100);
   assert.equal(badEnergy.severity, null);
+
+  // Cold appearance cues: droopy lids and red/watery eyes scale with severity & energy
+  assert.equal(coldHeavyLid(DEFAULT_COLD, t0), 0);
+  assert.equal(coldRedEyes(DEFAULT_COLD, t0), 0);
+  assert.ok(
+    coldHeavyLid(mild, t0) > 0 &&
+      coldHeavyLid(severe, t0) > coldHeavyLid(mild, t0),
+  );
+  assert.ok(
+    coldHeavyLid({ ...severe, energy: 0 }, t0) > coldHeavyLid(severe, t0),
+  );
+  assert.ok(
+    coldRedEyes(mild, t0) > 0 &&
+      coldRedEyes(severe, t0) > coldRedEyes(mild, t0),
+  );
 });

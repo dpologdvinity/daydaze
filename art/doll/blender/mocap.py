@@ -130,7 +130,20 @@ def short(name):
 
 
 # where a bone points: at this child's joint when it has several
-LEAD = {"Hips": "Spine", "Spine2": "Neck", "LeftHand": "LeftHandMiddle1", "RightHand": "RightHandMiddle1"}
+LEAD = {
+    "Hips": "Spine",
+    "Spine2": "Neck",
+    "LeftHand": "LeftHandMiddle1",
+    "RightHand": "RightHandMiddle1",
+    "LeftUpLeg": "LeftLeg",
+    "RightUpLeg": "RightLeg",
+    "LeftLeg": "LeftFoot",
+    "RightLeg": "RightFoot",
+    "LeftArm": "LeftForeArm",
+    "RightArm": "RightForeArm",
+    "LeftForeArm": "LeftHand",
+    "RightForeArm": "RightHand",
+}
 
 
 def rest_of(arm):
