@@ -204,7 +204,7 @@ const extraFoodProps: readonly Prop[] = [
     range: 60,
     spots: foodSpots([
       [-24, 10, Math.PI / 2],
-      [80, -9.5, Math.PI / 2],
+      [48, -9.5, Math.PI / 2],
       [0, 266, Math.PI / 2],
     ]),
   },

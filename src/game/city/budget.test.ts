@@ -471,10 +471,21 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     "vendor-market-scan",
     "vendor-vegetable-rack",
   ]);
+  // Larger vendor silhouettes need enough geometry for their curved canopies,
+  // wheels and body panels. Their atlases keep the draw-call count small.
+  const detailedVendors = new Set([
+    "coffee-cart",
+    "kokorec-cart",
+    "icecream-van",
+  ]);
   for (const name of MESHY_TWINS) {
     const lo = glbCost(`meshy/street/${name}-lo`);
     const full = glbCost(`meshy/street/${name}`);
-    const cap = detailedDisplays.has(name) ? 7000 : 1800;
+    const cap = detailedDisplays.has(name)
+      ? 7000
+      : detailedVendors.has(name)
+        ? 4500
+        : 1800;
     assert.ok(lo.tris <= cap, `${name}-lo: ${lo.tris}`);
     assert.ok(lo.tris < full.tris, name);
     assert.ok(lo.parts <= full.parts, name);

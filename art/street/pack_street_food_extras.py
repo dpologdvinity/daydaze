@@ -35,12 +35,13 @@ CARTS = {
 }
 
 
-def optimize(source, name, ratio, error, texture_size, destination=DEST):
+def optimize(source, name, ratio, error, texture_size, destination=DEST, palette=True):
     subprocess.run([
         *COMMAND, "optimize",
         str(source), str(destination / f"{name}.glb"), "--compress", "meshopt",
         "--texture-compress", "webp", "--texture-size", str(texture_size),
-        "--instance", "false", "--simplify", str(ratio < 1).lower(),
+        "--instance", "false", "--palette", str(palette).lower(),
+        "--simplify", str(ratio < 1).lower(),
         "--simplify-ratio", str(ratio), "--simplify-error", str(error),
     ], check=True, cwd=ROOT)
 
@@ -133,6 +134,16 @@ with TemporaryDirectory(prefix="daydaze-street-food-") as directory:
                         str(source), str(reduced),
                     ], check=True, cwd=ROOT)
                     optimize(reduced, f"{name}-lo", 1, 0.001, 256)
+            elif name in {"coffee-cart", "kokorec-cart"}:
+                if not ("--resume" in sys.argv and far.exists()):
+                    subprocess.run([
+                        "blender", "-b", "-t", "2", "--factory-startup",
+                        "--python-exit-code", "1", "--python",
+                        str(ROOT / "art/street/import_street_food.py"), "--",
+                        str(temp), "--direct-low", "--only", name,
+                    ], check=True, cwd=ROOT)
+                    optimize(temp / f"{name}-lo.glb", f"{name}-lo", 1, 0.001, 1024,
+                             palette=False)
             else:
                 if not ("--resume" in sys.argv and far.exists()):
                     # The intermediate never overwrites the shipped close model.

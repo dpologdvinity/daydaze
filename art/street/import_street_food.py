@@ -32,6 +32,17 @@ MODELS = {
     "icecream-van": ("ice_cream_truck.glb", 59, 3.5, 6500),
 }
 
+# Simplify the source objects separately before joining their textures into an
+# atlas. A second aggressive reduction of the joined meshes can tear apart
+# vehicle panels, curved canopies, wheels and food containers.
+DIRECT_DISTANCE = {
+    "avika-grill": ("avika_street_food_cart.glb", 0, 2.3, 1650, 24),
+    "hotdog-van": ("hotdog.glb", 0, 3.2, 1700, 24),
+    "icecream-van": ("ice_cream_truck.glb", 59, 3.5, 2450, 24),
+    "coffee-cart": ("coffee-cart-1a97f8/scene.gltf", 0, 2.3, 2400, 18),
+    "kokorec-cart": ("street_food_vendor_challenge_-_kokorec.glb", 0, 2.2, 2400, 16),
+}
+
 
 def meshes():
     return [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
@@ -213,16 +224,14 @@ def build(name, filename, yaw, height, target):
     normalize(objects, yaw, height)
     reduce(objects, target, 24)
     export(objects, OUTPUT / f"{name}.glb")
-    build_distance(name, objects)
+    if name in DIRECT_DISTANCE:
+        build_direct_distance(name)
+    else:
+        build_distance(name, objects)
 
 
 def build_distance(name, objects):
-    # The ice cream van has many disconnected trim and roof details. A modest
-    # collapse before UV packing lets the final meshoptimizer pass reach its
-    # budget without destroying the atlas seams.
-    if name == "icecream-van":
-        reduce(objects, 3300, 24)
-    elif name == "ny-hotdog-cart":
+    if name == "ny-hotdog-cart":
         # Keep the two thin umbrella poles as separate pieces through the
         # reduction. Simplifying the joined cart deletes these supports.
         reduce(objects, 1200, 20)
@@ -230,11 +239,39 @@ def build_distance(name, objects):
     export(meshes(), OUTPUT / f"{name}-lo.glb")
 
 
-OUTPUT.mkdir(parents=True, exist_ok=True)
-for name, config in MODELS.items():
-    if "--atlas-only" in sys.argv:
-        if "--only" in sys.argv and name != sys.argv[sys.argv.index("--only") + 1]:
+def build_direct_distance(name):
+    filename, yaw, height, target, minimum = DIRECT_DISTANCE[name]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(SOURCE / filename))
+    objects = meshes()
+    normalize(objects, yaw, height)
+    for obj in objects:
+        if triangles(obj) < 20:
             continue
+        bpy.context.view_layer.objects.active = obj
+        planar = obj.modifiers.new("Preserve planar panels", "DECIMATE")
+        planar.decimate_type = "DISSOLVE"
+        planar.angle_limit = math.radians(5)
+        planar.delimit = {"MATERIAL", "UV", "NORMAL"}
+        bpy.ops.object.modifier_apply(modifier=planar.name)
+    # The coffee cart's curved cloth is its most prominent feature. Reducing
+    # it as aggressively as the small cups and bottles destroys its profile.
+    reducible = [obj for obj in objects if not (
+        name == "coffee-cart" and obj.name.startswith(("cloth-3", "ceiling"))
+    )]
+    reduce(reducible, target, minimum)
+    atlas_material(objects)
+    export(meshes(), OUTPUT / f"{name}-lo.glb")
+
+
+OUTPUT.mkdir(parents=True, exist_ok=True)
+for name, config in (DIRECT_DISTANCE if "--direct-low" in sys.argv else MODELS).items():
+    if "--only" in sys.argv and name != sys.argv[sys.argv.index("--only") + 1]:
+        continue
+    if "--direct-low" in sys.argv or ("--atlas-only" in sys.argv and name in DIRECT_DISTANCE):
+        build_direct_distance(name)
+        continue
+    if "--atlas-only" in sys.argv:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(OUTPUT / f"{name}.glb"))
         build_distance(name, meshes())
