@@ -1,0 +1,44 @@
+name: online-test
+# Runs the two-player multiplayer Playwright suite (tests/online.spec.ts)
+# against a local Worker on pull requests that touch networking, server, or
+# online-test files. Path-filtered so unrelated PRs do not allocate a runner.
+# nightly-online.yml continues to run nightly on main.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - src/net/**
+      - server/**
+      - tests/online.spec.ts
+      - tests/online.teardown.ts
+      - playwright.online.config.ts
+      - package.json
+      - package-lock.json
+      - .nvmrc
+      - .github/actions/install-chromium/**
+      - .github/workflows/online-test.yml
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+permissions:
+  contents: read
+jobs:
+  online:
+    timeout-minutes: 40
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/install-chromium
+      - run: npm run test:e2e:online
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: playwright-report-online
+          path: test-results/
+          retention-days: 14

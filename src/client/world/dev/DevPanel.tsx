@@ -61,6 +61,7 @@ import {
 } from "../camOverride.ts";
 import {
   playCough,
+  playNoseBlow,
   playSneeze,
   playSniffle,
 } from "../../../audio/coldSounds.ts";
@@ -279,6 +280,13 @@ function ColdSection() {
           onClick={() => playSniffle(0)}
         >
           Sniffle SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playNoseBlow(0)}
+        >
+          Nose blow SFX
         </button>
       </div>
     </Section>

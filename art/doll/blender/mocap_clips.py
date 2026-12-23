@@ -166,6 +166,8 @@ CORE_NEW = {
     "idle-fold-arms": ("ual2:Idle_FoldArms_Loop", "idle", "Arms folded"),
     "idle-ual": ("ual1:Idle_Loop", "idle", "Easy standing"),
     "jump": ("jumping/Jumping-And-Landing-In-Place", "trans", "Jump"),
+    "jump-run": ("jumping/Forward-Running-Jump", "trans", "Running jump"),
+    "jump-sprint": ("jumping/Jumping-From-a-Sprint", "trans", "Sprint jump"),
     "jump-ual": ("ual1:Jump_Start", "trans", "Jump up"),
     "land-ual": ("ual1:Jump_Land", "trans", "Land"),
     "fishing-cast": ("sports/Fishing-Cast_Fishing-Cast-And-Reel-In", "emote", "Fishing cast"),
@@ -414,7 +416,7 @@ MOVES = {
     "react-get-up": ("standing-up/Standing-Up_Standing-Up-From-A-Soccer-Fall", "trans", "Get up"),
     "react-hard-landing": ("reactions/Hard-Landing_Mid-Air-Falling-To-A-Hard-Landing", "trans", "Hard landing"),
     # colds (game/cold.ts): sneezing, reacting to a sneeze, laying down coughing
-    "react-sneeze": ("local:local-assets/animations/MotionSmith_sneeze_take3.fbx", "trans", "Sneeze"),
+    "react-sneeze": ("local:local-assets/animations/idle-sneeze.zip", "trans", "Sneeze"),
     "react-sneezed-on": ("reactions/Spit-Reaction", "trans", "Sneezed on"),
     "lay-cough-mild": ("coughing/Laying-Mild-Cough", "emote", "Coughing (mild)"),
     "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),

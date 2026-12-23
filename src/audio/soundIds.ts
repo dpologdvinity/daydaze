@@ -18,4 +18,13 @@ export type OneShotId =
   | "bus-brake"
   | "step-pavement"
   | "step-wood"
-  | "step-sand";
+  | "step-sand"
+  | "sneeze-a"
+  | "sneeze-b"
+  | "sneeze-c"
+  | "sneeze-f"
+  | "sneeze-buildup"
+  | "cough-mild"
+  | "cough-severe"
+  | "sniffle"
+  | "nose-blow";

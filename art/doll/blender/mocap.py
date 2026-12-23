@@ -356,10 +356,56 @@ def open_source(rel):
             src.animation_data.action_slot = slots[0]
         return src, act, lambda: None
     if rel.startswith("local:"):
-        src, imported = import_clip(os.path.join(ROOT, rel[6:]))
+        target = os.path.join(ROOT, rel[6:])
+        if target.endswith(".zip"):
+            import tempfile
+            import zipfile
+
+            with zipfile.ZipFile(target) as zf:
+                fbx_name = next(n for n in zf.namelist() if n.lower().endswith(".fbx"))
+                tmp = tempfile.mkdtemp(prefix="mocap_zip_")
+                extracted = zf.extract(fbx_name, tmp)
+            src, imported = import_clip(extracted)
+        else:
+            src, imported = import_clip(target)
+        # Maya-style rig (idle_sneeze.fbx): hip/torso/uppertorso/L_upperarm...
+        if "uppertorso" in src.data.bones:
+            maya = {
+                "hip": "Hips",
+                "torso": "Spine",
+                "uppertorso": "Spine2",
+                "neck": "Neck",
+                "head": "Head",
+            }
+            for s_pfx, full in (("L", "Left"), ("R", "Right")):
+                maya.update({
+                    f"{s_pfx}_upperarm": f"{full}Arm",
+                    f"{s_pfx}_arm": f"{full}ForeArm",
+                    f"{s_pfx}_wrist": f"{full}Hand",
+                    f"{s_pfx}_thigh": f"{full}UpLeg",
+                    f"{s_pfx}_leg": f"{full}Leg",
+                    f"{s_pfx}_ankle": f"{full}Foot",
+                    f"{s_pfx}_ball": f"{full}ToeBase",
+                })
+                for finger, f_cap in (
+                    ("thumb", "Thumb"),
+                    ("index", "Index"),
+                    ("middle", "Middle"),
+                    ("ring", "Ring"),
+                    ("pinky", "Pinky"),
+                ):
+                    maya[f"{s_pfx}_{finger}"] = f"{full}Hand{f_cap}1"
+                    maya[f"{s_pfx}_{finger}_01"] = f"{full}Hand{f_cap}2"
+                    maya[f"{s_pfx}_{finger}_02"] = f"{full}Hand{f_cap}3"
+            for old, new in maya.items():
+                if old in src.data.bones:
+                    src.data.bones[old].name = "__maya_" + new
+            for bone in src.data.bones:
+                if bone.name.startswith("__maya_"):
+                    bone.name = bone.name[7:]
         # UE5 Mannequin rigs (e.g. MotionSmith) have spine_01..05 and neck_01..02;
         # rename onto Mixamo's spine/neck slots while leaving extra segments unmatched.
-        if "spine_04" in src.data.bones:
+        elif "spine_04" in src.data.bones:
             for old, new in (
                 ("spine_03", "__ue5_skip_spine03"),
                 ("spine_04", "Spine2"),

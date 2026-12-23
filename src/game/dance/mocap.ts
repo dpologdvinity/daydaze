@@ -724,6 +724,20 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
   },
   { id: "jump", kind: "trans", label: "Jump", period: 2.3667, pack: "core" },
   {
+    id: "jump-run",
+    kind: "trans",
+    label: "Running jump",
+    period: 1.0,
+    pack: "core",
+  },
+  {
+    id: "jump-sprint",
+    kind: "trans",
+    label: "Sprint jump",
+    period: 0.9,
+    pack: "core",
+  },
+  {
     id: "jump-ual",
     kind: "trans",
     label: "Jump up",
@@ -2113,7 +2127,7 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     id: "react-sneeze",
     kind: "trans",
     label: "Sneeze",
-    period: 2.9667,
+    period: 1.9667,
     pack: "moves",
   },
   {

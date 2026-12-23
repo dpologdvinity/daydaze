@@ -135,6 +135,55 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
+      {
+        title: "Sneeze, Single (A & B)",
+        author: "InspectorJ",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/InspectorJ/sounds/352177/",
+        usedFor: "Cold sneeze one-shots (`sneeze-a.ogg`, `sneeze-b.ogg`).",
+      },
+      {
+        title: "clean sneeze",
+        author: "unfa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/unfa/sounds/181220/",
+        usedFor: "Cold sneeze one-shot (`sneeze-c.ogg`).",
+      },
+      {
+        title: "sneeze female",
+        author: "vanalosswen",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/vanalosswen/sounds/580831/",
+        usedFor: "Cold sneeze one-shot (`sneeze-f.ogg`).",
+      },
+      {
+        title: "long build up to sneeze 1",
+        author: "se2001",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/se2001/sounds/463213/",
+        usedFor: "Cold sneeze build-up (`sneeze-buildup.ogg`, trimmed).",
+      },
+      {
+        title: "sniffles",
+        author: "thunderquads",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/thunderquads/sounds/467203/",
+        usedFor: "Cold sniffle (`sniffle.ogg`, trimmed).",
+      },
+      {
+        title: "blowing nose 2",
+        author: "samuelgremaud",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/samuelgremaud/sounds/524830/",
+        usedFor: "Tissue nose-blow (`nose-blow.ogg`, trimmed).",
+      },
+      {
+        title: "Sick woman & very sick man coughing",
+        author: "Mixkit",
+        license: "Mixkit Sound Effects License",
+        url: "https://mixkit.co/free-sound-effects/cough/",
+        usedFor: "Cold coughs (`cough-mild.ogg`, `cough-severe.ogg`, trimmed).",
+      },
     ],
   },
   {
@@ -716,6 +765,54 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/sports-bag-4f3da061584a4c51be8cb4a54b7586a2",
         usedFor:
           "The gym duffel, carried by its handles in the right hand: decimated, tinted by a grayscale detail map.",
+      },
+      {
+        title: "Doc Ock Glasses",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Round goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 02",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 02, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 03",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 03, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Sagerfrog glasses 04",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses01.html",
+        usedFor:
+          "Sagerfrog glasses 04, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Protective goggles",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Protective goggles, fitted to both doll rigs, split into frame and lens for tinting.",
+      },
+      {
+        title: "Goggles",
+        author: "punkduck",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/glasses02.html",
+        usedFor:
+          "Goggles, fitted to both doll rigs, split into frame and lens for tinting.",
       },
       {
         title: "Round Glasses (leopard)",

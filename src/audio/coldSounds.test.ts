@@ -5,6 +5,7 @@ import test from "node:test";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import {
   playCough,
+  playNoseBlow,
   playSneeze,
   playSneezeBuildUp,
   playSniffle,
@@ -61,6 +62,7 @@ test("cold sounds stay silent and do not throw when audio is unavailable", () =>
   assert.doesNotThrow(() => playCough(false));
   assert.doesNotThrow(() => playCough(true));
   assert.doesNotThrow(() => playSniffle());
+  assert.doesNotThrow(() => playNoseBlow());
 });
 
 test("cold sounds emit noise bursts scaled by distance and skip far sources", () => {
@@ -102,12 +104,19 @@ test("cold sounds emit noise bursts scaled by distance and skip far sources", ()
     const afterSevere = counter.nodes;
     playSniffle(0);
     assert.ok(counter.nodes > afterSevere, "sniffle should create audio nodes");
+    const afterSniffle = counter.nodes;
+    playNoseBlow(0);
+    assert.ok(
+      counter.nodes > afterSniffle,
+      "nose blow should create audio nodes",
+    );
 
     // Very distant sounds are skipped.
     const beforeFar = counter.nodes;
     playSneeze(100);
     playCough(true, 100);
     playSniffle(100);
+    playNoseBlow(100);
     assert.equal(counter.nodes, beforeFar);
   } finally {
     resetSharedAudioBusForTests();

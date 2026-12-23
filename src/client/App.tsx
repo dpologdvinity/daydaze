@@ -123,6 +123,7 @@ import { LoadingVeil } from "./ui/LoadingVeil.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
 import {
   playCough,
+  playNoseBlow,
   playSneeze,
   playSneezeBuildUp,
   playSniffle,
@@ -532,6 +533,7 @@ export function App() {
           setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
           return s;
         }
+        playNoseBlow(0);
         setNotice("You wipe your nose. Your next sneeze is covered.");
         return { ...s, cold: next };
       });
