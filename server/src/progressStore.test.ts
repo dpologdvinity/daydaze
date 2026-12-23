@@ -43,6 +43,7 @@ import {
   applyPrize,
   scorePrize,
 } from "../../src/game/progression/prizeRewards.ts";
+import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -999,6 +1000,126 @@ test("concurrent hobby saves preserve both crops and their paid claims", async (
   sqlite.close();
 });
 
+test("a rank coin milestone survives a failed upload and journal-only retries exactly once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "harvester", "Mango Fan");
+  const before = createDefaultSave("Mango Fan");
+  before.progression.xp.hustle = 230;
+  const account = await persistAccountSave(
+    db,
+    "harvester",
+    before.name,
+    before,
+    NOW,
+  );
+  assert.ok(account !== "busy");
+  const pending = payHobbyMilestones({
+    ...account,
+    farm: { ...account.farm, mastery: { carrot: { harvests: 1, rare: 0 } } },
+  });
+  assert.equal(pending.coins, account.coins);
+  assert.equal(pending.progression.xp.hustle, 230);
+  const failed: Db = {
+    ...db,
+    batch: async () => {
+      throw new Error("upload failed");
+    },
+  };
+  await assert.rejects(
+    persistAccountSave(failed, "harvester", before.name, pending, NOW + 1),
+    /upload failed/,
+  );
+  const paid = await persistAccountSave(
+    db,
+    "harvester",
+    before.name,
+    pending,
+    NOW + 2,
+    true,
+  );
+  assert.ok(paid !== "busy");
+  assert.equal(paid.progression.xp.hustle, 250);
+  assert.equal(paid.coins, before.coins + 100);
+  assert.equal(paid.hobbyCoins, 100);
+  const again = await persistAccountSave(
+    db,
+    "harvester",
+    before.name,
+    pending,
+    NOW + 3,
+  );
+  assert.ok(again !== "busy");
+  assert.equal(again.coins, paid.coins);
+  assert.equal(again.hobbyCoins, paid.hobbyCoins);
+  assert.equal(again.progression.xp.hustle, paid.progression.xp.hustle);
+  sqlite.close();
+});
+
+test("concurrent account crop claims combine to cross a rank threshold exactly once", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "harvester", "Mango Fan");
+  const before = createDefaultSave("Mango Fan");
+  before.progression.xp.hustle = 210;
+  const account = await persistAccountSave(
+    db,
+    "harvester",
+    before.name,
+    before,
+    NOW,
+  );
+  assert.ok(account !== "busy");
+  const farm = {
+    ...account,
+    farm: { ...account.farm, mastery: { carrot: { harvests: 1, rare: 0 } } },
+  };
+  const garden = {
+    ...account,
+    garden: { ...account.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
+  };
+  const uploaded = await Promise.all([
+    persistAccountSave(db, "harvester", before.name, farm, NOW + 1),
+    persistAccountSave(db, "harvester", before.name, garden, NOW + 1),
+  ]);
+  assert.ok(uploaded.every((save) => save !== "busy"));
+  const row = sqlite
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .get("harvester");
+  const stored = loadSave(String(row?.data), before.name);
+  assert.equal(stored.progression.xp.hustle, 250);
+  assert.equal(stored.coins, before.coins + 100);
+  assert.equal(stored.hobbyCoins, 100);
+  assert.equal(stored.progression.hobbies.length, 2);
+  sqlite.close();
+});
+
+test("first upload does not repay a guest rank bonus but settles pending account milestones", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "guest", "Mango Fan");
+  const before = createDefaultSave("Mango Fan");
+  before.progression.xp.hustle = 230;
+  before.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const guest = payHobbyMilestones(before);
+  assert.equal(guest.coins, before.coins + 100);
+  const saved = await persistAccountSave(db, "guest", before.name, guest, NOW);
+  assert.ok(saved !== "busy");
+  assert.equal(saved.coins, guest.coins);
+  assert.equal(saved.hobbyCoins, 0);
+  addUser(sqlite, "pending", "Mango Bloom");
+  const pending = { ...before, name: "Mango Bloom", hobbyCoins: 0 };
+  const paid = await persistAccountSave(
+    db,
+    "pending",
+    pending.name,
+    pending,
+    NOW,
+  );
+  assert.ok(paid !== "busy");
+  assert.equal(paid.progression.xp.hustle, 250);
+  assert.equal(paid.coins, before.coins + 100);
+  assert.equal(paid.hobbyCoins, 100);
+  sqlite.close();
+});
+
 test("concurrent fishing account uploads preserve all discovered species and personal bests", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u", "MangoFan");
@@ -1708,4 +1829,42 @@ test("concurrent first uploads preserve each distinct earned crop milestone", as
     new Set(state.hobbies),
     new Set(["farm:carrot:1", "farm:tomato:1"]),
   );
+});
+
+test("museum and find milestones settle rank coins across both ladders once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  base.progression.xp.hustle = 235;
+  base.progression.xp.fame = 245;
+  const seeded = await persistAccountSave(db, "u", base.name, base, NOW);
+  assert.ok(seeded !== "busy");
+  const first = {
+    ...seeded,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1"],
+  };
+  const second = {
+    ...seeded,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", base.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", base.name, second, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    base.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.hustle, 255);
+  assert.equal(retry.progression.xp.fame, 285);
+  assert.equal(retry.coins, base.coins + 200);
+  assert.equal(retry.hobbyCoins, 200);
+  sqlite.close();
 });

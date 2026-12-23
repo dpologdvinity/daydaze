@@ -18,6 +18,9 @@ type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
 };
 
 export function payHobbyMilestones<T extends Rewardable>(save: T): T {
+  // Account rewards settle with the uploaded journal. Keep the claim unpaid
+  // locally so even a first upload after an interrupted signup can settle it.
+  if (save.hobbyCoins !== undefined) return save;
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !save.progression.hobbies.includes(milestone.id),
   );
