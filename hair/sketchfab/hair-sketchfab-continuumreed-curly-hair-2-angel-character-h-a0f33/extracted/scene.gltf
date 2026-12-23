@@ -1,0 +1,508 @@
+{
+  "accessors": [
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 27624,
+      "max": [
+        0.1398693472146988,
+        0.11832226812839508,
+        2.202080249786377
+      ],
+      "min": [
+        -0.1398693472146988,
+        -0.1820695549249649,
+        1.9108140468597412
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 331488,
+      "componentType": 5126,
+      "count": 27624,
+      "max": [
+        0.9999753832817078,
+        0.9999715685844421,
+        0.9998145699501038
+      ],
+      "min": [
+        -0.9999986886978149,
+        -0.9999973177909851,
+        -0.9999849200248718
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 27624,
+      "max": [
+        0.9998772740364075,
+        0.9998998045921326,
+        0.9999433159828186,
+        1.0
+      ],
+      "min": [
+        -0.9998346567153931,
+        -0.9999958276748657,
+        -0.9999987483024597,
+        -1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 27624,
+      "max": [
+        0.9955875277519226,
+        1.4983594417572021
+      ],
+      "min": [
+        0.006377669051289558,
+        0.17524683475494385
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 220992,
+      "componentType": 5126,
+      "count": 27624,
+      "max": [
+        0.9955875277519226,
+        1.4983594417572021
+      ],
+      "min": [
+        0.006377669051289558,
+        0.17524683475494385
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "componentType": 5125,
+      "count": 70692,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 662976,
+      "componentType": 5126,
+      "count": 565,
+      "max": [
+        0.09562614560127258,
+        0.08100162446498871,
+        2.1424753665924072
+      ],
+      "min": [
+        -0.09562614560127258,
+        -0.14008714258670807,
+        1.9234373569488525
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 669756,
+      "componentType": 5126,
+      "count": 565,
+      "max": [
+        0.9994668960571289,
+        0.9995102882385254,
+        0.9994286298751831
+      ],
+      "min": [
+        -0.9990660548210144,
+        -0.8185670375823975,
+        -0.4127509593963623
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 441984,
+      "componentType": 5126,
+      "count": 565,
+      "max": [
+        0.9999998807907104,
+        0.9988968968391418,
+        0.8657923340797424,
+        1.0
+      ],
+      "min": [
+        -0.9999169707298279,
+        -0.9991211891174316,
+        -0.8793309330940247,
+        1.0
+      ],
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 441984,
+      "componentType": 5126,
+      "count": 565,
+      "max": [
+        0.9961755871772766,
+        0.9889998435974121
+      ],
+      "min": [
+        0.0035158097743988037,
+        0.55045086145401
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 446504,
+      "componentType": 5126,
+      "count": 565,
+      "max": [
+        0.9961755871772766,
+        0.9889998435974121
+      ],
+      "min": [
+        0.0035158097743988037,
+        0.55045086145401
+      ],
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 0,
+      "byteOffset": 282768,
+      "componentType": 5125,
+      "count": 3000,
+      "type": "SCALAR"
+    }
+  ],
+  "asset": {
+    "extras": {
+      "author": "CT Reed (https://sketchfab.com/continuumreed)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/curly-hair-2-angel-character-hair-free-a0f33a6307934f789cfc6d9e831e5852",
+      "title": "Curly Hair 2 (Angel) - Character Hair (Free)"
+    },
+    "generator": "Sketchfab-16.53.0",
+    "version": "2.0"
+  },
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 294768,
+      "name": "floatBufferViews",
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 451024,
+      "byteOffset": 294768,
+      "byteStride": 8,
+      "name": "floatBufferViews",
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 676536,
+      "byteOffset": 745792,
+      "byteStride": 12,
+      "name": "floatBufferViews",
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 451024,
+      "byteOffset": 1422328,
+      "byteStride": 16,
+      "name": "floatBufferViews",
+      "target": 34962
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 1873352,
+      "uri": "scene.bin"
+    }
+  ],
+  "extensionsRequired": [
+    "KHR_materials_pbrSpecularGlossiness"
+  ],
+  "extensionsUsed": [
+    "KHR_materials_pbrSpecularGlossiness"
+  ],
+  "images": [
+    {
+      "uri": "textures/HAIR_Angel_diffuse.png"
+    },
+    {
+      "uri": "textures/HAIR_Angel_normal.png"
+    },
+    {
+      "uri": "textures/HAIR_Angel_occlusion.png"
+    },
+    {
+      "uri": "textures/HAIRcap_Angel_diffuse.png"
+    },
+    {
+      "uri": "textures/HAIRcap_Angel_normal.png"
+    },
+    {
+      "uri": "textures/HAIRcap_Angel_occlusion.png"
+    }
+  ],
+  "materials": [
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_pbrSpecularGlossiness": {
+          "diffuseFactor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "diffuseTexture": {
+            "index": 0
+          },
+          "glossinessFactor": 1.0,
+          "specularFactor": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "name": "HAIR_Angel",
+      "normalTexture": {
+        "index": 1
+      },
+      "occlusionTexture": {
+        "index": 2
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_pbrSpecularGlossiness": {
+          "diffuseFactor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "diffuseTexture": {
+            "index": 3
+          },
+          "glossinessFactor": 0.0,
+          "specularFactor": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "name": "HAIRcap_Angel",
+      "normalTexture": {
+        "index": 4
+      },
+      "occlusionTexture": {
+        "index": 5
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "HAIR_Angel_HAIR_Angel_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 1,
+            "POSITION": 0,
+            "TANGENT": 2,
+            "TEXCOORD_0": 3,
+            "TEXCOORD_1": 4
+          },
+          "indices": 5,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "HAIRcap_Angel_HAIRcap_Angel_0",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 7,
+            "POSITION": 6,
+            "TANGENT": 8,
+            "TEXCOORD_0": 9,
+            "TEXCOORD_1": 10
+          },
+          "indices": 11,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "children": [
+        1
+      ],
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        2.220446049250313e-16,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        2.220446049250313e-16,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "Sketchfab_model"
+    },
+    {
+      "children": [
+        2
+      ],
+      "matrix": [
+        0.009999999776482582,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.009999999776482582,
+        0.0,
+        0.0,
+        -0.009999999776482582,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "angelhair.fbx"
+    },
+    {
+      "children": [
+        3,
+        5
+      ],
+      "name": "RootNode"
+    },
+    {
+      "children": [
+        4
+      ],
+      "matrix": [
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.629206793918314e-05,
+        -99.99999999999868,
+        0.0,
+        0.0,
+        99.99999999999868,
+        -1.629206793918314e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "HAIR_Angel"
+    },
+    {
+      "mesh": 0,
+      "name": "HAIR_Angel_HAIR_Angel_0"
+    },
+    {
+      "children": [
+        6
+      ],
+      "matrix": [
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.629206793918314e-05,
+        -99.99999999999868,
+        0.0,
+        0.0,
+        99.99999999999868,
+        -1.629206793918314e-05,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "name": "HAIRcap_Angel"
+    },
+    {
+      "mesh": 1,
+      "name": "HAIRcap_Angel_HAIRcap_Angel_0"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "Sketchfab_Scene",
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    }
+  ]
+}
