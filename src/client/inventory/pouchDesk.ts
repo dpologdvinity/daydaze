@@ -1,4 +1,4 @@
-// The pouch's shared state and actions. The save holds the pouch, the gift day
+// The pouch's shared state and actions. The save holds the pouch, collection, gift day
 // and the coins; App mirrors them into `pouchDesk` and installs `commit`, which
 // writes a new set back into the save (the same pattern as the garden desk).
 // Actions read the desk, not a render snapshot, so a fast double click can't
@@ -10,11 +10,13 @@ import { dayOf } from "../../game/challenges.ts";
 import {
   buyItem,
   claimGift,
+  discoverStrain,
   itemOf,
   removeItem,
   type Inventory,
   type ItemId,
   type Shop,
+  type StrainCollection,
 } from "../../game/inventory.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
@@ -22,6 +24,7 @@ import { createStore } from "../rooms/shared/store.ts";
 
 export type PouchSave = {
   inventory: Inventory;
+  strainCollection: StrainCollection;
   giftDay: number;
   coins: number;
 };
@@ -32,6 +35,7 @@ export const pouchDesk = createStore<
   PouchSave & { note: string; commit: ((next: PouchSave) => void) | null }
 >({
   inventory: NONE,
+  strainCollection: [],
   giftDay: 0,
   coins: 0,
   /** What just happened, for the pouch panel's status line. */
@@ -54,7 +58,12 @@ export function buy(shop: Shop, id: ItemId): boolean {
     : null;
   if (!bought) return false;
   commit(
-    { inventory: bought.inventory, giftDay: d.giftDay, coins: bought.coins },
+    {
+      inventory: bought.inventory,
+      strainCollection: discoverStrain(d.strainCollection, id),
+      giftDay: d.giftDay,
+      coins: bought.coins,
+    },
     `Bought a ${itemOf(id)?.name ?? "thing"}`,
   );
   return true;
@@ -70,7 +79,15 @@ export function takeFromPouch(id: ItemId): boolean {
   if (item.dose === "joint" || item.dose === "vape") {
     triggerSmoke(item.dose);
   }
-  commit({ inventory: left, giftDay: d.giftDay, coins: d.coins }, "");
+  commit(
+    {
+      inventory: left,
+      strainCollection: d.strainCollection,
+      giftDay: d.giftDay,
+      coins: d.coins,
+    },
+    `Used ${item.name}`,
+  );
   return true;
 }
 
@@ -89,7 +106,12 @@ export function takeGift(now = Date.now()): ItemId | null {
     return null;
   }
   commit(
-    { inventory: got.inventory, giftDay: got.giftDay, coins: d.coins },
+    {
+      inventory: got.inventory,
+      strainCollection: d.strainCollection,
+      giftDay: got.giftDay,
+      coins: d.coins,
+    },
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
   return got.item;

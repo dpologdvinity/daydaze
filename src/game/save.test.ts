@@ -78,6 +78,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -148,6 +149,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -262,6 +264,7 @@ test("a save from before the swimsuit slot still loads", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -349,6 +352,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -409,6 +413,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -610,6 +615,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     streak: {
       count: 0,
@@ -1133,4 +1139,27 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
     }),
   ).length;
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
+});
+
+test("named strain discoveries survive an empty pouch and older saves default to none", () => {
+  const save = createDefaultSave("Collector");
+  save.strainCollection = ["mango-mosaic", "velvet-orbit"];
+  assert.deepEqual(
+    loadSave(serializeSave(save), "Fallback").strainCollection,
+    save.strainCollection,
+  );
+  assert.deepEqual(
+    loadSave(
+      JSON.stringify({
+        strainCollection: ["velvet-orbit", "unknown", "velvet-orbit"],
+      }),
+      "Fallback",
+    ).strainCollection,
+    ["velvet-orbit"],
+  );
+  assert.deepEqual(
+    loadSave(JSON.stringify({ name: "Older Save" }), "Fallback")
+      .strainCollection,
+    [],
+  );
 });

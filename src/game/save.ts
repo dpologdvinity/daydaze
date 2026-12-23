@@ -10,7 +10,13 @@ import { cleanSets, cleanVisited } from "./collections.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
-import { cleanGiftDay, cleanInventory, type Inventory } from "./inventory.ts";
+import {
+  cleanGiftDay,
+  cleanInventory,
+  cleanStrainCollection,
+  type Inventory,
+  type StrainCollection,
+} from "./inventory.ts";
 import type { RoomId } from "./rooms.ts";
 import { isIntensity, type Intensity } from "./effects/buzz.ts";
 import {
@@ -125,6 +131,8 @@ export type SaveV1 = {
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
   inventory: Inventory;
+  /** Named varieties collected through the 18+ shops. */
+  strainCollection: StrainCollection;
   /** The day (challenges.ts `dayOf`) the friend's free item was last taken. */
   giftDay: number;
   /** The daily streak (streak.ts); saves from before it start with none. */
@@ -185,6 +193,7 @@ export function createDefaultSave(name: string): SaveV1 {
     bouquet: null,
     garden: createDefaultGarden(),
     inventory: {},
+    strainCollection: [],
     giftDay: 0,
     npcs: {},
   };
@@ -293,6 +302,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     bouquet: validateBouquet(bouquet) ? bouquet : null,
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
+    strainCollection: cleanStrainCollection(save.get("strainCollection")),
     giftDay: cleanGiftDay(save.get("giftDay")),
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),

@@ -617,16 +617,17 @@ export function App() {
       }),
     [],
   );
-  // The weed pouch, the gift day and coins: the pouch panels, shops and the
+  // The weed pouch, collection, gift day and coins: the pouch panels, shops and the
   // lounger read them from pouchDesk and write back through `commit`
   useEffect(
     () =>
       pouchDesk.set({
         inventory: save.inventory,
+        strainCollection: save.strainCollection,
         giftDay: save.giftDay,
         coins: save.coins,
       }),
-    [save.inventory, save.giftDay, save.coins],
+    [save.inventory, save.strainCollection, save.giftDay, save.coins],
   );
   useEffect(
     () =>
@@ -635,6 +636,7 @@ export function App() {
           setSave((s) => ({
             ...s,
             inventory: next.inventory,
+            strainCollection: next.strainCollection,
             giftDay: next.giftDay,
             coins: next.coins,
           })),

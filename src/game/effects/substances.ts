@@ -113,8 +113,67 @@ export const isDose = (x: unknown): x is Dose =>
  * terpenes predict effects better; docs/research/substances.md section 2), so
  * the nudges are small. `hybrid` is the unlabeled default; `hemp` is the weak
  * gas-station kind (CBD, delta-8). */
-export const STRAINS = ["hybrid", "sativa", "indica", "hemp"] as const;
+const BASE_STRAINS = ["hybrid", "sativa", "indica", "hemp"] as const;
+type BaseStrain = (typeof BASE_STRAINS)[number];
+
+export const NAMED_STRAIN_IDS = [
+  "mango-mosaic",
+  "sunlit-prism",
+  "velvet-orbit",
+  "moonlit-linen",
+] as const;
+export type NamedStrain = (typeof NAMED_STRAIN_IDS)[number];
+
+export const STRAINS = [...BASE_STRAINS, ...NAMED_STRAIN_IDS] as const;
 export type Strain = (typeof STRAINS)[number];
+
+/** Invented varieties with small game-only variations on the four styles. */
+export const NAMED_STRAINS: Record<
+  NamedStrain,
+  {
+    name: string;
+    base: BaseStrain;
+    strength: number;
+    onset: number;
+    detail: string;
+  }
+> = {
+  "mango-mosaic": {
+    name: "Mango Mosaic",
+    base: "hybrid",
+    strength: 0.97,
+    onset: 1,
+    detail: "Softer glow",
+  },
+  "sunlit-prism": {
+    name: "Sunlit Prism",
+    base: "sativa",
+    strength: 0.92,
+    onset: 0.9,
+    detail: "Subtler color lift",
+  },
+  "velvet-orbit": {
+    name: "Velvet Orbit",
+    base: "indica",
+    strength: 1.02,
+    onset: 1.1,
+    detail: "Lighter body effects",
+  },
+  "moonlit-linen": {
+    name: "Moonlit Linen",
+    base: "hemp",
+    strength: 0.42,
+    onset: 1,
+    detail: "Fainter glow",
+  },
+};
+
+const NAMED_IDS: readonly string[] = NAMED_STRAIN_IDS;
+export const isNamedStrain = (x: unknown): x is NamedStrain =>
+  typeof x === "string" && NAMED_IDS.includes(x);
+
+const baseStrain = (strain: Strain): BaseStrain =>
+  isNamedStrain(strain) ? NAMED_STRAINS[strain].base : strain;
 
 /** How a strain scales a weed dose's peak strength and its onset delay. */
 export const STRAIN_MODS: Record<Strain, { strength: number; onset: number }> =
@@ -124,6 +183,7 @@ export const STRAIN_MODS: Record<Strain, { strength: number; onset: number }> =
     indica: { strength: 1.05, onset: 1.1 },
     // delta-8 is about 50-70% of delta-9; hemp flower and CBD carts less
     hemp: { strength: 0.45, onset: 1 },
+    ...NAMED_STRAINS,
   };
 
 const STRAIN_IDS: readonly string[] = STRAINS;
@@ -404,7 +464,7 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
 /** Weed body language by strain, where it differs from BODY.high (hybrid;
  * hemp stands like hybrid, only fainter: its level is lower). Sativa is bright and chatty,
  * indica heavy and sleepy; folk lore, kept subtle (the labels are unreliable). */
-export const STRAIN_BODY: Partial<Record<Strain, Record<Phase, Body>>> = {
+export const STRAIN_BODY: Partial<Record<BaseStrain, Record<Phase, Body>>> = {
   sativa: {
     comeup: {
       loops: ["idle-happy", "idle-breathing"],
@@ -450,7 +510,9 @@ export function bodyOf(meters: Readonly<Meters>): Body | null {
   const phase = s ? meters[s].phase : null;
   if (!s || !phase) return null;
   if (s === "high")
-    return STRAIN_BODY[meters.high.strain]?.[phase] ?? BODY.high[phase];
+    return (
+      STRAIN_BODY[baseStrain(meters.high.strain)]?.[phase] ?? BODY.high[phase]
+    );
   return BODY[s][phase];
 }
 
@@ -496,7 +558,7 @@ const LID_PHASE: Record<Phase, number> = {
   peak: 0.4,
   comedown: 0.5,
 };
-const LID_STRAIN: Record<Strain, number> = {
+const LID_STRAIN: Record<BaseStrain, number> = {
   hybrid: 1,
   sativa: 0.75,
   indica: 1.25,
@@ -511,7 +573,7 @@ export function heavyLid(meters: Readonly<Meters>): number {
   if (!phase) return 0;
   return Math.min(
     HEAVY_LID_MAX,
-    clamp01(level) * LID_PHASE[phase] * LID_STRAIN[strain],
+    clamp01(level) * LID_PHASE[phase] * LID_STRAIN[baseStrain(strain)],
   );
 }
 
@@ -589,7 +651,7 @@ export function highParams(
   const t = clamp01(meters.trip.level) * f;
   const a = clamp01(meters.acid.level) * f;
   const m = clamp01(meters.molly.level) * f;
-  const strain = meters.high.strain;
+  const strain = baseStrain(meters.high.strain);
   return {
     // indica glows heavier, sativa's color pops a little more (hemp is faint
     // already: its strength is scaled down)
