@@ -106,6 +106,7 @@ import {
   rewardCityEvent,
   rewardVisit,
   rewardLegacy,
+  payHobbyMilestones,
 } from "../game/progression/activities.ts";
 import {
   levelOf,
@@ -575,7 +576,9 @@ export function App() {
     () =>
       farmDesk.set({
         commit: (next) =>
-          setSave((s) => ({ ...s, farm: next.farm, coins: next.coins })),
+          setSave((s) =>
+            payHobbyMilestones({ ...s, farm: next.farm, coins: next.coins }),
+          ),
       }),
     [],
   );
@@ -613,7 +616,13 @@ export function App() {
     () =>
       gardenDesk.set({
         commit: (next) =>
-          setSave((s) => ({ ...s, garden: next.garden, coins: next.coins })),
+          setSave((s) =>
+            payHobbyMilestones({
+              ...s,
+              garden: next.garden,
+              coins: next.coins,
+            }),
+          ),
       }),
     [],
   );
@@ -847,6 +856,8 @@ export function App() {
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          farm={save.farm}
+          garden={save.garden}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);

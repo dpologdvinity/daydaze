@@ -12,6 +12,13 @@ import {
   setProgress,
   stickers,
 } from "../../game/collections.ts";
+import { CROP_IDS, CROPS, type FarmSave } from "../../game/farm.ts";
+import {
+  GARDEN_CROP_IDS,
+  GARDEN_CROPS,
+  type GardenSave,
+} from "../../game/garden.ts";
+import { CropMasteryList } from "./CropMasteryList.tsx";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
@@ -20,7 +27,7 @@ import { loadSnaps, snaps } from "../albumSnaps.ts";
 export const collectionsBook = createStore({ open: false });
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
-const TABS = ["Album", "Sets", "Stickers"] as const;
+const TABS = ["Album", "Sets", "Stickers", "Crops"] as const;
 type Tab = (typeof TABS)[number];
 
 export function Collections({
@@ -28,6 +35,8 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  farm,
+  garden,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -35,6 +44,8 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  farm: FarmSave;
+  garden: GardenSave;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open } = collectionsBook.use();
@@ -133,6 +144,22 @@ export function Collections({
                 );
               })}
             </ul>
+          )}
+          {tab === "Crops" && (
+            <div className="collections-page">
+              <h3>Sunny Acres Farm</h3>
+              <CropMasteryList
+                ids={CROP_IDS}
+                crops={CROPS}
+                mastery={farm.mastery}
+              />
+              <h3>Community Garden</h3>
+              <CropMasteryList
+                ids={GARDEN_CROP_IDS}
+                crops={GARDEN_CROPS}
+                mastery={garden.mastery}
+              />
+            </div>
           )}
           {tab === "Stickers" && (
             <ul className="collections-page sticker-book" aria-label="Stickers">

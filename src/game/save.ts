@@ -38,6 +38,7 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { mergeCropRecords } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -311,7 +312,10 @@ export function adoptStoredSave(
   fallbackName: string,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
-  return loadSave(raw, fallbackName);
+  const stored = loadSave(raw, fallbackName);
+  return stored.name === current.name
+    ? mergeCropRecords(stored, current)
+    : stored;
 }
 
 /**

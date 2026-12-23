@@ -87,3 +87,13 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
     assert.equal(levels.creek, 0.3);
   }
 });
+
+test("the farm and garden preload their chore sounds", () => {
+  for (const room of ["farm", "garden"] as const) {
+    assert.ok(soundsFor(room).includes("crop-plant"));
+    assert.ok(soundsFor(room).includes("crop-rare"));
+    assert.ok(soundsFor(room).includes("crop-water"));
+    assert.ok(soundsFor(room).includes("crop-harvest"));
+  }
+  assert.equal(soundsFor("apartment").includes("crop-water"), false);
+});

@@ -6,11 +6,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import {
+  createDefaultSave,
+  loadSave,
+  serializeSave,
+} from "../../src/game/save.ts";
 import {
   ladderBoard,
   importFirstUpload,
   loadProgress,
+  persistAccountSave,
   scoreBoard,
   updateProgress,
   type Db,
@@ -25,6 +30,7 @@ import {
   applyEventNight,
   applyLift,
   applyScore,
+  applyHobbyMilestones,
   applyShift,
   applyVisit,
   parseProgressRow,
@@ -809,4 +815,80 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   const { state } = await loadProgress(db, "u_a", "Ana");
   assert.deepEqual(state.xp, { street: 30, fame: 0, hustle: 200 });
   assert.deepEqual(state.visited, ["plaza"]);
+});
+
+test("the hobby claim and its weekly XP persist together across concurrent submissions", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "harvester", "Mango Fan");
+  const save = createDefaultSave("Mango Fan");
+  save.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  const submit = () =>
+    updateProgress(db, "harvester", "Mango Fan", NOW, (state) => {
+      const paid = applyHobbyMilestones(state, save);
+      return {
+        state: paid.state,
+        effects: { xp: { ladder: "hustle", amount: paid.xp } },
+        result: { gained: paid.xp },
+      };
+    });
+  await Promise.all([submit(), submit()]);
+  const { state } = await loadProgress(db, "harvester", "Mango Fan");
+  assert.equal(state.xp.hustle, 70);
+  assert.deepEqual(state.hobbies, ["farm:carrot:1", "farm:carrot:rare"]);
+  const board = await ladderBoard(db, "hustle", "harvester", NOW);
+  assert.equal(board.you?.value, 70);
+  sqlite.close();
+});
+
+test("a crop milestone save persists the journal and server-owned claim together", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "harvester", "Mango Fan");
+  const save = createDefaultSave("Mango Fan");
+  save.garden.mastery.herb = { harvests: 1, rare: 0 };
+  const paid = await persistAccountSave(
+    db,
+    "harvester",
+    "Mango Fan",
+    save,
+    NOW,
+  );
+  assert.ok(paid !== "busy");
+  assert.equal(paid.progression.xp.hustle, 20);
+  assert.deepEqual(paid.progression.hobbies, ["garden:herb:1"]);
+  const stored = sqlite
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .get("harvester");
+  assert.equal(stored?.data, serializeSave(paid));
+  const again = await persistAccountSave(
+    db,
+    "harvester",
+    "Mango Fan",
+    save,
+    NOW + 1000,
+  );
+  assert.ok(again !== "busy");
+  assert.equal(again.progression.xp.hustle, 20);
+  sqlite.close();
+});
+
+test("concurrent hobby saves preserve both crops and their paid claims", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "harvester", "Mango Fan");
+  const first = createDefaultSave("Mango Fan");
+  first.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const second = createDefaultSave("Mango Fan");
+  second.garden.mastery.herb = { harvests: 1, rare: 1 };
+  await Promise.all([
+    persistAccountSave(db, "harvester", "Mango Fan", first, NOW),
+    persistAccountSave(db, "harvester", "Mango Fan", second, NOW),
+  ]);
+  const stored = sqlite
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .get("harvester");
+  assert.ok(typeof stored?.data === "string");
+  const merged = loadSave(stored.data, "Mango Fan");
+  assert.deepEqual(merged.farm.mastery.carrot, { harvests: 1, rare: 0 });
+  assert.deepEqual(merged.garden.mastery.herb, { harvests: 1, rare: 1 });
+  assert.equal(merged.progression.xp.hustle, 90);
+  sqlite.close();
 });

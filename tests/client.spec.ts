@@ -59,7 +59,12 @@ interface SavedGame {
       string
     >
   >;
-  farm?: { groceries: Record<string, number> };
+  farm?: {
+    groceries: Record<string, number>;
+    mastery?: Record<string, { harvests: number; rare: number }>;
+  };
+  garden?: { mastery?: Record<string, { harvests: number; rare: number }> };
+  progression?: { xp?: { hustle: number }; hobbies?: string[] };
   pottery?: { score: number; target: string; glaze: string };
   bests?: Record<string, number>;
   settings?: { graphics?: { preset: string; shadows: boolean } };
@@ -1930,6 +1935,14 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
 
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Carrot" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("farm:carrot:1");
+
   // Sell at farm stand
   await page.getByRole("button", { name: "Farm Stand" }).click();
   const sellBtn = page.getByRole("button", { name: "Sell all Carrot" });
@@ -1985,6 +1998,14 @@ test("community garden: plant, water and harvest", async ({ page }) => {
   const harvestBtn = page.getByRole("button", { name: "Harvest bed 1" });
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
+
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Heirloom Tomato" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("garden:tomato:1");
 
   // Verify produce stored in shed
   await page.getByRole("button", { name: "Produce Shed" }).click();

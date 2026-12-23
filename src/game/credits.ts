@@ -23,6 +23,34 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Water falling on grass.WAV",
+        author: "14G_Panska_SosnaM",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/14G_Panska_SosnaM/sounds/419407/",
+        usedFor: "Watering crops at the farm and community garden.",
+      },
+      {
+        title: "The Rustle of a Bush",
+        author: "Montacue",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Montacue/sounds/178615/",
+        usedFor: "Picking ripe crops at the farm and community garden.",
+      },
+      {
+        title: "dig.wav",
+        author: "zepurple",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/zepurple/sounds/540264/",
+        usedFor: "Digging soil to plant a seed.",
+      },
+      {
+        title: "Item Get",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878616/",
+        usedFor: "Rare harvest reward.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
@@ -3586,6 +3614,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/chicken-rigged-6e3b93c078114c52bfe4cfa08b9843eb",
         usedFor:
           "Sunny Acres Farm chickens, with idle, walk, peck and sit clips.",
+      },
+      {
+        title: "Fruit and vegetable basket",
+        author: "Katydid",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/fruit-and-vegetable-basket-426cae0261f14f518210bd9253d48f80",
+        usedFor:
+          "Harvest basket by Sunny Acres Farm's produce stand, decimated and textures reduced.",
       },
       {
         title: "Farm Buildings Pack",

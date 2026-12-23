@@ -31,17 +31,26 @@ const BUSY_WAIT_MS = 1200;
  */
 export function adoptServerProgress(
   save: SaveV1,
-  server: Pick<ServerProgress, "xp" | "title">,
+  server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
 ): SaveV1 {
   const { progression } = save;
   const { street, fame, hustle } = server.xp;
-  const base = { ...progression, xp: { street, fame, hustle }, title: null };
+  const hobbies = server.hobbies
+    ? [...new Set([...progression.hobbies, ...server.hobbies])]
+    : progression.hobbies;
+  const base = {
+    ...progression,
+    xp: { street, fame, hustle },
+    title: null,
+    hobbies,
+  };
   const next = server.title === null ? base : selectTitle(base, server.title);
   const same =
     next.xp.street === progression.xp.street &&
     next.xp.fame === progression.xp.fame &&
     next.xp.hustle === progression.xp.hustle &&
-    next.title === progression.title;
+    next.title === progression.title &&
+    next.hobbies.length === progression.hobbies.length;
   return same ? save : { ...save, progression: next };
 }
 

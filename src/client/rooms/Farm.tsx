@@ -5,7 +5,15 @@
 // and perimeter trees and split-rail fencing.
 
 import { useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, type JSX } from "react";
+import { useFrame } from "@react-three/fiber";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
 import * as THREE from "three";
 import {
   BARN_POS,
@@ -22,6 +30,11 @@ import {
   type PlotState,
 } from "../../game/farm.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import {
+  staticAssetDetail,
+  type StaticAssetDetail,
+} from "../../game/graphics.ts";
+import { useQuality } from "../world/quality.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useFarmState } from "./farm/farmSession.ts";
@@ -73,6 +86,40 @@ function ModelInstance({
       rotation={rotation}
       scale={s}
     />
+  );
+}
+
+const BASKET_MODELS: Record<StaticAssetDetail, string> = {
+  low: "/models/farm/harvest-basket.glb",
+  medium: "/models/farm/harvest-basket-medium.glb",
+  high: "/models/farm/harvest-basket-high.glb",
+};
+
+/** The harvest basket swaps to a more detailed source as the camera
+ * approaches. The low model remains visible while a detailed one loads. */
+function HarvestBasket() {
+  const quality = useQuality();
+  const group = useRef<THREE.Group>(null);
+  const center = useMemo(() => new THREE.Vector3(), []);
+  const [detail, setDetail] = useState<StaticAssetDetail>("low");
+  const current = useRef<StaticAssetDetail>("low");
+  useFrame(({ camera }) => {
+    if (!group.current) return;
+    group.current.getWorldPosition(center);
+    const next = staticAssetDetail(
+      quality,
+      camera.position.distanceToSquared(center),
+    );
+    if (next === current.current) return;
+    current.current = next;
+    setDetail(next);
+  });
+  return (
+    <group ref={group} position={[12.65, 0, 13.45]} rotation={[0, 0.2, 0]}>
+      <Suspense fallback={<ModelInstance path={BASKET_MODELS.low} />}>
+        <ModelInstance path={BASKET_MODELS[detail]} />
+      </Suspense>
+    </group>
   );
 }
 
@@ -367,6 +414,9 @@ export function Farm({
           rotation={[0, -Math.PI / 2, 0]}
           scale={4.0}
         />
+
+        {/* A real harvest basket just inside the stand's blocked apron. */}
+        <HarvestBasket />
 
         {/* Hay bales stacked by the barn and pastures */}
         <ModelInstance

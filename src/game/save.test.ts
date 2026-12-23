@@ -1134,3 +1134,14 @@ test("full cozy-loop fields stay well under 6 KiB of MAX_SAVE_BYTES", () => {
   ).length;
   assert.ok(bytes < 6144, `cozy fields were ${bytes} bytes (>= 6144)`);
 });
+
+test("two tabs preserve independent crop mastery records when merging their saves", () => {
+  const first = createDefaultSave("Mango Fan");
+  first.farm.mastery.carrot = { harvests: 4, rare: 1 };
+  const second = createDefaultSave("Mango Fan");
+  second.farm.mastery.carrot = { harvests: 3, rare: 0 };
+  second.garden.mastery.herb = { harvests: 1, rare: 1 };
+  const merged = adoptStoredSave(first, serializeSave(second), first.name);
+  assert.deepEqual(merged?.farm.mastery.carrot, { harvests: 4, rare: 1 });
+  assert.deepEqual(merged?.garden.mastery.herb, { harvests: 1, rare: 1 });
+});
