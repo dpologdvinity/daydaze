@@ -94,6 +94,21 @@ export const SNEEZE_HALF_ANGLE = (35 * Math.PI) / 180;
 export const SNEEZE_PEAK_CHANCE = 0.65;
 /** Peak infection chance for an uncovered cough at point-blank range. */
 export const COUGH_PEAK_CHANCE = 0.4;
+/** Indoor vs outdoor droplet transmission multipliers. */
+export const INDOOR_SPREAD_MULT = 1.35;
+export const OUTDOOR_SPREAD_MULT = 0.8;
+/** Share of droplets blocked by elbow vs tissue cover. */
+export const ELBOW_BLOCK_CHANCE = 0.85;
+export const TISSUE_BLOCK_CHANCE = 0.99;
+
+export type CoverKind = "none" | "elbow" | "tissue";
+
+/** Fraction of droplets that still escape a given cover method. */
+export function coverLeakChance(kind: CoverKind): number {
+  if (kind === "tissue") return 1 - TISSUE_BLOCK_CHANCE;
+  if (kind === "elbow") return 1 - ELBOW_BLOCK_CHANCE;
+  return 1;
+}
 
 /** Incubation window before symptoms appear (wall-clock ms, ~1-3 game days). */
 export const INCUBATION_MIN_MS = 90_000;
@@ -210,23 +225,47 @@ export function sneezeInfectionChance(params: {
   toPos: Vec2;
   targetMasked: boolean;
   sneezerMasked: boolean;
+  indoor?: boolean;
+  coverKind?: CoverKind;
 }): number {
-  const { fromPos, fromYaw, toPos, targetMasked, sneezerMasked } = params;
+  const {
+    fromPos,
+    fromYaw,
+    toPos,
+    targetMasked,
+    sneezerMasked,
+    indoor,
+    coverKind = "none",
+  } = params;
   if (targetMasked || sneezerMasked) return 0;
   const dx = toPos[0] - fromPos[0];
   const dz = toPos[1] - fromPos[1];
   const dist = Math.hypot(dx, dz);
   if (!Number.isFinite(dist) || !Number.isFinite(fromYaw)) return 0;
   if (dist > SNEEZE_MAX_DIST) return 0;
+  const envMult =
+    indoor === true
+      ? INDOOR_SPREAD_MULT
+      : indoor === false
+        ? OUTDOOR_SPREAD_MULT
+        : 1;
+  const leak = coverLeakChance(coverKind);
   if (dist > 0.05) {
     const angle = Math.abs(turnBetween(fromYaw, yawTowards(fromPos, toPos)));
     if (angle > SNEEZE_HALF_ANGLE) return 0;
     const distFactor = Math.max(0, 1 - dist / SNEEZE_MAX_DIST);
     const angleFactor = Math.max(0, 1 - angle / SNEEZE_HALF_ANGLE);
     // Slightly gentler angle falloff than linear so near-face sneezes still hit.
-    return SNEEZE_PEAK_CHANCE * distFactor * Math.sqrt(angleFactor);
+    return Math.min(
+      1,
+      SNEEZE_PEAK_CHANCE *
+        distFactor *
+        Math.sqrt(angleFactor) *
+        envMult *
+        leak,
+    );
   }
-  return SNEEZE_PEAK_CHANCE;
+  return Math.min(1, SNEEZE_PEAK_CHANCE * envMult * leak);
 }
 
 /**
@@ -240,6 +279,8 @@ export function coughInfectionChance(params: {
   toPos: Vec2;
   targetMasked: boolean;
   sneezerMasked: boolean;
+  indoor?: boolean;
+  coverKind?: CoverKind;
 }): number {
   const base = sneezeInfectionChance(params);
   if (base <= 0) return 0;

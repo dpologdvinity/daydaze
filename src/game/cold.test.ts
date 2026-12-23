@@ -32,6 +32,7 @@ import {
   coughBlockedByDrop,
   coughSuppressChance,
   coughSuppressed,
+  coverLeakChance,
   feverPatchActive,
   grabTissue,
   isImmune,
@@ -644,4 +645,22 @@ test("cough drops suppress probabilistically and fever patches lower fever", () 
   assert.equal(applyFeverPatch(patched, t0), null);
   const bought = buyFeverPatches({ ...patched, feverPatches: 5 }, 20);
   assert.equal(bought?.cold.feverPatches, FEVER_PATCH_MAX);
+});
+
+test("indoor/outdoor air and incomplete elbow vs tissue cover scale transmission", () => {
+  const base = {
+    fromPos: [0, 0] as [number, number],
+    fromYaw: 0,
+    toPos: [0, 1] as [number, number],
+    targetMasked: false,
+    sneezerMasked: false,
+  };
+  const outdoor = sneezeInfectionChance({ ...base, indoor: false });
+  const indoor = sneezeInfectionChance({ ...base, indoor: true });
+  assert.ok(indoor > outdoor && outdoor > 0);
+  const elbow = sneezeInfectionChance({ ...base, coverKind: "elbow" });
+  const tissue = sneezeInfectionChance({ ...base, coverKind: "tissue" });
+  const none = sneezeInfectionChance({ ...base, coverKind: "none" });
+  assert.ok(none > elbow && elbow > tissue && tissue > 0);
+  assert.equal(coverLeakChance("none"), 1);
 });
