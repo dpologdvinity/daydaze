@@ -1,0 +1,11 @@
+Model Information:
+* title:	Gold Trophy
+* source:	https://sketchfab.com/3d-models/gold-trophy-a0dfdd95d7bf4de0903df5737c85b392
+* author:	Juliana Mills (https://sketchfab.com/julelmi)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Gold Trophy" (https://sketchfab.com/3d-models/gold-trophy-a0dfdd95d7bf4de0903df5737c85b392) by Juliana Mills (https://sketchfab.com/julelmi) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
