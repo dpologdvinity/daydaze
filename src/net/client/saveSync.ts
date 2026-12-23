@@ -1,5 +1,7 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
+import { cleanStrainCollection } from "../../game/inventory.ts";
+import type { SaveV1 } from "../../game/save.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;
@@ -98,4 +100,33 @@ export function mergeCloudSave<T extends object>(
     }
   }
   return { save: merged, dirty };
+}
+
+/** Newly collected strains are additive. Keep the account's discoveries and
+ * add only strains acquired during its fetch, excluding the stale baseline. */
+export function mergePlayerCloudSave(
+  base: SaveV1,
+  current: SaveV1,
+  cloud: SaveV1,
+): { save: SaveV1; dirty: boolean } {
+  const merged = mergeCloudSave(base, current, cloud, [
+    "progression",
+    "strainCollection",
+  ]);
+  const added = current.strainCollection.filter(
+    (id) =>
+      !base.strainCollection.includes(id) &&
+      !cloud.strainCollection.includes(id),
+  );
+  if (added.length === 0) return merged;
+  return {
+    save: {
+      ...merged.save,
+      strainCollection: cleanStrainCollection([
+        ...cloud.strainCollection,
+        ...added,
+      ]),
+    },
+    dirty: true,
+  };
 }

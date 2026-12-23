@@ -2,10 +2,13 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createDefaultSave } from "../../game/save.ts";
+import { cleanStrainCollection } from "../../game/inventory.ts";
 import {
   createSaveSync,
   mayPush,
   mergeCloudSave,
+  mergePlayerCloudSave,
   stillReady,
 } from "./saveSync.ts";
 
@@ -127,4 +130,34 @@ test("mergeCloudSave preserves local key deletions made during fetch", () => {
   assert.deepEqual(res.save, { coins: 50 });
   assert.equal("temp" in res.save, false);
   assert.equal(res.dirty, true);
+});
+
+test("merging an account save keeps cloud strain discoveries and only new local entries", () => {
+  const base = {
+    ...createDefaultSave("Kai"),
+    strainCollection: cleanStrainCollection(["moonlit-linen"]),
+  };
+  const current = {
+    ...base,
+    strainCollection: cleanStrainCollection(["moonlit-linen", "mango-mosaic"]),
+  };
+  const cloud = {
+    ...createDefaultSave("Kai"),
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
+  };
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.deepEqual(res.save.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+  assert.equal(res.dirty, true);
+  assert.deepEqual(mergePlayerCloudSave(base, base, cloud), {
+    save: cloud,
+    dirty: false,
+  });
+  const alreadyDiscovered = {
+    ...cloud,
+    strainCollection: res.save.strainCollection,
+  };
+  assert.deepEqual(mergePlayerCloudSave(base, current, alreadyDiscovered), {
+    save: alreadyDiscovered,
+    dirty: false,
+  });
 });
