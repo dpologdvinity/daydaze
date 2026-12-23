@@ -3,10 +3,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
-import { playDerbyHorn, playSaleChime } from "./cozyLoopsSound.ts";
+import {
+  playDerbyHorn,
+  playGardenChore,
+  playSaleChime,
+} from "./cozyLoopsSound.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
 
-function makeFakeAudioContext() {
+function makeFakeAudioContext(state: AudioContextState = "running") {
   const param = () => ({
     value: 0,
     setValueAtTime: () => {},
@@ -29,7 +33,7 @@ function makeFakeAudioContext() {
   return toAudioContext({
     currentTime: 0,
     sampleRate: 44100,
-    state: "running",
+    state,
     destination: {},
     createGain: () => node(),
     createBiquadFilter: () => node(),
@@ -60,6 +64,49 @@ test("derby horn and sale chime synthesize when AudioContext is running", () => 
     resetSharedAudioBusForTests();
     assert.equal(playDerbyHorn(), true);
     assert.equal(playSaleChime(), true);
+  } finally {
+    if (prev === undefined) {
+      Reflect.deleteProperty(globalThis, "AudioContext");
+    } else {
+      Reflect.set(globalThis, "AudioContext", prev);
+    }
+    resetSharedAudioBusForTests();
+  }
+});
+
+test("garden chore recordings play only when Web Audio is running", async () => {
+  const prev = Reflect.get(globalThis, "AudioContext");
+  const moves = ["farm-plant", "farm-water", "farm-harvest"] as const;
+  try {
+    Reflect.deleteProperty(globalThis, "AudioContext");
+    resetSharedAudioBusForTests();
+    for (const move of moves) assert.equal(playGardenChore(move), false);
+
+    Reflect.set(
+      globalThis,
+      "AudioContext",
+      class {
+        constructor() {
+          return makeFakeAudioContext("suspended");
+        }
+      },
+    );
+    resetSharedAudioBusForTests();
+    for (const move of moves) assert.equal(playGardenChore(move), false);
+
+    Reflect.set(
+      globalThis,
+      "AudioContext",
+      class {
+        constructor() {
+          return makeFakeAudioContext();
+        }
+      },
+    );
+    resetSharedAudioBusForTests();
+    for (const move of moves) assert.equal(playGardenChore(move), true);
+    // File playback is best-effort in this Node environment, without browser URLs.
+    await Promise.resolve();
   } finally {
     if (prev === undefined) {
       Reflect.deleteProperty(globalThis, "AudioContext");

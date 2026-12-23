@@ -7,7 +7,15 @@
 // its pouch rather than losing it.
 
 import { allows, type ContentTier } from "./age.ts";
-import { STRAINS, type Dose, type Strain } from "./effects/substances.ts";
+import {
+  isNamedStrain,
+  NAMED_STRAIN_IDS,
+  NAMED_STRAINS,
+  STRAINS,
+  type Dose,
+  type NamedStrain,
+  type Strain,
+} from "./effects/substances.ts";
 import { spend } from "./wallet.ts";
 
 /** The doses she can carry: the weed methods. */
@@ -23,7 +31,10 @@ const cap = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 export const ITEMS: readonly Item[] = STRAINS.flatMap((strain) =>
   WEED_DOSES.map((dose): Item => {
     const id: ItemId = `${dose}-${strain}`;
-    return { id, dose, strain, name: `${cap(strain)} ${dose}` };
+    const name = isNamedStrain(strain)
+      ? NAMED_STRAINS[strain].name
+      : cap(strain);
+    return { id, dose, strain, name: `${name} ${dose}` };
   }),
 );
 
@@ -84,9 +95,41 @@ export function removeItem(
   return have > 1 ? { ...rest, [id]: have - 1 } : rest;
 }
 
-/** Whether the pouch can be shown and used: 18+, and not empty. */
-export const usable = (tier: ContentTier, inv: Readonly<Inventory>): boolean =>
-  allows(tier, "drugs") && totalOf(inv) > 0;
+/** The catalog stays collected after all the purchased items are used. */
+export type StrainCollection = NamedStrain[];
+
+/** Salvages unique known entries in catalog order, including older saves. */
+export function cleanStrainCollection(raw: unknown): StrainCollection {
+  if (!Array.isArray(raw)) return [];
+  return NAMED_STRAIN_IDS.filter((id) => raw.includes(id));
+}
+
+/** Two snapshots of the same player's discoveries keep every known strain. */
+export function mergeStrainCollections(
+  base: StrainCollection,
+  incoming: Readonly<StrainCollection>,
+): StrainCollection {
+  if (incoming.every((id) => base.includes(id))) return base;
+  return cleanStrainCollection([...base, ...incoming]);
+}
+
+/** Records the named variety of a successfully bought item once, regardless
+ * of method. Generic items don't count toward the collection. */
+export function discoverStrain(
+  collection: Readonly<StrainCollection>,
+  id: ItemId,
+): StrainCollection {
+  const strain = itemOf(id)?.strain;
+  return cleanStrainCollection([...collection, strain]);
+}
+
+/** Whether the pouch can be shown: 18+, with a carried item or discovery. */
+export const usable = (
+  tier: ContentTier,
+  inv: Readonly<Inventory>,
+  collection: Readonly<StrainCollection> = [],
+): boolean =>
+  allows(tier, "drugs") && (totalOf(inv) > 0 || collection.length > 0);
 
 export type Shop = "gas" | "dispensary" | "street";
 
@@ -96,7 +139,7 @@ const SHOP_PRICE: Record<WeedDose, number> = {
   edible: 12,
   vape: 15,
 };
-// the street sits between the two (no hemp: that is the counter's)
+// the street sits between the two (plain hemp is the counter's)
 const STREET_PRICE: Record<WeedDose, number> = {
   joint: 7,
   edible: 8,
@@ -123,7 +166,7 @@ export const MENUS: Record<Shop, readonly { id: ItemId; price: number }[]> = {
 
 /** The street dealer's stock on `day`: four items, a different four each day
  * (a window of the street menu that slides by four, so every item turns up
- * within nine days). */
+ * during each complete rotation). */
 export function dealerStock(day: number): { id: ItemId; price: number }[] {
   const menu = MENUS.street;
   const start = (((day * 4) % menu.length) + menu.length) % menu.length;
@@ -159,10 +202,14 @@ export function buyItem(
     : { coins: left, inventory };
 }
 
+const GIFT_MENU = MENUS.dispensary.filter(
+  (entry) => !isNamedStrain(itemOf(entry.id)?.strain),
+);
+
 /** The friend's item on `day` (a day count: challenges.ts `dayOf`): one of the
- * dispensary's, rotating so every day differs from the last. */
+ * dispensary's generic varieties, rotating so every day differs from the last. */
 export function giftFor(day: number): ItemId {
-  const menu = MENUS.dispensary;
+  const menu = GIFT_MENU;
   const pick = menu[((day % menu.length) + menu.length) % menu.length];
   return pick ? pick.id : "joint-hybrid";
 }

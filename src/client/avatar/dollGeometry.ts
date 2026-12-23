@@ -489,6 +489,7 @@ const TOON_HAIR: Partial<Record<HairStyle, HairStyle>> = {
   "mid-curly": "curl-cloud",
   pixie: "sleek-bob",
   mermaid: "waves",
+  "wispy-layers": "waves",
   shag: "bob",
   coils: "curl-cloud",
   "low-pony": "ponytail",

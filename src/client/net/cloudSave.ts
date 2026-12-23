@@ -13,7 +13,7 @@ import type { Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -129,13 +129,23 @@ export function useCloudSave(
         confirmedHobbies.current = new Set(loaded.progression.hobbies);
         confirmed.current = loaded;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(base, current, loaded, [
-            "progression",
-          ]);
+          const { save: next, dirty } = mergePlayerCloudSave(
+            base,
+            current,
+            loaded,
+            ["progression", "hobbyCoins"],
+          );
+          const wallet =
+            current.name === loaded.name && current.coins !== base.coins
+              ? adoptHobbyPrizeState(
+                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
+                  { ...loaded, hobbyCoins: loaded.hobbyCoins },
+                )
+              : next;
           const merged =
             current.name === loaded.name
-              ? mergeHobbyRecords(mergeHobbyRecords(next, loaded), current)
-              : next;
+              ? mergeHobbyRecords(mergeHobbyRecords(wallet, loaded), current)
+              : wallet;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });

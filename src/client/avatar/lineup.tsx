@@ -596,6 +596,7 @@ const suited = (look: Look): Look => {
 
 /** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
 function hairColorParam(hex: string): Look["hairColor"] {
+  if (hex === "original") return hex;
   const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
   if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
   return found.id;

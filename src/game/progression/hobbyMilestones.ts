@@ -4,6 +4,7 @@ import { confirmEveryReceipt } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
+import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
@@ -16,6 +17,7 @@ type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
   fishJournal: FishJournal;
   pet: PetSave | null;
+  strainCollection: StrainCollection;
 };
 
 export const CROP_MILESTONES = [
@@ -114,9 +116,15 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     incoming.fishJournal,
   );
   const pet = mergePetRecords(crops.pet, incoming.pet);
-  return fishJournal === crops.fishJournal && pet === crops.pet
+  const strainCollection = mergeStrainCollections(
+    crops.strainCollection,
+    incoming.strainCollection,
+  );
+  return fishJournal === crops.fishJournal &&
+    pet === crops.pet &&
+    strainCollection === crops.strainCollection
     ? crops
-    : { ...crops, fishJournal, pet };
+    : { ...crops, fishJournal, pet, strainCollection };
 }
 
 /** The completion receipts in a validated journal are the scored activities
