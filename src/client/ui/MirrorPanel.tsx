@@ -90,6 +90,8 @@ import {
   encodeBrowTune,
   type Face,
   HAIR_COLORS,
+  hasOriginalHairColor,
+  hairColorForStyle,
   CLOSET_HAIR_STYLES,
   LIPS,
   LIP_LINERS,
@@ -768,7 +770,13 @@ export function Mirror({
             label="Hair style"
             options={wearable(CLOSET_HAIR_STYLES, wardrobe)}
             value={look.hairStyle}
-            onPick={(hairStyle) => setLook({ ...look, hairStyle })}
+            onPick={(hairStyle) =>
+              setLook({
+                ...look,
+                hairStyle,
+                hairColor: hairColorForStyle(hairStyle, look.hairColor),
+              })
+            }
             tiles="hair"
           />
         </section>
@@ -776,11 +784,19 @@ export function Mirror({
           <h3>Color</h3>
           <ColorPicker
             label="Hair color"
-            options={[
-              { id: "original", label: "Original color", swatch: "#6a4b39" },
-              ...HAIR_COLORS,
-            ]}
-            value={look.hairColor}
+            options={
+              hasOriginalHairColor(look.hairStyle)
+                ? [
+                    {
+                      id: "original",
+                      label: "Original color",
+                      swatch: "#6a4b39",
+                    },
+                    ...HAIR_COLORS,
+                  ]
+                : HAIR_COLORS
+            }
+            value={hairColorForStyle(look.hairStyle, look.hairColor)}
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
         </section>

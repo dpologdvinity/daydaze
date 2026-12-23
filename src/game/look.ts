@@ -79,7 +79,7 @@ export const HAIR_STYLES = [
   { id: "mid-curly", label: "Shoulder curls" },
   { id: "pixie", label: "Pixie" },
   { id: "mermaid", label: "Mermaid waves" },
-  { id: "shag", label: "Shaggy bob" },
+  { id: "shag", sourceColor: true, label: "Shaggy bob" },
   { id: "coils", label: "Loose curls" },
   { id: "low-pony", label: "Twisted tie-back" },
   { id: "pigtails", label: "Twin braids" },
@@ -118,17 +118,17 @@ export const HAIR_STYLES = [
   { id: "fishtail", label: "French braid" },
   { id: "messy-french-braid", label: "Messy French braid" },
   { id: "spiky-pony", label: "Spiky high pony" },
-  { id: "layered-long", label: "Layered waves" },
+  { id: "layered-long", sourceColor: true, label: "Layered waves" },
   { id: "sleek-side", label: "Side-swept long" },
   { id: "high-pony", label: "High ponytail" },
   { id: "twin-tails", label: "Twin tails" },
   { id: "lob", label: "Curled-under bob" },
   { id: "blunt-bob", label: "Blunt bob" },
   { id: "sidebob", label: "Inverted bob" },
-  { id: "side-fringe", label: "Fringed bob" },
+  { id: "side-fringe", sourceColor: true, label: "Fringed bob" },
   { id: "messy-bun", label: "Sleek bun" },
   // and the short cuts and a mohawk
-  { id: "quiff", label: "Quiff" },
+  { id: "quiff", sourceColor: true, label: "Quiff" },
   { id: "side-part", label: "Messy curly crop" },
   { id: "tousled", label: "Tousled" },
   { id: "messy-curls", label: "Messy shag" },
@@ -140,17 +140,17 @@ export const HAIR_STYLES = [
   { id: "spiky-crop", label: "Spiky twin tufts" },
   // the cuts people ask for now (art/doll/blender/doll_hair.py COMMUNITY
   // and refit_hair.py): bobs, layers and updos
-  { id: "italian-bob", label: "Italian bob" },
-  { id: "french-bob", label: "French bob" },
+  { id: "italian-bob", sourceColor: true, label: "Italian bob" },
+  { id: "french-bob", sourceColor: true, label: "French bob" },
   { id: "butterfly", label: "Butterfly cut" },
   { id: "wolf-cut", label: "Micro-bang crop" },
   { id: "bixie", label: "Bixie" },
-  { id: "collarbone-lob", label: "Collarbone lob" },
-  { id: "claw-clip", label: "Claw-clip updo" },
-  { id: "messy-top-bun", label: "Messy top bun" },
+  { id: "collarbone-lob", sourceColor: true, label: "Collarbone lob" },
+  { id: "claw-clip", sourceColor: true, label: "Claw-clip updo" },
+  { id: "messy-top-bun", sourceColor: true, label: "Messy top bun" },
   { id: "low-bun", label: "Low bun" },
   { id: "slick-pony", label: "Slick-back pony" },
-  { id: "half-up-pony", label: "Half-up pony" },
+  { id: "half-up-pony", sourceColor: true, label: "Half-up pony" },
   { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
@@ -186,7 +186,7 @@ export const HAIR_STYLES = [
   { id: "bubble-pigtails", label: "Bubble pigtails" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
-  { id: "messy-fringe", label: "Messy fringe" },
+  { id: "messy-fringe", sourceColor: true, label: "Messy fringe" },
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
@@ -360,6 +360,20 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 /** The style whose model file (`hair-<id>.glb`) a style wears. */
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
+
+/** Original-color selection follows the actual source-backed model, including aliases. */
+export function hasOriginalHairColor(style: HairStyle): boolean {
+  return HAIR_STYLES.some(
+    (entry) => entry.id === hairModelOf(style) && "sourceColor" in entry,
+  );
+}
+
+/** A saved original-color selection has a dye fallback on a model without it. */
+export function hairColorForStyle(style: HairStyle, color: string): string {
+  return color === "original" && !hasOriginalHairColor(style)
+    ? "#1b1014"
+    : color;
+}
 
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
