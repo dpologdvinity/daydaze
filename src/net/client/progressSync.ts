@@ -37,8 +37,8 @@ export function adoptServerProgress(
   // Paid hobby claims only grow on an account. A reply missing a claim we
   // have already adopted may have been produced before a later save reply.
   const older =
-    server.hobbies !== undefined &&
-    progression.hobbies.some((claim) => !server.hobbies?.includes(claim));
+    progression.hobbies.some((claim) => !server.hobbies?.includes(claim)) &&
+    LADDERS.some((ladder) => server.xp[ladder] < progression.xp[ladder]);
   const { street, fame, hustle } = older
     ? {
         street: Math.max(progression.xp.street, server.xp.street),
