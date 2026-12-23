@@ -5,7 +5,17 @@ import { generateGuestName, type SaveV1 } from "../../game/save.ts";
 import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { stillReady } from "../../net/client/saveSync.ts";
+import { mergeCloudSave, stillReady } from "../../net/client/saveSync.ts";
+import {
+  confirmHobbyScores,
+  mergeHobbyRecords,
+  rebaseHobbyMaterials,
+} from "../../game/progression/hobbyMilestones.ts";
+import {
+  adoptHobbyPrizeState,
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "../../game/progression/hobbyRewards.ts";
 import { onlineSession } from "./session.ts";
 
 /** Who you're playing as online: a guest, or a signed-in account. */
@@ -106,6 +116,61 @@ export async function signIn(
   });
 }
 
+/** The guest fork keeps edits made while the last account upload was pending.
+ * Accepted account prizes are already included; later completions settle locally. */
+export function detachGuestSave(
+  uploaded: SaveV1,
+  current: SaveV1,
+  accepted: SaveV1,
+  name: string,
+  now: number,
+): SaveV1 {
+  const { save: merged } = mergeCloudSave(uploaded, current, accepted, [
+    "progression",
+    "hobbyCoins",
+  ]);
+  const wallet =
+    current.coins !== uploaded.coins && accepted.hobbyCoins !== undefined
+      ? adoptHobbyPrizeState(
+          { ...merged, hobbyCoins: current.hobbyCoins ?? 0 },
+          { ...accepted, hobbyCoins: accepted.hobbyCoins },
+        )
+      : merged;
+  const progression = mergeCloudSave(
+    uploaded.progression,
+    current.progression,
+    accepted.progression,
+    ["xp", "hobbies"],
+  ).save;
+  const xp = { ...progression.xp };
+  for (const ladder of LADDERS)
+    xp[ladder] = Math.max(
+      current.progression.xp[ladder],
+      accepted.progression.xp[ladder],
+    );
+  const base = { ...accepted, name };
+  delete base.hobbyCoins;
+  const materials = rebaseHobbyMaterials(uploaded, current, accepted);
+  const reconciled = {
+    ...wallet,
+    cooking: materials.cooking,
+    crafts: materials.crafts,
+    pots: materials.pots,
+    pottery: materials.pottery,
+    farm: { ...wallet.farm, groceries: materials.farm.groceries },
+    garden: { ...wallet.garden, produce: materials.garden.produce },
+  };
+  const next = {
+    ...mergeHobbyRecords(reconciled, accepted),
+    name,
+    progression: { ...progression, xp },
+  };
+  delete next.hobbyCoins;
+  return confirmHobbyScores(
+    payMergedHobbyScores(base, payHobbyMilestones(next), now),
+  );
+}
+
 export async function signOut(
   save: SaveV1,
   onSave: Dispatch<SetStateAction<SaveV1>>,
@@ -137,7 +202,9 @@ export async function signOut(
   // that was just saved. Logging into the old account pulls its own copy.
   const name = guest?.name ?? generateGuestName(Math.random);
   onSave((current) => {
-    const next = { ...(result?.ok ? result.value : current), name };
+    if (result?.ok)
+      return detachGuestSave(save, current, result.value, name, Date.now());
+    const next = { ...current, name };
     delete next.hobbyCoins;
     return next;
   });

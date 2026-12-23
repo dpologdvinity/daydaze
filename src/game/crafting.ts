@@ -269,7 +269,13 @@ function settleCraft<T extends CraftState>(
 ): T {
   if (!craftReady(save, run, now)) return save;
   const selected = run.potIndex === null ? null : save.pots[run.potIndex];
-  if (JSON.stringify(selected) !== JSON.stringify(run.pot)) return save;
+  if (
+    selected !== run.pot &&
+    (!selected ||
+      !run.pot ||
+      potFingerprint(selected) !== potFingerprint(run.pot))
+  )
+    return save;
   const previous = save.crafts.records[run.recipe];
   const crafted = previous?.crafted ?? 0;
   if (crafted >= CAP) return save;
@@ -377,6 +383,31 @@ function potFingerprint(pot: FiredPot): string {
     (a >>> 0).toString(16).padStart(8, "0") +
     (b >>> 0).toString(16).padStart(8, "0")
   );
+}
+
+/** Apply the local shelf's additions and removals since the upload to the
+ * accepted shelf. Identical pots count separately but are interchangeable. */
+export function rebaseCraftPots(
+  uploaded: readonly FiredPot[],
+  current: readonly FiredPot[],
+  accepted: readonly FiredPot[],
+): FiredPot[] {
+  const remaining = [...current];
+  const pots = [...accepted];
+  for (const pot of uploaded) {
+    const key = potFingerprint(pot);
+    const localIndex = remaining.findIndex(
+      (item) => potFingerprint(item) === key,
+    );
+    if (localIndex >= 0) remaining.splice(localIndex, 1);
+    else {
+      const remoteIndex = pots.findIndex(
+        (item) => potFingerprint(item) === key,
+      );
+      if (remoteIndex >= 0) pots.splice(remoteIndex, 1);
+    }
+  }
+  return [...pots, ...remaining];
 }
 
 export function mergeCraftSave<T extends CraftState>(

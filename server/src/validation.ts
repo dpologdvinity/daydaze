@@ -35,8 +35,7 @@ export type RoomCopy = {
  */
 export type Attachment = RoomCopy & { identity: Identity; look: Look };
 
-/** Largest save upload accepted, in UTF-8 bytes (64 KiB). */
-// Bounded hobby completion journals and mature inventories fit in one save.
+/** Largest save upload accepted, in UTF-8 bytes (512 KiB). */
 export const MAX_SAVE_BYTES = 524_288;
 const MAX_REASON_LENGTH = 200;
 
