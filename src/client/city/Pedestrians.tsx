@@ -65,8 +65,38 @@ const NPC_SNEEZE_MIN_S = 22;
 const NPC_SNEEZE_SPAN_S = 20;
 const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
+/** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
+let coldLabelMaterial: THREE.SpriteMaterial | null = null;
+function getColdLabelMaterial(): THREE.SpriteMaterial | null {
+  if (coldLabelMaterial) return coldLabelMaterial;
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 160;
+  c.height = 48;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "rgba(180, 30, 50, 0.9)";
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 152, 40, 10);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("COLD", 80, 25);
+  const tex = new THREE.CanvasTexture(c);
+  coldLabelMaterial = new THREE.SpriteMaterial({
+    map: tex,
+    depthTest: false,
+    transparent: true,
+  });
+  return coldLabelMaterial;
+}
+
 function Walker({ index }: { index: number }) {
   const g = useRef<THREE.Group>(null);
+  const labelRef = useRef<THREE.Sprite>(null);
+  const labelMat = useMemo(() => getColdLabelMaterial(), []);
   const pose = useRef<StreetPose>(standing());
   const shown = useRef<ReactionId | null>(null);
   const nextSneeze = useRef(0);
@@ -130,12 +160,14 @@ function Walker({ index }: { index: number }) {
       }
     }
     // sick pedestrians (natural ~8% or infected by the player) sneeze periodically
+    const hourBucket = Math.floor(Date.now() / 3_600_000);
+    const isSickNpc = infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
+    if (labelRef.current) {
+      labelRef.current.visible = coldDesk.showColdLabels && isSickNpc;
+    }
     if (nextSneeze.current === 0) {
       nextSneeze.current = t + 8 + ((index * 13) % 22);
     } else if (t >= nextSneeze.current && !now.held && !now.reaction) {
-      const hourBucket = Math.floor(Date.now() / 3_600_000);
-      const isSickNpc =
-        infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
       nextSneeze.current =
         t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
       if (isSickNpc) {
@@ -179,6 +211,16 @@ function Walker({ index }: { index: number }) {
     <>
       <group ref={g}>
         <Doll look={p.look} mood="idle" walk={walking} seed={100 + index} />
+        {labelMat && (
+          <sprite
+            ref={labelRef}
+            material={labelMat}
+            position={[0, 2.1, 0]}
+            scale={[0.55, 0.165, 1]}
+            visible={false}
+            renderOrder={999}
+          />
+        )}
       </group>
       {dog && <Creature kind={dog} drive={drive} />}
     </>

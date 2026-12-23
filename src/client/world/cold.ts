@@ -21,6 +21,8 @@ export const coldDesk: {
   yaw: number;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
+  /** Dev-only toggle: shows a floating label above sick NPCs. */
+  showColdLabels: boolean;
   onExpose: ((event: ColdSneezeEvent) => void) | null;
   onDrink: (() => void) | null;
   onSneeze: (() => void) | null;
@@ -35,6 +37,7 @@ export const coldDesk: {
   yaw: 0,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
+  showColdLabels: false,
   onExpose: null,
   onDrink: null,
   onSneeze: null,

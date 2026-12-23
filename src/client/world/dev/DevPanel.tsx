@@ -189,6 +189,16 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.showColdLabels = !coldDesk.showColdLabels;
+            setNow(Date.now());
+          }}
+        >
+          {coldDesk.showColdLabels ? "Hide cold labels" : "Show cold labels"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
           onClick={() => coldDesk.onDebugToggleMask?.()}
         >
           {cold.masked ? "Mask off" : "Mask on"}
