@@ -1,0 +1,11 @@
+Model Information:
+* title:	Crescent Moon (Flat back)
+* source:	https://sketchfab.com/3d-models/crescent-moon-flat-back-8a1125c8400045fd904d03ffa7dd769b
+* author:	lil_lunamoth (https://sketchfab.com/lil_lunamoth)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Crescent Moon (Flat back)" (https://sketchfab.com/3d-models/crescent-moon-flat-back-8a1125c8400045fd904d03ffa7dd769b) by lil_lunamoth (https://sketchfab.com/lil_lunamoth) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

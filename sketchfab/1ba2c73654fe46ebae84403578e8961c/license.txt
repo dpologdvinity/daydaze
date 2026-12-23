@@ -1,0 +1,11 @@
+Model Information:
+* title:	Leaf Imprint Fossil
+* source:	https://sketchfab.com/3d-models/leaf-imprint-fossil-1ba2c73654fe46ebae84403578e8961c
+* author:	Pixel Wave Designs (https://sketchfab.com/pixelwave)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Leaf Imprint Fossil" (https://sketchfab.com/3d-models/leaf-imprint-fossil-1ba2c73654fe46ebae84403578e8961c) by Pixel Wave Designs (https://sketchfab.com/pixelwave) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

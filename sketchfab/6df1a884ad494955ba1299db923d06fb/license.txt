@@ -1,0 +1,11 @@
+Model Information:
+* title:	Copper Coin / Bronze Coin
+* source:	https://sketchfab.com/3d-models/copper-coin-bronze-coin-6df1a884ad494955ba1299db923d06fb
+* author:	Just Vy (https://sketchfab.com/just-vy)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Copper Coin / Bronze Coin" (https://sketchfab.com/3d-models/copper-coin-bronze-coin-6df1a884ad494955ba1299db923d06fb) by Just Vy (https://sketchfab.com/just-vy) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

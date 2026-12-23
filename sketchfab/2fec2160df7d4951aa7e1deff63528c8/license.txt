@@ -1,0 +1,11 @@
+Model Information:
+* title:	Колокольчик / Jingle Bell
+* source:	https://sketchfab.com/3d-models/jingle-bell-2fec2160df7d4951aa7e1deff63528c8
+* author:	Alex Petuhov (https://sketchfab.com/alex.petuhov-1)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Колокольчик / Jingle Bell" (https://sketchfab.com/3d-models/jingle-bell-2fec2160df7d4951aa7e1deff63528c8) by Alex Petuhov (https://sketchfab.com/alex.petuhov-1) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

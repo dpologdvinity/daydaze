@@ -1,0 +1,11 @@
+Model Information:
+* title:	Machine-Vended Postage Label
+* source:	https://sketchfab.com/3d-models/machine-vended-postage-label-44cabcb3df6e4cc099b26add9f99ec73
+* author:	Litahrdynt (https://sketchfab.com/Litahrdynt)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Machine-Vended Postage Label" (https://sketchfab.com/3d-models/machine-vended-postage-label-44cabcb3df6e4cc099b26add9f99ec73) by Litahrdynt (https://sketchfab.com/Litahrdynt) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

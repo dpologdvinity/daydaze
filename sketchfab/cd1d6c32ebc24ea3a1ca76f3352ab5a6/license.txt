@@ -1,0 +1,11 @@
+Model Information:
+* title:	Shell fossil
+* source:	https://sketchfab.com/3d-models/shell-fossil-cd1d6c32ebc24ea3a1ca76f3352ab5a6
+* author:	Anna Zuber (https://sketchfab.com/aniazu)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Shell fossil" (https://sketchfab.com/3d-models/shell-fossil-cd1d6c32ebc24ea3a1ca76f3352ab5a6) by Anna Zuber (https://sketchfab.com/aniazu) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

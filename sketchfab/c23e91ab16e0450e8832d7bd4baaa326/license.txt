@@ -1,0 +1,11 @@
+Model Information:
+* title:	Trifold Star Pendant
+* source:	https://sketchfab.com/3d-models/trifold-star-pendant-c23e91ab16e0450e8832d7bd4baaa326
+* author:	William Zarek (https://sketchfab.com/bugbilly)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Trifold Star Pendant" (https://sketchfab.com/3d-models/trifold-star-pendant-c23e91ab16e0450e8832d7bd4baaa326) by William Zarek (https://sketchfab.com/bugbilly) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
