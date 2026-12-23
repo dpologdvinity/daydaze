@@ -115,6 +115,7 @@ import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
+import { playCough, playSneeze, playSniffle } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
 import {
@@ -463,6 +464,7 @@ export function App() {
       }
       if (chance <= 0) return;
       react("sneezed-on");
+      playSneeze(0.8);
       setNotice("Someone sneezed right next to you!");
       if (coldRoll() < chance) {
         setSave((s) => ({
@@ -477,6 +479,7 @@ export function App() {
       if (react("sneeze")) {
         const now = Date.now();
         coldDesk.lastPlayerSneezeAt = now;
+        playSneeze(0);
         setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
     };
@@ -547,7 +550,18 @@ export function App() {
           react("sneeze")
         ) {
           coldDesk.lastPlayerSneezeAt = now;
+          playSneeze(0);
           return { ...s, cold: markSneezed(cold, now) };
+        }
+        const stageNow = coldStage(cold, now);
+        if (stageNow === "mild" || stageNow === "severe") {
+          if (cold.resting || cold.passedOut) {
+            if (coldRoll() < (stageNow === "severe" ? 0.35 : 0.18)) {
+              playCough(stageNow === "severe", 0);
+            }
+          } else if (coldRoll() < (stageNow === "severe" ? 0.12 : 0.06)) {
+            playSniffle(0);
+          }
         }
         if (cold === s.cold) return s;
         return { ...s, cold };

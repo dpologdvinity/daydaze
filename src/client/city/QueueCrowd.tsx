@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import { playSneeze } from "../../audio/coldSounds.ts";
 import { npcHasCold, SNEEZE_MAX_DIST } from "../../game/cold.ts";
 import { coldDesk } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
@@ -79,12 +80,13 @@ function QueueSneezes(): null {
     const hourBucket = Math.floor(Date.now() / 3_600_000);
     for (let i = 0; i < QUEUE_SPOTS.length; i++) {
       const s = QUEUE_SPOTS[i];
-      if (Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z) > SNEEZE_MAX_DIST)
-        continue;
+      const dist = Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z);
+      if (dist > SNEEZE_MAX_DIST) continue;
       if (!npcHasCold(`queue-${i}`, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
+      playSneeze(dist);
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,

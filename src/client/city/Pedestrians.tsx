@@ -28,6 +28,7 @@ import {
   npcHasCold,
   sneezeInfectionChance,
 } from "../../game/cold.ts";
+import { playSneeze } from "../../audio/coldSounds.ts";
 import { coldDesk, infectedNpcs } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { useDetail } from "../world/quality.ts";
@@ -130,6 +131,8 @@ function Walker({ index }: { index: number }) {
         };
         holdUntil.current = t + SNEEZE_CLIP_S;
         heldAt.current = { x: now.x, z: now.z, yaw: now.yaw };
+        const dist = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+        if (dist <= 10) playSneeze(dist);
         coldDesk.onExpose?.({
           fromPos: [now.x, now.z],
           fromYaw: now.yaw,

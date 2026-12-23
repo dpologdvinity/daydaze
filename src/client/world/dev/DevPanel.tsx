@@ -59,6 +59,11 @@ import {
   setCamOverride,
   subscribeCamOverride,
 } from "../camOverride.ts";
+import {
+  playCough,
+  playSneeze,
+  playSniffle,
+} from "../../../audio/coldSounds.ts";
 import { coldLabel, coldStage } from "../../../game/cold.ts";
 import { coldDesk, simulateSneezeOnPlayer } from "../cold.ts";
 import { react } from "../reaction.ts";
@@ -215,6 +220,27 @@ function ColdSection() {
           onClick={() => coldDesk.onDrink?.()}
         >
           Drink water
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSneeze(0)}
+        >
+          Sneeze SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playCough(cold.severity === "severe", 0)}
+        >
+          Cough SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSniffle(0)}
+        >
+          Sniffle SFX
         </button>
       </div>
     </Section>
