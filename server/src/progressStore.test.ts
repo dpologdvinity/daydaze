@@ -1078,3 +1078,43 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   assert.equal(merged.fishJournal.marina?.Sardine, 0.3);
   assert.equal(merged.progression.xp.hustle, 70);
 });
+
+test("a retried score receipt pays XP and weekly progress once, including simultaneous retries", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "player", "Player");
+  const operation = "d1f8f582-9bff-4c05-8e17-4b152337c91f";
+  const submit = () =>
+    updateProgress(
+      db,
+      "player",
+      "Player",
+      NOW,
+      (state) => {
+        const result = applyScore(state, "pet-show", 80, NOW);
+        assert.ok(result);
+        return {
+          state: result.state,
+          effects: {
+            xp: { ladder: result.ladder, amount: result.xp },
+            score: { game: "pet-show", value: 80 },
+          },
+          result: { gained: result.xp },
+        };
+      },
+      operation,
+    );
+  const [first, second] = await Promise.all([submit(), submit()]);
+  assert.ok(first && first !== "busy");
+  assert.ok(second && second !== "busy");
+  const paid = Number(first.result.gained) + Number(second.result.gained);
+  assert.ok(paid > 0);
+  assert.equal(weeklyXp(sqlite, "player"), paid);
+  assert.equal(
+    (await loadProgress(db, "player", "Player")).state.xp.fame,
+    paid,
+  );
+  const third = await submit();
+  assert.ok(third && third !== "busy");
+  assert.equal(third.result.gained, 0);
+  assert.equal(weeklyXp(sqlite, "player"), paid);
+});

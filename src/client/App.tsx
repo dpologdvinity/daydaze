@@ -123,6 +123,7 @@ import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/pottery.ts";
@@ -578,7 +579,11 @@ export function App() {
     return () => fishJournalDesk.set({ record: null });
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
-  useEffect(() => petDesk.set({ pet: save.pet }), [save.pet]);
+  useEffect(
+    () => petDesk.set({ pet: save.pet, name: save.name }),
+    [save.pet, save.name],
+  );
+  usePetShowCompletion(save, latest, setSave, adoptProgress);
   useEffect(
     () =>
       petDesk.set({

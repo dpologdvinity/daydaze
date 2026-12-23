@@ -16,6 +16,9 @@ export type PetTraining = {
   lastPractice: number;
   bestShow: number;
   shows: number;
+  practiceIds?: Partial<Record<Trick, number[]>>;
+  showIds?: string[];
+  lastShow?: { id: string; score: number };
 };
 
 export const EMPTY_TRAINING: PetTraining = {
@@ -35,9 +38,47 @@ function count(value: unknown, max: number): number {
     : 0;
 }
 
+const SHOW_HISTORY = 128;
+const validId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(value);
+function cleanPracticeIds(value: unknown): PetTraining["practiceIds"] {
+  if (!isRecord(value)) return undefined;
+  const records: NonNullable<PetTraining["practiceIds"]> = {};
+  for (const trick of TRICKS) {
+    const entries = value[trick];
+    if (Array.isArray(entries))
+      records[trick] = [
+        ...new Set(
+          entries.filter(
+            (entry): entry is number =>
+              typeof entry === "number" &&
+              Number.isSafeInteger(entry) &&
+              entry >= 0,
+          ),
+        ),
+      ].slice(-10);
+  }
+  return Object.keys(records).length ? records : undefined;
+}
+
 export function cleanPetTraining(value: unknown): PetTraining {
   if (!isRecord(value)) return EMPTY_TRAINING;
   const skills = isRecord(value.skills) ? value.skills : {};
+  const practiceIds = cleanPracticeIds(value.practiceIds);
+  const showIds = Array.isArray(value.showIds)
+    ? [...new Set(value.showIds.filter(validId))].slice(-SHOW_HISTORY)
+    : [];
+  const last = value.lastShow;
+  const lastShow =
+    isRecord(last) &&
+    validId(last.id) &&
+    showIds.includes(last.id) &&
+    typeof last.score === "number" &&
+    Number.isSafeInteger(last.score) &&
+    last.score >= 0 &&
+    last.score <= 100
+      ? { id: last.id, score: last.score }
+      : undefined;
   return {
     bond: count(value.bond, 100),
     skills: {
@@ -48,6 +89,9 @@ export function cleanPetTraining(value: unknown): PetTraining {
     lastPractice: count(value.lastPractice, Number.MAX_SAFE_INTEGER),
     bestShow: count(value.bestShow, 100),
     shows: count(value.shows, 10_000),
+    ...(practiceIds ? { practiceIds } : {}),
+    ...(showIds.length ? { showIds } : {}),
+    ...(lastShow ? { lastShow } : {}),
   };
 }
 
@@ -71,9 +115,18 @@ export function practiceTrick(
   now: number,
 ): PetTraining {
   if (!canPractice(training, now)) return training;
+  const ids = training.practiceIds?.[trick] ?? [];
   return {
     ...bondWithPet(training),
     lastPractice: now,
+    ...(training.skills[trick] < 10
+      ? {
+          practiceIds: {
+            ...training.practiceIds,
+            [trick]: [...ids, now].slice(-10),
+          },
+        }
+      : {}),
     skills: {
       ...training.skills,
       [trick]: Math.min(10, training.skills[trick] + 1),
@@ -82,6 +135,7 @@ export function practiceTrick(
 }
 
 export type PetShow = {
+  id: string;
   cues: readonly Trick[];
   skills: Readonly<Record<Trick, number>>;
   step: number;
@@ -89,7 +143,11 @@ export type PetShow = {
 };
 
 /** Every show includes each trick once plus two seeded extra cues. */
-export function beginPetShow(training: PetTraining, seed: number): PetShow {
+export function beginPetShow(
+  training: PetTraining,
+  seed: number,
+  id = String(seed),
+): PetShow {
   const cues: Trick[] = [...TRICKS];
   let value = seed >>> 0;
   for (let i = 0; i < 2; i++) {
@@ -106,7 +164,7 @@ export function beginPetShow(training: PetTraining, seed: number): PetShow {
       cues[j] = temp;
     }
   }
-  return { cues, skills: { ...training.skills }, step: 0, score: 0 };
+  return { id, cues, skills: { ...training.skills }, step: 0, score: 0 };
 }
 
 /** Correct cues earn up to twenty points each; training adds up to eight. */
@@ -128,11 +186,18 @@ export function recordPetShow(
   training: PetTraining,
   show: PetShow,
 ): PetTraining {
-  if (show.step < show.cues.length) return training;
+  if (
+    show.step < show.cues.length ||
+    training.showIds?.includes(show.id) ||
+    training.shows >= 10_000
+  )
+    return training;
   return {
     ...bondWithPet(training),
     bestShow: Math.max(training.bestShow, show.score),
-    shows: Math.min(10_000, training.shows + 1),
+    shows: training.shows + 1,
+    showIds: [...(training.showIds ?? []), show.id].slice(-SHOW_HISTORY),
+    lastShow: { id: show.id, score: show.score },
   };
 }
 
@@ -140,18 +205,58 @@ export function mergePetTraining(
   base: PetTraining,
   incoming: PetTraining,
 ): PetTraining {
-  const merged = {
-    bond: Math.max(base.bond, incoming.bond),
-    skills: {
-      sit: Math.max(base.skills.sit, incoming.skills.sit),
-      stay: Math.max(base.skills.stay, incoming.skills.stay),
-      come: Math.max(base.skills.come, incoming.skills.come),
-    },
+  const skills = { ...base.skills };
+  const practiceIds = { ...base.practiceIds };
+  let changed = false;
+  for (const trick of TRICKS) {
+    const a = base.practiceIds?.[trick] ?? [];
+    const b = incoming.practiceIds?.[trick] ?? [];
+    const union = [...new Set([...a, ...b])].sort((x, y) => x - y);
+    skills[trick] = Math.min(
+      10,
+      union.length +
+        Math.max(
+          0,
+          base.skills[trick] - a.length,
+          incoming.skills[trick] - b.length,
+        ),
+    );
+    if (union.length > a.length && base.skills[trick] < 10) {
+      practiceIds[trick] = union.slice(-10);
+      changed = true;
+    }
+  }
+  const aShows = base.showIds ?? [];
+  const bShows = incoming.showIds ?? [];
+  const recent = incoming.shows > base.shows - aShows.length ? bShows : [];
+  const ids = [...new Set([...aShows, ...recent])];
+  const shows = Math.min(
+    10_000,
+    ids.length +
+      Math.max(0, base.shows - aShows.length, incoming.shows - bShows.length),
+  );
+  const merged: PetTraining = {
+    ...base,
+    bond: Math.min(
+      100,
+      Math.max(
+        base.bond,
+        incoming.bond,
+        changed
+          ? Object.values(skills).reduce((sum, skill) => sum + skill, 0)
+          : 0,
+      ),
+    ),
+    skills,
     lastPractice: Math.max(base.lastPractice, incoming.lastPractice),
     bestShow: Math.max(base.bestShow, incoming.bestShow),
-    shows: Math.max(base.shows, incoming.shows),
+    shows,
+    ...(Object.keys(practiceIds).length ? { practiceIds } : {}),
+    ...(ids.length ? { showIds: ids.slice(-SHOW_HISTORY) } : {}),
   };
-  return merged.bond === base.bond &&
+  return !changed &&
+    ids.length === aShows.length &&
+    merged.bond === base.bond &&
     merged.lastPractice === base.lastPractice &&
     merged.bestShow === base.bestShow &&
     merged.shows === base.shows &&
@@ -164,8 +269,8 @@ export function mergePetTraining(
 export function mergePetRecords<
   T extends { kind: string; adoptedAt: number; training: PetTraining },
 >(base: T | null, incoming: T | null): T | null {
+  if (!base) return incoming;
   if (
-    !base ||
     !incoming ||
     base.kind !== incoming.kind ||
     base.adoptedAt !== incoming.adoptedAt

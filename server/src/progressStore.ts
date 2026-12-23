@@ -161,6 +161,7 @@ async function write(
   next: ProgressState,
   effects: WeeklyEffects,
   now: number,
+  receipt?: string,
 ): Promise<boolean> {
   const week = weekOf(now);
   const applied =
@@ -204,6 +205,15 @@ async function write(
              SET data = excluded.data, updated_at = excluded.updated_at`,
         )
         .bind(userId, serializeSave(save), now, userId, from.rev),
+    );
+  if (receipt)
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO progress_score_receipts (user_id, operation_id)
+      SELECT ?, ? WHERE ${applied}`,
+        )
+        .bind(userId, receipt, userId, from.rev),
     );
   statements.push(
     db
@@ -260,15 +270,42 @@ export async function updateProgress(
   decide: (
     state: ProgressState,
   ) => { state: ProgressState; effects: WeeklyEffects; result: Outcome } | null,
+  receipt?: string,
 ): Promise<{ state: ProgressState; result: Outcome } | null | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const decided = decide(from.state);
     if (!decided) return null;
+    if (
+      receipt &&
+      (await db
+        .prepare(
+          "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id = ?",
+        )
+        .bind(userId, receipt)
+        .first())
+    ) {
+      // A concurrent winner may have committed since we read the revision.
+      const latest = await loadProgress(db, userId, name);
+      return {
+        state: latest.state,
+        result: { ...decided.result, gained: 0, best: false, capped: false },
+      };
+    }
     // nothing changed (a place already visited): no write, no revision bump
     if (decided.state === from.state)
       return { state: from.state, result: decided.result };
-    if (await write(db, userId, from, decided.state, decided.effects, now))
+    if (
+      await write(
+        db,
+        userId,
+        from,
+        decided.state,
+        decided.effects,
+        now,
+        receipt,
+      )
+    )
       return { state: decided.state, result: decided.result };
   }
   return "busy";
