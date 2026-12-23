@@ -3083,12 +3083,34 @@ const SHOTS: {
   {
     name: "city-find-low",
     query:
-      "room=city&quality=low&at=-71,-42&time=12:00&cam=-70,1.4,-40,-71,0.1,-42",
+      "room=city&quality=low&at=-72.4,-42&time=12:00&cam=-70,1.4,-40,-71,0.18,-42",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-pins-medium") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
   },
   {
     name: "city-find-ultra",
     query:
-      "room=city&quality=ultra&at=-71,-42&time=12:00&cam=-70.5,0.55,-41.4,-71,0.1,-42",
+      "room=city&quality=ultra&at=-72.4,-42&time=12:00&cam=-70.5,0.55,-41.4,-71,0.18,-42",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-pins-high") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
   },
   // the city by day and at sunset (daylight.ts), pinned with ?time=
   {

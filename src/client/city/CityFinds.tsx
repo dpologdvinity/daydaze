@@ -1,7 +1,7 @@
 // Eight instanced groups of small city keepsakes. Collection uses the live
 // walk position so leaving the item, sitting or riding cancels the action.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
@@ -12,6 +12,7 @@ import { FIND_MODELS, HobbyPropSet } from "../rooms/shared/HobbyProp.tsx";
 import {
   CITY_FINDS,
   FIND_SETS,
+  FIND_GROUND_Y,
   nearestFind,
   type FindSet,
 } from "../../game/city/finds.ts";
@@ -37,6 +38,25 @@ const SETS = typedKeys(FIND_SETS);
 type Placement = readonly [number, number, number, number];
 const DETAILS: readonly StaticAssetDetail[] = ["low", "medium", "high"];
 
+/** The mounted variant records its detail after its model has loaded. */
+function LoadedFindBatch({
+  set,
+  detail,
+  at,
+}: {
+  set: FindSet;
+  detail: StaticAssetDetail;
+  at: readonly Placement[];
+}) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    const attribute = `data-city-find-${set}-${detail}`;
+    canvas.setAttribute(attribute, "true");
+    return () => canvas.removeAttribute(attribute);
+  }, [canvas, set, detail]);
+  return <HobbyPropSet model={FIND_MODELS[set]} detail={detail} at={at} />;
+}
+
 function FindBatch({
   set,
   detail,
@@ -56,7 +76,7 @@ function FindBatch({
         </mesh>
       ))}
     >
-      <HobbyPropSet model={FIND_MODELS[set]} detail={detail} at={at} />
+      <LoadedFindBatch set={set} detail={detail} at={at} />
     </AssetSlot>
   );
 }
@@ -95,7 +115,7 @@ function FindModels({ found }: { found: readonly string[] }) {
         if (distance > 34 ** 2) continue;
         at[staticAssetDetail(quality, distance)].push([
           item.position[0],
-          0.055,
+          FIND_GROUND_Y,
           item.position[1],
           item.position[0] * 0.73,
         ]);
