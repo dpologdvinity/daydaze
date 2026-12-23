@@ -185,15 +185,6 @@ export function useCloudSave(
               missingCraftRuns(current.crafts, loaded.crafts))
               ? mergeHobbyUpload(loaded, current, false)
               : null;
-          const wallet =
-            samePlayer &&
-            current.coins !== base.coins &&
-            cloud.value.hobbyCoins !== undefined
-              ? adoptHobbyPrizeState(
-                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
-                  { ...cloud.value, hobbyCoins: cloud.value.hobbyCoins },
-                )
-              : next;
           const restored = localPantry
             ? {
                 ...wallet,
