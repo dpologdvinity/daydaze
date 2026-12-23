@@ -5,6 +5,8 @@
 // spend or use the same thing twice. Everything is 18+ only: at 13+ nothing
 // here does anything.
 
+import { playSaleChime } from "../../audio/cozyLoopsSound.ts";
+import { playChime } from "../../audio/worldSounds.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
@@ -57,15 +59,19 @@ export function buy(shop: Shop, id: ItemId): boolean {
     ? buyItem(shop, d.coins, d.inventory, id, dayOf(Date.now()))
     : null;
   if (!bought) return false;
+  const strainCollection = discoverStrain(d.strainCollection, id);
+  const discovered = strainCollection.length > d.strainCollection.length;
   commit(
     {
       inventory: bought.inventory,
-      strainCollection: discoverStrain(d.strainCollection, id),
+      strainCollection,
       giftDay: d.giftDay,
       coins: bought.coins,
     },
-    `Bought a ${itemOf(id)?.name ?? "thing"}`,
+    `Bought a ${itemOf(id)?.name ?? "thing"}${discovered ? " · New strain discovered" : ""}`,
   );
+  if (discovered) playChime(2);
+  else playSaleChime();
   return true;
 }
 
@@ -114,5 +120,6 @@ export function takeGift(now = Date.now()): ItemId | null {
     },
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
+  playChime(1);
   return got.item;
 }
