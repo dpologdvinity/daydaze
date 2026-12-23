@@ -75,10 +75,6 @@ export function setCityStaticData(data: CityStaticData | null): void {
   notify();
 }
 
-export function getCityStaticData(): CityStaticData | null {
-  return current;
-}
-
 export function getCityStatics(): readonly SolidVolume[] {
   return current?.statics ?? EMPTY_STATICS;
 }
