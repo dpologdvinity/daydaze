@@ -752,6 +752,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     pack: "core",
   },
   {
+    id: "nose-wipe",
+    kind: "emote",
+    label: "Nose wipe",
+    period: 3.9667,
+    pack: "social",
+  },
+  {
     id: "talk-two-hands",
     kind: "emote",
     label: "Explaining",
@@ -1245,6 +1252,13 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     kind: "emote",
     label: "Scheming",
     period: 3.3,
+    pack: "social",
+  },
+  {
+    id: "rub-arm",
+    kind: "emote",
+    label: "Rubbing arm",
+    period: 5.8333,
     pack: "social",
   },
   {
@@ -1987,7 +2001,7 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     id: "stop-walk",
     kind: "trans",
     label: "Stop walking",
-    period: 3.0,
+    period: 3,
     pack: "moves",
   },
   {
@@ -2029,7 +2043,7 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     id: "turn-180",
     kind: "trans",
     label: "About face",
-    period: 1.0,
+    period: 1,
     pack: "moves",
   },
   {
@@ -2050,7 +2064,7 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     id: "react-hit-left",
     kind: "trans",
     label: "Flinch from the left",
-    period: 1.0,
+    period: 1,
     pack: "moves",
   },
   {
@@ -2306,6 +2320,7 @@ export const MOCAP_EMOTE_IDS = [
   "look-away",
   "pat-back",
   "scheme",
+  "rub-arm",
   "farm-harvest",
   "farm-plant",
   "farm-water",

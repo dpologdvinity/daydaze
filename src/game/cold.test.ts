@@ -1,3 +1,5 @@
+// Colds: NPC prevalence, sneeze-cone transmission, mask protection,
+// incubation, severity, energy drain, forced rest/pass-out, and care actions.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {

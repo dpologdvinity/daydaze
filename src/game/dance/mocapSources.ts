@@ -7,6 +7,7 @@
 // The take each clip was baked from, led by its provider
 // ("Mixamo <take>"); only the credits test reads it.
 export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
+  "nose-wipe": "Meshy sniff-nose-wipe",
   "walk-easy": "Mixamo Catwalk-Walk-Forward_Female-Walk-Forward",
   "walk-relaxed": "Mixamo Standard-Walk_Standard-Walk",
   "walk-brisk": "Mixamo Strut-Walking_Male-Strut-Walk",
@@ -216,6 +217,7 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "look-away": "Mixamo Look-Away-Gesture_Sarcastically-Looking-Away",
   "pat-back": "Mixamo Patting_Patting-On-The-Back",
   scheme: "Mixamo Plotting_Evil-Plotting",
+  "rub-arm": "Mixamo Shoulder-Rubbing_Rubbing-A-Shoulder",
   "sit-down": "Mixamo Stand-To-Sit_Standing-To-Sitting-Transition",
   "sit-down-ual": "UAL Sitting_Enter",
   "stand-up-ual": "UAL Sitting_Exit",
