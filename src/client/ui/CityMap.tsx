@@ -1,16 +1,40 @@
-// The city map dialog: an SVG of every street surface and the coast, a jump
-// button per neighborhood, a list of venues and outdoor spots per neighborhood,
-// and today's daily challenges with which ones are done. Coordinates map city
-// meters to percentages of the map box.
+// The city map dialog: a detailed, Google Maps-style SVG map of every street,
+// building footprint, landmark, coast, bus stop and venue, with zoom/pan
+// controls, a directory of places per neighborhood, and today's challenges.
 
 import { EventCalendar } from "./EventCalendar.tsx";
-import { useEffect, useRef } from "react";
-import { CITY_BOUNDS, CITY_SURFACES, WATER_Z } from "../../game/city/layout.ts";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type WheelEvent,
+} from "react";
+import {
+  BONFIRES,
+  BUILDINGS,
+  CITY_BOUNDS,
+  CITY_SURFACES,
+  FOUNTAIN,
+  GALLERY_Z,
+  PIER,
+  PROPS,
+  ROAD_EDGES,
+  ROAD_NODES,
+  SHORE_Z,
+  SQUARE_BENCHES,
+  VOLLEYBALL,
+  WATER_Z,
+  isInfill,
+} from "../../game/city/layout.ts";
 import {
   CITY_PLACES,
   OUTDOOR_SPOTS,
   VENUE_PLACES,
 } from "../../game/city/places.ts";
+import { BUS_STOPS } from "../../game/city/transit.ts";
+import { walkInFor } from "../../game/city/walkIns.ts";
 import { NEIGHBORHOOD_NAMES } from "../city/here.ts";
 import {
   CHALLENGE_PAY,
@@ -26,24 +50,122 @@ const [X1, Z1] = CITY_BOUNDS[2];
 const WIDTH = X1 - X0;
 const HEIGHT = Z1 - Z0;
 
-/** Surface outlines as SVG paths, once: the map never changes. */
-const PATHS = CITY_SURFACES.map((s) => ({
-  kind: s.kind,
-  d: `M${s.polygon.map(([x, z]) => `${x - X0},${z - Z0}`).join("L")}Z`,
-}));
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 5;
 
-const FILL: Record<(typeof PATHS)[number]["kind"], string> = {
-  road: "#3a2f6e",
-  sidewalk: "#6a5a9a",
-  square: "#7d6cb0",
-  boardwalk: "#9a6a4a",
-  sand: "#c9a274",
-  lawn: "#2e5e3a",
+const NODE_BY_ID = new Map(ROAD_NODES.map((n) => [n.id, n]));
+
+const toPath = (poly: readonly (readonly [number, number])[]) =>
+  `M${poly.map(([x, z]) => `${(x - X0).toFixed(1)},${(z - Z0).toFixed(1)}`).join("L")}Z`;
+
+/** Surface outlines as SVG paths, once: the map never changes. */
+const SURFACE_PATHS = CITY_SURFACES.filter((s) => s.kind !== "road").map(
+  (s) => ({
+    kind: s.kind,
+    d: toPath(s.polygon),
+  }),
+);
+
+const SURFACE_FILL: Record<
+  Exclude<(typeof CITY_SURFACES)[number]["kind"], "road">,
+  string
+> = {
+  sidewalk: "#282f40",
+  square: "#30384c",
+  boardwalk: "#5a4332",
+  sand: "#3f3629",
+  lawn: "#1f3b2e",
 };
 
+/** Road segments computed once for casings, fills, and dashed centerlines. */
+const ROAD_SEGMENTS = ROAD_EDGES.flatMap((edge) => {
+  const a = NODE_BY_ID.get(edge.from);
+  const b = NODE_BY_ID.get(edge.to);
+  if (!a || !b) return [];
+  return [
+    {
+      x1: a.position[0] - X0,
+      y1: a.position[1] - Z0,
+      x2: b.position[0] - X0,
+      y2: b.position[1] - Z0,
+      width: edge.width,
+      major: edge.lanes >= 2,
+    },
+  ];
+});
+
+/** Building footprints computed once, ordered so venues sit cleanly on top. */
+const BUILDING_PATHS = BUILDINGS.map((b) => {
+  const isVenue = Boolean(b.door?.target || walkInFor(b.id)?.venue);
+  const infill = isInfill(b);
+  const shade = isVenue
+    ? "#3f4a66"
+    : infill
+      ? "#232938"
+      : b.height >= 24
+        ? "#31394f"
+        : b.height >= 14
+          ? "#2c3448"
+          : "#272e40";
+  return {
+    id: b.id,
+    d: toPath(b.footprint),
+    isVenue,
+    shade,
+  };
+}).sort((a, b) => Number(a.isVenue) - Number(b.isVenue));
+
+/** Tree and palm positions computed once for foliage detail. */
+const TREES = PROPS.filter((p) => p.kind === "tree").map((p) => ({
+  x: p.position[0] - X0,
+  y: p.position[1] - Z0,
+}));
+const PALMS = PROPS.filter((p) => p.kind === "palm").map((p) => ({
+  x: p.position[0] - X0,
+  y: p.position[1] - Z0,
+}));
+
+/** Intersection nodes where 3+ road edges meet, for crosswalk striping. */
+const INTERSECTIONS = (() => {
+  const degree = new Map<string, number>();
+  for (const e of ROAD_EDGES) {
+    degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
+    degree.set(e.to, (degree.get(e.to) ?? 0) + 1);
+  }
+  return ROAD_NODES.filter((n) => (degree.get(n.id) ?? 0) >= 3).map((n) => ({
+    id: n.id,
+    x: n.position[0] - X0,
+    y: n.position[1] - Z0,
+  }));
+})();
+
+const STREET_LABELS: readonly { text: string; x: number; y: number }[] = [
+  { text: "MAIN AVE", x: 0, y: 0 },
+  { text: "GALLERY ROW", x: 0, y: GALLERY_Z },
+  { text: "MAPLE DR", x: -320, y: GALLERY_Z },
+  { text: "PARK AVE", x: 320, y: GALLERY_Z },
+  { text: "SHORE BLVD", x: -120, y: SHORE_Z },
+];
+
+const DISTRICT_LABELS: readonly { text: string; x: number; y: number }[] = [
+  { text: "DOWNTOWN", x: 0, y: -96 },
+  { text: "NIGHTLIFE ROW", x: 128, y: -96 },
+  { text: "ARTS DISTRICT", x: 0, y: -320 },
+  { text: "UPTOWN", x: 310, y: -320 },
+  { text: "SUBURBIA", x: -340, y: -320 },
+  { text: "LITTLE MANILA", x: -320, y: -96 },
+  { text: "CHINATOWN & K-TOWN", x: 320, y: -96 },
+  { text: "BEACHSIDE", x: 0, y: 310 },
+  { text: "FAIRGROUND", x: 310, y: 222 },
+];
+
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.max(lo, Math.min(hi, v));
+
 /**
- * The city map: every street, the coast and a button per neighborhood that
- * takes you there. Closes on Escape or a tap outside the map.
+ * The city map: a detailed vector street map with building footprints,
+ * landmarks, venue pins, bus stops, and zoom/pan controls.
+ * Closes on Escape or a tap outside the map.
  */
 export function CityMap({
   onGo,
@@ -61,6 +183,16 @@ export function CityMap({
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
   const panel = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<{
+    x: number;
+    y: number;
+    px: number;
+    py: number;
+  } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState<string | null>(null);
+
   useEffect(() => {
     panel.current?.querySelector("button")?.focus();
     const key = (e: KeyboardEvent) => {
@@ -69,6 +201,54 @@ export function CityMap({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+
+  const viewBox = useMemo(() => {
+    const w = WIDTH / zoom;
+    const h = HEIGHT / zoom;
+    const maxPanX = (WIDTH - w) / 2;
+    const maxPanY = (HEIGHT - h) / 2;
+    const cx = WIDTH / 2 + clamp(pan.x, -maxPanX, maxPanX);
+    const cy = HEIGHT / 2 + clamp(pan.y, -maxPanY, maxPanY);
+    return `${(cx - w / 2).toFixed(1)} ${(cy - h / 2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+  }, [zoom, pan]);
+
+  const adjustZoom = (delta: number) => {
+    setZoom((z) => {
+      const next = clamp(Number((z + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
+      if (next === 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    adjustZoom(e.deltaY < 0 ? 0.35 : -0.35);
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (zoom <= 1 || (e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const scaleX = WIDTH / zoom / rect.width;
+    const scaleY = HEIGHT / zoom / rect.height;
+    setPan({
+      x: start.px - (e.clientX - start.x) * scaleX,
+      y: start.py - (e.clientY - start.y) * scaleY,
+    });
+  };
+
+  const onPointerUp = () => {
+    dragStart.current = null;
+  };
+
+  const showPinLabels = zoom >= 1.8;
+
   return (
     <div
       className="city-map-backdrop"
@@ -78,38 +258,387 @@ export function CityMap({
       <div ref={panel} className="city-map" role="dialog" aria-label="City map">
         <div className="city-map-head">
           <h2>City map</h2>
-          <button type="button" className="city-map-close" onClick={onClose}>
-            Close
-          </button>
+          <div className="city-map-head-actions">
+            <span className="city-map-hint">
+              {zoom > 1
+                ? "Drag to pan · Scroll to zoom"
+                : "Scroll or + to zoom"}
+            </span>
+            <button type="button" className="city-map-close" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
-        <div className="city-map-canvas">
-          <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
-            <rect width={WIDTH} height={HEIGHT} fill="#120d26" />
-            <rect
-              y={WATER_Z - Z0}
-              width={WIDTH}
-              height={Z1 - WATER_Z}
-              fill="#0b2a4a"
-            />
-            {PATHS.map((p, i) => (
-              <path key={i} d={p.d} fill={FILL[p.kind]} />
-            ))}
-          </svg>
+        <div className="city-map-hoods" aria-label="Neighborhoods">
           {CITY_PLACES.map((place) => (
             <button
               key={place.id}
               type="button"
               className="city-map-place"
-              style={{
-                left: `${((place.spawn.position[0] - X0) / WIDTH) * 100}%`,
-                top: `${((place.spawn.position[1] - Z0) / HEIGHT) * 100}%`,
-              }}
               onClick={() => onGo(place.spawn)}
             >
               {place.label}
-              {fareTo && ` · ${fareTo(place.spawn)} coins`}
+              {fareTo && ` · ${fareTo(place.spawn)}`}
             </button>
           ))}
+        </div>
+        <div
+          className="city-map-canvas"
+          data-zoomed={zoom > 1}
+          onWheel={onWheel}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <svg viewBox={viewBox} aria-label="Interactive street map of Daydaze">
+            {/* Base land */}
+            <rect width={WIDTH} height={HEIGHT} fill="#1b1f2b" />
+
+            {/* Subtle grid lines */}
+            <g stroke="#222736" strokeWidth="1" opacity="0.6">
+              {[-384, -256, -128, 0, 128, 256, 384].map((x) => (
+                <line
+                  key={`gx-${x}`}
+                  x1={x - X0}
+                  y1={0}
+                  x2={x - X0}
+                  y2={HEIGHT}
+                />
+              ))}
+              {[-320, -192, -64, 64, 192].map((z) => (
+                <line
+                  key={`gz-${z}`}
+                  x1={0}
+                  y1={z - Z0}
+                  x2={WIDTH}
+                  y2={z - Z0}
+                />
+              ))}
+            </g>
+
+            {/* Water & shallow coast */}
+            <rect
+              y={WATER_Z - Z0 - 8}
+              width={WIDTH}
+              height={Z1 - WATER_Z + 8}
+              fill="#143b5c"
+            />
+            <rect
+              y={WATER_Z - Z0}
+              width={WIDTH}
+              height={Z1 - WATER_Z}
+              fill="#0d2b47"
+            />
+
+            {/* Surfaces (lawns, sand, boardwalk, sidewalks, squares) */}
+            {SURFACE_PATHS.map((p, i) => (
+              <path key={i} d={p.d} fill={SURFACE_FILL[p.kind]} />
+            ))}
+
+            {/* Pier */}
+            <g>
+              <rect
+                x={PIER.x - PIER.half - X0}
+                y={SHORE_Z - Z0 + 18}
+                width={PIER.half * 2}
+                height={PIER.end - (SHORE_Z + 18)}
+                fill="#5a4332"
+                stroke="#7a5d47"
+                strokeWidth="0.6"
+              />
+              <rect
+                x={PIER.x - PIER.head / 2 - X0}
+                y={PIER.end - Z0 - 6}
+                width={PIER.head}
+                height={10}
+                fill="#694f3b"
+                stroke="#8c6b52"
+                strokeWidth="0.6"
+              />
+            </g>
+
+            {/* Roads: casing */}
+            <g stroke="#10131c" strokeLinecap="round" strokeLinejoin="round">
+              {ROAD_SEGMENTS.map((r, i) => (
+                <line
+                  key={`rc-${i}`}
+                  x1={r.x1}
+                  y1={r.y1}
+                  x2={r.x2}
+                  y2={r.y2}
+                  strokeWidth={r.width + 2.4}
+                />
+              ))}
+            </g>
+            {/* Roads: surface */}
+            <g strokeLinecap="round" strokeLinejoin="round">
+              {ROAD_SEGMENTS.map((r, i) => (
+                <line
+                  key={`rf-${i}`}
+                  x1={r.x1}
+                  y1={r.y1}
+                  x2={r.x2}
+                  y2={r.y2}
+                  stroke={r.major ? "#3e4861" : "#323a4f"}
+                  strokeWidth={r.width}
+                />
+              ))}
+            </g>
+            {/* Roads: dashed centerline on major avenues */}
+            <g
+              stroke="#5c698a"
+              strokeWidth="0.9"
+              strokeDasharray="4 4"
+              strokeLinecap="round"
+            >
+              {ROAD_SEGMENTS.filter((r) => r.major).map((r, i) => (
+                <line key={`rl-${i}`} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} />
+              ))}
+            </g>
+
+            {/* Intersection crosswalk ticks */}
+            <g
+              stroke="#6c7999"
+              strokeWidth="0.7"
+              strokeDasharray="1.4 1.4"
+              opacity="0.65"
+            >
+              {INTERSECTIONS.map((n) => (
+                <g key={`xw-${n.id}`}>
+                  <line x1={n.x - 6} y1={n.y - 8} x2={n.x + 6} y2={n.y - 8} />
+                  <line x1={n.x - 6} y1={n.y + 8} x2={n.x + 6} y2={n.y + 8} />
+                  <line x1={n.x - 8} y1={n.y - 6} x2={n.x - 8} y2={n.y + 6} />
+                  <line x1={n.x + 8} y1={n.y - 6} x2={n.x + 8} y2={n.y + 6} />
+                </g>
+              ))}
+            </g>
+
+            {/* Building footprints */}
+            <g transform="translate(1.2, 1.2)" fill="#0d1018" opacity="0.55">
+              {BUILDING_PATHS.map((b) => (
+                <path key={`bs-${b.id}`} d={b.d} />
+              ))}
+            </g>
+            <g>
+              {BUILDING_PATHS.map((b) => (
+                <path
+                  key={`bf-${b.id}`}
+                  d={b.d}
+                  fill={b.shade}
+                  stroke={b.isVenue ? "#ffcf6a" : "#161a26"}
+                  strokeOpacity={b.isVenue ? 0.5 : 0.7}
+                  strokeWidth={b.isVenue ? 0.8 : 0.5}
+                />
+              ))}
+            </g>
+
+            {/* Landmarks: fountain, volleyball court, benches & bonfires */}
+            <circle
+              cx={FOUNTAIN.x - X0}
+              cy={FOUNTAIN.z - Z0}
+              r={FOUNTAIN.r}
+              fill="#1b5a8c"
+              stroke="#68b2e8"
+              strokeWidth="0.9"
+            />
+            <rect
+              x={VOLLEYBALL.x - VOLLEYBALL.half - X0}
+              y={VOLLEYBALL.z - VOLLEYBALL.depth / 2 - Z0}
+              width={VOLLEYBALL.half * 2}
+              height={VOLLEYBALL.depth}
+              fill="none"
+              stroke="#d9c6a3"
+              strokeWidth="0.7"
+              opacity="0.7"
+            />
+            <g fill="#7c6352" opacity="0.85">
+              {SQUARE_BENCHES.map((b, i) => (
+                <rect
+                  key={`bn-${i}`}
+                  x={b.at[0] - X0 - 1.4}
+                  y={b.at[1] - Z0 - 0.6}
+                  width={2.8}
+                  height={1.2}
+                  rx={0.3}
+                  transform={`rotate(${(b.yaw * 180) / Math.PI} ${b.at[0] - X0} ${b.at[1] - Z0})`}
+                />
+              ))}
+            </g>
+            <g>
+              {BONFIRES.map(([x, z], i) => (
+                <g key={`bf-${i}`}>
+                  <circle
+                    cx={x - X0}
+                    cy={z - Z0}
+                    r={4.2}
+                    fill="#ff8f3a"
+                    opacity="0.22"
+                  />
+                  <circle cx={x - X0} cy={z - Z0} r={1.6} fill="#ffb25c" />
+                </g>
+              ))}
+            </g>
+
+            {/* Foliage: trees and palms */}
+            <g fill="#2b6b47" opacity="0.72">
+              {TREES.map((t, i) => (
+                <circle key={`tr-${i}`} cx={t.x} cy={t.y} r={2.2} />
+              ))}
+            </g>
+            <g fill="#3a8a56" opacity="0.78">
+              {PALMS.map((p, i) => (
+                <circle key={`pm-${i}`} cx={p.x} cy={p.y} r={2} />
+              ))}
+            </g>
+
+            {/* District labels */}
+            <g
+              className="city-map-district-labels"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              pointerEvents="none"
+            >
+              {DISTRICT_LABELS.map((d) => (
+                <text key={d.text} x={d.x - X0} y={d.y - Z0}>
+                  {d.text}
+                </text>
+              ))}
+            </g>
+
+            {/* Street labels */}
+            <g
+              className="city-map-street-labels"
+              textAnchor="middle"
+              dominantBaseline="middle"
+              pointerEvents="none"
+            >
+              {STREET_LABELS.map((s) => (
+                <text key={s.text} x={s.x - X0} y={s.y - Z0}>
+                  {s.text}
+                </text>
+              ))}
+            </g>
+
+            {/* Bus stop markers */}
+            <g>
+              {BUS_STOPS.map((stop) => {
+                const cx = stop.at[0] - X0;
+                const cy = stop.at[1] - Z0;
+                return (
+                  <g
+                    key={stop.name}
+                    className="city-map-bus"
+                    onClick={() => onGo({ position: stop.at, yaw: stop.yaw })}
+                  >
+                    <title>Bus stop: {stop.name}</title>
+                    <rect
+                      x={cx - 3.2}
+                      y={cy - 3.2}
+                      width={6.4}
+                      height={6.4}
+                      rx={1.5}
+                      fill="#1d74d4"
+                      stroke="#e8f3ff"
+                      strokeWidth="0.8"
+                    />
+                  </g>
+                );
+              })}
+            </g>
+
+            {/* Venue pins */}
+            <g>
+              {VENUE_PLACES.map((v) => {
+                const cx = v.spawn.position[0] - X0;
+                const cy = v.spawn.position[1] - Z0;
+                const active = hovered === v.label;
+                const fareLabel = fareTo ? ` · ${fareTo(v.spawn)} coins` : "";
+                return (
+                  <g
+                    key={v.label}
+                    className="city-map-pin"
+                    onMouseEnter={() => setHovered(v.label)}
+                    onMouseLeave={() => setHovered(null)}
+                    onClick={() => onGo(v.spawn)}
+                  >
+                    <title>
+                      {v.label}
+                      {fareLabel}
+                    </title>
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={active ? 5.5 : 4}
+                      fill="#ff2f9a"
+                      stroke="#fff4d6"
+                      strokeWidth="1.2"
+                    />
+                    {(showPinLabels || active) && (
+                      <text
+                        x={cx}
+                        y={cy - 7}
+                        textAnchor="middle"
+                        className="city-map-pin-label"
+                      >
+                        {v.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+
+          {/* Compass badge */}
+          <div className="city-map-compass" aria-hidden="true">
+            <span>N</span>
+          </div>
+
+          {/* Zoom controls */}
+          <div className="city-map-zoom" role="group" aria-label="Map zoom">
+            <button
+              type="button"
+              aria-label="Zoom in"
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() => adjustZoom(0.5)}
+            >
+              +
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              disabled={zoom <= MIN_ZOOM}
+              onClick={() => adjustZoom(-0.5)}
+            >
+              −
+            </button>
+            {zoom > 1 && (
+              <button
+                type="button"
+                aria-label="Reset zoom"
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+              >
+                ⌖
+              </button>
+            )}
+          </div>
+
+          {/* Map legend */}
+          <div className="city-map-legend" aria-hidden="true">
+            <span>
+              <i className="leg-venue" /> Venue
+            </span>
+            <span>
+              <i className="leg-bus" /> Bus
+            </span>
+            <span>
+              <i className="leg-park" /> Park
+            </span>
+          </div>
         </div>
         <section className="city-places" aria-label="Places">
           <h3>Places</h3>
