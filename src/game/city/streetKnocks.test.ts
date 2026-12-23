@@ -9,6 +9,9 @@ import {
   freezes,
   evadeFastCar,
   knock,
+  holdForFight,
+  releaseFightWatcher,
+  replayFightReaction,
   newStreet,
   noticeDelay,
   settle,
@@ -266,4 +269,33 @@ test("a car touches someone inside its outline, not beside or behind it", () => 
   assert.equal(touches(car, 4.4, 1.9, { x: 2, z: 0 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: 3 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: -3 }), false);
+});
+
+test("fight witnesses hold their positions and return to walking when released", () => {
+  const s = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const spot = [at.x, at.z] as const;
+  assert.equal(holdForFight(s, p, time, spot, [at.x + 1, at.z]), true);
+  assert.equal(holdForFight(s, p, time + 1, spot, spot), false);
+  const held = streetPose(p, s, time + 2, fresh());
+  assert.equal(held.held, true);
+  assert.ok(dist(held, at) < 0.001);
+  releaseFightWatcher(s, time + 3);
+  assert.equal(streetPose(p, s, time + 4, fresh()).held, false);
+  settle(s, time + 6);
+  assert.equal(s.ev, null);
+  assert.equal(s.lag, 3);
+});
+
+test("peer fight knockdowns replay for pedestrians and cannot interrupt a fall", () => {
+  const s = newStreet();
+  const at = pedestrianAt(p, 10);
+  const from = [at.x + 1, at.z] as const;
+  assert.equal(replayFightReaction(s, p, 10, from, "fight-jab"), true);
+  assert.equal(streetPose(p, s, 10.1, fresh()).reaction, "fight-jab");
+  assert.equal(replayFightReaction(s, p, 9, from, "fight-jab"), false);
+  assert.equal(replayFightReaction(s, p, 11, from, "trip-fall"), true);
+  assert.equal(replayFightReaction(s, p, 11.1, from, "fight-hit"), false);
+  assert.equal(streetPose(p, s, 11.1, fresh()).reaction, "trip-fall");
 });

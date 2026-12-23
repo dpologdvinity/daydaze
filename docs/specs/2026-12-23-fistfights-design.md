@@ -25,11 +25,21 @@ messages may submit moves only for the consenting opponent in that bout.
 
 Reuse the existing paired-game invitation pattern and relay, reaction clips,
 heat and injury state. A real-time combat engine with short timing windows
-allows action, defense and recovery. A turn-based card-game approach would
-lose the physical timing and an unrestricted hit-anyone approach would violate
-player consent. The boxing gym is a city walk-in with a visible ring and
-training equipment. The local Mixamo library provides animation takes for
-jabs, fighting stance and existing hit reactions; only baked assets ship.
+allows action, defense and recovery. Online sparring uses a longer attack wind-up
+and an input buffer, with a cue for incoming moves so both players can react.
+The boxing gym is a city walk-in with a visible ring and training equipment.
+The local Mixamo library provides animation takes for jabs, fighting stance and
+existing hit reactions. The game ships the baked clips.
 
-The bystander ring uses existing pedestrians and their short reactions.
-Dialogue must reuse appropriate handwritten lines or be provided by the owner.
+The bystander ring uses existing pedestrians and their short reactions. Witness
+dialogue reuses appropriate handwritten lines from existing dialogue banks.
+
+The ring, gloves, bags, hospital bed and medication bottle use credited
+third-party models. Downloaded sources and uncompressed baked animations are
+archived on `original-assets`. The textured gym props have high-resolution
+variants selected automatically near the camera or on high graphics.
+
+New CC0 sound recordings play for punches, blocked impacts, knockdowns,
+clothing movement, crowd gasps and cheers, and the boxing bell. The existing
+sound bus handles the volume settings. The wider replacement of game audio is
+tracked in #1390.
