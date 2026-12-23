@@ -162,6 +162,9 @@ STYLES: dict[str, dict] = {
     # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
     "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
     "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
+    # Game_Designer, CC-BY: all 19 chunks of the full original hair.
+    # Fit and source-material export need visual verification before release.
+    "barbarian-long": {"src": "hair-sketchfab-game-8r-hair-barbarianstylzed-free-44dda", "textures": True, "original_maps": True, "grow": 1.0, "lift": 0.003},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
