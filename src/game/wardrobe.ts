@@ -258,7 +258,7 @@ export const GARMENTS = [
   },
   {
     id: "toigo-gloves-short",
-    slot: "bottom",
+    slot: "top",
     label: "Toigo gloves short",
     from: null,
   },

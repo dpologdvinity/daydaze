@@ -852,7 +852,7 @@
     "source": "toigo_gloves_medium"
   },
   "toigo-gloves-short": {
-    "slot": "Bottom",
+    "slot": "Top",
     "source": "toigo_gloves_short"
   }
 }
