@@ -1,5 +1,9 @@
 # server
 
+- **Owns**: Cloudflare Worker backend, Durable Objects, D1 schema, accounts, saves, and server-side validation.
+- **Doesn't own**: shared protocol types (`src/net/`) or browser UI (`src/client/`).
+- **Entry point**: `src/worker/index.ts`, `wrangler.jsonc`.
+
 The Cloudflare Worker backend for online play: accounts, cloud saves, friends, reports and bans, server-graded progress, and the Durable Objects that host room sockets. Pure rules live in `src/` and are Node-tested; runtime adapters in `src/worker/` wire them to Cloudflare. The client reaches it through `src/net/client/` (see `docs/security.md` for the threat model).
 
 ## Files

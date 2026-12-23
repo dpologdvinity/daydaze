@@ -1,5 +1,9 @@
 # src/client
 
+- **Owns**: Vite + React Three Fiber UI, 3D scenes, HUD, avatar rendering, and client wiring.
+- **Doesn't own**: pure game rules (`src/game/`), network protocol (`src/net/`), or audio synthesis (`src/audio/`).
+- **Entry point**: `main.tsx`, `App.tsx`.
+
 The Vite + React Three Fiber app. `main.tsx` mounts `App.tsx`, which owns the save, the current room and the HUD. Keep this folder thin: it draws and wires things up, while the rules live in [`../game/`](../game/README.md), the protocol in [`../net/`](../net/README.md) and sound in [`../audio/`](../audio/README.md).
 
 ## Files

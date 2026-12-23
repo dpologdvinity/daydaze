@@ -1,5 +1,9 @@
 # src/game
 
+- **Owns**: pure, tested game logic (rooms, minigames, economy, saves, looks, events, age gating).
+- **Doesn't own**: React/three.js rendering (`src/client/`), networking (`src/net/`), or Cloudflare Workers (`server/`).
+- **Entry point**: `rooms.ts`, `city/layout.ts`.
+
 Pure, tested game logic: rooms and their layouts, the rules of every minigame, the economy, saves, looks, events and age gating. The React Three Fiber client in `src/client/` stays thin and reads these modules; the network layer is in `src/net/` and the Worker in `server/`.
 
 ## Notes

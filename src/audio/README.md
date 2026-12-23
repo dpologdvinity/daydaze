@@ -1,5 +1,9 @@
 # src/audio
 
+- **Owns**: procedural Web Audio synthesis, shared audio bus, jukebox, instruments, and lazy sound loading.
+- **Doesn't own**: React room wiring (`src/client/RoomAudio.tsx`) or music-room definitions (`src/game/musicRooms.ts`).
+- **Entry point**: `audioBus.ts`, `proceduralJukebox.ts`.
+
 Procedural Web Audio: one shared audio bus, a live-synthesized jukebox, instruments, world sounds and the lazy loading of recorded sound files. The client UI and scenes in `src/client/` call into it; the minigames in [`../minigames/`](../minigames/README.md) play through the same bus.
 
 ## Files
