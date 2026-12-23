@@ -9,6 +9,7 @@ import {
 } from "./save.ts";
 import { cleanPot, GLAZES, TARGETS, type FiredPot } from "./pottery.ts";
 import { scorePrize, applyPrize } from "./progression/activities.ts";
+import { rebaseHobbyMaterials } from "./progression/hobbyMilestones.ts";
 import {
   beginCraft,
   finishCraft,
@@ -91,6 +92,47 @@ test("fine pottery is an earned rare material; consume the selected saved piece 
   );
 });
 
+test("a selected ceramic keeps its identity across property order changes", () => {
+  const save = createDefaultSave("Guest");
+  const pot = perfectPot();
+  save.pots = [pot];
+  save.pottery = pot;
+  save.garden.produce.sunflower = 1;
+  const run = beginCraft(save, "collector-ceramic", 0, 100, "ordered");
+  assert.ok(run);
+  const reordered: FiredPot = {
+    score: pot.score,
+    glaze: pot.glaze,
+    target: pot.target,
+    clay: {
+      height: pot.clay.height,
+      right: [...pot.clay.right],
+      left: [...pot.clay.left],
+    },
+  };
+  const result = finishCraft({ ...save, pots: [reordered] }, run, 3100);
+  assert.equal(result.crafts.records["collector-ceramic"]?.owned, 1);
+  assert.deepEqual(result.pots, []);
+  const changedPots: FiredPot[] = [
+    { ...pot, glaze: GLAZES[1].color },
+    { ...pot, target: "bowl" },
+    { ...pot, score: 99 },
+    { ...pot, clay: { ...pot.clay, height: pot.clay.height + 0.01 } },
+    {
+      ...pot,
+      clay: { ...pot.clay, left: pot.clay.left.map((value) => value + 0.01) },
+    },
+    {
+      ...pot,
+      clay: { ...pot.clay, right: pot.clay.right.map((value) => value + 0.01) },
+    },
+  ];
+  for (const changed of changedPots) {
+    const current = { ...save, pots: [changed] };
+    assert.equal(finishCraft(current, run, 3100), current);
+  }
+});
+
 test("invalid inventory and recipe data cannot become crafted keepsakes", () => {
   assert.deepEqual(
     cleanCrafts({
@@ -155,6 +197,61 @@ test("a ceramic receipt consumes the original selected piece and never another p
   assert.deepEqual(retry.pots, [other]);
   assert.equal(retry.garden.produce.sunflower, 1);
   assert.equal(mergeCraftSave(a, b.crafts), a);
+});
+
+test("a refused ceramic completion cannot replay after a new firing and craft", () => {
+  const initial = createDefaultSave("Guest");
+  const original = perfectPot();
+  const newPot = { ...original, glaze: GLAZES[1].color };
+  const spare = { ...original, glaze: GLAZES[2].color };
+  const remote = { ...original, glaze: GLAZES[3].color };
+  initial.pots = [original];
+  initial.pottery = original;
+  initial.garden.produce.sunflower = 1;
+  const craft = (save: typeof initial, id: string) => {
+    const run = beginCraft(save, "collector-ceramic", 0, 100, id);
+    assert.ok(run);
+    return finishCraft(save, { ...run, accountPending: true }, 3100);
+  };
+  const uploaded = craft(initial, "refused");
+  const fired = {
+    ...uploaded,
+    pots: [newPot],
+    pottery: newPot,
+    garden: {
+      ...uploaded.garden,
+      produce: { ...uploaded.garden.produce, sunflower: 1, herb: 1 },
+    },
+  };
+  const current = { ...craft(fired, "newer"), pots: [spare], pottery: spare };
+  const accepted = {
+    ...craft(initial, "accepted"),
+    pots: [remote],
+    pottery: remote,
+  };
+  const merged = rebaseHobbyMaterials(uploaded, current, accepted);
+  assert.deepEqual(
+    merged.crafts.history?.map((entry) => entry.id),
+    ["accepted", "newer"],
+  );
+  assert.equal(merged.crafts.records["collector-ceramic"]?.owned, 2);
+  assert.equal(merged.garden.produce.sunflower, 0);
+  assert.equal(merged.garden.produce.herb, 1);
+  assert.deepEqual(merged.pots, [remote, spare]);
+  assert.equal(merged.pottery, spare);
+});
+
+test("pottery rebase preserves the count of identical pieces and independent additions", () => {
+  const base = createDefaultSave("Guest");
+  const pot = perfectPot();
+  const remote = { ...pot, glaze: GLAZES[1].color };
+  const newer = { ...pot, glaze: GLAZES[2].color };
+  const uploaded = { ...base, pots: [pot, pot], pottery: pot };
+  const accepted = { ...uploaded, pots: [pot, pot, remote], pottery: remote };
+  const current = { ...uploaded, pots: [pot, newer], pottery: newer };
+  const merged = rebaseHobbyMaterials(uploaded, current, accepted);
+  assert.deepEqual(merged.pots, [pot, remote, newer]);
+  assert.equal(merged.pottery, newer);
 });
 
 test("two guest tabs keep both accepted craft prizes", () => {

@@ -6,6 +6,7 @@ import {
   earnedHobbyScores,
   mergeHobbyRecords,
   mergeHobbyUpload,
+  rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCraftRuns } from "../../game/crafting.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
@@ -61,31 +62,13 @@ export function useCloudSave(
       onProgress(value.progression);
       onSave((current) => {
         if (current.name !== value.name) return current;
-        // When the server accepted or refused material-bearing receipts, adopt
-        // the journal and inventory as a unit if no newer local edit touched it.
+        // Apply the accepted pantry and replay only post-upload edits.
         const changed =
-          missingCookingRuns(uploaded.cooking, value.cooking) ||
-          missingCookingRuns(value.cooking, uploaded.cooking) ||
-          missingCraftRuns(uploaded.crafts, value.crafts) ||
-          missingCraftRuns(value.crafts, uploaded.crafts);
-        const untouched =
-          current.cooking === uploaded.cooking &&
-          current.crafts === uploaded.crafts &&
-          current.pots === uploaded.pots &&
-          current.farm.groceries === uploaded.farm.groceries &&
-          current.garden.produce === uploaded.garden.produce;
-        const base =
-          changed && untouched
-            ? {
-                ...current,
-                cooking: value.cooking,
-                crafts: value.crafts,
-                pots: value.pots,
-                pottery: value.pottery,
-                farm: { ...current.farm, groceries: value.farm.groceries },
-                garden: { ...current.garden, produce: value.garden.produce },
-              }
-            : current;
+          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
+          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
+        const base = changed
+          ? rebaseHobbyMaterials(uploaded, current, value)
+          : current;
         return mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
@@ -147,21 +130,22 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
-        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
-        confirmed.current = cloud.value;
+        const loaded = {
+          ...cloud.value,
+          hobbyCoins: cloud.value.hobbyCoins ?? 0,
+        };
+        confirmedHobbies.current = new Set(loaded.progression.hobbies);
+        confirmed.current = loaded;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
-            base,
-            current,
-            cloud.value,
-            ["progression"],
-          );
-          const samePlayer = current.name === cloud.value.name;
+          const { save: next, dirty } = mergeCloudSave(base, current, loaded, [
+            "progression",
+          ]);
+          const samePlayer = current.name === loaded.name;
           const localPantry =
             samePlayer &&
-            (missingCookingRuns(current.cooking, cloud.value.cooking) ||
-              missingCraftRuns(current.crafts, cloud.value.crafts))
-              ? mergeHobbyUpload(cloud.value, current, false)
+            (missingCookingRuns(current.cooking, loaded.cooking) ||
+              missingCraftRuns(current.crafts, loaded.crafts))
+              ? mergeHobbyUpload(loaded, current, false)
               : null;
           const restored = localPantry
             ? {
@@ -175,15 +159,12 @@ export function useCloudSave(
               }
             : next;
           const merged = samePlayer
-            ? mergeHobbyRecords(
-                mergeHobbyRecords(restored, cloud.value),
-                current,
-              )
+            ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
             : restored;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
-        onProgress(cloud.value.progression);
+        onProgress(loaded.progression);
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };

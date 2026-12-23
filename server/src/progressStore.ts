@@ -557,10 +557,14 @@ export async function persistAccountSave(
       earn(restored, scored.coins + milestoneCoins) - restored;
     const owned = {
       ...confirmHobbyScores(
-        adoptHobbyPrizeState(base, {
-          ...scored.state,
-          hobbyCoins: priorCoins + rewardCoins,
-        }),
+        adoptHobbyPrizeState(
+          base,
+          {
+            ...scored.state,
+            hobbyCoins: priorCoins + rewardCoins,
+          },
+          true,
+        ),
       ),
       progression: progressionOf(scored.state),
     };
