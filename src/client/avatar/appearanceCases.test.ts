@@ -37,7 +37,7 @@ test("covers current catalogs, unlocked and purchased options, and slider endpoi
     cases.filter((c) => c.feature === feature);
   assert.deepEqual(
     values("Hair style").map((c) => c.look.hairStyle),
-    look.HAIR_STYLES.map((o) => o.id),
+    look.CLOSET_HAIR_STYLES.map((o) => o.id),
   );
   assert.deepEqual(
     values("Skin tone").map((c) => c.look.skin),

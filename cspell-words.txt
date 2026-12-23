@@ -150,6 +150,7 @@ achar
 acunit
 adobo
 adventor
+aegyo
 aeiou
 aespa
 aethelraed
@@ -416,6 +417,7 @@ cmaj
 cmid
 cocaethylene
 codacy
+codecovcli
 coderabbit
 coily
 colinhume
@@ -510,6 +512,7 @@ dissociatives
 divinorum
 diya
 docstrings
+domcontentloaded
 doordash
 doppio
 doran
@@ -1459,6 +1462,7 @@ thrifted
 tibs
 tichel
 tiedye
+tightlined
 tijerin
 tikibar
 tiko

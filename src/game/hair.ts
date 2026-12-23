@@ -202,6 +202,12 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "textured-fade": ["1", "short", "none", "wispy", "crop"],
   "tousled-fringe": ["2a", "short", "none", "wispy", "crop"],
   "curly-top": ["3b", "short", "none", "none", "crop"],
+  "textured-crop": ["1", "short", "none", "none", "crop"],
+  "slick-side-part": ["1", "short", "right", "none", "crop"],
+  "swoop-fringe": ["1", "short", "none", "side-swept", "crop"],
+  "messy-crop": ["1", "short", "none", "wispy", "crop"],
+  "long-slick": ["1", "chin", "none", "none", "loose"],
+  "brushed-up": ["1", "short", "none", "none", "crop"],
 };
 
 const ids = <T extends string>(list: readonly { id: T }[]): readonly T[] =>

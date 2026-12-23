@@ -74,3 +74,22 @@ test("hair pieces are built, not loaded, and fabric takes the chosen color", () 
   });
   assert.equal(partTint("fabric", "gold", "none")?.bucket, "matte");
 });
+
+test("custom RGB metal, stone and fabric colors tint directly", () => {
+  assert.deepEqual(partTint("metal", "#ff00aa", "none"), {
+    bucket: "shine",
+    color: "#ff00aa",
+  });
+  assert.deepEqual(partTint("stone", "#ff00aa", "none"), {
+    bucket: "shine",
+    color: "#ff00aa",
+  });
+  assert.deepEqual(partTint("stone", "gold", "#00cc88"), {
+    bucket: "gem",
+    color: "#00cc88",
+  });
+  assert.deepEqual(partTint("fabric", "silver", "#2244ff"), {
+    bucket: "matte",
+    color: "#2244ff",
+  });
+});
