@@ -1,10 +1,12 @@
 // Third-party sources shown in-game; keep the asset ledger in docs/assets.md in sync.
+import { allows, type ContentTier } from "./age.ts";
 export interface Credit {
   readonly title: string;
   readonly author: string;
   readonly license: string;
   readonly url: string;
   readonly usedFor: string;
+  readonly adultOnly?: boolean;
 }
 
 export const CREDITS: readonly {
@@ -14,6 +16,55 @@ export const CREDITS: readonly {
   {
     title: "Audio",
     entries: [
+      {
+        title: "cash register chching",
+        author: "disman",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/disman/sounds/728224/",
+        usedFor: "18+ pouch: successful purchase.",
+        adultOnly: true,
+      },
+      {
+        title: "Twinkle Star Sparkle",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/880768/",
+        usedFor: "18+ pouch: first named strain discovery.",
+        adultOnly: true,
+      },
+      {
+        title: "Celesta Chime Descending",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/879801/",
+        usedFor: "18+ pouch: friend's daily gift accepted.",
+        adultOnly: true,
+      },
+      {
+        title:
+          "Small lighter - 03.03.2016, omni-directional lavalier microphone 12.wav",
+        author: "cabled_mess",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/cabled_mess/sounds/339065/",
+        usedFor: "18+ weed: lighter flick.",
+        adultOnly: true,
+      },
+      {
+        title: "Inhale.wav",
+        author: "guitargeorge-2",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/guitargeorge-2/sounds/608216/",
+        usedFor: "18+ weed: vape puff.",
+        adultOnly: true,
+      },
+      {
+        title: "candy wrapper crinkle A.wav",
+        author: "volivieri",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/volivieri/sounds/37166/",
+        usedFor: "18+ weed: edible wrapper.",
+        adultOnly: true,
+      },
       {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
@@ -385,11 +436,28 @@ export const CREDITS: readonly {
       },
       {
         title: "Cannabis Sativa Plant - Stage 1 🌿",
-        author: "Kafeena (Sketchfab)",
+        author: "Kafeena",
         license: "CC-BY 4.0",
-        url: "https://sketchfab.com/3d-models/e08566610e344b418d387fe5aab41e79",
+        url: "https://sketchfab.com/3d-models/cannabis-sativa-plant-stage-1-e08566610e344b418d387fe5aab41e79",
         usedFor:
-          "Private apartment grow station plant, scaled by game progress.",
+          "Green Haze grow wall, normalized and tinted; private apartment grow station plant, scaled by game progress.",
+        adultOnly: true,
+      },
+      {
+        title: "canabis bud",
+        author: "MrFakatonni",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/canabis-bud-6da4f3bb4c3d464a9139b17acb803ef0",
+        usedFor: "Green Haze: glass jar display, normalized and tinted.",
+        adultOnly: true,
+      },
+      {
+        title: "Cannabis Joints",
+        author: "streetpharmacy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cannabis-joints-00b86fecb88f4e5aa9a3f492dfae8448",
+        usedFor: "Green Haze: glass counter samples, normalized.",
+        adultOnly: true,
       },
       {
         title: "Cannabis Sativa plant",
@@ -398,6 +466,7 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/ea31a5768c06457ea2fd67c3eb3458b8",
         usedFor:
           "Private apartment grow station mature plant, optimized and full-detail variants.",
+        adultOnly: true,
       },
       {
         title: "Wisteria Flowers",
@@ -2687,7 +2756,15 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/605ea5ffc77845cd8b5ffd32b6ef9e77",
         usedFor:
-          "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, the atlas greyed so hair color tints it (art/doll/blender/refit_hair.py).",
+          "The Mermaid waves hairstyle: hair cards fitted to our heads by the head they were made on, with their own base color (grayed so hair color tints it), alpha and normal map, every triangle kept (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Pocolov Hair 16",
+        author: "pocolov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/9d4f1ac5464f49ba880ee4c8c7f55c15",
+        usedFor:
+          "The Long layers with wispy bangs hairstyle: hair cards fitted to our heads by the head they were made on, with their own base color (grayed so hair color tints it), alpha and normal map, every triangle kept (art/doll/blender/refit_hair.py).",
       },
       {
         title: "Female hairs",
@@ -6340,3 +6417,12 @@ export const CREDITS: readonly {
     ],
   },
 ];
+
+/** Credits for assets available in the active content tier. */
+export function creditsFor(tier: ContentTier): typeof CREDITS {
+  if (allows(tier, "drugs")) return CREDITS;
+  return CREDITS.map((group) => ({
+    ...group,
+    entries: group.entries.filter((entry) => !entry.adultOnly),
+  }));
+}
