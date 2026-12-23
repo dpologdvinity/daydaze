@@ -719,8 +719,8 @@ export function PlayerController({
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
           paceIn(stateIn(water, player.walk.pos)) *
           (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
-        let movedStep = false;
-        let portal: Portal | null = null;
+        let movedStep: boolean;
+        let portal: Portal | null;
         const stepOptions = inCity ? cityStepOptions : apartmentData.options;
         if (stepOptions) {
           const prevY = player.walk.y;

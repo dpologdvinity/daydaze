@@ -354,9 +354,9 @@ export function circleVsSolidMtv(
     const dlx = lx - clx;
     const dlz = lz - clz;
 
-    let nlx = 0;
-    let nlz = 0;
-    let depth = 0;
+    let nlx: number;
+    let nlz: number;
+    let depth: number;
 
     if (dlx !== 0 || dlz !== 0) {
       const distSq = dlx * dlx + dlz * dlz;
