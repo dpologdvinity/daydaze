@@ -4,7 +4,7 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { byTier } from "../../game/age.ts";
+import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
@@ -28,14 +28,10 @@ import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
-import { GasMartPanel } from "../inventory/GasMartPanel.tsx";
-import { PouchPanel } from "../inventory/PouchPanel.tsx";
-import { WeedShopPanel } from "../inventory/WeedShopPanel.tsx";
 import { TaxiPanel } from "../city/TaxiPanel.tsx";
 import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import { FuelStop } from "../city/FuelStop.tsx";
-import { SmokingPrompt } from "../city/SmokingPrompt.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/body.ts";
@@ -49,9 +45,8 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
-import { ShopPanel } from "./ShopPanel.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
-import { openShop } from "./shopRequest.ts";
+import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import { takePhoto } from "../world/Photo.tsx";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -85,6 +80,29 @@ import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
+const GasMartPanel = lazy(() =>
+  import("../inventory/GasMartPanel.tsx").then((m) => ({
+    default: m.GasMartPanel,
+  })),
+);
+const WeedShopPanel = lazy(() =>
+  import("../inventory/WeedShopPanel.tsx").then((m) => ({
+    default: m.WeedShopPanel,
+  })),
+);
+const SmokingPrompt = lazy(() =>
+  import("../city/SmokingPrompt.tsx").then((m) => ({
+    default: m.SmokingPrompt,
+  })),
+);
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
@@ -416,6 +434,15 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
+  const { open: openShopId } = shopRequest.use();
+  useEffect(() => {
+    if (!openShopId) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeShop();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [openShopId]);
   const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
@@ -541,16 +568,20 @@ export function Overlay({
         )}
       </Dressing>
 
-      <ShopPanel
-        coins={coins}
-        wardrobe={wardrobe}
-        look={look}
-        setLook={setLook}
-        onBuy={onBuy}
-        crime={crime}
-        onSteal={onSteal}
-        onCaught={onCaught}
-      />
+      {openShopId && (
+        <LazyPanel onContinue={closeShop}>
+          <ShopPanel
+            coins={coins}
+            wardrobe={wardrobe}
+            look={look}
+            setLook={setLook}
+            onBuy={onBuy}
+            crime={crime}
+            onSteal={onSteal}
+            onCaught={onCaught}
+          />
+        </LazyPanel>
+      )}
       <RoomPanel room={venue} />
       {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
       {room === "city" && (
@@ -573,11 +604,25 @@ export function Overlay({
         </>
       )}
       <VendingPanel coins={coins} onSpend={onSpend} />
-      <PouchPanel />
-      <SmokingPrompt room={room} />
-      {room === "city" && <GasMartPanel />}
-      {room === "green-haze" && (
-        <WeedShopPanel shop="dispensary" title="Dispensary" />
+      {allows(activeTier(), "drugs") && (
+        <>
+          <LazyPanel>
+            <PouchPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <SmokingPrompt room={room} />
+          </LazyPanel>
+          {room === "city" && (
+            <LazyPanel>
+              <GasMartPanel />
+            </LazyPanel>
+          )}
+          {room === "green-haze" && (
+            <LazyPanel>
+              <WeedShopPanel shop="dispensary" title="Dispensary" />
+            </LazyPanel>
+          )}
+        </>
       )}
       <Suspense fallback={null}>
         {room === "vinyl-vault" && (
