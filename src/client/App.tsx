@@ -30,8 +30,6 @@ import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
-import { listenForFights } from "./fight/session.ts";
-import { FightPanel } from "./fight/FightPanel.tsx";
 import { listenForPairs } from "./net/together.ts";
 import { listenForCookOffs } from "./net/cookOff.ts";
 import { listenForRides } from "./net/ride.ts";
@@ -182,6 +180,9 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -467,7 +468,6 @@ export function App() {
     if (!ONLINE) return undefined;
     const offs = [
       listenForPairs(),
-      listenForFights(),
       listenForCookOffs(),
       listenForRides(),
       listenForRaces(),
@@ -962,7 +962,13 @@ export function App() {
             {notice}
           </p>
         )}
-        <FightPanel venue={venue} />
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel venue={venue} />
+          </LazyPanel>
+        )}
         <WantedHud inCity={here.room === "city"} />
         {here.room === "city" && <CityNews />}
         <InjuryHud

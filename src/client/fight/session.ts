@@ -25,14 +25,12 @@ import { streetSeconds, walkerState } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { isOffFootAction } from "../../game/peerAction.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
 import {
   beginFight,
   canMove,
   chooseMove,
   opponentOf,
   stepFight,
-  type Fight,
   type FighterIndex,
   type FightMove,
 } from "../../game/fight/combat.ts";
@@ -40,13 +38,19 @@ import {
   acceptsFightMove,
   parseFightMessage,
   receiveChallenge,
-  type Challenge,
   type FightMessage,
 } from "../../game/fight/consent.ts";
 import { onlineSession } from "../net/session.ts";
 import { peerCard } from "../net/peerCard.ts";
 import { stopTogether } from "../net/together.ts";
-import { createStore } from "../rooms/shared/store.ts";
+import {
+  fightHud,
+  fighting,
+  fightPosition,
+  fightWitness,
+  type Bout,
+  type Opponent,
+} from "./state.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { crime, crashHeat, wantedHud } from "../world/heat.ts";
 import { injuryDesk } from "../world/injury.ts";
@@ -62,37 +66,6 @@ const clock = () => Math.round(wallSeconds() * 1000);
 const distance = (x: number, z: number) =>
   Math.hypot(x - playerSpot.x, z - playerSpot.z);
 
-export type Opponent =
-  | { kind: "npc"; index: number; x: number; z: number }
-  | { kind: "peer"; id: string };
-type Command = { who: FighterIndex; move: FightMove; at: number };
-type Bout = {
-  fight: Fight;
-  opponent: Opponent;
-  self: FighterIndex;
-  venue: RoomId;
-  queue: Command[];
-  send: number;
-  receive: number;
-  nextNpc: number;
-};
-export const fightHud = createStore<{
-  challenge: Challenge | null;
-  bout: Bout | null;
-  note: string;
-  near: number | null;
-}>({ challenge: null, bout: null, note: "", near: null });
-export const fighting = createStore<{
-  active: boolean;
-  npc: number | null;
-  sparring: boolean;
-}>({ active: false, npc: null, sparring: false });
-export const fightPosition: {
-  eligible: boolean;
-  venue: RoomId;
-  x: number;
-  z: number;
-} = { eligible: false, venue: "city", x: 0, z: 0 };
 let invitationAt = 0;
 let lastNpc = 0;
 const witnesses: number[] = [];
@@ -103,9 +76,6 @@ const witnessPose: StreetPose = {
   held: false,
   reaction: null,
 };
-export const fightWitness = createStore<{
-  bubble: { x: number; z: number; text: string } | null;
-}>({ bubble: null });
 let witnessUntil = 0;
 let recent: RecentLines = [];
 function witnessReaction(now: number) {

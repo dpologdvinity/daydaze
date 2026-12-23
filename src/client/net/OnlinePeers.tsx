@@ -51,7 +51,7 @@ import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/reactions.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
-import { fighting } from "../fight/session.ts";
+import { fighting } from "../fight/state.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
 

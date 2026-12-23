@@ -22,14 +22,14 @@ import { cityHour } from "../city/daylight.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
 import {
   answerFight,
-  fightHud,
   fightMove,
+  listenForFights,
   fightPeerName,
-  fightPosition,
   startNpc,
   stopFight,
   tickFight,
 } from "./session.ts";
+import { fightHud, fightPosition } from "./state.ts";
 
 const LABELS: Record<FightMove, string> = {
   shove: "Shove",
@@ -61,6 +61,7 @@ export function FightPanel({ venue }: { venue: RoomId }) {
   const { challenge, bout, note, near } = fightHud.use();
   const active = bout !== null;
   const lastBump = useRef<number | null>(null);
+  useEffect(() => listenForFights(), []);
   useEffect(() => {
     fightPosition.venue = venue;
     const tick = () => {
@@ -104,6 +105,7 @@ export function FightPanel({ venue }: { venue: RoomId }) {
     return () => {
       window.clearInterval(timer);
       stopFight();
+      fightPosition.venue = "city";
     };
   }, [venue]);
   useEffect(() => {

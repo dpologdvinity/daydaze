@@ -548,8 +548,8 @@ test("boxing challenges require consent and either fighter can leave", async ({
   browser,
 }) => {
   test.setTimeout(720_000);
-  const a = await player(browser, "room=city&at=156,-69.9&debug=1");
-  const b = await player(browser, "room=city&at=156,-69&debug=1");
+  const a = await player(browser, "room=city&at=156,-75.9&debug=1");
+  const b = await player(browser, "room=city&at=156,-75&debug=1");
   const tag = a.locator(".peer-tag .nametag");
   await expect(tag).toHaveCount(1, { timeout: 120_000 });
   await tag.dispatchEvent("click");
