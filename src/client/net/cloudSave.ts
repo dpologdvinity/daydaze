@@ -118,15 +118,23 @@ export function useCloudSave(
       const confirmed = savedPet.current;
       if (
         local.pet &&
-        (!confirmed ||
-          confirmed.adoptedAt !== local.pet.adoptedAt ||
-          confirmed.kind !== local.pet.kind ||
-          mergePetRecords(confirmed, local.pet) !== confirmed)
-      )
-        sync.push(local);
+        confirmed &&
+        confirmed.adoptedAt === local.pet.adoptedAt &&
+        confirmed.kind === local.pet.kind &&
+        mergePetRecords(confirmed, local.pet) !== confirmed
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(local, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id)
+              savedPet.current = r.value.pet;
+          })
+          .catch(() => undefined);
+      }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing, sync]);
+  }, [pushing]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

@@ -11,6 +11,7 @@ import {
   type PetShow,
   type Trick,
 } from "../../../game/petTraining.ts";
+import { playSoundFile } from "../../../audio/soundFiles.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { PetTrainingRecord } from "../../ui/PetTrainingRecord.tsx";
@@ -40,6 +41,7 @@ export function PetShowPanel(): JSX.Element {
           ? { ...p, training: recordPetShow(p.training, next) }
           : p,
       );
+      void playSoundFile("pet-applause", 0.55);
       award("pet-show", next.score);
     }
   };

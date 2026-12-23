@@ -23,6 +23,20 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Clicker Training",
+        author: "EricsSoundschmiede",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/EricsSoundschmiede/sounds/513862/",
+        usedFor: "Pet training and show cues.",
+      },
+      {
+        title: "small Applause",
+        author: "kywr",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kywr/sounds/241985/",
+        usedFor: "Audience applause at the end of a pet show.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",

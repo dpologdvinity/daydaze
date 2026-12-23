@@ -108,7 +108,8 @@ export function filesCover(
 export function soundsFor(room: RoomId): readonly OneShotId[] {
   if (room === "city")
     return ["step-pavement", "step-wood", "step-sand", "bus-door"];
-  if (room === "zoo") return ["zebra", "penguin", "cow", "donkey"];
+  if (room === "zoo")
+    return ["zebra", "penguin", "cow", "donkey", "pet-click", "pet-applause"];
   if (
     room === "water-park" ||
     room === "marina" ||

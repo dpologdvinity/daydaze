@@ -858,4 +858,8 @@ test("concurrent account save uploads keep both pets' training records", async (
   const data = loadSave(String(stored?.data), save.name);
   assert.deepEqual(data.pet?.training.skills, { sit: 2, stay: 3, come: 0 });
   assert.equal(data.pet?.training.bestShow, 80);
+  await persistPetSave(db, "u", save.name, { ...data, coins: 4321 }, NOW + 2);
+  const retry = await persistPetSave(db, "u", save.name, first, NOW + 3, true);
+  assert.equal(retry?.coins, 4321);
+  assert.equal(retry?.pet?.training.bestShow, 80);
 });

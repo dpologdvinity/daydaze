@@ -14,6 +14,8 @@ export type OneShotId =
   | "cow"
   | "donkey"
   | "splash"
+  | "pet-click"
+  | "pet-applause"
   | "bus-door"
   | "bus-brake"
   | "step-pavement"

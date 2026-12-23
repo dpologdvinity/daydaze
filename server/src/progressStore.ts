@@ -397,6 +397,7 @@ export async function persistPetSave(
   name: string,
   owned: SaveV1,
   now: number,
+  hobbiesOnly = false,
 ): Promise<SaveV1 | null> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const row = await db
@@ -405,8 +406,11 @@ export async function persistPetSave(
       .first();
     const previous = typeof row?.data === "string" ? row.data : null;
     const stored = previous ? loadSave(previous, name) : null;
-    const pet = stored ? mergePetRecords(owned.pet, stored.pet) : owned.pet;
-    const next = pet === owned.pet ? owned : { ...owned, pet };
+    if (hobbiesOnly && !stored) return null;
+    const base = hobbiesOnly && stored ? stored : owned;
+    const incoming = hobbiesOnly ? owned.pet : (stored?.pet ?? null);
+    const pet = mergePetRecords(base.pet, incoming);
+    const next = { ...base, pet, progression: owned.progression };
     const [result] = await db.batch([
       db
         .prepare(
