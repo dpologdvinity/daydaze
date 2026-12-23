@@ -1,6 +1,8 @@
 // Commit assembly, materials and the local prize together. A completed local
 // run reports its score once through the existing account prize path.
 import { playSoundFile } from "../../../audio/soundFiles.ts";
+import { accountHobby } from "../../net/account.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { CRAFT_RECIPES } from "../../../game/crafting.ts";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { finishCraft, type CraftRun } from "../../../game/crafting.ts";
@@ -32,8 +34,10 @@ export function useCrafting(
           : null;
       pending.current = { run, prize };
       setSave((current) => {
+        if (historyFull(current.crafts.history, accountHobby(current)))
+          return current;
         const finished = finishCraft(current, run, now);
-        return finished !== current && prize
+        return finished !== current && prize && !accountHobby(current)
           ? applyPrize(finished, "crafting", prize)
           : finished;
       });

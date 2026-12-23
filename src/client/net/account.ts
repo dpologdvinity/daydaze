@@ -87,11 +87,12 @@ export async function signIn(
     onSave((s) => ({
       ...s,
       name,
+      hobbyCoins: up.value.hobbyCoins ?? 0,
       progression: untouched(s)
         ? { ...s.progression, xp: progression.xp, title: progression.title }
         : s.progression,
     }));
-  } else onSave((s) => ({ ...s, name: me.name }));
+  } else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
   const trimmed =
     up.ok &&
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
@@ -120,4 +121,16 @@ export async function signOut(save: SaveV1): Promise<void> {
   await session.signOut();
   refreshAccount();
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
+}
+
+/** A locally restored account journal may keep recording while disconnected.
+ * Its scored prizes settle when that account's save reaches the server. */
+export function accountHobby(
+  save: Pick<SaveV1, "name" | "hobbyCoins">,
+): boolean {
+  const me = account.get().me;
+  return (
+    save.hobbyCoins !== undefined ||
+    (!!me && !me.isGuest && me.name === save.name)
+  );
 }

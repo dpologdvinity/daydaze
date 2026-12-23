@@ -17,11 +17,13 @@ export type ShowEntry = {
 export const petDesk = createStore<{
   pet: PetSave | null;
   name: string;
+  accountBound: boolean;
   complete: ((entry: ShowEntry) => void) | null;
   act: ((change: (pet: PetSave | null) => PetSave | null) => void) | null;
 }>({
   pet: null,
   name: "",
+  accountBound: false,
   complete: null,
   act: null,
 });

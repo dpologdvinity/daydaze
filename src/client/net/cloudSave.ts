@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
+  earnedHobbyScores,
   mergeHobbyRecords,
   mergeHobbyUpload,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCraftRuns } from "../../game/crafting.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
+import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
+import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -44,6 +47,16 @@ export function useCloudSave(
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
+      if (
+        earnedHobbyScores(value).some(
+          (entry) =>
+            !confirmed.current ||
+            !earnedHobbyScores(confirmed.current).some(
+              (prior) => prior.game === entry.game && prior.id === entry.id,
+            ),
+        )
+      )
+        notifyScoreLanded();
       confirmed.current = value;
       onProgress(value.progression);
       onSave((current) => {
@@ -51,8 +64,10 @@ export function useCloudSave(
         // When the server accepted or refused material-bearing receipts, adopt
         // the journal and inventory as a unit if no newer local edit touched it.
         const changed =
-          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
-          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
+          missingCookingRuns(uploaded.cooking, value.cooking) ||
+          missingCookingRuns(value.cooking, uploaded.cooking) ||
+          missingCraftRuns(uploaded.crafts, value.crafts) ||
+          missingCraftRuns(value.crafts, uploaded.crafts);
         const untouched =
           current.cooking === uploaded.cooking &&
           current.crafts === uploaded.crafts &&
@@ -71,7 +86,15 @@ export function useCloudSave(
                 garden: { ...current.garden, produce: value.garden.produce },
               }
             : current;
-        return mergeHobbyRecords(base, value);
+        return mergeHobbyRecords(
+          value.hobbyCoins === undefined
+            ? base
+            : adoptHobbyPrizeState(base, {
+                ...value,
+                hobbyCoins: value.hobbyCoins,
+              }),
+          value,
+        );
       });
     },
     [onProgress, onSave],

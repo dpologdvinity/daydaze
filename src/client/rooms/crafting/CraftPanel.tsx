@@ -13,7 +13,8 @@ import {
 } from "../../../game/crafting.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { GLAZES } from "../../../game/pottery.ts";
-import { account } from "../../net/account.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
+import { account, accountHobby } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { CraftRecords } from "../../ui/CraftRecords.tsx";
 import { craftDesk } from "./craftDesk.ts";
@@ -49,7 +50,9 @@ export function CraftPanel(): JSX.Element {
       </Panel>
     );
   const inputs = craftInputs(recipe);
+  const full = historyFull(save.crafts.history, accountHobby(save));
   const start = () => {
+    if (full) return;
     const at = Date.now();
     const next = beginCraft(save, recipe, potIndex, at, crypto.randomUUID());
     if (!next) return;
@@ -181,11 +184,16 @@ export function CraftPanel(): JSX.Element {
           <button
             type="button"
             className="game-main"
-            disabled={!commit || !canCraft(save, recipe, potIndex)}
+            disabled={!commit || !canCraft(save, recipe, potIndex) || full}
             onClick={start}
           >
             Begin assembly
           </button>
+          {full && (
+            <p role="status">
+              Reconnect to save your completed crafts before starting another.
+            </p>
+          )}
           <CraftRecords crafts={save.crafts} />
         </>
       )}
