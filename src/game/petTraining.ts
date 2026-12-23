@@ -4,6 +4,7 @@ import {
   MAX_MERGED_HISTORY,
   trimHistory,
   historyCheckpoint,
+  expiredReceipt,
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
@@ -265,7 +266,7 @@ export function mergePetTraining(
   let addedShows = 0;
   for (const entry of incoming.showHistory ?? []) {
     if (
-      (known ? known(entry.id) : entry.sequence <= checkpoint) ||
+      (known ? known(entry.id) : expiredReceipt(entry, checkpoint)) ||
       history.some((prior) => prior.id === entry.id)
     )
       continue;
