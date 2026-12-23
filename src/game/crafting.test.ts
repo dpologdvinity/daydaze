@@ -18,6 +18,9 @@ import {
   cleanCrafts,
   mergeCraftRecords,
   mergeCraftSave,
+  missingCraftRuns,
+  refundCraftRuns,
+  subtractCraftRuns,
 } from "./crafting.ts";
 
 function perfectPot(): FiredPot {
@@ -182,5 +185,31 @@ test("two guest tabs keep both accepted craft prizes", () => {
   assert.equal(
     adoptStoredSave(a, serializeSave(merged), base.name)?.progression.xp.hustle,
     merged.progression.xp.hustle,
+  );
+});
+
+test("rebasing a craft receipt restores and charges only its original ingredients and pot", () => {
+  const base = createDefaultSave("Guest");
+  const pot = perfectPot();
+  const other = { ...pot, glaze: GLAZES[1].color };
+  base.pots = [pot, other];
+  base.pottery = other;
+  base.garden.produce.sunflower = 2;
+  const run = beginCraft(base, "collector-ceramic", 0, 100, "ceramic-rebase");
+  assert.ok(run);
+  const done = finishCraft(base, run, 3100);
+  assert.equal(missingCraftRuns(done.crafts, base.crafts), true);
+  assert.equal(missingCraftRuns(done.crafts, done.crafts), false);
+  const refunded = refundCraftRuns(done, base.crafts, done.crafts);
+  assert.equal(refunded.garden.produce.sunflower, 2);
+  assert.deepEqual(refunded.pots, [other, pot]);
+  assert.equal(refunded.pottery, pot);
+  const charged = subtractCraftRuns(refunded, done.crafts, base.crafts);
+  assert.equal(charged.garden.produce.sunflower, 1);
+  assert.deepEqual(charged.pots, [other]);
+  assert.equal(charged.pottery, other);
+  assert.equal(
+    refundCraftRuns(done, done.crafts, done.crafts).garden.produce.sunflower,
+    done.garden.produce.sunflower,
   );
 });
