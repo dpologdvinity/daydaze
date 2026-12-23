@@ -10,9 +10,6 @@ import { Section } from "./widgets.tsx";
 /** Rows shown under one node, or as search hits, before "+N more". */
 const ROW_LIMIT = 80;
 
-const label = (o: THREE.Object3D) =>
-  o.name ? `${o.name} (${o.type})` : o.type;
-
 function Row({
   object,
   depth,
@@ -28,28 +25,47 @@ function Row({
   const selected = selection?.object === object;
   return (
     <div
-      style={{
-        paddingLeft: depth * 10,
-        whiteSpace: "nowrap",
-        color: selected ? "#ff0" : object.visible ? undefined : "#777",
-      }}
+      className="dp-tree-row"
+      data-selected={selected}
+      data-hidden={!object.visible}
+      style={{ paddingLeft: 4 + depth * 12 }}
     >
       <button
         type="button"
-        aria-label={open ? "fold" : "unfold"}
+        className="dp-tree-btn dp-muted"
+        aria-label={open ? "Fold" : "Unfold"}
         onClick={onToggle}
         disabled={open === null}
-        style={{ all: "unset", cursor: "pointer", width: 12 }}
+        style={{ width: 12, textAlign: "center", flexShrink: 0 }}
       >
-        {open === null ? " " : open ? "▾" : "▸"}
+        {open === null ? "" : open ? "▾" : "▸"}
       </button>
       <button
         type="button"
+        className="dp-tree-btn"
         onClick={() => patch({ selection: { object, instanceId: null } })}
-        style={{ all: "unset", cursor: "pointer" }}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          textAlign: "left",
+        }}
       >
-        {label(object)}
-        {object.children.length > 0 && ` [${object.children.length}]`}
+        <span>{object.name || object.type}</span>
+        {object.name && (
+          <span className="dp-muted" style={{ marginLeft: 4, fontSize: 10 }}>
+            {object.type}
+          </span>
+        )}
+        {object.children.length > 0 && (
+          <span
+            className="dp-muted dp-mono"
+            style={{ marginLeft: 4, fontSize: 10 }}
+          >
+            [{object.children.length}]
+          </span>
+        )}
       </button>
     </div>
   );
@@ -89,7 +105,10 @@ function Branch({
             />
           ))}
       {open && kids.length > ROW_LIMIT && (
-        <div style={{ paddingLeft: (depth + 1) * 10, color: "#999" }}>
+        <div
+          className="dp-muted"
+          style={{ paddingLeft: 18 + depth * 12, fontSize: 10.5 }}
+        >
           +{kids.length - ROW_LIMIT} more (search to narrow)
         </div>
       )}
@@ -109,18 +128,36 @@ export function SceneTree() {
       return next;
     });
   const scene = canvas.scene;
+
   return (
-    <Section title="scene">
+    <Section
+      title="Scene graph"
+      right={
+        expanded.size > 0 ? (
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            onClick={() => setExpanded(new Set())}
+          >
+            Collapse all
+          </button>
+        ) : undefined
+      }
+    >
       <input
         type="search"
-        aria-label="search the scene"
-        placeholder="search names and types"
+        className="dp-input"
+        aria-label="Search the scene"
+        placeholder="Search names and types (e.g. PointLight, floor)…"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        style={{ width: 220 }}
       />
-      <div style={{ maxHeight: 260, overflowY: "auto", marginTop: 4 }}>
-        {!scene ? null : query.trim() ? (
+      <div className="dp-tree">
+        {!scene ? (
+          <div className="dp-muted" style={{ padding: 6 }}>
+            Scene not ready.
+          </div>
+        ) : query.trim() ? (
           <SearchHits scene={scene} query={query.trim()} />
         ) : (
           scene.children.map((k) => (
@@ -151,7 +188,7 @@ function SearchHits({ scene, query }: { scene: THREE.Scene; query: string }) {
           onToggle={() => {}}
         />
       ))}
-      <div style={{ color: "#999" }}>
+      <div className="dp-muted" style={{ padding: "4px 6px", fontSize: 10.5 }}>
         {total} match{total === 1 ? "" : "es"}
         {total > hits.length && `, first ${hits.length} shown`}
       </div>
