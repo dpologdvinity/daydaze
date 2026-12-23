@@ -100,6 +100,7 @@ const TOON_CUT: Record<Outfit, "flares" | "mini" | "fur"> = {
   "white-tee": "flares",
   suit: "flares",
   overalls: "flares",
+  "night-runner": "flares",
 };
 
 function useDollMaterials(look: Look, swim: SwimLook | null) {

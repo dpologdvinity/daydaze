@@ -9,6 +9,7 @@ import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS } from "../src/game/look.ts";
+import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -40,6 +41,7 @@ interface SavedGame {
   body?: Record<string, number>;
   swim?: { style: string; color: string };
   coins?: number;
+  courier?: { run: { health: number } | null; result: string | null };
   injury?: { endsAt: number | null };
   npcs?: Record<string, unknown>;
   garage?: string[];
@@ -1408,6 +1410,144 @@ test("the player drives their car down the avenue and parks it", async ({
   expect(saved.car?.wrap).toBe("stripes");
   expect(Math.abs((saved.car?.at[0] ?? 14) - 14)).toBeGreaterThan(0.2);
   expect(errors).toEqual([]);
+});
+
+test("courier contact takes one deposit and starts a wanted contract", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await seedSave(page, {
+    car: {
+      id: "quill-lite",
+      color: "#3a6bff",
+      at: [-55, 4],
+      yaw: Math.PI / 2,
+      fuel: 1,
+    },
+    coins: 100,
+  });
+  await page.goto(`${LOW}&room=city&at=-55,9`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-city-car", "parked", {
+    timeout: 180_000,
+  });
+  await (await dockAction(page, "Drive your car")).click();
+  await expect(canvas).toHaveAttribute("data-city-car", "driving", {
+    timeout: 120_000,
+  });
+  const contract = page.getByRole("region", { name: "Courier contract" });
+  await expect(contract).toContainText("Downtown street contact");
+  await contract.getByRole("button", { name: "Accept courier run" }).click();
+  await expect.poll(async () => (await readSave(page)).coins).toBe(50);
+  await expect
+    .poll(async () => {
+      const courier = (await readSave(page)).courier;
+      return courier?.run?.health === 100 || courier?.result === "seized";
+    })
+    .toBe(true);
+});
+
+test("courier phone stays visible when both model variants fail", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const failed = new Set<string>();
+  await page.route("**/models/courier/classic-phone*.glb", async (route) => {
+    await route.abort();
+    failed.add(route.request().url());
+  });
+  await page.goto(
+    `${LOW}&room=city&at=-114,-249&cam=-115,4,-255,-110,1.2,-248&debug=1`,
+  );
+  await expect.poll(() => failed.size, { timeout: 180_000 }).toBe(2);
+  await page.waitForFunction(
+    () => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || !probe) return false;
+      const scene: unknown = Reflect.get(probe, "scene");
+      if (typeof scene !== "object" || !scene) return false;
+      const find: unknown = Reflect.get(scene, "getObjectByName");
+      if (typeof find !== "function") return false;
+      const fallback: unknown = Reflect.apply(find, scene, [
+        "courier-fallback-classic-phone",
+      ]);
+      return typeof fallback === "object" && fallback !== null;
+    },
+    undefined,
+    { timeout: 180_000 },
+  );
+});
+
+test("a saved courier contract resumes in the city on reload", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const run = { drop: 0, endsAt: Date.now() + 300_000, health: 75 };
+  await seedSave(page, {
+    coins: 50,
+    courier: { run, result: null, reputation: 0 },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await expect
+    .poll(async () => (await readSave(page)).courier?.run)
+    .toEqual(run);
+  expect((await readSave(page)).coins).toBe(50);
+  const contract = page.getByRole("region", { name: "Courier contract" });
+  await expect(contract).toContainText("Courier · Uptown");
+  await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
+  await expect(contract).toContainText("Get back in your car");
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  await expect(map.getByText("Drop", { exact: true })).toHaveAttribute(
+    "title",
+    "Uptown",
+  );
+  await expect(
+    map.getByRole("button", { name: "Uptown", exact: true }),
+  ).toBeDisabled();
+});
+
+test("an adopted courier contract survives outside the city and resumes on return", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.clock.install();
+  await seedSave(page, { coins: 100 });
+  await page.goto(`${STILL}&room=apartment&debug=1`);
+  await expect(roomTitle(page)).toHaveText("Your apartment", {
+    timeout: 150_000,
+  });
+  const run = { drop: 0, endsAt: Date.now() + 300_000, health: 75 };
+  // Simulate a save written by a city tab on this origin.
+  await page.evaluate(
+    ([key, active]) => {
+      const oldValue = localStorage.getItem(key);
+      const value: unknown = JSON.parse(oldValue ?? "{}");
+      if (typeof value !== "object" || value === null)
+        throw new Error("No save");
+      const newValue = JSON.stringify({
+        ...value,
+        coins: 50,
+        courier: { run: active, result: null, reputation: 0 },
+      });
+      localStorage.setItem(key, newValue);
+      window.dispatchEvent(
+        new StorageEvent("storage", { key, oldValue, newValue }),
+      );
+    },
+    [SAVE, run] as const,
+  );
+  await expect(page.getByLabel("50 coins", { exact: true })).toBeVisible();
+  await page.clock.runFor(1000);
+  expect((await readSave(page)).courier?.run).toEqual(run);
+  await page.getByRole("button", { name: "Go to City", exact: true }).click();
+  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await expect(
+    page.getByRole("region", { name: "Courier contract" }),
+  ).toContainText("Cargo 75%");
+  expect((await readSave(page)).coins).toBe(50);
+  expect((await readSave(page)).courier?.run).toEqual(run);
 });
 
 test("a car low on gas fills up at a pump for coins", async ({ page }) => {
@@ -6173,21 +6313,31 @@ test("city audio files load only after a gesture", async ({ page }) => {
   test.setTimeout(330_000);
   const requests: string[] = [];
   page.on("request", (request) => {
-    if (/^\/audio\/.*\.(ogg|mp3)$/.test(new URL(request.url()).pathname))
-      requests.push(request.url());
+    const id = new URL(request.url()).pathname.match(
+      /^\/audio\/([^/]+)\.(ogg|mp3)$/,
+    )?.[1];
+    if (id) requests.push(id);
   });
   await page.goto("/?quality=low&still=1&room=city&time=12");
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
   expect(requests).toEqual([]);
   await page.keyboard.press("Shift");
+  const citySounds = [
+    "city-day",
+    "step-pavement",
+    "step-wood",
+    "step-sand",
+    "bus-door",
+    ...COURIER_SOUND_IDS,
+  ];
   await expect
-    .poll(() => requests.some((url) => url.includes("city-day.ogg")), {
+    .poll(() => citySounds.every((id) => requests.includes(id)), {
       timeout: 60_000,
     })
     .toBe(true);
-  // the city loads its own bed and footsteps/bus doors, nothing from other rooms
+  // The city preloads its own ambience and one-shots only.
   expect(
-    requests.every((url) => /city-day|step-|bus-door|bus-engine/.test(url)),
+    requests.every((id) => citySounds.includes(id) || id === "bus-engine"),
   ).toBe(true);
 });
 
