@@ -2,9 +2,11 @@
 // wallet into the pouch. Used by the gas-station counter (hemp), the Green
 // Haze dispensary (every other strain) and the street dealer (a few a day). 18+ only.
 
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { activeTier, allows } from "../../game/age.ts";
+import { isNamedStrain } from "../../game/effects/substances.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
   itemOf,
@@ -24,8 +26,29 @@ export function WeedShopPanel({
   title: string;
 }): JSX.Element | null {
   const { coins, inventory } = pouchDesk.use();
+  const closed = useServiceStatus(shop === "dispensary" ? "green-haze" : null);
   if (!allows(activeTier(), "drugs")) return null;
   const full = totalOf(inventory) >= MAX_TOTAL;
+  const menu = menuFor(shop, dayOf(Date.now()));
+  const renderItems = (entries: typeof menu) =>
+    entries.map(({ id, price }) => (
+      <button
+        key={id}
+        type="button"
+        disabled={
+          !!closed ||
+          coins < price ||
+          full ||
+          (inventory[id] ?? 0) >= MAX_PER_ITEM
+        }
+        onClick={() => {
+          if (shop !== "dispensary" || serviceIsOpen("green-haze"))
+            buy(shop, id);
+        }}
+      >
+        Buy {itemOf(id)?.name} · {price} coins
+      </button>
+    ));
   return (
     <Panel
       title={title}
@@ -36,21 +59,25 @@ export function WeedShopPanel({
       <p className="game-score">
         {title} · {coins} coins
       </p>
+      {closed && <p role="status">{closed}</p>}
       {full && <p role="status">Your pouch is full</p>}
       <div className="game-row">
-        {menuFor(shop, dayOf(Date.now())).map(({ id, price }) => (
-          <button
-            key={id}
-            type="button"
-            disabled={
-              coins < price || full || (inventory[id] ?? 0) >= MAX_PER_ITEM
-            }
-            onClick={() => buy(shop, id)}
-          >
-            Buy {itemOf(id)?.name} · {price} coins
-          </button>
-        ))}
+        {renderItems(
+          shop === "dispensary"
+            ? menu.filter(({ id }) => !isNamedStrain(itemOf(id)?.strain))
+            : menu,
+        )}
       </div>
+      {shop === "dispensary" && (
+        <details>
+          <summary>Named strains</summary>
+          <div className="game-row">
+            {renderItems(
+              menu.filter(({ id }) => isNamedStrain(itemOf(id)?.strain)),
+            )}
+          </div>
+        </details>
+      )}
     </Panel>
   );
 }

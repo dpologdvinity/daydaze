@@ -677,3 +677,167 @@ test("unmapped doll and closet assets run the avatar smoke set when smoke is on"
     "all",
   );
 });
+
+test("editing playwright.yml runs a bounded smoke set when smoke is on", () => {
+  const map: TestMapEntry[] = Array.from({ length: 20 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: Array.from({ length: i + 1 }, (_, j) => `src/game/m${j}.ts`),
+  }));
+  const pick = selectTests(
+    [".github/workflows/playwright.yml"],
+    map,
+    none,
+    false,
+    { smoke: true },
+  );
+  assert.equal(pick.kind, "some");
+  assert.equal(pick.kind === "some" ? pick.titles.length : 0, 10);
+  // without smoke opt-in, still falls back to all
+  assert.equal(
+    selectTests([".github/workflows/playwright.yml"], map, none, false).kind,
+    "all",
+  );
+});
+
+test("smoke sets for broad files skip per-room draw-call budget tests", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: [
+        "src/client/city/Core.tsx",
+        "src/game/city/a.ts",
+        "src/game/city/b.ts",
+      ],
+    },
+    {
+      title: "the city loads",
+      files: ["src/client/city/Core.tsx", "src/game/city/a.ts"],
+    },
+    {
+      title: "downtown walk",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  const pick = selectTests(["src/client/city/Core.tsx"], map, none, false, {
+    smoke: true,
+  });
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["downtown walk", "the city loads"],
+  });
+  // when every candidate is a budget test, fall back so the area keeps smoke coverage
+  const budgetOnly: TestMapEntry[] = [
+    {
+      title: "lune renders within the low-tier draw call budget",
+      files: ["src/client/city/Core.tsx"],
+    },
+  ];
+  assert.equal(
+    selectTests(["src/client/city/Core.tsx"], budgetOnly, none, false, {
+      smoke: true,
+    }).kind,
+    "all",
+  );
+});
+
+test("tagged tests in a smoke area override reach ranking when present", () => {
+  const map: TestMapEntry[] = [
+    {
+      title: "closet eyeliner test @avatar",
+      files: ["src/client/avatar/human/faceCanvas.ts"],
+    },
+    {
+      title: "unrelated room with many assets",
+      files: [
+        "src/client/avatar/human/faceCanvas.ts",
+        "public/models/doll/a.glb",
+        "public/closet/b.webp",
+      ],
+    },
+  ];
+  const lines: string[] = [];
+  const pick = selectTests(
+    ["src/client/avatar/human/faceCanvas.ts"],
+    map,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  assert.deepEqual(pick, {
+    kind: "some",
+    titles: ["closet eyeliner test @avatar"],
+  });
+  assert.ok(
+    lines.some((l) => l.includes("avatar tag (@avatar) set of 1 tests")),
+  );
+});
+
+test("broad avatar, look, and net changes run their bounded smoke sets instead of the full suite", () => {
+  const map: TestMapEntry[] = Array.from({ length: 40 }, (_, i) => ({
+    title: `t${String(i).padStart(2, "0")}`,
+    files: [
+      "src/client/avatar/human/HumanDoll.tsx",
+      "src/client/avatar/human/faceCanvas.ts",
+      "src/game/look.ts",
+      "src/net/networkProtocol.ts",
+      ...(i >= 35
+        ? [
+            "src/client/ui/MirrorPanel.tsx",
+            "src/client/ui/Dressing.tsx",
+            "public/closet/hair-a.webp",
+          ]
+        : []),
+      ...(i < 5
+        ? ["src/client/net/FriendsPanel.tsx", "server/src/chat.ts"]
+        : []),
+    ],
+  }));
+
+  // avatar + look + net together (like a liner/lash PR) union their smoke sets
+  const lines: string[] = [];
+  const pick = selectTests(
+    [
+      "src/client/avatar/human/faceCanvas.ts",
+      "src/game/look.ts",
+      "src/net/networkProtocol.ts",
+    ],
+    map,
+    none,
+    false,
+    { smoke: true, log: (l) => lines.push(l) },
+  );
+  if (pick.kind !== "some") assert.fail(`expected some, got ${pick.kind}`);
+  assert.ok(pick.titles.includes("t39")); // avatar reach winner
+  assert.ok(pick.titles.includes("t00")); // net reach winner
+  assert.ok(pick.titles.length <= 25); // 15 avatar + 10 net max
+  assert.ok(lines.some((l) => l.includes("avatar smoke set of 15 tests")));
+  assert.ok(lines.some((l) => l.includes("net smoke set of 10 tests")));
+
+  // without smoke opt-in (merge train, catch-up), still falls back to all
+  assert.equal(
+    selectTests(["src/client/avatar/human/faceCanvas.ts"], map, none, false)
+      .kind,
+    "all",
+  );
+  assert.equal(selectTests(["src/game/look.ts"], map, none, false).kind, "all");
+  assert.equal(
+    selectTests(["src/net/networkProtocol.ts"], map, none, false).kind,
+    "all",
+  );
+
+  // mixed with a broad file outside every smoke area, still falls back to all
+  const wide = map.map((t) => ({
+    ...t,
+    files: [...t.files, "src/client/App.tsx"],
+  }));
+  assert.equal(
+    selectTests(
+      ["src/client/avatar/human/faceCanvas.ts", "src/client/App.tsx"],
+      wide,
+      none,
+      false,
+      { smoke: true },
+    ).kind,
+    "all",
+  );
+});

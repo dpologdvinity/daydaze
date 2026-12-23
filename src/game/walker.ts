@@ -5,6 +5,7 @@ import { portalAt } from "./portals.ts";
 import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
 import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
+import { walkDetour } from "./walkRoute.ts";
 
 /** Seconds per simulation step: walking runs at a fixed rate, whatever the frame rate. */
 export const SIM_STEP = 1 / SIM_HZ;
@@ -14,6 +15,8 @@ export type Walker = {
   pos: Vec2;
   yaw: number;
   target: Vec2 | null;
+  /** The target stays the final click; intermediate legs are internal. */
+  route?: { destination: Vec2; waypoints: Vec2[] };
   /** Set once a portal fires, so it fires once per visit. */
   leaving: boolean;
 };
@@ -24,7 +27,11 @@ export function createWalker(spawn: Spawn): Walker {
 
 /** Sends a click on the floor to the walker as a target. */
 export function setTarget(walker: Walker, area: WalkArea, point: Vec2) {
-  walker.target = clampToArea(area, point);
+  const destination = clampToArea(area, point);
+  walker.target = destination;
+  const waypoints = walkDetour(area, walker.pos, destination);
+  if (waypoints.length) walker.route = { destination, waypoints };
+  else delete walker.route;
 }
 
 /** The shortest signed turn from `from` to `to`, in (-pi, pi]. */
@@ -46,7 +53,10 @@ export function stepWalker(
   speedScale = 1,
 ): { moved: boolean; portal: Portal | null } {
   const from = walker.pos;
-  let goal = walker.target;
+  if (walker.route && (intent || walker.route.destination !== walker.target))
+    delete walker.route;
+  const route = walker.route;
+  let goal = route?.waypoints[0] ?? walker.target;
   if (intent) {
     walker.target = null;
     goal = [from[0] + intent[0], from[1] + intent[1]];
@@ -63,11 +73,17 @@ export function stepWalker(
   walker.pos = next;
   // stop at the target, or when pinned against an edge
   const arrived = next[0] === goal[0] && next[1] === goal[1];
-  if (!moved || arrived) walker.target = null;
+  if (arrived && route?.waypoints.length) {
+    route.waypoints.shift();
+  } else if (!moved || arrived) {
+    walker.target = null;
+    delete walker.route;
+  }
   const portal = portalAt(area, next);
   if (portal) {
     walker.leaving = true;
     walker.target = null;
+    delete walker.route;
   }
   return { moved, portal };
 }

@@ -32,7 +32,7 @@ writes 192 px WebPs to `public/closet/`.
 | `compositor.html` | Standalone browser page that stacks the 2D layers (`bases/`, `modular/`, `traits/transparent/`) on `template-doll-golden.png`. |
 | `template-doll-golden.png` | The golden 2D base doll that the other layers register to. |
 
-No code under `src/` loads the 2D folders; they feed `compositor.html` and the [2D lounge prototype](../../archive/prototypes/2d-lounge/README.md).
+No code under `src/` loads the 2D folders; they feed `compositor.html` and the former 2D lounge prototype (removed from `archive/prototypes/2d-lounge/`).
 
 ## Scripts in `blender/`
 

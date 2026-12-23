@@ -24,7 +24,9 @@ export type JewelryKind =
   | "ankle"
   | "crown"
   | "hairBack"
-  | "hairSide";
+  | "hairSide"
+  | "forehead"
+  | "septum";
 
 /** The slots on the doll, in code order (append only). */
 export const JEWELRY_SLOTS = [
@@ -44,6 +46,8 @@ export const JEWELRY_SLOTS = [
   { id: "crown", kind: "crown", label: "Headband or tiara" },
   { id: "hairBack", kind: "hairBack", label: "Back of the hair" },
   { id: "hairSide", kind: "hairSide", label: "Side of the hair" },
+  { id: "forehead", kind: "forehead", label: "Forehead" },
+  { id: "septum", kind: "septum", label: "Septum" },
 ] as const satisfies readonly {
   id: string;
   kind: JewelryKind;
@@ -242,11 +246,103 @@ export const JEWELRY = [
     label: "Rhinestone slide",
     stone: true,
   },
+  {
+    id: "hero-gem",
+    kind: "forehead",
+    label: "Forehead gem",
+    stone: true,
+    thumbnail: true,
+  },
+  {
+    id: "heroine-lightning-earrings",
+    kind: "lobe",
+    label: "Lightning earrings",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "hoop-earrings",
+    kind: "lobe",
+    label: "Wide hoop earrings",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "industrial-piercing",
+    kind: "upper",
+    label: "Imported industrial bar",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "septum-ring",
+    kind: "septum",
+    label: "Septum ring",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "ring-1",
+    kind: "hand",
+    label: "Slim ring",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "collar-chain",
+    kind: "collar",
+    label: "Chain collar",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "lace-choker",
+    kind: "collar",
+    label: "Lace choker",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "diamond-ring-and-wedding-band",
+    kind: "hand",
+    label: "Diamond ring and wedding band",
+    stone: true,
+    thumbnail: true,
+  },
+  {
+    id: "pearl-earrings",
+    kind: "lobe",
+    label: "Imported pearl studs",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "pearl-necklace",
+    kind: "necklace",
+    label: "Imported pearl necklace",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "wedding-ring",
+    kind: "hand",
+    label: "Wedding band",
+    stone: false,
+    thumbnail: true,
+  },
+  {
+    id: "diamond-ring-01",
+    kind: "hand",
+    label: "Diamond ring",
+    stone: true,
+    thumbnail: true,
+  },
 ] as const satisfies readonly {
   id: string;
   kind: JewelryKind;
   label: string;
   stone: boolean | "color";
+  thumbnail?: true;
 }[];
 
 /** One of JEWELRY_SLOTS' ids. */
@@ -284,6 +380,8 @@ export const NO_JEWELRY: Jewelry = {
   crown: null,
   hairBack: null,
   hairSide: null,
+  forehead: null,
+  septum: null,
 };
 
 /** The pieces a kind of slot takes, in code order. */
@@ -428,6 +526,8 @@ export const JEWELRY_GROUPS = [
   { id: "crown", label: "Headband", slots: ["crown"] },
   { id: "hairBack", label: "Hair back", slots: ["hairBack"] },
   { id: "hairSide", label: "Hair sides", slots: ["hairSide"] },
+  { id: "forehead", label: "Forehead", slots: ["forehead"] },
+  { id: "septum", label: "Septum", slots: ["septum"] },
 ] as const satisfies readonly {
   id: JewelryKind;
   label: string;

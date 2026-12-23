@@ -3,6 +3,7 @@
 // case (JewelryCounter.tsx). Purchases go through onBuy; failed purchases show
 // a reason and leave the look as it was.
 
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "./kit/index.ts";
 import { lazy, useState, type JSX } from "react";
 import {
@@ -38,6 +39,7 @@ export function PiercingPanel(props: {
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
 }): JSX.Element {
+  const closed = useServiceStatus("piercing");
   const [tab, setTab] = useState<(typeof COUNTERS)[number]["id"]>("piercing");
   return (
     <Panel
@@ -45,12 +47,13 @@ export function PiercingPanel(props: {
       className="game-panel parlor-panel"
       aria-label={tab === "piercing" ? "Piercing counter" : "Jewelry case"}
     >
+      {closed && <p role="status">{closed}</p>}
       <Chips label="Counter" options={COUNTERS} value={tab} onPick={setTab} />
       {tab === "piercing" ? (
-        <Piercings {...props} />
+        <Piercings {...props} closed={!!closed} />
       ) : (
         <LazyPanel>
-          <JewelryCounter {...props} />
+          <JewelryCounter {...props} closed={!!closed} />
         </LazyPanel>
       )}
     </Panel>
@@ -67,11 +70,13 @@ function Piercings({
   setLook,
   wardrobe,
   onBuy,
+  closed,
 }: {
   look: Look;
   setLook: (look: Look) => void;
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
+  closed: boolean;
 }): JSX.Element {
   const [spot, setSpot] = useState<PiercingSpot>("nose");
   const [note, setNote] = useState("");
@@ -105,8 +110,10 @@ function Piercings({
                 <button
                   type="button"
                   aria-pressed={on}
+                  disabled={!owned && closed}
                   onClick={() => {
                     if (!owned) {
+                      if (!serviceIsOpen("piercing")) return;
                       const r = onBuy(item.id);
                       if (!r.ok) return setNote(SAY[r.reason]);
                     }

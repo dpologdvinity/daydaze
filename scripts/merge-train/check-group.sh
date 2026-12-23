@@ -78,6 +78,8 @@ step npm run typecheck
 # the test job
 step npm run test:coverage
 # the build job
+step npm ls --omit=optional > /dev/null
+step npm audit --omit=dev --audit-level=high
 step npm run build
 step npm run perf:budget
 echo "check-group: all steps passed"

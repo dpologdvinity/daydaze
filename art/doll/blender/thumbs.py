@@ -238,18 +238,19 @@ def garment_tile_finish(garment_id):
                 tree.links.new(texture.outputs["Color"], surface.inputs["Alpha"])
 
 
-def garment_tiles():
-    """Frame each standalone garment in its rest pose with its own material."""
+def garment_tiles(group="garment"):
+    """Frame each standalone wardrobe item in its rest pose with its own material."""
     models = Path(DEST).parent / "models" / "doll"
+    slots = ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf") if group == "garment" else (group,)
     sources = {
-        path.stem.split("-", 1)[1]: path
-        for slot in ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf")
+        path.stem.split("-", 1)[1].removesuffix("-l") if group == "jewelry" else path.stem.split("-", 1)[1]: path
+        for slot in slots
         for path in models.glob(f"{slot}-*.glb")
-        if not path.stem.endswith(("-m", "-lo"))
+        if not path.stem.endswith(("-m", "-lo", "-hi")) and (group != "jewelry" or not path.stem.endswith("-r"))
     }
-    if "sheer-tights" in sources:
+    if group == "garment" and "sheer-tights" in sources:
         sources["fishnet-tights"] = sources["sheer-tights"]
-    if (models / "hair-hijab.glb").is_file():
+    if group == "garment" and (models / "hair-hijab.glb").is_file():
         sources["hijab-wrap"] = models / "hair-hijab.glb"
     if not sources:
         raise RuntimeError(f"No garment models in {models}")
@@ -293,7 +294,7 @@ def garment_tiles():
         scene.render.image_settings.file_format = "WEBP"
         scene.render.image_settings.color_mode = "RGBA"
         scene.render.image_settings.quality = 84
-        scene.render.filepath = os.path.join(DEST, f"garment-{garment_id}.webp")
+        scene.render.filepath = os.path.join(DEST, f"{group}-{garment_id}.webp")
         bpy.ops.render.render(write_still=True)
 
 
@@ -303,6 +304,10 @@ def main():
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if "garments" in only:
         garment_tiles()
+    if "jewelry" in only:
+        garment_tiles("jewelry")
+    if "glasses" in only:
+        garment_tiles("glasses")
     if not only or "outfits" in only:
         global CLOTH
         for oid, (garments, shoes, colour) in OUTFITS.items():

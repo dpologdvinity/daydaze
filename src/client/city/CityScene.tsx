@@ -43,6 +43,7 @@ import { Parade } from "./Parade.tsx";
 import { Heist } from "./Heist.tsx";
 import { CrowdEvents } from "./CrowdEvents.tsx";
 import { GridEvents } from "./GridEvents.tsx";
+import { CourierMarkers } from "./CourierMarkers.tsx";
 import { PlayerPursuit } from "./PlayerPursuit.tsx";
 import { Chase } from "./Chase.tsx";
 import { BeachLife } from "./BeachLife.tsx";
@@ -719,6 +720,7 @@ export function CityScene({
       <CrowdEvents />
       <GridEvents />
       <PlayerPursuit player={player} />
+      <CourierMarkers />
       <SquareLife />
       <Parols />
       {KINDS.map((kind) => (
@@ -730,9 +732,13 @@ export function CityScene({
         <StreetDealer player={player} />
         <TaxiRide player={player} />
         <Traffic player={player} quiet={quiet} />
-        <ParkedCars player={player} />
       </Suspense>
-      <PlayerCar player={player} parked={car} onPark={onPark} />
+      {/* Load parked scenery and the player car together so no unseen parked
+          car can block driving while its models download. */}
+      <Suspense fallback={null}>
+        <ParkedCars player={player} />
+        <PlayerCar player={player} parked={car} onPark={onPark} />
+      </Suspense>
       <GasStations player={player} />
       <Pedestrians player={player} />
       <ChatGroups player={player} />

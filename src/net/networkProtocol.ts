@@ -182,9 +182,9 @@ export function normalizeYaw(yaw: number): number {
 const MAX_MAKEUP_CODE = 64;
 /** Longest value of the `jewelry` field: 30 base chars plus up to 15 custom
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
-const MAX_JEWELRY_CODE = 320;
+const MAX_JEWELRY_CODE = 352;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
- * and values up to 48 (makeup up to 64, jewelry up to 320). */
+ * and values up to 48 (makeup up to 64, jewelry up to 352). */
 export function isLookShape(value: unknown): value is LookShape {
   if (!record(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);

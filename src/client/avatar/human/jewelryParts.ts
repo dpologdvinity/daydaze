@@ -67,6 +67,7 @@ const FIXED: Record<string, { bucket: JewelryBucket; color: string }> = {
   velvet: { bucket: "matte", color: "#1d1218" },
   dial: { bucket: "matte", color: "#f4f1e8" },
   dark: { bucket: "matte", color: "#151519" },
+  lace: { bucket: "matte", color: "#ffffff" },
 };
 
 /** One worn piece: its slot, model and finish. */
@@ -85,15 +86,23 @@ function sideOf(slot: JewelrySlot): "l" | "r" | null {
   return null;
 }
 
+const HIGH_DETAIL_JEWELRY: ReadonlySet<JewelryPiece> = new Set([
+  "diamond-ring-01",
+  "diamond-ring-and-wedding-band",
+  "pearl-necklace",
+]);
+
 /** The model of a piece worn in a slot, for a doll's model suffix ("" or
  * "-m"): jewelry-<piece>[-<side>][-m].glb. */
 export function jewelryUrl(
   piece: JewelryPiece,
   slot: JewelrySlot,
   suffix: string,
+  realistic = false,
 ): string {
   const side = sideOf(slot);
-  return `/models/doll/jewelry-${piece}${side ? `-${side}` : ""}${suffix}.glb`;
+  const detail = realistic && HIGH_DETAIL_JEWELRY.has(piece) ? "-hi" : "";
+  return `/models/doll/jewelry-${piece}${side ? `-${side}` : ""}${suffix}${detail}.glb`;
 }
 
 /** The kinds worn in the hair: built on each hairstyle (hairPieces.ts), not
@@ -105,11 +114,21 @@ export const HAIR_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Every worn piece with a fitted model, in slot order. */
-export function jewelryFiles(j: Jewelry, suffix: string): WornFile[] {
+export function jewelryFiles(
+  j: Jewelry,
+  suffix: string,
+  realistic = false,
+): WornFile[] {
   return JEWELRY_SLOTS.flatMap(({ id, kind }) => {
     const worn = j[id];
     return worn && !HAIR_KINDS.has(kind)
-      ? [{ slot: id, ...worn, url: jewelryUrl(worn.piece, id, suffix) }]
+      ? [
+          {
+            slot: id,
+            ...worn,
+            url: jewelryUrl(worn.piece, id, suffix, realistic),
+          },
+        ]
       : [];
   });
 }
