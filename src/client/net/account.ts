@@ -1,11 +1,16 @@
 // The client's account state and its sign-up, login and logout calls, with
 // readable messages for each server error.
 import type { Dispatch, SetStateAction } from "react";
-import type { SaveV1 } from "../../game/save.ts";
+import { generateGuestName, type SaveV1 } from "../../game/save.ts";
+import { mergeHobbyRecords } from "../../game/progression/hobbyMilestones.ts";
+import {
+  adoptHobbyPrizeState,
+  payHobbyMilestones,
+} from "../../game/progression/hobbyRewards.ts";
 import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { stillReady } from "../../net/client/saveSync.ts";
+import { mergeCloudSave, stillReady } from "../../net/client/saveSync.ts";
 import { onlineSession } from "./session.ts";
 
 /** Who you're playing as online: a guest, or a signed-in account. */
@@ -85,13 +90,16 @@ export async function signIn(
     const untouched = (s: SaveV1) =>
       LADDERS.every((l) => s.progression.xp[l] === save.progression.xp[l]);
     onSave((s) => ({
-      ...s,
+      ...adoptHobbyPrizeState(
+        { ...s, hobbyCoins: 0 },
+        { hobbyCoins: up.value.hobbyCoins ?? 0 },
+      ),
       name,
       progression: untouched(s)
         ? { ...s.progression, xp: progression.xp, title: progression.title }
         : s.progression,
     }));
-  }
+  } else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
   const trimmed =
     up.ok &&
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
@@ -105,12 +113,58 @@ export async function signIn(
   });
 }
 
-export async function signOut(save: SaveV1): Promise<void> {
+/** The guest fork keeps edits made while the last account upload was pending.
+ * Accepted account prizes are already included; later milestones settle locally. */
+export function detachGuestSave(
+  uploaded: SaveV1,
+  current: SaveV1,
+  accepted: SaveV1,
+  name: string,
+): SaveV1 {
+  const { save: merged } = mergeCloudSave(uploaded, current, accepted, [
+    "progression",
+    "hobbyCoins",
+  ]);
+  const wallet =
+    current.coins !== uploaded.coins && accepted.hobbyCoins !== undefined
+      ? adoptHobbyPrizeState(
+          { ...merged, hobbyCoins: current.hobbyCoins ?? 0 },
+          { hobbyCoins: accepted.hobbyCoins },
+        )
+      : merged;
+  const progression = mergeCloudSave(
+    uploaded.progression,
+    current.progression,
+    accepted.progression,
+    ["xp", "hobbies"],
+  ).save;
+  const xp = { ...progression.xp };
+  for (const ladder of LADDERS)
+    xp[ladder] = Math.max(
+      current.progression.xp[ladder],
+      accepted.progression.xp[ladder],
+    );
+  const next = {
+    ...mergeHobbyRecords(wallet, accepted),
+    name,
+    progression: { ...progression, xp },
+  };
+  delete next.hobbyCoins;
+  return payHobbyMilestones(next);
+}
+
+export async function signOut(
+  save: SaveV1,
+  onSave: Dispatch<SetStateAction<SaveV1>>,
+): Promise<void> {
   const session = onlineSession();
   if (!session) return;
   account.set({ busy: true, note: "" });
   // the last few seconds of changes go up before the session ends
-  if (account.get().cloudReady && !(await session.storeSave(save)).ok) {
+  const result = account.get().cloudReady
+    ? await session.storeSave(save)
+    : null;
+  if (result && !result.ok) {
     account.set({
       busy: false,
       note: "Your latest changes didn't save. Try logging out again in a moment.",
@@ -119,5 +173,20 @@ export async function signOut(save: SaveV1): Promise<void> {
   }
   await session.signOut();
   refreshAccount();
+  const guest = account.get().me;
+  if (guest && !guest.isGuest) {
+    account.set({
+      busy: false,
+      note: "Couldn't log out. Try again in a moment.",
+    });
+    return;
+  }
+  const name = guest?.name ?? generateGuestName(Math.random);
+  onSave((current) => {
+    if (result?.ok) return detachGuestSave(save, current, result.value, name);
+    const next = { ...current, name };
+    delete next.hobbyCoins;
+    return payHobbyMilestones(next);
+  });
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
 }

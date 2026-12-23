@@ -960,7 +960,12 @@ export function App() {
               name={save.name}
               look={save.look}
               inCity={here.room === "city"}
-              onName={(name) => setSave((s) => ({ ...s, name }))}
+              onName={(name) =>
+                setSave((s) => ({
+                  ...s,
+                  name: me && !me.isGuest ? me.name : name,
+                }))
+              }
               onLook={setLook}
               onCustomize={() => setPanelOpen(true)}
               onDone={() => setSave((s) => ({ ...s, onboarded: true }))}

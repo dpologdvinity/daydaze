@@ -6,9 +6,13 @@ import { earn } from "../wallet.ts";
 type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
   progression: Progression;
   coins: number;
+  hobbyCoins?: number;
 };
 
 export function payHobbyMilestones<T extends Rewardable>(save: T): T {
+  // Account rewards settle with the uploaded journal. Keep the claim unpaid
+  // locally so even a first upload after an interrupted signup can settle it.
+  if (save.hobbyCoins !== undefined) return save;
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !save.progression.hobbies.includes(milestone.id),
   );
@@ -30,4 +34,16 @@ export function payHobbyMilestones<T extends Rewardable>(save: T): T {
       ],
     },
   };
+}
+
+/** Account rank rewards are cumulative. Preserve unrelated local earnings
+ * and spending when a reply acknowledges new rewards. */
+export function adoptHobbyPrizeState<
+  T extends { coins: number; hobbyCoins?: number },
+>(save: T, server: { hobbyCoins: number }): T {
+  const acknowledged = save.hobbyCoins ?? 0;
+  const hobbyCoins = Math.max(acknowledged, server.hobbyCoins);
+  const coins = earn(save.coins, hobbyCoins - acknowledged);
+  if (save.hobbyCoins === hobbyCoins && coins === save.coins) return save;
+  return { ...save, coins, hobbyCoins };
 }

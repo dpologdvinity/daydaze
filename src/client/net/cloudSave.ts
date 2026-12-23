@@ -5,6 +5,7 @@ import {
   earnedHobbyMilestones,
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
+import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -47,7 +48,12 @@ export function useCloudSave(
       onProgress(value.progression);
       onSave((current) =>
         current.name === value.name
-          ? mergeHobbyRecords(current, value)
+          ? mergeHobbyRecords(
+              adoptHobbyPrizeState(current, {
+                hobbyCoins: value.hobbyCoins ?? 0,
+              }),
+              value,
+            )
           : current,
       );
     },
@@ -59,7 +65,15 @@ export function useCloudSave(
         // the reply carries the server's XP and title, which replace ours,
         // unless we've switched to another account while it was in flight
         put: (value) => {
-          const sent = account.get().me?.id;
+          const sent = me?.id;
+          const owner = account.get();
+          if (
+            !sent ||
+            owner.me?.id !== sent ||
+            owner.busy ||
+            owner.me.name !== value.name
+          )
+            return;
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
@@ -72,7 +86,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [accept],
+    [accept, me?.id],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -100,12 +114,22 @@ export function useCloudSave(
             base,
             current,
             cloud.value,
-            ["progression"],
+            ["progression", "hobbyCoins"],
           );
+          const wallet =
+            current.name === cloud.value.name && current.coins !== base.coins
+              ? adoptHobbyPrizeState(
+                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
+                  { hobbyCoins: cloud.value.hobbyCoins ?? 0 },
+                )
+              : next;
           const merged =
             current.name === cloud.value.name
-              ? mergeHobbyRecords(mergeHobbyRecords(next, cloud.value), current)
-              : next;
+              ? mergeHobbyRecords(
+                  mergeHobbyRecords(wallet, cloud.value),
+                  current,
+                )
+              : wallet;
           if (dirty || merged !== next) sync.push(merged);
           return merged;
         });
@@ -118,7 +142,7 @@ export function useCloudSave(
       window.clearTimeout(timer);
     };
   }, [loadAs, onSave, sync]);
-  const pushing = mayPush(me, cloudReady);
+  const pushing = mayPush(me, cloudReady) && !busy && save.name === me?.name;
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
@@ -135,7 +159,9 @@ export function useCloudSave(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
       ) {
-        const sent = account.get().me?.id;
+        const owner = account.get();
+        const sent = owner.me?.id;
+        if (!sent || owner.busy || owner.me?.name !== current.name) return;
         void onlineSession()
           ?.storeSave(current, confirmed.current !== null)
           .then((r) => {

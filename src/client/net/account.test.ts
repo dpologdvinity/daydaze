@@ -1,0 +1,36 @@
+// A successful logout forks the latest local edits into guest play without
+// losing the account wallet acknowledgment or paying its milestones twice.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createDefaultSave } from "../../game/save.ts";
+import { detachGuestSave } from "./account.ts";
+
+test("logout preserves later local harvests and pays only unacknowledged guest milestones", () => {
+  const uploaded = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
+  uploaded.progression.xp.hustle = 230;
+  uploaded.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const accepted = {
+    ...uploaded,
+    coins: uploaded.coins + 100,
+    hobbyCoins: 100,
+    progression: {
+      ...uploaded.progression,
+      xp: { ...uploaded.progression.xp, hustle: 250 },
+      hobbies: ["farm:carrot:1"],
+    },
+  };
+  const current = {
+    ...uploaded,
+    coins: uploaded.coins - 10,
+    garden: { ...uploaded.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
+  };
+  const guest = detachGuestSave(uploaded, current, accepted, "Guest Friend");
+  assert.equal(guest.name, "Guest Friend");
+  assert.equal(guest.hobbyCoins, undefined);
+  assert.equal(guest.coins, 190);
+  assert.equal(guest.progression.xp.hustle, 270);
+  assert.deepEqual(guest.progression.hobbies, [
+    "farm:carrot:1",
+    "garden:herb:1",
+  ]);
+});

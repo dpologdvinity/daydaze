@@ -1,0 +1,30 @@
+// Account hobby rewards are acknowledged atomically, while guests own their
+// local progression.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import { adoptHobbyPrizeState, payHobbyMilestones } from "./hobbyRewards.ts";
+
+test("guest milestones pay locally, and account milestones await settlement", () => {
+  const before = createDefaultSave("Mango Fan");
+  before.progression.xp.hustle = 230;
+  before.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  const guest = payHobbyMilestones(before);
+  assert.equal(guest.progression.xp.hustle, 250);
+  assert.equal(guest.coins, before.coins + 100);
+  const account = { ...before, hobbyCoins: 0 };
+  assert.equal(payHobbyMilestones(account), account);
+  assert.equal(loadSave(serializeSave(account), account.name).hobbyCoins, 0);
+  assert.equal(
+    loadSave(serializeSave(guest), guest.name).hobbyCoins,
+    undefined,
+  );
+});
+
+test("wallet acknowledgments add only unpaid rank coins after local spending", () => {
+  const save = { ...createDefaultSave("Mango Fan"), coins: 70, hobbyCoins: 0 };
+  const paid = adoptHobbyPrizeState(save, { hobbyCoins: 100 });
+  assert.equal(paid.coins, 170);
+  assert.equal(adoptHobbyPrizeState(paid, { hobbyCoins: 100 }), paid);
+  assert.equal(adoptHobbyPrizeState(paid, { hobbyCoins: 0 }), paid);
+});

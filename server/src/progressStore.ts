@@ -4,6 +4,9 @@
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
 import type { PrizeGame } from "../../src/game/prizes.ts";
+import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
+import { earn } from "../../src/game/wallet.ts";
+import { addXp } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
@@ -408,7 +411,20 @@ export async function persistAccountSave(
       : save;
     const initial = stored ? from.state : importGuestProgress(from.state, save);
     const paid = applyHobbyMilestones(initial, combined);
-    const owned = { ...combined, progression: progressionOf(paid.state) };
+    const priorCoins = stored?.hobbyCoins ?? 0;
+    const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
+    const base = { ...combined, hobbyCoins: included };
+    const restored = earn(base.coins, priorCoins - included);
+    const milestoneCoins = addXp(
+      progressionOf(initial),
+      "hustle",
+      paid.xp,
+    ).coins;
+    const rewardCoins = earn(restored, milestoneCoins) - restored;
+    const owned = {
+      ...adoptHobbyPrizeState(base, { hobbyCoins: priorCoins + rewardCoins }),
+      progression: progressionOf(paid.state),
+    };
     if (
       await write(
         db,

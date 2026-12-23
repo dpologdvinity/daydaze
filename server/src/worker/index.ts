@@ -448,7 +448,11 @@ async function handle(
         : createDefaultSave(session.name);
       // XP and the title are the server's; the stored copy only carries them
       const { state } = await loadProgress(env.DB, session.id, session.name);
-      const save = { ...stored, progression: progressionOf(state) };
+      const save = {
+        ...stored,
+        hobbyCoins: stored.hobbyCoins ?? 0,
+        progression: progressionOf(state),
+      };
       return new Response(serializeSave(save), {
         headers: { "Content-Type": "application/json" },
       });
@@ -457,7 +461,8 @@ async function handle(
       if (session.isGuest) return error(403, "guest-saves-are-local");
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
-      if (!save) return error(400, "invalid-save");
+      if (!save || save.name !== session.name)
+        return error(400, "invalid-save");
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
       const owned = await persistAccountSave(

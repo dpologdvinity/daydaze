@@ -28,7 +28,7 @@ export function AccountPanel({
           <button
             type="button"
             disabled={busy}
-            onClick={() => void signOut(save)}
+            onClick={() => void signOut(save, onSave)}
           >
             Log out
           </button>
