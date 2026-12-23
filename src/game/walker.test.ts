@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { roomArea } from "./area.ts";
+import type { WalkArea } from "./areaTypes.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
 import { MIN_HIT_SPEED } from "./city/carHits.ts";
@@ -127,14 +128,14 @@ test("a ten-meter walk takes under five seconds", () => {
   assert.ok(steps * SIM_STEP < 5, `${steps * SIM_STEP}s`);
 });
 
-const openArea = {
+const openArea: WalkArea = {
   surfaces: [
     [
       [-50, -50],
       [50, -50],
       [50, 50],
       [-50, 50],
-    ] as Vec2[],
+    ],
   ],
   blockers: [],
   portals: [],

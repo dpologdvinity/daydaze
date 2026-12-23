@@ -82,12 +82,6 @@ export type ClimbCandidate = {
   landing: readonly [number, number, number];
 };
 
-/** Paired static (indexed) and dynamic solid lists for queries. */
-export type SolidQuerySource = {
-  readonly statics: readonly SolidVolume[];
-  readonly dynamics: readonly SolidVolume[];
-};
-
 // Static solids are bucketed on an 8 m grid, matching `src/game/area.ts`.
 const BUCKET = 8;
 type SolidIndex = {

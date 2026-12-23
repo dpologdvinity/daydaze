@@ -376,3 +376,55 @@ test("withCityOpenApproach shifts an obstructed approach to an unblocked point",
   assert.equal(hitsObstacle, false);
   assert.ok(CITY_AREA.surfaces.length > 0);
 });
+
+test("picnic-table outside approach auto-sits before hitting table solid", () => {
+  const tableIndex = FURNITURE.findIndex(
+    (s) => s.kind === "picnic-table" && (s.y ?? 0) < 1.5,
+  );
+  assert.ok(tableIndex >= 0);
+  const table = FURNITURE[tableIndex];
+  const tableSolid = CITY_SOLIDS.find(
+    (s) => s.id === `furn-${tableIndex}-picnic-table`,
+  );
+  assert.ok(tableSolid);
+  const slots = CITY_FURNITURE_SEATS.filter((s) =>
+    s.id.startsWith(`furn-seat-${tableIndex}-`),
+  );
+  assert.equal(slots.length, 4);
+  const slot = slots[0];
+  const dx = slot.approach[0] - slot.at[0];
+  const dz = slot.approach[1] - slot.at[1];
+  const len = Math.hypot(dx, dz);
+  const ox = dx / len;
+  const oz = dz / len;
+  const baseY = groundHeightAt(slot.at[0], slot.at[1]);
+  const statics: SolidVolume[] = [
+    tableSolid,
+    ...seatSolidsOf(slots, groundHeightAt),
+  ];
+  const openArea: WalkArea = {
+    surfaces: [
+      [
+        [table.x - 10, table.z - 10],
+        [table.x + 10, table.z - 10],
+        [table.x + 10, table.z + 10],
+        [table.x - 10, table.z + 10],
+      ],
+    ],
+    blockers: [],
+    portals: [],
+  };
+  const walker = createWalker({
+    position: [slot.approach[0] + ox * 0.4, slot.approach[1] + oz * 0.4],
+    yaw: Math.atan2(-ox, -oz),
+  });
+  walker.y = baseY;
+  let satId: string | null = null;
+  for (let i = 0; i < 40 && !satId; i++) {
+    satId = stepWalker3D(walker, openArea, [-ox, -oz], SIM_STEP, 1, {
+      statics,
+      groundHeightAt: () => baseY,
+    }).autoSit;
+  }
+  assert.equal(satId, slot.id);
+});

@@ -269,14 +269,27 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   // previous positions for moving-support carry/knock-off (zero allocs/frame).
   const trafficSolidSlots = useMemo(
     () =>
-      Array.from({ length: count + 1 }, (_, i) => ({
-        id: `traffic-${i}`,
-        x: 0,
-        z: 0,
-        yaw: 0,
-        body: "sedan" as BodyKey | "jeepney",
-        baseY: ROAD_HEIGHT,
-      })),
+      Array.from(
+        { length: count + 1 },
+        (
+          _,
+          i,
+        ): {
+          id: string;
+          x: number;
+          z: number;
+          yaw: number;
+          body: BodyKey | "jeepney";
+          baseY: number;
+        } => ({
+          id: `traffic-${i}`,
+          x: 0,
+          z: 0,
+          yaw: 0,
+          body: "sedan",
+          baseY: ROAD_HEIGHT,
+        }),
+      ),
     [count],
   );
   const trafficScratch = useMemo<TrafficCarSolidInput[]>(() => [], []);

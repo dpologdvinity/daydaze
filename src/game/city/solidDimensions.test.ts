@@ -78,23 +78,22 @@ test("arches have role arch and seats have role seat", () => {
 });
 
 test("climbable street props match measured GLB dimensions", () => {
-  const expected: Record<
-    string,
+  type ExpectedProp =
     | { kind: "obb"; hx: number; hz: number; height: number }
-    | { kind: "cylinder"; r: number; height: number }
-  > = {
+    | { kind: "cylinder"; r: number; height: number };
+  const expected: readonly (readonly [FurnitureKind, ExpectedProp])[] = [
     // From `node scripts/measure-solid-bounds.mjs`
-    trashcan: { kind: "obb", hx: 0.913, hz: 0.313, height: 0.95 },
-    dumpster: { kind: "obb", hx: 1.0, hz: 0.531, height: 1.663 },
-    planter: { kind: "obb", hx: 0.633, hz: 0.335, height: 1.064 },
-    hydrant: { kind: "cylinder", r: 0.149, height: 0.749 },
-    mailbox: { kind: "obb", hx: 0.094, hz: 0.281, height: 1.15 },
-    newsbox: { kind: "obb", hx: 0.514, hz: 1.241, height: 1.1 },
-    bicycle: { kind: "obb", hx: 0.9, hz: 0.312, height: 1.061 },
-  };
+    ["trashcan", { kind: "obb", hx: 0.913, hz: 0.313, height: 0.95 }],
+    ["dumpster", { kind: "obb", hx: 1.0, hz: 0.531, height: 1.663 }],
+    ["planter", { kind: "obb", hx: 0.633, hz: 0.335, height: 1.064 }],
+    ["hydrant", { kind: "cylinder", r: 0.149, height: 0.749 }],
+    ["mailbox", { kind: "obb", hx: 0.094, hz: 0.281, height: 1.15 }],
+    ["newsbox", { kind: "obb", hx: 0.514, hz: 1.241, height: 1.1 }],
+    ["bicycle", { kind: "obb", hx: 0.9, hz: 0.312, height: 1.061 }],
+  ];
 
-  for (const [kind, want] of Object.entries(expected)) {
-    const dim: SolidDim = FURNITURE_SOLIDS[kind as FurnitureKind];
+  for (const [kind, want] of expected) {
+    const dim: SolidDim = FURNITURE_SOLIDS[kind];
     assert.equal(dim.role, "solid", `${kind}: expected role "solid"`);
     assert.equal(dim.climbable, true, `${kind}: expected climbable true`);
     assert.equal(dim.kind, want.kind, `${kind}: expected shape ${want.kind}`);

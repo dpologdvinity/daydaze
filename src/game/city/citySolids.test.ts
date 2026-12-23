@@ -59,7 +59,7 @@ test("every archway has an open walkable center and two side-pillar cylinders", 
   }
 });
 
-test("elevated florist boxes, wisteria, hanging planters, acunits, and fireescapes emit no ground solids", () => {
+test("elevated florist boxes, wisteria, hanging planters, AC units, and fire escapes emit no ground solids", () => {
   const skipKinds = [
     "wisteria",
     "hanging-planter",

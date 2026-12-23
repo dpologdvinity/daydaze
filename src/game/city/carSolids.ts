@@ -17,7 +17,7 @@ import { CAR_HEIGHTS } from "./solidDimensions.ts";
 const JEEPNEY_LENGTH = 5.6;
 /** Procedural jeepney half-width in meters, matching `traffic.ts`. */
 const JEEPNEY_HALF_WIDTH = 1.05;
-/** Tyre-and-fender overhang added to wheel half-track, matching `traffic.ts`. */
+/** Tire-and-fender overhang added to wheel half-track, matching `traffic.ts`. */
 const WHEEL_TO_BODY_PAD = 0.17;
 /** Minimum longitudinal tier thickness in meters before emitting a trunk OBB. */
 const MIN_TIER_LENGTH = 0.05;

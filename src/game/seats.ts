@@ -633,6 +633,13 @@ export function seatSolidsOf(
   for (const s of seats) {
     if (BLANKET_SEAT_IDS.has(s.id)) continue;
     const baseY = baseYAt ? baseYAt(s.at[0], s.at[1]) : 0;
+    const dx = s.approach[0] - s.at[0];
+    const dz = s.approach[1] - s.at[1];
+    const approachLen = Math.hypot(dx, dz);
+    const seatFacing: readonly [number, number] =
+      approachLen >= 1e-6
+        ? [dx / approachLen, dz / approachLen]
+        : [Math.sin(s.yaw), Math.cos(s.yaw)];
     out.push({
       id: `seat-${s.id}`,
       shape: {
@@ -648,7 +655,7 @@ export function seatSolidsOf(
       role: "seat",
       climbable: true,
       seatId: s.id,
-      seatFacing: [Math.sin(s.yaw), Math.cos(s.yaw)],
+      seatFacing,
     });
   }
   return out;

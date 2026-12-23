@@ -147,17 +147,17 @@ function collectGeometryVertices(geometries) {
 }
 
 /** Computes axis-aligned min, max, and size from a flat xyz array. */
-function boundsOf(verts) {
+function boundsOf(vertices) {
   let minX = Infinity,
     minY = Infinity,
     minZ = Infinity;
   let maxX = -Infinity,
     maxY = -Infinity,
     maxZ = -Infinity;
-  for (let i = 0; i < verts.length; i += 3) {
-    const x = verts[i],
-      y = verts[i + 1],
-      z = verts[i + 2];
+  for (let i = 0; i < vertices.length; i += 3) {
+    const x = vertices[i],
+      y = vertices[i + 1],
+      z = vertices[i + 2];
     if (x < minX) minX = x;
     if (y < minY) minY = y;
     if (z < minZ) minZ = z;
@@ -223,16 +223,16 @@ function collectSampledVertices(root, skipMeshNames = null) {
 }
 
 /** Computes axis-aligned bounds for vertices with y within [yMin, yMax]. */
-function boundsInYBand(verts, yMin, yMax) {
+function boundsInYBand(vertices, yMin, yMax) {
   let minX = Infinity,
     minZ = Infinity;
   let maxX = -Infinity,
     maxZ = -Infinity;
-  for (let i = 0; i < verts.length; i += 3) {
-    const y = verts[i + 1];
+  for (let i = 0; i < vertices.length; i += 3) {
+    const y = vertices[i + 1];
     if (y < yMin || y > yMax) continue;
-    const x = verts[i],
-      z = verts[i + 2];
+    const x = vertices[i],
+      z = vertices[i + 2];
     if (x < minX) minX = x;
     if (z < minZ) minZ = z;
     if (x > maxX) maxX = x;
@@ -246,9 +246,9 @@ function boundsInYBand(verts, yMin, yMax) {
  * Computes roof/hood/trunk heights and longitudinal lengths from vertices
  * oriented with nose toward +axis and road at y = 0.
  */
-function measureCarProfile(verts, longAxis = "z", boxOnly = false) {
+function measureCarProfile(vertices, longAxis = "z", boxOnly = false) {
   const idx = longAxis === "x" ? 0 : 2;
-  const b = boundsOf(verts);
+  const b = boundsOf(vertices);
   const minL = b.min[idx];
   const maxL = b.max[idx];
   const len = maxL - minL;
@@ -269,9 +269,9 @@ function measureCarProfile(verts, longAxis = "z", boxOnly = false) {
   // 20 slices along the car's longitudinal axis (tail -> nose), recording max Y
   const slices = 20;
   const sliceMaxY = new Float64Array(slices).fill(-Infinity);
-  for (let i = 0; i < verts.length; i += 3) {
-    const l = verts[i + idx];
-    const y = verts[i + 1];
+  for (let i = 0; i < vertices.length; i += 3) {
+    const l = vertices[i + idx];
+    const y = vertices[i + 1];
     const t = Math.min(
       slices - 1,
       Math.max(0, Math.floor(((l - minL) / len) * slices)),
@@ -363,8 +363,8 @@ for (const kind of FURNITURE_KINDS) {
     continue;
   }
   const gltf = await loadGlb(filePath);
-  const verts = collectVertices(gltf.scene);
-  const b = boundsOf(verts);
+  const vertices = collectVertices(gltf.scene);
+  const b = boundsOf(vertices);
   const band = BASE_BAND_PROPS.get(kind);
   let baseStr = "";
   if (band) {
@@ -386,8 +386,8 @@ const BOX_ONLY_CARS = new Set(["ambulance", "schoolbus"]);
 for (const key of BODY_KEYS) {
   const filePath = path.join(MODELS_ROOT, "cars", `${key}.glb`);
   const gltf = await loadGlb(filePath);
-  const verts = collectSampledVertices(gltf.scene, WHEEL_MESH_NAMES);
-  const p = measureCarProfile(verts, "z", BOX_ONLY_CARS.has(key));
+  const vertices = collectSampledVertices(gltf.scene, WHEEL_MESH_NAMES);
+  const p = measureCarProfile(vertices, "z", BOX_ONLY_CARS.has(key));
   const b = p.bounds;
   const specLen = BODY_LENGTH[key];
   const extra = p.boxOnly
@@ -400,12 +400,12 @@ for (const key of BODY_KEYS) {
 
 // Procedural jeepney (nose on +x in carGeometry.ts)
 {
-  const verts = collectGeometryVertices([
+  const vertices = collectGeometryVertices([
     JEEPNEY_SHELL,
     JEEPNEY_TRIM,
     JEEPNEY_DARK,
   ]);
-  const p = measureCarProfile(verts, "x", false);
+  const p = measureCarProfile(vertices, "x", false);
   const b = p.bounds;
   console.log(
     `${"jeepney".padEnd(10)} specLen=5.6 size=${fmtVec(b.size)} y=[${round(b.min[1]).toFixed(3)}, ${round(b.max[1]).toFixed(3)}] hoodY=${round(p.hoodY).toFixed(3)} roofY=${round(p.roofY).toFixed(3)} trunkY=${round(p.trunkY).toFixed(3)} hoodLen=${round(p.hoodLen).toFixed(3)} cabinLen=${round(p.cabinLen).toFixed(3)} maxY=${round(p.maxRoofY).toFixed(3)} trunkLen=${round(p.trunkLen).toFixed(3)}`,
@@ -415,7 +415,7 @@ for (const key of BODY_KEYS) {
 // ------------------------------------------------------------------ all GLBs
 
 if (SHOW_ALL) {
-  console.log("\n=== ALL OTHER GLBS ===");
+  console.log("\n=== ALL OTHER GLBs ===");
   for (const dir of SCAN_DIRS) {
     const fullDir = path.join(MODELS_ROOT, dir);
     if (!fs.existsSync(fullDir)) continue;
@@ -423,12 +423,12 @@ if (SHOW_ALL) {
       if (!file.endsWith(".glb") || file.endsWith("-lo.glb")) continue;
       const filePath = path.join(fullDir, file);
       const gltf = await loadGlb(filePath);
-      const verts = collectVertices(
+      const vertices = collectVertices(
         gltf.scene,
         dir === "cars" ? WHEEL_MESH_NAMES : null,
       );
-      if (verts.length === 0) continue;
-      const b = boundsOf(verts);
+      if (vertices.length === 0) continue;
+      const b = boundsOf(vertices);
       console.log(
         `${dir}/${file.padEnd(24)} size=${fmtVec(b.size)} y=[${round(b.min[1]).toFixed(3)}, ${round(b.max[1]).toFixed(3)}]`,
       );

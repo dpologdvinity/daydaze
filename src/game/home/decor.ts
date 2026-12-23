@@ -433,6 +433,10 @@ type FurnitureSolidSpec = {
   readonly climbable: boolean;
   readonly backTopY?: number;
   readonly backThickness?: number;
+  /** Recessed local +z front face (m) so front/side auto-sit triggers fire first. */
+  readonly frontZ?: number;
+  /** Compact center-post half-extent (m) for single-seat chairs/stools open on multiple sides. */
+  readonly pedestalHalf?: number;
 };
 
 // Measured solid heights (meters) for floor-standing apartment furniture.
@@ -440,12 +444,21 @@ type FurnitureSolidSpec = {
 const FURNITURE_SOLID_SPECS: Readonly<
   Partial<Record<FurnitureId, FurnitureSolidSpec>>
 > = {
-  sofa: { topY: 0.46, climbable: true, backTopY: 0.88, backThickness: 0.16 },
+  // Recess sofa/armchair cushions to z=0.0 so both slot-aligned and dead-center
+  // approaches hit role:"seat" (half-extent 0.30 m) before cushion MTV push-out.
+  sofa: {
+    topY: 0.46,
+    climbable: true,
+    backTopY: 0.88,
+    backThickness: 0.16,
+    frontZ: 0,
+  },
   "sofa-small": {
     topY: 0.46,
     climbable: true,
     backTopY: 0.88,
     backThickness: 0.16,
+    frontZ: 0,
   },
   "sofa-corner": { topY: 0.46, climbable: true },
   armchair: {
@@ -453,15 +466,20 @@ const FURNITURE_SOLID_SPECS: Readonly<
     climbable: true,
     backTopY: 0.86,
     backThickness: 0.14,
+    frontZ: 0,
   },
-  bed: { topY: 0.55, climbable: true },
-  "bed-single": { topY: 0.55, climbable: true },
+  // Keep bed solids on the headboard end (z <= -0.45 m) so side approaches
+  // reach the center lie-down trigger cleanly without hitting the mattress.
+  bed: { topY: 0.55, climbable: true, frontZ: -0.45 },
+  "bed-single": { topY: 0.55, climbable: true, frontZ: -0.45 },
   table: { topY: 0.75, climbable: true },
   "table-small": { topY: 0.65, climbable: true },
   "coffee-table": { topY: 0.45, climbable: true },
   desk: { topY: 0.75, climbable: true },
-  "office-chair": { topY: 0.48, climbable: true },
-  stool: { topY: 0.6, climbable: true },
+  // Compact center pedestals keep chairs/stools solid from closed sides while
+  // letting front or desk-side approaches reach role:"seat" first.
+  "office-chair": { topY: 0.48, climbable: true, pedestalHalf: 0.18 },
+  stool: { topY: 0.6, climbable: true, pedestalHalf: 0.18 },
   nightstand: { topY: 0.6, climbable: true },
   drawer: { topY: 0.9, climbable: true },
   tv: { topY: 0.7, climbable: true },
@@ -488,8 +506,9 @@ const FURNITURE_SOLID_SPECS: Readonly<
 /**
  * Builds 3D solid volumes for placed apartment furniture with measured top
  * heights (tables 0.75 m, coffee table 0.45 m, beds 0.55 m, sofas 0.46 m plus
- * non-climbable backrests, tall shelves/appliances non-climbable). Rugs,
- * lamps, and wall hangings are skipped.
+ * non-climbable backrests, tall shelves/appliances non-climbable). Seated
+ * pieces recess their open edge behind the interactive `role: "seat"` trigger.
+ * Rugs, lamps, and wall hangings are skipped.
  */
 export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
   const out: SolidVolume[] = [];
@@ -507,9 +526,30 @@ export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
     const hx = catalog.width * 0.46;
     const hz = catalog.depth * 0.46;
     const id = `home-${item.id}-${i}`;
+    let solidCx = cx;
+    let solidCz = cz;
+    let solidHx = hx;
+    let solidHz = hz;
+    if (spec.pedestalHalf !== undefined) {
+      solidHx = Math.min(hx, spec.pedestalHalf);
+      solidHz = Math.min(hz, spec.pedestalHalf);
+    } else if (spec.frontZ !== undefined) {
+      const frontZ = Math.min(hz, spec.frontZ);
+      solidHz = (hz + frontZ) / 2;
+      const offsetZ = (frontZ - hz) / 2;
+      solidCx = cx + Math.sin(yaw) * offsetZ;
+      solidCz = cz + Math.cos(yaw) * offsetZ;
+    }
     out.push({
       id,
-      shape: { kind: "obb", cx, cz, hx, hz, yaw },
+      shape: {
+        kind: "obb",
+        cx: solidCx,
+        cz: solidCz,
+        hx: solidHx,
+        hz: solidHz,
+        yaw,
+      },
       baseY: 0,
       topY: spec.topY,
       role: "solid",

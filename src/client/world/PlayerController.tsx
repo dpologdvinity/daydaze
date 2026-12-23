@@ -245,6 +245,7 @@ export function sitInSeat(
     // where she actually stopped, within a step of the approach point
     approach: [player.walk.pos[0], player.walk.pos[1]],
     at: seat.at,
+    fromY: baseY,
     // lying, she rests on the mattress; sitting, on her thighs
     rootY: baseY + seat.height - (seat.lie ? 0 : THIGH_HEIGHT),
     yaw: seat.yaw,
@@ -254,7 +255,6 @@ export function sitInSeat(
   });
   const start = seatPose(move, rootPose);
   player.seat = {
-    // eslint-disable-next-line no-restricted-syntax -- runs once, when the player takes the seat
     position: new THREE.Vector3(start.x, start.y, start.z),
     yaw: start.yaw,
     lie: seat.lie,
@@ -492,11 +492,14 @@ export function PlayerController({
   const inApartment = room === "apartment" && !inCity && home !== undefined;
   const uses3D = inCity || inApartment;
 
-  const apartmentData = useMemo(() => {
+  const apartmentData = useMemo<{
+    options: Step3DOptions | null;
+    seats: Map<string, Seat>;
+  }>(() => {
     if (!inApartment || !home) {
       return {
-        options: null as Step3DOptions | null,
-        seats: new Map<string, Seat>(),
+        options: null,
+        seats: new Map(),
       };
     }
     const standing = carried
@@ -508,7 +511,7 @@ export function PlayerController({
       ...seatSolidsOf(seats),
     ];
     return {
-      options: { statics, jumpPressed: false } satisfies Step3DOptions,
+      options: { statics, jumpPressed: false },
       seats: new Map(seats.map((s) => [s.id, s])),
     };
   }, [inApartment, home, carried]);
@@ -808,12 +811,13 @@ export function PlayerController({
         stepOffsetRef.current = 0;
         visualY = swimY.current;
       } else {
-        const interpY = player.before.y + (player.walk.y - player.before.y) * a;
+        const interpolatedY =
+          player.before.y + (player.walk.y - player.before.y) * a;
         stepOffsetRef.current = calm
           ? 0
           : THREE.MathUtils.damp(stepOffsetRef.current, 0, 18, dt);
         if (Math.abs(stepOffsetRef.current) < 1e-4) stepOffsetRef.current = 0;
-        visualY = interpY + stepOffsetRef.current;
+        visualY = interpolatedY + stepOffsetRef.current;
       }
       player.pos.set(bx + (x - bx) * a, visualY, bz + (z - bz) * a);
       afloat.on = wet === "swim";

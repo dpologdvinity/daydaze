@@ -39,7 +39,7 @@ export type CarHeightProfile = {
  * Per-kind measured solid dimensions at `scale = 1`.
  * Poles, trunks, umbrellas, and the boardwalk cone use their lower-body base
  * width (<= 1.8 m, or 0.35–1.6 m for signs and umbrellas) so overhead canopies
- * and crossarms do not block the sidewalk.
+ * and cross-arms do not block the sidewalk.
  */
 export const FURNITURE_SOLIDS: Readonly<Record<FurnitureKind, SolidDim>> = {
   lamp: {

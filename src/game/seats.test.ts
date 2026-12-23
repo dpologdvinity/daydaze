@@ -198,7 +198,7 @@ test("BLANKET_SEATS produce zero role seat solids", () => {
   assert.deepEqual(seatSolidsOf(blankets), []);
 });
 
-test("seatSolidsOf attaches unit seatFacing matching seat.yaw and defaults baseY to 0", () => {
+test("seatSolidsOf attaches unit seatFacing from approach direction (fallback to yaw) and defaults baseY to 0", () => {
   const sample = SEATS.filter(
     (s) => !BLANKET_SEATS.some((b) => b.id === s.id),
   ).slice(0, 10);
@@ -215,7 +215,25 @@ test("seatSolidsOf attaches unit seatFacing matching seat.yaw and defaults baseY
     assert.ok(sol.seatFacing);
     const [fx, fz] = sol.seatFacing;
     assert.ok(Math.abs(Math.hypot(fx, fz) - 1) < 1e-9);
-    assert.ok(Math.abs(fx - Math.sin(s.yaw)) < 1e-9);
-    assert.ok(Math.abs(fz - Math.cos(s.yaw)) < 1e-9);
+    const dx = s.approach[0] - s.at[0];
+    const dz = s.approach[1] - s.at[1];
+    const len = Math.hypot(dx, dz);
+    const ex = len >= 1e-6 ? dx / len : Math.sin(s.yaw);
+    const ez = len >= 1e-6 ? dz / len : Math.cos(s.yaw);
+    assert.ok(Math.abs(fx - ex) < 1e-9);
+    assert.ok(Math.abs(fz - ez) < 1e-9);
   }
+  const [fallback] = seatSolidsOf([
+    {
+      id: "zero-approach",
+      room: "city",
+      at: [1, 2],
+      approach: [1, 2],
+      height: 0.5,
+      yaw: Math.PI / 3,
+    },
+  ]);
+  assert.ok(fallback?.seatFacing);
+  assert.ok(Math.abs(fallback.seatFacing[0] - Math.sin(Math.PI / 3)) < 1e-9);
+  assert.ok(Math.abs(fallback.seatFacing[1] - Math.cos(Math.PI / 3)) < 1e-9);
 });
