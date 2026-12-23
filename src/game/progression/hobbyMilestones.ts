@@ -1,7 +1,8 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
+import { confirmEveryReceipt } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
-import { mergePetRecords } from "../petTraining.ts";
+import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
@@ -120,9 +121,10 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
 
 /** The completion receipts in a validated journal are the scored activities
  * eligible for a server award. The server records each ID with the same write. */
+export const HOBBY_SCORE_GAMES = ["pet-show"] as const;
 export type HobbyScoreReceipt = {
   id: string;
-  game: "pet-show";
+  game: (typeof HOBBY_SCORE_GAMES)[number];
   score: number;
   sequence: number;
 };
@@ -131,4 +133,35 @@ export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
     ...entry,
     game: "pet-show",
   }));
+}
+
+/** The server calls this only in the same revision as accepted scores. */
+export function confirmHobbyScores<T extends HobbyRecords>(save: T): T {
+  const pet = save.pet;
+  if (!pet) return save;
+  const showHistory = confirmEveryReceipt(pet.training.showHistory);
+  return showHistory === pet.training.showHistory
+    ? save
+    : { ...save, pet: { ...pet, training: { ...pet.training, showHistory } } };
+}
+
+export type KnownHobbyReceipt = (game: string, id: string) => boolean;
+export function mergeHobbyUpload<T extends HobbyRecords>(
+  stored: T,
+  incoming: T,
+  hobbiesOnly: boolean,
+  known: KnownHobbyReceipt,
+): T {
+  const base = hobbiesOnly ? stored : incoming;
+  const pet = mergeUploadedPet(stored.pet, incoming.pet, (id) =>
+    known("pet-show", id),
+  );
+  const journal =
+    hobbiesOnly && stored.pet && pet
+      ? { ...stored.pet, training: pet.training }
+      : pet;
+  return mergeHobbyRecords(
+    { ...base, pet: journal },
+    { ...(hobbiesOnly ? incoming : stored), pet: journal },
+  );
 }

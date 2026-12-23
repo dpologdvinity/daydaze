@@ -71,6 +71,8 @@ export type SaveV1 = {
   look: Look;
   swim: SwimLook;
   coins: number;
+  /** Cumulative account hobby coin payouts included in this wallet. */
+  hobbyCoins?: number;
   /** Shop items the player owns; unowned shop looks are never worn. */
   wardrobe: string[];
   body: BodyShape;
@@ -224,6 +226,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const look = save.get("look");
   const swim = save.get("swim");
   const coins = save.get("coins");
+  const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
@@ -249,6 +252,11 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     swim: validateSwim(swim) ? { ...swim } : defaults.swim,
     // saves from before the economy start with the starting coins
     coins: isCoins(coins) ? coins : defaults.coins,
+    ...(typeof hobbyCoins === "number" &&
+    Number.isSafeInteger(hobbyCoins) &&
+    hobbyCoins >= 0
+      ? { hobbyCoins }
+      : {}),
     wardrobe,
     body: cleanBody(save.get("body")),
     closet: cleanCloset(save.get("closet")),

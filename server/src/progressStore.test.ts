@@ -27,6 +27,7 @@ import {
   answerShowCue,
   recordPetShow,
 } from "../../src/game/petTraining.ts";
+import { parseSave } from "./validation.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
@@ -1121,5 +1122,9 @@ test("a show journal and its score receipt commit together even when retried con
   );
   assert.ok(retry !== "busy");
   assert.equal(retry.pet?.training.shows, 1);
+  assert.equal(retry.pet?.training.showHistory?.[0]?.confirmed, true);
+  assert.ok(retry.coins > save.coins);
+  assert.equal(retry.hobbyCoins, retry.coins - save.coins);
+  assert.deepEqual(parseSave(serializeSave(retry), save.name), retry);
   assert.equal(retry.progression.xp.fame, paid);
 });

@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
+  earnedHobbyScores,
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
+import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
+import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
@@ -41,13 +44,31 @@ export function useCloudSave(
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
+      if (
+        earnedHobbyScores(value).some(
+          (entry) =>
+            !confirmed.current ||
+            !earnedHobbyScores(confirmed.current).some(
+              (prior) => prior.game === entry.game && prior.id === entry.id,
+            ),
+        )
+      )
+        notifyScoreLanded();
       confirmed.current = confirmed.current
         ? mergeHobbyRecords(value, confirmed.current)
         : value;
       onProgress(value.progression);
       onSave((current) =>
         current.name === value.name
-          ? mergeHobbyRecords(current, value)
+          ? mergeHobbyRecords(
+              value.hobbyCoins === undefined
+                ? current
+                : adoptHobbyPrizeState(current, {
+                    ...value,
+                    hobbyCoins: value.hobbyCoins,
+                  }),
+              value,
+            )
           : current,
       );
     },
