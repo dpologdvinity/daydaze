@@ -28,6 +28,8 @@ export const coldDesk: {
   yaw: number;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
+  /** ID of the NPC explicitly infected by the dev button (guaranteed sneeze). */
+  forcedSickNpcId: string | null;
   /** True while the player is sitting/lying on a bed or couch (required to rest). */
   onBedOrCouch: boolean;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
@@ -75,6 +77,7 @@ export const coldDesk: {
   yaw: 0,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
+  forcedSickNpcId: null,
   onBedOrCouch: false,
   showColdLabels: false,
   lastSneezeCovered: false,
@@ -124,21 +127,42 @@ export const npcSneezeCounts = new Map<string, number>();
 /** Live positions of mounted street walkers for dev/testing helpers. */
 export const mountedWalkers = new Map<number, { x: number; z: number }>();
 
-/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
-export function infectNearestNpc(): number | null {
-  let bestIndex: number | null = null;
+/** Live positions of nearby standing queue/bystander NPCs (id -> position). */
+export const mountedBystanders = new Map<string, { x: number; z: number }>();
+
+/**
+ * Infects the nearest mounted NPC (street walker OR standing bystander) so they
+ * sneeze shortly. Returns the walker index, bystander id, or null if none.
+ */
+export function infectNearestNpc(): number | string | null {
+  let bestResult: number | string | null = null;
+  let bestId: string | null = null;
   let bestDist = Infinity;
   for (const [idx, pos] of mountedWalkers) {
     const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
     if (d < bestDist) {
       bestDist = d;
-      bestIndex = idx;
+      bestId = `ped-${idx}`;
+      bestResult = idx;
     }
   }
-  if (bestIndex === null) return null;
-  infectedNpcs.set(`ped-${bestIndex}`, Date.now());
-  coldDesk.forceNearestNpcSickAt = Date.now();
-  return bestIndex;
+  for (const [id, pos] of mountedBystanders) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = id;
+      bestResult = id;
+    }
+  }
+  if (bestId === null) return null;
+  const now = Date.now();
+  infectedNpcs.set(bestId, now);
+  coldDesk.forcedSickNpcId = bestId;
+  coldDesk.forceNearestNpcSickAt = Math.max(
+    coldDesk.forceNearestNpcSickAt + 1,
+    now,
+  );
+  return bestResult;
 }
 
 /** Simulates an unmasked sneeze 0.8 m directly in front of the player. */

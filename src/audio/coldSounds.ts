@@ -3,7 +3,12 @@
 // headless/test environments. Routes through the shared SFX bus.
 
 import { coldRoll } from "../game/cold.ts";
-import { playCachedSound } from "./soundFiles.ts";
+import {
+  playCachedSound,
+  playSoundFile,
+  preloadSounds,
+  type OneShotId,
+} from "./soundFiles.ts";
 import { burst, sfx } from "./worldSounds.ts";
 
 const SNEEZE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c", "sneeze-f"] as const;
@@ -13,6 +18,35 @@ const COUGH_SEVERE_IDS = [
   "cough-severe-b",
   "cough-wet",
 ] as const;
+
+/** All recorded cold/flu one-shots to preload ahead of first playback. */
+export const COLD_SOUND_IDS: readonly OneShotId[] = [
+  ...SNEEZE_IDS,
+  "sneeze-buildup",
+  ...COUGH_MILD_IDS,
+  ...COUGH_SEVERE_IDS,
+  "sniffle",
+  "nose-blow",
+];
+
+/** Preloads all recorded cold/flu audio clips so the real SFX play immediately. */
+export function preloadColdSounds(): void {
+  preloadSounds(COLD_SOUND_IDS);
+}
+
+/**
+ * Plays a recorded clip immediately when decoded; in a browser, queues and
+ * plays the real recording once loaded instead of playing the old synthetic
+ * fallback. Returns false only in headless/Node environments with no loader.
+ */
+function playRecorded(id: OneShotId, gain: number, rate: number): boolean {
+  if (playCachedSound(id, gain, rate)) return true;
+  if (typeof window !== "undefined") {
+    void playSoundFile(id, gain);
+    return true;
+  }
+  return false;
+}
 
 function distanceScale(distance: number): number {
   if (!Number.isFinite(distance) || distance <= 0) return 1;
@@ -48,7 +82,7 @@ function voicedPuff(
 export function playSneezeBuildUp(distance = 0): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  if (playCachedSound("sneeze-buildup", 0.7 * vol, 0.96 + coldRoll() * 0.08)) {
+  if (playRecorded("sneeze-buildup", 0.7 * vol, 0.96 + coldRoll() * 0.08)) {
     return;
   }
   const audio = sfx();
@@ -69,7 +103,7 @@ export function playSneeze(distance = 0, female?: boolean): void {
         ? (["sneeze-a", "sneeze-b", "sneeze-c"] as const)
         : SNEEZE_IDS;
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? "sneeze-a";
-  if (playCachedSound(id, 0.85 * vol, 0.94 + coldRoll() * 0.12)) return;
+  if (playRecorded(id, 0.85 * vol, 0.94 + coldRoll() * 0.12)) return;
   const audio = sfx();
   if (!audio) return;
   const { ctx, dest } = audio;
@@ -86,7 +120,7 @@ export function playCough(severe = false, distance = 0): void {
   const pool = severe ? COUGH_SEVERE_IDS : COUGH_MILD_IDS;
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? pool[0];
   if (
-    playCachedSound(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)
+    playRecorded(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)
   ) {
     return;
   }
@@ -108,7 +142,7 @@ export function playCough(severe = false, distance = 0): void {
 export function playSniffle(distance = 0): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  if (playCachedSound("sniffle", 0.6 * vol, 0.94 + coldRoll() * 0.12)) return;
+  if (playRecorded("sniffle", 0.6 * vol, 0.94 + coldRoll() * 0.12)) return;
   const audio = sfx();
   if (!audio) return;
   const { ctx, dest } = audio;
@@ -120,7 +154,7 @@ export function playSniffle(distance = 0): void {
 export function playNoseBlow(distance = 0): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  if (playCachedSound("nose-blow", 0.7 * vol, 0.95 + coldRoll() * 0.1)) return;
+  if (playRecorded("nose-blow", 0.7 * vol, 0.95 + coldRoll() * 0.1)) return;
   const audio = sfx();
   if (!audio) return;
   const { ctx, dest } = audio;
