@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { isRoomId, ROOMS } from "./rooms.ts";
 import { clipOf } from "./dance/clips.ts";
 import { HOME_ORIGIN, SEATS, homeSeats, seatsIn } from "./seats.ts";
+import { seatSolidsOf } from "./seatSolids.ts";
+import { BLANKET_SEATS } from "./city/blankets.ts";
 import { pointInPolygon } from "./walk.ts";
 import { DINER_SEATS as KAMAYAN_DINERS } from "./kamayanHall.ts";
 import { DINER_SEATS as GALLERIA_DINERS } from "./galleria.ts";
@@ -182,4 +184,51 @@ test("a bed is walked up to from a side that no other piece crowds", () => {
     "the approach is inside the stool's clearance",
   );
   assert.ok(pointInPolygon(ROOMS.apartment.walkable, bed.approach));
+});
+
+test("BLANKET_SEATS produce zero role seat solids", () => {
+  const blanketIds = new Set(BLANKET_SEATS.map((b) => b.id));
+  const blankets = seatsIn("city").filter((s) => blanketIds.has(s.id));
+  assert.equal(blankets.length, BLANKET_SEATS.length);
+  assert.deepEqual(seatSolidsOf(blankets), []);
+});
+
+test("seatSolidsOf attaches unit seatFacing from approach direction (fallback to yaw) and defaults baseY to 0", () => {
+  const sample = SEATS.filter(
+    (s) => !BLANKET_SEATS.some((b) => b.id === s.id),
+  ).slice(0, 10);
+  const solids = seatSolidsOf(sample);
+  assert.equal(solids.length, sample.length);
+  for (let i = 0; i < sample.length; i++) {
+    const s = sample[i];
+    const sol = solids[i];
+    assert.equal(sol.role, "seat");
+    assert.equal(sol.climbable, true);
+    assert.equal(sol.seatId, s.id);
+    assert.equal(sol.baseY, 0);
+    assert.ok(Math.abs(sol.topY - s.height) < 1e-9);
+    assert.ok(sol.seatFacing);
+    const [fx, fz] = sol.seatFacing;
+    assert.ok(Math.abs(Math.hypot(fx, fz) - 1) < 1e-9);
+    const dx = s.approach[0] - s.at[0];
+    const dz = s.approach[1] - s.at[1];
+    const len = Math.hypot(dx, dz);
+    const ex = len >= 1e-6 ? dx / len : Math.sin(s.yaw);
+    const ez = len >= 1e-6 ? dz / len : Math.cos(s.yaw);
+    assert.ok(Math.abs(fx - ex) < 1e-9);
+    assert.ok(Math.abs(fz - ez) < 1e-9);
+  }
+  const [fallback] = seatSolidsOf([
+    {
+      id: "zero-approach",
+      room: "city",
+      at: [1, 2],
+      approach: [1, 2],
+      height: 0.5,
+      yaw: Math.PI / 3,
+    },
+  ]);
+  assert.ok(fallback?.seatFacing);
+  assert.ok(Math.abs(fallback.seatFacing[0] - Math.sin(Math.PI / 3)) < 1e-9);
+  assert.ok(Math.abs(fallback.seatFacing[1] - Math.cos(Math.PI / 3)) < 1e-9);
 });

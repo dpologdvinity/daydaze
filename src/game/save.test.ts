@@ -12,6 +12,7 @@ import {
 } from "./petTraining.ts";
 import { adopt } from "./pet.ts";
 import assert from "node:assert/strict";
+import { DEFAULT_COLD } from "./cold.ts";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { encodeWear, outfitWear } from "./wardrobe.ts";
@@ -35,6 +36,9 @@ import {
   generateGuestName,
   isValidDisplayName,
   adoptStoredSave,
+  cleanProfileId,
+  ensureProfileId,
+  sameSaveIdentity,
   loadSave,
   planPersist,
   serializeSave,
@@ -74,6 +78,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     courier: { run: null, result: null, reputation: 0 },
     bests: {},
@@ -146,6 +151,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     stash: { sofa: 2, lamp: 3 },
     jail: { endsAt: 1_900_000_000_000 },
     injury: { endsAt: 1_900_000_001_000 },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 3, bans: { bodega: 1_900_000_000_000 }, stolen: {} },
     courier: { run: null, result: null, reputation: 0 },
     bests: {},
@@ -280,6 +286,7 @@ test("a save from before the swimsuit slot still loads", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     courier: { run: null, result: null, reputation: 0 },
     bests: {},
@@ -375,6 +382,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     courier: { run: null, result: null, reputation: 0 },
     bests: {},
@@ -443,6 +451,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     stash: { ...STARTER_STASH },
     jail: { endsAt: null },
     injury: { endsAt: null },
+    cold: { ...DEFAULT_COLD },
     crime: { offences: 0, bans: {}, stolen: {} },
     courier: { run: null, result: null, reputation: 0 },
     bests: {},
@@ -1429,4 +1438,103 @@ test("two tabs preserve strain discoveries for the same player only", () => {
       ?.strainCollection,
     ["velvet-orbit"],
   );
+});
+
+test("stable profileId keeps hobby records merged across renames and isolated across distinct accounts", () => {
+  assert.equal(cleanProfileId("local_abc-123"), "local_abc-123");
+  assert.equal(cleanProfileId("bad id!"), undefined);
+  assert.equal(cleanProfileId(""), undefined);
+  assert.equal(cleanProfileId(42), undefined);
+
+  const beforeRename: SaveV1 = {
+    ...createDefaultSave("Guest123"),
+    profileId: "prof_1",
+    fishJournal: { marina: { Sardine: 0.3 } },
+    strainCollection: ["mango-mosaic"],
+  };
+  const afterRename: SaveV1 = {
+    ...createDefaultSave("Kai"),
+    profileId: "prof_1",
+    fishJournal: { forest: { "Brook trout": 0.9 } },
+    strainCollection: ["velvet-orbit"],
+  };
+  assert.equal(sameSaveIdentity(beforeRename, afterRename), true);
+  const merged = adoptStoredSave(
+    beforeRename,
+    serializeSave(afterRename),
+    afterRename.name,
+  );
+  assert.deepEqual(merged?.fishJournal, {
+    forest: { "Brook trout": 0.9 },
+    marina: { Sardine: 0.3 },
+  });
+  assert.deepEqual(merged?.strainCollection, ["mango-mosaic", "velvet-orbit"]);
+
+  // Distinct accounts sharing the exact same display name must NOT merge.
+  const otherAccount: SaveV1 = {
+    ...createDefaultSave("Kai"),
+    profileId: "prof_2",
+    fishJournal: { farm: { Minnow: 0.2 } },
+    strainCollection: ["sunlit-prism"],
+  };
+  assert.equal(sameSaveIdentity(afterRename, otherAccount), false);
+  const isolated = adoptStoredSave(
+    afterRename,
+    serializeSave(otherAccount),
+    otherAccount.name,
+  );
+  assert.deepEqual(isolated?.fishJournal, { farm: { Minnow: 0.2 } });
+  assert.deepEqual(isolated?.strainCollection, ["sunlit-prism"]);
+
+  // Legacy saves without profileId drop invalid ids; one-sided profileId must
+  // never fall back to display name (prevents merging unrelated accounts).
+  const loadedLegacy = loadSave(
+    JSON.stringify({ version: 1, name: "Kai", profileId: "bad space" }),
+    "Fallback",
+  );
+  assert.equal("profileId" in loadedLegacy, false);
+  assert.equal(sameSaveIdentity(loadedLegacy, afterRename), false);
+  assert.equal(
+    adoptStoredSave(afterRename, serializeSave(loadedLegacy), loadedLegacy.name)
+      ?.profileId,
+    undefined,
+  );
+  // Two legacy saves without profileId still fall back to display name.
+  const otherLegacy = loadSave(
+    JSON.stringify({ version: 1, name: "Kai" }),
+    "Fallback",
+  );
+  assert.equal(sameSaveIdentity(loadedLegacy, otherLegacy), true);
+
+  // Automatic provisioning keeps a rename flow linked without manual IDs.
+  const provisioned = ensureProfileId(
+    loadSave(JSON.stringify({ version: 1, name: "OldName" }), "Fallback"),
+    () => "auto_prof_1",
+  );
+  assert.equal(provisioned.profileId, "auto_prof_1");
+  const renamed = {
+    ...provisioned,
+    name: "NewName",
+    fishJournal: { forest: { "Brook trout": 0.9 } },
+  };
+  const withFish = {
+    ...provisioned,
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  assert.equal(sameSaveIdentity(withFish, renamed), true);
+  assert.deepEqual(
+    adoptStoredSave(withFish, serializeSave(renamed), renamed.name)
+      ?.fishJournal,
+    { forest: { "Brook trout": 0.9 }, marina: { Sardine: 0.3 } },
+  );
+  // Already provisioned save keeps its existing profileId unchanged.
+  assert.equal(
+    ensureProfileId(provisioned, () => "other"),
+    provisioned,
+  );
+  // Default generator produces a valid profileId without custom callback.
+  const autoId = ensureProfileId(
+    loadSave(JSON.stringify({ version: 1, name: "Fresh" }), "Fallback"),
+  ).profileId;
+  assert.equal(cleanProfileId(autoId), autoId);
 });

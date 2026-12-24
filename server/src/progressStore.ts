@@ -271,16 +271,22 @@ export async function updateProgress(
   decide: (
     state: ProgressState,
   ) => { state: ProgressState; effects: WeeklyEffects; result: Outcome } | null,
-): Promise<{ state: ProgressState; result: Outcome } | null | "busy"> {
+): Promise<
+  { state: ProgressState; rev: number; result: Outcome } | null | "busy"
+> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const decided = decide(from.state);
     if (!decided) return null;
     // nothing changed (a place already visited): no write, no revision bump
     if (decided.state === from.state)
-      return { state: from.state, result: decided.result };
+      return { state: from.state, rev: from.rev, result: decided.result };
     if (await write(db, userId, from, decided.state, decided.effects, now))
-      return { state: decided.state, result: decided.result };
+      return {
+        state: decided.state,
+        rev: from.rev + 1,
+        result: decided.result,
+      };
   }
   return "busy";
 }
@@ -506,14 +512,14 @@ async function settleHobbyScores(
  * progress revision, so simultaneous saves keep both permanent discoveries.
  * Ordinary uploads keep their previous last-writer behavior for other fields,
  * but retry if a hobby or progress write changed the revision under them. */
-export async function persistAccountSave(
+export async function persistAccountSaveWithRev(
   db: Db,
   userId: string,
   name: string,
   save: SaveV1,
   now: number,
   hobbiesOnly = false,
-): Promise<SaveV1 | "busy"> {
+): Promise<{ save: SaveV1; rev: number } | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const row = await db
@@ -588,7 +594,28 @@ export async function persistAccountSave(
         now,
       )
     )
-      return owned;
+      return { save: owned, rev: from.rev + 1 };
   }
   return "busy";
+}
+
+/** Preserve permanent collectibles while a second device uploads a different save.
+ * Compare the previously read JSON in the upsert and retry a lost race. */
+export async function persistAccountSave(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+  hobbiesOnly = false,
+): Promise<SaveV1 | "busy"> {
+  const result = await persistAccountSaveWithRev(
+    db,
+    userId,
+    name,
+    save,
+    now,
+    hobbiesOnly,
+  );
+  return result === "busy" ? "busy" : result.save;
 }

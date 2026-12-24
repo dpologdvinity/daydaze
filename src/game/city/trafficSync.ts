@@ -47,7 +47,12 @@ export type TrafficReference = { traffic: Traffic; era: number; ticks: number };
 
 /** An empty reference; the first `advanceReference` seeds it. */
 export const createReference = (): TrafficReference => ({
-  traffic: { cars: [], time: 0, alarms: 0 },
+  traffic: {
+    cars: [],
+    time: 0,
+    alarms: 0,
+    crashSound: { energy: 0, x: 0, z: 0 },
+  },
   era: -1,
   ticks: 0,
 });

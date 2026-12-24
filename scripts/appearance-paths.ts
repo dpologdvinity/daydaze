@@ -56,7 +56,7 @@ export function affectsAppearance(paths: readonly string[]): boolean {
       !path.endsWith(".py") &&
       (FILES.has(path) ||
         DIRECTORIES.some((prefix) => path.startsWith(prefix)) ||
-        path.startsWith("public/models/doll-") ||
+        path.startsWith("public/models/doll/textures/doll-") ||
         path.startsWith("scripts/appearance-")),
   );
 }

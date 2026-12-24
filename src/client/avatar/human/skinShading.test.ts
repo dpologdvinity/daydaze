@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import {
+  addGarmentCover,
+  addLashCoverage,
+  addSkinScatter,
+  addTuck,
+} from "./skinShading.ts";
 
 const standard = THREE.ShaderLib.standard.fragmentShader;
 const standardVertex = THREE.ShaderLib.standard.vertexShader;
@@ -73,4 +78,18 @@ test("a shader without the anchor is refused, not passed through", () => {
   assert.throws(() => addSkinScatter("void main() {}"));
   assert.throws(() => addLashCoverage("void main() {}"));
   assert.throws(() => addTuck("void main() {}"));
+});
+
+test("cover masks discard fully covered skin in color and shadow passes", () => {
+  for (const lib of [
+    THREE.ShaderLib.standard,
+    THREE.ShaderLib.depth,
+    THREE.ShaderLib.distance,
+  ]) {
+    assert.match(addTuck(lib.vertexShader), /vGarmentCover = texelFetch/);
+    assert.match(
+      addGarmentCover(lib.fragmentShader),
+      /if \(vGarmentCover > 0\.999\) discard;/,
+    );
+  }
 });
