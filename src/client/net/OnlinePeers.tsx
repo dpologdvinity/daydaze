@@ -492,7 +492,7 @@ export function OnlinePeers({
       buzzTier(getBuzz()),
       pair?.placed ? { emote: pair.e, role: pair.role } : undefined,
       driving.passenger !== null,
-      jumping(Date.now()),
+      jumping(performance.now()),
       reactingNow() ?? undefined,
       shownUnder(strongest(getMeters()) ?? undefined, activeTier()),
     );
