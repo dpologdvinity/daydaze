@@ -4800,6 +4800,13 @@ test("the Galleria: buy at Glitterbox and Platform Palace, and wear them", async
   // the Galleria compiles for minutes on SwiftShader, under the loading veil
   test.setTimeout(480_000);
   const errors = collectErrors(page);
+  const checkoutAudio: string[] = [];
+  page.on("request", (request) => {
+    if (
+      /\/audio\/shop-checkout\.(ogg|mp3)$/.test(new URL(request.url()).pathname)
+    )
+      checkoutAudio.push(request.url());
+  });
   await page.goto(`${VELVET}&debug=1&time=12:00&date=2026-12-23`);
   await page.getByRole("button", { name: "Go to the Galleria" }).click();
   await expect(roomTitle(page)).toHaveText("Starlight Galleria");
@@ -4811,7 +4818,9 @@ test("the Galleria: buy at Glitterbox and Platform Palace, and wear them", async
   const row = shop
     .getByRole("listitem")
     .filter({ hasText: "Baby tee and mini" });
+  expect(checkoutAudio).toEqual([]);
   await row.getByRole("button", { name: "Buy" }).click();
+  await expect.poll(() => checkoutAudio.length).toBeGreaterThan(0);
   await expect(shop).toContainText("55 coins");
   await expect(row.getByRole("button", { name: "Wear" })).toBeVisible();
   await shop.getByRole("button", { name: "Close" }).click();
