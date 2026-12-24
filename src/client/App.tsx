@@ -5,7 +5,6 @@
 
 import {
   lazy,
-  type ComponentProps,
   Suspense,
   useCallback,
   useEffect,
