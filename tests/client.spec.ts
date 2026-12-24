@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/dealer.ts";
 import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
+import { STALLS } from "../src/game/city/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/walkIns.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
@@ -11,6 +12,8 @@ import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import {
   COURIER_SOUND_IDS,
+  TRANSIT_SOUND_IDS,
+  STREET_LOOP_IDS,
   VEHICLE_IMPACT_IDS,
 } from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
@@ -6385,7 +6388,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     "step-pavement",
     "step-wood",
     "step-sand",
-    "bus-door",
+    ...TRANSIT_SOUND_IDS,
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,
   ];
@@ -6396,8 +6399,49 @@ test("city audio files load only after a gesture", async ({ page }) => {
     .toBe(true);
   // The city preloads its own ambience and one-shots only.
   expect(
-    requests.every((id) => citySounds.includes(id) || id === "bus-engine"),
+    requests.every(
+      (id) =>
+        citySounds.includes(id) || STREET_LOOP_IDS.some((loop) => loop === id),
+    ),
   ).toBe(true);
+});
+
+test("night market recordings load only when nearby stalls open", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const stall = STALLS.find((entry) => entry.steam);
+  if (!stall) throw new Error("night market has no cooking stall");
+  const requests = new Set<string>();
+  page.on("request", (request) => {
+    const id = new URL(request.url()).pathname.match(
+      /^\/audio\/([^/]+)\.(ogg|mp3)$/,
+    )?.[1];
+    if (id) requests.add(id);
+  });
+  await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
+  await page.goto(
+    `${STILL}&room=city&at=${stall.at[0]},${stall.at[1] + 3 * stall.facing}`,
+  );
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  expect(requests.size).toBe(0);
+  await page.keyboard.press("Shift");
+  await expect
+    .poll(() => requests.has("transit-door-open"), { timeout: 60_000 })
+    .toBe(true);
+  expect(requests.has("night-market-crowd")).toBe(false);
+  expect(requests.has("night-market-sizzle")).toBe(false);
+  await page.clock.setFixedTime(new Date("2026-12-24T01:00:00Z"));
+  await expect
+    .poll(
+      () =>
+        requests.has("night-market-crowd") &&
+        requests.has("night-market-sizzle"),
+      { timeout: 60_000 },
+    )
+    .toBe(true);
 });
 
 // Board a real scheduled bus, travel, and leave only when its doors reopen.
