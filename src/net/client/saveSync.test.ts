@@ -171,3 +171,92 @@ test("merging the same player's cloud save retains unconfirmed local discoveries
   assert.deepEqual(res.save.strainCollection, ["mango-mosaic", "velvet-orbit"]);
   assert.equal(res.dirty, true);
 });
+
+test("mergePlayerCloudSave keeps remote courier escrow deducted when local coins change during fetch", () => {
+  const base = createDefaultSave("Kai");
+  base.coins = 100;
+  const current = { ...base, coins: 120 }; // earned +20 while fetch was pending
+  const cloudRun = { drop: 0, endsAt: 100_000, health: 100 };
+  const cloud = {
+    ...base,
+    coins: 50, // 50-coin courier deposit already deducted on cloud
+    courier: { run: cloudRun, result: null, reputation: 0 },
+  };
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(res.save.coins, 70);
+  assert.deepEqual(res.save.courier, cloud.courier);
+  assert.equal(res.dirty, true);
+
+  // Overspending locally floors reconciled coins at 0 rather than going negative.
+  const spent = { ...base, coins: 10 };
+  const floored = mergePlayerCloudSave(base, spent, cloud);
+  assert.equal(floored.save.coins, 0);
+  assert.deepEqual(floored.save.courier, cloud.courier);
+});
+
+test("mergePlayerCloudSave keeps local courier contract and deposit delta when cloud has no active run", () => {
+  const base = createDefaultSave("Kai");
+  base.coins = 100;
+  const localRun = { drop: 1, endsAt: 150_000, health: 90 };
+  const current = {
+    ...base,
+    coins: 50, // -50 deposit paid locally
+    courier: { run: localRun, result: null, reputation: 1 },
+  };
+  const cloud = { ...base, coins: 110 }; // +10 reward on cloud
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(res.save.coins, 60);
+  assert.deepEqual(res.save.courier, current.courier);
+  assert.equal(res.dirty, true);
+});
+
+test("mergePlayerCloudSave picks cloud for both wallet and escrow on divergent active runs or account switch", () => {
+  const base = createDefaultSave("Kai");
+  base.coins = 100;
+  const localRun = { drop: 1, endsAt: 150_000, health: 90 };
+  const cloudRun = { drop: 2, endsAt: 160_000, health: 80 };
+  const current = {
+    ...base,
+    coins: 50,
+    courier: { run: localRun, result: null, reputation: 0 },
+  };
+  const cloud = {
+    ...base,
+    coins: 40,
+    courier: { run: cloudRun, result: null, reputation: 2 },
+  };
+  const divergent = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(divergent.save.coins, 40);
+  assert.deepEqual(divergent.save.courier, cloud.courier);
+  assert.equal(divergent.dirty, false);
+
+  // Account switch never leaks previous account's coins or courier run.
+  const otherCloud = {
+    ...createDefaultSave("Other"),
+    coins: 300,
+    courier: { run: cloudRun, result: null, reputation: 5 },
+  };
+  const switched = mergePlayerCloudSave(base, current, otherCloud);
+  assert.equal(switched.save.coins, 300);
+  assert.deepEqual(switched.save.courier, otherCloud.courier);
+  assert.equal(switched.dirty, false);
+});
+
+test("mergePlayerCloudSave keeps local delivery payout when finishing the same active cloud run", () => {
+  const activeRun = { drop: 0, endsAt: 100_000, health: 100 };
+  const base = {
+    ...createDefaultSave("Kai"),
+    coins: 50,
+    courier: { run: activeRun, result: null, reputation: 0 },
+  };
+  const current = {
+    ...base,
+    coins: 300, // delivered +250 payout locally while fetch was pending
+    courier: { run: null, result: "delivered" as const, reputation: 1 },
+  };
+  const cloud = { ...base };
+  const res = mergePlayerCloudSave(base, current, cloud);
+  assert.equal(res.save.coins, 300);
+  assert.deepEqual(res.save.courier, current.courier);
+  assert.equal(res.dirty, true);
+});

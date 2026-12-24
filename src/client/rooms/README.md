@@ -2,6 +2,8 @@
 
 One 3D scene per room. Each loose `<Room>.tsx` here is the scene `World.tsx` loads (lazily) for a `RoomId` from `src/game/rooms.ts`; the room's data (portals, pads, NPCs, hints) lives in `src/game/`. A room's lowercase folder holds its extras: game panels, `session.ts` state for its minigame, NPCs and sub-scenes. `shared/` is the kit every room uses. Adding a room needs the checklist in `AGENTS.md` (`RoomId`, `ROOMS`, `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, a city door).
 
+For the corresponding pure layout data and venue rules, see [Venue layouts in src/game](../../game/README.md#venue-layouts).
+
 ## Room folders
 
 Most folders hold `*Panel.tsx` overlays (mounted by [`../ui/RoomPanels.tsx`](../ui/README.md)), `session.ts` (client game state), `Npcs.tsx` and layout or art files. The main file is the scene that imports them.

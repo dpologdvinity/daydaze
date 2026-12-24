@@ -79,3 +79,19 @@ test("service status follows the city date and the live hour pin", (t) => {
   setDevHour(8);
   assert.equal(serviceIsOpen("espresso-lab"), true);
 });
+
+test("Thrift Temple counters reopen on the following city day", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 23, 9) });
+  t.after(() => t.mock.timers.reset());
+  assert.equal(serviceStatus("thrift-temple"), "Closed · opens today at 10 AM");
+  assert.equal(serviceIsOpen("thrift-temple"), false);
+  t.mock.timers.setTime(Date.UTC(2026, 11, 23, 17));
+  assert.equal(serviceStatus("thrift-temple"), null);
+  assert.equal(serviceIsOpen("thrift-temple"), true);
+  t.mock.timers.setTime(Date.UTC(2026, 11, 24, 2));
+  assert.equal(serviceStatus("thrift-temple"), "Closed · opens Thu at 10 AM");
+  assert.equal(serviceIsOpen("thrift-temple"), false);
+  t.mock.timers.setTime(Date.UTC(2026, 11, 24, 17));
+  assert.equal(serviceStatus("thrift-temple"), null);
+  assert.equal(serviceIsOpen("thrift-temple"), true);
+});
