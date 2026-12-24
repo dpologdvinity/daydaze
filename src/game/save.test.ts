@@ -1378,4 +1378,9 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
     ensureProfileId(provisioned, () => "other"),
     provisioned,
   );
+  // Default generator produces a valid profileId without custom callback.
+  const autoId = ensureProfileId(
+    loadSave(JSON.stringify({ version: 1, name: "Fresh" }), "Fallback"),
+  ).profileId;
+  assert.equal(cleanProfileId(autoId), autoId);
 });

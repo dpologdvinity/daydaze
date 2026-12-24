@@ -182,13 +182,12 @@ export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
 }
 
 function defaultProfileId(): string {
-  if (
-    typeof crypto !== "undefined" &&
-    typeof crypto.randomUUID === "function"
-  ) {
+  if (typeof crypto.randomUUID === "function") {
     return `p_${crypto.randomUUID()}`;
   }
-  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  const bytes = new Uint32Array(2);
+  crypto.getRandomValues(bytes);
+  return `p_${bytes[0].toString(36)}_${bytes[1].toString(36)}`;
 }
 
 /**
