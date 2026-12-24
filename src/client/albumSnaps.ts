@@ -6,7 +6,7 @@
 import { createStore } from "./rooms/shared/store.ts";
 
 /** One snapshot: a JPEG or PNG data URL, where it was taken, and when. */
-export type Snap = { src: string; place: string; at: number };
+export type Snap = { src: string; place: string; at: number; id?: string };
 
 /** How many snapshots the album keeps. */
 export const SNAP_LIMIT = 12;
@@ -21,7 +21,10 @@ const isSnap = (v: unknown): v is Snap =>
   "place" in v &&
   typeof v.place === "string" &&
   "at" in v &&
-  typeof v.at === "number";
+  typeof v.at === "number" &&
+  Number.isFinite(v.at) &&
+  (!("id" in v) ||
+    (typeof v.id === "string" && /^[a-zA-Z0-9-]{1,48}$/.test(v.id)));
 
 /** Stored snapshots, keeping only well-formed ones (images we made). */
 export function parseSnaps(raw: string | null): Snap[] {
@@ -36,7 +39,30 @@ export function parseSnaps(raw: string | null): Snap[] {
 
 /** The album with `snap` added first, trimmed to SNAP_LIMIT. */
 export const addSnap = (album: readonly Snap[], snap: Snap): Snap[] =>
-  [snap, ...album].slice(0, SNAP_LIMIT);
+  snap.id && album.some((s) => s.id === snap.id)
+    ? [...album]
+    : [snap, ...album].slice(0, SNAP_LIMIT);
+
+const snapKey = (snap: Snap): string =>
+  snap.id
+    ? `booth:${snap.id}`
+    : JSON.stringify([snap.at, snap.place, snap.src]);
+
+/** Preserve stored captures and merge distinct local entries in date order. */
+export function mergeSnaps(
+  stored: readonly Snap[],
+  local: readonly Snap[],
+): Snap[] {
+  const entries = new Map<string, Snap>();
+  for (const snap of [...stored, ...local]) {
+    const key = snapKey(snap);
+    if (!entries.has(key)) entries.set(key, snap);
+  }
+  return [...entries.entries()]
+    .sort(([aKey, a], [bKey, b]) => b.at - a.at || aKey.localeCompare(bKey))
+    .slice(0, SNAP_LIMIT)
+    .map(([, snap]) => snap);
+}
 
 function read(): Snap[] {
   try {
@@ -52,18 +78,54 @@ export const snaps = createStore<{ list: Snap[]; loaded: boolean }>({
   loaded: false,
 });
 
-/** Loads the stored snapshots once. */
+function write(list: Snap[]): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    // full or blocked storage: the album keeps it for this visit only
+    return false;
+  }
+}
+
+let listening = false;
+function syncSnaps(event: StorageEvent): void {
+  if (event.key !== KEY && event.key !== null) return;
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    return;
+  }
+  const latest = parseSnaps(raw);
+  // A delayed event must never resurrect a deleted album or erase a newer one.
+  if (raw === null || event.newValue === null) {
+    snaps.set({ list: latest, loaded: true });
+    return;
+  }
+  // A simultaneous write may already have replaced the event's value. Merge
+  // both values and the current tab so the two writers converge on one album.
+  const list = mergeSnaps(
+    latest,
+    mergeSnaps(parseSnaps(event.newValue), snaps.get().list),
+  );
+  snaps.set({ list, loaded: true });
+  if (JSON.stringify(latest) !== JSON.stringify(list)) write(list);
+}
+
+/** Load the album and keep other tabs' photos visible while this one is open. */
 export function loadSnaps(): void {
+  if (!listening && typeof window !== "undefined") {
+    window.addEventListener("storage", syncSnaps);
+    listening = true;
+  }
   if (!snaps.get().loaded) snaps.set({ list: read(), loaded: true });
 }
 
 /** Files a new snapshot in the album (and on this device). */
-export function keepSnap(snap: Snap): void {
-  const list = addSnap(snaps.get().loaded ? snaps.get().list : read(), snap);
+export function keepSnap(snap: Snap): boolean {
+  loadSnaps();
+  const list = addSnap(mergeSnaps(read(), snaps.get().list), snap);
   snaps.set({ list, loaded: true });
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // full or blocked storage: the album keeps it for this visit only
-  }
+  return write(list);
 }
