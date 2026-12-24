@@ -485,10 +485,11 @@ export function App() {
       if (traveling.current) return false;
       traveling.current = true;
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
-      void playSoundFile("door");
+      void playSoundFile("room-door-open", 0.7);
       setFading(true);
       window.setTimeout(() => {
         setHere(visit(room, spawn));
+        void playSoundFile("room-door-close", 0.7);
         setFading(false);
         traveling.current = false;
       }, FADE_MS);

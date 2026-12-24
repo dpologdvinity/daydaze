@@ -9,7 +9,11 @@ import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS } from "../src/game/look.ts";
-import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
+import {
+  COURIER_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  CAR_DOOR_SOUND_IDS,
+} from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -6332,6 +6336,8 @@ test("city audio files load only after a gesture", async ({ page }) => {
     "step-wood",
     "step-sand",
     "bus-door",
+    ...ROOM_DOOR_SOUND_IDS,
+    ...CAR_DOOR_SOUND_IDS,
     ...COURIER_SOUND_IDS,
   ];
   await expect

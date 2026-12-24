@@ -28,6 +28,7 @@ import { CITY_AREA } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { playCrashBoom } from "../../audio/worldSounds.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
@@ -152,6 +153,7 @@ export function PlayerCar({
     onFootIncident.current = null;
     session.current = s;
     driving.session = s;
+    void playSoundFile("car-door-close", 0.75);
     stopCarApproach();
     approach.current = null;
     releaseControls();
@@ -164,6 +166,7 @@ export function PlayerCar({
     releaseControls();
     const [x, z] = clampToArea(CITY_AREA, exitPoint(s.car));
     placePlayer(player, x, z);
+    void playSoundFile("car-door-open", 0.75);
     if (s.incident) onFootIncident.current = s;
     onParkRef.current(parkedSession(s));
   };

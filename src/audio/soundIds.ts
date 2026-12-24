@@ -23,11 +23,18 @@ export const COURIER_SOUND_IDS = [
   "courier-seized",
 ] as const;
 
+export const ROOM_DOOR_SOUND_IDS = [
+  "room-door-open",
+  "room-door-close",
+] as const;
+export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
+  | (typeof ROOM_DOOR_SOUND_IDS)[number]
+  | (typeof CAR_DOOR_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
-  | "door"
   | "horn"
   | "coin"
   | "camera"
