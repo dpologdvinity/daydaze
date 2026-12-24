@@ -1,4 +1,6 @@
 // The museum field notebook shows the next clue and collected evidence.
+import { useState } from "react";
+import "./trailPanel.css";
 import { Panel } from "../../ui/kit/index.ts";
 import {
   MUSEUM_TRAILS,
@@ -20,17 +22,31 @@ export function TrailPanel({
   onStart: (id: TrailId) => void;
   onInspect: () => void;
 }) {
+  const [expanded, setExpanded] = useState(true);
   const id = journal?.active;
   const trail = id ? MUSEUM_TRAILS[id] : undefined;
   const count = id ? (journal?.steps[id] ?? 0) : 0;
   const stop = trail?.stops[count];
   if (venue !== "museum" && !trail) return null;
+  if (!expanded)
+    return (
+      <button
+        className="trail-launcher"
+        type="button"
+        onClick={() => setExpanded(true)}
+      >
+        Open field notebook
+      </button>
+    );
   return (
     <Panel
       title="Museum field trails"
-      className="room-game-panel"
+      className="trail-notebook"
       aria-label="Museum field trails"
     >
+      <button type="button" onClick={() => setExpanded(false)}>
+        Hide field notebook
+      </button>
       {trail && stop && (
         <>
           <strong>
@@ -59,7 +75,14 @@ export function TrailPanel({
           return (
             <div key={key}>
               {finished ? (
-                <p role="status">{route.exhibit} · Exhibit complete</p>
+                <section>
+                  <p role="status">{route.exhibit} · Exhibit complete</p>
+                  <ol>
+                    {route.stops.map((entry) => (
+                      <li key={entry.venue}>{entry.evidence}</li>
+                    ))}
+                  </ol>
+                </section>
               ) : (
                 <button
                   type="button"
