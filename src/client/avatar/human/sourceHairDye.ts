@@ -1,9 +1,35 @@
 // Recolors original hair textures at render time while keeping their pixels intact.
-import { ShaderChunk, type MeshStandardMaterial } from "three";
+import {
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  ShaderChunk,
+  type Material,
+} from "three";
 import { hairDye } from "./hairDye.ts";
 
+/** Clone a source-backed glTF hair material, including authored unlit materials. */
+export function cloneSourceHairMaterial(
+  material: Material | Material[],
+  color: string,
+) {
+  if (
+    !(
+      material instanceof MeshStandardMaterial ||
+      material instanceof MeshBasicMaterial
+    ) ||
+    !material.name.startsWith("hair_original_")
+  )
+    return null;
+  const clone = material.clone();
+  dyeSourceHair(clone, color);
+  return clone;
+}
+
 /** Preserve source material maps and shade the selected color by source luminance. */
-export function dyeSourceHair(material: MeshStandardMaterial, color: string) {
+export function dyeSourceHair(
+  material: MeshStandardMaterial | MeshBasicMaterial,
+  color: string,
+) {
   if (material.map) material.map.anisotropy = 8;
   // MakeHuman's alpha-to-coverage cards keep their soft edge without sorting
   // every overlapping lock. Imported glTF materials keep their own alpha mode.
