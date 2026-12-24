@@ -10,7 +10,10 @@ import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
-import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
+import {
+  COURIER_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
+} from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -6382,6 +6385,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     ...FOOTSTEP_SOUND_IDS,
     "bus-door",
     ...COURIER_SOUND_IDS,
+    ...VEHICLE_IMPACT_IDS,
   ];
   await expect
     .poll(() => citySounds.every((id) => requests.includes(id)), {

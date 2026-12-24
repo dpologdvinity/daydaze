@@ -1429,6 +1429,7 @@ spinbutton
 splashback
 splashless
 spyder
+squareal
 srcx
 starchild
 starla

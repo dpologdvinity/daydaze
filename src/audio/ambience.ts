@@ -3,6 +3,7 @@ import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   COURIER_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -123,7 +124,8 @@ export function soundsFor(
     (room === "apartment" && allows(tier, "drugs"))
   )
     sounds.push("farm-plant", "farm-water", "farm-harvest");
-  if (room === "city") sounds.push("bus-door", ...COURIER_SOUND_IDS);
+  if (room === "city")
+    sounds.push("bus-door", ...COURIER_SOUND_IDS, ...VEHICLE_IMPACT_IDS);
   else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
   else if (
     room === "water-park" ||
