@@ -1,0 +1,112 @@
+name: Hair bake
+# Manual QA artifacts only. The selected styles must already be registered on
+# the selected ref and their licensed source packages archived on original-assets.
+on:
+  workflow_dispatch:
+    inputs:
+      styles:
+        description: "Comma-separated refit style IDs"
+        required: true
+        type: string
+      sources:
+        description: "Comma-separated original-assets Sketchfab folder names"
+        required: true
+        type: string
+      body:
+        description: "Doll body"
+        required: true
+        default: both
+        type: choice
+        options:
+          - both
+          - female
+          - male
+permissions:
+  contents: read
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    # Step limits total 223 minutes, reserving 17 for runner overhead.
+    timeout-minutes: 240
+    env:
+      BLENDER: "5.3.0"
+      HAIR_STYLES: ${{ inputs.styles }}
+      HAIR_SOURCES: ${{ inputs.sources }}
+      HAIR_SEX: ${{ inputs.body }}
+      SOURCE_ARCHIVE: ${{ github.workspace }}/source-archive
+    steps:
+      - name: Set scratch paths
+        timeout-minutes: 1
+        run: |
+          {
+            echo "HAIR_DOWNLOADS=$RUNNER_TEMP/hair-input"
+            echo "DOLL_OUT=$RUNNER_TEMP/hair-bake/raw"
+            echo "DOLL_OPT_OUT=$RUNNER_TEMP/hair-bake/models"
+          } >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 5
+        with:
+          persist-credentials: false
+      - name: Validate input syntax
+        timeout-minutes: 2
+        run: python3 scripts/hair-bake/validate.py --inputs-only
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 10
+        with:
+          ref: original-assets
+          path: source-archive
+          persist-credentials: false
+          sparse-checkout: hair/SHA256SUMS
+          sparse-checkout-cone-mode: false
+      - name: Load and verify requested source packages
+        timeout-minutes: 10
+        run: |
+          IFS=, read -r -a folders <<< "$HAIR_SOURCES"
+          for folder in "${folders[@]}"; do
+            git -C "$SOURCE_ARCHIVE" sparse-checkout add --no-cone "/hair/sketchfab/$folder/"
+          done
+          python3 scripts/hair-bake/validate.py
+          mkdir -p "$RUNNER_TEMP/hair-bake"
+          git -C "$SOURCE_ARCHIVE" rev-parse HEAD > "$RUNNER_TEMP/hair-bake/source-commit.txt"
+          cp "$SOURCE_ARCHIVE/hair/SHA256SUMS" "$RUNNER_TEMP/hair-bake/source-checksums.txt"
+          mkdir -p "$RUNNER_TEMP/hair-bake/licenses"
+          for folder in "${folders[@]}"; do
+            cp "$HAIR_DOWNLOADS/$folder/extracted/license.txt" "$RUNNER_TEMP/hair-bake/licenses/$folder.txt"
+          done
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 15
+      - name: Install Blender
+        timeout-minutes: 20
+        run: |
+          sudo apt-get install -y --no-install-recommends \
+            libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 libgl1 libsm6 libegl1
+          file="blender-${BLENDER}-linux-x64.tar.xz"
+          for base in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/$file" \
+              "$base/Blender${BLENDER%.*}/$file" && break
+          done
+          tar -xJf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/blender-${BLENDER}-linux-x64" >> "$GITHUB_PATH"
+      - name: Validate registered styles and source mapping
+        timeout-minutes: 5
+        run: env -u HAIR_FULL blender --background --factory-startup --python-exit-code 1 --python scripts/hair-bake/preflight.py
+      - name: Fetch body dependencies
+        timeout-minutes: 15
+        run: |
+          bash art/doll/blender/fetch_makehuman.sh --base-only
+      - name: Build and inspect models
+        timeout-minutes: 120
+        run: bash scripts/hair-bake/run.sh 2>&1 | tee "$RUNNER_TEMP/hair-bake/build.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        timeout-minutes: 15
+        if: always()
+        with:
+          name: hair-bake-${{ github.run_id }}
+          path: ${{ runner.temp }}/hair-bake/
+          if-no-files-found: warn
+          retention-days: 7

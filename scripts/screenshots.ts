@@ -270,6 +270,26 @@ function inviteShot(
   };
 }
 
+/** Capture a real solo booth print in the current browser context. */
+async function takeBoothPrint(page: Page) {
+  await expect(page.getByRole("img", { name: "3D room view" })).toHaveAttribute(
+    "data-frames",
+    "10",
+    { timeout: 240_000 },
+  );
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
+}
+
 /** The adult grow station has both its mature and young plant visible. */
 function growShot(name: string, quality: "low" | "high", cam: string) {
   return {
@@ -2611,6 +2631,29 @@ const SHOTS: {
   },
   { name: "amusement-park-wide", query: "room=amusement-park" },
   {
+    name: "photo-booth-exterior",
+    query: "room=amusement-park&at=-7.9,-7.4&yaw=1.57&view=full&dist=5",
+  },
+  {
+    name: "photo-booth-print",
+    query: "room=amusement-park&at=-7.9,-7.4",
+    act: takeBoothPrint,
+  },
+  {
+    name: "apartment-photos",
+    query: "room=amusement-park&at=-7.9,-7.4",
+    act: async (page) => {
+      await takeBoothPrint(page);
+      await page.goto(
+        `${BASE}/?room=apartment&quality=low&still=1&cam=1.5,2.15,0,-3.92,1.95,0`,
+        { timeout: 300_000 },
+      );
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-apartment-photos", "1", { timeout: 120_000 });
+    },
+  },
+  {
     name: "amusement-park-coaster",
     query: "room=amusement-park&ride=coaster",
     live: true,
@@ -3084,6 +3127,18 @@ const SHOTS: {
   {
     name: "city-day",
     query: "room=city&view=full&time=12:00",
+    act: cityReady,
+  },
+  {
+    name: "fruit-stand-detail",
+    query:
+      "room=city&quality=low&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
+    act: cityReady,
+  },
+  {
+    name: "fruit-stand-detail-high",
+    query:
+      "room=city&quality=high&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
     act: cityReady,
   },
   {
@@ -3986,7 +4041,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true }))",
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true }))",
       );
       await expect(
         page.getByRole("dialog", { name: "Collections" }),
@@ -4019,7 +4074,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
       );
       await expect(
         page.getByRole("region", { name: "Starboard Marina" }),
@@ -5313,6 +5368,20 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "FREE Male Fashion Hair collection 01" (refit_hair.py):
+  // the men front and back, the women front
+  ...[
+    "faux-hawk,mop-fringe,wavy-side-part,middle-part-flow,bowl-cut",
+    "center-curtains,slick-half-tail,swept-side-part,fade-crop,undercut-swoop",
+    "fade-quiff,textured-fade,tousled-fringe,curly-top",
+  ].flatMap((styles, i) => {
+    const q = `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,b77a3e,3a6bff`;
+    return [
+      lineupShot(`hair-vpm-${i + 1}`, `${q}&men=1`),
+      lineupShot(`hair-vpm-${i + 1}-back`, `${q}&men=1&${BEHIND}`),
+      lineupShot(`hair-vpm-${i + 1}-women`, q),
+    ];
+  }),
   // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
   // front, back, on the man, and on the low tier for the cards' alpha sorting
   ...[
