@@ -1,5 +1,4 @@
 // A bounded freshwater tank with swimming fish, a glass shell and editable decor.
-import { Suspense } from "react";
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import { useQuality } from "../../world/quality.ts";
 import type { Aquascape } from "../../../game/home/aquascape.ts";
@@ -74,10 +73,10 @@ export function Tank({ config }: { config: Aquascape }) {
           </group>
         </AssetSlot>
       )}
-      <Suspense fallback={null}>
+      <AssetSlot key={config.fish}>
         {Array.from({ length: count }, (_, i) => (
           <SwimmingCreature
-            key={i}
+            key={`${config.fish}-${i}`}
             kind={KINDS[config.fish]}
             glow={0.2}
             scale={config.fish === "goldfish" ? 0.37 : 0.55}
@@ -90,7 +89,7 @@ export function Tank({ config }: { config: Aquascape }) {
             }}
           />
         ))}
-      </Suspense>
+      </AssetSlot>
       <mesh position={[0, 0.88, 0]}>
         <boxGeometry args={[1.68, 0.62, 0.7]} />
         <meshPhysicalMaterial

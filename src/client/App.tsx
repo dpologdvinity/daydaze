@@ -1783,31 +1783,32 @@ export function App() {
         )}
         {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
-            {save.home.furniture.some(
-              (item) => item.id === "aquarium-tank",
-            ) && (
-              <AquascapePanel
-                config={save.home.aquascape}
-                discovered={save.visited.includes("aquarium")}
-                onChange={(draft) =>
-                  setSave((s) => {
-                    const aquascape = changeAquascape(
-                      draft,
-                      s.visited.includes("aquarium"),
-                    );
-                    return aquascape
-                      ? { ...s, home: { ...s.home, aquascape } }
-                      : s;
-                  })
-                }
-              />
-            )}
             <ApartmentPanel
               home={save.home}
               stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
-            />
+            >
+              {save.home.furniture.some(
+                (item) => item.id === "aquarium-tank",
+              ) && (
+                <AquascapePanel
+                  config={save.home.aquascape}
+                  discovered={save.visited.includes("aquarium")}
+                  onChange={(draft) =>
+                    setSave((s) => {
+                      const aquascape = changeAquascape(
+                        draft,
+                        s.visited.includes("aquarium"),
+                      );
+                      return aquascape
+                        ? { ...s, home: { ...s.home, aquascape } }
+                        : s;
+                    })
+                  }
+                />
+              )}
+            </ApartmentPanel>
           </LazyPanel>
         )}
         {here.room === "jail" && (

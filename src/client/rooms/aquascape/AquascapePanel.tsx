@@ -1,5 +1,4 @@
 // Own-home controls for customizing the tank without replacing its furniture.
-import { Panel } from "../../ui/kit/index.ts";
 import {
   DEFAULT_AQUASCAPE,
   TANK_FISH,
@@ -16,11 +15,8 @@ export function AquascapePanel({
   onChange: (config: Aquascape) => void;
 }) {
   return (
-    <Panel
-      title="Aquascaping"
-      className="room-game-panel"
-      aria-label="Aquascaping"
-    >
+    <details open aria-label="Aquascaping">
+      <summary>Aquascaping</summary>
       <div className="game-row" role="group" aria-label="Fish">
         {TANK_FISH.map((fish) => (
           <button
@@ -68,6 +64,6 @@ export function AquascapePanel({
           </button>
         ))}
       </div>
-    </Panel>
+    </details>
   );
 }
