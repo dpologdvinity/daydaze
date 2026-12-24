@@ -31,6 +31,8 @@
   "ignoreExportsUsedInFile": true,
   // system tool called by scripts/gen-sounds.mjs
   "ignoreBinaries": ["ffmpeg"],
+  // sharp is pinned via package.json overrides and only used by scripts/capture-city-map.ts
+  "ignoreDependencies": ["sharp"],
   "ignoreIssues": {
     // BREATHE_HZ landed on main with in-progress substance work and isn't
     // imported yet; revisit with the other dead exports in #40
