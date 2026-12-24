@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   startTrail,
   advanceTrail,
+  advanceTrailSave,
   cleanTrailJournal,
   MUSEUM_TRAILS,
 } from "./museumTrails.ts";
@@ -34,4 +35,17 @@ test("malformed trail saves cannot skip beyond a bounded route", () => {
     { active: "water", steps: { craft: 0, water: 0 } },
   );
   assert.equal(cleanTrailJournal(null), undefined);
+});
+
+test("guest milestone rewards a completed route once and account journals grant no client XP", () => {
+  const base = createDefaultSave("Mango");
+  const journal = { active: "craft", steps: { craft: 3, water: 0 } } as const;
+  const save: ReturnType<typeof createDefaultSave> = {
+    ...base,
+    museumTrails: journal,
+  };
+  const finished = advanceTrailSave(save, "museum", true);
+  assert.equal(finished.progression.xp.fame, 25);
+  assert.equal(advanceTrailSave(finished, "museum", true), finished);
+  assert.equal(advanceTrailSave(save, "museum", false).progression.xp.fame, 0);
 });

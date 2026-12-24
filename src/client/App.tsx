@@ -187,7 +187,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
-import { advanceTrail, startTrail } from "../game/museumTrails.ts";
+import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -1783,12 +1783,11 @@ export function App() {
               }
               onInspect={() =>
                 setSave((s) =>
-                  s.museumTrails
-                    ? {
-                        ...s,
-                        museumTrails: advanceTrail(s.museumTrails, venue),
-                      }
-                    : s,
+                  advanceTrailSave(
+                    s,
+                    venue,
+                    account.get().me?.isGuest !== false,
+                  ),
                 )
               }
             />

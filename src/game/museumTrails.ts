@@ -1,5 +1,7 @@
 // Ordered museum field trails through existing, public city venues.
 import type { RoomId } from "./rooms.ts";
+import { addXp, type Progression } from "./progression/progression.ts";
+import { earn } from "./wallet.ts";
 import { isRecord } from "./typed.ts";
 
 type TrailStop = { venue: RoomId; clue: string; evidence: string };
@@ -109,5 +111,26 @@ export function advanceTrail(
   return {
     active: count === trail.stops.length ? null : id,
     steps: { ...journal.steps, [id]: count },
+  };
+}
+
+/** Local guest milestones use the same rank/coin rules as other hobbies. */
+export function advanceTrailSave<
+  T extends {
+    museumTrails?: TrailJournal;
+    progression: Progression;
+    coins: number;
+  },
+>(save: T, venue: RoomId, guest: boolean): T {
+  if (!save.museumTrails) return save;
+  const museumTrails = advanceTrail(save.museumTrails, venue);
+  if (museumTrails === save.museumTrails) return save;
+  if (!guest || museumTrails.active !== null) return { ...save, museumTrails };
+  const reward = addXp(save.progression, "fame", 25);
+  return {
+    ...save,
+    museumTrails,
+    progression: reward.progression,
+    coins: earn(save.coins, reward.coins),
   };
 }
