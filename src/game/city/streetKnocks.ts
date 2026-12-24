@@ -370,7 +370,7 @@ export function holdForFight(
   const event: StreetEvent = {
     kind: "watch",
     at: time,
-    hold: 120,
+    hold: Infinity,
     push: [target[0] - start[0], target[1] - start[1]],
     pushSeconds: 0.6,
     from: [0, 0],
@@ -385,13 +385,13 @@ export function holdForFight(
   return true;
 }
 export function releaseFightWatcher(s: StreetState, time: number): void {
-  if (s.ev?.kind === "watch" && s.ev.hold === 120)
+  if (s.ev?.kind === "watch" && s.ev.hold === Infinity)
     s.ev.hold = Math.max(0, time - s.ev.at);
 }
 
-/** A car hit, remote reaction or elapsed hold can interrupt an encounter. */
+/** A car hit or an explicit release can interrupt an encounter. */
 export function heldForFight(s: StreetState, time: number): boolean {
-  return s.ev?.kind === "watch" && s.ev.hold === 120 && busy(s, time);
+  return s.ev?.kind === "watch" && s.ev.hold === Infinity && busy(s, time);
 }
 
 /** A peer's fight can animate a pedestrian, never another player. */

@@ -372,3 +372,19 @@ test("fight holds preserve a displaced walker and reject remote reactions", () =
   );
   assert.equal(heldForFight(s, time + 1), true);
 });
+
+test("a long fight holds its opponent until explicit release", () => {
+  const state = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const spot = [at.x, at.z] as const;
+  assert.ok(holdForFight(state, p, time, spot, spot));
+  const later = time + 180;
+  settle(state, later);
+  assert.equal(heldForFight(state, later), true);
+  assert.ok(dist(streetPose(p, state, later, fresh()), at) < 0.001);
+  releaseFightWatcher(state, later);
+  settle(state, later + 10);
+  assert.equal(state.ev, null);
+  assert.equal(state.lag, 180);
+});
