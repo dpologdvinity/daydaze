@@ -11,13 +11,23 @@ test("street loops fade out and a canceled pending decode cannot start a source"
   const starts: number[] = [];
   const stops: number[] = [];
   const targets: number[] = [];
+  const rates: number[] = [];
+  const requests: string[] = [];
+  let sourceAlreadyStopped = false;
   const node = () => ({
     connect: (target: unknown) => target,
     disconnect: () => {},
     gain: { value: 1, setTargetAtTime: (level: number) => targets.push(level) },
-    playbackRate: { value: 1, setTargetAtTime: () => {} },
+    playbackRate: {
+      value: 1,
+      setTargetAtTime: (rate: number) => rates.push(rate),
+    },
     start: () => starts.push(1),
-    stop: (at: number) => stops.push(at),
+    stop: (at: number) => {
+      stops.push(at);
+      if (sourceAlreadyStopped)
+        throw new DOMException("Stopped", "InvalidStateError");
+    },
   });
   const fake = {
     currentTime: 10,
@@ -44,13 +54,18 @@ test("street loops fade out and a canceled pending decode cannot start a source"
     resetSharedAudioBusForTests();
     Reflect.set(globalThis, "AudioContext", previous);
   });
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(new Uint8Array([0])),
-  );
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
+    return url.includes("ice-cream-jingle")
+      ? new Response(null, { status: 404 })
+      : new Response(new Uint8Array([0]));
+  });
   setLoop("night-market-crowd", 0.2);
   await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(starts.length, 1);
+  setLoop("night-market-crowd", 0.4, 1.25);
+  assert.equal(targets.at(-1), 0.4);
+  assert.equal(rates.at(-1), 1.25);
   assert.equal(starts.length, 1);
   setLoop("night-market-crowd", 0);
   assert.equal(targets.at(-1), 0);
@@ -59,4 +74,29 @@ test("street loops fade out and a canceled pending decode cannot start a source"
   setLoop("night-market-sizzle", 0);
   await new Promise<void>((resolve) => setImmediate(resolve));
   assert.equal(starts.length, 1);
+
+  setLoop("night-market-crowd", 0.2);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(starts.length, 2);
+  fake.state = "suspended";
+  sourceAlreadyStopped = true;
+  setLoop("night-market-crowd", 0);
+  assert.deepEqual(stops, [10.5, 0]);
+  fake.state = "running";
+  sourceAlreadyStopped = false;
+
+  setLoop("ice-cream-jingle", 0.2);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(requests.slice(-2), [
+    "/audio/ice-cream-jingle.ogg",
+    "/audio/ice-cream-jingle.mp3",
+  ]);
+  assert.equal(starts.length, 2);
+  setLoop("ice-cream-jingle", 0.2);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(
+    requests.filter((url) => url.includes("ice-cream-jingle")).length,
+    2,
+  );
+  setLoop("ice-cream-jingle", 0);
 });
