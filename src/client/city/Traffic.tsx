@@ -60,6 +60,7 @@ import {
 import { wheelMatrix } from "./wheelPlacement.ts";
 import { pursuer } from "./PlayerPursuit.tsx";
 import { useCrashVisuals } from "./crashVisuals.ts";
+import { playVehicleImpact } from "../../audio/vehicleImpact.ts";
 import { streetHits } from "./streetHits.ts";
 import {
   clearTrafficSolids,
@@ -586,6 +587,15 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     });
     if (city) city.trafficAlpha = alpha;
     streetHits.alarms = traffic.alarms;
+    const impact = traffic.crashSound;
+    if (impact.energy > 0) {
+      playVehicleImpact(
+        impact.energy,
+        false,
+        Math.hypot(impact.x - here.current[0], impact.z - here.current[1]),
+      );
+      impact.energy = 0;
+    }
     syncClock(traffic, wall);
     bodies.reset();
     crashVisuals.reset();
