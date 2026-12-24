@@ -1,8 +1,10 @@
 // The downloaded glove is fitted to the wrist and knuckle directions of both
 // doll rigs. A mirrored copy covers the other hand; both follow their bones.
 import { useGLTF } from "@react-three/drei";
-import { useLayoutEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import * as THREE from "three";
+import { useDetail } from "../../world/quality.ts";
 import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 
 type Props = {
@@ -49,15 +51,23 @@ function FittedGloves({
   return null;
 }
 
-export function BoxingGloves(props: Props) {
+export function BoxingGloves({
+  far,
+  ...props
+}: Props & { far: RefObject<boolean> }) {
+  const high = useDetail() === "high";
+  const [distant, setDistant] = useState(far.current);
+  useFrame(() => {
+    if (far.current !== distant) setDistant(far.current);
+  });
+  const fallback = (
+    <AssetSlot key="base">
+      <FittedGloves {...props} model="boxing-gloves" />
+    </AssetSlot>
+  );
+  if (!high && distant) return fallback;
   return (
-    <AssetSlot
-      fallback={
-        <AssetSlot>
-          <FittedGloves {...props} model="boxing-gloves" />
-        </AssetSlot>
-      }
-    >
+    <AssetSlot key="high" fallback={fallback}>
       <FittedGloves {...props} model="boxing-gloves-hi" />
     </AssetSlot>
   );
