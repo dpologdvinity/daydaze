@@ -197,7 +197,7 @@ export function photoFameGain(
   );
 }
 
-/** Guests settle their journal locally. Signed-in journals settle at the server. */
+/** Guests earn local Fame, while signed-in journals retain collectible progress. */
 export function withPhotoAssignments<
   T extends {
     photoAssignments?: PhotoAssignmentId[];

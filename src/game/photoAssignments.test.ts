@@ -1,5 +1,6 @@
 // Photography assignments only advance for a qualifying shot, once per ID.
 import assert from "node:assert/strict";
+import { createDefaultSave } from "./save.ts";
 import test from "node:test";
 import {
   PHOTO_ASSIGNMENTS,
@@ -7,6 +8,8 @@ import {
   mergePhotoAssignments,
   recordPhotoAssignment,
   photoSetsCompleted,
+  photoFameGain,
+  withPhotoAssignments,
   type PhotoContext,
 } from "./photoAssignments.ts";
 
@@ -75,4 +78,19 @@ test("a set completes only after all four shots have been recorded", () => {
   ).map((entry) => entry.id);
   assert.deepEqual(photoSetsCompleted(waterfront.slice(0, 3)), []);
   assert.deepEqual(photoSetsCompleted(waterfront), ["waterfront"]);
+});
+
+test("guest sets settle once and account uploads remain collectible", () => {
+  const save = createDefaultSave("Mango");
+  const set = PHOTO_ASSIGNMENTS.filter(
+    (entry) => entry.set === "waterfront",
+  ).map((entry) => entry.id);
+  assert.equal(withPhotoAssignments(save, [], true), save);
+  assert.equal(photoFameGain(set, []), 0);
+  const guest = withPhotoAssignments(save, set, true);
+  assert.equal(guest.progression.xp.fame, 40);
+  assert.equal(withPhotoAssignments(guest, set, true), guest);
+  const signedIn = withPhotoAssignments(save, set, false);
+  assert.deepEqual(signedIn.photoAssignments, set);
+  assert.equal(signedIn.progression.xp.fame, 0);
 });
