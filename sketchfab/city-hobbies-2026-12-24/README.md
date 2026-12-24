@@ -8,3 +8,4 @@ Each directory contains the unchanged Sketchfab glTF ZIP, including the geometry
 - Telescope, Deadfish Entertainment, CC BY 4.0
 - Real aquarium wood, grafi, CC BY 4.0
 - Baluster vase, The Smithsonian Institution, CC0 1.0
+- Vintage instant camera, mata, CC BY 4.0
