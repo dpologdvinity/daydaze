@@ -2123,6 +2123,34 @@ export const MOCAP_CLIPS: readonly MocapClip[] = [
     period: 2.5,
     pack: "moves",
   },
+  {
+    id: "react-sneeze",
+    kind: "trans",
+    label: "Sneeze",
+    period: 1.9667,
+    pack: "moves",
+  },
+  {
+    id: "react-sneezed-on",
+    kind: "trans",
+    label: "Sneezed on",
+    period: 3.3333,
+    pack: "moves",
+  },
+  {
+    id: "lay-cough-mild",
+    kind: "emote",
+    label: "Coughing (mild)",
+    period: 1.6667,
+    pack: "moves",
+  },
+  {
+    id: "lay-cough-severe",
+    kind: "emote",
+    label: "Coughing (severe)",
+    period: 1.7667,
+    pack: "moves",
+  },
 ];
 
 export const MOCAP_DANCE_IDS = [
@@ -2322,4 +2350,6 @@ export const MOCAP_EMOTE_IDS = [
   "kneel-fix",
   "idle-lantern",
   "idle-torch",
+  "lay-cough-mild",
+  "lay-cough-severe",
 ] as const;

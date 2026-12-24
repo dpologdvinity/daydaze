@@ -884,6 +884,7 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
     "/closet/garment-velour-hoodie.webp",
   );
   await expect(preview).toHaveAttribute("loading", "lazy");
+  await preview.scrollIntoViewIfNeeded();
   await expect(preview).toHaveJSProperty("naturalWidth", 192);
   // clicking the button opens the boutique counter
   await shopButton.click();

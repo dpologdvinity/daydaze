@@ -72,7 +72,19 @@ export type OneShotId =
   | "step-sand"
   | "farm-plant"
   | "farm-water"
-  | "farm-harvest";
+  | "farm-harvest"
+  | "sneeze-a"
+  | "sneeze-b"
+  | "sneeze-c"
+  | "sneeze-f"
+  | "sneeze-buildup"
+  | "cough-mild"
+  | "cough-mild-b"
+  | "cough-severe"
+  | "cough-severe-b"
+  | "cough-wet"
+  | "sniffle"
+  | "nose-blow";
 
 // The owner's original downloads retain the supplied container and audio data.
 // The same Ogg preview remains available for browsers that cannot decode it.
