@@ -21,6 +21,7 @@ export const FURNITURE_PRICES = {
   "sofa-corner": 90,
   armchair: 30,
   "coffee-table": 20,
+  "aquarium-tank": 60,
   "tv-flat": 85,
   fireplace: 110,
   "rug-round": 20,
@@ -81,7 +82,8 @@ export function buyFurniture(
 ): FurnitureBuy {
   if (!THRIFT_FURNITURE.includes(id)) return { ok: false, reason: "not-sold" };
   const owned = ownedCount(stash, id);
-  if (owned >= MAX_OWNED) return { ok: false, reason: "full" };
+  if (owned >= (id === "aquarium-tank" ? 1 : MAX_OWNED))
+    return { ok: false, reason: "full" };
   const left = spend(coins, FURNITURE_PRICES[id]);
   if (left === null) return { ok: false, reason: "broke" };
   return { ok: true, coins: left, stash: { ...stash, [id]: owned + 1 } };

@@ -7660,3 +7660,22 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
 });
+
+test("home aquarium customization persists after reload", async ({ page }) => {
+  await seedSave(page, {
+    visited: ["aquarium"],
+    home: { furniture: [{ id: "aquarium-tank", cell: [1, 0], rotation: 0 }] },
+    stash: { "aquarium-tank": 1 },
+  });
+  await page.goto("/?room=apartment&quality=low&still=1");
+  for (const name of ["tetra", "stone", "warm light", "Plants"])
+    await page.getByRole("button", { name, exact: true }).click();
+  await page.reload();
+  for (const name of ["tetra", "stone", "warm light"])
+    await expect(
+      page.getByRole("button", { name, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Plants", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
+});

@@ -187,6 +187,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { changeAquascape } from "../game/home/aquascape.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -315,6 +316,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const AquascapePanel = lazy(() =>
+  import("./rooms/aquascape/AquascapePanel.tsx").then((m) => ({
+    default: m.AquascapePanel,
   })),
 );
 const ApartmentPanel = lazy(() =>
@@ -1777,6 +1783,25 @@ export function App() {
         )}
         {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
+            {save.home.furniture.some(
+              (item) => item.id === "aquarium-tank",
+            ) && (
+              <AquascapePanel
+                config={save.home.aquascape}
+                discovered={save.visited.includes("aquarium")}
+                onChange={(draft) =>
+                  setSave((s) => {
+                    const aquascape = changeAquascape(
+                      draft,
+                      s.visited.includes("aquarium"),
+                    );
+                    return aquascape
+                      ? { ...s, home: { ...s.home, aquascape } }
+                      : s;
+                  })
+                }
+              />
+            )}
             <ApartmentPanel
               home={save.home}
               stash={save.stash}

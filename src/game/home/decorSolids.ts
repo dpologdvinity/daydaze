@@ -56,6 +56,7 @@ const FURNITURE_SOLID_SPECS: Readonly<
   "bed-single": { topY: 0.55, climbable: true, frontZ: -0.45 },
   table: { topY: 0.75, climbable: true },
   "table-small": { topY: 0.65, climbable: true },
+  "aquarium-tank": { topY: 1.25, climbable: false },
   "coffee-table": { topY: 0.45, climbable: true },
   desk: { topY: 0.75, climbable: true },
   // Compact center pedestals keep chairs/stools solid from closed sides while

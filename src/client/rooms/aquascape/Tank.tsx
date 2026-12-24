@@ -1,0 +1,106 @@
+// A bounded freshwater tank with swimming fish, a glass shell and editable decor.
+import { Suspense } from "react";
+import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
+import { useQuality } from "../../world/quality.ts";
+import type { Aquascape } from "../../../game/home/aquascape.ts";
+import type { FishKind } from "../../../game/creatures.ts";
+import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
+import { Prop } from "../shared/Prop.tsx";
+
+const KINDS: Record<Aquascape["fish"], FishKind> = {
+  goldfish: "cute-goldfish",
+  tetra: "cute-tetra",
+  betta: "cute-betta",
+};
+export function Tank({ config }: { config: Aquascape }) {
+  const low = useQuality() === "low";
+  const count = config.fish === "betta" ? 1 : low ? 2 : 3;
+  return (
+    <group>
+      <mesh position={[0, 0.27, 0]}>
+        <boxGeometry args={[1.7, 0.54, 0.72]} />
+        <meshStandardMaterial color="#494039" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.55, 0]}>
+        <boxGeometry args={[1.66, 0.08, 0.69]} />
+        <meshStandardMaterial color="#c9b99b" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0.89, -0.34]}>
+        <boxGeometry args={[1.68, 0.62, 0.025]} />
+        <meshStandardMaterial
+          color={config.lighting === "warm" ? "#766445" : "#235667"}
+          emissive={config.lighting === "warm" ? "#a97829" : "#164f68"}
+          emissiveIntensity={0.3}
+        />
+      </mesh>
+      <mesh position={[0, 1.23, 0]}>
+        <boxGeometry args={[1.7, 0.055, 0.72]} />
+        <meshStandardMaterial color="#303a3b" />
+      </mesh>
+      {config.hardscape === "wood" ? (
+        <group position={[-0.29, 0.58, -0.07]}>
+          <CityHobbyProp
+            model="aquarium-driftwood"
+            width={0.78}
+            depth={0.43}
+            height={0.38}
+          />
+        </group>
+      ) : (
+        <group position={[-0.36, 0.66, -0.02]}>
+          {[-0.16, 0.13].map((x, i) => (
+            <mesh
+              key={x}
+              position={[x, 0, 0]}
+              scale={[0.18, 0.14 + i * 0.035, 0.17]}
+            >
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color="#777d77" roughness={0.95} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {config.plants && (
+        <AssetSlot>
+          <group position={[0.56, 0.58, -0.1]}>
+            <Prop
+              dir="florist"
+              model="fern-1"
+              width={0.26}
+              depth={0.24}
+              height={0.46}
+            />
+          </group>
+        </AssetSlot>
+      )}
+      <Suspense fallback={null}>
+        {Array.from({ length: count }, (_, i) => (
+          <SwimmingCreature
+            key={i}
+            kind={KINDS[config.fish]}
+            glow={0.2}
+            scale={config.fish === "goldfish" ? 0.37 : 0.55}
+            path={(t, pose) => {
+              const a = t * 0.7 + i * 2.1;
+              pose.x = Math.cos(a) * 0.48;
+              pose.y = 0.88 + i * 0.055 + Math.sin(a * 1.7) * 0.045;
+              pose.z = Math.sin(a) * 0.17;
+              pose.yaw = Math.atan2(-Math.sin(a) * 0.48, Math.cos(a) * 0.17);
+            }}
+          />
+        ))}
+      </Suspense>
+      <mesh position={[0, 0.88, 0]}>
+        <boxGeometry args={[1.68, 0.62, 0.7]} />
+        <meshPhysicalMaterial
+          color="#a7e8ef"
+          transparent
+          opacity={0.12}
+          roughness={0.16}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}

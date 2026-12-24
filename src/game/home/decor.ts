@@ -200,6 +200,7 @@ export const FURNITURE_CATALOG = {
   "sofa-small": piece("Loveseat", 2, 1, 0.9, "Living", tinted),
   "sofa-corner": piece("Corner sofa", 3, 3, 1.0, "Living", tinted),
   armchair: piece("Armchair", 1, 1, 0.9, "Living", tinted),
+  "aquarium-tank": piece("Freshwater aquarium", 2, 1, 1.25, "Plants and decor"),
   "coffee-table": piece("Coffee table", 1, 2, 0.45, "Living"),
   "tv-flat": piece("Flat-screen TV", 2, 1, 1.0, "Living"),
   fireplace: piece("Fireplace", 3, 1, 2.2, "Living"),
@@ -303,6 +304,8 @@ export function placeFurniture(
   rotation: Rotation,
   variant = 0,
 ): Furniture[] | null {
+  if (id === "aquarium-tank" && items.some((item) => item.id === id))
+    return null;
   const piece: Furniture =
     variant > 0 ? { id, cell, rotation, variant } : { id, cell, rotation };
   if (variant >= FURNITURE_CATALOG[id].variants.length) return null;
@@ -405,6 +408,7 @@ export function validateFurniture(value: unknown): Furniture[] {
     const rotation = f.get("rotation");
     const variant = f.get("variant");
     if (!isFurnitureId(id)) continue;
+    if (id === "aquarium-tank" && kept.some((item) => item.id === id)) continue;
     if (!Array.isArray(cell) || cell.length !== 2) continue;
     const c: unknown = cell[0];
     const r: unknown = cell[1];

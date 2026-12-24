@@ -156,7 +156,14 @@ test("every catalog piece has a model file and a sane footprint", async () => {
     const { width, depth, height } = FURNITURE_CATALOG[id];
     // wall prints, lights and the neon sign are drawn in code, not modeled
     const drawn = ["wall-art", "wall-art-wide", "wall-lights", "wall-neon"];
-    if (!drawn.includes(id))
+    if (id === "aquarium-tank") {
+      for (const tier of ["low", "medium", "high"])
+        assert.ok(
+          existsSync(
+            `public/models/city-hobbies/aquarium-driftwood-${tier}.glb`,
+          ),
+        );
+    } else if (!drawn.includes(id))
       assert.ok(existsSync(`public/models/home/${id}.glb`), `${id}.glb`);
     assert.ok(width >= 1 && depth >= 1 && width <= HOME_GRID.columns);
     assert.ok(depth <= HOME_GRID.rows && height > 0, id);
