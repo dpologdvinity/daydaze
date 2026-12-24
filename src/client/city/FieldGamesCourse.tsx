@@ -1,0 +1,153 @@
+// Walk-up start and in-world course markers for the Uptown Park field games.
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import {
+  FIELD_GATE,
+  FIELD_POINTS,
+  FIELD_REACH,
+  foundPetal,
+  type FieldPoint,
+} from "../../game/city/parkGames.ts";
+import { GROUND } from "../../game/city/park.ts";
+import { useEndOnUnmount } from "../rooms/shared/useNow.ts";
+import { driving } from "../world/driving.ts";
+import type { Player } from "../world/PlayerController.tsx";
+import { fieldGames, leaveField, tickRound } from "./fieldGamesSession.ts";
+
+const START_REACH = 4;
+const VIEW_REACH = 36;
+const GOLD = "#ffd077";
+
+function Ring({ color }: { color: string }) {
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[FIELD_REACH - 0.14, FIELD_REACH, 24]} />
+      <meshBasicMaterial color={color} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Beacon({
+  point,
+  color,
+  start = false,
+}: {
+  point: Pick<FieldPoint, "x" | "z">;
+  color: string;
+  start?: boolean;
+}) {
+  return (
+    <group
+      name={start ? "park-games-start" : "park-games-checkpoint"}
+      position={[point.x, GROUND + 0.035, point.z]}
+    >
+      <Ring color={color} />
+      <mesh position={[0, 1.3, 0]}>
+        <cylinderGeometry args={[0.05, 0.08, 2.6, 8]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 2.65, 0]}>
+        <octahedronGeometry args={[start ? 0.52 : 0.38]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+const LANTERN_COLORS = {
+  diamond: "#ff8ad9",
+  cube: "#72ddff",
+  prism: "#ffb265",
+  orb: "#bcf878",
+} as const;
+
+function Lantern({ point }: { point: FieldPoint }) {
+  const id = point.id;
+  if (id !== "diamond" && id !== "cube" && id !== "prism" && id !== "orb")
+    return null;
+  const color = LANTERN_COLORS[id];
+  return (
+    <group
+      name={`park-lantern-${id}`}
+      position={[point.x, GROUND + 0.035, point.z]}
+    >
+      <Ring color={color} />
+      <mesh position={[0, 1.35, 0]} rotation={[0, Math.PI / 4, 0]}>
+        {id === "diamond" && <octahedronGeometry args={[0.65]} />}
+        {id === "cube" && <boxGeometry args={[0.85, 0.85, 0.85]} />}
+        {id === "prism" && <coneGeometry args={[0.65, 1.15, 4]} />}
+        {id === "orb" && <sphereGeometry args={[0.55, 12, 8]} />}
+        <meshBasicMaterial color={color} toneMapped={false} wireframe />
+      </mesh>
+    </group>
+  );
+}
+
+export function FieldGamesCourse({ player }: { player: Player }) {
+  const { run, light, visible } = fieldGames.use();
+  const placeSeq = useRef(player.placeSeq);
+  useEndOnUnmount(leaveField);
+  useFrame(() => {
+    const { x, y, z } = player.pos;
+    const distanceSq = (x - FIELD_GATE.x) ** 2 + (z - FIELD_GATE.z) ** 2;
+    const onFoot =
+      !driving.session && !driving.passenger && !player.seat && !player.ride;
+    const near =
+      onFoot && Math.abs(y - GROUND) < 0.85 && distanceSq < START_REACH ** 2;
+    const inView = distanceSq < VIEW_REACH ** 2;
+    const current = fieldGames.get();
+    if (near !== current.near || inView !== current.visible) {
+      fieldGames.set({ near, visible: inView });
+    }
+    if (current.run && !current.run.result) {
+      tickRound(
+        performance.now(),
+        x,
+        y,
+        z,
+        onFoot && placeSeq.current === player.placeSeq,
+      );
+    }
+    placeSeq.current = player.placeSeq;
+  });
+
+  if (!run || run.result) {
+    return visible ? <Beacon point={FIELD_GATE} color="#f2a6ff" start /> : null;
+  }
+  if (run.game === "hunt") {
+    return run.route.map((id, index) => {
+      const point = FIELD_POINTS.find((candidate) => candidate.id === id);
+      return point && !foundPetal(run, index) ? (
+        <mesh
+          key={id}
+          name={`park-petal-${id}`}
+          position={[point.x, GROUND + 0.65, point.z]}
+          rotation={[0.25, 0, 0.4]}
+        >
+          <octahedronGeometry args={[0.42]} />
+          <meshBasicMaterial color="#ff91d4" toneMapped={false} />
+        </mesh>
+      ) : null;
+    });
+  }
+  if (run.game === "memory") {
+    return (
+      <>
+        {run.startedAt === null && (
+          <Beacon point={FIELD_GATE} color="#f2a6ff" start />
+        )}
+        {FIELD_POINTS.map((point) =>
+          run.route.includes(point.id) ? (
+            <Lantern key={point.id} point={point} />
+          ) : null,
+        )}
+      </>
+    );
+  }
+  const target = FIELD_POINTS.find(
+    (point) => point.id === run.route[run.count],
+  );
+  const color =
+    run.game === "dash" ? GOLD : light === "go" ? "#83ffad" : "#ff737f";
+  return target ? <Beacon point={target} color={color} /> : null;
+}

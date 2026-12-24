@@ -1,0 +1,56 @@
+/* Uptown Park's walk-up opener and compact gameplay HUD. */
+.field-launch {
+  position: fixed;
+  top: 96px;
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  z-index: var(--z-panel);
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-l);
+  background: var(--glass);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.field-panel p {
+  margin: 0;
+}
+
+.field-menu {
+  display: grid;
+  gap: var(--s2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.field-menu button {
+  width: 100%;
+  text-align: left;
+  font-weight: var(--fw-button);
+}
+
+.field-menu p {
+  margin-top: 0.25rem;
+}
+
+.field-clues {
+  padding-inline-start: 1.25rem;
+  margin: 0;
+}
+
+.field-clues [data-found="true"] {
+  text-decoration: line-through;
+}
+
+.field-status[data-light="go"] strong {
+  color: #a3ffbd;
+}
+
+.field-status[data-light="stop"] strong {
+  color: #ff98a1;
+}
+
+.app:has(.dressing[data-open="true"]) .field-launch {
+  display: none;
+}

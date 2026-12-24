@@ -3353,6 +3353,29 @@ const SHOTS: {
     query: "room=city&view=full&time=14:00&at=254,-280",
     act: cityReady,
   },
+  ...(
+    [
+      ["park-games-menu", ""],
+      ["park-games-dash", "Fountain Dash"],
+      ["park-games-memory", "Lantern Memory"],
+    ] as const
+  ).map(([name, game]) => ({
+    name,
+    query:
+      "room=city&view=full&time=14:00&at=254,-279&cam=250,6,-268,260,0.8,-277",
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Park field games" }).click();
+      if (game) {
+        await page.getByRole("button", { name: game }).click();
+        await expect(page.getByRole("region", { name: game })).toBeVisible();
+        await page.waitForFunction(() => {
+          const canvas = document.querySelector("canvas");
+          return Number(canvas?.dataset.frames) >= 10;
+        });
+      }
+    },
+  })),
   // a snack vending machine on the avenue's north pavement, by day and lit at night
   {
     name: "vending-street-day",

@@ -1345,6 +1345,50 @@ test("the player drives their car down the avenue and parks it @city", async ({
   expect(errors).toEqual([]);
 });
 
+test("Uptown Park field games launch and score real movement @city", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const url = `${LOW}&room=city&at=254,-279&cam=252,10,-264,264,0.16,-275&time=14:00&weather=clear`;
+  await page.goto(url);
+  const view = canvasOf(page);
+  const launcher = page.getByRole("button", { name: "Park field games" });
+  await expect(view).toHaveAttribute("data-frames", "10", { timeout: 180_000 });
+  await launcher.click();
+  await page.getByRole("button", { name: "Petal Hunt" }).click();
+  await expect(page.getByRole("list", { name: "Petal clues" })).toContainText(
+    "West of the duck pond",
+  );
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Lantern Memory" }).click();
+  const memory = page.getByRole("region", { name: "Lantern Memory" });
+  await expect(memory.getByRole("listitem")).toHaveCount(4);
+  await memory.getByRole("button", { name: "Begin memory walk" }).click();
+  await expect(memory.getByRole("list")).toHaveCount(0);
+  await memory.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Stoplight Sprint" }).click();
+  await expect(
+    page.getByRole("region", { name: "Stoplight Sprint" }),
+  ).toContainText("Park Avenue path");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Fountain Dash" }).click();
+  const dash = page.getByRole("region", { name: "Fountain Dash" });
+  await expect(dash).toContainText("0/8 checkpoints");
+  // This fixed camera looks straight at the first checkpoint's ground ring.
+  await view.click({ position: { x: 640, y: 400 } });
+  await expect(dash).toContainText("1/8 checkpoints", { timeout: 60_000 });
+  await expect(dash).toContainText("Picnic lawn");
+  await page.reload();
+  await expect(launcher).toBeVisible({ timeout: 180_000 });
+  await expect(dash).toHaveCount(0);
+});
+
 test("courier contact takes one deposit and starts a wanted contract", async ({
   page,
 }) => {
