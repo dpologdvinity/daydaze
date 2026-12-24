@@ -27,6 +27,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from carried import BAGS as CARRIED  # noqa: E402
+from thumbnail_hair import original, root_colour  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
@@ -132,9 +133,16 @@ def load(*parts):
         if name.startswith("Hair"):
             # each slot keeps its strand image under the tint, and the cards
             # their cut-out alpha, so the tile shows strands, not solid sheets
+            roots_colour = root_colour(
+                [(slot.material.name, slot.material.get("hair_source_color"))
+                 for slot in ob.material_slots if slot.material], HAIR_COLOUR
+            )
             for slot in ob.material_slots:
                 old = slot.material
-                mat = paint(ob, HAIR_COLOUR, 0.75)
+                if old and original(old.name):
+                    continue
+                tint = roots_colour if old and re.search(r"_roots_cap(?:\.\d+)?$", old.name) else HAIR_COLOUR
+                mat = paint(ob, tint, 0.75)
                 # the tile's sun turns glossy strands grey at grazing angles
                 spec = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
                 spec.inputs["Specular IOR Level"].default_value = 0.2
@@ -149,7 +157,7 @@ def load(*parts):
                     mix.data_type = "RGBA"
                     mix.blend_type = "MULTIPLY"
                     mix.inputs["Factor"].default_value = 1.0
-                    mix.inputs["A"].default_value = HAIR_COLOUR
+                    mix.inputs["A"].default_value = tint
                     nt.links.new(tex.outputs["Color"], mix.inputs["B"])
                     nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
                     if any(l.to_socket.name == "Alpha" for l in old.node_tree.links):

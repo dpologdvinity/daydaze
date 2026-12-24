@@ -2,12 +2,16 @@
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
 import { mergeFishJournals, type FishJournal } from "../../game/fishJournal.ts";
+import {
+  mergeStrainCollections,
+  type StrainCollection,
+} from "../../game/inventory.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -28,8 +32,10 @@ export function useCloudSave(
 ) {
   const { me, cloudReady, busy } = account.use();
   const confirmedJournal = useRef<FishJournal>({});
+  const confirmedStrains = useRef<StrainCollection>([]);
   useEffect(() => {
     confirmedJournal.current = {};
+    confirmedStrains.current = [];
   }, [me?.id]);
   const sync = useMemo(
     () =>
@@ -46,6 +52,10 @@ export function useCloudSave(
                   confirmedJournal.current,
                   r.value.fishJournal,
                 );
+                confirmedStrains.current = mergeStrainCollections(
+                  confirmedStrains.current,
+                  r.value.strainCollection,
+                );
                 onProgress(r.value.progression);
                 onSave((current) => {
                   if (current.name !== r.value.name) return current;
@@ -53,9 +63,14 @@ export function useCloudSave(
                     current.fishJournal,
                     r.value.fishJournal,
                   );
-                  return fishJournal === current.fishJournal
+                  const strainCollection = mergeStrainCollections(
+                    current.strainCollection,
+                    r.value.strainCollection,
+                  );
+                  return fishJournal === current.fishJournal &&
+                    strainCollection === current.strainCollection
                     ? current
-                    : { ...current, fishJournal };
+                    : { ...current, fishJournal, strainCollection };
                 });
               }
             });
@@ -88,12 +103,12 @@ export function useCloudSave(
       if (!live) return;
       if (cloud?.ok) {
         confirmedJournal.current = cloud.value.fishJournal;
+        confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
+          const { save: next, dirty } = mergePlayerCloudSave(
             base,
             current,
             cloud.value,
-            ["progression"],
           );
           // Fishing discoveries are monotonic. Keep both local and cloud
           // records when the save belongs to this same player.
@@ -128,7 +143,11 @@ export function useCloudSave(
       const local = latestSaveRef.current;
       if (
         mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
-        confirmedJournal.current
+          confirmedJournal.current ||
+        mergeStrainCollections(
+          confirmedStrains.current,
+          local.strainCollection,
+        ) !== confirmedStrains.current
       ) {
         const sent = account.get().me?.id;
         void onlineSession()
@@ -138,6 +157,10 @@ export function useCloudSave(
               confirmedJournal.current = mergeFishJournals(
                 confirmedJournal.current,
                 r.value.fishJournal,
+              );
+              confirmedStrains.current = mergeStrainCollections(
+                confirmedStrains.current,
+                r.value.strainCollection,
               );
             }
           })

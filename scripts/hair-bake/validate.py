@@ -1,0 +1,61 @@
+"""Validate a hair-bake request and stage checksum-verified Sketchfab sources."""
+
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+
+NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+
+
+def names(value, pattern=NAME):
+    """Parse a nonempty comma-separated list without allowing paths or repeats."""
+    items = value.split(",")
+    if not items or any(not pattern.fullmatch(item) for item in items) or len(items) != len(set(items)):
+        raise ValueError("expected unique comma-separated lowercase IDs")
+    return items
+
+
+def stage(archive, destination, folders):
+    """Verify every file in each source against the archived manifest, then copy."""
+    archive = Path(archive)
+    destination = Path(destination)
+    entries = {}
+    for line in (archive / "hair/SHA256SUMS").read_text().splitlines():
+        digest, path = line.split("  ", 1)
+        if path in entries:
+            raise ValueError(f"duplicate checksum entry: {path}")
+        entries[path] = digest
+    for folder in folders:
+        prefix = f"hair/sketchfab/{folder}/"
+        source = archive / prefix
+        if not source.is_dir() or not (source / "extracted/scene.gltf").is_file():
+            raise ValueError(f"missing glTF source: {folder}")
+        license_path = source / "extracted/license.txt"
+        if not license_path.is_file() or not re.search(r"license type:\s*CC-(?:BY-4\.0|0-1\.0)", license_path.read_text(), re.I):
+            raise ValueError(f"missing or unsupported source license: {folder}")
+        expected = {path for path in entries if path.startswith(prefix)}
+        files = [p for p in source.rglob("*") if p.is_file() or p.is_symlink()]
+        actual = {p.relative_to(archive).as_posix() for p in files}
+        if not expected or actual != expected:
+            raise ValueError(f"archive manifest mismatch: {folder}")
+        for path in files:
+            relative = path.relative_to(archive).as_posix()
+            if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != entries[relative]:
+                raise ValueError(f"checksum mismatch: {relative}")
+        shutil.copytree(source, destination / folder)
+
+
+def main():
+    names(os.environ["HAIR_STYLES"])
+    folders = names(os.environ["HAIR_SOURCES"], re.compile(r"[a-z0-9][a-z0-9-]*\Z"))
+    if os.environ["HAIR_SEX"] not in ("female", "male", "both"):
+        raise ValueError("invalid body selection")
+    if "--inputs-only" not in sys.argv:
+        stage(os.environ["SOURCE_ARCHIVE"], os.environ["HAIR_DOWNLOADS"], folders)
+
+
+if __name__ == "__main__":
+    main()
