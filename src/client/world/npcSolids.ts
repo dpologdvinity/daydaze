@@ -53,6 +53,8 @@ const mtv = { x: 0, z: 0, depth: 0 };
 const nearby: SolidVolume[] = [];
 const empty: readonly SolidVolume[] = [];
 const playerBody = createNpcBody("local-player", 0, 0, 0);
+const playerOnly = [playerBody];
+let playerPresent = false;
 let nextId = 0;
 let lastBodies: readonly NpcBody[] = [];
 
@@ -66,12 +68,13 @@ export function registerNpc(
   height: number,
   radius = 0.35,
   motion?: Motion,
+  group = "npc",
 ): () => void {
   const entry: Entry = {
     node,
     height,
     motion,
-    body: createNpcBody(`npc-${nextId++}`, 0, 0, 0, radius, height),
+    body: createNpcBody(`${group}-${nextId++}`, 0, 0, 0, radius, height),
     active: false,
     ready: false,
     from: [0, 0],
@@ -87,12 +90,13 @@ export function registerNpc(
 export function registerNpcInstances(
   mesh: THREE.InstancedMesh,
   height = 1.8,
+  group = "npc",
 ): () => void {
   const batch: Instances = {
     mesh,
     height,
     bodies: Array.from({ length: mesh.instanceMatrix.count }, () =>
-      createNpcBody(`npc-instance-${nextId++}`, 0, 0, 0),
+      createNpcBody(`${group}-instance-${nextId++}`, 0, 0, 0),
     ),
   };
   batches.add(batch);
@@ -105,11 +109,12 @@ export function useNpcInstances(
   ref: RefObject<THREE.InstancedMesh | null>,
   ready: unknown,
   height = 1.8,
+  group = "npc",
 ): void {
   useLayoutEffect(() => {
     const mesh = ref.current;
-    if (mesh) return registerNpcInstances(mesh, height);
-  }, [ref, ready, height]);
+    if (mesh) return registerNpcInstances(mesh, height, group);
+  }, [ref, ready, height, group]);
 }
 
 function visible(node: THREE.Object3D): boolean {
@@ -208,6 +213,7 @@ export function stepNpcActor(
   const next = stepInArea(area, from, to, step);
   if (
     blocksNpcStep(lastBodies, from, next, y, own) ||
+    (playerPresent && blocksNpcStep(playerOnly, from, next, y)) ||
     blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
   )
     return from;
@@ -224,6 +230,7 @@ export function collectNpcBodies(
   dt: number,
 ): void {
   out.length = 0;
+  playerPresent = player !== null;
   for (const entry of dolls) {
     const { node, body, motion, desired, height } = entry;
     const actor = node.children.length

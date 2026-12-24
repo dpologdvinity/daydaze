@@ -1,13 +1,7 @@
 // 3D walking step with gravity, knee-high step-up, climbing, solid MTV
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
-import {
-  BODY_RADIUS,
-  clampToArea,
-  isBlocked,
-  stepInArea,
-  type WalkArea,
-} from "./area.ts";
+import { BODY_RADIUS, clampToArea, isBlocked, type WalkArea } from "./area.ts";
 import { blocksNpcStep } from "./npcBodies.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal } from "./rooms.ts";
@@ -30,6 +24,7 @@ import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
 import {
   GRAVITY,
   JUMP_VY,
+  stepAroundPeople,
   turnBetween,
   type Step3DOptions,
   type Step3DResult,
@@ -243,12 +238,14 @@ export function stepWalker3D(
 
       for (let i = 0; i < steps; i++) {
         const fromStep: Vec2 = [px, pz];
-        const areaNext = stepInArea(area, fromStep, goal, subStep);
-        if (
-          options.people &&
-          blocksNpcStep(options.people, fromStep, areaNext, walker.y)
-        )
-          break;
+        const areaNext = stepAroundPeople(
+          area,
+          fromStep,
+          goal,
+          subStep,
+          walker.y,
+          options.people,
+        );
         let cx = areaNext[0];
         let cz = areaNext[1];
 

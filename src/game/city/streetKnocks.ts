@@ -169,6 +169,7 @@ export function yieldStreetWalker(
   people: readonly NpcBody[],
   hurry = 1,
   player: NpcBody | null = people[0] ?? null,
+  own?: NpcBody,
 ): void {
   s.waiting = false;
   s.backward = false;
@@ -184,11 +185,6 @@ export function yieldStreetWalker(
   pedestrianAt(p, before, previous);
   beforePoint[0] = previous.x;
   beforePoint[1] = previous.z;
-  const own = people.find(
-    ({ shape, id }) =>
-      id !== player?.id &&
-      Math.hypot(shape.cx - previous.x, shape.cz - previous.z) < 0.3,
-  );
   const obstacle = player?.shape;
   const fleeing =
     hurry > 1 &&
@@ -251,16 +247,10 @@ export function constrainStreetWalker(
   dt: number,
   people: readonly NpcBody[],
   previousTime = time - dt,
-  player?: NpcBody | null,
+  own?: NpcBody,
 ): void {
   const old = streetPose(p, s, previousTime, scratch);
   const from: Vec2 = [old.x, old.z];
-  // A collider from the previous rendered frame represents this walker.
-  const own = people.find(
-    ({ shape, id }) =>
-      id !== player?.id &&
-      Math.hypot(shape.cx - from[0], shape.cz - from[1]) < 0.3,
-  );
   s.correctionX = 0;
   s.correctionZ = 0;
   const aim = streetPose(p, s, time, scratch);

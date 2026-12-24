@@ -342,11 +342,40 @@ test("a thrown pedestrian stops before another solid person", () => {
   knock(s, t, 9, fx, fz);
   for (let i = 1; i <= 20; i++) {
     const now = t + i * 0.05;
-    constrainStreetWalker(p, s, now, 0.05, [person], now - 0.05, person);
+    constrainStreetWalker(p, s, now, 0.05, [person], now - 0.05);
     const at = streetPose(p, s, now, fresh());
     assert.ok(
       Math.hypot(at.x - person.shape.cx, at.z - person.shape.cz) >= 0.7 - 1e-6,
     );
     assert.equal(isBlocked(CITY_AREA, [at.x, at.z]), false);
   }
+});
+
+test("two approaching walkers commit their body positions without merging", () => {
+  const { stop: _stop, ...walker } = p;
+  const left = {
+    ...walker,
+    a: [0, 0] as const,
+    b: [10, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  const right = {
+    ...walker,
+    a: [0.9, 0] as const,
+    b: [-10, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  const a = newStreet();
+  const b = newStreet();
+  const bodyA = createNpcBody("left", 0, 0.14, 0);
+  const bodyB = createNpcBody("right", 0.9, 0.14, 0);
+  const people = [bodyA, bodyB];
+  yieldStreetWalker(left, a, 0.15, 0.15, people, 1, null, bodyA);
+  bodyA.shape.cx = streetPose(left, a, 0.15, fresh()).x;
+  yieldStreetWalker(right, b, 0.15, 0.15, people, 1, null, bodyB);
+  bodyB.shape.cx = streetPose(right, b, 0.15, fresh()).x;
+  assert.ok(bodyB.shape.cx - bodyA.shape.cx >= 0.7 - 1e-6);
+  assert.ok(b.waiting);
 });

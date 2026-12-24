@@ -422,6 +422,7 @@ function Walker({ index, player }: { index: number; player: Player }) {
           look={p.look}
           body={body}
           scriptedNpcMotion
+          npcGroup="street"
           mood={activity === "phone" ? "pose" : "idle"}
           hold={activity === "phone" ? "pose-phone" : undefined}
           walk={walking}
@@ -493,7 +494,7 @@ function WalkerMesh({
 }) {
   const person = usePersonAt(walkerUrl(look, stride));
   const ref = useRef<THREE.InstancedMesh>(null);
-  useNpcInstances(ref, person);
+  useNpcInstances(ref, person, 1.8, "street");
   if (!person) return null;
   return (
     <instancedMesh
@@ -532,7 +533,8 @@ function Cyclist({
   const group = useRef<THREE.Group>(null);
   const pose = useRef<StreetPose>(standing());
   useLayoutEffect(() => {
-    if (group.current) return registerNpc(group.current, 1.8, 0.5);
+    if (group.current)
+      return registerNpc(group.current, 1.8, 0.5, undefined, "street");
   }, []);
   const bike = useGLTF(BIKE_URL).scene;
   const riderA = useGLTF(RIDER_A).scene;
@@ -680,6 +682,15 @@ export function Pedestrians({ player }: { player: Player }) {
   const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
   const obstacles = useRef<(typeof obstacle)[]>([]);
   const lastStreet = useRef<number | null>(null);
+  const simulation = useMemo(
+    () =>
+      PEDESTRIANS.map((p, i) =>
+        createNpcBody(`street-${i}`, 0, 0.14, 0, p.bike ? 0.5 : 0.35),
+      ),
+    [],
+  );
+  const active = useRef(new Uint8Array(PEDESTRIANS.length));
+  const simulatedPose = useRef(standing());
   useFrame(() => {
     const now = streetSeconds();
     const previous = lastStreet.current ?? now;
@@ -701,16 +712,30 @@ export function Pedestrians({ player }: { player: Player }) {
     const people = obstacles.current;
     people.length = 0;
     if (playerBody) people.push(playerBody);
-    for (const body of currentNpcBodies()) people.push(body);
+    for (const body of currentNpcBodies()) {
+      if (!body.id.startsWith("street-")) people.push(body);
+    }
     const hour = cityHour();
+    // Canonical bodies exist across rendering tiers. Later movers see earlier
+    // accepted positions in this same simulation step.
     for (let i = 0; i < PEDESTRIANS.length; i++) {
+      active.current[i] = Number(pedestrianOut(PEDESTRIANS[i], hour));
+      if (!active.current[i]) continue;
+      const pose = walkerAt(i, previous, simulatedPose.current);
+      const own = simulation[i];
+      own.shape.cx = pose.x;
+      own.shape.cz = pose.z;
+      people.push(own);
+    }
+    for (let i = 0; i < PEDESTRIANS.length; i++) {
+      if (!active.current[i]) continue;
       const p = PEDESTRIANS[i];
-      const state = streetHits.walkers.get(i);
-      if (state && (state.ev || state.correctionX || state.correctionZ)) {
-        constrainStreetWalker(p, state, now, dt, people, previous, playerBody);
-        continue;
-      }
-      if (state && (state.yieldLag !== 0 || state.coldHold)) {
+      const own = simulation[i];
+      const state = walkerState(i);
+      if (state.ev || state.correctionX || state.correctionZ) {
+        constrainStreetWalker(p, state, now, dt, people, previous, own);
+      } else {
+        // Preserve the previously simulated point through a slow frame.
         state.yieldLag += elapsed - dt;
         yieldStreetWalker(
           p,
@@ -720,31 +745,12 @@ export function Pedestrians({ player }: { player: Player }) {
           people,
           avoid.speedMult,
           playerBody,
-        );
-        continue;
-      }
-      const [x0, x1, z0, z1] = p.bounds;
-      const margin = Math.max(2, avoid.radius);
-      if (
-        x < x0 - margin ||
-        x > x1 + margin ||
-        z < z0 - margin ||
-        z > z1 + margin
-      )
-        continue;
-      if (people.length && pedestrianOut(p, hour)) {
-        const active = walkerState(i);
-        active.yieldLag += elapsed - dt;
-        yieldStreetWalker(
-          p,
-          active,
-          now,
-          dt,
-          people,
-          avoid.speedMult,
-          playerBody,
+          own,
         );
       }
+      const pose = walkerAt(i, now, simulatedPose.current);
+      own.shape.cx = pose.x;
+      own.shape.cz = pose.z;
     }
   }, -1);
   useLayoutEffect(() => {

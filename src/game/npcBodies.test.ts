@@ -68,3 +68,17 @@ test("a seat occupied by a person cannot be used by another person", () => {
   assert.equal(npcOccupies([sitter], [0.8, 0], 0), false);
   assert.equal(npcOccupies([sitter], [0, 0], 3), false);
 });
+
+test("3D walkers slide sideways around people when approaching diagonally", () => {
+  const npc = createNpcBody("npc", 0, 0, 0);
+  const player = createWalker({ position: [0, -0.7], yaw: 0 });
+  for (let i = 0; i < 30; i++) {
+    stepWalker3D(player, area, [1, 1], SIM_STEP, 1, {
+      statics: [],
+      dynamics: [npc],
+      people: [npc],
+    });
+    assert.ok(Math.hypot(...player.pos) >= 0.7 - 1e-6);
+  }
+  assert.ok(player.pos[0] > 0.5);
+});

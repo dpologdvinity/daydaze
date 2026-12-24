@@ -156,6 +156,36 @@ export function turnBetween(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+/** Apply the same solid-person wall slide in rooms and 3D spaces. */
+export function stepAroundPeople(
+  area: WalkArea,
+  from: Vec2,
+  goal: Vec2,
+  step: number,
+  y: number,
+  people: readonly NpcBody[] = NO_NPCS,
+): Vec2 {
+  const aim = stepInArea(area, from, goal, step);
+  let next = aim;
+  if (blocksNpcStep(people, from, aim, y)) {
+    next = from;
+    // Slide along the open component of a diagonal move.
+    for (const side of [
+      [aim[0], from[1]],
+      [from[0], aim[1]],
+    ] as const) {
+      const slide = stepInArea(area, from, side, step);
+      if (
+        !blocksNpcStep(people, from, slide, y) &&
+        Math.hypot(slide[0] - from[0], slide[1] - from[1]) >
+          Math.hypot(next[0] - from[0], next[1] - from[1])
+      )
+        next = slide;
+    }
+  }
+  return next;
+}
+
 /**
  * One simulation step. `intent` is a unit move direction in the world (or
  * null to follow the target); `dt` is the step length. Moves the walker,
@@ -185,24 +215,7 @@ export function stepWalker(
   walker.yaw += diff * Math.min(1, dt * 16);
   // pivot first on sharp turns, then stride
   const step = WALK_SPEED * speedScale * dt * (Math.abs(diff) < 1.2 ? 1 : 0.5);
-  const aim = stepInArea(area, from, goal, step);
-  let next = aim;
-  if (blocksNpcStep(people, from, aim, walker.y)) {
-    next = from;
-    // Slide along the open component of a diagonal move.
-    for (const side of [
-      [aim[0], from[1]],
-      [from[0], aim[1]],
-    ] as const) {
-      const slide = stepInArea(area, from, side, step);
-      if (
-        !blocksNpcStep(people, from, slide, walker.y) &&
-        Math.hypot(slide[0] - from[0], slide[1] - from[1]) >
-          Math.hypot(next[0] - from[0], next[1] - from[1])
-      )
-        next = slide;
-    }
-  }
+  const next = stepAroundPeople(area, from, goal, step, walker.y, people);
   const progress = Math.hypot(next[0] - from[0], next[1] - from[1]);
   const moved = progress > 1e-4;
   walker.pos = next;

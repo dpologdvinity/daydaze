@@ -264,6 +264,8 @@ type DollProps = {
   own?: boolean | undefined;
   /** A gameplay actor already resolves its movement in world coordinates. */
   scriptedNpcMotion?: boolean | undefined;
+  /** Street figures have their own canonical simulation bodies. */
+  npcGroup?: "street" | undefined;
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated: the 3D doll's alone). */
   joins?: boolean | undefined;
@@ -279,6 +281,7 @@ export function ToonDoll({
   couple,
   partnerFace: _partnerFace, // the 3D doll's alone
   scriptedNpcMotion: _scriptedNpcMotion,
+  npcGroup: _npcGroup,
   hold: _hold, // the 3D doll's alone
   joins: _joins, // the 3D doll's alone
   under: _under, // the 3D doll's alone
@@ -574,6 +577,7 @@ function Shoe({
  * its models load. */
 function DollView({
   scriptedNpcMotion: _scriptedNpcMotion,
+  npcGroup: _npcGroup,
   ...props
 }: DollProps) {
   return (
@@ -596,8 +600,9 @@ function SolidNpcDoll(props: DollProps) {
         height,
         0.35,
         source ? { source, shown } : undefined,
+        props.npcGroup,
       );
-  }, [source, height]);
+  }, [source, height, props.npcGroup]);
   return (
     <group ref={root}>
       <DollView {...props} walk={source ? shown : props.walk} />
