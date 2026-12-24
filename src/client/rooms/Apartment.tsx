@@ -35,6 +35,7 @@ import { useDaylight } from "../city/daylight.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { textureAspect, useArtTexture } from "./shared/artTexture.ts";
+import { CityHobbyProp } from "./shared/CityHobbyProp.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
@@ -461,6 +462,28 @@ function FloorPropGroup({ group }: { group: FloorGroup }) {
       }),
     [group.items],
   );
+  if (
+    group.id === "restored-natural-table" ||
+    group.id === "restored-walnut-table"
+  ) {
+    return (
+      <>
+        {at.map(([x, y, z, yaw], i) => (
+          <group key={i} position={[x, y, z]} rotation-y={yaw}>
+            <CityHobbyProp
+              model="antique-table"
+              width={width * 0.92}
+              depth={depth * 0.92}
+              height={height}
+              shade={
+                group.id === "restored-walnut-table" ? "#876648" : undefined
+              }
+            />
+          </group>
+        ))}
+      </>
+    );
+  }
   // the boxes show while the model loads
   const boxes = (
     <>

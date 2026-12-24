@@ -26,6 +26,7 @@ import { openShop } from "../ui/shopRequest.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { useServiceStatus } from "../city/daylight.ts";
+import { CityHobbyProp } from "./shared/CityHobbyProp.tsx";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
@@ -156,6 +157,17 @@ function Furniture() {
   );
   return (
     <>
+      {pick("antique").map((f) => (
+        <group key={f.z} position={[f.x, 0, f.z]}>
+          <CityHobbyProp
+            model="antique-table"
+            width={0.6}
+            depth={0.6}
+            height={0.75}
+            shade="#a49a86"
+          />
+        </group>
+      ))}
       <ShopSet model="Sofa_01" width={2} depth={0.9} height={0.85} at={sofas} />
       <ShopSet
         model="vintage_cabinet_01"
