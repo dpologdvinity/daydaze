@@ -1,6 +1,7 @@
 """Fit downloaded footwear, legwear and hats to both Daydaze rigs."""
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +68,8 @@ def build(ctx, male, skin):
         )
         for name, spec in styles.items():
             sources = [entry for entry in spec if isinstance(entry, str)]
-            ratio = next((entry for entry in spec if isinstance(entry, float)), 1.0)
+            high_detail = os.environ.get("DOLL_DETAIL") == "high" and any(entry is True for entry in spec)
+            ratio = 1.0 if high_detail else next((entry for entry in spec if isinstance(entry, float)), 1.0)
             source = sources[-1] if male else sources[0]
             folder = Path(proxies.ASSETS) / "clothes" / source
             definition, = folder.glob("*.mhclo")
@@ -77,8 +79,15 @@ def build(ctx, male, skin):
                 for line in material.read_text().splitlines()
                 if line.startswith("diffuseTexture ")
             ).strip()
+            texture_path = folder / texture
+            if not texture_path.is_file():
+                # Some packs rename the only diffuse image without updating
+                # the material's filename (Heroine boots 4).
+                candidates = [p for p in folder.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg")]
+                if len(candidates) == 1:
+                    texture_path = candidates[0]
             image = proxies.detail_texture(
-                str((folder / texture).relative_to(proxies.ASSETS)), 512, keep_colour=kind == "Shoes"
+                str(texture_path.relative_to(proxies.ASSETS)), 1024 if high_detail else 512, keep_colour=kind == "Shoes"
             )
             pose = folder / "heels.target"
             delta = ctx.foot_pose(pose) if pose.is_file() else None
@@ -93,6 +102,8 @@ def build(ctx, male, skin):
                 fit_delta=delta,
                 skin=skin if sheer else None,
             )
+            if any(entry is True for entry in spec):
+                obj["cover"] = True
             if name in ("thorn-crown", "xmas-cap", "bag-on-head"):
                 # Some community hats sit inside the shaped scalp. Move
                 # the cloth outward while keeping every body and head key.
