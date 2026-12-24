@@ -150,3 +150,31 @@ test("authoritative actors stop at other NPCs instead of moving their logical po
     collectNpcBodies(bodies, area, [], null, 0.05);
   }
 });
+
+test("a delayed NPC reaches a scripted stop after the obstruction clears", () => {
+  const parent = new THREE.Group();
+  const node = new THREE.Group();
+  parent.add(node);
+  parent.position.set(0, 0, -2);
+  const source = { current: { speed: 1 } };
+  const shown = { current: { speed: 0 } };
+  const remove = registerNpc(node, 1.8, 0.35, { source, shown });
+  const bodies: NpcBody[] = [];
+  const player = new THREE.Vector3(0, 0, 0);
+  try {
+    collectNpcBodies(bodies, area, [], player, 0.05);
+    for (let i = 1; i <= 80; i++) {
+      parent.position.z = -2 + i * 0.05;
+      collectNpcBodies(bodies, area, [], player, 0.05);
+    }
+    assert.ok(bodies[0].shape.cz < 0);
+    source.current.speed = 0;
+    player.set(3, 0, 3);
+    for (let i = 0; i < 100; i++)
+      collectNpcBodies(bodies, area, [], player, 0.05);
+    assert.ok(Math.abs(bodies[0].shape.cz - 2) < 0.01);
+    assert.equal(shown.current.speed, 0);
+  } finally {
+    remove();
+  }
+});

@@ -159,6 +159,21 @@ const ahead: PedestrianPose = { x: 0, z: 0, yaw: 0 };
 const beforePoint: [number, number] = [0, 0];
 const afterPoint: [number, number] = [0, 0];
 
+function streetStepClear(
+  people: readonly NpcBody[],
+  p: Pedestrian,
+  own?: NpcBody,
+): boolean {
+  return !blocksNpcStep(
+    people,
+    beforePoint,
+    afterPoint,
+    0.14,
+    own,
+    p.bike ? 0.5 : 0.35,
+  );
+}
+
 /** Yield to someone in the walking lane without stepping through them.
  * The locally delayed walker eases back onto the shared clock when clear. */
 export function yieldStreetWalker(
@@ -199,16 +214,7 @@ export function yieldStreetWalker(
   pedestrianAt(p, time - s.lag - lag, ahead);
   afterPoint[0] = ahead.x;
   afterPoint[1] = ahead.z;
-  if (
-    !blocksNpcStep(
-      people,
-      beforePoint,
-      afterPoint,
-      0.14,
-      own,
-      p.bike ? 0.5 : 0.35,
-    )
-  ) {
+  if (streetStepClear(people, p, own)) {
     s.speedScale = 1 + (s.yieldLag - lag) / dt;
     s.yieldLag = lag;
     return;
@@ -217,16 +223,7 @@ export function yieldStreetWalker(
     pedestrianAt(p, before - dt * hurry, ahead);
     afterPoint[0] = ahead.x;
     afterPoint[1] = ahead.z;
-    if (
-      !blocksNpcStep(
-        people,
-        beforePoint,
-        afterPoint,
-        0.14,
-        own,
-        p.bike ? 0.5 : 0.35,
-      )
-    ) {
+    if (streetStepClear(people, p, own)) {
       s.yieldLag += dt * (1 + hurry);
       s.backward = true;
       s.speedScale = hurry;

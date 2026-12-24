@@ -74,7 +74,7 @@ import {
   RIDER_LOOKS,
   crowdUrl,
 } from "../../game/crowd.ts";
-import { createNpcBody } from "../../game/npcBodies.ts";
+import { createNpcBody, NpcBodyGrid } from "../../game/npcBodies.ts";
 import {
   currentNpcBodies,
   registerNpc,
@@ -693,6 +693,7 @@ export function Pedestrians({ player }: { player: Player }) {
   const dolls = useRef<readonly number[]>([]);
   const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
   const obstacles = useRef<(typeof obstacle)[]>([]);
+  const grid = useMemo(() => new NpcBodyGrid(), []);
   const lastStreet = useRef<number | null>(null);
   // Every visual representation uses the collision simulation's timestamp.
   const frameTime = useRef(streetSeconds());
@@ -725,10 +726,9 @@ export function Pedestrians({ player }: { player: Player }) {
         ? null
         : obstacle;
     const people = obstacles.current;
-    people.length = 0;
-    if (playerBody) people.push(playerBody);
+    grid.clear();
     for (const body of currentNpcBodies()) {
-      if (!body.id.startsWith("street-")) people.push(body);
+      if (!body.id.startsWith("street-")) grid.add(body);
     }
     const hour = cityHour();
     // Canonical bodies exist across rendering tiers. Later movers see earlier
@@ -740,13 +740,17 @@ export function Pedestrians({ player }: { player: Player }) {
       const own = simulation[i];
       own.shape.cx = pose.x;
       own.shape.cz = pose.z;
-      people.push(own);
+      grid.add(own);
     }
     for (let i = 0; i < PEDESTRIANS.length; i++) {
       if (!active.current[i]) continue;
       const p = PEDESTRIANS[i];
       const own = simulation[i];
       const state = walkerState(i);
+      // The longest swept reaction step is 3m. Include another 2m for bodies
+      // and their clearance; the enlarged sick-player radius is checked separately.
+      grid.nearby(own.shape.cx, own.shape.cz, 5, people);
+      if (playerBody) people.push(playerBody);
       if (state.ev || state.correctionX || state.correctionZ) {
         constrainStreetWalker(p, state, now, dt, people, previous, own);
       } else {
@@ -764,8 +768,7 @@ export function Pedestrians({ player }: { player: Player }) {
         );
       }
       const pose = walkerAt(i, now, simulatedPose.current);
-      own.shape.cx = pose.x;
-      own.shape.cz = pose.z;
+      grid.move(own, pose.x, pose.z);
     }
   }, -1);
   useLayoutEffect(() => {

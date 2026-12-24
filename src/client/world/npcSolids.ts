@@ -32,6 +32,7 @@ type Entry = {
   motion?: Motion | undefined;
   active: boolean;
   ready: boolean;
+  pace: number;
   from: [number, number];
   to: [number, number];
   desired: THREE.Vector3;
@@ -77,6 +78,7 @@ export function registerNpc(
     body: createNpcBody(`${group}-${nextId++}`, 0, 0, 0, radius, height),
     active: false,
     ready: false,
+    pace: 1.2,
     from: [0, 0],
     to: [0, 0],
     desired: new THREE.Vector3(),
@@ -147,8 +149,10 @@ function moveNpc(
   from[1] = body.shape.cz;
   to[0] = desired.x;
   to[1] = desired.z;
-  const speed = Math.max(0, motion.source.current.speed);
-  const step = Math.min(0.25, speed * dt);
+  if (motion.source.current.speed > 0) entry.pace = motion.source.current.speed;
+  // A scripted stop can arrive before the blocked body catches up. Keep its
+  // last natural pace until it has physically reached the destination.
+  const step = Math.min(0.25, entry.pace * dt);
   const next =
     desired.y < 1.5 || statics.length === 0
       ? stepInArea(area, from, to, step)

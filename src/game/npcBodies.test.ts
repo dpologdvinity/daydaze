@@ -1,7 +1,13 @@
 // NPCs are solid to both room and city walkers, and only on their own floor.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createNpcBody, blocksNpcStep, npcOccupies } from "./npcBodies.ts";
+import {
+  createNpcBody,
+  blocksNpcStep,
+  npcOccupies,
+  NpcBodyGrid,
+  type NpcBody,
+} from "./npcBodies.ts";
 import { createWalker, setTarget, SIM_STEP, stepWalker } from "./walker.ts";
 import { stepWalker3D } from "./walker3d.ts";
 import type { WalkArea } from "./areaTypes.ts";
@@ -81,4 +87,26 @@ test("3D walkers slide sideways around people when approaching diagonally", () =
     assert.ok(Math.hypot(...player.pos) >= 0.7 - 1e-6);
   }
   assert.ok(player.pos[0] > 0.5);
+});
+
+test("street broad phase updates bodies across cells without leaving duplicates", () => {
+  const grid = new NpcBodyGrid();
+  const person = createNpcBody("person", 7.9, 0, 0);
+  const far = createNpcBody("far", 50, 0, 50);
+  const nearby: NpcBody[] = [];
+  grid.add(person);
+  grid.add(far);
+  grid.nearby(7.9, 0, 1, nearby);
+  assert.deepEqual(nearby, [person]);
+  grid.move(person, 8.1, 0);
+  grid.nearby(8, 0, 2, nearby);
+  assert.deepEqual(nearby, [person]);
+  grid.move(person, 9, 0);
+  assert.equal(person.shape.cx, 9);
+  grid.clear();
+  grid.nearby(8, 0, 2, nearby);
+  assert.deepEqual(nearby, []);
+  grid.add(person);
+  grid.nearby(9, 0, 1, nearby);
+  assert.deepEqual(nearby, [person]);
 });

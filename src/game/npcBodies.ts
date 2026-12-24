@@ -70,3 +70,61 @@ export function blocksNpcStep(
   }
   return false;
 }
+
+const CELL = 8;
+const cellKey = (x: number, z: number) => x * 1_000_003 + z;
+
+/** Reusable broad phase for city pedestrians. Moving a body updates its cell
+ * immediately, so later walkers see positions accepted earlier in the step. */
+export class NpcBodyGrid {
+  private readonly cells = new Map<number, NpcBody[]>();
+
+  clear(): void {
+    for (const bodies of this.cells.values()) bodies.length = 0;
+  }
+
+  add(body: NpcBody): void {
+    const key = cellKey(
+      Math.floor(body.shape.cx / CELL),
+      Math.floor(body.shape.cz / CELL),
+    );
+    const bodies = this.cells.get(key);
+    if (bodies) bodies.push(body);
+    else this.cells.set(key, [body]);
+  }
+
+  move(body: NpcBody, x: number, z: number): void {
+    const before = cellKey(
+      Math.floor(body.shape.cx / CELL),
+      Math.floor(body.shape.cz / CELL),
+    );
+    const after = cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
+    body.shape.cx = x;
+    body.shape.cz = z;
+    if (before === after) return;
+    const bodies = this.cells.get(before);
+    if (bodies) {
+      const index = bodies.indexOf(body);
+      if (index >= 0) bodies.splice(index, 1);
+    }
+    this.add(body);
+  }
+
+  nearby(x: number, z: number, radius: number, out: NpcBody[]): void {
+    out.length = 0;
+    for (
+      let ix = Math.floor((x - radius) / CELL);
+      ix <= Math.floor((x + radius) / CELL);
+      ix++
+    ) {
+      for (
+        let iz = Math.floor((z - radius) / CELL);
+        iz <= Math.floor((z + radius) / CELL);
+        iz++
+      ) {
+        const bodies = this.cells.get(cellKey(ix, iz));
+        if (bodies) for (const body of bodies) out.push(body);
+      }
+    }
+  }
+}
