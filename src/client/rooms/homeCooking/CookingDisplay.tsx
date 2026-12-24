@@ -1,19 +1,14 @@
 // A cutting board and a scanned heirloom tomato on the player's table or
 // kitchen counter while they use the portable cooking station.
-import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useState, type JSX } from "react";
-import * as THREE from "three";
+import type { JSX } from "react";
 import { recipeIngredients } from "../../../game/cooking.ts";
-import {
-  staticAssetDetail,
-  type StaticAssetDetail,
-} from "../../../game/graphics.ts";
+import type { StaticAssetDetail } from "../../../game/graphics.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../../game/home/decor.ts";
 import { centerOf } from "../../../game/seats.ts";
-import { useQuality } from "../../world/quality.ts";
-import { AssetBoundary } from "../shared/AssetBoundary.tsx";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { HobbyProp } from "../shared/HobbyProp.tsx";
+import { useStaticAssetDetail } from "../shared/useStaticAssetDetail.ts";
 import { cookingDisplay } from "./display.ts";
 import { RecipeDish } from "./RecipeDish.tsx";
 
@@ -24,33 +19,36 @@ const TOMATO: Record<StaticAssetDetail, string> = {
 };
 
 function Tomato(): JSX.Element {
-  const group = useRef<THREE.Group>(null);
-  const center = useMemo(() => new THREE.Vector3(), []);
-  const quality = useQuality();
-  const [detail, setDetail] = useState<StaticAssetDetail>("low");
-  const active = useRef<StaticAssetDetail>("low");
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    group.current.getWorldPosition(center);
-    const next = staticAssetDetail(
-      quality,
-      camera.position.distanceToSquared(center),
-    );
-    if (next === active.current) return;
-    active.current = next;
-    setDetail(next);
-  });
+  const { group, detail } = useStaticAssetDetail();
   const model = (name: string) => (
     <Prop model={name} dir="food" width={0.16} depth={0.1168} height={0.1355} />
   );
   return (
     <group ref={group} position={[-0.1, 0.075, 0]}>
-      <Suspense
-        fallback={<Suspense fallback={null}>{model(TOMATO.low)}</Suspense>}
+      <AssetSlot
+        key={detail}
+        fallback={
+          detail === "low" ? (
+            <TomatoFallback />
+          ) : (
+            <AssetSlot fallback={<TomatoFallback />}>
+              {model(TOMATO.low)}
+            </AssetSlot>
+          )
+        }
       >
         {model(TOMATO[detail])}
-      </Suspense>
+      </AssetSlot>
     </group>
+  );
+}
+
+function TomatoFallback() {
+  return (
+    <mesh position={[0, 0.045, 0]} scale={[1, 0.8, 0.85]}>
+      <sphereGeometry args={[0.065, 12, 8]} />
+      <meshStandardMaterial color="#a22322" roughness={0.8} />
+    </mesh>
   );
 }
 
@@ -77,14 +75,37 @@ export function CookingDisplay({
   );
   return (
     <group position={[x, FURNITURE_CATALOG[surface.id].height, z]}>
-      <AssetBoundary>
-        <Suspense fallback={null}>
-          <HobbyProp model="cutting-board" position={[-0.13, 0, 0]} />
-          <HobbyProp model="pot" position={[0.24, 0, -0.13]} />
-          <HobbyProp model="tea-cup" position={[0.24, 0, 0.18]} />
-          {tomato && <Tomato />}
-        </Suspense>
-      </AssetBoundary>
+      <HobbyProp
+        model="cutting-board"
+        position={[-0.13, 0, 0]}
+        fallback={
+          <mesh position={[0, 0.012, 0]}>
+            <boxGeometry args={[0.38, 0.024, 0.26]} />
+            <meshStandardMaterial color="#936246" roughness={0.85} />
+          </mesh>
+        }
+      />
+      <HobbyProp
+        model="pot"
+        position={[0.24, 0, -0.13]}
+        fallback={
+          <mesh position={[0, 0.065, 0]}>
+            <cylinderGeometry args={[0.13, 0.115, 0.13, 16]} />
+            <meshStandardMaterial color="#383638" roughness={0.55} />
+          </mesh>
+        }
+      />
+      <HobbyProp
+        model="tea-cup"
+        position={[0.24, 0, 0.18]}
+        fallback={
+          <mesh position={[0, 0.042, 0]}>
+            <cylinderGeometry args={[0.058, 0.04, 0.084, 12]} />
+            <meshStandardMaterial color="#e9e3d4" roughness={0.65} />
+          </mesh>
+        }
+      />
+      {tomato && <Tomato />}
     </group>
   );
 }

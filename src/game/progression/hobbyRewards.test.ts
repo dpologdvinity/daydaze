@@ -3,7 +3,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave, type SaveV1 } from "../save.ts";
-import { adoptHobbyPrizeState, payHobbyMilestones } from "./hobbyRewards.ts";
+import {
+  answerRecipe,
+  beginRecipe,
+  finishRecipe,
+  RECIPES,
+} from "../cooking.ts";
+import { confirmHobbyScores, freeHobbyPractices } from "./hobbyMilestones.ts";
+import {
+  adoptHobbyPrizeState,
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "./hobbyRewards.ts";
 
 test("guest milestones pay locally, and account milestones await settlement", () => {
   const before = createDefaultSave("Mango Fan");
@@ -45,4 +56,42 @@ test("guest milestone payment is a no-op without an unclaimed harvest", () => {
   const account = adoptHobbyPrizeState(claimed, { ...claimed, hobbyCoins: 0 });
   assert.equal(account.coins, claimed.coins);
   assert.equal(account.hobbyCoins, 0);
+});
+
+test("merging two guest practice runs pays only the first score", () => {
+  const guest = createDefaultSave("Guest");
+  const prepare = (save: SaveV1) =>
+    RECIPES.practice.steps.reduce(
+      answerRecipe,
+      beginRecipe(save.cooking, "practice"),
+    );
+  const first = finishRecipe(guest, prepare(guest));
+  const both = finishRecipe(first, { ...prepare(first), score: 25 });
+  const paid = payMergedHobbyScores(guest, both, 0);
+  assert.deepEqual(paid.bests, { "home-cooking": 100 });
+  assert.ok(paid.coins > both.coins);
+  assert.equal(paid.coins, payMergedHobbyScores(guest, first, 0).coins);
+  assert.equal(paid.cooking.records.practice?.completed, 2);
+  const existing = { ...paid, cooking: first.cooking };
+  assert.equal(payMergedHobbyScores(existing, paid, 0), paid);
+});
+
+test("practice eligibility excludes pending account receipts until confirmation", () => {
+  const guest = createDefaultSave("Guest");
+  const run = RECIPES.practice.steps.reduce(
+    answerRecipe,
+    beginRecipe(guest.cooking, "practice"),
+  );
+  const pending = finishRecipe(
+    { ...guest, hobbyCoins: 0 },
+    {
+      ...run,
+      accountPending: true,
+    },
+  );
+  assert.deepEqual([...freeHobbyPractices(pending)], ["home-cooking"]);
+  assert.equal(freeHobbyPractices(pending, true).size, 0);
+  const confirmed = confirmHobbyScores(pending);
+  assert.deepEqual([...freeHobbyPractices(confirmed, true)], ["home-cooking"]);
+  assert.equal(confirmHobbyScores(confirmed), confirmed);
 });

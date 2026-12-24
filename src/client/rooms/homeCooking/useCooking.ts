@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import {
   finishRecipe,
+  recipeMealReady,
   RECIPES,
   type CookingRun,
 } from "../../../game/cooking.ts";
@@ -17,14 +18,17 @@ import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../food/store.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 
-type Pending = { run: CookingRun; prize: ScoredPrize | null };
+type Pending = {
+  run: CookingRun;
+  prize: ScoredPrize | null;
+  posted: boolean;
+};
 
 export function useCooking(
   save: SaveV1,
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
 ): (run: CookingRun) => void {
-  const accountBound = accountHobby(save);
   const pending = useRef<Pending | null>(null);
   const complete = useCallback(
     (run: CookingRun) => {
@@ -34,7 +38,7 @@ export function useCooking(
         run.recipe !== "practice" || !before.cooking.records.practice
           ? scorePrize(before, "home-cooking", run.score, Date.now())
           : null;
-      pending.current = { run, prize };
+      pending.current = { run, prize, posted: false };
       setSave((current) => {
         if (historyFull(current.cooking.history, accountHobby(current)))
           return current;
@@ -51,7 +55,21 @@ export function useCooking(
   );
   useEffect(() => {
     const completion = pending.current;
-    if (!completion || save.cooking.last?.id !== completion.run.id) return;
+    if (!completion) return;
+    const receipt = save.cooking.history?.find(
+      (entry) => entry.id === completion.run.id,
+    );
+    if (!receipt) {
+      if (completion.posted) pending.current = null;
+      return;
+    }
+    const ready = recipeMealReady(save.cooking, receipt.id);
+    if (completion.prize && !completion.posted) {
+      const { prize, daily, xp } = completion.prize;
+      postPrize(prize, daily, xp, ready ? null : receipt.id);
+    }
+    completion.posted = true;
+    if (!ready) return;
     pending.current = null;
     holdItem({
       id: `home-cooking-${completion.run.recipe}`,
@@ -59,10 +77,6 @@ export function useCooking(
       price: 0,
       kind: "food",
     });
-    if (completion.prize) {
-      const { prize, daily, xp } = completion.prize;
-      postPrize(prize, daily, xp, accountBound ? completion.run.id : null);
-    }
-  }, [save.cooking.last, accountBound]);
+  }, [save.cooking]);
   return complete;
 }

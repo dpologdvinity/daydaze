@@ -11,6 +11,8 @@ import {
   CITY_FINDS,
   cleanFinds,
   collectFind,
+  findById,
+  findClue,
   mergeFinds,
   nearestFind,
 } from "./finds.ts";
@@ -68,4 +70,18 @@ test("guest finds keep their permanent reward across a reload", () => {
   const restored = loadSave(serializeSave(result), "Guest");
   assert.deepEqual(restored.finds, ["downtown-1"]);
   assert.equal(payHobbyMilestones(restored), restored);
+});
+
+test("catalog clues match the north-up directions on the district map", () => {
+  for (const [id, clue] of [
+    ["downtown-1", "Northwest sidewalks"],
+    ["downtown-2", "Southeast sidewalks"],
+    ["downtown-3", "Northeast sidewalks"],
+    ["downtown-4", "Southwest sidewalks"],
+  ] as const) {
+    const find = findById(id);
+    assert.ok(find);
+    assert.equal(findClue(find), clue);
+  }
+  assert.equal(findById("downtown-25"), undefined);
 });

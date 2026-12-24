@@ -385,6 +385,15 @@ export function mergeCookingSave<T extends Pantry & { cooking: CookingSave }>(
     : { ...merged, cooking: { ...merged.cooking, history } };
 }
 
+/** Guest recipes are ready locally. Account recipes need a confirmed receipt. */
+export function recipeMealReady(cooking: CookingSave, id: string): boolean {
+  return (
+    cooking.history?.some(
+      (entry) => entry.id === id && (!entry.accountPending || entry.confirmed),
+    ) ?? false
+  );
+}
+
 /** Detect an upload originating before a receipt the cloud already accepted. */
 export function missingCookingRuns(
   base: CookingSave,

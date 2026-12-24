@@ -1,15 +1,11 @@
 // A completed home recipe, using the source geometry at close range.
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
+import { useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import type { RecipeId } from "../../../game/cooking.ts";
-import {
-  staticAssetDetail,
-  type StaticAssetDetail,
-} from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import type { StaticAssetDetail } from "../../../game/graphics.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
+import { useStaticAssetDetail } from "../shared/useStaticAssetDetail.ts";
 
 const DISHES: Record<RecipeId, { width: number; plate: boolean }> = {
   practice: { width: 0.16, plate: true },
@@ -69,24 +65,9 @@ function DishFallback() {
 }
 
 export function RecipeDish({ recipe }: { recipe: RecipeId }) {
-  const group = useRef<THREE.Group>(null);
-  const center = useMemo(() => new THREE.Vector3(), []);
-  const quality = useQuality();
+  const { group, detail } = useStaticAssetDetail();
   const invalidate = useThree((state) => state.invalidate);
-  const [detail, setDetail] = useState<StaticAssetDetail>("low");
-  const current = useRef<StaticAssetDetail>("low");
-  useEffect(() => invalidate(), [detail, invalidate, quality, recipe]);
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    group.current.getWorldPosition(center);
-    const next = staticAssetDetail(
-      quality,
-      camera.position.distanceToSquared(center),
-    );
-    if (next === current.current) return;
-    current.current = next;
-    setDetail(next);
-  });
+  useEffect(() => invalidate(), [detail, invalidate, recipe]);
   return (
     <group ref={group}>
       <AssetSlot

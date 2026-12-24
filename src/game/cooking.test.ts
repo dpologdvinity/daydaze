@@ -16,6 +16,9 @@ import {
   cleanCooking,
   mergeCookingRecords,
   mergeCookingSave,
+  recipeMealReady,
+  missingCookingRuns,
+  subtractCookingRuns,
   EMPTY_COOKING,
 } from "./cooking.ts";
 
@@ -225,4 +228,49 @@ test("a rejected upload cannot replay after a later harvest and recipe", () => {
   assert.equal(merged.farm.groceries.tomato, 2);
   assert.equal(merged.farm.groceries.carrot, 1);
   assert.equal(merged.garden.produce.herb, 1);
+});
+
+test("the meal follows the matching accepted receipt, including after a later recipe", () => {
+  const base = createDefaultSave("Guest");
+  const run = RECIPES.practice.steps.reduce(
+    answerRecipe,
+    beginRecipe(base.cooking, "practice"),
+  );
+  const guest = finishRecipe(base, run);
+  const pending = finishRecipe(base, { ...run, accountPending: true });
+  assert.equal(recipeMealReady(base.cooking, run.id), false);
+  assert.equal(recipeMealReady(guest.cooking, run.id), true);
+  assert.equal(recipeMealReady(pending.cooking, run.id), false);
+  const next = RECIPES.practice.steps.reduce(
+    answerRecipe,
+    beginRecipe(pending.cooking, "practice"),
+  );
+  const later = finishRecipe(pending, { ...next, accountPending: true });
+  const confirmed = {
+    ...later.cooking,
+    history: confirmEveryReceipt(later.cooking.history),
+  };
+  assert.equal(recipeMealReady(confirmed, run.id), true);
+  assert.equal(recipeMealReady(confirmed, "other-run"), false);
+});
+
+test("reconciling an unmatched cloud recipe spends its ingredients only once", () => {
+  const pantry = createDefaultSave("Guest");
+  pantry.farm.groceries.tomato = 1;
+  pantry.garden.produce.tomato = 2;
+  pantry.garden.produce.herb = 2;
+  const run = RECIPES["tomato-salad"].steps.reduce(
+    answerRecipe,
+    beginRecipe(pantry.cooking, "tomato-salad"),
+  );
+  const cloud = finishRecipe(pantry, run);
+  assert.equal(missingCookingRuns(cloud.cooking, pantry.cooking), true);
+  assert.equal(missingCookingRuns(cloud.cooking, cloud.cooking), false);
+  const replayed = subtractCookingRuns(pantry, cloud.cooking, pantry.cooking);
+  assert.deepEqual(replayed.farm.groceries, cloud.farm.groceries);
+  assert.deepEqual(replayed.garden.produce, cloud.garden.produce);
+  assert.deepEqual(
+    subtractCookingRuns(cloud, cloud.cooking, cloud.cooking),
+    cloud,
+  );
 });
