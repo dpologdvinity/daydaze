@@ -181,6 +181,14 @@ test("the grow station's models select the normal, closer and higher-quality sho
   }
 });
 
+test("the fruit stand distance model selects a close street view", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  );
+});
+
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
   const known = [...KNOWN, "barista-pay-slip"];
   for (const file of [

@@ -742,6 +742,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
   ],
+  [
+    /^public\/models\/meshy\/street\/fruit-stand(?:-lo)?\.glb$/,
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  ],
   [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
   [
     /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
