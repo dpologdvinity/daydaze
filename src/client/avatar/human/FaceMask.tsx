@@ -6,7 +6,8 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { isSkinnedMesh } from "../../world/guards.ts";
-import { MODELS } from "./models.ts";
+
+const MODELS = "/models/doll";
 
 export function faceMaskUrl(suffix: string): string {
   return `${MODELS}/face-mask${suffix}.glb`;
