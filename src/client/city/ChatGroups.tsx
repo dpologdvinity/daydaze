@@ -4,7 +4,7 @@
 // clock, so it carries on where it was when it comes back into range.
 
 import { useFrame } from "@react-three/fiber";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CHAT_GROUPS,
   chatGroupOut,
@@ -24,6 +24,9 @@ export function ChatGroups({ player }: { player: Player }) {
   const { lod } = useGraphics();
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   useFrame(({ clock, gl }) => {
     const t = clock.elapsedTime;
     if (t - last.current < REPICK) return;

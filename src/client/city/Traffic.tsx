@@ -612,6 +612,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
           lod,
           Math.hypot(
             pursuer.x - camera.position.x,
+            -camera.position.y,
             pursuer.z - camera.position.z,
           ),
         ),
@@ -642,7 +643,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         carFarAt(
           tier,
           lod,
-          Math.hypot(car.x - camera.position.x, car.z - camera.position.z),
+          Math.hypot(
+            car.x - camera.position.x,
+            -camera.position.y,
+            car.z - camera.position.z,
+          ),
         ),
         heistTravel[k],
         0,
@@ -671,7 +676,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         carFarAt(
           tier,
           lod,
-          Math.hypot(car.x - camera.position.x, car.z - camera.position.z),
+          Math.hypot(
+            car.x - camera.position.x,
+            -camera.position.y,
+            car.z - camera.position.z,
+          ),
         ),
         chaseTravel[k],
         0,
@@ -797,7 +806,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
           carFarAt(
             tier,
             lod,
-            Math.hypot(pose.x - camera.position.x, pose.z - camera.position.z),
+            Math.hypot(
+              pose.x - camera.position.x,
+              -camera.position.y,
+              pose.z - camera.position.z,
+            ),
           ),
           travel,
           steer,

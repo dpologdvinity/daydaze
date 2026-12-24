@@ -103,7 +103,7 @@ import {
 } from "../../../game/body.ts";
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
-import { useGraphics, useQuality } from "../../world/quality.ts";
+import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
@@ -1759,13 +1759,10 @@ export function HumanDoll({
     [ownFace, ownDepth, partnerFace],
   );
   const quality = useQuality();
+  const detail = useDetail();
   const { shadows, lod } = useGraphics();
   const lowTierNpc = quality === "low" && !own;
-  const [lodNear, lodFar] = dollLodRange(
-    quality === "low" ? "low" : "high",
-    lod,
-    own,
-  );
+  const [lodNear, lodFar] = dollLodRange(detail, lod, own);
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
   const face = useMemo(

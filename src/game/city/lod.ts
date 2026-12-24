@@ -26,10 +26,11 @@ export function isLodMode(value: unknown): value is LodMode {
 export const CAR_NEAR_RANGE: Readonly<
   Record<LodMode, Readonly<Record<DetailTier, number>>>
 > = {
-  // Low keeps 80 m (its full traffic range) so traffic uses one instanced pool
-  // instead of splitting into near + -lo pools, which saves draw calls.
-  performance: { low: 80, high: 60 },
-  balanced: { low: 80, high: 110 },
+  // Low keeps 96 m (its 80 m traffic range plus ~16 m chase-camera margin) so
+  // street traffic stays in one full-body pool instead of splitting into near
+  // + -lo pools, avoiding extra draw calls.
+  performance: { low: 96, high: 60 },
+  balanced: { low: 96, high: 110 },
   visuals: { low: 120, high: 220 },
 };
 
@@ -121,7 +122,7 @@ export const CROWD_DRAW_RADIUS: Readonly<
   Record<LodMode, Readonly<Record<DetailTier, number>>>
 > = {
   performance: { low: 50, high: 100 },
-  balanced: { low: 65, high: 130 },
+  balanced: { low: 50, high: 130 },
   visuals: { low: 90, high: 160 },
 };
 

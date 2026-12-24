@@ -505,6 +505,9 @@ function CrowdFigures({
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const picked = useRef<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const pose = useRef<StreetPose>(standing());
   const counts = useRef<number[]>(
@@ -584,6 +587,9 @@ export function Pedestrians({ player }: { player: Player }) {
   const radius = PED_DOLL_RADIUS[lod][tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dolls = useRef<readonly number[]>([]);
   dolls.current = shown;
   useFrame(({ clock }) => {

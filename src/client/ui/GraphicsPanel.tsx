@@ -61,11 +61,11 @@ const LOD_OPTIONS = [
 
 const LOD_HINTS: Record<LodMode, string> = {
   performance:
-    "Drops detail sooner for higher frame rates; nearby cars keep full bodies.",
+    "Simplifies distant cars, people, and props sooner for higher frame rates.",
   balanced:
-    "Tuned to Daydaze's 38° lens: keeps detail until silhouettes stop degrading.",
+    "Balances speed and clarity: keeps detail until shapes get small on screen.",
   visuals:
-    "Keeps full cars, dolls, trees and props sharp anywhere in sight (heavier).",
+    "Keeps full cars, dolls, and props sharp much farther away (heavier on FPS).",
 };
 
 const SCALE_OPTIONS = SCALES.map((s) => ({

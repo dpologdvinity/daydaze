@@ -57,10 +57,13 @@ test("auto steps down: resolution first, then the Performance tier", () => {
   assert.equal(autoGraphics(0).scale, 1.5);
   assert.equal(autoGraphics(1).scale, 1);
   assert.equal(autoGraphics(1).tier, "high");
-  // ambient occlusion is the next cost to go, with the resolution
+  // ambient occlusion and distance detail step down at step 1
   assert.equal(autoGraphics(0).ao, true);
+  assert.equal(autoGraphics(0).lod, "balanced");
   assert.equal(autoGraphics(1).ao, false);
+  assert.equal(autoGraphics(1).lod, "performance");
   assert.equal(autoGraphics(2).tier, "low");
+  assert.equal(autoGraphics(2).lod, "performance");
   assert.equal(autoGraphics(9).tier, "low");
 });
 

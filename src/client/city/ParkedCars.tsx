@@ -28,6 +28,7 @@ export function ParkedCars({ player }: { player: Player }) {
     x: Infinity,
     z: Infinity,
     cx: Infinity,
+    cy: Infinity,
     cz: Infinity,
     tier: "",
     lod: "",
@@ -45,11 +46,12 @@ export function ParkedCars({ player }: { player: Player }) {
   useFrame(() => {
     const { x, z } = player.pos;
     const cx = camera.position.x;
+    const cy = camera.position.y;
     const cz = camera.position.z;
     const last = packed.current;
     if (
       Math.hypot(x - last.x, z - last.z) < REPACK &&
-      Math.hypot(cx - last.cx, cz - last.cz) < CAM_REPACK &&
+      Math.hypot(cx - last.cx, cy - last.cy, cz - last.cz) < CAM_REPACK &&
       last.tier === tier &&
       last.lod === lod
     )
@@ -57,6 +59,7 @@ export function ParkedCars({ player }: { player: Player }) {
     last.x = x;
     last.z = z;
     last.cx = cx;
+    last.cy = cy;
     last.cz = cz;
     last.tier = tier;
     last.lod = lod;
@@ -65,7 +68,7 @@ export function ParkedCars({ player }: { player: Player }) {
     PARKED_CARS.forEach((car, i) => {
       const distance = Math.hypot(car.x - x, car.z - z);
       if (distance > parkedRange(car, tier) * rangeScale) return;
-      const camDistance = Math.hypot(car.x - cx, car.z - cz);
+      const camDistance = Math.hypot(car.x - cx, -cy, car.z - cz);
       bodies.put(
         car.body,
         colors[i],

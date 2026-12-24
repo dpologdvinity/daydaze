@@ -1,6 +1,13 @@
 // Tests for the perceptual distance-detail (LOD) policy in src/game/city/lod.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { NEAR_BODY } from "./carDetail.ts";
+import {
+  CHAT_DOLLS,
+  CROWD_RADIUS,
+  PEDESTRIAN_DOLLS,
+  TREE_LOW_FAR,
+} from "./tuning.ts";
 import {
   CAR_NEAR_RANGE,
   CHAT_DOLL_COUNT,
@@ -90,12 +97,22 @@ test("carFarAt switches strictly past the tier and mode cutoff", () => {
       assert.equal(carFarAt(tier, mode, limit + 0.1), true);
     }
   }
-  // On low tier, visible traffic never drops to the -lo twin in performance or balanced.
+  // On low tier, visible traffic keeps chase-camera headroom before hitting -lo.
   assert.ok(
-    CAR_NEAR_RANGE.performance.low >= TRAFFIC_DRAW_RANGE.performance.low,
+    CAR_NEAR_RANGE.performance.low >= TRAFFIC_DRAW_RANGE.performance.low + 16,
   );
-  assert.ok(CAR_NEAR_RANGE.balanced.low >= TRAFFIC_DRAW_RANGE.balanced.low);
+  assert.ok(
+    CAR_NEAR_RANGE.balanced.low >= TRAFFIC_DRAW_RANGE.balanced.low + 16,
+  );
   assert.ok(CAR_NEAR_RANGE.visuals.high >= TRAFFIC_DRAW_RANGE.visuals.high);
+});
+
+test("legacy tuning and carDetail exports stay derived from lod.ts", () => {
+  assert.deepEqual(NEAR_BODY, CAR_NEAR_RANGE.balanced);
+  assert.equal(TREE_LOW_FAR, TREE_LOW_RANGE.balanced);
+  assert.deepEqual(PEDESTRIAN_DOLLS, PED_DOLL_COUNT.performance);
+  assert.deepEqual(CHAT_DOLLS, CHAT_DOLL_COUNT.performance);
+  assert.deepEqual(CROWD_RADIUS, CROWD_DRAW_RADIUS.balanced);
 });
 
 function lodModeKey(mode: (typeof LOD_MODES)[number]) {
