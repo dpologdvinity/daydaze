@@ -7486,7 +7486,9 @@ test("physical shops stay accessible while counters close after hours", async ({
   page,
 }) => {
   test.setTimeout(330_000);
-  await page.clock.setFixedTime(new Date("2026-12-23T09:00:00Z"));
+  const beforeOpening = new Date("2026-12-23T09:00:00Z");
+  await page.clock.install({ time: beforeOpening });
+  await page.clock.setFixedTime(beforeOpening);
   await page.goto(`${STILL}&room=thrift-temple`);
   await expect(roomTitle(page)).toHaveText("Thrift Temple", {
     timeout: 150_000,
@@ -7507,19 +7509,25 @@ test("physical shops stay accessible while counters close after hours", async ({
     shop.getByRole("button", { name: /^Pocket / }).first(),
   ).toBeDisabled();
   await expect(shop).toContainText("100 coins");
+  // Run the service-status interval after each date jump, even on a busy runner.
   await page.clock.setFixedTime(new Date("2026-12-23T17:00:00Z"));
+  await page.clock.fastForward(1000);
   await expect(
     shop.getByRole("button", { name: "Buy", exact: true }).first(),
   ).toBeEnabled();
   await page.clock.setFixedTime(new Date("2026-12-24T02:00:00Z"));
+  await page.clock.fastForward(1000);
   await expect(
     shop.getByRole("button", { name: "Buy", exact: true }).first(),
   ).toBeDisabled();
   await expect(shop).toContainText("100 coins");
   await shop.getByRole("button", { name: "Close" }).click();
   await expect(shop).toBeHidden();
+  await expect(shelf.getByText("Closed · opens Thu at 10 AM")).toBeVisible();
   await expect(buyFurniture).toBeDisabled();
   await page.clock.setFixedTime(new Date("2026-12-24T17:00:00Z"));
+  await page.clock.fastForward(1000);
+  await expect(shelf.getByText("Closed · opens Thu at 10 AM")).toHaveCount(0);
   await expect(buyFurniture).toBeEnabled();
 });
 
