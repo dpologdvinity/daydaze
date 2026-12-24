@@ -246,7 +246,7 @@ export const GARMENTS = [
   {
     id: "toigo-tiered-skirt",
     slot: "bottom",
-    label: "Tiered skirt",
+    label: "Tiered skirt (Toigo)",
     from: null,
   },
   {
@@ -258,7 +258,7 @@ export const GARMENTS = [
   {
     id: "elvs-asymmetrical-skirt",
     slot: "bottom",
-    label: "Asymmetrical skirt",
+    label: "Asymmetrical skirt (Elvaerwyn)",
     from: null,
   },
   {
@@ -276,7 +276,7 @@ export const GARMENTS = [
   {
     id: "elvs-pencil-skirt",
     slot: "bottom",
-    label: "Pencil skirt",
+    label: "Pencil skirt (Elvaerwyn)",
     from: null,
   },
   {
@@ -288,7 +288,7 @@ export const GARMENTS = [
   {
     id: "mtknife-low-mini-skirt",
     slot: "bottom",
-    label: "Low mini skirt",
+    label: "Low mini skirt (MtKnife)",
     from: null,
   },
   {
@@ -327,15 +327,30 @@ export const GARMENTS = [
     label: "Mini denin skirt",
     from: null,
   },
-  { id: "cortu-cargo-pants", slot: "bottom", label: "Cargo pants", from: null },
+  {
+    id: "cortu-cargo-pants",
+    slot: "bottom",
+    label: "Cargo pants (Cortu)",
+    from: null,
+  },
   {
     id: "cortu-jeans-shorts",
     slot: "bottom",
     label: "Jeans shorts",
     from: null,
   },
-  { id: "toigo-harem-pants", slot: "bottom", label: "Harem pants", from: null },
-  { id: "toigo-wool-pants", slot: "bottom", label: "Wool pants", from: null },
+  {
+    id: "toigo-harem-pants",
+    slot: "bottom",
+    label: "Harem pants (Toigo)",
+    from: null,
+  },
+  {
+    id: "toigo-wool-pants",
+    slot: "bottom",
+    label: "Wool pants (Toigo)",
+    from: null,
+  },
   {
     id: "elvs-disco-pants-double-ruffles",
     slot: "bottom",
@@ -502,7 +517,7 @@ export const GARMENTS = [
   {
     id: "toigo-fisherman-sweater",
     slot: "top",
-    label: "Fisherman sweater",
+    label: "Fisherman sweater (Toigo)",
     from: null,
   },
   {
@@ -644,7 +659,7 @@ export const GARMENTS = [
   {
     id: "punkduck-sleeveless-crop-top",
     slot: "top",
-    label: "Sleeveless crop top",
+    label: "Sleeveless crop top (Punkduck)",
     from: null,
   },
   {
@@ -659,12 +674,17 @@ export const GARMENTS = [
     label: "Spaghetti strap tank top",
     from: null,
   },
-  { id: "punkduck-tube-top", slot: "top", label: "Tube top", from: null },
+  {
+    id: "punkduck-tube-top",
+    slot: "top",
+    label: "Tube top (Punkduck)",
+    from: null,
+  },
   { id: "punkduck-v-neck-top", slot: "top", label: "V neck top", from: null },
   {
     id: "aethelraed-flapper-dress",
     slot: "dress",
-    label: "Flapper dress",
+    label: "Flapper dress (Aethelraed)",
     from: null,
   },
   { id: "mindfront-kimono", slot: "dress", label: "Kimono", from: null },
@@ -695,7 +715,7 @@ export const GARMENTS = [
   {
     id: "toigo-halter-dress-knee-length",
     slot: "dress",
-    label: "Halter dress knee length",
+    label: "Halter dress knee length (Toigo)",
     from: null,
   },
   {
@@ -716,7 +736,12 @@ export const GARMENTS = [
     label: "Keyhole neck dress",
     from: null,
   },
-  { id: "toigo-shift-dress", slot: "dress", label: "Shift dress", from: null },
+  {
+    id: "toigo-shift-dress",
+    slot: "dress",
+    label: "Shift dress (Toigo)",
+    from: null,
+  },
   {
     id: "toigo-strapless-ruffle-top-dress",
     slot: "dress",
@@ -822,7 +847,7 @@ export const GARMENTS = [
   {
     id: "elvs-halter-dress-knee-length",
     slot: "dress",
-    label: "Halter dress knee length",
+    label: "Halter dress knee length (Elvaerwyn)",
     from: null,
   },
   {
@@ -949,7 +974,7 @@ export const GARMENTS = [
   {
     id: "punkduck-evening-gown",
     slot: "dress",
-    label: "Evening gown",
+    label: "Evening gown (Punkduck)",
     from: null,
   },
   {
@@ -970,7 +995,12 @@ export const GARMENTS = [
     label: "Middle length qipao",
     from: null,
   },
-  { id: "punkduck-tube-dress", slot: "dress", label: "Tube dress", from: null },
+  {
+    id: "punkduck-tube-dress",
+    slot: "dress",
+    label: "Tube dress (Punkduck)",
+    from: null,
+  },
   {
     id: "punkduck-winter-coat",
     slot: "outer",

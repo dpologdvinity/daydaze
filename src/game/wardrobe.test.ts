@@ -36,6 +36,18 @@ test("garment ids are unique and each sits in one known slot", () => {
   for (const slot of SLOTS) assert.ok(garmentsIn(slot).length > 0, slot);
 });
 
+test("garments have distinct names within each closet slot", () => {
+  const labels = new Set<string>();
+  for (const garment of GARMENTS) {
+    const key = `${garment.slot}:${garment.label.toLowerCase()}`;
+    assert.ok(
+      !labels.has(key),
+      `Duplicate closet label for ${garment.id}: ${key}`,
+    );
+    labels.add(key);
+  }
+});
+
 test("every old outfit maps to garments, so nothing is lost", () => {
   const used = new Set<string>();
   for (const { id } of OUTFITS) {
