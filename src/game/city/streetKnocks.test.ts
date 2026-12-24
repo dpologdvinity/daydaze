@@ -296,3 +296,29 @@ test("a pedestrian waits for the player to clear the lane, then walks on", () =>
   assert.equal(state.waiting, false);
   assert.ok(streetPose(walker, state, time, fresh()).x > 3);
 });
+
+test("a visibly sick player makes a pedestrian retreat along the same clear lane", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const player = createNpcBody("sick", 3, 0, 0, 2.65);
+  const state = newStreet();
+  const before = streetPose(walker, state, 1, fresh());
+  yieldStreetWalker(walker, state, 1.1, 0.1, [player], 1.55);
+  const retreat = streetPose(walker, state, 1.1, fresh());
+  assert.ok(retreat.x < before.x, "she walks away from the sick player");
+  assert.equal(retreat.z, 0);
+  assert.ok(Math.sin(retreat.yaw) < -0.9);
+  assert.equal(state.speedScale, 1.55);
+
+  state.coldHold = true;
+  yieldStreetWalker(walker, state, 1.2, 0.1, [player], 1.55);
+  const sneezing = streetPose(walker, state, 1.2, fresh());
+  assert.ok(sneezing.held);
+  assert.ok(Math.abs(sneezing.x - retreat.x) < 1e-6);
+});

@@ -81,6 +81,9 @@ export type StreetState = {
   noticed: number;
   yieldLag: number;
   waiting: boolean;
+  coldHold: boolean;
+  speedScale: number;
+  backward: boolean;
 };
 
 export const newStreet = (): StreetState => ({
@@ -89,6 +92,9 @@ export const newStreet = (): StreetState => ({
   noticed: Number.NaN,
   yieldLag: 0,
   waiting: false,
+  coldHold: false,
+  speedScale: 1,
+  backward: false,
 });
 
 /** Where she is and what she is doing: `held` while she stands (fallen,
@@ -126,9 +132,12 @@ export function streetPose(
     time - s.lag - s.yieldLag - (ev ? heldFor(ev, time) : 0),
     out,
   );
-  out.held = s.waiting;
+  out.held = s.waiting || s.coldHold;
   out.reaction = null;
-  if (!ev) return out;
+  if (!ev) {
+    if (s.backward && !out.activity) out.yaw += Math.PI;
+    return out;
+  }
   out.x += offsetAxis(ev, time, 0);
   out.z += offsetAxis(ev, time, 1);
   out.held = time - ev.at < ev.hold;
@@ -151,22 +160,55 @@ export function yieldStreetWalker(
   time: number,
   dt: number,
   people: readonly NpcBody[],
+  hurry = 1,
 ): void {
   s.waiting = false;
+  s.backward = false;
+  s.speedScale = 1;
   if (dt <= 0 || s.ev) return;
-  const lag = Math.max(0, s.yieldLag - dt * 0.25);
-  pedestrianAt(p, time - dt - s.lag - s.yieldLag, previous);
-  pedestrianAt(p, time - s.lag - lag, ahead);
-  beforePoint[0] = previous.x;
-  beforePoint[1] = previous.z;
-  afterPoint[0] = ahead.x;
-  afterPoint[1] = ahead.z;
-  if (blocksNpcStep(people, beforePoint, afterPoint, 0.14)) {
+  if (s.coldHold) {
     s.yieldLag += dt;
     s.waiting = true;
-  } else {
-    s.yieldLag = lag;
+    s.speedScale = 0;
+    return;
   }
+  const before = time - dt - s.lag - s.yieldLag;
+  pedestrianAt(p, before, previous);
+  beforePoint[0] = previous.x;
+  beforePoint[1] = previous.z;
+  const obstacle = people[0]?.shape;
+  const fleeing =
+    hurry > 1 &&
+    obstacle &&
+    Math.hypot(previous.x - obstacle.cx, previous.z - obstacle.cz) <
+      obstacle.r + 0.35;
+  // A sick player increases personal space. Walk away along the reserved
+  // corridor, reversing on it if necessary, instead of cutting across props.
+  const catchUp =
+    Math.sign(s.yieldLag) * Math.min(Math.abs(s.yieldLag), dt * 0.25);
+  const lag = s.yieldLag - (fleeing ? dt * (hurry - 1) : catchUp);
+  pedestrianAt(p, time - s.lag - lag, ahead);
+  afterPoint[0] = ahead.x;
+  afterPoint[1] = ahead.z;
+  if (!blocksNpcStep(people, beforePoint, afterPoint, 0.14)) {
+    s.speedScale = 1 + (s.yieldLag - lag) / dt;
+    s.yieldLag = lag;
+    return;
+  }
+  if (fleeing) {
+    pedestrianAt(p, before - dt * hurry, ahead);
+    afterPoint[0] = ahead.x;
+    afterPoint[1] = ahead.z;
+    if (!blocksNpcStep(people, beforePoint, afterPoint, 0.14)) {
+      s.yieldLag += dt * (1 + hurry);
+      s.backward = true;
+      s.speedScale = hurry;
+      return;
+    }
+  }
+  s.yieldLag += dt;
+  s.waiting = true;
+  s.speedScale = 0;
 }
 
 /** Drops an event that is fully over, folding its stop into her lag. */
