@@ -92,7 +92,7 @@ function QueueSneezes(): null {
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
-      playSneeze(dist);
+      playSneeze(dist, s.look.startsWith("female-"));
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,

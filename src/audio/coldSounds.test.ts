@@ -86,15 +86,17 @@ test("cold sounds emit noise bursts scaled by distance and skip far sources", ()
     assert.ok(counter.nodes > before, "build-up should create audio nodes");
     const afterBuild = counter.nodes;
     playSneeze(0);
+    playSneeze(0, true);
+    playSneeze(0, false);
     assert.ok(counter.nodes > afterBuild, "sneeze should create audio nodes");
 
     const afterSneeze = counter.nodes;
-    playCough(false, 0);
+    playCough(false, 0, false);
     const mildCount = counter.nodes - afterSneeze;
     assert.ok(mildCount > 0, "mild cough should create audio nodes");
 
     const afterMild = counter.nodes;
-    playCough(true, 0);
+    playCough(true, 0, true);
     const severeCount = counter.nodes - afterMild;
     assert.ok(
       severeCount > mildCount,

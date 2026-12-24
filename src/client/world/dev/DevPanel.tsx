@@ -387,7 +387,7 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => playSneeze(0)}
+          onClick={() => playSneeze(0, coldDesk.isFemale)}
         >
           Sneeze SFX
         </button>
@@ -402,7 +402,11 @@ function ColdSection() {
           type="button"
           className="dp-btn dp-btn-sm"
           onClick={() =>
-            playCough(cold.severity === "severe" || cold.severity === "flu", 0)
+            playCough(
+              cold.severity === "severe" || cold.severity === "flu",
+              0,
+              coldDesk.isFemale,
+            )
           }
         >
           Cough SFX

@@ -17,6 +17,7 @@ import {
   PEDESTRIAN_DOLLS,
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
+import { bodyOf } from "../../game/look.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
 import {
   reactionClip,
@@ -272,7 +273,8 @@ function Walker({ index }: { index: number }) {
         // Sick walkers sometimes cough instead of sneezing (also spreads germs nearby).
         if (coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
           const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-          if (dist <= 10) playCough(sev !== "mild", dist);
+          if (dist <= 10)
+            playCough(sev !== "mild", dist, bodyOf(p.look) !== "masculine");
           const covered = npcCoversSneeze(coldRoll());
           const npcMasked = npcWearsMask(npcId, hourBucket);
           if (
@@ -317,7 +319,7 @@ function Walker({ index }: { index: number }) {
         n: (walking.current.react?.n ?? 0) + 1,
       };
       const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-      if (dist <= 10) playSneeze(dist);
+      if (dist <= 10) playSneeze(dist, bodyOf(p.look) !== "masculine");
       const covered = npcCoversSneeze(coldRoll());
       const npcMasked = npcWearsMask(npcId, hourBucket);
       if (!npcMasked) {
