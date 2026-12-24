@@ -14,6 +14,7 @@ import {
   decodeWear,
   encodeWear,
   garmentsIn,
+  gripOf,
   isWearValid,
   putOn,
   recolor,
@@ -296,4 +297,19 @@ test("adult lingerie and revealing underwear are gated in every affected slot", 
       (g) => g.id === "mindfront-f-one-piece-swimsuit-01",
     ),
   );
+});
+
+test("handheld bags keep their grip while worn gloves leave the hand open", () => {
+  assert.equal(gripOf("tote"), "handle");
+  assert.equal(gripOf("clutch"), "clutch");
+  assert.equal(gripOf("toigo-gloves-long"), null);
+  assert.equal(gripOf(undefined), null);
+  assert.deepEqual(garmentAsset("legwear", "fishnet-tights"), {
+    model: "legwear-sheer-tights",
+    tuck: null,
+  });
+  assert.deepEqual(garmentAsset("hat", "hijab-wrap"), {
+    model: "hair-hijab",
+    tuck: null,
+  });
 });
