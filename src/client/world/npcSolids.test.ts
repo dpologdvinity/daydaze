@@ -8,6 +8,7 @@ import {
   collectNpcBodies,
   registerNpc,
   registerNpcInstances,
+  stepNpcActor,
 } from "./npcSolids.ts";
 
 const area: WalkArea = {
@@ -107,5 +108,45 @@ test("a moving NPC waits for a solid person and respects the room walls", () => 
     assert.ok(bodies[0].shape.cz > 0);
   } finally {
     remove();
+  }
+});
+
+test("an arriving moving NPC waits to appear until the spawn is clear", () => {
+  const parent = new THREE.Group();
+  const node = new THREE.Group();
+  parent.add(node);
+  const source = { current: { speed: 1 } };
+  const shown = { current: { speed: 0 } };
+  const remove = registerNpc(node, 1.8, 0.35, { source, shown });
+  const bodies: NpcBody[] = [];
+  const player = new THREE.Vector3(0, 0, 0);
+  try {
+    collectNpcBodies(bodies, area, [], player, 0.05);
+    assert.equal(bodies.length, 0);
+    assert.equal(node.visible, false);
+    player.set(2, 0, 2);
+    collectNpcBodies(bodies, area, [], player, 0.05);
+    assert.equal(bodies.length, 1);
+    assert.equal(node.visible, true);
+  } finally {
+    remove();
+  }
+});
+
+test("authoritative actors stop at other NPCs instead of moving their logical position through them", () => {
+  const obstacle = new THREE.Group();
+  const remove = registerNpc(obstacle, 1.8);
+  const bodies: NpcBody[] = [];
+  try {
+    collectNpcBodies(bodies, area, [], null, 0.05);
+    const next = stepNpcActor(null, area, [], [-0.9, 0], [0, 0], 0, 0.3);
+    assert.deepEqual(next, [-0.9, 0]);
+    assert.deepEqual(
+      stepNpcActor(null, area, [], [-0.9, 0], [-2, 0], 0, 0.3),
+      [-1.2, 0],
+    );
+  } finally {
+    remove();
+    collectNpcBodies(bodies, area, [], null, 0.05);
   }
 });

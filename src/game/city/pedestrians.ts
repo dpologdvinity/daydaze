@@ -102,20 +102,20 @@ const nearbySolids: SolidVolume[] = [];
 const solidMtv = { x: 0, z: 0, depth: 0 };
 const noSolids: readonly SolidVolume[] = [];
 
-function solidOnRoute(point: Vec2): boolean {
+export function solidOnRoute(point: Vec2, radius = 0.35): boolean {
   queryNearbySolids(
     CITY_SOLIDS,
     noSolids,
     point[0],
     point[1],
-    0.35,
+    radius,
     nearbySolids,
   );
   return nearbySolids.some(
     (s) =>
       s.baseY < 1.8 &&
       s.topY > 0.3 &&
-      circleVsSolidMtv(point[0], point[1], 0.35, s, solidMtv),
+      circleVsSolidMtv(point[0], point[1], radius, s, solidMtv),
   );
 }
 

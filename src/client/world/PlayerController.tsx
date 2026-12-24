@@ -620,7 +620,7 @@ export function PlayerController({
         : inApartment
           ? getApartmentStatics()
           : NO_WORLD_SOLIDS,
-      hidden ? null : player.pos,
+      hidden ? null : (player.seat?.position ?? player.pos),
       dt,
     );
     setData(state.gl.domElement.dataset, "npcBodies", String(npcBodies.length));
@@ -659,11 +659,22 @@ export function PlayerController({
     // sitting down or standing up: draw her where the move has got to
     const sm = player.seatMove;
     if (sm && player.seat === sm.seat) {
+      const progress = sm.move.p;
       const going = stepSeatMove(sm.move, dt);
       const root = seatPose(sm.move, rootPose);
-      sm.seat.position.set(root.x, root.y, root.z);
-      sm.seat.yaw = root.yaw;
-      if (!going && sm.move.dir === -1) {
+      const pos = sm.seat.position;
+      const blocked = blocksNpcStep(
+        npcBodies,
+        [pos.x, pos.z],
+        [root.x, root.z],
+        root.y,
+      );
+      if (blocked) sm.move.p = progress;
+      else {
+        pos.set(root.x, root.y, root.z);
+        sm.seat.yaw = root.yaw;
+      }
+      if (!blocked && !going && sm.move.dir === -1) {
         player.seat = null;
         player.seatMove = null;
       }

@@ -20,6 +20,7 @@ import {
 } from "../../game/city/tuning.ts";
 import {
   streetPose,
+  constrainStreetWalker,
   yieldStreetWalker,
   type StreetPose,
 } from "../../game/city/streetKnocks.ts";
@@ -74,7 +75,11 @@ import {
   crowdUrl,
 } from "../../game/crowd.ts";
 import { createNpcBody } from "../../game/npcBodies.ts";
-import { registerNpc, useNpcInstances } from "../world/npcSolids.ts";
+import {
+  currentNpcBodies,
+  registerNpc,
+  useNpcInstances,
+} from "../world/npcSolids.ts";
 import { streetHits, streetSeconds, walkerState } from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
@@ -673,34 +678,49 @@ export function Pedestrians({ player }: { player: Player }) {
   const last = useRef(-Infinity);
   const dolls = useRef<readonly number[]>([]);
   const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
-  const obstacles = useMemo(() => [obstacle], [obstacle]);
-  const clear = useRef<readonly (typeof obstacle)[]>([]);
+  const obstacles = useRef<(typeof obstacle)[]>([]);
   const lastStreet = useRef<number | null>(null);
   useFrame(() => {
     const now = streetSeconds();
-    const dt =
-      lastStreet.current === null
-        ? 0
-        : Math.min(0.25, Math.max(0, now - lastStreet.current));
+    const previous = lastStreet.current ?? now;
+    const elapsed = Math.max(0, now - previous);
+    const dt = Math.min(0.25, elapsed);
     lastStreet.current = now;
     if (dt <= 0) return;
-    const { x, y, z } = player.pos;
+    const { x, y, z } = player.seat?.position ?? player.pos;
     const avoid = sickAvoidance(coldDesk.cold, Date.now());
     obstacle.shape.r = Math.max(0.35, avoid.radius - 0.35);
     obstacle.shape.cx = x;
     obstacle.shape.cz = z;
     obstacle.baseY = y;
     obstacle.topY = y + 1.8;
-    const people =
+    const playerBody =
       driving.session || driving.passenger || player.seat?.inside
-        ? clear.current
-        : obstacles;
+        ? null
+        : obstacle;
+    const people = obstacles.current;
+    people.length = 0;
+    if (playerBody) people.push(playerBody);
+    for (const body of currentNpcBodies()) people.push(body);
     const hour = cityHour();
     for (let i = 0; i < PEDESTRIANS.length; i++) {
       const p = PEDESTRIANS[i];
       const state = streetHits.walkers.get(i);
+      if (state && (state.ev || state.correctionX || state.correctionZ)) {
+        constrainStreetWalker(p, state, now, dt, people, previous, playerBody);
+        continue;
+      }
       if (state && (state.yieldLag !== 0 || state.coldHold)) {
-        yieldStreetWalker(p, state, now, dt, people, avoid.speedMult);
+        state.yieldLag += elapsed - dt;
+        yieldStreetWalker(
+          p,
+          state,
+          now,
+          dt,
+          people,
+          avoid.speedMult,
+          playerBody,
+        );
         continue;
       }
       const [x0, x1, z0, z1] = p.bounds;
@@ -712,8 +732,19 @@ export function Pedestrians({ player }: { player: Player }) {
         z > z1 + margin
       )
         continue;
-      if (people.length && pedestrianOut(p, hour))
-        yieldStreetWalker(p, walkerState(i), now, dt, people, avoid.speedMult);
+      if (people.length && pedestrianOut(p, hour)) {
+        const active = walkerState(i);
+        active.yieldLag += elapsed - dt;
+        yieldStreetWalker(
+          p,
+          active,
+          now,
+          dt,
+          people,
+          avoid.speedMult,
+          playerBody,
+        );
+      }
     }
   }, -1);
   useLayoutEffect(() => {

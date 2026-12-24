@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { PEDESTRIANS, pedestrianAt } from "./pedestrians.ts";
 import {
   RETURN_SECONDS,
+  constrainStreetWalker,
   freezes,
   evadeFastCar,
   knock,
@@ -321,4 +322,31 @@ test("a visibly sick player makes a pedestrian retreat along the same clear lane
   const sneezing = streetPose(walker, state, 1.2, fresh());
   assert.ok(sneezing.held);
   assert.ok(Math.abs(sneezing.x - retreat.x) < 1e-6);
+});
+
+test("a thrown pedestrian stops before another solid person", () => {
+  const s = newStreet();
+  const t = 12;
+  const start = pedestrianAt(p, t);
+  const ahead = pedestrianAt(p, t + 1);
+  const d = Math.hypot(ahead.x - start.x, ahead.z - start.z);
+  assert.ok(d > 0);
+  const fx = (ahead.x - start.x) / d;
+  const fz = (ahead.z - start.z) / d;
+  const person = createNpcBody(
+    "other",
+    start.x + fx * 1.1,
+    0.14,
+    start.z + fz * 1.1,
+  );
+  knock(s, t, 9, fx, fz);
+  for (let i = 1; i <= 20; i++) {
+    const now = t + i * 0.05;
+    constrainStreetWalker(p, s, now, 0.05, [person], now - 0.05, person);
+    const at = streetPose(p, s, now, fresh());
+    assert.ok(
+      Math.hypot(at.x - person.shape.cx, at.z - person.shape.cz) >= 0.7 - 1e-6,
+    );
+    assert.equal(isBlocked(CITY_AREA, [at.x, at.z]), false);
+  }
 });

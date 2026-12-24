@@ -50,6 +50,7 @@ export function blocksNpcStep(
   to: Vec2,
   y: number,
   ignore?: NpcBody,
+  radius = BODY_RADIUS,
 ): boolean {
   const dx = to[0] - from[0];
   const dz = to[1] - from[1];
@@ -59,7 +60,7 @@ export function blocksNpcStep(
     if (person === ignore || y >= person.topY || y + 1.7 <= person.baseY)
       continue;
     const { cx, cz, r } = person.shape;
-    const gap = r + BODY_RADIUS;
+    const gap = r + radius;
     const ox = from[0] - cx;
     const oz = from[1] - cz;
     // Starting in contact: allow motion only away from the other person.

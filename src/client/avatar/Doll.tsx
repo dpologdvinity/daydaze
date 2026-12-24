@@ -262,7 +262,7 @@ type DollProps = {
   seed?: number | undefined;
   /** The player's own doll: full detail at any distance on the low tier. */
   own?: boolean | undefined;
-  /** A street walker already follows its own reserved, yielding route. */
+  /** A gameplay actor already resolves its movement in world coordinates. */
   scriptedNpcMotion?: boolean | undefined;
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated: the 3D doll's alone). */

@@ -15,6 +15,8 @@ import {
   starsOf,
 } from "../../game/wanted/wanted.ts";
 import { Doll } from "../avatar/Doll.tsx";
+import { stepNpcActor } from "../world/npcSolids.ts";
+import { getCityStatics } from "./cityStaticStore.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
 import { driving } from "../world/driving.ts";
@@ -102,14 +104,30 @@ export function PlayerPursuit({ player }: { player: Player }) {
           : 0;
         if (step > 0) {
           pursuer.yaw = Math.atan2(-dz, dx);
-          unit[0] += (step * dx) / distance;
-          unit[1] += (step * dz) / distance;
-          distance -= step;
+          const next = respondingInCar
+            ? ([
+                unit[0] + (step * dx) / distance,
+                unit[1] + (step * dz) / distance,
+              ] as const)
+            : stepNpcActor(
+                officer.current,
+                CITY_AREA,
+                getCityStatics(),
+                unit,
+                target,
+                0,
+                step,
+              );
+          const moved = Math.hypot(next[0] - unit[0], next[1] - unit[1]);
+          unit[0] = next[0];
+          unit[1] = next[1];
+          distance = Math.hypot(target[0] - unit[0], target[1] - unit[1]);
+          walk.current.speed = dt > 0 ? (moved * 1000) / dt : 0;
         }
         pursuer.x = unit[0];
         pursuer.z = unit[1];
         pursuer.travel += step;
-        walk.current.speed = step > 0 ? speed : 0;
+        if (step === 0) walk.current.speed = 0;
       }
       pursuer.cruiser = unit !== null && respondingInCar;
       const group = officer.current;
@@ -142,7 +160,13 @@ export function PlayerPursuit({ player }: { player: Player }) {
   return stars > 0 ? (
     <Suspense fallback={null}>
       <group ref={officer} visible={false}>
-        <Doll look={OFFICER_LOOK} mood="idle" walk={walk} seed={78} />
+        <Doll
+          look={OFFICER_LOOK}
+          mood="idle"
+          walk={walk}
+          seed={78}
+          scriptedNpcMotion
+        />
       </group>
     </Suspense>
   ) : null;

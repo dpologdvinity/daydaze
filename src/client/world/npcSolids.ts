@@ -2,10 +2,11 @@
 // and baked crowds use the very same instance transforms as their renderer.
 import { createContext, useLayoutEffect, type RefObject } from "react";
 import * as THREE from "three";
-import { stepInArea, type WalkArea } from "../../game/area.ts";
+import { isBlocked, stepInArea, type WalkArea } from "../../game/area.ts";
 import {
   blocksNpcStep,
   createNpcBody,
+  npcOccupies,
   type NpcBody,
 } from "../../game/npcBodies.ts";
 import {
@@ -14,7 +15,7 @@ import {
   queryNearbySolids,
   type SolidVolume,
 } from "../../game/solids.ts";
-import { stepTowards } from "../../game/walk.ts";
+import { stepTowards, type Vec2 } from "../../game/walk.ts";
 import type { WalkState } from "../avatar/human/HumanDoll.tsx";
 
 export const NpcSolidScope = createContext(false);
@@ -30,6 +31,9 @@ type Entry = {
   height: number;
   motion?: Motion | undefined;
   active: boolean;
+  ready: boolean;
+  from: [number, number];
+  to: [number, number];
   desired: THREE.Vector3;
 };
 
@@ -50,6 +54,12 @@ const nearby: SolidVolume[] = [];
 const empty: readonly SolidVolume[] = [];
 const playerBody = createNpcBody("local-player", 0, 0, 0);
 let nextId = 0;
+let lastBodies: readonly NpcBody[] = [];
+
+/** Latest world body snapshot for authoritative movement outside the collector. */
+export function currentNpcBodies(): readonly NpcBody[] {
+  return lastBodies;
+}
 
 export function registerNpc(
   node: THREE.Object3D,
@@ -63,6 +73,9 @@ export function registerNpc(
     motion,
     body: createNpcBody(`npc-${nextId++}`, 0, 0, 0, radius, height),
     active: false,
+    ready: false,
+    from: [0, 0],
+    to: [0, 0],
     desired: new THREE.Vector3(),
   };
   dolls.add(entry);
@@ -124,12 +137,15 @@ function moveNpc(
 ): void {
   const { node, body, desired, motion } = entry;
   if (!motion || !node.parent) return;
-  const from: readonly [number, number] = [body.shape.cx, body.shape.cz];
-  const to: readonly [number, number] = [desired.x, desired.z];
+  const { from, to } = entry;
+  from[0] = body.shape.cx;
+  from[1] = body.shape.cz;
+  to[0] = desired.x;
+  to[1] = desired.z;
   const speed = Math.max(0, motion.source.current.speed);
   const step = Math.min(0.25, speed * dt);
   const next =
-    desired.y < 1.5
+    desired.y < 1.5 || statics.length === 0
       ? stepInArea(area, from, to, step)
       : stepTowards(from, to, step);
   const blocked =
@@ -168,6 +184,36 @@ function blockedBySolid(
   );
 }
 
+/** Move a gameplay actor at its authoritative position, using the same
+ * clearance as the visible crowd. */
+export function stepNpcActor(
+  owner: THREE.Object3D | null,
+  area: WalkArea,
+  statics: readonly SolidVolume[],
+  from: Vec2,
+  to: Vec2,
+  y: number,
+  step: number,
+): Vec2 {
+  let own: NpcBody | undefined;
+  for (const entry of dolls) {
+    for (
+      let node: THREE.Object3D | null = entry.node;
+      node;
+      node = node.parent
+    ) {
+      if (node === owner) own = entry.body;
+    }
+  }
+  const next = stepInArea(area, from, to, step);
+  if (
+    blocksNpcStep(lastBodies, from, next, y, own) ||
+    blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
+  )
+    return from;
+  return next;
+}
+
 /** Collect before the player's fixed steps. Hidden or unmounted NPCs have
  * no collider. The player is temporarily part of moving NPC avoidance. */
 export function collectNpcBodies(
@@ -183,15 +229,19 @@ export function collectNpcBodies(
     const actor = node.children.length
       ? node.children.find((child) => child.visible)
       : node;
-    if (!actor || !visible(node)) {
+    entry.ready = false;
+    if (!actor || !visible(motion && node.parent ? node.parent : node)) {
       entry.active = false;
       continue;
     }
     if (motion) node.position.set(0, 0, 0);
     actor.getWorldPosition(desired);
-    if (!motion || !entry.active) place(body, desired, height);
-    entry.active = true;
-    out.push(body);
+    entry.ready = true;
+    if (!motion) {
+      place(body, desired, height);
+      entry.active = true;
+    }
+    if (entry.active) out.push(body);
   }
   for (const { mesh, bodies, height } of batches) {
     if (!visible(mesh)) continue;
@@ -206,12 +256,29 @@ export function collectNpcBodies(
       out.push(body);
     }
   }
+  const playerIndex = out.length;
   if (player) {
     place(playerBody, player, 1.8);
     out.push(playerBody);
   }
   for (const entry of dolls) {
-    if (entry.active && entry.motion) moveNpc(entry, area, out, statics, dt);
+    if (!entry.motion || !entry.ready) continue;
+    if (!entry.active) {
+      const { node, desired, body, height, to } = entry;
+      to[0] = desired.x;
+      to[1] = desired.z;
+      const blocked =
+        npcOccupies(out, to, desired.y) ||
+        blockedBySolid(statics, desired.x, desired.y, desired.z, body) ||
+        ((desired.y < 1.5 || statics.length === 0) && isBlocked(area, to));
+      node.visible = !blocked;
+      if (blocked) continue;
+      place(body, desired, height);
+      entry.active = true;
+      out.push(body);
+    }
+    moveNpc(entry, area, out, statics, dt);
   }
-  if (player) out.pop();
+  if (player) out.splice(playerIndex, 1);
+  lastBodies = out;
 }
