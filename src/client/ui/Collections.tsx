@@ -5,7 +5,7 @@
 
 import { Sheet } from "./kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { createStore } from "../rooms/shared/store.ts";
+import { COLLECTION_TABS, collectionsBook } from "./collectionsBook.ts";
 import {
   ALBUM_PLACES,
   CLOSET_SETS,
@@ -30,14 +30,6 @@ import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { loadSnaps, snaps } from "../albumSnaps.ts";
 
-/** Whether the book is open: the game menu opens it (GameMenu.tsx). */
-const TABS = ["Album", "Sets", "Stickers", "Fishing", "Crops"] as const;
-type Tab = (typeof TABS)[number];
-
-export const collectionsBook = createStore<{ open: boolean; tab: Tab }>({
-  open: false,
-  tab: "Album",
-});
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
 export function Collections({
@@ -86,7 +78,7 @@ export function Collections({
           aria-label="Collections"
         >
           <div className="collections-tabs" role="group" aria-label="Pages">
-            {TABS.map((t) => (
+            {COLLECTION_TABS.map((t) => (
               <button
                 key={t}
                 type="button"
@@ -116,7 +108,7 @@ export function Collections({
               {list.length ? (
                 <ul className="album-snaps" aria-label="Snapshots">
                   {list.map((s) => (
-                    <li key={s.at}>
+                    <li key={s.id ?? s.at}>
                       <img src={s.src} alt={`A snapshot at ${s.place}`} />
                     </li>
                   ))}
