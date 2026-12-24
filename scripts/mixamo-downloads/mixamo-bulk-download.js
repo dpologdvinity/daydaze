@@ -479,7 +479,7 @@
    * whose filename is baked in, and its CSP blocks fetching S3. The
    * browser file name cannot be changed from here, so record what it
    * will be (read from the monitor response) next to the description.
-   * utils/rename-mixamo-downloads.mjs renames the files from that manifest.
+   * scripts/mixamo-downloads/rename-mixamo-downloads.mjs renames the files from that manifest.
    */
   const MANIFEST_KEY = "mixamoDownloaderManifest";
   let pendingDescription = null;

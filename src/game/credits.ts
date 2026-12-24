@@ -17,20 +17,12 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
-        title: "Door closing and opening",
-        author: "shaunhillyard",
+        title: "Cash Register",
+        author: "sidequesting",
         license: "CC0 1.0",
-        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        url: "https://freesound.org/people/sidequesting/sounds/542568/",
         usedFor:
-          "Room travel open and close cues; trimmed, faded and level adjusted.",
-      },
-      {
-        title: "Car door",
-        author: "Ultra-Edward",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
-        usedFor:
-          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
+          "Successful clothing and accessory purchases; trimmed and faded.",
       },
       {
         title: "cash register chching",
@@ -275,6 +267,22 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
+      },
+      {
+        title: "Door closing and opening",
+        author: "shaunhillyard",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        usedFor:
+          "Room travel open and close cues; trimmed, faded and level adjusted.",
+      },
+      {
+        title: "Car door",
+        author: "Ultra-Edward",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
+        usedFor:
+          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
       },
       {
         title: "Pay Phone",
@@ -836,6 +844,14 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
         usedFor:
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Medical mouth protection",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "http://www.makehumancommunity.org/node/2369",
+        usedFor:
+          "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
       },
       {
         title: "Leather 037",

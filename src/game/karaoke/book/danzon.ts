@@ -1,7 +1,7 @@
 // The karaoke songbook, part: Cuban danzón from early 20th-century scores.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
-// and is written in the note-string format of src/game/karaokeSongs.ts. The
+// and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
 // melodies are transcribed from public-domain notation (top line of the piano
 // or guión score), moved to a singable key and cut at a cadence; the `source:`
 // comments name where each came from. Only the melody is used: the game shows
@@ -9,7 +9,7 @@
 // their copyright in 1996 for 95 years from publication, and that has run out
 // for everything published in 1929 or earlier.
 
-import type { KaraokeSong } from "../karaoke/karaokeTypes.ts";
+import type { KaraokeSong } from "../karaokeTypes.ts";
 
 export const DANZON: readonly KaraokeSong[] = [
   // source: https://gallica.bnf.fr/ark:/12148/bpt6k872284r (also on Wikimedia Commons)

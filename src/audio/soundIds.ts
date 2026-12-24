@@ -37,6 +37,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | "horn"
   | "coin"
+  | "shop-checkout"
   | "camera"
   | "booth-countdown"
   | "booth-shutter"
