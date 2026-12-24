@@ -101,3 +101,30 @@ test("an audible recording follows the listener and stops on departure", async (
   await Promise.resolve();
   assert.equal(stopped, 2, "a late playback handle is immediately stopped");
 });
+
+test("a grill alternates preparation sounds and quiet intervals while its loop follows the listener", () => {
+  const spot = STREET_PROPS.find((prop) => prop.file === "avika-grill")
+    ?.spots[0];
+  assert.ok(spot);
+  const at = [spot.x, spot.z] as const;
+  const clips: OneShotId[] = [];
+  const levels: number[] = [];
+  const player = createVendorSoundPlayer(
+    (id) => {
+      clips.push(id);
+      return Promise.resolve(undefined);
+    },
+    (id, level) => {
+      assert.equal(id, "street-grill");
+      levels.push(level);
+    },
+  );
+
+  player.update(at, 0);
+  player.update(at, 6);
+  assert.deepEqual(clips, ["street-chop"]);
+  player.update(at, 12);
+  player.stop();
+  assert.deepEqual(clips, ["street-chop", "street-chop"]);
+  assert.deepEqual(levels, [0.35, 0.35, 0.35, 0]);
+});
