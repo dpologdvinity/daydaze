@@ -27,6 +27,7 @@ import {
 import { yawTowards } from "../walk.ts";
 import { isBlocked } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
+import { hash } from "./hash.ts";
 
 const p = PEDESTRIANS[3];
 const fresh = (): StreetPose => ({
@@ -170,6 +171,7 @@ test("a fast car throws her into a hard fall, a slow one only makes her stumble"
   // too slow to matter
   const none = newStreet();
   knock(none, 0, 0.2, 1, 0);
+  knock(none, NaN, 14, 1, 0);
   assert.equal(none.ev, null);
 });
 
@@ -314,4 +316,43 @@ test("peer fight knockdowns replay for pedestrians and cannot interrupt a fall",
   assert.equal(replayFightReaction(s, p, 11, from, "trip-fall"), true);
   assert.equal(replayFightReaction(s, p, 11.1, from, "fight-hit"), false);
   assert.equal(streetPose(p, s, 11.1, fresh()).reaction, "trip-fall");
+});
+
+test("a car turning away clears the pedestrian's pending notice", () => {
+  const state = newStreet();
+  const at = pedestrianAt(p, 10);
+  const car = { x: at.x, z: at.z - 4, fx: 0, fz: 1, speed: 9 };
+  startle(state, p, 3, 10, car);
+  assert.equal(state.noticed, 10);
+  startle(state, p, 3, 10.1, { ...car, x: at.x + 100 });
+  assert.ok(Number.isNaN(state.noticed));
+  assert.equal(state.ev, null);
+});
+
+test("a centered pedestrian dodges to her chosen side", () => {
+  for (const side of [1, -1]) {
+    const index = PEDESTRIANS.findIndex(
+      (_, i) => !freezes(i) && (hash(i, 207) < 0.5 ? 1 : -1) === side,
+    );
+    assert.ok(index >= 0);
+    const walker = { ...PEDESTRIANS[index], speed: 0 };
+    const state = newStreet();
+    const at = pedestrianAt(walker, 10);
+    const car = { x: at.x - 4, z: at.z, fx: 1, fz: 0, speed: 9 };
+    startle(state, walker, index, 10, car);
+    const reactionTime = 10 + noticeDelay(index) + 0.01;
+    startle(state, walker, index, reactionTime, car);
+    assert.equal(state.ev?.kind, "dodge");
+    const pose = streetPose(walker, state, reactionTime + 0.5, fresh());
+    assert.ok((pose.z - at.z) * side > 0);
+  }
+});
+
+test("fight witnesses look from their present position when their destination is blocked", () => {
+  const blocked = CITY_AREA.blockers[0]?.[0];
+  assert.ok(blocked && isBlocked(CITY_AREA, blocked));
+  const state = newStreet();
+  const at = pedestrianAt(p, 10);
+  assert.ok(holdForFight(state, p, 10, blocked, [at.x + 1, at.z]));
+  assert.ok(dist(streetPose(p, state, 11, fresh()), at) < 0.001);
 });

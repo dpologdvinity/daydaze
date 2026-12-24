@@ -276,3 +276,12 @@ test("the Precinct desk sergeant has ten venue lines per situation", () => {
     assert.ok(seen.size >= 10, `${situation}: ${seen.size} distinct`);
   }
 });
+
+test("fight witnesses use ten distinct reactions without traffic-specific lines", () => {
+  const lines = LINE_BANKS["fight-witness"]["action-saw-fight"] ?? [];
+  assert.equal(new Set(lines).size, 10);
+  for (const line of lines) {
+    assert.equal(typeof line, "string");
+    assert.doesNotMatch(String(line), /\b(car|road|driv\w*)\b/i);
+  }
+});

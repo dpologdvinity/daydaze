@@ -4,12 +4,12 @@ import { pedestrianBank } from "./pedestrian.ts";
 import type { RoleBank } from "./types.ts";
 
 export const fightWitnessBank: RoleBank = {
-  "greeting-first": pedestrianBank["greeting-first"] ?? [],
-  tapped: pedestrianBank.tapped ?? [],
-  idle: pedestrianBank.idle ?? [],
-  goodbye: pedestrianBank.goodbye ?? [],
+  "greeting-first": pedestrianBank["greeting-first"],
+  tapped: pedestrianBank.tapped,
+  idle: pedestrianBank.idle,
+  goodbye: pedestrianBank.goodbye,
   "action-saw-fight": [
-    ...(pedestrianBank["action-saw-hit"] ?? []).filter((_, i) =>
+    ...pedestrianBank["action-saw-hit"].filter((_, i) =>
       [0, 1, 2, 3, 5, 6, 7, 10].includes(i),
     ),
     // These two existing club-dancer lines apply to a sporting crowd too.
