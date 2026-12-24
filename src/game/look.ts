@@ -428,6 +428,18 @@ export const SHOES = [
   { id: "knee-high-boots", label: "Knee-high boots" },
   { id: "gladiator-sandals", label: "Gladiator sandals" },
   { id: "flip-flops", label: "Flip-flops" },
+  { id: "hero-boots-1", label: "Hero boots 1" },
+  { id: "hero-boots-2", label: "Hero boots 2" },
+  { id: "hero-boots-3", label: "Hero boots 3" },
+  { id: "hero-boots-4", label: "Hero boots 4" },
+  { id: "hero-boots-5", label: "Hero boots 5" },
+  { id: "heroine-boots-1", label: "Heroine boots 1" },
+  { id: "heroine-boots-2", label: "Heroine boots 2" },
+  { id: "heroine-boots-3", label: "Heroine boots 3" },
+  { id: "heroine-boots-4", label: "Heroine boots 4" },
+  { id: "male-boots", label: "Male boots" },
+  { id: "pirate-boots", label: "Pirate boots" },
+  { id: "toigo-flats", label: "Toigo flats" },
 ] as const;
 /** One of SHOES' ids. */
 export type Shoe = IdOf<typeof SHOES>;

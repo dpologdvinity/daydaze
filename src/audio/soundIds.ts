@@ -25,6 +25,20 @@ export const COURIER_SOUND_IDS = [
   "courier-seized",
 ] as const;
 
+/** New city transit recordings. Loop files load only within audible range. */
+export const TRANSIT_SOUND_IDS = [
+  "transit-door-open",
+  "transit-door-close",
+  "transit-air-brake",
+] as const;
+export const STREET_LOOP_IDS = [
+  "bus-idle-recording",
+  "bus-moving-recording",
+  "ice-cream-jingle",
+  "night-market-crowd",
+  "night-market-sizzle",
+] as const;
+
 /** Fresh vehicle collision recordings, preloaded only in the city. */
 export const VEHICLE_IMPACT_IDS = [
   "vehicle-bump",
@@ -40,6 +54,7 @@ export type OneShotId =
   | FootstepId
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
+  | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
   | "door"
   | "horn"
@@ -65,7 +80,19 @@ export type OneShotId =
   | "bus-brake"
   | "farm-plant"
   | "farm-water"
-  | "farm-harvest";
+  | "farm-harvest"
+  | "sneeze-a"
+  | "sneeze-b"
+  | "sneeze-c"
+  | "sneeze-f"
+  | "sneeze-buildup"
+  | "cough-mild"
+  | "cough-mild-b"
+  | "cough-severe"
+  | "cough-severe-b"
+  | "cough-wet"
+  | "sniffle"
+  | "nose-blow";
 
 // The owner's original downloads retain the supplied container and audio data.
 // The same Ogg preview remains available for browsers that cannot decode it.

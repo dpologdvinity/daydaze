@@ -363,4 +363,8 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "react-trip-fall": "Mixamo Tripping_Walk-To-Tripping-And-Falling",
   "react-get-up": "Mixamo Standing-Up_Standing-Up-From-A-Soccer-Fall",
   "react-hard-landing": "Mixamo Hard-Landing_Mid-Air-Falling-To-A-Hard-Landing",
+  "react-sneeze": "Local idle-sneeze.zip",
+  "react-sneezed-on": "Mixamo Spit-Reaction",
+  "lay-cough-mild": "Mixamo Laying-Mild-Cough",
+  "lay-cough-severe": "Mixamo Laying-Severe-Cough",
 };

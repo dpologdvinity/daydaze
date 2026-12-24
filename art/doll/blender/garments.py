@@ -47,10 +47,11 @@ SOURCES = Path(__file__).parent / "src" / "garments.json"
 # jackets to 6 cm (a coat's tails, further out, keep their own swing).
 # Trousers and dresses follow it to 6 cm: a wide leg further out keeps its
 # own leg's weights, and ease_skirt then takes over a skirt's loose hem.
-SNUG = {"Top": 0.08, "Bottom": 0.06, "Dress": 0.06, "Outer": 0.06}
+SNUG = {"Top": 0.08, "Bottom": 0.06, "Dress": 0.06, "Outer": 0.06, "Glove": 0.025, "Legwear": 0.03}
 # pixels: knit, lace and sequin detail maps barely compress, and each garment
 # (and its far-LOD twin) carries its own: at 1024 a long cardigan was 800 KB
-DETAIL = 512
+HIGH_DETAIL = os.environ.get("DOLL_DETAIL") == "high"
+DETAIL = 1024 if HIGH_DETAIL else 512
 
 
 def spec():
@@ -69,7 +70,7 @@ def texture_of(folder):
     return None
 
 
-def build(ctx):
+def build(ctx, skin):
     """Yields (object, entry) for every garment in src/garments.json."""
     # OUTFIT_PARTS (doll_outfits.build's dev shortcut) skips the rest here
     # already: fitting fifty proxies only to drop them takes minutes
@@ -79,22 +80,27 @@ def build(ctx):
             continue
         folder = Path(proxies.ASSETS) / "clothes" / entry["source"]
         (definition,) = folder.glob("*.mhclo")
-        kind = entry.get("material", "cloth")
+        kind = "fishnet" if entry.get("alpha") else entry.get("material", "cloth")
         texture = SOURCES.parent / entry["texture"] if "texture" in entry else texture_of(folder)
         if texture is None:
             mat = bpy.data.materials.new(f"{kind}_{name}")
         else:
             # an absolute path: os.path.join in detail_texture keeps it as is
-            img = proxies.detail_texture(str(texture), DETAIL, contrast=entry.get("contrast", 0.35))
-            mat = proxies.textured(f"{kind}_{name}", img)
+            img = proxies.detail_texture(str(texture), 1024 if entry.get("alpha") else DETAIL, contrast=entry.get("contrast", 0.35))
+            mat = proxies.textured(f"{kind}_{name}", img, alpha=entry.get("alpha", False))
         ob = proxies.build(
             ctx,
             f"{entry['slot']}_{name}",
             str(definition.relative_to(proxies.ASSETS)),
             mat,
             snug=SNUG[entry["slot"]],
-            ratio=entry.get("ratio", 1.0),
+            ratio=1.0 if HIGH_DETAIL and entry.get("cover") else entry.get("ratio", 1.0),
+            skin=skin if "skin_gap" in entry else None,
+            skin_gap=entry.get("skin_gap"),
         )
+        if entry.get("alpha"):
+            ob["sheer"] = True
         if "fit" in entry:
             ob["fit"] = entry["fit"]
+        print(f"Fitted {entry['slot']}_{name}: {len(ob.data.polygons)} faces", flush=True)
         yield ob, entry
