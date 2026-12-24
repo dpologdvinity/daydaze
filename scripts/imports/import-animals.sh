@@ -4,8 +4,8 @@
 # (art/animals/build_animals.py), then meshopt shrinks them. Flatten, palette
 # and attribute pruning stay off so node names and COLOR_0 survive.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-# Name some animals (./scripts/import-animals.sh bear elk) to rebuild only those.
+cd "$(dirname "$0")/../.."
+# Name some animals (./scripts/imports/import-animals.sh bear elk) to rebuild only those.
 blender --background --factory-startup --python-exit-code 1 --python art/animals/build_animals.py ${1:+-- "$@"}
 OUT=public/models/animals
 mkdir -p "$OUT"

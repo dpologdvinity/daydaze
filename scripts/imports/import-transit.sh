@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # CC0 Quaternius Public Transport (bus), Kenney Car Kit (van); CC-BY Zsky stop.
-# The road cars (taxi, sedan...) are scripts/import-cars.sh.
+# The road cars (taxi, sedan...) are scripts/imports/import-cars.sh.
 # Owner packs under /tmp/daydaze-city/q; additional downloads remain data only.
 set -euo pipefail
 TRANSIT_TMP="$(mktemp -d)"

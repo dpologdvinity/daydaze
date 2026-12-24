@@ -8,7 +8,7 @@
 set -euo pipefail
 
 CROPS_DIR="/tmp/daydaze-city/q/Nature_Crops_Pack__Jan_2020/Nature Crops Pack - Jan 2020/FBX"
-OUT="$(dirname "$0")/../public/models/garden"
+OUT="$(dirname "$0")/../../public/models/garden"
 TMP="$(mktemp -d)"
 mkdir -p "$OUT"
 
@@ -65,6 +65,6 @@ for glb in "$TMP"/*.glb; do
 done
 
 rm -rf "$TMP"
-python3 -I "$(dirname "$0")/fix-garden-crop-alpha.py"
+python3 -I "$(dirname "$0")/../fix-garden-crop-alpha.py"
 echo "=== Done importing garden models ==="
 ls -lh "$OUT"

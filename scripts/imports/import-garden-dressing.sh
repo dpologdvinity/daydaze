@@ -2,9 +2,9 @@
 # Downloads the community garden's dressing props from Poly Pizza (all CC0 1.0):
 # picket fence, bench, shovel and hand rake, and hedge, then optimizes them into
 # public/models/garden/. Needs POLYPIZZA_API_KEY: run it as
-#   bash scripts/with-env.sh bash scripts/import-garden-dressing.sh
+#   bash scripts/with-env.sh bash scripts/imports/import-garden-dressing.sh
 set -euo pipefail
-OUT="$(dirname "$0")/../public/models/garden"
+OUT="$(dirname "$0")/../../public/models/garden"
 TMP="$(mktemp -d)"
 mkdir -p "$OUT"
 # name:poly.pizza id

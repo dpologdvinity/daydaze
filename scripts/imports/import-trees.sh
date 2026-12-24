@@ -4,10 +4,10 @@
 # into public/models/nature/ (trees: street-tree-N.glb and the far twin
 # street-tree-N-lo.glb) and public/models/street/ (the palm furniture models).
 # Meshopt geometry, WebP textures (512 px near, 256 px far twins).
-#   RAW=<build_trees.py's $OUT> bash scripts/import-trees.sh
+#   RAW=<build_trees.py's $OUT> bash scripts/imports/import-trees.sh
 set -euo pipefail
 RAW="${RAW:?set RAW to the directory build_trees.py wrote}"
-ROOT="$(dirname "$0")/.."
+ROOT="$(dirname "$0")/../.."
 GT=(npx -y @gltf-transform/cli@4.5.1)
 opt() { # in out texture-size
   "${GT[@]}" optimize "$1" "$2" --compress meshopt --texture-compress webp \

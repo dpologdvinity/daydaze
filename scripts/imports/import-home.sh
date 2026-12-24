@@ -4,7 +4,7 @@
 # $HOME_SRC, default /tmp/interior), then gltf-transform compresses them.
 # ONLY="id,id" builds just those catalog ids.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 OUT=public/models/home
 mkdir -p "$OUT"
 blender --background --factory-startup --python-exit-code 1 --python art/home/build_home.py

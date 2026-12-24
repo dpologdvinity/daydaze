@@ -6,7 +6,7 @@
 #   gh release download packs -R dpologdvinity/daydaze-assets -p 'Realistic_Car_Pack*' -D /tmp/cars
 #   gh release download packs -R dpologdvinity/daydaze-assets -p 'Public_Transport_Pack*' -D /tmp/pt
 #   unzip /tmp/cars/*.zip -d /tmp/cars_x; unzip /tmp/pt/*.zip -d /tmp/pt_x
-# then:  CARS_DIR=/tmp/cars_x PT_DIR=/tmp/pt_x scripts/import-cars.sh
+# then:  CARS_DIR=/tmp/cars_x PT_DIR=/tmp/pt_x scripts/imports/import-cars.sh
 # The downloads are data only: nothing from them is executed.
 set -euo pipefail
 CARS_DIR="${CARS_DIR:-/tmp/cars_x}"

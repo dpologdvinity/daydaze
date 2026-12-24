@@ -5,7 +5,7 @@
 # Coaster Kit pieces (CC0, kenney.nl/assets/coaster-kit, unzipped to $KIT) are
 # copied; everything is then compressed with meshopt and WebP.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 KIT="${KIT:-/tmp/fair-kenney/kit/Models/GLB format}"
 OUT=public/models/fair
 mkdir -p "$OUT"

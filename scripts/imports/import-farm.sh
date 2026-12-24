@@ -9,7 +9,7 @@ set -euo pipefail
 
 CROPS_DIR="/tmp/daydaze-city/q/Nature_Crops_Pack__Jan_2020/Nature Crops Pack - Jan 2020/FBX"
 KENNEY_ZIP="/tmp/daydaze-city/kenney/nature-kit.zip"
-OUT="$(dirname "$0")/../public/models/farm"
+OUT="$(dirname "$0")/../../public/models/farm"
 TMP="$(mktemp -d)"
 mkdir -p "$OUT"
 
