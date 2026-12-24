@@ -2,6 +2,7 @@
 import { useEffect, useMemo } from "react";
 import { skyComplete, SKY_TARGETS } from "../../../game/stargazing.ts";
 import { canvasTex } from "../shared/materials.ts";
+import { account } from "../../net/account.ts";
 import { readSkyJournal } from "./journal.ts";
 
 function drawChart(ctx: CanvasRenderingContext2D) {
@@ -49,8 +50,8 @@ function FramedChart() {
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <group
-      position={[-3.92, 1.85, 1.85]}
-      rotation-y={Math.PI / 2}
+      position={[3.92, 1.85, 0.25]}
+      rotation-y={-Math.PI / 2}
       name="apartment-star-chart"
     >
       <mesh>
@@ -70,5 +71,8 @@ function FramedChart() {
 }
 
 export function StarChart() {
-  return skyComplete(readSkyJournal()) ? <FramedChart /> : null;
+  const { me, cloudReady } = account.use();
+  return (!me || me.isGuest || cloudReady) && skyComplete(readSkyJournal()) ? (
+    <FramedChart />
+  ) : null;
 }

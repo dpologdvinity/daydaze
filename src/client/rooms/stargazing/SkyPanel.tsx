@@ -1,23 +1,38 @@
 // The telescope's sky journal in the room's HUD.
 import { useEffect, useState } from "react";
 import { cityTime } from "../../../game/city/cityClock.ts";
+import { parseDateFlag } from "../../../game/city/season.ts";
 import {
   SKY_TARGETS,
   skyAvailable,
   skyComplete,
 } from "../../../game/stargazing.ts";
-import { cityHour, useCityHour, useCityWeather } from "../../city/daylight.ts";
+import {
+  cityDate,
+  cityHour,
+  readWeather,
+  useCityHour,
+  useCityWeather,
+} from "../../city/daylight.ts";
+import { locationSearch } from "../../flags.ts";
+import { account } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { keepSkySighting, readSkyJournal, skyProfileKey } from "./journal.ts";
 import { telescopeDesk } from "./session.ts";
 import "./stargazing.css";
 
 function journalMoment(hour: number, rain: number) {
-  return { hour, rain, day: cityTime(new Date()).day };
+  return {
+    hour,
+    rain,
+    day: cityTime(parseDateFlag(locationSearch()) ?? cityDate()).day,
+  };
 }
 
 export function SkyPanel() {
   const { open, requested } = telescopeDesk.use();
+  const { me, cloudReady } = account.use();
+  const waitingForAccount = !!me && !me.isGuest && !cloudReady;
   const [journal, setJournal] = useState(() => readSkyJournal());
   const [profile, setProfile] = useState(skyProfileKey);
   const [selected, setSelected] = useState<(typeof SKY_TARGETS)[number]>(
@@ -33,10 +48,14 @@ export function SkyPanel() {
       setJournal(readSkyJournal());
       setNote("");
     }
-  }, [open]);
+  }, [open, me?.id, cloudReady]);
   const observe = () => {
-    if (!telescopeDesk.get().open) return;
-    const moment = journalMoment(cityHour(), rain);
+    if (
+      !telescopeDesk.get().open ||
+      (account.get().me?.isGuest === false && !account.get().cloudReady)
+    )
+      return;
+    const moment = journalMoment(cityHour(), readWeather().rain);
     if (!skyAvailable(moment).includes(selected.id)) {
       setNote("This target is out of view right now.");
       return;
@@ -61,9 +80,9 @@ export function SkyPanel() {
         <button
           type="button"
           className="game-main"
-          onClick={() => telescopeDesk.set({ requested: true })}
+          onClick={() => telescopeDesk.set({ requested: !requested })}
         >
-          {requested ? "Walking to telescope" : "Use telescope"}
+          {requested ? "Cancel walk to telescope" : "Use telescope"}
         </button>
       </Panel>
     );
@@ -124,6 +143,14 @@ export function SkyPanel() {
             >
               {target.title}
               <small>
+                {target.window === "early"
+                  ? "7 PM–midnight"
+                  : target.window === "late"
+                    ? "Midnight–6 AM"
+                    : target.window === "meteor"
+                      ? "Every third city day, 10 PM–2 AM"
+                      : "7 PM–6 AM"}{" "}
+                ·{" "}
                 {journal.includes(target.id)
                   ? "Recorded"
                   : available.includes(target.id)
@@ -138,7 +165,9 @@ export function SkyPanel() {
         type="button"
         className="star-observe"
         disabled={
-          !available.includes(selected.id) || journal.includes(selected.id)
+          waitingForAccount ||
+          !available.includes(selected.id) ||
+          journal.includes(selected.id)
         }
         onClick={observe}
       >

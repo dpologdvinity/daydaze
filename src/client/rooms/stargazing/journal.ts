@@ -1,4 +1,5 @@
 // Device-local sky journal, keyed by the current player's stable save profile.
+import { account } from "../../net/account.ts";
 import { cleanProfileId, SAVE_KEY } from "../../../game/save.ts";
 import {
   cleanSkyJournal,
@@ -8,6 +9,8 @@ import {
 } from "../../../game/stargazing.ts";
 
 export function skyProfileKey(): string {
+  const me = account.get().me;
+  if (me && !me.isGuest) return `daydaze-sky-v1:account:${me.id}`;
   try {
     const save: unknown = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null");
     if (typeof save === "object" && save !== null && "profileId" in save) {
