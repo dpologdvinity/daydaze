@@ -63,12 +63,14 @@ export function addLashCoverage(fragmentShader: string): string {
  * skinning as the tuck morph targets were. */
 const TUCK_PARS = `uniform highp sampler2D uTuck;
 uniform int uTuckBase;
+varying float vGarmentCover;
 `;
 const TUCK = `
 {
   int tuckTexel = gl_VertexID + uTuckBase;
   int tuckWidth = textureSize( uTuck, 0 ).x;
   transformed += texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).xyz;
+  vGarmentCover = texelFetch( uTuck, ivec2( tuckTexel % tuckWidth, tuckTexel / tuckWidth ), 0 ).a;
 }
 `;
 
@@ -79,5 +81,15 @@ export function addTuck(vertexShader: string): string {
     "#include <begin_vertex>",
     "",
     TUCK,
+  );
+}
+
+/** Hide a fragment only when all its interpolated skin vertices are covered. */
+export function addGarmentCover(fragmentShader: string): string {
+  return insert(
+    fragmentShader,
+    "void main() {",
+    "varying float vGarmentCover;\n",
+    "\nif (vGarmentCover > 0.999) discard;",
   );
 }

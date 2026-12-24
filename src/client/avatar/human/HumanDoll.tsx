@@ -76,6 +76,14 @@ import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
+import {
+  coldHeavyLid,
+  coldRedEyes,
+  coldStage,
+  symptomsSuppressed,
+  tissueReady,
+} from "../../../game/cold.ts";
+import { coldDesk } from "../../world/cold.ts";
 import { ADULT_OK } from "../../adult.ts";
 import {
   heavyLid,
@@ -94,6 +102,7 @@ import {
   type BodyShape,
 } from "../../../game/body.ts";
 import { pose, type Rig } from "../pose.ts";
+import { highDetailUrl } from "./highDetail.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
@@ -139,7 +148,12 @@ import {
   releaseIris,
   releaseLashes,
 } from "./faceCanvas.ts";
-import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import {
+  addGarmentCover,
+  addLashCoverage,
+  addSkinScatter,
+  addTuck,
+} from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
@@ -562,7 +576,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
       shader.fragmentShader = addSkinScatter(
-        shader.fragmentShader.replace(
+        addGarmentCover(shader.fragmentShader).replace(
           "void main() {",
           "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
         ),
@@ -577,6 +591,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         shader.uniforms.uTuck = { value: tuck.texture };
         shader.uniforms.uTuckBase = tuckBase;
         shader.vertexShader = addTuck(shader.vertexShader);
+        shader.fragmentShader = addGarmentCover(shader.fragmentShader);
       };
       material.customProgramCacheKey = () => key;
       return material;
@@ -1094,8 +1109,10 @@ function Part({
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
 }) {
-  const gltfLo = useGLTF(full ? url : lodOf(url));
-  const rich = useQuality() !== "low";
+  const quality = useQuality();
+  const nearUrl = highDetailUrl(url, quality === "ultra");
+  const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
+  const rich = quality !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1144,7 +1161,7 @@ function Part({
       <primitive object={lo.group} />
       {wantNear && (
         <Suspense fallback={null}>
-          <NearPart url={url} bones={bones} tint={tint} onBuilt={setNear} />
+          <NearPart url={nearUrl} bones={bones} tint={tint} onBuilt={setNear} />
         </Suspense>
       )}
     </>
@@ -1278,6 +1295,7 @@ function Garments({
   track: (key: string) => (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const gltfs = useGLTF(garments.map((g) => lodOf(g.url)));
+  const realistic = useQuality() === "ultra";
   const { shadows } = useGraphics();
   const tints = garments.map((g) => g.color).join(",");
   const lo = useMemo(() => {
@@ -1308,19 +1326,28 @@ function Garments({
       ...new Set(pieces.flatMap((p) => (p.image ? [p.image] : []))),
     ];
     const atlasKey = images.map(imageId).join(",");
-    const merged = mergeGarments(
-      pieces.map(({ mesh, color, image }) => ({
-        mesh,
-        color,
-        rect: images.length
-          ? atlasRect(
-              image ? images.indexOf(image) : images.length,
-              images.length,
-            )
-          : undefined,
-      })),
-      shoeTuck,
+    // The opaque atlas fills transparent texels with white. Keep fishnet
+    // separates on their own cutout materials, even on the distant doll.
+    const cutout = pieces.some(
+      ({ mesh }) =>
+        mesh.material instanceof THREE.MeshStandardMaterial &&
+        mesh.material.alphaTest > 0,
     );
+    const merged = cutout
+      ? null
+      : mergeGarments(
+          pieces.map(({ mesh, color, image }) => ({
+            mesh,
+            color,
+            rect: images.length
+              ? atlasRect(
+                  image ? images.indexOf(image) : images.length,
+                  images.length,
+                )
+              : undefined,
+          })),
+          shoeTuck,
+        );
     const group = new THREE.Group();
     if (!merged) {
       for (const b of built) group.add(b.group);
@@ -1424,7 +1451,7 @@ function Garments({
         garments.map((g) => (
           <Suspense key={g.url} fallback={null}>
             <NearPart
-              url={g.url}
+              url={highDetailUrl(g.url, realistic)}
               bones={bones}
               tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
@@ -1532,7 +1559,9 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
-      const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
+      const net = old?.name.startsWith("fishnet_") ?? false;
+      const maps =
+        tint.kind === "cloth" && !net ? fabricMapsFor(tint.fabric, g) : null;
       const mat = sourceHair
         ? sourceHair
         : tint.kind === "hair"
@@ -1559,6 +1588,9 @@ function buildPart(
                   : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
+                  : undefined),
+                ...(net
+                  ? { alphaTest: 0.35, alphaToCoverage: true }
                   : undefined),
                 ...(tint.kind === "fishnet"
                   ? {
@@ -1593,6 +1625,79 @@ function applyArtBoneScales(
         edit.original.z * (edit.scale[2] ?? 1),
       );
   }
+}
+
+/** Glossy animated droplet beneath the nose while sick (hidden when masked). */
+function NoseDrip({
+  bones,
+  restInverse,
+  male,
+}: {
+  bones: ReadonlyMap<string, THREE.Bone>;
+  restInverse: ReadonlyMap<string, THREE.Matrix4>;
+  male: boolean;
+}) {
+  const drop = useRef<THREE.Mesh | null>(null);
+  const basePos = useRef(new THREE.Vector3());
+  const dirDown = useRef(new THREE.Vector3(0, -1, 0));
+
+  useEffect(() => {
+    const head = bones.get(BONE.head);
+    const inv = restInverse.get(BONE.head);
+    if (!head || !inv) return;
+    const geom = new THREE.SphereGeometry(0.0055, 8, 8);
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#dff4ff",
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.08,
+      metalness: 0,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.name = "cold-nose-drip";
+    mesh.visible = false;
+    basePos.current.set(0.004, male ? 1.62 : 1.545, 0.108).applyMatrix4(inv);
+    dirDown.current.set(0, -1, 0).transformDirection(inv);
+    mesh.position.copy(basePos.current);
+    head.add(mesh);
+    drop.current = mesh;
+    return () => {
+      head.remove(mesh);
+      geom.dispose();
+      mat.dispose();
+      drop.current = null;
+    };
+  }, [bones, restInverse, male]);
+
+  useFrame(({ clock }) => {
+    const mesh = drop.current;
+    if (!mesh) return;
+    const now = Date.now();
+    const stage = coldStage(coldDesk.cold, now);
+    const show =
+      !coldDesk.cold.masked &&
+      !symptomsSuppressed(coldDesk.cold, now) &&
+      !tissueReady(coldDesk.cold, now) &&
+      (stage === "mild" || stage === "severe" || stage === "flu");
+    if (!show) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.visible = true;
+    const period = stage === "flu" ? 0.85 : stage === "severe" ? 1.2 : 2.6;
+    const phase = (clock.elapsedTime % period) / period;
+    const fall =
+      phase *
+      phase *
+      (stage === "flu" ? 0.058 : stage === "severe" ? 0.045 : 0.022);
+    const size =
+      (stage === "flu" ? 1.3 : stage === "severe" ? 1.15 : 0.85) *
+      (0.5 + 0.5 * phase);
+    mesh.position.copy(basePos.current).addScaledVector(dirDown.current, fall);
+    mesh.scale.set(size * 0.8, size * 1.35, size * 0.8);
+  });
+
+  return null;
 }
 
 export function HumanDoll({
@@ -2456,16 +2561,27 @@ export function HumanDoll({
           Math.round(meters.cocaine.level * COCAINE_STARE * 50) / 50,
         )
       : 0;
-    // weed lowers the lids (heavyLid), quantized like the rest
+    // weed lowers the lids (heavyLid), and a cold/low energy droops them too
     const heavy = meters ? Math.round(heavyLid(meters) * 50) / 50 : 0;
-    // red eyes: own doll only, behind ADULT_OK; set only on change
-    const red = meters && ADULT_OK ? Math.round(redEyes(meters) * 50) / 50 : 0;
+    const coldNow = own ? Date.now() : 0;
+    const coldLid = own
+      ? Math.round(coldHeavyLid(coldDesk.cold, coldNow) * 50) / 50
+      : 0;
+    // red eyes: drug redness is adult-only; cold redness shows for all ages
+    const adultRed =
+      meters && ADULT_OK ? Math.round(redEyes(meters) * 50) / 50 : 0;
+    const coldRed = own
+      ? Math.round(coldRedEyes(coldDesk.cold, coldNow) * 50) / 50
+      : 0;
+    const red = Math.max(adultRed, coldRed);
     if (body.redness.value !== red) {
       body.redness.value = red;
       invalidate();
     }
     const lid =
-      closed || kiss.current.shut ? 1 : REST_LID - wide * WIDE_LID + heavy;
+      closed || kiss.current.shut
+        ? 1
+        : Math.min(1, REST_LID - wide * WIDE_LID + Math.max(heavy, coldLid));
     if (lidShown.current !== lid || lidMeshes.current !== wornList.current) {
       lidShown.current = lid;
       lidMeshes.current = wornList.current;
@@ -2564,6 +2680,13 @@ export function HumanDoll({
         bones={body.bones}
         restInverse={body.restInverse}
       />
+      {own && (
+        <NoseDrip
+          bones={body.bones}
+          restInverse={body.restInverse}
+          male={body.key === "-m"}
+        />
+      )}
       {jewelryCode &&
         jewelrySets.map((set) => (
           <Suspense key={set.key} fallback={null}>
