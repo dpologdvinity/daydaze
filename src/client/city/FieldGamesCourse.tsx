@@ -37,7 +37,7 @@ function Beacon({
   color,
   start = false,
 }: {
-  point: Pick<FieldPoint, "x" | "z">;
+  point: { x: number; z: number };
   color: string;
   start?: boolean;
 }) {
