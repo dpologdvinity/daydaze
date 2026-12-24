@@ -1,7 +1,7 @@
 // NPCs are solid to both room and city walkers, and only on their own floor.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createNpcBody, blocksNpcStep } from "./npcBodies.ts";
+import { createNpcBody, blocksNpcStep, npcOccupies } from "./npcBodies.ts";
 import { createWalker, setTarget, SIM_STEP, stepWalker } from "./walker.ts";
 import { stepWalker3D } from "./walker3d.ts";
 import type { WalkArea } from "./areaTypes.ts";
@@ -59,4 +59,12 @@ test("next-floor people do not block and an overlapping person can move apart", 
   assert.equal(blocksNpcStep([ground], [0, -1], [0, -0.6], 0), true);
   assert.equal(blocksNpcStep([ground], [0, -0.2], [0, -0.3], 0), false);
   assert.equal(blocksNpcStep([ground], [0, -0.2], [0, -0.1], 0), true);
+});
+
+test("a seat occupied by a person cannot be used by another person", () => {
+  const sitter = createNpcBody("sitter", 0, 0, 0, 0.35, 1.3);
+  assert.equal(npcOccupies([sitter], [0, 0], 0), true);
+  assert.equal(npcOccupies([sitter], [0.6, 0], 0), true);
+  assert.equal(npcOccupies([sitter], [0.8, 0], 0), false);
+  assert.equal(npcOccupies([sitter], [0, 0], 3), false);
 });

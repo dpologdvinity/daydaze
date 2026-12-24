@@ -166,12 +166,13 @@ function Opponent({
   move: GameClipId | undefined;
 }) {
   const group = useRef<THREE.Group>(null);
-  const at = useRef<Vec3>([0, 0, 0]);
   const flightOf = useFlight(spot);
   const base = useMemo(
     () => opponentSpots(spot.court, [0, 0, -1])[index],
     [spot, index],
   );
+  const at = useRef<Vec3>([base[0], 0, base[1]]);
+  const walk = useRef({ speed: 0 });
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
@@ -181,6 +182,7 @@ function Opponent({
     const dz = z - p[2];
     const d = Math.hypot(dx, dz);
     const step = Math.min(d, RUN * dt);
+    walk.current.speed = dt > 0 ? step / dt : 0;
     if (d > 1e-4) {
       p[0] += (dx / d) * step;
       p[2] += (dz / d) * step;
@@ -198,6 +200,7 @@ function Opponent({
         swim={o.swim}
         mood={move ? "dance" : "idle"}
         dance={move}
+        walk={walk}
         seed={300 + index}
       />
     </group>

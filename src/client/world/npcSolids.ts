@@ -36,6 +36,7 @@ type Entry = {
 type Instances = {
   mesh: THREE.InstancedMesh;
   bodies: NpcBody[];
+  height: number;
 };
 
 const dolls = new Set<Entry>();
@@ -70,9 +71,13 @@ export function registerNpc(
   };
 }
 
-export function registerNpcInstances(mesh: THREE.InstancedMesh): () => void {
+export function registerNpcInstances(
+  mesh: THREE.InstancedMesh,
+  height = 1.8,
+): () => void {
   const batch: Instances = {
     mesh,
+    height,
     bodies: Array.from({ length: mesh.instanceMatrix.count }, () =>
       createNpcBody(`npc-instance-${nextId++}`, 0, 0, 0),
     ),
@@ -86,11 +91,12 @@ export function registerNpcInstances(mesh: THREE.InstancedMesh): () => void {
 export function useNpcInstances(
   ref: RefObject<THREE.InstancedMesh | null>,
   ready: unknown,
+  height = 1.8,
 ): void {
   useLayoutEffect(() => {
     const mesh = ref.current;
-    if (mesh) return registerNpcInstances(mesh);
-  }, [ref, ready]);
+    if (mesh) return registerNpcInstances(mesh, height);
+  }, [ref, ready, height]);
 }
 
 function visible(node: THREE.Object3D): boolean {
@@ -174,17 +180,20 @@ export function collectNpcBodies(
   out.length = 0;
   for (const entry of dolls) {
     const { node, body, motion, desired, height } = entry;
-    if (!visible(node)) {
+    const actor = node.children.length
+      ? node.children.find((child) => child.visible)
+      : node;
+    if (!actor || !visible(node)) {
       entry.active = false;
       continue;
     }
     if (motion) node.position.set(0, 0, 0);
-    (node.children[0] ?? node).getWorldPosition(desired);
+    actor.getWorldPosition(desired);
     if (!motion || !entry.active) place(body, desired, height);
     entry.active = true;
     out.push(body);
   }
-  for (const { mesh, bodies } of batches) {
+  for (const { mesh, bodies, height } of batches) {
     if (!visible(mesh)) continue;
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < mesh.count; i++) {
@@ -193,7 +202,7 @@ export function collectNpcBodies(
       const body = bodies[i];
       if (player && Math.hypot(world.x - player.x, world.z - player.z) > 16)
         continue;
-      place(body, world, 1.8);
+      place(body, world, height);
       out.push(body);
     }
   }

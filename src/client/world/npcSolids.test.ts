@@ -29,6 +29,8 @@ test("world-space bodies track NPCs, hidden groups, instances and cleanup", () =
   parent.position.set(3, 2, -1);
   node.position.set(0, 0, 2);
   parent.add(node);
+  const model = new THREE.Group();
+  node.add(model);
   const remove = registerNpc(node, 1.8);
   const mesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(),
@@ -49,6 +51,10 @@ test("world-space bodies track NPCs, hidden groups, instances and cleanup", () =
         [1, 0, 2],
       ],
     );
+    model.visible = false;
+    collectNpcBodies(bodies, area, [], null, 0.02);
+    assert.equal(bodies.length, 1, "a hidden model has no body");
+    model.visible = true;
     parent.visible = false;
     mesh.visible = false;
     collectNpcBodies(bodies, area, [], null, 0.02);

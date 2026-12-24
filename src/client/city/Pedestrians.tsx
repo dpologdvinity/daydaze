@@ -71,6 +71,20 @@ const standing = (): StreetPose => ({
 /** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
 
+function playerNearby(
+  player: Player,
+  x: number,
+  z: number,
+  y: number,
+): boolean {
+  return (
+    !driving.session &&
+    !driving.passenger &&
+    Math.abs(player.pos.y - y) < 1.25 &&
+    (player.pos.x - x) ** 2 + (player.pos.z - z) ** 2 < 2.8 ** 2
+  );
+}
+
 function Walker({ index, player }: { index: number; player: Player }) {
   const g = useRef<THREE.Group>(null);
   const pose = useRef<StreetPose>(standing());
@@ -95,18 +109,15 @@ function Walker({ index, player }: { index: number; player: Player }) {
     const dx = player.pos.x - now.x;
     const dz = player.pos.z - now.z;
     const nearby =
-      !reduced &&
-      !driving.session &&
-      !driving.passenger &&
-      Math.abs(player.pos.y - group.position.y) < 1.25 &&
-      dx * dx + dz * dz < 2.8 ** 2;
+      !reduced && playerNearby(player, now.x, now.z, group.position.y);
+    const street = streetHits.walkers.get(index);
     // A regular who is taking a break may acknowledge someone passing in
     // front of them. One gesture per encounter, with room to walk away.
     const facing = dx * Math.sin(now.yaw) + dz * Math.cos(now.yaw) > 0;
     const greeting =
       nearby &&
       facing &&
-      now.activity &&
+      (now.activity || street?.waiting) &&
       now.activity !== "phone" &&
       index % 3 !== 0;
     if (!nearby) greeted.current = false;
@@ -116,7 +127,6 @@ function Walker({ index, player }: { index: number; player: Player }) {
       ? turnToward(group.rotation.y, yaw, dt * 5)
       : yaw;
     group.visible = true;
-    const street = streetHits.walkers.get(index);
     const catchingUp = street && street.yieldLag > 0 && !street.ev;
     walking.current.speed =
       now.held || now.activity ? 0 : p.speed * (catchingUp ? 1.25 : 1);

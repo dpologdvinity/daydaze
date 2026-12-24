@@ -7,9 +7,10 @@
 // serviced.
 
 import { useGLTF } from "@react-three/drei";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { PIT_BOX_X, PIT_LANE_Z } from "../../../game/speedway/track.ts";
+import { useNpcInstances } from "../../world/npcSolids.ts";
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { CREW_MODEL, usePersonAt } from "./peopleModel.ts";
 
@@ -58,7 +59,7 @@ export function PitRoad({
 
   // tire changers at the wheels and a fueler at the car's middle, per box
   const total = PIT_BOX_X.length * 3;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = crewRef.current;
     if (!mesh) return;
     const dummy = new THREE.Object3D();
@@ -75,6 +76,7 @@ export function PitRoad({
     mesh.count = idx;
     mesh.instanceMatrix.needsUpdate = true;
   }, [total, person]);
+  useNpcInstances(crewRef, person, 1.1);
 
   return (
     <group position={[origin[0], 0, origin[1]]}>

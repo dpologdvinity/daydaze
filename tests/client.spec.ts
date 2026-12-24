@@ -3138,13 +3138,16 @@ test("Rewind Video opens Throwback Trivia at the counter", async ({ page }) => {
 });
 
 test("NPCs physically block the player in a venue", async ({ page }) => {
-  test.setTimeout(330_000);
+  test.setTimeout(420_000);
+  await page.setViewportSize({ width: 720, height: 480 });
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=video-store&time=13:00&debug=1`);
   const canvas = canvasOf(page);
-  await expect(canvas).toHaveAttribute("data-frames", "10", {
-    timeout: 180_000,
-  });
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-npc-bodies")), {
+      timeout: 240_000,
+    })
+    .toBeGreaterThanOrEqual(7);
   await placeInCity(page, [-0.8, 0.8]);
   const target = async (point: readonly [number, number]) => {
     await page.evaluate((p) => {

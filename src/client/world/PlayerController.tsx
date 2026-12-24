@@ -59,7 +59,11 @@ import {
   type Walker,
 } from "../../game/walker.ts";
 import { collectNpcBodies } from "./npcSolids.ts";
-import type { NpcBody } from "../../game/npcBodies.ts";
+import {
+  blocksNpcStep,
+  npcOccupies,
+  type NpcBody,
+} from "../../game/npcBodies.ts";
 import type { SolidVolume } from "../../game/solids.ts";
 
 const KNEE_STEP_HEIGHT = 0.5;
@@ -268,6 +272,11 @@ export function sitInSeat(
   baseY = 0,
 ): void {
   player.walk.target = null;
+  if (
+    npcOccupies(npcBodies, seat.at, baseY) ||
+    blocksNpcStep(npcBodies, player.walk.pos, seat.at, baseY)
+  )
+    return;
   const down = pickTransition("stand", "sit", 0);
   const move = startSit({
     // where she actually stopped, within a step of the approach point
@@ -610,6 +619,7 @@ export function PlayerController({
       hidden ? null : player.pos,
       dt,
     );
+    setData(state.gl.domElement.dataset, "npcBodies", String(npcBodies.length));
     if (g.current) g.current.visible = !hidden;
     if (hidden && tag.current && tagAt.current.shown) {
       tagAt.current.shown = false;

@@ -28,6 +28,20 @@ export function createNpcBody(
   };
 }
 
+/** A person standing or sitting at a given floor point occupies that space. */
+export function npcOccupies(
+  people: readonly NpcBody[],
+  at: Vec2,
+  y: number,
+): boolean {
+  return people.some(
+    ({ shape, baseY, topY }) =>
+      y < topY &&
+      y + 1.7 > baseY &&
+      Math.hypot(at[0] - shape.cx, at[1] - shape.cz) < shape.r + BODY_RADIUS,
+  );
+}
+
 /** Swept body clearance, including large corrections. An occupant already
  * overlapping another person may step away, but never farther into them. */
 export function blocksNpcStep(
