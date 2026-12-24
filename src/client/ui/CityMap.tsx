@@ -854,37 +854,23 @@ export function CityMap({
               })}
             </g>
 
-            {/* Courier pickup/drop markers */}
+            {/* Courier pickup/drop dots (labels rendered as HTML overlay below
+                so title attributes work on both hover and accessibility tools) */}
             <g pointerEvents="none">
               {contacts.map((contact) => {
                 const cx = contact.at[0] - X0;
                 const cy = contact.at[1] - Z0;
                 const active = Boolean(run);
                 return (
-                  <g key={contact.label}>
-                    <title>{contact.label}</title>
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={active ? 8 : 6}
-                      fill={active ? "#4ff0b7" : "#ffd166"}
-                      stroke="#10131c"
-                      strokeWidth="1.4"
-                    />
-                    <text
-                      x={cx}
-                      y={cy - (active ? 10 : 8)}
-                      textAnchor="middle"
-                      fill={active ? "#4ff0b7" : "#ffd166"}
-                      fontSize="8.5"
-                      fontWeight="700"
-                      stroke="#10131c"
-                      strokeWidth="2.4"
-                      paintOrder="stroke"
-                    >
-                      {active ? "Drop" : "Courier"}
-                    </text>
-                  </g>
+                  <circle
+                    key={contact.label}
+                    cx={cx}
+                    cy={cy}
+                    r={active ? 8 : 6}
+                    fill={active ? "#4ff0b7" : "#ffd166"}
+                    stroke="#10131c"
+                    strokeWidth="1.4"
+                  />
                 );
               })}
             </g>
@@ -934,6 +920,25 @@ export function CityMap({
               })}
             </g>
           </svg>
+
+          {contacts.map((contact) => {
+            const cx = contact.at[0] - X0;
+            const cy = contact.at[1] - Z0;
+            const left = ((cx - view.x) / view.w) * 100;
+            const top = ((cy - view.y) / view.h) * 100;
+            if (left < -5 || left > 105 || top < -5 || top > 105) return null;
+            return (
+              <span
+                key={contact.label}
+                className="courier-map-marker"
+                data-active={Boolean(run)}
+                style={{ left: `${left}%`, top: `${top}%` }}
+                title={contact.label}
+              >
+                {run ? "Drop" : "Courier"}
+              </span>
+            );
+          })}
 
           {/* Compass badge */}
           <div className="city-map-compass" aria-hidden="true">
