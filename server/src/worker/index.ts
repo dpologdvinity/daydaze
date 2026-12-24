@@ -71,7 +71,7 @@ import {
   homeObjectName,
 } from "./roomInstance.ts";
 
-import { PROGRESS_REV_HEADER } from "../../src/net/progress.ts";
+import { PROGRESS_REV_HEADER } from "../../../src/net/progress.ts";
 import {
   ladderBoard,
   importFirstUpload,
