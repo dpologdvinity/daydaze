@@ -6,7 +6,7 @@ import type { Spot } from "./zoo.ts";
 import { typedKeys } from "./typed.ts";
 
 export type GardenCropId =
-  "tomato" | "strawberry" | "sunflower" | "pepper" | "herb";
+  "tomato" | "strawberry" | "sunflower" | "pepper" | "herb" | "rose" | "daisy";
 
 export type GardenCropDef = {
   readonly id: GardenCropId;
@@ -18,7 +18,7 @@ export type GardenCropDef = {
   readonly yieldMax: number;
 };
 
-/** All 5 community garden crops with pricing, growth timers and yields. */
+/** Community garden crops with pricing, growth timers and yields. */
 export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   tomato: {
     id: "tomato",
@@ -55,6 +55,24 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
     growthDurationMs: 100_000,
     yieldMin: 2,
     yieldMax: 4,
+  },
+  rose: {
+    id: "rose",
+    name: "Garden Rose",
+    seedPrice: 7,
+    coinsReward: 16,
+    growthDurationMs: 120_000,
+    yieldMin: 2,
+    yieldMax: 4,
+  },
+  daisy: {
+    id: "daisy",
+    name: "White Daisy",
+    seedPrice: 4,
+    coinsReward: 9,
+    growthDurationMs: 80_000,
+    yieldMin: 3,
+    yieldMax: 5,
   },
   herb: {
     id: "herb",
@@ -112,6 +130,8 @@ export function createDefaultGarden(): GardenSave {
       tomato: 0,
       strawberry: 0,
       sunflower: 0,
+      rose: 0,
+      daisy: 0,
       pepper: 0,
       herb: 0,
     },
@@ -167,6 +187,8 @@ export function cleanGarden(raw: unknown): GardenSave {
     tomato: 0,
     strawberry: 0,
     sunflower: 0,
+    rose: 0,
+    daisy: 0,
     pepper: 0,
     herb: 0,
   };

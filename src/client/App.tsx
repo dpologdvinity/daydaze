@@ -187,6 +187,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { arrangeGardenBouquet } from "../game/gardenBouquets.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -315,6 +316,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const GardenBouquetPanel = lazy(() =>
+  import("./rooms/florist/GardenBouquetPanel.tsx").then((m) => ({
+    default: m.GardenBouquetPanel,
   })),
 );
 const ApartmentPanel = lazy(() =>
@@ -1777,6 +1783,14 @@ export function App() {
         )}
         {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
+            <GardenBouquetPanel
+              garden={save.garden}
+              onArrange={(draft) => {
+                if (!arrangeGardenBouquet(latest.current, draft)) return false;
+                setSave((s) => arrangeGardenBouquet(s, draft) ?? s);
+                return true;
+              }}
+            />
             <ApartmentPanel
               home={save.home}
               stash={save.stash}

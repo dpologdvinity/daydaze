@@ -13,6 +13,7 @@ import {
   type StemPose,
 } from "../../../game/florist.ts";
 import { useFittedParts } from "../shared/Prop.tsx";
+import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { STEM_IDS } from "./session.ts";
 
 /** Which downloaded model draws each stem, and how tall it stands (meters). */
@@ -24,6 +25,7 @@ const LOOK: Record<Stem, { model: string; height: number }> = {
   lily: { model: "flower-4-single", height: 0.7 },
   daisy: { model: "flower-3-single", height: 0.42 },
   "babys-breath": { model: "flower-4-single", height: 0.38 },
+  basil: { model: "fern-1", height: 0.5 },
   eucalyptus: { model: "fern-1", height: 0.5 },
 };
 const UNIT_FIT = { width: 1, depth: 1, height: 1 } as const;
@@ -60,7 +62,8 @@ export function StemCluster({
           if (m.name.startsWith("Flowers")) {
             m.map = null;
             m.color.set(STEMS[stem].hex);
-          } else if (stem === "eucalyptus") m.color.set(STEMS[stem].hex);
+          } else if (stem === "eucalyptus" || stem === "basil")
+            m.color.set(STEMS[stem].hex);
           m.side = THREE.DoubleSide;
         }
         return { geometry, material: m };
@@ -114,7 +117,7 @@ export function BouquetModel({
   bouquet,
   vase = false,
 }: {
-  bouquet: Pick<Bouquet, "stems" | "wrap" | "ribbon">;
+  bouquet: Pick<Bouquet, "stems" | "wrap" | "ribbon" | "vaseStyle">;
   vase?: boolean;
 }) {
   const byKind = useMemo(() => {
@@ -137,7 +140,14 @@ export function BouquetModel({
           <StemCluster key={stem} stem={stem} placements={list} />
         ) : null;
       })}
-      {vase ? (
+      {vase && bouquet.vaseStyle === "ceramic" ? (
+        <CityHobbyProp
+          model="baluster-vase"
+          width={0.32}
+          depth={0.32}
+          height={0.34}
+        />
+      ) : vase ? (
         <mesh position={[0, 0.17, 0]}>
           <cylinderGeometry args={[0.16, 0.11, 0.34, 20]} />
           <meshStandardMaterial

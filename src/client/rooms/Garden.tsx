@@ -25,6 +25,7 @@ import { RealTrees } from "./shared/RealTrees.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { StemCluster } from "./florist/BouquetModel.tsx";
 import { GardenDressing } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
 import { GARDEN_FLOCKS } from "../../game/butterflies.ts";
@@ -106,7 +107,8 @@ function CropModel({
 }) {
   if (!crop || stage <= 0) return null;
   const stageNum = Math.min(4, Math.max(1, stage));
-  const modelPath = `/models/garden/${crop}-${stageNum}.glb`;
+  const flower = crop === "rose" || crop === "daisy";
+  const modelPath = `/models/garden/${flower ? "herb" : crop}-${stageNum}.glb`;
 
   const scale =
     crop === "sunflower"
@@ -123,7 +125,24 @@ function CropModel({
 
   return (
     <group position={position} rotation={rot}>
-      <ModelInstance path={modelPath} scale={scale} />
+      {flower && stageNum >= 3 ? (
+        <group scale={stageNum === 3 ? 0.65 : 1}>
+          <StemCluster
+            stem={crop}
+            placements={[
+              {
+                x: 0,
+                y: 0,
+                z: 0,
+                pose: { tiltX: 0, tiltZ: 0, lift: 0 },
+                spin: 0,
+              },
+            ]}
+          />
+        </group>
+      ) : (
+        <ModelInstance path={modelPath} scale={scale} />
+      )}
     </group>
   );
 }
