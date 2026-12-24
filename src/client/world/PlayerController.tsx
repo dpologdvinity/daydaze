@@ -1002,6 +1002,12 @@ export function PlayerController({
     // read by tests: how many times she has jumped, and vertical/solid state
     const dom = state.gl.domElement.dataset;
     setData(dom, "jumps", String(gait.current.jump ?? 0));
+    // CityScene reports the car position while driving. Other rooms report
+    // the player's position here so their movement is observable in tests.
+    if (room !== "city") {
+      setData(dom, "playerX", player.pos.x.toFixed(2));
+      setData(dom, "playerZ", player.pos.z.toFixed(2));
+    }
     setData(dom, "playerY", player.pos.y.toFixed(2));
     setData(dom, "grounded", String(player.walk.grounded));
     setData(dom, "support", player.walk.supportId ?? "");
