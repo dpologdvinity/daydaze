@@ -13,6 +13,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type ComponentProps,
   type SetStateAction,
 } from "react";
 import { recordCaught } from "../game/crime/record.ts";
@@ -33,6 +34,7 @@ import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
+import { booth } from "./net/photoBoothStore.ts";
 import { listenForCookOffs } from "./net/cookOff.ts";
 import { listenForRides } from "./net/ride.ts";
 import { listenForRaces } from "./net/raceFriend.ts";
@@ -88,6 +90,8 @@ import {
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
 import { CityJoystick } from "./city/CityJoystick.tsx";
+import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
+import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
 import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
@@ -95,7 +99,6 @@ import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
-import { GameOverlay } from "./ui/Minigames.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
@@ -120,7 +123,7 @@ import {
 import { RankMoment } from "./ui/Progression.tsx";
 import { PrizeCard } from "./ui/PrizeCard.tsx";
 import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
-import { Collections } from "./ui/Collections.tsx";
+import { collectionsBook } from "./ui/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
@@ -189,6 +192,48 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
+const GameOverlay = lazy(() =>
+  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
+);
+const Collections = lazy(() =>
+  import("./ui/Collections.tsx").then((m) => ({ default: m.Collections })),
+);
+function CollectionsHost(props: ComponentProps<typeof Collections>) {
+  const { open } = collectionsBook.use();
+  return open ? (
+    <LazyPanel onContinue={() => collectionsBook.set({ open: false })}>
+      <Collections {...props} />
+    </LazyPanel>
+  ) : null;
+}
+const PhotoBoothPanel = lazy(() =>
+  import("./ui/PhotoBoothPanel.tsx").then((m) => ({
+    default: m.PhotoBoothPanel,
+  })),
+);
+/** A shutter-fired portrait stays mounted until it has been filed, even
+ * during a room transition. Keep booth changes out of App's render loop. */
+function BoothHost({
+  room,
+  look,
+  body,
+}: {
+  room: RoomId;
+  look: Look;
+  body: BodyShape;
+}) {
+  const { open } = booth.use();
+  if (room !== "amusement-park" && !open) return null;
+  return (
+    <LazyPanel>
+      <PhotoBoothPanel
+        look={look}
+        body={body}
+        inPark={room === "amusement-park"}
+      />
+    </LazyPanel>
+  );
+}
 const TogetherPanel = lazy(() =>
   import("./net/TogetherPanel.tsx").then((m) => ({ default: m.TogetherPanel })),
 );
@@ -396,7 +441,11 @@ export function App() {
       (!jailed && save.courier.run) || !mayEnter(asked, ADULT_OK)
         ? "city"
         : asked;
-    return visit(room, (room === asked && flags.at) || ROOMS[room].spawn);
+    const initialSpawn =
+      room === "city" && !jailed && save.courier.run && !flags.at
+        ? courierResumeSpawn(save.car, CITY_AREA, ROOMS[room].spawn)
+        : (room === asked && flags.at) || ROOMS[room].spawn;
+    return visit(room, initialSpawn);
   });
   // online play (?online=1): be in the same room as everyone else here,
   // the swimsuit along so others see it in swimwear rooms
@@ -679,13 +728,14 @@ export function App() {
       }),
     [],
   );
-  // The weed pouch, the gift day and coins: the pouch panels, shops and the
+  // The weed pouch, collection, gift day and coins: the pouch panels, shops and the
   // lounger read them from pouchDesk and write back through `commit`
   useEffect(() => {
     // Cross-tab adoption may already have replaced this render's save.
     const current = latest.current;
     pouchDesk.set({
       inventory: current.inventory,
+      strainCollection: current.strainCollection,
       grow: current.grow,
       atOwnHome: here.room === "apartment" && !visiting.owner,
       giftDay: current.giftDay,
@@ -693,6 +743,7 @@ export function App() {
     });
   }, [
     save.inventory,
+    save.strainCollection,
     save.grow,
     save.giftDay,
     save.coins,
@@ -706,6 +757,7 @@ export function App() {
           setSave((s) => ({
             ...s,
             inventory: next.inventory,
+            strainCollection: next.strainCollection,
             giftDay: next.giftDay,
             coins: next.coins,
           })),
@@ -922,7 +974,7 @@ export function App() {
         <LazyPanel>
           <StreakPanel streak={save.streak} />
         </LazyPanel>
-        <Collections
+        <CollectionsHost
           visited={save.visited}
           wardrobe={save.wardrobe}
           claimed={save.sets}
@@ -950,6 +1002,7 @@ export function App() {
             />
           </LazyPanel>
         )}
+        <BoothHost room={here.room} look={save.look} body={save.body} />
         <RoomAudio room={here.room} muted={save.settings.muted} />
         <World
           dressing={save.settings.panelOpen}

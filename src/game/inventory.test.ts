@@ -9,6 +9,8 @@ import {
   claimGift,
   cleanGiftDay,
   cleanInventory,
+  cleanStrainCollection,
+  discoverStrain,
   dealerStock,
   giftFor,
   isItemId,
@@ -106,7 +108,18 @@ test("the counter sells weaker hemp for less; the dispensary the strains", () =>
   const gas = MENUS.gas.map((m) => itemOf(m.id)?.strain);
   assert.ok(gas.length > 0 && gas.every((s) => s === "hemp"));
   const shop = MENUS.dispensary.map((m) => itemOf(m.id)?.strain);
-  assert.deepEqual(new Set(shop), new Set(["hybrid", "sativa", "indica"]));
+  assert.deepEqual(
+    new Set(shop),
+    new Set([
+      "hybrid",
+      "sativa",
+      "indica",
+      "mango-mosaic",
+      "sunlit-prism",
+      "velvet-orbit",
+      "moonlit-linen",
+    ]),
+  );
   for (const method of ["joint", "vape", "edible"] as const) {
     const g = MENUS.gas.find((m) => itemOf(m.id)?.dose === method);
     const d = MENUS.dispensary.find((m) => itemOf(m.id)?.dose === method);
@@ -193,4 +206,49 @@ test("the street sells only today's stock", () => {
   assert.equal(buyItem("street", 100, {}, out.id, day), null);
   // no day, no street
   assert.equal(buyItem("street", 100, {}, first.id), null);
+});
+
+test("named items can be purchased at Green Haze and rotate through the dealer", () => {
+  const id = "joint-mango-mosaic";
+  assert.equal(itemOf(id)?.name, "Mango Mosaic joint");
+  assert.deepEqual(buyItem("dispensary", 100, {}, id), {
+    coins: 90,
+    inventory: { [id]: 1 },
+  });
+  assert.equal(buyItem("gas", 100, {}, id), null);
+  const stock = Array.from({ length: 21 }, (_, day) => dealerStock(day)).flat();
+  for (const item of MENUS.dispensary)
+    assert.ok(
+      stock.some((entry) => entry.id === item.id),
+      item.id,
+    );
+  const day = Array.from({ length: 21 }, (_, i) => i).find((i) =>
+    dealerStock(i).some((entry) => entry.id === id),
+  );
+  assert.notEqual(day, undefined);
+  assert.ok(buyItem("street", 100, {}, id, day));
+  assert.deepEqual(cleanInventory({ [id]: 3, "joint-mango-unknown": 1 }), {
+    [id]: 3,
+  });
+});
+
+test("a collectible is discovered once across methods and remains after use", () => {
+  const found = discoverStrain([], "joint-mango-mosaic");
+  assert.deepEqual(found, ["mango-mosaic"]);
+  assert.deepEqual(discoverStrain(found, "vape-mango-mosaic"), found);
+  assert.deepEqual(discoverStrain(found, "joint-hybrid"), found);
+  assert.deepEqual(
+    cleanStrainCollection([
+      "sunlit-prism",
+      "mango-mosaic",
+      "sunlit-prism",
+      "hybrid",
+      "nope",
+      4,
+    ]),
+    ["mango-mosaic", "sunlit-prism"],
+  );
+  assert.deepEqual(cleanStrainCollection("mango-mosaic"), []);
+  assert.equal(usable("adult", {}, found), true);
+  assert.equal(usable("teen", {}, found), false);
 });

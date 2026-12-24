@@ -42,7 +42,7 @@ import {
 import {
   MAN_STRIDE,
   MOVING,
-  SEAT_CLIP,
+  captureClipFor,
   clipOf,
   pickClip,
   type Play,
@@ -159,6 +159,7 @@ import { isDollReady } from "./dollReady.ts";
 import { fabricMapsFor, type FabricMaps } from "./fabricTextures.ts";
 import { hairDye } from "./hairDye.ts";
 import { keptNormal, type KeptNormal } from "./hairNormal.ts";
+import { cloneSourceHairMaterial } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1117,8 +1118,9 @@ function Part({
     if (near && near.group.visible === showLo) near.group.visible = !showLo;
   });
   useEffect(() => {
+    lo.group.userData.reviewModelUrl = full ? url : lodOf(url);
     castShadows(lo.group, shadows);
-  }, [lo, shadows]);
+  }, [lo, shadows, full, url]);
   useEffect(() => {
     onMeshes(
       near
@@ -1182,12 +1184,13 @@ function NearPart({
   useEffect(() => {
     // hidden until Part decides, so it never shows alongside the twin
     part.group.visible = false;
+    part.group.userData.reviewModelUrl = url;
     onBuilt(part);
     return () => {
       onBuilt(null);
       part.materials.forEach((m) => m.dispose());
     };
-  }, [part, onBuilt]);
+  }, [part, onBuilt, url]);
   return <primitive object={part.group} />;
 }
 
@@ -1448,6 +1451,17 @@ function buildPart(
     scene.traverse((o) => {
       if (isSkinnedMesh(o)) meshes.push(o);
     });
+    const sourceColor = meshes
+      .map((mesh): unknown =>
+        mesh.material instanceof THREE.MeshStandardMaterial ||
+        mesh.material instanceof THREE.MeshBasicMaterial
+          ? mesh.material.userData.hair_source_color
+          : undefined,
+      )
+      .find(
+        (value): value is string =>
+          typeof value === "string" && /^#[0-9a-f]{6}$/.test(value),
+      );
     const group = new THREE.Group();
     const materials: THREE.Material[] = [];
     let lift = 0;
@@ -1470,6 +1484,10 @@ function buildPart(
         src.material instanceof THREE.MeshStandardMaterial
           ? src.material
           : null;
+      const sourceHair =
+        tint.kind === "hair"
+          ? cloneSourceHairMaterial(src.material, tint.color)
+          : null;
       const hasShade = Boolean(src.geometry.getAttribute("color"));
       // a pack style's scalp cap is its own material (pack_hair.py): its
       // polygons are big and its UVs arbitrary, so strand shine on it
@@ -1483,6 +1501,7 @@ function buildPart(
       const g = src.geometry;
       if (
         tint.kind === "hair" &&
+        !sourceHair &&
         strands &&
         cutout &&
         old?.map &&
@@ -1511,10 +1530,13 @@ function buildPart(
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
       const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
-      const mat =
-        tint.kind === "hair"
+      const mat = sourceHair
+        ? sourceHair
+        : tint.kind === "hair"
           ? hairMaterial(
-              tint.color,
+              tint.color === "original" && sourceColor
+                ? sourceColor
+                : tint.color,
               old?.map ?? null,
               hasShade,
               rich,
@@ -1662,8 +1684,9 @@ export function HumanDoll({
   const gait = gaitOf(
     look.gait ?? (seed ? NPC_GAITS[seed % NPC_GAITS.length] : undefined),
   );
-  const captureClip =
-    capture && walk ? clipOf(gait.seated ? SEAT_CLIP : gait.clip) : undefined;
+  const captureClip = capture
+    ? captureClipFor(gait, Boolean(walk), mood === "pose" ? picked : undefined)
+    : undefined;
   useEffect(() => {
     if (captureClip) void loadPack(body.key, captureClip.pack);
   }, [body.key, captureClip]);
