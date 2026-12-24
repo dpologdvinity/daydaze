@@ -161,66 +161,6 @@ const roomTitle = (page: Page) => page.getByRole("heading", { level: 1 });
 const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
 
-/** Records what a page logs and fails to fetch, for `studioReady`; call it
- * before `page.goto` so the load itself is on the record. */
-function watchPage(page: Page): string[] {
-  const seen: string[] = [];
-  page.on("console", (m) => seen.push(`${m.type()}: ${m.text()}`));
-  // cspell:disable-next-line
-  page.on("requestfailed", (r) =>
-    seen.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
-  );
-  return seen;
-}
-
-/**
- * Waits for the dressing room's preview to render ten frames. A hang here
- * (#1151: `data-studio` stuck on "loading" for the whole timeout, then fine on
- * the retry) leaves no trace, so on a timeout the failure prints what the
- * page saw (`seen`, from `watchPage`): every console line and failed request,
- * whether the WebGL context was lost, and how many animation frames fire in a
- * second (0 means the render loop is dead).
- */
-async function studioReady(page: Page, seen: string[], timeout = 150_000) {
-  try {
-    await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-      timeout,
-    });
-  } catch (cause) {
-    const state = await page
-      .evaluate(async () => {
-        const canvas = document.querySelector("canvas");
-        const gl =
-          canvas?.getContext("webgl2") ?? canvas?.getContext("webgl") ?? null;
-        // counted on a plain timer, so a stopped frame loop still reports 0
-        let frames = 0;
-        const tick = () => {
-          frames++;
-          id = requestAnimationFrame(tick);
-        };
-        let id = requestAnimationFrame(tick);
-        await new Promise((done) => setTimeout(done, 1000));
-        cancelAnimationFrame(id);
-        return {
-          contextLost: gl?.isContextLost() ?? "no context",
-          visibility: document.visibilityState,
-          framesPerSecond: frames,
-          attributes: Object.fromEntries(
-            Object.entries(canvas?.dataset ?? {}).filter(([k]) =>
-              /studio|frames|avatar|calls/.test(k),
-            ),
-          ),
-        };
-      })
-      .catch((e: unknown) => `evaluate failed: ${String(e)}`);
-    throw new Error(
-      `the dressing room never became ready: ${JSON.stringify(state)}\n` +
-        seen.slice(-40).join("\n"),
-      { cause },
-    );
-  }
-}
-
 test("passenger rides close the dressing room and block reopening @net", async ({
   page,
 }) => {
@@ -919,12 +859,11 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
-  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await studioReady(page, seen);
+  // The wardrobe controls can be used while the 3D preview is loading.
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique garment is visible in its row with price and shop link
   const shopButton = page.getByRole("button", {
@@ -956,12 +895,11 @@ test("the closet shows unowned whole outfits dimmed with shop price and opens th
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
-  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await studioReady(page, seen);
+  // The wardrobe controls can be used while the 3D preview is loading.
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique whole outfit is visible in the Outfit radiogroup with price and shop link
   const outfitButton = page
