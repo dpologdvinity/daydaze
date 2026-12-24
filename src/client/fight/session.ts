@@ -5,7 +5,7 @@ import {
   encodeStreet,
   type NpcFightReaction,
 } from "../../game/city/streetNote.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { clockSynced, wallSeconds } from "../../game/clock.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
@@ -42,6 +42,7 @@ import {
 } from "../../game/fight/combat.ts";
 import {
   acceptsFightMove,
+  validFightMoveTime,
   parseFightMessage,
   receiveChallenge,
   type FightMessage,
@@ -60,7 +61,11 @@ import {
 import { playerSpot } from "../world/playerSpot.ts";
 import { crime } from "../world/heat.ts";
 import { injuryDesk } from "../world/injury.ts";
-import { outsideFightReaction, reactForFight } from "../world/reaction.ts";
+import {
+  endFightReaction,
+  outsideFightReaction,
+  reactForFight,
+} from "../world/reaction.ts";
 import type { ReactionId } from "../../game/reactions.ts";
 import { driving } from "../world/driving.ts";
 
@@ -125,6 +130,7 @@ function allowed(id: string): boolean {
   const peer = peerPosition(id);
   const session = onlineSession();
   return Boolean(
+    clockSynced() &&
     fightPosition.eligible &&
     !outsideFightReaction() &&
     fightPosition.venue === "boxing-gym" &&
@@ -219,6 +225,7 @@ export function stopFight(note = "", sendStop = true) {
     send(challenge.peer, { k: "fight-stop", bout: challenge.bout });
   fightHud.set({ challenge: null, bout: null, note, near: null });
   fighting.set({ active: false, npc: null, sparring: false });
+  endFightReaction();
   for (const index of witnesses)
     releaseFightWatcher(walkerState(index), streetSeconds());
   witnesses.length = 0;
@@ -301,21 +308,20 @@ export function listenForFights(): () => void {
           stopFight("Opponent moved away.");
           return;
         }
-        const now = clock();
-        if (
-          message.at < bout.fight.now ||
-          message.at > now + 250 ||
-          message.at < now - DELAY
-        ) {
+        // The room snapshot synchronizes wallSeconds with the server; both
+        // fighters submit moves on that common time base.
+        if (!validFightMoveTime(message.at, bout.fight.now, clock(), DELAY)) {
           stopFight("Connection interrupted the bout.");
           return;
         }
+        const peer = peerPosition(from);
+        if (!peer) return;
         bout.receive++;
         bout.queue.push({
           who: opponentOf(bout.self),
           move: message.move,
           at: message.at,
-          inRange: message.inRange,
+          inRange: message.inRange && distance(peer.x, peer.z) <= RANGE,
         });
         return;
       }

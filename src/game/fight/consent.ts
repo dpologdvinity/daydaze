@@ -81,3 +81,13 @@ export function acceptsFightMove(
     message.n === next
   );
 }
+
+/** Only process moves inside the buffered window on the synchronized clock. */
+export function validFightMoveTime(
+  at: number,
+  simulated: number,
+  serverNow: number,
+  delay: number,
+): boolean {
+  return at >= simulated && at <= serverNow + 250 && at >= serverNow - delay;
+}

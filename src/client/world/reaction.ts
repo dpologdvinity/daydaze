@@ -64,6 +64,14 @@ export function reactForFight(id: ReactionId, replace = false): boolean {
   return true;
 }
 
+/** Leaving a bout cancels its attack clips; a fall and get-up play through. */
+export function endFightReaction(): void {
+  if (reaction.fight && reaction.playing?.id !== "trip-fall") {
+    reaction.playing = null;
+    reaction.fight = false;
+  }
+}
+
 export function outsideFightReaction(): boolean {
   return !reaction.fight && reactingNow() !== null;
 }

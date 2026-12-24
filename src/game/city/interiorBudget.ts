@@ -75,7 +75,7 @@ export function streetRoomFits(venue: RoomId): boolean {
  * a venue's row when it fits.
  */
 export const PINNED_CEILING: Readonly<Record<string, Cost>> = {
-  "boxing-gym": { drawCalls: 250, triangles: 600000 },
+  "boxing-gym": { drawCalls: 249, triangles: 599999 },
   "filipino-joint": { drawCalls: 200, triangles: 335000 },
   "ube-bakery": { drawCalls: 215, triangles: 360000 },
   "boba-matcha": { drawCalls: 205, triangles: 315000 },

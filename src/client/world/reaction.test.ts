@@ -8,6 +8,7 @@ import {
   MAX_FRAME_SECONDS,
   react,
   reactForFight,
+  endFightReaction,
   outsideFightReaction,
   reaction,
   reactingNow,
@@ -35,6 +36,20 @@ test("external falls interrupt fight clips, and fight clips cannot replace exter
   assert.ok(react("pass-out"));
   assert.equal(outsideFightReaction(), true);
   assert.equal(reactForFight("fight-hit", true), false);
+  assert.equal(reactingNow(), "pass-out");
+  reaction.playing = null;
+});
+
+test("ending a bout clears attacks but preserves falls and unrelated reactions", () => {
+  reaction.playing = null;
+  assert.ok(reactForFight("fight-jab"));
+  endFightReaction();
+  assert.equal(reactingNow(), null);
+  assert.ok(reactForFight("trip-fall"));
+  endFightReaction();
+  assert.equal(reactingNow(), "trip-fall");
+  assert.ok(react("pass-out"));
+  endFightReaction();
   assert.equal(reactingNow(), "pass-out");
   reaction.playing = null;
 });

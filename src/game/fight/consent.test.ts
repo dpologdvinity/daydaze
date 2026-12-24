@@ -1,9 +1,11 @@
 // A challenge is scoped to the selected opponent and a fresh match identity.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { resetServerClock, syncServerClock, wallSeconds } from "../clock.ts";
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import {
   parseFightMessage,
+  validFightMoveTime,
   receiveChallenge,
   type Challenge,
 } from "./consent.ts";
@@ -96,4 +98,28 @@ test("a relayed move is gated on consent, matching player, bout and next sequenc
     acceptsFightMove(active, "alice", { ...message, bout: "old" }, 0),
     false,
   );
+});
+
+test("buffered fight moves use shared server time despite opposing device offsets", () => {
+  const server = 1_700_000_000_000;
+  const device = Date.now();
+  try {
+    syncServerClock(server, device);
+    const sent = Math.round(wallSeconds() * 1000);
+    // A second device is two minutes ahead, but its snapshot aligns it.
+    syncServerClock(server + 100, device + 120_000);
+    const received = Math.round((wallSeconds() + 120) * 1000);
+    assert.ok(validFightMoveTime(sent, received - 500, received, 500));
+    assert.equal(validFightMoveTime(sent, sent + 1, received, 500), false);
+    assert.equal(
+      validFightMoveTime(received + 251, sent, received, 500),
+      false,
+    );
+    assert.equal(
+      validFightMoveTime(received - 501, received - 1000, received, 500),
+      false,
+    );
+  } finally {
+    resetServerClock();
+  }
 });
