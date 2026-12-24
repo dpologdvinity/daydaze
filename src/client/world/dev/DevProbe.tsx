@@ -23,6 +23,7 @@ import {
   objectPath,
 } from "./sceneUtil.ts";
 import { cameraHold } from "../cameraHold.ts";
+import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
 import {
   actions,
   canvas,
@@ -259,5 +260,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [get]);
   const freeCam = useFreeCam();
-  return freeCam ? <OrbitControls makeDefault /> : null;
+  return (
+    <>
+      <ColdReachOverlay player={player} />
+      {freeCam ? <OrbitControls makeDefault /> : null}
+    </>
+  );
 }

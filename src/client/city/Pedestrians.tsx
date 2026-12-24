@@ -153,7 +153,7 @@ function Walker({ index }: { index: number }) {
       streetSeconds() - pausedLag.current,
       pose.current,
     );
-    mountedWalkers.set(index, { x: now.x, z: now.z });
+    mountedWalkers.set(index, { x: now.x, z: now.z, yaw: now.yaw });
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
       infectedNpcs.has(npcId)

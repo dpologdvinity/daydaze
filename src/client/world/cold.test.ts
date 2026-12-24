@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   coldDesk,
+  collectReachCharacters,
   infectNearestNpc,
   infectedNpcs,
   isNpcInfected,
@@ -111,6 +112,32 @@ test("isNpcInfected expires old NPC infections", () => {
     assert.equal(isNpcInfected("ped-9", 10_000 + MILD_COLD_MS + 1), false);
     assert.equal(infectedNpcs.has("ped-9"), false);
   } finally {
+    infectedNpcs.clear();
+  }
+});
+
+test("collectReachCharacters includes mounted walkers with yaw and sick status", () => {
+  try {
+    mountedWalkers.clear();
+    infectedNpcs.clear();
+    mountedWalkers.set(4, { x: 1, z: 2, yaw: 1.5 });
+    infectedNpcs.set("ped-4", 50_000);
+    const out = collectReachCharacters(55_000);
+    assert.equal(out.length, 1);
+    assert.deepEqual(out[0], {
+      id: "ped-4",
+      x: 1,
+      z: 2,
+      yaw: 1.5,
+      sick: true,
+    });
+    // Reuses caller buffer.
+    const same = collectReachCharacters(55_000 + MILD_COLD_MS + 1, out);
+    assert.equal(same, out);
+    assert.equal(out.length, 1);
+    assert.equal(out[0].id, "ped-4");
+  } finally {
+    mountedWalkers.clear();
     infectedNpcs.clear();
   }
 });
