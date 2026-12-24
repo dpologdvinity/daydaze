@@ -2,7 +2,7 @@
 // (published in 1929 or earlier, melody and words both, or traditional). Only
 // the melody is used: the game shows no lyrics and plays no recording; the
 // backing is the game's own procedural music. The core songs live here, the
-// rest in src/game/karaokeBook/ by family; every song names its composer and
+// rest in src/game/karaoke/book/ by family; every song names its composer and
 // the year it was published (for a traditional tune, a year by which it was
 // certainly in print). Pure data plus the parser that reads the note strings.
 //
@@ -22,12 +22,12 @@
 // 1920s, ragtime, music hall and the stage.
 
 import { LANES, LEAD_IN, type Note } from "./karaokeGame.ts";
-import { AMERICA } from "../karaokeBook/america.ts";
-import { CLASSIC } from "../karaokeBook/classic.ts";
-import { DANZON } from "../karaokeBook/danzon.ts";
-import { STAGE } from "../karaokeBook/stage.ts";
-import { TANGO } from "../karaokeBook/tango.ts";
-import { WORLD } from "../karaokeBook/world.ts";
+import { AMERICA } from "./book/america.ts";
+import { CLASSIC } from "./book/classic.ts";
+import { DANZON } from "./book/danzon.ts";
+import { STAGE } from "./book/stage.ts";
+import { TANGO } from "./book/tango.ts";
+import { WORLD } from "./book/world.ts";
 import type { KaraokeSong } from "./karaokeTypes.ts";
 export { GENRES, type Genre, type KaraokeSong } from "./karaokeTypes.ts";
 

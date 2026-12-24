@@ -3,7 +3,10 @@
   "overrides": [
     {
       "files": ["**/*.scss"],
-      "customSyntax": "postcss-scss"
+      "customSyntax": "postcss-scss",
+      "rules": {
+        "at-rule-no-unknown": null
+      }
     }
   ],
   "referenceFiles": ["src/client/ui/tokens.css"],
@@ -19,8 +22,8 @@
     "declaration-property-value-no-unknown": true,
     "function-linear-gradient-no-nonstandard-direction": true,
     "function-no-unknown": true,
-    "function-url-scheme-allowed-list": true,
-    "function-url-scheme-disallowed-list": true,
+    "function-url-scheme-allowed-list": ["http", "https", "data", "blob"],
+    "function-url-scheme-disallowed-list": ["file", "javascript", "vbscript"],
     "keyframe-block-no-duplicate-selectors": true,
     "media-feature-name-no-unknown": true,
     "media-feature-name-value-no-unknown": true,

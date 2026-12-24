@@ -476,7 +476,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
   const gltf = useGLTF(`${MODELS}/body${m}.glb`);
   const loGltf = useGLTF(`${MODELS}/body${m}-lo.glb`);
   const surface = useTexture(
-    `/models/doll-skin-surface${m}.png`,
+    `/models/doll/textures/doll-skin-surface${m}.png`,
     prepareSkinSurface,
   );
   const invalidate = useThree((s) => s.invalidate);

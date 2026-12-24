@@ -602,7 +602,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
-  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
+  [/^src\/game\/karaoke\/book\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
@@ -673,7 +673,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // previously uncovered model, texture, room-folder and client visual paths
   [
-    /^public\/models\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
+    /^public\/models\/doll\/textures\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
     ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
   ],
   [

@@ -1,12 +1,12 @@
 // The karaoke songbook, part: American songs: spirituals and gospel, old-time and cowboy country, Foster and the parlor, the Civil War, patriotic songs, school and college songs, party and sing-along songs.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
-// and is written in the note-string format of src/game/karaokeSongs.ts. The
+// and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
 // melodies are transcribed from public-domain notation (ABC tune archives,
 // compared across independent transcriptions), moved to a singable key and
 // cut at a cadence; the `source:` comments name where each came from.
 
-import type { KaraokeSong } from "../karaoke/karaokeTypes.ts";
+import type { KaraokeSong } from "../karaokeTypes.ts";
 
 export const AMERICA: readonly KaraokeSong[] = [
   // source: trillian.mit.edu/~jc/music/abc/mirror/mindspring.com/~thornton.rose/SwingLowSweetChariot/0000
