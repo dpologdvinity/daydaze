@@ -431,7 +431,7 @@ test("picnic-table outside approach auto-sits before hitting table solid", () =>
   assert.equal(satId, slot.id);
 });
 
-test("seatBackingSolidOf converts non-OBB or unfaced seat solids without moving shape", () => {
+test("seatBackingSolidOf converts non-OBB or seat solids without a facing without moving shape", () => {
   const cylSeat: SolidVolume = {
     id: "stool-1",
     shape: { kind: "cylinder", cx: 2, cz: 3, r: 0.25 },

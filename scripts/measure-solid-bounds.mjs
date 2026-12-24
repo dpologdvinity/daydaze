@@ -1,4 +1,5 @@
 // Measures exact dequantized world-space bounds for every car and furniture
+// cspell:ignore nosemgrep
 // GLB under public/models/ (cars, street, park, garden, beach, yards).
 // Handles EXT_meshopt_compression and KHR_mesh_quantization via Three.js
 // GLTFLoader + MeshoptDecoder, baking node transforms into vertex positions.
