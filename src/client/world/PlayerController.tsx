@@ -107,7 +107,7 @@ import { SKATE_SPEED, skates } from "./skates.ts";
 import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
-import { playCachedSound, playSoundFile } from "../../audio/soundFiles.ts";
+import { playCachedSound } from "../../audio/soundFiles.ts";
 import { footstepId } from "../../audio/footstepIds.ts";
 import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
@@ -684,14 +684,18 @@ export function PlayerController({
               : venue !== "city"
                 ? roomSurface(venue)
                 : groundAt(player.pos.x, player.pos.z);
-          const id = footstepId(
-            underfoot,
-            shoesOf(worn),
-            alternateStep.current,
-          );
-          const rate = alternateStep.current ? 1.04 : 0.96;
-          alternateStep.current = !alternateStep.current;
-          if (!playCachedSound(id, 0.65, rate)) void playSoundFile(id, 0.65);
+          const shoe = shoesOf(worn);
+          const alternate = alternateStep.current;
+          const rate = alternate ? 1.04 : 0.96;
+          alternateStep.current = !alternate;
+          if (
+            !playCachedSound(footstepId(underfoot, shoe, alternate), 0.65, rate)
+          )
+            playCachedSound(
+              footstepId(underfoot, shoe, !alternate),
+              0.65,
+              rate,
+            );
         }
       }
     }
