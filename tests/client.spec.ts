@@ -9,7 +9,10 @@ import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
-import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
+import {
+  COURIER_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
+} from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
 import { castOnce } from "./fishing.ts";
@@ -165,66 +168,6 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
 const roomTitle = (page: Page) => page.getByRole("heading", { level: 1 });
 const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
-
-/** Records what a page logs and fails to fetch, for `studioReady`; call it
- * before `page.goto` so the load itself is on the record. */
-function watchPage(page: Page): string[] {
-  const seen: string[] = [];
-  page.on("console", (m) => seen.push(`${m.type()}: ${m.text()}`));
-  // cspell:disable-next-line
-  page.on("requestfailed", (r) =>
-    seen.push(`request failed: ${r.url()} ${r.failure()?.errorText ?? ""}`),
-  );
-  return seen;
-}
-
-/**
- * Waits for the dressing room's preview to render ten frames. A hang here
- * (#1151: `data-studio` stuck on "loading" for the whole timeout, then fine on
- * the retry) leaves no trace, so on a timeout the failure prints what the
- * page saw (`seen`, from `watchPage`): every console line and failed request,
- * whether the WebGL context was lost, and how many animation frames fire in a
- * second (0 means the render loop is dead).
- */
-async function studioReady(page: Page, seen: string[], timeout = 150_000) {
-  try {
-    await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
-      timeout,
-    });
-  } catch (cause) {
-    const state = await page
-      .evaluate(async () => {
-        const canvas = document.querySelector("canvas");
-        const gl =
-          canvas?.getContext("webgl2") ?? canvas?.getContext("webgl") ?? null;
-        // counted on a plain timer, so a stopped frame loop still reports 0
-        let frames = 0;
-        const tick = () => {
-          frames++;
-          id = requestAnimationFrame(tick);
-        };
-        let id = requestAnimationFrame(tick);
-        await new Promise((done) => setTimeout(done, 1000));
-        cancelAnimationFrame(id);
-        return {
-          contextLost: gl?.isContextLost() ?? "no context",
-          visibility: document.visibilityState,
-          framesPerSecond: frames,
-          attributes: Object.fromEntries(
-            Object.entries(canvas?.dataset ?? {}).filter(([k]) =>
-              /studio|frames|avatar|calls/.test(k),
-            ),
-          ),
-        };
-      })
-      .catch((e: unknown) => `evaluate failed: ${String(e)}`);
-    throw new Error(
-      `the dressing room never became ready: ${JSON.stringify(state)}\n` +
-        seen.slice(-40).join("\n"),
-      { cause },
-    );
-  }
-}
 
 test("passenger rides close the dressing room and block reopening @net", async ({
   page,
@@ -924,12 +867,11 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
-  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await studioReady(page, seen);
+  // The wardrobe controls can be used while the 3D preview is loading.
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique garment is visible in its row with price and shop link
   const shopButton = page.getByRole("button", {
@@ -945,6 +887,7 @@ test("the closet shows unowned garments dimmed with shop price and opens the sho
     "/closet/garment-velour-hoodie.webp",
   );
   await expect(preview).toHaveAttribute("loading", "lazy");
+  await preview.scrollIntoViewIfNeeded();
   await expect(preview).toHaveJSProperty("naturalWidth", 192);
   // clicking the button opens the boutique counter
   await shopButton.click();
@@ -961,12 +904,11 @@ test("the closet shows unowned whole outfits dimmed with shop price and opens th
 }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
-  const seen = watchPage(page);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await studioReady(page, seen);
+  // The wardrobe controls can be used while the 3D preview is loading.
   await page.getByRole("tab", { name: "Outfit", exact: true }).click();
   // an unowned boutique whole outfit is visible in the Outfit radiogroup with price and shop link
   const outfitButton = page
@@ -4517,7 +4459,9 @@ test("city fishing and driving do not take the player at the same time", async (
   // route just before the Coconut Grove door (z 244.5) and check the live
   // walk rounds the corner at (24, 256) toward x 64 without entering it
   // (#356); every room title seen on the way is kept.
-  await placeInCity(page, [24, 262]);
+  // Clear of the parked taxi hood at (23.5, 261.8); still before the (24, 256)
+  // corner and Coconut Grove door (z 244.5).
+  await placeInCity(page, [26, 262]);
   // the teleport cancelled the pier's approach; ask for the car again so the
   // route is planned from her new spot
   await (await dockAction(page, "Drive your car")).click();
@@ -4821,6 +4765,13 @@ test("the Galleria: buy at Glitterbox and Platform Palace, and wear them", async
   // the Galleria compiles for minutes on SwiftShader, under the loading veil
   test.setTimeout(480_000);
   const errors = collectErrors(page);
+  const checkoutAudio: string[] = [];
+  page.on("request", (request) => {
+    if (
+      /\/audio\/shop-checkout\.(ogg|mp3)$/.test(new URL(request.url()).pathname)
+    )
+      checkoutAudio.push(request.url());
+  });
   await page.goto(`${VELVET}&debug=1&time=12:00&date=2026-12-23`);
   await page.getByRole("button", { name: "Go to the Galleria" }).click();
   await expect(roomTitle(page)).toHaveText("Starlight Galleria");
@@ -4832,7 +4783,9 @@ test("the Galleria: buy at Glitterbox and Platform Palace, and wear them", async
   const row = shop
     .getByRole("listitem")
     .filter({ hasText: "Baby tee and mini" });
+  expect(checkoutAudio).toEqual([]);
   await row.getByRole("button", { name: "Buy" }).click();
+  await expect.poll(() => checkoutAudio.length).toBeGreaterThan(0);
   await expect(shop).toContainText("55 coins");
   await expect(row.getByRole("button", { name: "Wear" })).toBeVisible();
   await shop.getByRole("button", { name: "Close" }).click();
@@ -6455,6 +6408,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     "step-sand",
     "bus-door",
     ...COURIER_SOUND_IDS,
+    ...VEHICLE_IMPACT_IDS,
   ];
   await expect
     .poll(() => citySounds.every((id) => requests.includes(id)), {

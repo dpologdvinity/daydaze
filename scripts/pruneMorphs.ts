@@ -158,13 +158,13 @@ export function pruneMorphs(
       const feature = FEATURE_KEY.test(name);
       // a garment's tuck can move nothing on one body (a waistcoat on the far
       // male twin) and still must exist: every body ships every tuck key
-      const tuck = name.startsWith("tuck_");
+      const tuck = /^(tuck|cover)_/.test(name);
       if ((moves || tuck) && !(hair && feature) && !bare) keep.push(i);
     }
     const names = mesh.extras?.targetNames;
     for (const p of mesh.primitives)
       p.targets?.forEach((t, i) => {
-        if (hair || names?.[i]?.startsWith("tuck_")) delete t.NORMAL;
+        if (hair || /^(tuck|cover)_/.test(names?.[i] ?? "")) delete t.NORMAL;
       });
     if (keep.length === count && !hair) continue;
     dropped += count - keep.length;

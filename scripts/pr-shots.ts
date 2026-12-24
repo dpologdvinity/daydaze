@@ -103,6 +103,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
+  "ColdHud.tsx": ["hospital"],
+  "SneezeArgHud.tsx": ["hospital"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
   "VenueGames.tsx": ["minigame-from-world", "photo-booth-exterior"],
@@ -603,7 +605,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
-  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
+  [/^src\/game\/karaoke\/book\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
@@ -674,7 +676,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // previously uncovered model, texture, room-folder and client visual paths
   [
-    /^public\/models\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
+    /^public\/models\/doll\/textures\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
     ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
   ],
   [
@@ -1013,13 +1015,14 @@ const DOLL_ITEM_FRAMING: Readonly<
   bag: { y: 1.0, dist: 2.3, targetY: 0.95 },
   bottom: { y: 0.65, dist: 2.3, targetY: 0.6 },
   legwear: { y: 0.65, dist: 2.3, targetY: 0.6 },
+  glove: { y: 1.0, dist: 2.1, targetY: 1.0 },
   shoes: { y: 0.45, dist: 1.8, targetY: 0.3 },
   dress: { y: 0.95, dist: 2.8, targetY: 0.9 },
   swim: { y: 0.95, dist: 2.8, targetY: 0.9 },
 };
 
 const DOLL_ITEM_FILE =
-  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?\.glb$/;
+  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|glove|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(-hi)?\.glb$/;
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
@@ -1036,7 +1039,8 @@ export function dollAssetShots(file: string): string[] | null {
         : "courier-jacket",
     ];
   // Low-detail twins do not yet have a dedicated lineup selector; fall back to AREA_SHOTS.
-  if (file.endsWith("-lo.glb")) return null;
+  if (file.endsWith("-lo.glb") || file.endsWith("/hair-pieces.glb"))
+    return null;
   // Keep dedicated boots-fit regression shots for straight-jeans.
   if (
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
@@ -1047,23 +1051,20 @@ export function dollAssetShots(file: string): string[] | null {
   }
   const match = DOLL_ITEM_FILE.exec(file);
   if (!match) return null;
-  const [, category = "", id = "", menFlag] = match;
+  const [, category = "", id = "", menFlag, detail] = match;
   const framing = DOLL_ITEM_FRAMING[category];
   if (!framing || !id) return null;
   const men = menFlag === "-m";
   const lift = men ? 0.08 : 0;
   const camY = (framing.y + lift).toFixed(2);
   const tgtY = (framing.targetY + lift).toFixed(2);
-  const suffix = men ? "-m" : "";
+  const suffix = `${men ? "-m" : ""}${detail ?? ""}`;
   const menQuery = men ? "&men=1" : "";
-  const equip =
-    category === "hair"
-      ? `shot=portrait&hair=${id}`
-      : category === "shoes"
-        ? `shot=body&shoes=${id}`
-        : `shot=body&wears=${id}~d8d4e0`;
+  const quality = detail ? "&quality=ultra" : "";
+  // The lab resolves the model to a complete, valid gallery outfit so a
+  // standalone hat or top does not silently fall back to the default doll.
   const make = (side: "front" | "back", z: number) =>
-    `name=item-${category}-${id}${suffix}-${side}&lineup=1&${equip}${menQuery}&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
+    `name=item-${category}-${id}${suffix}-${side}&lineup=1&asset=${category}-${id}${menQuery}${quality}&adult=1&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
   return [make("front", framing.dist), make("back", -framing.dist)];
 }
 

@@ -193,8 +193,8 @@ function Shell() {
 /** The planet and the stars outside the window. They hold still under
  * reduced motion; otherwise the planet turns very slowly. */
 function Outside() {
-  const planet = useGLTF("/models/space-planet.glb");
-  const stars = useGLTF("/models/space-stars.glb");
+  const planet = useGLTF("/models/space/space-planet.glb");
+  const stars = useGLTF("/models/space/space-stars.glb");
   const calm = useReducedMotion();
   const turn = useRef<THREE.Group>(null);
   const sphere = useMemo(() => {
