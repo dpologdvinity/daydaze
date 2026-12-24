@@ -19,6 +19,7 @@ import { clampToWalkable, type Vec2 } from "../../src/game/walk.ts";
 import {
   CLOSE_CODES,
   decodeClientMessage,
+  decodeEntityDelta,
   encodeServerMessage,
   isNetworkId,
   MAX_CHAT_LENGTH,
@@ -220,20 +221,32 @@ export class RoomCore {
 
   /**
    * Re-registers a socket that outlived the room's memory (hibernation)
-   * without sending anything; positions return with the next updates.
+   * without sending anything; when a valid matching `entity` is provided it is
+   * clamped and restored so late visitors see stationary occupants at once.
    */
   restore(
     player: RoomPlayer,
     send: (message: string) => void,
     close: (reason: CloseReason) => void,
+    entity?: EntityDelta,
   ): boolean {
     const occupant = this.admit(player, send, close);
     if (!occupant) return false;
+    const beforeVenue = this.venueChanges;
+    if (entity !== undefined) {
+      const valid = decodeEntityDelta(entity);
+      if (valid && valid.id === player.id) {
+        const [x, z] = clampToWalkable(this.walkable, [valid.x, valid.z]);
+        occupant.entity = { ...valid, id: player.id, x, z };
+        this.enter(occupant, x, z);
+      }
+    }
     this.occupants.set(player.id, occupant);
-    // her position is gone, so her venue is unknown until she moves: the
-    // host reports it, so a venue the directory still holds can't go stale
-    this.venueChanges++;
-    // positions are gone too, so assume everyone knew everyone, as on join
+    // Always bump venueRevision if enter() didn't, so a stale directory venue
+    // from before hibernation is refreshed even without a venue transition.
+    if (this.venueChanges === beforeVenue) this.venueChanges++;
+    // Set symmetrical visibility based on restored positions (or everyone when
+    // either position is still unknown, matching join()).
     for (const other of this.occupants.values())
       if (other !== occupant && this.visible(other, occupant)) {
         other.seen.add(occupant.id);
@@ -483,6 +496,12 @@ export class RoomCore {
   look(id: string): Look | null {
     const look = this.occupants.get(id)?.look;
     return look ? { ...look } : null;
+  }
+
+  /** Last accepted (clamped) entity for an occupant, or null if unknown. */
+  entity(id: string): EntityDelta | null {
+    const ent = this.occupants.get(id)?.entity;
+    return ent ? { ...ent } : null;
   }
 
   occupancy(): number {
