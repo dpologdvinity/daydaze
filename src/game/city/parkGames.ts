@@ -187,10 +187,16 @@ function score(run: FieldRun, now: number, found = run.found): FieldRun {
   return next.count === run.route.length ? finish(next, "finished", now) : next;
 }
 
-function touchedPoint(x: number, y: number, z: number): PointId | undefined {
+function touchedPoint(
+  route: readonly PointId[],
+  x: number,
+  y: number,
+  z: number,
+): PointId | undefined {
   if (Math.abs(y - GROUND) >= 0.85) return undefined;
   for (const point of FIELD_POINTS) {
     if (
+      route.includes(point.id) &&
       Math.abs(x - point.x) < FIELD_REACH &&
       (x - point.x) ** 2 + (z - point.z) ** 2 < FIELD_REACH ** 2
     ) {
@@ -251,19 +257,13 @@ export function stepFieldGame(
     return dx * dx + dz * dz < FIELD_REACH ** 2 ? score(run, now) : run;
   }
 
-  const hit = touchedPoint(x, y, z);
+  const hit = touchedPoint(run.route, x, y, z);
 
   if (run.game === "memory") {
-    const lantern =
-      hit === "diamond" || hit === "cube" || hit === "prism" || hit === "orb"
-        ? hit
-        : undefined;
-    if (lantern === run.lastLantern) return run;
-    const next = { ...run, lastLantern: lantern };
-    if (!lantern) return next;
-    return lantern === run.route[run.count]
-      ? score(next, now)
-      : fault(next, now);
+    if (hit === run.lastLantern) return run;
+    const next = { ...run, lastLantern: hit };
+    if (!hit) return next;
+    return hit === run.route[run.count] ? score(next, now) : fault(next, now);
   }
   if (run.game === "hunt") {
     const index = hit === undefined ? -1 : run.route.indexOf(hit);

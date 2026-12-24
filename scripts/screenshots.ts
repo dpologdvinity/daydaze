@@ -3355,14 +3355,14 @@ const SHOTS: {
   },
   ...(
     [
-      ["park-games-menu", ""],
-      ["park-games-dash", "Fountain Dash"],
-      ["park-games-memory", "Lantern Memory"],
-      ["park-games-chase", "Firefly Chase"],
-      ["park-games-hunt", "Petal Hunt"],
-      ["park-games-stoplight", "Stoplight Sprint"],
+      ["park-games-menu", "", "idle"],
+      ["park-games-dash", "Fountain Dash", "dash"],
+      ["park-games-memory", "Lantern Memory", "memory"],
+      ["park-games-chase", "Firefly Chase", "chase"],
+      ["park-games-hunt", "Petal Hunt", "hunt"],
+      ["park-games-stoplight", "Stoplight Sprint", "stoplight"],
     ] as const
-  ).map(([name, game]) => ({
+  ).map(([name, game, mode]) => ({
     name,
     live: game === "Firefly Chase" || game === "Stoplight Sprint",
     query:
@@ -3373,11 +3373,10 @@ const SHOTS: {
       if (game) {
         await page.getByRole("button", { name: game }).click();
         await expect(page.getByRole("region", { name: game })).toBeVisible();
-        await page.waitForFunction(() => {
-          const canvas = document.querySelector("canvas");
-          return Number(canvas?.dataset.frames) >= 10;
-        });
       }
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-field-game", mode);
     },
   })),
   // a snack vending machine on the avenue's north pavement, by day and lit at night

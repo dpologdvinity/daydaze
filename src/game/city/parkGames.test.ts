@@ -109,6 +109,18 @@ test("Lantern Memory previews a different pattern next round and counts distinct
   assert.equal(failed.result, "strikes");
 });
 
+test("a lantern registers even inside an inactive checkpoint's overlapping ring", () => {
+  const preview = startFieldGame("memory", 0, 2);
+  assert.equal(preview.route[0], "cube");
+  const run = beginMemory(preview, 0);
+  // This point lies in Cube's ring and the inactive Fountain west ring.
+  const next = stepFieldGame(run, 1000, 248.5, 0.14, -283, true);
+  assert.equal(next.count, 1);
+  assert.equal(next.strikes, 0);
+  const wrong = beginMemory(startFieldGame("memory", 0, 0), 0);
+  assert.equal(stepFieldGame(wrong, 1000, 248.5, 0.14, -283, true).strikes, 1);
+});
+
 test("Stoplight Sprint gives time to stop, charges one fault per red, and needs green to score", () => {
   let run = startFieldGame("stoplight", 0, 0);
   const id = run.route[0];

@@ -1,6 +1,6 @@
 // Walk-up start and in-world course markers for the Uptown Park field games.
-import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import {
   CHASE_RADIUS,
@@ -120,9 +120,21 @@ function Firefly({ run, point }: { run: FieldRun; point: FieldPoint }) {
 
 export function FieldGamesCourse({ player }: { player: Player }) {
   const { run, light, visible } = fieldGames.use();
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(
+    () => () => {
+      delete canvas.dataset.fieldGame;
+    },
+    [canvas],
+  );
   const placeSeq = useRef(player.placeSeq);
   useEndOnUnmount(leaveField);
   useFrame(() => {
+    // The mounted course has drawn a frame of this mode. Screenshot and
+    // browser tests wait here instead of relying on the global frame count.
+    const renderedGame = run && !run.result ? run.game : "idle";
+    if (canvas.dataset.fieldGame !== renderedGame)
+      canvas.dataset.fieldGame = renderedGame;
     const { x, y, z } = player.pos;
     const distanceSq = (x - FIELD_GATE.x) ** 2 + (z - FIELD_GATE.z) ** 2;
     const onFoot =

@@ -1356,6 +1356,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
   await expect(view).toHaveAttribute("data-frames", "10", { timeout: 180_000 });
   await launcher.click();
   await page.getByRole("button", { name: "Petal Hunt" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "hunt");
   await expect(page.getByRole("list", { name: "Petal clues" })).toContainText(
     "West of the duck pond",
   );
@@ -1363,6 +1364,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
 
   await launcher.click();
   await page.getByRole("button", { name: "Stoplight Sprint" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "stoplight");
   await expect(
     page.getByRole("region", { name: "Stoplight Sprint" }),
   ).toContainText("Park Avenue path");
@@ -1370,6 +1372,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
 
   await launcher.click();
   await page.getByRole("button", { name: "Fountain Dash" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "dash");
   await expect(
     page.getByRole("region", { name: "Fountain Dash" }),
   ).toContainText("0/8 checkpoints");
@@ -1377,6 +1380,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
 
   await launcher.click();
   await page.getByRole("button", { name: "Firefly Chase" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "chase");
   await expect(
     page.getByRole("region", { name: "Firefly Chase" }),
   ).toContainText("0/4 fireflies");
@@ -1384,6 +1388,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
 
   await launcher.click();
   await page.getByRole("button", { name: "Lantern Memory" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "memory");
   const memory = page.getByRole("region", { name: "Lantern Memory" });
   await expect(memory.getByRole("listitem")).toHaveCount(4);
   await memory.getByRole("button", { name: "Begin memory walk" }).click();
