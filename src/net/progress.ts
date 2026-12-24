@@ -12,7 +12,23 @@ export type ServerProgress = {
   title: string | null;
   /** Score XP the daily cap still allows today. */
   dailyXpLeft: number;
+  /** Committed progress row revision, monotonically increasing per account. */
+  rev?: number;
 };
+
+/** HTTP response header carrying the committed progress revision on save replies. */
+export const PROGRESS_REV_HEADER = "X-Daydaze-Progress-Rev";
+
+/** Parses a progress revision from JSON or an HTTP header string. */
+export function parseProgressRev(value: unknown): number | undefined {
+  if (typeof value === "number")
+    return Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+  if (typeof value === "string" && /^\d+$/.test(value)) {
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+  }
+  return undefined;
+}
 /** A graded minigame: what the server decided it was worth. */
 export type ScoreOutcome = ServerProgress & {
   grade: PayGrade;
@@ -67,13 +83,19 @@ export function parseProgress(value: unknown): ServerProgress | null {
   const hustle = xp.get("hustle");
   const title = f.get("title");
   const dailyXpLeft = f.get("dailyXpLeft");
-  return whole(street) &&
-    whole(fame) &&
-    whole(hustle) &&
-    (title === null || typeof title === "string") &&
-    whole(dailyXpLeft)
-    ? { xp: { street, fame, hustle }, title, dailyXpLeft }
-    : null;
+  if (
+    !whole(street) ||
+    !whole(fame) ||
+    !whole(hustle) ||
+    (title !== null && typeof title !== "string") ||
+    !whole(dailyXpLeft)
+  )
+    return null;
+  if (!f.has("rev"))
+    return { xp: { street, fame, hustle }, title, dailyXpLeft };
+  const rev = f.get("rev");
+  if (!whole(rev)) return null;
+  return { xp: { street, fame, hustle }, title, dailyXpLeft, rev };
 }
 
 /** `POST /api/progress/score`. */

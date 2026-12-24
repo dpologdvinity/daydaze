@@ -3,6 +3,7 @@ import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   COURIER_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -124,6 +125,7 @@ export function soundsFor(
       "step-sand",
       "bus-door",
       ...COURIER_SOUND_IDS,
+      ...VEHICLE_IMPACT_IDS,
     );
   else if (room === "farm" || room === "garden") {
     sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");

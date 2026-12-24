@@ -91,6 +91,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `as const` works. Validate anything from the network or `localStorage`.
 - Every file starts with a header comment like its neighbors. American spelling.
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
+- Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
   behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/age.ts`) until
   the age check and 18+ servers ship. No real alcohol or tobacco brands.

@@ -8,7 +8,7 @@ test("selects changed appearance inputs, including deleted paths", () => {
     "src/client/avatar/human/HumanDoll.tsx",
     "public/doll/lips-nude-pink-gloss.png",
     "public/models/doll/body.glb",
-    "public/models/doll-face-m.png",
+    "public/models/doll/textures/doll-face-m.png",
     "src/game/wardrobe.ts",
     "src/game/gaits.ts",
     "src/client/world/quality.ts",

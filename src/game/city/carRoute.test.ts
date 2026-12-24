@@ -5,7 +5,11 @@ import { test } from "node:test";
 import { CITY_AREA, PIER } from "./layout.ts";
 import { HOME_PARKING } from "./drive.ts";
 import { carApproachRoute } from "./carRoute.ts";
-import { stepWalker, type Walker } from "../walker.ts";
+import { carObb } from "./carSolids.ts";
+import { ROAD_HEIGHT } from "./ground.ts";
+import { CAR_HEIGHTS } from "./solidDimensions.ts";
+import type { SolidVolume } from "../solids.ts";
+import { createWalker, stepWalker, type Walker } from "../walker.ts";
 import { portalAt } from "../portals.ts";
 import { stepTowards } from "../walk.ts";
 
@@ -15,10 +19,21 @@ test("close proximity returns empty route", () => {
 });
 
 test("direct unobstructed path in the square returns single destination target", () => {
+  const start: [number, number] = [6, 12];
+  const target: [number, number] = [6, 18];
+  const route = carApproachRoute(start, target);
+  assert.deepEqual(route, [target]);
+});
+
+test("path from square spawn to HOME_PARKING detours around the trashcan and curb car", () => {
   const start: [number, number] = [8, 12];
   const target = HOME_PARKING.at;
   const route = carApproachRoute(start, target);
-  assert.deepEqual(route, [target]);
+  assert.ok(
+    route.length > 1,
+    `expected detour around real solids, got ${route.length}`,
+  );
+  assert.deepEqual(route[route.length - 1], target);
 });
 
 test("path from boardwalk pier to Downtown car uses road waypoints and avoids venue doors", () => {
@@ -54,12 +69,8 @@ test("simulating walker over pier-to-car route reaches the car without triggerin
   const target = HOME_PARKING.at;
   const route = carApproachRoute(start, target);
 
-  const walker: Walker = {
-    pos: [...start],
-    yaw: 0,
-    target: [...route[0]],
-    leaving: false,
-  };
+  const walker: Walker = createWalker({ position: start, yaw: 0 });
+  walker.target = [...route[0]];
 
   let wpIndex = 0;
   let steps = 0;
@@ -81,4 +92,24 @@ test("simulating walker over pier-to-car route reaches the car without triggerin
 
   assert.equal(wpIndex, route.length);
   assert.deepEqual(walker.pos, target);
+});
+
+test("carApproachRoute detours around a parked car sitting on the straight-line path", () => {
+  const start: [number, number] = [6, 12];
+  const target: [number, number] = [6, 18];
+  const blocker: SolidVolume = {
+    id: "blocking-sedan",
+    shape: carObb(6, 15, 0, "sedan"),
+    baseY: ROAD_HEIGHT,
+    topY: ROAD_HEIGHT + CAR_HEIGHTS.sedan.roofY,
+    role: "solid",
+    climbable: false,
+  };
+  assert.deepEqual(carApproachRoute(start, target, CITY_AREA, []), [target]);
+  const detour = carApproachRoute(start, target, CITY_AREA, [blocker]);
+  assert.ok(
+    detour.length > 1,
+    `expected multi-waypoint detour around parked car, got ${detour.length}`,
+  );
+  assert.deepEqual(detour[detour.length - 1], target);
 });
