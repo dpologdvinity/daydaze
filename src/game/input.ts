@@ -23,8 +23,12 @@ export const SPRINT_CODES: ReadonlySet<string> = new Set([
   "ShiftRight",
 ]);
 
-/** Keys that jump in any room when no minigame claims Space. */
-export const JUMP_CODES: ReadonlySet<string> = new Set(["Space"]);
+/** Keys that jump in any room when no minigame claims Space (KeyQ/Slash also trigger climb/jump in 3D areas). */
+export const JUMP_CODES: ReadonlySet<string> = new Set([
+  "Space",
+  "KeyQ",
+  "Slash",
+]);
 
 /**
  * The move action as a unit vector: x is right, z is forward, both from the

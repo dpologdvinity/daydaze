@@ -1013,6 +1013,7 @@ export function World({
               player={player}
               area={area}
               room={room}
+              home={home}
               look={look}
               swim={swimFor(def, swim)}
               body={body}

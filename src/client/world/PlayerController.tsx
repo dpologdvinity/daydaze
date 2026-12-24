@@ -51,16 +51,24 @@ import {
 } from "../../game/waterPark.ts";
 import {
   createWalker,
+  markSeatExit,
   SIM_STEP,
   setTarget,
   stepWalker,
   turnBetween,
+  type Step3DOptions,
   type Walker,
 } from "../../game/walker.ts";
+import type { SolidVolume } from "../../game/solids.ts";
+
+const KNEE_STEP_HEIGHT = 0.5;
+import type { Seat } from "../../game/seats.ts";
+import type { HomeSave } from "../../game/home/home.ts";
 import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
 import {
   riseFrom,
   seatPose,
+  startSit,
   stepSeatMove,
   type RootPose,
   type SeatMove,
@@ -69,6 +77,7 @@ import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { reactingNow, tickReactionClock } from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
+import { setData } from "./dataset.ts";
 import {
   canTriggerJump,
   endJump,
@@ -104,7 +113,18 @@ import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
 import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
+import { CITY_AREA } from "../../game/city/layout.ts";
 import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
+import {
+  collectCityDynamicSolids,
+  getApartmentSeatById,
+  getApartmentStatics,
+  getApartmentStep3D,
+  getCityGroundHeightAt,
+  getCitySeatById,
+  getCityStatics,
+  getCityStep3D,
+} from "../city/cityStaticStore.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { playStepFile } from "../../audio/soundFiles.ts";
@@ -124,6 +144,18 @@ const Doll = lazy(() =>
 /** Frame time the simulation may catch up on; longer gaps (a hidden tab) are dropped. */
 const MAX_CATCH_UP = 0.25;
 
+const dynamicCitySolids: SolidVolume[] = [];
+const cityStepOptions: Step3DOptions = {
+  statics: [],
+  dynamics: dynamicCitySolids,
+  groundHeightAt: () => 0,
+  jumpPressed: false,
+};
+const apartmentStepOptions: Step3DOptions = {
+  statics: [],
+  jumpPressed: false,
+};
+
 /**
  * The walker is simulated at a fixed step and the drawn pose is interpolated.
  * A seat or a slide takes over the drawn pose and pauses the walker.
@@ -134,9 +166,11 @@ export type Player = {
   yaw: number;
   walk: Walker;
   /** The walker at the start of the last step, for interpolation. */
-  before: { pos: Vec2; yaw: number };
+  before: { pos: Vec2; yaw: number; y: number };
   /** Frame time not yet simulated, in seconds. */
   acc: number;
+  /** Incremented by `placePlayer` so PlayerController resets step damping and queued jumps. */
+  placeSeq: number;
   /** Set while a ride carries the doll; walking pauses and the seat wins. */
   seat: {
     position: THREE.Vector3;
@@ -153,6 +187,8 @@ export type Player = {
     /** The clip she holds seated here instead of her own pick (a cafe table's
      * idle, typing at a desk): a chair seat's, see game/seats.ts. */
     hold?: string | undefined;
+    /** Id of the chair/bench seat (game/seats.ts), used for markSeatExit. */
+    seatId?: string | undefined;
   } | null;
   /** Set while seated on a chair (not a ride): the doll sits until she moves. */
   sitting: boolean;
@@ -169,11 +205,12 @@ export function createPlayer(spawn: Spawn): Player {
   const walk = createWalker(spawn);
   const [x, z] = walk.pos;
   return {
-    pos: new THREE.Vector3(x, 0, z),
+    pos: new THREE.Vector3(x, walk.y, z),
     yaw: walk.yaw,
     walk,
-    before: { pos: walk.pos, yaw: walk.yaw },
+    before: { pos: walk.pos, yaw: walk.yaw, y: walk.y },
     acc: 0,
+    placeSeq: 0,
     seat: null,
     sitting: false,
     seatMove: null,
@@ -184,10 +221,17 @@ export function createPlayer(spawn: Spawn): Player {
 /** Puts the player on a point at once, without walking there. */
 export function placePlayer(player: Player, x: number, z: number) {
   player.walk.pos = [x, z];
+  player.walk.y = 0;
+  player.walk.vy = 0;
+  player.walk.grounded = true;
+  player.walk.supportId = null;
+  player.walk.climb = null;
   player.before.pos = player.walk.pos;
   player.before.yaw = player.walk.yaw;
+  player.before.y = 0;
   player.pos.set(x, 0, z);
   player.acc = 0;
+  player.placeSeq++;
 }
 
 /** Puts the player at the top of a slide. Ignored mid-ride or mid-portal. */
@@ -204,7 +248,46 @@ export function walkTo(player: Player, area: WalkArea, point: Vec2) {
 
 // a chair's stand-up when the clip pack isn't known: about a second
 const RISE_FALLBACK = 1;
+// a sit-down's length when its clip isn't known
+const SIT_FALLBACK_SECONDS = 1;
+// the sit pose puts the underside of the thighs this far above the feet
+const THIGH_HEIGHT = 0.48;
 const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
+
+/** Shared sit-down transition used by click/nearest seating and front-side auto-sit. */
+export function sitInSeat(
+  player: Player,
+  seat: Seat,
+  gl: { domElement: { dataset: DOMStringMap } },
+  baseY = 0,
+): void {
+  player.walk.target = null;
+  const down = pickTransition("stand", "sit", 0);
+  const move = startSit({
+    // where she actually stopped, within a step of the approach point
+    approach: [player.walk.pos[0], player.walk.pos[1]],
+    at: seat.at,
+    fromY: baseY,
+    // lying, she rests on the mattress; sitting, on her thighs
+    rootY: baseY + seat.height - (seat.lie ? 0 : THIGH_HEIGHT),
+    yaw: seat.yaw,
+    fromYaw: player.walk.yaw,
+    reach: seat.lie ? 0 : (down?.reach ?? 0),
+    seconds: down?.seconds ?? SIT_FALLBACK_SECONDS,
+  });
+  const start = seatPose(move, rootPose);
+  player.seat = {
+    position: new THREE.Vector3(start.x, start.y, start.z),
+    yaw: start.yaw,
+    lie: seat.lie,
+    hold: seat.hold,
+    seatId: seat.id,
+  };
+  player.seatMove = { move, seat: player.seat };
+  player.sitting = true;
+  // read by tests
+  gl.domElement.dataset.seated = seat.id;
+}
 
 const SLIDE_SPEED = 6.5;
 const SWIM_SECONDS = 1.6;
@@ -360,11 +443,13 @@ export function PlayerController({
   onPortal,
   water = null,
   room,
+  home,
 }: {
   editing?: boolean;
   player: Player;
   area: WalkArea;
   room?: RoomId;
+  home?: HomeSave;
   look: Look;
   swim: SwimLook | null;
   body: BodyShape;
@@ -431,26 +516,54 @@ export function PlayerController({
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
   const swimY = useRef(0);
+  const stepOffsetRef = useRef(0);
+  const jumpPressed = useRef(false);
+  const seenPlaceSeq = useRef(player.placeSeq);
+  const liftRef = useRef(lift);
+  const waterRef = useRef(water);
   const lastPos = useRef(new THREE.Vector3().copy(player.pos));
 
-  // Space jumps in any room (standing or moving) unless an active minigame claims it.
+  const inCity = area === CITY_AREA;
+  const inApartment = room === "apartment" && !inCity && home !== undefined;
+  const uses3D = inCity || inApartment;
+
+  useEffect(() => {
+    liftRef.current = lift;
+    waterRef.current = water;
+  }, [lift, water]);
+
+  // Jump in any room when no minigame claims Space; KeyQ/Slash also jump/climb in 3D areas (city, apartment).
   useEffect(() => {
     if (editing) return;
     const key = (e: KeyboardEvent) => {
+      const isJumpKey = uses3D ? JUMP_CODES.has(e.code) : e.code === "Space";
+      const isSpace = e.code === "Space";
       const allowed = canTriggerJump({
-        isJumpKey: JUMP_CODES.has(e.code),
+        isJumpKey,
         repeat: e.repeat,
         modified: e.altKey || e.ctrlKey || e.metaKey,
-        spaceClaimed: spaceClaimed() || fighting.get().active,
+        spaceClaimed: fighting.get().active || (isSpace && spaceClaimed()),
         inVehicle: Boolean(driving.session || driving.passenger),
         targetIgnored:
           ignoresKeys(e.target, e.code) ||
-          e.target instanceof HTMLButtonElement,
+          (isSpace && e.target instanceof HTMLButtonElement),
         seatedOrRiding: Boolean(player.seat || player.sitting || player.ride),
         afloat: afloat.on,
-        alreadyJumping: jumping(performance.now()),
+        alreadyJumping:
+          uses3D && player.walk.grounded && !player.walk.climb
+            ? jumpPressed.current
+            : jumping(performance.now()),
       });
       if (!allowed) return;
+      if (uses3D) {
+        if (reactingNow() || player.walk.leaving || liftRef.current > 0) return;
+        if (stateIn(waterRef.current, player.walk.pos) !== "dry") return;
+        if (!player.walk.grounded || player.walk.climb) return;
+        if (!spendJumpStamina(getFoodState().needs)) return;
+        e.preventDefault();
+        jumpPressed.current = true;
+        return;
+      }
       if (!spendJumpStamina(getFoodState().needs)) return;
       e.preventDefault();
       // Standing Space jumps still cancel on walk; moving Space jumps play through
@@ -463,8 +576,11 @@ export function PlayerController({
       gait.current.jump = (gait.current.jump ?? 0) + 1;
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [player, editing]);
+    return () => {
+      window.removeEventListener("keydown", key);
+      jumpPressed.current = false;
+    };
+  }, [uses3D, player, editing]);
   // leaving the room mid-dive must not leave the next one underwater
   useEffect(() => () => submergedView.set({ on: false }), []);
   useFrame((state, rawDt) => {
@@ -497,6 +613,8 @@ export function PlayerController({
         (driving.session.kind !== "bumpers" || !player.seat?.sit)) ||
       driving.passenger
     ) {
+      jumpPressed.current = false;
+      stepOffsetRef.current = 0;
       return;
     }
     const local = moveAction(held.current, stick);
@@ -505,6 +623,8 @@ export function PlayerController({
     // stand-up clip plays as her root eases back to the spot she sat from, and
     // she walks off after; a chair with no move to run back just lets her go
     if (player.sitting && (intent || player.walk.target)) {
+      const exitingSeatId = player.seat?.seatId;
+      if (exitingSeatId) markSeatExit(player.walk, exitingSeatId);
       player.sitting = false;
       if (player.seatMove)
         riseFrom(
@@ -561,28 +681,52 @@ export function PlayerController({
       player.before.yaw = player.yaw;
     }
     let moving = false;
+    let justJumped = false;
     let quick = 1;
     let wet: WaterState = "dry";
+    // Clear step damping and queued jumps after any external placePlayer call,
+    // and snap directly to the destination ground height in 3D scenes.
+    if (player.placeSeq !== seenPlaceSeq.current) {
+      seenPlaceSeq.current = player.placeSeq;
+      stepOffsetRef.current = 0;
+      jumpPressed.current = false;
+      if (uses3D) {
+        const groundY = inCity
+          ? getCityGroundHeightAt()(player.walk.pos[0], player.walk.pos[1])
+          : 0;
+        player.walk.y = groundY;
+        player.before.y = groundY;
+        player.pos.y = groundY;
+      }
+    }
     const needs = getFoodState().needs;
     let runMode: RunMode = "walk";
     if (rideMood) {
       // the slide drew the pose; the walker waits for the splash to end
       player.acc = 0;
       player.walk.target = null;
+      jumpPressed.current = false;
+      stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
     } else if (player.seat) {
       // seated: the pose is the seat's, and the walker holds still while resting
       player.acc = 0;
+      jumpPressed.current = false;
+      stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
     } else if (reacting) {
       // knocked or tripped: she stays put, whatever keys are down
       player.acc = 0;
       player.walk.target = null;
+      jumpPressed.current = false;
+      stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
     } else if (lift > 0) {
       // on someone's back: they do the walking (OnlinePeers keeps her there)
       player.acc = 0;
       player.walk.target = null;
+      jumpPressed.current = false;
+      stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
     } else {
       // cocaine quickens her, legs and all (1 when sober); an empty stomach
@@ -621,32 +765,117 @@ export function PlayerController({
       const shown = pace.current.pace.toFixed(1);
       if (state.gl.domElement.dataset.pace !== shown)
         state.gl.domElement.dataset.pace = shown;
+      if (inCity) {
+        cityStepOptions.statics = getCityStatics();
+        cityStepOptions.groundHeightAt = getCityGroundHeightAt();
+        collectCityDynamicSolids(dynamicCitySolids);
+      } else if (inApartment) {
+        apartmentStepOptions.statics = getApartmentStatics();
+      }
       // simulate in fixed steps, however fast frames arrive
       player.acc = Math.min(player.acc + dt, MAX_CATCH_UP);
       while (player.acc >= SIM_STEP) {
         player.acc -= SIM_STEP;
         player.before.pos = player.walk.pos;
         player.before.yaw = player.walk.yaw;
+        player.before.y = player.walk.y;
         const stepArea =
           driving.approaching && area.portals.length > 0
             ? withoutPortals(area)
             : area;
-        const step = stepWalker(
-          player.walk,
-          stepArea,
-          intent,
-          SIM_STEP,
+        const speedScale =
           (skates.get().on
             ? SKATE_SPEED
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
-            paceIn(stateIn(water, player.walk.pos)) *
-            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1),
-        );
-        moving = moving || step.moved;
-        if (step.portal) {
+          paceIn(stateIn(water, player.walk.pos)) *
+          (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
+        let movedStep: boolean;
+        let portal: Portal | null;
+        const step3D = inCity
+          ? getCityStep3D()
+          : inApartment
+            ? getApartmentStep3D()
+            : null;
+        const stepOptions = inCity
+          ? cityStepOptions
+          : inApartment
+            ? apartmentStepOptions
+            : null;
+        if (step3D && stepOptions) {
+          const prevY = player.walk.y;
+          const wasGrounded = player.walk.grounded;
+          const wasClimbing = player.walk.climb !== null;
+          stepOptions.jumpPressed =
+            jumpPressed.current && stateIn(water, player.walk.pos) === "dry";
+          jumpPressed.current = false;
+          const step3d = step3D(
+            player.walk,
+            stepArea,
+            intent,
+            SIM_STEP,
+            speedScale,
+            stepOptions,
+          );
+          movedStep = step3d.moved;
+          portal = step3d.portal;
+          if (step3d.autoSit && !player.sitting && !player.seat) {
+            const targetSeat = (
+              inCity ? getCitySeatById() : getApartmentSeatById()
+            ).get(step3d.autoSit);
+            if (targetSeat) {
+              player.acc = 0;
+              sitInSeat(
+                player,
+                targetSeat,
+                state.gl,
+                inCity
+                  ? getCityGroundHeightAt()(targetSeat.at[0], targetSeat.at[1])
+                  : 0,
+              );
+              break;
+            }
+          }
+          if (step3d.jumped || step3d.climbed) {
+            const movingNow = walking.current || Boolean(player.walk.target);
+            const stopOnMove = !movingNow;
+            const clipId = jumpClipFor(movingNow, runMode);
+            justJumped = true;
+            startJump(performance.now(), stopOnMove, clipId);
+            gait.current.jumpStay = stopOnMove;
+            gait.current.jumpClip = clipId;
+            gait.current.jump = (gait.current.jump ?? 0) + 1;
+          }
+          if (step3d.landed || (wasClimbing && !player.walk.climb)) endJump();
+          if (
+            wasGrounded &&
+            player.walk.grounded &&
+            !wasClimbing &&
+            !player.walk.climb
+          ) {
+            const dy = player.walk.y - prevY;
+            if (dy !== 0 && Math.abs(dy) <= KNEE_STEP_HEIGHT) {
+              // Anchor interpolation to the new support height and damp only
+              // the step-up/down offset so curbs glide with no dip.
+              stepOffsetRef.current -= dy;
+              player.before.y = player.walk.y;
+            }
+          }
+        } else {
+          const step = stepWalker(
+            player.walk,
+            stepArea,
+            intent,
+            SIM_STEP,
+            speedScale,
+          );
+          movedStep = step.moved;
+          portal = step.portal;
+        }
+        moving = moving || movedStep;
+        if (portal) {
           // the walker is leaving; drop the rest of this frame's time
           player.acc = 0;
-          onPortal(step.portal);
+          onPortal(portal);
           break;
         }
       }
@@ -663,7 +892,20 @@ export function PlayerController({
       swimY.current = calm
         ? rise
         : THREE.MathUtils.damp(swimY.current, rise, 5, dt);
-      player.pos.set(bx + (x - bx) * a, swimY.current, bz + (z - bz) * a);
+      let visualY: number;
+      if (wet !== "dry" || !uses3D) {
+        stepOffsetRef.current = 0;
+        visualY = swimY.current;
+      } else {
+        const interpolatedY =
+          player.before.y + (player.walk.y - player.before.y) * a;
+        stepOffsetRef.current = calm
+          ? 0
+          : THREE.MathUtils.damp(stepOffsetRef.current, 0, 18, dt);
+        if (Math.abs(stepOffsetRef.current) < 1e-4) stepOffsetRef.current = 0;
+        visualY = interpolatedY + stepOffsetRef.current;
+      }
+      player.pos.set(bx + (x - bx) * a, visualY, bz + (z - bz) * a);
       afloat.on = wet === "swim";
       player.yaw =
         player.before.yaw + turnBetween(player.before.yaw, player.walk.yaw) * a;
@@ -724,12 +966,19 @@ export function PlayerController({
       18,
       dt,
     );
-    // read by tests: how many times she has jumped
-    const jumped = String(gait.current.jump ?? 0);
-    if (state.gl.domElement.dataset.jumps !== jumped)
-      state.gl.domElement.dataset.jumps = jumped;
-    // walking off ends a standing Space jump for the others too
-    if (moving) endJump(true);
+    // read by tests: how many times she has jumped, and vertical/solid state
+    const dom = state.gl.domElement.dataset;
+    setData(dom, "jumps", String(gait.current.jump ?? 0));
+    setData(dom, "playerY", player.pos.y.toFixed(2));
+    setData(dom, "grounded", String(player.walk.grounded));
+    setData(dom, "support", player.walk.supportId ?? "");
+    setData(dom, "climbing", String(player.walk.climb !== null));
+    // walking off ends a standing Space jump for the others too (except during a 3D jump/climb)
+    if (
+      moving &&
+      (!uses3D || (player.walk.grounded && !justJumped && !player.walk.climb))
+    )
+      endJump(true);
     // facing and the hurry, for her set-off and turn clips (locomotion.ts)
     gait.current.yaw = player.seat?.yaw ?? player.yaw;
     gait.current.hurry = pace.current.hurry;
@@ -789,7 +1038,12 @@ export function PlayerController({
     if (marker.current) {
       const t = player.walk.target;
       marker.current.visible = t !== null;
-      if (t) marker.current.position.set(t[0], 0.02, t[1]);
+      if (t) {
+        const markerY = inCity
+          ? getCityGroundHeightAt()(t[0], t[1]) + 0.02
+          : 0.02;
+        marker.current.position.set(t[0], markerY, t[1]);
+      }
       const s = 1 + Math.sin(state.clock.elapsedTime * 6) * 0.12;
       marker.current.scale.set(s, s, s);
     }
