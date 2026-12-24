@@ -45,6 +45,7 @@ import {
 import {
   coldDesk,
   infectedNpcs,
+  isNpcInfected,
   mountedWalkers,
   npcSneezeCounts,
 } from "../world/cold.ts";
@@ -200,8 +201,10 @@ function Walker({ index }: { index: number }) {
     outZ += avoidZ.current;
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
-    const hourBucket = Math.floor(Date.now() / 3_600_000);
-    const isSickNpc = infectedNpcs.has(npcId) || npcHasCold(npcId, hourBucket);
+    const nowMs = Date.now();
+    const hourBucket = Math.floor(nowMs / 3_600_000);
+    const isSickNpc =
+      isNpcInfected(npcId, nowMs) || npcHasCold(npcId, hourBucket);
     const sev = npcColdSeverity(npcId, hourBucket);
     // player sneezed: check if this walker was in the spray cone
     if (coldDesk.lastPlayerSneezeAt !== heardSneeze.current) {

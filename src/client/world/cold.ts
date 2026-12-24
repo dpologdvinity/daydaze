@@ -3,6 +3,7 @@
 
 import {
   DEFAULT_COLD,
+  MILD_COLD_MS,
   type ColdSave,
   type ColdSeverity,
   type CoverKind,
@@ -106,6 +107,17 @@ export const coldDesk: {
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
 
+/** True while an NPC's recorded infection has not yet expired. */
+export function isNpcInfected(npcId: string, now = Date.now()): boolean {
+  const at = infectedNpcs.get(npcId);
+  if (at === undefined) return false;
+  if (now - at >= MILD_COLD_MS) {
+    infectedNpcs.delete(npcId);
+    return false;
+  }
+  return true;
+}
+
 /** How many times the player has sneezed on each NPC this session. */
 export const npcSneezeCounts = new Map<string, number>();
 
@@ -144,9 +156,10 @@ export function simulateSneezeOnPlayer(
   });
 }
 
-// ?debug=1 exposes helpers for testing and screenshots.
+// ?debug=1 exposes helpers for testing and screenshots (dev builds only).
 if (
   typeof window !== "undefined" &&
+  import.meta.env.DEV &&
   new URLSearchParams(location.search).get("debug") === "1"
 ) {
   Object.assign(window, {

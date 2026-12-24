@@ -6,10 +6,12 @@ import {
   coldDesk,
   infectNearestNpc,
   infectedNpcs,
+  isNpcInfected,
   mountedWalkers,
   simulateSneezeOnPlayer,
   type ColdSneezeEvent,
 } from "./cold.ts";
+import { MILD_COLD_MS } from "../../game/cold.ts";
 import { playerSpot } from "./playerSpot.ts";
 import { consumeFood } from "../food/store.ts";
 
@@ -98,5 +100,17 @@ test("consumeFood('food') triggers coldDesk.onFoodExposed when food is contamina
     coldDesk.onFoodExposed = prev;
     coldDesk.contaminatedFoodUntil = prevUntil;
     coldDesk.contaminatedSeverity = prevSev;
+  }
+});
+
+test("isNpcInfected expires old NPC infections", () => {
+  try {
+    infectedNpcs.clear();
+    infectedNpcs.set("ped-9", 10_000);
+    assert.equal(isNpcInfected("ped-9", 10_000 + 5_000), true);
+    assert.equal(isNpcInfected("ped-9", 10_000 + MILD_COLD_MS + 1), false);
+    assert.equal(infectedNpcs.has("ped-9"), false);
+  } finally {
+    infectedNpcs.clear();
   }
 });

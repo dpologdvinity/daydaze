@@ -622,15 +622,15 @@ export function App() {
     };
     coldDesk.onFoodExposed = (severity) => {
       setNotice("Ugh, someone sneezed on that food...");
-      setSave((s) => ({
-        ...s,
-        cold: exposeToCold(
+      setSave((s) => {
+        const exposed = exposeToCold(
           { ...s.cold, masked: false },
           Date.now(),
           coldRoll(),
           severity,
-        ),
-      }));
+        );
+        return { ...s, cold: { ...exposed, masked: s.cold.masked } };
+      });
     };
     coldDesk.onHitByNpc = (fromPos, hasCold, severity) => {
       const dir = hitDirection(
@@ -754,7 +754,9 @@ export function App() {
               ? "Result: bad cold (not the flu)."
               : r.result === "mild"
                 ? "Result: mild cold."
-                : "Result: healthy!",
+                : r.result === "incubating"
+                  ? "Result: early exposure (incubating)."
+                  : "Result: healthy!",
         );
         return { ...s, cold: r.cold, coins: r.coins };
       });
