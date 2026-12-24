@@ -1,6 +1,6 @@
 // The private apartment's two-pot hobby and atomic pouch harvest transitions.
 import { allows, type ContentTier } from "../age.ts";
-import { STRAINS, type Strain } from "../effects/substances.ts";
+import { BASE_STRAINS, type Strain } from "../effects/substances.ts";
 import { addItem, type Inventory } from "../inventory.ts";
 import { spend } from "../wallet.ts";
 
@@ -39,7 +39,7 @@ function cleanPlot(raw: unknown): GrowPlot | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     return null;
   const fields = new Map<string, unknown>(Object.entries(raw));
-  const strain = STRAINS.find((id) => id === fields.get("strain"));
+  const strain = BASE_STRAINS.find((id) => id === fields.get("strain"));
   const plantedAt = fields.get("plantedAt");
   const firstWaterAt = fields.get("firstWaterAt");
   const wateredAt = fields.get("wateredAt");
@@ -93,7 +93,8 @@ export function growAction(
   if (plot === undefined) return null;
   const grow = [...state.grow];
   if (action.kind === "plant") {
-    if (plot || !STRAINS.includes(action.strain)) return null;
+    if (plot || !BASE_STRAINS.some((strain) => strain === action.strain))
+      return null;
     const coins = spend(state.coins, GROW_SEED_PRICE);
     if (coins === null) return null;
     grow[action.plot] = {

@@ -65,13 +65,15 @@ import { renderStats } from "./fps.ts";
 import { Seats } from "./Seats.tsx";
 import { isSceneReady, setSceneReady } from "./ready.ts";
 import { CompileGate } from "./compileGate.ts";
-import { Photo } from "./Photo.tsx";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
 import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
 import { useDaylight } from "../city/daylight.ts";
 
+const Photo = lazy(() =>
+  import("./Photo.tsx").then((m) => ({ default: m.Photo })),
+);
 // The dressing studio opens on demand and brings the whole human doll with it.
 const DressingStudio = lazy(() =>
   import("../avatar/DressingStudio.tsx").then((m) => ({
@@ -916,7 +918,9 @@ export function World({
           <FpsMeter tier={tier} />
           <DrawDistance far={DRAW_FAR[active.distance]} />
           {!still && <FrameCap cap={active.fpsCap} />}
-          <Photo />
+          <Suspense fallback={null}>
+            <Photo />
+          </Suspense>
           <Suspense fallback={null}>
             <OnlinePeers
               room={room}
