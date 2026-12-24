@@ -54,3 +54,8 @@
 .app:has(.dressing[data-open="true"]) .field-launch {
   display: none;
 }
+
+/* The market and band prompts stay available again as soon as a round ends. */
+.app:has(.field-panel[data-playing="true"]) :is(.band-card, .park-panel) {
+  display: none;
+}

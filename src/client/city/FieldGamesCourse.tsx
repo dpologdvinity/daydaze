@@ -47,11 +47,11 @@ function Beacon({
       position={[point.x, GROUND + 0.035, point.z]}
     >
       <Ring color={color} />
-      <mesh position={[0, 1.3, 0]}>
-        <cylinderGeometry args={[0.05, 0.08, 2.6, 8]} />
+      <mesh position={[start ? FIELD_REACH + 0.2 : 0, start ? 0.9 : 1.3, 0]}>
+        <cylinderGeometry args={[0.05, 0.08, start ? 1.8 : 2.6, 8]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 2.65, 0]}>
+      <mesh position={[start ? FIELD_REACH + 0.2 : 0, start ? 1.85 : 2.65, 0]}>
         <octahedronGeometry args={[start ? 0.52 : 0.38]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>

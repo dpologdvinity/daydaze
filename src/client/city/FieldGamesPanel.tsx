@@ -182,6 +182,7 @@ export function FieldGamesPanel() {
     <Panel
       title={run ? FIELD_GAMES[run.game].name : "Park field games"}
       className="game-panel field-panel"
+      data-playing={Boolean(run && !run.result)}
       onClose={close}
       closeLabel={run?.result || !run ? "Close field games" : "Quit round"}
     >

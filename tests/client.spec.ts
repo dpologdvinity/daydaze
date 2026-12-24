@@ -1349,7 +1349,7 @@ test("Uptown Park field games launch and score real movement @city", async ({
   page,
 }) => {
   test.setTimeout(420_000);
-  const url = `${LOW}&room=city&view=full&at=254,-279&cam=256,9,-265,246,0.16,-275&time=14:00&weather=clear`;
+  const url = `${LOW}&room=city&view=room&at=254,-279&cam=256,9,-265,246,0.16,-275&time=14:00&weather=clear`;
   await page.goto(url);
   const view = canvasOf(page);
   const launcher = page.getByRole("button", { name: "Park field games" });

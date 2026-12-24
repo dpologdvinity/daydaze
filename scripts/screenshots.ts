@@ -3366,7 +3366,7 @@ const SHOTS: {
     name,
     live: game === "Firefly Chase" || game === "Stoplight Sprint",
     query:
-      "room=city&view=full&time=14:00&at=254,-279&cam=250,6,-268,260,0.8,-277",
+      "room=city&view=room&time=14:00&at=254,-279&cam=254,13,-263,255,0.5,-279",
     act: async (page: Page) => {
       await cityReady(page);
       await page.getByRole("button", { name: "Park field games" }).click();
