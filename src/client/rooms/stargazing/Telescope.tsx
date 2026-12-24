@@ -28,6 +28,8 @@ export function Telescope({
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
     if (!requested) {
+      if (walking.current && !nearTelescope(player))
+        onPick([player.pos.x, player.pos.z]);
       walking.current = false;
       return;
     }
@@ -57,6 +59,18 @@ export function Telescope({
         width={1.3}
         depth={1.3}
         height={1.45}
+        fallback={
+          <group>
+            <mesh position={[0, 0.42, 0]}>
+              <cylinderGeometry args={[0.08, 0.38, 0.84, 10]} />
+              <meshStandardMaterial color="#484b53" />
+            </mesh>
+            <mesh position={[0, 1, 0]} rotation-z={Math.PI / 3}>
+              <cylinderGeometry args={[0.12, 0.16, 0.72, 14]} />
+              <meshStandardMaterial color="#b1a99c" />
+            </mesh>
+          </group>
+        }
       />
     </group>
   );

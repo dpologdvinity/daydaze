@@ -7679,3 +7679,15 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
 });
+
+test("cancelled telescope walk can be requested again", async ({ page }) => {
+  await page.goto(
+    "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
+  );
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await page.getByRole("button", { name: "Cancel walk to telescope" }).click();
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cancel walk to telescope" }),
+  ).toBeVisible();
+});

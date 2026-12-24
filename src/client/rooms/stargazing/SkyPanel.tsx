@@ -66,9 +66,13 @@ export function SkyPanel() {
       setNote("Your profile changed. Choose a target again.");
       return;
     }
-    const next = keepSkySighting(journal, selected.id, moment, profile);
-    setJournal(next);
-    setNote(`${selected.title} recorded in your sky journal.`);
+    const result = keepSkySighting(journal, selected.id, moment, profile);
+    setJournal(result.journal);
+    setNote(
+      result.saved
+        ? `${selected.title} recorded in your sky journal.`
+        : "Could not save this sighting. Please try again.",
+    );
   };
   if (!open) {
     return (

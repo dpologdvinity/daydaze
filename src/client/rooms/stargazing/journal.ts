@@ -3,6 +3,7 @@ import { account } from "../../net/account.ts";
 import { cleanProfileId, SAVE_KEY } from "../../../game/save.ts";
 import {
   cleanSkyJournal,
+  SKY_TARGETS,
   observeSky,
   type SkyMoment,
   type SkyTarget,
@@ -25,7 +26,17 @@ export function skyProfileKey(): string {
 
 export function readSkyJournal(key = skyProfileKey()): SkyTarget[] {
   try {
-    return cleanSkyJournal(JSON.parse(localStorage.getItem(key) ?? "[]"));
+    const legacy = cleanSkyJournal(
+      JSON.parse(localStorage.getItem(key) ?? "[]"),
+    );
+    return [
+      ...new Set([
+        ...legacy,
+        ...SKY_TARGETS.filter(
+          ({ id }) => localStorage.getItem(`${key}:${id}`) === "1",
+        ).map(({ id }) => id),
+      ]),
+    ];
   } catch {
     return [];
   }
@@ -36,15 +47,17 @@ export function keepSkySighting(
   target: SkyTarget,
   moment: SkyMoment,
   key = skyProfileKey(),
-): SkyTarget[] {
-  if (key !== skyProfileKey()) return readSkyJournal();
-  const stored = readSkyJournal(key);
-  const journal = [...new Set([...stored, ...local])];
+): { journal: SkyTarget[]; saved: boolean } {
+  if (key !== skyProfileKey())
+    return { journal: readSkyJournal(), saved: false };
+  const journal = [...new Set([...readSkyJournal(key), ...local])];
   const next = observeSky(journal, target, moment);
+  if (next === journal) return { journal, saved: true };
   try {
-    localStorage.setItem(key, JSON.stringify(next));
+    // Independent immutable keys avoid a read/modify/write race across tabs.
+    localStorage.setItem(`${key}:${target}`, "1");
+    return { journal: next, saved: true };
   } catch {
-    // Retain the sighting in panel state even if storage is unavailable.
+    return { journal, saved: false };
   }
-  return next;
 }
