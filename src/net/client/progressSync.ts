@@ -66,6 +66,36 @@ export function adoptServerProgress(
   return same ? save : { ...save, progression: next };
 }
 
+/**
+ * Tracks the newest committed server progress revision adopted for the active
+ * account so out-of-order HTTP replies or reverse server-side write order
+ * never overwrite newer XP or titles with older snapshots.
+ */
+export function createProgressRevisionGate() {
+  let activeAccount: string | null = null;
+  let newestRev: number | null = null;
+  return {
+    reset(accountId: string | null = null): void {
+      activeAccount = accountId;
+      newestRev = null;
+    },
+    currentRev(): number | null {
+      return newestRev;
+    },
+    accept(accountId: string, rev: number | undefined): boolean {
+      if (accountId !== activeAccount) {
+        activeAccount = accountId;
+        newestRev = null;
+      }
+      if (rev === undefined) return newestRev === null;
+      if (!Number.isSafeInteger(rev) || rev < 0) return false;
+      if (newestRev !== null && rev < newestRev) return false;
+      newestRev = rev;
+      return true;
+    },
+  };
+}
+
 /** Runs a write again while the server answers 409 `busy`; any other result
  * (success, refusal, a dead network) is returned as it is. */
 export async function retryBusy<T>(

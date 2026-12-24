@@ -1,11 +1,16 @@
 // Tests gallery coverage, validated looks and feature-visible baselines.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appearanceCases } from "./appearanceCases.ts";
+import { appearanceCases, appearanceCaseForModel } from "./appearanceCases.ts";
 import { BODY_TRAITS } from "../../game/body.ts";
 import { GAITS } from "../../game/gaits.ts";
 import * as look from "../../game/look.ts";
-import { GARMENTS, SLOTS, wearOf } from "../../game/wardrobe.ts";
+import {
+  GARMENTS,
+  garmentAvailable,
+  SLOTS,
+  wearOf,
+} from "../../game/wardrobe.ts";
 import {
   JEWELRY,
   JEWELRY_GROUPS,
@@ -47,7 +52,7 @@ test("covers current catalogs, unlocked and purchased options, and slider endpoi
     values("Walk style").map((c) => c.look.gait),
     GAITS.filter((g) => g.id !== "carrying").map((g) => g.id),
   );
-  for (const g of GARMENTS) {
+  for (const g of GARMENTS.filter(garmentAvailable)) {
     const c = cases.find((item) => item.id === `feminine-garment-${g.id}`);
     assert.ok(c, g.id);
     assert.equal(wearOf(c.look)[g.slot]?.id, g.id);
@@ -144,5 +149,17 @@ test("jewelry catalogs show both gem and fabric palettes where available", () =>
         STONES.map((stone) => stone.id),
       );
     }
+  }
+});
+
+test("targeted model screenshots use a complete look and the requested body", () => {
+  for (const body of ["feminine", "masculine"] as const) {
+    const hat = appearanceCaseForModel("hat-beanie", body);
+    assert.ok(hat);
+    assert.equal(hat.look.body, body);
+    assert.equal(wearOf(hat.look).hat?.id, "beanie");
+    assert.ok(look.validateLook(hat.look));
+    const shoe = appearanceCaseForModel("shoes-pirate-boots", body);
+    assert.equal(shoe?.look.shoes, "pirate-boots");
   }
 });

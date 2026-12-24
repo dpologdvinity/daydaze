@@ -16,6 +16,10 @@ import {
   payHobbyMilestones,
   payMergedHobbyScores,
 } from "../../game/progression/hobbyRewards.ts";
+import {
+  acceptProgressRevision,
+  resetProgressRevision,
+} from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
 /** Who you're playing as online: a guest, or a signed-in account. */
@@ -77,6 +81,7 @@ export async function signIn(
     return;
   }
   const me = result.value;
+  resetProgressRevision(me.id);
   if (kind === "login") {
     // useCloudSave loads the account's save before anything goes up
     refreshAccount(false);
@@ -88,8 +93,13 @@ export async function signIn(
   // local is the truth, but the server owns XP and the title: it imports the
   // guest's (capped) and replies with what the account now has
   const up = await session.storeSave({ ...save, name: me.name });
-  if (up.ok) onSave((current) => adoptSignupSave(save, current, up.value));
-  else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
+  if (up.ok) {
+    const fresh = acceptProgressRevision(me.id, up.progressRev);
+    onSave((current) => {
+      const adopted = adoptSignupSave(save, current, up.value);
+      return fresh ? adopted : { ...adopted, progression: current.progression };
+    });
+  } else onSave((s) => ({ ...s, name: me.name, hobbyCoins: 0 }));
   const trimmed =
     up.ok &&
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
@@ -206,6 +216,7 @@ export async function signOut(
     return;
   }
   await session.signOut();
+  resetProgressRevision(null);
   refreshAccount();
   const guest = account.get().me;
   if (guest && !guest.isGuest) {
