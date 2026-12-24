@@ -3,18 +3,14 @@ Abara
 Abhishek
 Abuzaeed
 Adair
-Alben
 Allariz
 Allerlei
 Andersson
-Aurel
-Avika
 BAÑOS
 BLACKPINK
 BRDF
 Bacoor
 Balikbayan
-Bento
 Bhargav
 Biggums
 Burgan
@@ -44,22 +40,18 @@ Ferreira
 Garip
 Garreth
 Gawa
-Gedik
 Georgeous
 Godbless
 Golus
 Greenlight
 Grenache
 Gyzen
-Halabalo
 Hijo
 Hugasan
 Idowu
-Iffah
 Ingenuitee
 ItsBelev
 JOORIN
-Jkkarr
 Joedozer
 Jogetsu
 Joshi
@@ -69,15 +61,12 @@ KIRA
 Kaamura
 Kababayan
 Kafeena
-Kashif
 Kastila
-Kasugay𓅂
 Kervran
 Khromov
 Kiri
 Kirill
 Kless
-Kokorec
 Kubal
 Kuutti
 Kyra
@@ -91,12 +80,14 @@ Mahal
 Mahigit
 Mateusz
 McGrath
+Mihacappy
 Miley
 Monsta
 Moroz
 Mouilleron
 MrFakatonni
 Negroni
+Nelan
 Netw
 Neue
 Neve
@@ -113,7 +104,6 @@ Parkn
 Parzival
 Pasko
 Pollocks
-Pooi
 Pumili
 Qvantor
 Radić
@@ -136,7 +126,6 @@ Serhii
 Shulha
 Shvan
 Siitonen
-Simitçi
 Slinc
 Soler
 Soundholder
@@ -148,8 +137,8 @@ Ternal
 Tindahang
 Tsui
 Ulan
+Usuario
 Villanueva
-Việt
 Voss
 Walang
 Warriorcats
@@ -158,7 +147,6 @@ Wikociewie
 Wilcon
 Wojack
 Woodside
-Woon
 Yann
 Zakharov
 Zbrojmistrz
@@ -368,6 +356,7 @@ bulalo
 bumbong
 burrata
 buscemi
+busmid
 busstop
 butterflyfish
 byeee
@@ -433,6 +422,7 @@ churro
 churros
 ciara
 cielito
+cierra
 cilliers
 cinderblock
 cinnabon
@@ -442,7 +432,6 @@ clearcoat
 clicky
 cliffunderside
 clocktower
-clon
 clownfish
 clumpset
 cmaj
@@ -758,6 +747,7 @@ horchata
 horosilovs
 horsf
 hortons
+hoshisato
 hoskins
 hotspot
 hotspots
@@ -777,8 +767,6 @@ hyponatremia
 iainmccurdy
 iamaviolin
 ianabenaitwe
-icecream
-icecreamtruck
 icerink
 icez
 idelsohn
@@ -1036,7 +1024,6 @@ miku
 milian
 milliradians
 mimo
-minchou
 mindfront
 mindspring
 minigame
@@ -1066,7 +1053,6 @@ montuno
 moonnote
 moorishidol
 morada
-morgantj
 morphtarget
 motionstudioarts
 moto
@@ -1148,7 +1134,6 @@ npcs
 numachi
 nutella
 nyilonelycompany
-nước
 oakhart
 oaty
 ocbacon
@@ -1198,8 +1183,6 @@ pandesal's
 panska
 paoay
 papel
-paperbag
-paraverun
 paruparo
 pasalubong
 pasensya
@@ -1208,7 +1191,6 @@ patatas
 paulina
 paulprit
 peppert
-perceptu
 pervertex
 petr
 pghardy
@@ -1264,6 +1246,8 @@ pruney
 pskirt
 psychonaut
 puckette
+puerta
+puertas
 pufferfish
 pulo
 punkduck
@@ -1273,7 +1257,6 @@ purée
 puti
 puto
 pyproject
-qanitaarif
 qipao
 qipoa
 quaternius
@@ -1336,7 +1319,6 @@ rojo
 rollerrink
 rollershutter
 romanizations
-rosieov
 rosé
 roughnessmap
 roundhand
@@ -1347,7 +1329,6 @@ rubio
 ruido
 rukh
 runabc
-runaste
 runningman
 rwmahr
 ryoce
@@ -1421,7 +1402,6 @@ sidequesting
 signups
 silog
 simanese
-simit
 simlish
 sinag
 sinigang
@@ -1448,10 +1428,9 @@ slushies
 smaa
 smallmouth
 smaug
-snakadaktal
+sndadv
 snris
 soju
-sokworks
 somm
 sonicteam
 sonntag
@@ -1636,6 +1615,7 @@ updos
 uprock
 uprocking
 uprocks
+urbanmarket
 utexas
 utilitypole
 valuenow
