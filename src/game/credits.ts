@@ -133,6 +133,21 @@ export const CREDITS: readonly {
         usedFor: "Rare fish catch reward.",
       },
       {
+        title: "Canon Long Beep.wav",
+        author: "mugurm",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/mugurm/sounds/82097/",
+        usedFor:
+          "The photo booth countdown (level-adjusted camera self-timer recording).",
+      },
+      {
+        title: "camera polaroid spectra shutter mono.wav",
+        author: "Soundholder",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Soundholder/sounds/425517/",
+        usedFor: "The photo booth shutter and instant-print mechanism.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
@@ -4145,6 +4160,14 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://poly.pizza/m/f_LuAcP2_Yh",
         usedFor: "A vendor cart on the boardwalk deck.",
+      },
+      {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "The Amusement Park photo booth's instant camera (normalized and texture-compressed).",
       },
       {
         title: "Carnival Booth",

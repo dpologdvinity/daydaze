@@ -8,7 +8,7 @@ import { walkInArrival } from "../src/game/city/walkIns.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
-import { BROWS } from "../src/game/look.ts";
+import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import { COURIER_SOUND_IDS } from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
@@ -2830,6 +2830,107 @@ test("Take a photo saves a framed snapshot named for the place", async ({
   expect((await saved).suggestedFilename()).toMatch(
     /^daydaze-the-coconut-grove-\d{4}-\d{2}-\d{2}-\d{4}\.png$/,
   );
+  expect(errors).toEqual([]);
+});
+
+test("the photo booth saves a solo polaroid to the apartment gallery", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const errors = collectErrors(page);
+  const info = test.info();
+  await page.goto(`${STILL}&room=amusement-park&at=-7.9,-7.4`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog.getByRole("button", { name: "Close photo booth" }).click();
+  await expect(dialog).toBeHidden();
+  expect(
+    await page.evaluate(() => localStorage.getItem("daydaze-album-v1") ?? "[]"),
+  ).toBe("[]");
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog.getByRole("checkbox", { name: "High-quality portrait" }).check();
+  await expect
+    .poll(
+      () =>
+        dialog
+          .locator("canvas")
+          .evaluate(
+            (canvas) =>
+              canvas instanceof HTMLCanvasElement &&
+              canvas.clientWidth > 0 &&
+              canvas.width >= canvas.clientWidth * 1.9,
+          ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toHaveCSS("animation-name", "none");
+  await info.attach("booth-polaroid", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const saved = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download photo" }).click();
+  expect((await saved).suggestedFilename()).toMatch(
+    /^daydaze-amusement-park-photo-booth-/,
+  );
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await page.goto(`${STILL}&room=apartment`);
+  await expect(canvasOf(page)).toHaveAttribute("data-apartment-photos", "1", {
+    timeout: 240_000,
+  });
+  await info.attach("apartment-photo-gallery", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page
+    .getByRole("button", { name: "Photo album", exact: true })
+    .dispatchEvent("click");
+  await expect(
+    page.getByRole("img", { name: "A snapshot at Amusement Park Photo Booth" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the photo booth supports a wheelchair portrait", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await seedSave(page, { look: { ...DEFAULT_LOOK, gait: "wheelchair" } });
+  const errors = collectErrors(page);
+  await page.goto(`${STILL}&room=amusement-park&at=-7.9,-7.4`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await expect(dialog.getByText("Seated portrait")).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 

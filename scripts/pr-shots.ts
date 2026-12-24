@@ -68,6 +68,7 @@ function toKebab(stem: string): string {
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": [
+    "apartment-photos",
     "apartment-grow",
     "apartment-grow-close",
     "apartment-grow-high",
@@ -103,6 +104,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "JailHud.tsx": ["jail"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
+  "VenueGames.tsx": ["minigame-from-world", "photo-booth-exterior"],
+  "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
     "closet-makeup-find",
@@ -163,6 +166,18 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
+    ["apartment-photos", "apartment"],
+  ],
+  [
+    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
+    "photo-booth-exterior",
+  ],
+  [
+    /^(src\/client\/net\/photoBooth\.ts|src\/client\/ui\/styles\/photoBooth\.css)$/,
+    "photo-booth-print",
+  ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
