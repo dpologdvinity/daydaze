@@ -24,6 +24,7 @@ import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   PHOTO_ASSIGNMENTS,
   PHOTO_SETS,
+  PHOTO_SET_XP,
   type PhotoAssignmentId,
 } from "../../game/photoAssignments.ts";
 import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../albumSnaps.ts";
@@ -37,6 +38,7 @@ export function Collections({
   bests,
   fishJournal,
   photoAssignments,
+  guestPhotoRewards,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -46,6 +48,7 @@ export function Collections({
   bests: Bests;
   fishJournal: FishJournal;
   photoAssignments: readonly PhotoAssignmentId[];
+  guestPhotoRewards: boolean;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
@@ -107,7 +110,12 @@ export function Collections({
               </h3>
               {PHOTO_SETS.map(({ id, title }) => (
                 <section key={id} aria-label={title}>
-                  <h4>{title}</h4>
+                  <h4>
+                    {title}
+                    {guestPhotoRewards
+                      ? ` · ${PHOTO_SET_XP} Fame XP`
+                      : " · Collection"}
+                  </h4>
                   <ul className="closet-sets">
                     {PHOTO_ASSIGNMENTS.filter((entry) => entry.set === id).map(
                       (entry) => (

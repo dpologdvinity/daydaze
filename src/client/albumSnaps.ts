@@ -11,7 +11,7 @@ export type Snap = {
   place: string;
   at: number;
   id?: string;
-  framed?: true;
+  framed?: boolean;
 };
 
 /** How many snapshots the album keeps. */
@@ -30,7 +30,7 @@ const isSnap = (v: unknown): v is Snap =>
   "at" in v &&
   typeof v.at === "number" &&
   Number.isFinite(v.at) &&
-  (!("framed" in v) || v.framed === true) &&
+  (!("framed" in v) || typeof v.framed === "boolean") &&
   (!("id" in v) ||
     (typeof v.id === "string" && /^[a-zA-Z0-9-]{1,48}$/.test(v.id)));
 
@@ -69,7 +69,7 @@ function trimSnaps(album: readonly Snap[]): Snap[] {
     .map((snap) => {
       if (!snap.framed || selected.has(snap)) return snap;
       const next = { ...snap };
-      delete next.framed;
+      next.framed = false;
       return next;
     });
 }
@@ -77,7 +77,7 @@ function trimSnaps(album: readonly Snap[]): Snap[] {
 /** With no selections, the wall still shows the latest photos. */
 export function framedSnaps(album: readonly Snap[]): readonly Snap[] {
   const framed = album.filter((snap) => snap.framed);
-  return framed.length ? framed : album;
+  return album.some((snap) => snap.framed !== undefined) ? framed : album;
 }
 
 export function setSnapFramed(
@@ -93,7 +93,7 @@ export function setSnapFramed(
     return album;
   const next = { ...snap };
   if (framed) next.framed = true;
-  else delete next.framed;
+  else next.framed = false;
   return album.map((entry, i) => (i === index ? next : entry));
 }
 

@@ -201,7 +201,7 @@ test("framed apartment prints stay in the bounded album through later captures",
   const restored = parseSnaps(JSON.stringify(album));
   assert.deepEqual(framedSnaps(restored), framedSnaps(album));
   const unframed = setSnapFramed(restored, first, false);
-  assert.equal(framedSnaps(unframed), unframed);
+  assert.deepEqual(framedSnaps(unframed), []);
   assert.deepEqual(
     parseSnaps(JSON.stringify([{ ...first, framed: "yes" }])),
     [],

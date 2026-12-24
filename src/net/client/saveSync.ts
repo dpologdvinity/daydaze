@@ -191,11 +191,7 @@ export function mergePlayerCloudSave(
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
-    : sameSaveIdentity(base, current)
-      ? (current.photoAssignments ?? []).filter(
-          (id) => !(base.photoAssignments ?? []).includes(id),
-        )
-      : [];
+    : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
   if (!walletDirty && !strainsDirty && !photosDirty) return merged;

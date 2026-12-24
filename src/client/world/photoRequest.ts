@@ -12,13 +12,13 @@ export const photoRequest = createStore<{
 
 export function takePhoto(
   place: string,
-  context: PhotoContext,
-  onCapture: (shot: PhotoContext) => void,
+  context?: PhotoContext,
+  onCapture?: (shot: PhotoContext) => void,
 ) {
   void playSoundFile("camera");
   photoRequest.set({
     n: photoRequest.get().n + 1,
     place,
-    complete: () => onCapture(context),
+    complete: context && onCapture ? () => onCapture(context) : null,
   });
 }
