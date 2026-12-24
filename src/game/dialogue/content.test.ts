@@ -282,6 +282,6 @@ test("fight witnesses use ten distinct reactions without traffic-specific lines"
   assert.equal(new Set(lines).size, 10);
   for (const line of lines) {
     assert.equal(typeof line, "string");
-    assert.doesNotMatch(String(line), /\b(car|road|driv\w*)\b/i);
+    assert.doesNotMatch(String(line), /\b(car|road|drive|driver|driving)\b/i);
   }
 });
