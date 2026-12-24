@@ -1,7 +1,6 @@
-// Collections navigation stays available before the journal panel loads.
+// The collection book's open state and selected page, shared by its entry points.
 import { createStore } from "../rooms/shared/store.ts";
 
-/** Whether the book is open: the game menu opens it (GameMenu.tsx). */
 export const COLLECTION_TABS = [
   "Album",
   "Sets",
