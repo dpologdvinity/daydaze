@@ -2,7 +2,7 @@
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
 import { BODY_RADIUS, clampToArea, isBlocked, type WalkArea } from "./area.ts";
-import { blocksNpcStep } from "./npcBodies.ts";
+import { blocksNpcStep, npcOccupies } from "./npcBodies.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal } from "./rooms.ts";
 import {
@@ -127,14 +127,32 @@ export function stepWalker3D(
       walker.grounded = false;
       walker.supportId = null;
     } else {
-      c.t = Math.min(1, c.t + dt / c.duration);
-      const t = c.t;
+      const t = Math.min(1, c.t + dt / c.duration);
       const easeY = 1 - (1 - t) * (1 - t);
-      walker.pos = [
+      const next: Vec2 = [
         c.from[0] + (c.to[0] - c.from[0]) * t,
         c.from[2] + (c.to[2] - c.from[2]) * t,
       ];
-      walker.y = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+      const nextY = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+      if (
+        options.people &&
+        (blocksNpcStep(
+          options.people,
+          walker.pos,
+          next,
+          Math.min(walker.y, nextY),
+        ) ||
+          npcOccupies(options.people, next, nextY))
+      ) {
+        walker.climb = null;
+        walker.grounded = false;
+        walker.supportId = null;
+        walker.vy = 0;
+        return setStepResult(false, null, null, false, false, false);
+      }
+      c.t = t;
+      walker.pos = next;
+      walker.y = nextY;
       walker.vy = 0;
       if (t >= 1) {
         walker.y = c.to[1];
@@ -184,7 +202,15 @@ export function stepWalker3D(
       walker.y,
       BODY_RADIUS,
     );
-    if (candidate) {
+    if (
+      candidate &&
+      (!options.people ||
+        !npcOccupies(
+          options.people,
+          [candidate.landing[0], candidate.landing[2]],
+          candidate.landing[1],
+        ))
+    ) {
       const rise = Math.max(0, candidate.landing[1] - walker.y);
       const frac =
         (rise - KNEE_HEIGHT) / Math.max(1e-6, CLIMB_MAX_HEIGHT - KNEE_HEIGHT);

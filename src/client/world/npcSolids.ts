@@ -270,9 +270,16 @@ export function collectNpcBodies(
   playerPresent = player !== null;
   for (const entry of dolls) {
     const { node, body, motion, desired, height } = entry;
-    const actor = node.children.length
-      ? node.children.find((child) => child.visible)
-      : node;
+    let actor: THREE.Object3D | undefined = node;
+    if (node.children.length) {
+      actor = undefined;
+      for (const child of node.children) {
+        if (child.visible) {
+          actor = child;
+          break;
+        }
+      }
+    }
     entry.ready = false;
     if (!actor || !visible(motion && node.parent ? node.parent : node)) {
       entry.active = false;

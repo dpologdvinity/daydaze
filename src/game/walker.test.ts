@@ -20,6 +20,7 @@ import {
   SUPPORT_KNOCKOFF_SPEED,
   SUPPORT_KNOCKOFF_VY,
 } from "./walker.ts";
+import { createNpcBody } from "./npcBodies.ts";
 import { stepWalker3D } from "./walker3d.ts";
 import { SEAT_EXIT_GRACE, type SolidVolume } from "./solids.ts";
 import { WALK_SPEED, type Vec2 } from "./walk.ts";
@@ -598,4 +599,41 @@ test("an unobstructed seat click uses the ordinary direct walk", () => {
   setTarget(w, gallery, southSeat);
   assert.equal(w.route, undefined);
   assert.deepEqual(w.target, southSeat);
+});
+
+test("a climb stops if a solid NPC moves onto the landing", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  const statics = [box("crate", 0, 1.0, 0.8, 0.6, 1.0, { climbable: true })];
+  const start = stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics,
+    jumpPressed: true,
+  });
+  assert.equal(start.climbed, true);
+  const climb = w.climb;
+  assert.ok(climb);
+  const npc = createNpcBody(
+    "landing-person",
+    climb.to[0],
+    climb.to[1],
+    climb.to[2],
+  );
+  const before = w.pos;
+  stepWalker3D(w, openArea, null, climb.duration, 1, {
+    statics,
+    dynamics: [npc],
+    people: [npc],
+  });
+  assert.equal(w.climb, null);
+  assert.deepEqual(w.pos, before);
+  assert.equal(w.grounded, false);
+  const next = createWalker({ position: before, yaw: 0 });
+  assert.equal(
+    stepWalker3D(next, openArea, null, SIM_STEP, 1, {
+      statics,
+      dynamics: [npc],
+      people: [npc],
+      jumpPressed: true,
+    }).climbed,
+    false,
+  );
 });

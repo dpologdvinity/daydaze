@@ -402,7 +402,7 @@ export function nearestPedestrians(
   hour?: number,
   /** Whether cyclists count: the dolls skip them, the far crowd draws them. */
   bikes = false,
-  localTime: (index: number, time: number) => number = (_, t) => t,
+  poseAt?: (index: number, time: number) => Pick<PedestrianPose, "x" | "z">,
 ): number[] {
   const near: { i: number; d: number }[] = [];
   PEDESTRIANS.forEach((p, i) => {
@@ -412,8 +412,8 @@ export function nearestPedestrians(
     const cx = (p.a[0] + p.b[0]) / 2;
     const cz = (p.a[1] + p.b[1]) / 2;
     const half = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) / 2;
-    if (Math.hypot(cx - at[0], cz - at[1]) - half > radius) return;
-    const pose = pedestrianAt(p, localTime(i, time), scratch);
+    if (!poseAt && Math.hypot(cx - at[0], cz - at[1]) - half > radius) return;
+    const pose = poseAt ? poseAt(i, time) : pedestrianAt(p, time, scratch);
     const d = Math.hypot(pose.x - at[0], pose.z - at[1]);
     if (d <= radius) near.push({ i, d });
   });

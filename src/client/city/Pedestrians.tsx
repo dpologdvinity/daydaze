@@ -92,11 +92,6 @@ function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
   return out;
 }
 
-const localTime = (i: number, time: number): number => {
-  const state = streetHits.walkers.get(i);
-  return state ? time - state.lag - state.yieldLag : time;
-};
-
 const standing = (): StreetPose => ({
   x: 0,
   z: 0,
@@ -104,6 +99,10 @@ const standing = (): StreetPose => ({
   held: false,
   reaction: null,
 });
+
+const selectionPose = standing();
+const selectedPoseAt = (index: number, time: number) =>
+  walkerAt(index, time, selectionPose);
 
 /** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
@@ -619,7 +618,7 @@ function CrowdFigures({
         CROWD_RADIUS[tier],
         cityHour(),
         true,
-        localTime,
+        selectedPoseAt,
       );
       picked.current = all.filter((i) => !PEDESTRIANS[i].bike);
       bikers.current = all.filter((i) => PEDESTRIANS[i].bike);
@@ -784,7 +783,7 @@ export function Pedestrians({ player }: { player: Player }) {
       radius,
       cityHour(),
       false,
-      localTime,
+      selectedPoseAt,
     );
     // only re-render when the set changes, not when the order does
     const same =

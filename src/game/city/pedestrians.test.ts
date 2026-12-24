@@ -382,3 +382,18 @@ test("routes leave physical space around real street furniture and queue patrons
     }
   }
 });
+
+test("tier selection includes a walker displaced far from her nominal route", () => {
+  const index = PEDESTRIANS.findIndex((p) => !p.bike);
+  assert.ok(index >= 0);
+  const near = nearestPedestrians(
+    [10000, 10000],
+    0,
+    1,
+    2,
+    undefined,
+    false,
+    (i) => (i === index ? { x: 10000, z: 10000 } : { x: 0, z: 0 }),
+  );
+  assert.deepEqual(near, [index]);
+});
