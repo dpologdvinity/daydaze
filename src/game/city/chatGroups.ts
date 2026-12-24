@@ -2,8 +2,7 @@
 // or four, who stopped to talk at the edge of the walk, away from the lane the
 // walkers keep to. Like the walkers (pedestrians.ts) they are pure data, and
 // the renderer draws only the few nearest the player (ChatGroups.tsx); how
-// each person moves is game/dance/conversation.ts. Their looks are borrowed
-// from the walkers', so the street has no second cast to build.
+// each person moves is game/dance/conversation.ts. Their looks use the same street wardrobe as the walkers.
 
 import { mix } from "../dance/idlePlan.ts";
 import type { Look } from "../look.ts";
@@ -16,7 +15,7 @@ import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { CITY_AREA, CITY_SURFACES, PROPS, ROAD_NODES } from "./layout.ts";
 import { YARD_TREES } from "./yards.ts";
 import { elBoxes } from "./el.ts";
-import { PEDESTRIANS } from "./pedestrians.ts";
+import { streetLook } from "./streetLook.ts";
 
 export type ChatGroup = {
   /** The middle of the ring of people. */
@@ -127,10 +126,15 @@ export const CHAT_GROUPS: readonly ChatGroup[] = (() => {
     pair || rand(i, 1) < 0.62 ? 2 : rand(i, 2) < 0.8 ? 3 : 4;
   const add = (at: Vec2, i: number, size: 2 | 3 | 4) => {
     const seed = 1 + (mix(i, 5) % 100000);
-    const looks = Array.from(
-      { length: size },
-      (_, m) => PEDESTRIANS[mix(i, 40 + m) % PEDESTRIANS.length]?.look,
-    );
+    const looks = Array.from({ length: size }, (_, m) => {
+      const seed = mix(i, 40 + m) % 10000;
+      const man = rand(seed, 9) < 0.4;
+      return streetLook(seed, {
+        man,
+        gait: man ? "stride" : "natural",
+        jogs: false,
+      });
+    });
     out.push({
       at,
       seed,

@@ -2,8 +2,9 @@
 // and capped by the doll budget, and none placed beside a lamp or inside a wall.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pointInPolygon } from "../walk.ts";
+import { closestOnSegment, pointInPolygon } from "../walk.ts";
 import { isBlocked } from "../area.ts";
+import { PEDESTRIANS } from "./pedestrians.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { YARD_TREES } from "./yards.ts";
 import { elBoxes } from "./el.ts";
@@ -156,4 +157,17 @@ test("sidewalk conversations thin out after nightlife winds down", () => {
   assert.equal(count(12), CHAT_GROUPS.length);
   assert.ok(count(4) < count(22));
   assert.ok(count(22) < count(12));
+});
+
+test("people in conversation leave room for pedestrians to pass", () => {
+  for (const group of CHAT_GROUPS) {
+    const reach = huddleReach(groupSize(group.looks.length));
+    for (const p of PEDESTRIANS) {
+      const [x, z] = closestOnSegment(p.a, p.b, group.at);
+      assert.ok(
+        Math.hypot(x - group.at[0], z - group.at[1]) >= reach,
+        `walkway ${p.a} to ${p.b} intersects the group at ${group.at}`,
+      );
+    }
+  }
 });

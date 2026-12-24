@@ -18,14 +18,23 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
+import { bodyScales, DEFAULT_BODY } from "../../game/body.ts";
+import { turnToward } from "../../game/creature.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
+import { useReducedMotion } from "../motion.ts";
+import { driving } from "../world/driving.ts";
 import { useDetail } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { cityHour } from "./daylight.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
-import { FAN_LOOKS, RIDER_LOOKS, crowdUrl } from "../../game/crowd.ts";
+import {
+  CROWD_PEOPLE,
+  FAN_LOOKS,
+  RIDER_LOOKS,
+  crowdUrl,
+} from "../../game/crowd.ts";
 import { streetHits, streetSeconds } from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
@@ -49,30 +58,62 @@ const standing = (): StreetPose => ({
 /** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
 
-function Walker({ index }: { index: number }) {
+function Walker({ index, player }: { index: number; player: Player }) {
   const g = useRef<THREE.Group>(null);
   const pose = useRef<StreetPose>(standing());
   const shown = useRef<ReactionId | null>(null);
   const p = PEDESTRIANS[index];
-  // her own pace over the ground, so her legs keep up with it
-  const walking = useMemo<{ current: WalkState }>(
-    () => ({ current: { speed: p.speed } }),
+  const reduced = useReducedMotion();
+  const [activity, setActivity] = useState<PedestrianPose["activity"]>();
+  const greeted = useRef(false);
+  const body = useMemo(
+    () => ({ ...DEFAULT_BODY, height: p.height ?? 50 }),
     [p],
   );
-  useFrame(() => {
-    if (!g.current) return;
+  // her own pace over the ground, so her legs keep up with it
+  const walking = useMemo<{ current: WalkState }>(
+    () => ({ current: { speed: p.speed, react: { id: "", n: 0 } } }),
+    [p],
+  );
+  useFrame((_, dt) => {
+    const group = g.current;
+    if (!group) return;
     const now = walkerAt(index, streetSeconds(), pose.current);
-    g.current.position.set(now.x, 0, now.z);
-    g.current.rotation.y = now.yaw;
-    // knocked down, frozen or staring, she stands; a reaction plays once
-    walking.current.speed = now.held ? 0 : p.speed;
-    if (now.reaction !== shown.current) {
-      shown.current = now.reaction;
-      if (now.reaction)
-        walking.current.react = {
-          id: reactionClip(now.reaction),
-          n: (walking.current.react?.n ?? 0) + 1,
-        };
+    const dx = player.pos.x - now.x;
+    const dz = player.pos.z - now.z;
+    const nearby =
+      !reduced &&
+      !driving.session &&
+      !driving.passenger &&
+      Math.abs(player.pos.y - group.position.y) < 1.25 &&
+      dx * dx + dz * dz < 2.8 ** 2;
+    // A regular who is taking a break may acknowledge someone passing in
+    // front of them. One gesture per encounter, with room to walk away.
+    const facing = dx * Math.sin(now.yaw) + dz * Math.cos(now.yaw) > 0;
+    const greeting =
+      nearby &&
+      facing &&
+      now.activity &&
+      now.activity !== "phone" &&
+      index % 3 !== 0;
+    if (!nearby) greeted.current = false;
+    const yaw = greeting ? Math.atan2(dx, dz) : now.yaw;
+    group.position.set(now.x, 0.14, now.z);
+    group.rotation.y = group.visible
+      ? turnToward(group.rotation.y, yaw, dt * 5)
+      : yaw;
+    group.visible = true;
+    walking.current.speed = now.held || now.activity ? 0 : p.speed;
+    const nextActivity = reduced ? undefined : now.activity;
+    if (activity !== nextActivity) setActivity(nextActivity);
+    const streetReaction = now.reaction !== shown.current ? now.reaction : null;
+    shown.current = now.reaction;
+    if (streetReaction || (greeting && !greeted.current)) {
+      walking.current.react = {
+        id: streetReaction ? reactionClip(streetReaction) : "wave",
+        n: (walking.current.react?.n ?? 0) + 1,
+      };
+      if (!streetReaction) greeted.current = true;
     }
   });
   // a dog walker's dog trots at her left hand (+x at yaw 0, facing +z), a
@@ -83,22 +124,53 @@ function Walker({ index }: { index: number }) {
     out.x = x + Math.cos(yaw) * 1.0 + Math.sin(yaw) * 0.5;
     out.z = z - Math.sin(yaw) * 1.0 + Math.cos(yaw) * 0.5;
     out.yaw = yaw;
-    out.clip = "walk";
+    out.clip = pose.current.held ? "idle" : "walk";
   };
   return (
     <>
-      <group ref={g}>
-        <Doll look={p.look} mood="idle" walk={walking} seed={100 + index} />
+      <group ref={g} visible={false}>
+        <Doll
+          look={p.look}
+          body={body}
+          mood={activity === "phone" ? "pose" : "idle"}
+          hold={activity === "phone" ? "pose-phone" : undefined}
+          walk={walking}
+          seed={100 + index}
+        />
       </group>
       {dog && <Creature kind={dog} drive={drive} />}
     </>
   );
 }
 
-/** Per look and stride: 4 looks x 2 strides, each its own instanced mesh. */
+/** Per look and pose: each has its own instanced mesh. */
 // the stands' four looks walk the street too
 const LOOKS = FAN_LOOKS;
-const STRIDES = ["walk-a", "walk-b"] as const;
+const STRIDES = ["walk-a", "walk-b", "idle"] as const;
+const skinColors = LOOKS.map(
+  (look) => new THREE.Color(CROWD_PEOPLE[look].look.skin),
+);
+const standIns = PEDESTRIANS.map(({ look, height }) => {
+  const skin = new THREE.Color(look.skin);
+  let match = 0;
+  let best = Infinity;
+  for (const [index, id] of LOOKS.entries()) {
+    if (CROWD_PEOPLE[id].look.body !== look.body) continue;
+    const color = skinColors[index];
+    const difference =
+      (skin.r - color.r) ** 2 +
+      (skin.g - color.g) ** 2 +
+      (skin.b - color.b) ** 2;
+    if (difference < best) {
+      best = difference;
+      match = index;
+    }
+  }
+  return {
+    look: match,
+    height: bodyScales({ ...DEFAULT_BODY, height: height ?? 50 }).height,
+  };
+});
 const walkerUrl = (
   look: (typeof LOOKS)[number],
   stride: (typeof STRIDES)[number],
@@ -189,7 +261,7 @@ function Cyclist({
 }
 
 /**
- * The crowd past the nearest dolls: doll people baked in two stride poses
+ * The crowd past the nearest dolls: doll people baked in two strides and an idle
  * (art/crowd/, the far tier), instanced per look and pose.
  * Each walker swaps between the two poses as she goes, so the far deck reads
  * as people walking. Allocates nothing per frame.
@@ -225,24 +297,31 @@ function CrowdFigures({
         cityHour(),
         true,
       );
-      const rest = all.filter((i) => !dolls.current.includes(i));
-      picked.current = rest.filter((i) => !PEDESTRIANS[i].bike);
-      bikers.current = rest.filter((i) => PEDESTRIANS[i].bike);
+      picked.current = all.filter((i) => !PEDESTRIANS[i].bike);
+      bikers.current = all.filter((i) => PEDESTRIANS[i].bike);
     }
     counts.current.fill(0);
     for (const i of picked.current) {
-      const look = i % LOOKS.length;
+      // Read the live doll set each frame: an identity entering or leaving
+      // it can switch tiers between the crowd's distance refreshes.
+      if (dolls.current.includes(i)) continue;
+      const standIn = standIns[i];
       walkerAt(i, t, pose.current);
       // standing still (stopped by a car, staring): one pose, not a stride
       // shortcut: a far walker knocked down stays upright; she is a doll
       // when the car that hit her is near, so this shows only past the dolls
       const stride =
-        pose.current.held || (t * STEP_RATE + i * 0.37) % 1 < 0.5 ? 0 : 1;
-      const slot = look * STRIDES.length + stride;
+        pose.current.held || pose.current.activity
+          ? 2
+          : (t * STEP_RATE + i * 0.37) % 1 < 0.5
+            ? 0
+            : 1;
+      const slot = standIn.look * STRIDES.length + stride;
       const m = meshes.current[slot];
       if (!m || counts.current[slot] >= CROWD_CAP) continue;
       dummy.position.set(pose.current.x, 0.14, pose.current.z);
       dummy.rotation.y = pose.current.yaw;
+      dummy.scale.y = standIn.height;
       dummy.updateMatrix();
       m.setMatrixAt(counts.current[slot]++, dummy.matrix);
     }
@@ -305,7 +384,7 @@ export function Pedestrians({ player }: { player: Player }) {
   return (
     <>
       {shown.map((i) => (
-        <Walker key={i} index={i} />
+        <Walker key={i} index={i} player={player} />
       ))}
       <CrowdFigures player={player} dolls={dolls} />
     </>

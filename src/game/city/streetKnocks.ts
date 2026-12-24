@@ -19,7 +19,11 @@ import { isBlocked } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";
 import { hash } from "./hash.ts";
-import { pedestrianAt, type Pedestrian } from "./pedestrians.ts";
+import {
+  pedestrianAt,
+  type Pedestrian,
+  type PedestrianPose,
+} from "./pedestrians.ts";
 
 /** Seconds she takes, after a fall or a dodge, to drift back onto her line. */
 export const RETURN_SECONDS = 2.5;
@@ -84,10 +88,7 @@ export const newStreet = (): StreetState => ({
 
 /** Where she is and what she is doing: `held` while she stands (fallen,
  * frozen, staring), `reaction` while a clip plays. */
-export type StreetPose = {
-  x: number;
-  z: number;
-  yaw: number;
+export type StreetPose = PedestrianPose & {
   held: boolean;
   reaction: ReactionId | null;
 };
@@ -122,6 +123,7 @@ export function streetPose(
   out.x += offsetAxis(ev, time, 0);
   out.z += offsetAxis(ev, time, 1);
   out.held = time - ev.at < ev.hold;
+  if (out.held) out.activity = undefined;
   if (out.held && ev.yaw !== null) out.yaw = ev.yaw;
   if (ev.play && time < ev.play.until) out.reaction = reactionAt(ev.play, time);
   return out;

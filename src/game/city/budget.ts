@@ -672,13 +672,13 @@ export function liveCost(
     if (flockNear(f, at[0], at[1], "low")) butterflies += f.count.low;
   const fly = costOf("butterfly/butterfly");
   return {
-    // one instanced draw per look and stride in use
+    // one instanced draw per look and pose in use (two strides and an idle)
     // a walker's doll is dressed from the wardrobe (streetLook.ts), so it
     // costs its own cap; the chat groups and the band wear the plain far outfit
     drawCalls:
       dolls * PED_DOLL_CALLS +
       (bandDolls + chatDolls) * NPC_DOLL_CALLS +
-      (crowd > 0 ? 8 : 0) +
+      (crowd > 0 ? 12 : 0) +
       (butterflies > 0 ? fly.parts : 0),
     triangles:
       dolls * PED_DOLL_TRIS +
