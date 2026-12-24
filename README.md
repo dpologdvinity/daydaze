@@ -20,3 +20,5 @@ Hair source packages, license records, and per-file checksums are in [hair/](hai
 MakeHuman community wardrobe originals, license records, and per-file checksums are in [makehuman/](makehuman/README.md).
 
 Original transit and street vendor WAV recordings are indexed in [audio/transit/](audio/transit/README.md).
+
+City hobby model packages are indexed in [sketchfab/city-hobbies-2026-12-24/](sketchfab/city-hobbies-2026-12-24/README.md).

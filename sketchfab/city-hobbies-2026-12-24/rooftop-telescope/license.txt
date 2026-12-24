@@ -1,0 +1,11 @@
+Model Information:
+* title:	Telescope
+* source:	https://sketchfab.com/3d-models/telescope-69397ac9356e41938bf21c47ee128f07
+* author:	Deadfish Entertainment (https://sketchfab.com/DeadFishEntertainment)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Telescope" (https://sketchfab.com/3d-models/telescope-69397ac9356e41938bf21c47ee128f07) by Deadfish Entertainment (https://sketchfab.com/DeadFishEntertainment) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
