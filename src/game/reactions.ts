@@ -22,13 +22,16 @@ export type ReactionId =
   | "stumble"
   | "trip"
   | "trip-fall"
+  | "pass-out"
   | "get-up"
   | "hard-landing"
   | "fight-jab"
   | "fight-shove"
   | "fight-guard"
   | "fight-dodge"
-  | "fight-hit";
+  | "fight-hit"
+  | "sneeze"
+  | "sneezed-on";
 
 export const REACTIONS: Readonly<Record<ReactionId, Reaction>> = {
   "hit-front": { clip: "react-hit-front" },
@@ -38,6 +41,7 @@ export const REACTIONS: Readonly<Record<ReactionId, Reaction>> = {
   stumble: { clip: "react-stumble" },
   trip: { clip: "react-trip" },
   "trip-fall": { clip: "react-trip-fall", then: "get-up" },
+  "pass-out": { clip: "react-trip-fall" },
   "get-up": { clip: "react-get-up" },
   "hard-landing": { clip: "react-hard-landing" },
   "fight-jab": { clip: "fight-jab" },
@@ -45,6 +49,8 @@ export const REACTIONS: Readonly<Record<ReactionId, Reaction>> = {
   "fight-guard": { clip: "fight-guard" },
   "fight-dodge": { clip: "fight-dodge" },
   "fight-hit": { clip: "fight-hit" },
+  sneeze: { clip: "react-sneeze" },
+  "sneezed-on": { clip: "react-sneezed-on" },
 };
 
 /** Whether `id` (from the network, say) names a reaction. */

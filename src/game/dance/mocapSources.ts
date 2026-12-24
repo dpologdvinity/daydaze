@@ -370,4 +370,8 @@ export const MOCAP_SOURCES: Readonly<Record<string, string>> = {
   "fight-hit":
     "Mixamo Head-Hit_Receiving-A-Light-Hit-To-The-Head-From-A-Straight-Punch",
   "fight-stance": "Mixamo Idle_Bouncing-Boxing-Idle",
+  "react-sneeze": "Local idle-sneeze.zip",
+  "react-sneezed-on": "Mixamo Spit-Reaction",
+  "lay-cough-mild": "Mixamo Laying-Mild-Cough",
+  "lay-cough-severe": "Mixamo Laying-Severe-Cough",
 };

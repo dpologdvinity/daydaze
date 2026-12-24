@@ -53,6 +53,7 @@ import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/reactions.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { fighting } from "../fight/state.ts";
+import { coldDesk } from "../world/cold.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
 
@@ -155,12 +156,20 @@ function PeerDoll({
     // a peer's jump: the count steps once as they take off
     if (next.jump && !was.next.jump)
       walk.current.jump = (walk.current.jump ?? 0) + 1;
-    // a peer's flinch or trip: each new reaction plays its clip once
-    if (next.react && next.react !== was.next.react)
+    // a peer's flinch, trip, or sneeze: each new reaction plays its clip once
+    if (next.react && next.react !== was.next.react) {
       walk.current.react = {
         id: reactionClip(next.react),
         n: (walk.current.react?.n ?? 0) + 1,
       };
+      if (next.react === "sneeze") {
+        coldDesk.onExpose?.({
+          fromPos: [at.x, at.z],
+          fromYaw: at.yaw,
+          sneezerMasked: false,
+        });
+      }
+    }
     // height comes only with each move: ease it, so rides don't step
     // a piggyback rider sits up on the lead's back
     const y =
