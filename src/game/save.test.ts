@@ -22,6 +22,7 @@ import {
   isValidDisplayName,
   adoptStoredSave,
   cleanProfileId,
+  ensureProfileId,
   sameSaveIdentity,
   loadSave,
   planPersist,
@@ -1291,13 +1292,13 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
   assert.equal(cleanProfileId(""), undefined);
   assert.equal(cleanProfileId(42), undefined);
 
-  const beforeRename = {
+  const beforeRename: SaveV1 = {
     ...createDefaultSave("Guest123"),
     profileId: "prof_1",
     fishJournal: { marina: { Sardine: 0.3 } },
     strainCollection: ["mango-mosaic"],
   };
-  const afterRename = {
+  const afterRename: SaveV1 = {
     ...createDefaultSave("Kai"),
     profileId: "prof_1",
     fishJournal: { forest: { "Brook trout": 0.9 } },
@@ -1316,7 +1317,7 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
   assert.deepEqual(merged?.strainCollection, ["mango-mosaic", "velvet-orbit"]);
 
   // Distinct accounts sharing the exact same display name must NOT merge.
-  const otherAccount = {
+  const otherAccount: SaveV1 = {
     ...createDefaultSave("Kai"),
     profileId: "prof_2",
     fishJournal: { farm: { Minnow: 0.2 } },
@@ -1331,11 +1332,50 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
   assert.deepEqual(isolated?.fishJournal, { farm: { Minnow: 0.2 } });
   assert.deepEqual(isolated?.strainCollection, ["sunlit-prism"]);
 
-  // Legacy saves without profileId drop invalid ids and fall back to name.
+  // Legacy saves without profileId drop invalid ids; one-sided profileId must
+  // never fall back to display name (prevents merging unrelated accounts).
   const loadedLegacy = loadSave(
     JSON.stringify({ version: 1, name: "Kai", profileId: "bad space" }),
     "Fallback",
   );
   assert.equal("profileId" in loadedLegacy, false);
-  assert.equal(sameSaveIdentity(loadedLegacy, afterRename), true);
+  assert.equal(sameSaveIdentity(loadedLegacy, afterRename), false);
+  assert.equal(
+    adoptStoredSave(afterRename, serializeSave(loadedLegacy), loadedLegacy.name)
+      ?.profileId,
+    undefined,
+  );
+  // Two legacy saves without profileId still fall back to display name.
+  const otherLegacy = loadSave(
+    JSON.stringify({ version: 1, name: "Kai" }),
+    "Fallback",
+  );
+  assert.equal(sameSaveIdentity(loadedLegacy, otherLegacy), true);
+
+  // Automatic provisioning keeps a rename flow linked without manual IDs.
+  const provisioned = ensureProfileId(
+    loadSave(JSON.stringify({ version: 1, name: "OldName" }), "Fallback"),
+    () => "auto_prof_1",
+  );
+  assert.equal(provisioned.profileId, "auto_prof_1");
+  const renamed = {
+    ...provisioned,
+    name: "NewName",
+    fishJournal: { forest: { "Brook trout": 0.9 } },
+  };
+  const withFish = {
+    ...provisioned,
+    fishJournal: { marina: { Sardine: 0.3 } },
+  };
+  assert.equal(sameSaveIdentity(withFish, renamed), true);
+  assert.deepEqual(
+    adoptStoredSave(withFish, serializeSave(renamed), renamed.name)
+      ?.fishJournal,
+    { forest: { "Brook trout": 0.9 }, marina: { Sardine: 0.3 } },
+  );
+  // Already provisioned save keeps its existing profileId unchanged.
+  assert.equal(
+    ensureProfileId(provisioned, () => "other"),
+    provisioned,
+  );
 });

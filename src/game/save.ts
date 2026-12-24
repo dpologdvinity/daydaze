@@ -169,15 +169,41 @@ export function cleanProfileId(value: unknown): string | undefined {
 
 /**
  * Whether two saves represent the same local player/account for merging
- * monotonic hobby discoveries. Compares `profileId` when both carry one so
- * renames and upgrades stay linked while distinct accounts sharing a display
- * name stay isolated; falls back to `name` for legacy saves.
+ * monotonic hobby discoveries. Compares `profileId` whenever either save
+ * carries one so renames stay linked, distinct accounts sharing a display name
+ * stay isolated, and an unidentified save never merges into an identified one;
+ * falls back to `name` only when both are legacy saves without `profileId`.
  */
 export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
-  if (a.profileId !== undefined && b.profileId !== undefined) {
-    return a.profileId === b.profileId;
+  if (a.profileId !== undefined || b.profileId !== undefined) {
+    return a.profileId !== undefined && a.profileId === b.profileId;
   }
   return a.name === b.name;
+}
+
+function defaultProfileId(): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return `p_${crypto.randomUUID()}`;
+  }
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Ensures `save` carries a valid stable `profileId`, generating one when
+ * absent so fresh and migrated legacy saves remain linked across renames.
+ */
+export function ensureProfileId(
+  save: SaveV1,
+  createId: () => string = defaultProfileId,
+): SaveV1 {
+  if (cleanProfileId(save.profileId) !== undefined) return save;
+  return {
+    ...save,
+    profileId: cleanProfileId(createId()) ?? defaultProfileId(),
+  };
 }
 
 /** The localStorage key the save lives under. */
