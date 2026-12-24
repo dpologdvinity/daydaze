@@ -637,3 +637,18 @@ test("a climb stops if a solid NPC moves onto the landing", () => {
     false,
   );
 });
+
+test("unstick recovery cannot sweep the player through an NPC", () => {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  const obstacle = box("moved-wall", -0.5, 0, 1.2, 2, 1.4);
+  const npc = createNpcBody("person", 0.8, 0, 0);
+  const unblocked = createWalker({ position: [0, 0], yaw: 0 });
+  stepWalker3D(unblocked, openArea, null, SIM_STEP, 1, { statics: [obstacle] });
+  assert.ok(unblocked.pos[0] > 0.8);
+  stepWalker3D(w, openArea, null, SIM_STEP, 1, {
+    statics: [obstacle],
+    dynamics: [npc],
+    people: [npc],
+  });
+  assert.deepEqual(w.pos, [0, 0]);
+});

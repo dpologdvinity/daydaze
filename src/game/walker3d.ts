@@ -177,7 +177,12 @@ export function stepWalker3D(
     )
   ) {
     const recovered: Vec2 = [_unstickOut.x, _unstickOut.z];
-    if (!isBlocked(area, recovered)) walker.pos = recovered;
+    if (
+      !isBlocked(area, recovered) &&
+      (!options.people ||
+        !blocksNpcStep(options.people, walker.pos, recovered, walker.y))
+    )
+      walker.pos = recovered;
   }
 
   let jumped = false;

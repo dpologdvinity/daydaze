@@ -379,3 +379,14 @@ test("two approaching walkers commit their body positions without merging", () =
   assert.ok(bodyB.shape.cx - bodyA.shape.cx >= 0.7 - 1e-6);
   assert.ok(b.waiting);
 });
+
+test("a sick player upstairs does not change the street walker's pace", () => {
+  const s = newStreet();
+  const t = 10;
+  const at = pedestrianAt(p, t);
+  const upstairs = createNpcBody("upstairs", at.x, 3, at.z, 3);
+  yieldStreetWalker(p, s, t + 0.05, 0.05, [upstairs], 2, upstairs);
+  assert.equal(s.speedScale, 1);
+  assert.equal(s.waiting, false);
+  assert.equal(s.yieldLag, 0);
+});

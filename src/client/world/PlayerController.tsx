@@ -265,6 +265,8 @@ const SIT_FALLBACK_SECONDS = 1;
 // the sit pose puts the underside of the thighs this far above the feet
 const THIGH_HEIGHT = 0.48;
 const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
+const seatFrom: [number, number] = [0, 0];
+const seatTo: [number, number] = [0, 0];
 
 /** Shared sit-down transition used by click/nearest seating and front-side auto-sit. */
 export function sitInSeat(
@@ -663,12 +665,11 @@ export function PlayerController({
       const going = stepSeatMove(sm.move, dt);
       const root = seatPose(sm.move, rootPose);
       const pos = sm.seat.position;
-      const blocked = blocksNpcStep(
-        npcBodies,
-        [pos.x, pos.z],
-        [root.x, root.z],
-        root.y,
-      );
+      seatFrom[0] = pos.x;
+      seatFrom[1] = pos.z;
+      seatTo[0] = root.x;
+      seatTo[1] = root.z;
+      const blocked = blocksNpcStep(npcBodies, seatFrom, seatTo, root.y);
       if (blocked) sm.move.p = progress;
       else {
         pos.set(root.x, root.y, root.z);

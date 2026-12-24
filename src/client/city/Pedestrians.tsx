@@ -218,6 +218,7 @@ function Walker({
     const fleeing =
       avoid.radius > 0 &&
       !holding &&
+      Math.abs((player.seat?.position ?? player.pos).y - 0.14) < 1.25 &&
       Math.hypot(outX - playerSpot.x, outZ - playerSpot.z) < avoid.radius;
     if (
       fleeing &&

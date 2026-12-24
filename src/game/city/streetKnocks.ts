@@ -203,7 +203,10 @@ export function yieldStreetWalker(
   const obstacle = player?.shape;
   const fleeing =
     hurry > 1 &&
+    player &&
     obstacle &&
+    player.baseY < 1.84 &&
+    player.topY > 0.14 &&
     Math.hypot(previous.x - obstacle.cx, previous.z - obstacle.cz) <
       obstacle.r + 0.35;
   // A sick player increases personal space. Walk away along the reserved
