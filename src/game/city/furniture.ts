@@ -155,11 +155,11 @@ export const FURNITURE_RANGE: Record<
   "sign-stop": [50, 110],
   "sign-noparking": [40, 90],
   // clutter.ts: the poles carry the lines to the plan's ground range (80 m
-  // low, 160 high) so no line ends in thin air; the wall pieces and the
-  // bicycles are high-tier detail
+  // low, 160 high) so no line ends in thin air; the wall pieces are high-tier
+  // detail, while bicycles draw on the low tier using their -lo twin
   utilitypole: [80, 160],
   trashbags: [20, 50],
-  bicycle: [0, 50],
+  bicycle: [22, 50],
   acunit: [0, 55],
   "acunit-2": [0, 55],
   fireescape: [0, 70],

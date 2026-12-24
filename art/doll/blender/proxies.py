@@ -129,7 +129,7 @@ def snug_weights(ctx, verts, weights, reach, reference=None):
     return out
 
 
-def build(ctx, name, rel_path, mat, snug=0.0, ratio=1.0, fit_delta=None, skin=None):
+def build(ctx, name, rel_path, mat, snug=0.0, ratio=1.0, fit_delta=None, skin=None, skin_gap=None):
     """One proxy as a skinned, shape-keyed Blender object.
 
     ctx carries the doll's P, W, BONES, KEYS (MakeHuman space) and its
@@ -137,7 +137,8 @@ def build(ctx, name, rel_path, mat, snug=0.0, ratio=1.0, fit_delta=None, skin=No
     that reach of the skin follow it (snug_weights); 0 keeps the proxy's own.
     `ratio` < 1 decimates a proxy denser than it needs to be.
     `fit_delta` is a MakeHuman pose target for proxies authored on bent feet.
-    `skin` projects close-fitting transparent cloth just over the skin.
+    `skin` projects close-fitting cloth just over the skin; `skin_gap` limits
+    this to outliers farther than that distance from the surface.
     """
     clo = read_mhclo(os.path.join(ASSETS, rel_path))
     uvs, faces = read_obj(os.path.join(clo["dir"], clo["obj"]))
@@ -145,8 +146,9 @@ def build(ctx, name, rel_path, mat, snug=0.0, ratio=1.0, fit_delta=None, skin=No
     verts = ctx.to_blender(fit(clo, base))
     if skin is not None:
         for i, vert in enumerate(verts):
-            point, normal, _face, _distance = skin.find_nearest(vert)
-            verts[i] = point + normal * 0.006
+            point, normal, _face, distance = skin.find_nearest(vert)
+            if skin_gap is None or distance > skin_gap:
+                verts[i] = point + normal * 0.006
     ob = ctx.new_object(name, verts, [f[0] for f in faces])
     ob.data.materials.append(mat)
     uv = ob.data.uv_layers.new(name="UVMap").data
@@ -187,10 +189,11 @@ def attach(ctx, ob, weights, keys):
     weights = weights / np.maximum(weights.sum(axis=1, keepdims=True), 1e-9)
     for b in ctx.BONES:
         ob.vertex_groups.new(name=b)
-    for vi, row in enumerate(weights):
-        for bi, w in enumerate(row):
-            if w > 0.002:
-                ob.vertex_groups[bi].add([vi], float(w), "REPLACE")
+    # Proxies have only a few nonzero bone weights per vertex. The wardrobe
+    # imports hundreds of them, so skip the dense Python loop over empty weights.
+    vertices, bones = np.nonzero(weights > 0.002)
+    for vi, bi in zip(vertices, bones):
+        ob.vertex_groups[int(bi)].add([int(vi)], float(weights[vi, bi]), "REPLACE")
     ob.shape_key_add(name="Basis")
     base = np.array([v.co[:] for v in ob.data.vertices])
     for k, d in keys.items():

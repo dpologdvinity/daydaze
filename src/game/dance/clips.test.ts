@@ -238,6 +238,24 @@ test("a wheelchair user sits whether she rolls or waits, and swims when afloat",
   assert.equal(pickClip({ ...seated, loaded: false }), null);
 });
 
+test("resting sick loops lay-cough-mild or lay-cough-severe and requests the moves pack", () => {
+  const moves = new Set<MocapPack>(["moves"]);
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-mild", packs: moves })
+      ?.id,
+    "lay-cough-mild",
+  );
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-severe", packs: moves })
+      ?.id,
+    "lay-cough-severe",
+  );
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-severe" })?.need,
+    "moves",
+  );
+});
+
 test("a wheelchair portrait waits for the seated clip rather than a standing pose", () => {
   assert.equal(
     captureClipFor(gaitOf("wheelchair"), false, "pose-thinking")?.id,
