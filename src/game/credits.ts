@@ -17,6 +17,14 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
+        title: "Cash Register",
+        author: "sidequesting",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sidequesting/sounds/542568/",
+        usedFor:
+          "Successful clothing and accessory purchases; trimmed and faded.",
+      },
+      {
         title: "cash register chching",
         author: "disman",
         license: "CC0 1.0",
