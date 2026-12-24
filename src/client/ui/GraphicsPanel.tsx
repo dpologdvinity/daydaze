@@ -7,6 +7,7 @@ import { useEffect, useRef, type JSX } from "react";
 import {
   changeAdvanced,
   FRAME_CAPS,
+  LOD_MODES,
   MAX_BLOOM,
   presetGraphics,
   PRESETS,
@@ -15,6 +16,7 @@ import {
   type DrawDistance,
   type Graphics,
   type GraphicsPreset,
+  type LodMode,
   type QualityTier,
 } from "../../game/graphics.ts";
 import { renderStats } from "../world/fps.ts";
@@ -50,6 +52,21 @@ const DISTANCE_OPTIONS = [
   { id: "medium", label: "Medium" },
   { id: "far", label: "Far" },
 ] as const satisfies readonly { id: DrawDistance; label: string }[];
+
+const LOD_OPTIONS = [
+  { id: "performance", label: "Performance" },
+  { id: "balanced", label: "Both" },
+  { id: "visuals", label: "Visuals" },
+] as const satisfies readonly { id: LodMode; label: string }[];
+
+const LOD_HINTS: Record<LodMode, string> = {
+  performance:
+    "Drops detail sooner for higher frame rates; nearby cars keep full bodies.",
+  balanced:
+    "Tuned to Daydaze's 38° lens: keeps detail until silhouettes stop degrading.",
+  visuals:
+    "Keeps full cars, dolls, trees and props sharp anywhere in sight (heavier).",
+};
 
 const SCALE_OPTIONS = SCALES.map((s) => ({
   id: String(s),
@@ -236,6 +253,19 @@ export function GraphicsPanel({
           ))}
         </div>
       </fieldset>
+      <Field label="Distance detail">
+        <Segmented
+          className="graphics-row"
+          label="Distance detail"
+          value={shown.lod}
+          options={LOD_OPTIONS}
+          onPick={(id) => {
+            const lod = LOD_MODES.find((m) => m === id);
+            if (lod) set({ lod });
+          }}
+        />
+      </Field>
+      <p className="graphics-hint">{LOD_HINTS[shown.lod]}</p>
       <Field label="Render distance">
         <Segmented
           className="graphics-row"

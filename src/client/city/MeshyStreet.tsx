@@ -10,12 +10,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { partsOf } from "./CityFurniture.tsx";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
+import { MESHY_NEAR_FULL } from "../../game/city/lod.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import {
   LOW_RANGE,
   MESHY_TWINS,
-  NEAR_FULL,
   STREET_PROPS,
 } from "../../game/city/meshyStreet.ts";
 import type { Prop, Spot } from "../../game/city/meshyStreet.ts";
@@ -46,13 +46,16 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
   const live = facadeProps.use();
   const source: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
   const detail = useDetail();
+  const { lod } = useGraphics();
   const low = detail === "low";
   const twinned = MESHY_TWINS.has(prop.file);
+  const nearFull = MESHY_NEAR_FULL[lod][detail];
+  const useFullOnLow = low && nearFull > 0;
   const range = low ? Math.min(prop.range ?? LOW_RANGE, LOW_RANGE) : prop.range;
   // the distance past which a spot changes what it draws or drops out
   const reach = Math.min(
     range ?? Infinity,
-    twinned && !low ? NEAR_FULL : Infinity,
+    twinned && (!low || useFullOnLow) ? nearFull : Infinity,
   );
   // a ranged prop keeps the spots around the player, picked again once she
   // has walked a quarter of the reach (the filter allocates only then); on
@@ -73,13 +76,15 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     // that much short of the range: nothing is drawn past it, as the budget
     // prices (budget.ts meshyStreetCost)
     const out2 = ((range ?? Infinity) - (low ? reach / 4 : 0)) ** 2;
-    const near2 = NEAR_FULL ** 2;
+    const near2 = nearFull ** 2;
     const full: Spot[] = [];
     const twin: Spot[] = [];
     for (const s of source) {
       const d2 = (s.x - p.x) ** 2 + (s.z - p.z) ** 2;
       if (d2 >= out2) continue;
-      (twinned && (low || d2 >= near2) ? twin : full).push(s);
+      (twinned && ((low && !useFullOnLow) || d2 >= near2) ? twin : full).push(
+        s,
+      );
     }
     setPicked({ full, twin });
   });
@@ -92,7 +97,7 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
       : Math.max(1, source.length);
   return (
     <>
-      {!(low && twinned) && (
+      {!(low && twinned && !useFullOnLow) && (
         <Instances
           prop={prop}
           file={prop.file}

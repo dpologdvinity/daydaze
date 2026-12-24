@@ -44,12 +44,12 @@ import {
   steerAngle,
 } from "../../game/driving/wheels.ts";
 import { useTrafficBodies } from "./trafficBodies.ts";
-import { carIsFar } from "../../game/city/carDetail.ts";
+import { TRAFFIC_DRAW_RANGE, carFarAt } from "../../game/city/lod.ts";
 import { blankHeist, COPS, heistFrame } from "../../game/city/heist.ts";
 import { blankChase, CHASE_COPS, chaseFrame } from "../../game/city/chase.ts";
 import { chaseClock, heistClock } from "./eventClocks.ts";
 import { readFlags } from "../flags.ts";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import {
   JEEPNEY_CHROME,
   JEEPNEY_WHEEL,
@@ -205,6 +205,7 @@ export const HIDE_FOR_SHOT = FLAGS.still && FLAGS.at !== null;
 
 export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
   const tier = useDetail();
+  const { lod } = useGraphics();
   const count = TRAFFIC_COUNT[tier];
   const bodies = useTrafficBodies(count);
   const crashVisuals = useCrashVisuals(count + 1);
@@ -213,7 +214,7 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
     return { traffic, fleet: traffic.cars.slice() };
   }, [count]);
   const started = useRef<TrafficState | null>(null);
-  const drawRange = tier === "low" ? 80 : 180;
+  const drawRange = TRAFFIC_DRAW_RANGE[lod][tier];
   const ambientLimit = Math.round(count * (1 - 0.75 * quiet));
   const clock = useRef({ accumulator: 0 });
   // online, the shared reference fleet (src/game/city/trafficSync.ts), and
@@ -606,9 +607,13 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         pursuer.x,
         pursuer.z,
         pursuer.yaw,
-        carIsFar(
+        carFarAt(
           tier,
-          Math.hypot(pursuer.x - player.pos.x, pursuer.z - player.pos.z),
+          lod,
+          Math.hypot(
+            pursuer.x - camera.position.x,
+            pursuer.z - camera.position.z,
+          ),
         ),
         pursuer.travel,
         0,
@@ -634,7 +639,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         car.x,
         car.z,
         car.yaw,
-        carIsFar(tier, distance),
+        carFarAt(
+          tier,
+          lod,
+          Math.hypot(car.x - camera.position.x, car.z - camera.position.z),
+        ),
         heistTravel[k],
         0,
         true,
@@ -659,7 +668,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
         car.x,
         car.z,
         car.yaw,
-        carIsFar(tier, distance),
+        carFarAt(
+          tier,
+          lod,
+          Math.hypot(car.x - camera.position.x, car.z - camera.position.z),
+        ),
         chaseTravel[k],
         0,
         true,
@@ -781,7 +794,11 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
           pose.x,
           pose.z,
           pose.yaw,
-          carIsFar(tier, distance),
+          carFarAt(
+            tier,
+            lod,
+            Math.hypot(pose.x - camera.position.x, pose.z - camera.position.z),
+          ),
           travel,
           steer,
           true,

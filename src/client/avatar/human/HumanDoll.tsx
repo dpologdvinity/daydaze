@@ -104,6 +104,7 @@ import {
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
+import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
 import {
@@ -219,15 +220,6 @@ const FADE = 0.3;
 // first, none, keeps the built hip-pop pose (or the seat's own loop)
 const POSE_HOLDS = [undefined, ...stillClipsOf("pose").map((c) => c.id)];
 const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
-// meters from the camera where a doll swaps to and from the low-poly body
-const LOD_FAR = 9;
-const LOD_NEAR = 8;
-// on the low tier everyone else's doll (NPCs, other players) stays
-// low-poly at any distance, so a game's close shot of the player with a
-// rival or two beside her, or a street vendor at her cart, stays in the
-// city's 300k budget; hers keeps full detail
-const LOW_TIER_FAR = 0;
-const LOW_TIER_NEAR = 0;
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -1766,9 +1758,14 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const lowTierNpc = useQuality() === "low" && !own;
-  const lodNear = lowTierNpc ? LOW_TIER_NEAR : LOD_NEAR;
-  const lodFar = lowTierNpc ? LOW_TIER_FAR : LOD_FAR;
+  const quality = useQuality();
+  const { shadows, lod } = useGraphics();
+  const lowTierNpc = quality === "low" && !own;
+  const [lodNear, lodFar] = dollLodRange(
+    quality === "low" ? "low" : "high",
+    lod,
+    own,
+  );
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
   const face = useMemo(
@@ -1786,7 +1783,6 @@ export function HumanDoll({
   const body = useBody(painted, face.eyeColor);
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
-  const { shadows } = useGraphics();
   useEffect(() => {
     if (root.current) castShadows(root.current, shadows);
   }, [body, shadows]);

@@ -10,8 +10,8 @@ import {
   chatGroupOut,
   nearestChatGroups,
 } from "../../game/city/chatGroups.ts";
-import { CHAT_DOLLS, CHAT_RADIUS } from "../../game/city/tuning.ts";
-import { useDetail } from "../world/quality.ts";
+import { CHAT_DOLL_COUNT, CHAT_DOLL_RADIUS } from "../../game/city/lod.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { ChatGroup } from "../rooms/shared/ChatGroup.tsx";
 import { cityHour } from "./daylight.ts";
@@ -21,6 +21,7 @@ const REPICK = 1;
 
 export function ChatGroups({ player }: { player: Player }) {
   const tier = useDetail();
+  const { lod } = useGraphics();
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
   useFrame(({ clock, gl }) => {
@@ -30,8 +31,8 @@ export function ChatGroups({ player }: { player: Player }) {
     const hour = cityHour();
     const next = nearestChatGroups(
       [player.pos.x, player.pos.z],
-      CHAT_RADIUS[tier],
-      CHAT_DOLLS[tier],
+      CHAT_DOLL_RADIUS[lod][tier],
+      CHAT_DOLL_COUNT[lod][tier],
       (g) => chatGroupOut(g, hour),
     );
     // re-render only when the set changes, not when the order does

@@ -11,12 +11,12 @@ import {
   pedestrianAt,
   type PedestrianPose,
 } from "../../game/city/pedestrians.ts";
+import { CROWD_CAP } from "../../game/city/tuning.ts";
 import {
-  CROWD_CAP,
-  CROWD_RADIUS,
-  PEDESTRIAN_DOLLS,
-  PEDESTRIAN_DOLL_RADIUS,
-} from "../../game/city/tuning.ts";
+  CROWD_DRAW_RADIUS,
+  PED_DOLL_COUNT,
+  PED_DOLL_RADIUS,
+} from "../../game/city/lod.ts";
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
 import {
   reactionClip,
@@ -50,7 +50,7 @@ import {
   npcSneezeCounts,
 } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
@@ -499,7 +499,8 @@ function CrowdFigures({
   dolls: React.RefObject<readonly number[]>;
 }) {
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
   const bikers = useRef<readonly number[]>([]);
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const picked = useRef<readonly number[]>([]);
@@ -518,7 +519,7 @@ function CrowdFigures({
         [player.pos.x, player.pos.z],
         t,
         CROWD_CAP * LOOKS.length + drawn,
-        CROWD_RADIUS[tier],
+        CROWD_DRAW_RADIUS[lod][tier],
         cityHour(),
         true,
       );
@@ -578,8 +579,9 @@ function CrowdFigures({
  */
 export function Pedestrians({ player }: { player: Player }) {
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
-  const radius = PEDESTRIAN_DOLL_RADIUS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
+  const radius = PED_DOLL_RADIUS[lod][tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
   const dolls = useRef<readonly number[]>([]);

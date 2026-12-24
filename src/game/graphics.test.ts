@@ -129,6 +129,10 @@ test("only Realistic enables atmosphere shafts and film camera switches by defau
   assert.equal(real.dof, true);
   assert.equal(real.motionBlur, true);
   assert.equal(real.film, true);
+  assert.equal(real.lod, "visuals");
+  assert.equal(presetGraphics("performance").lod, "performance");
+  assert.equal(presetGraphics("balanced").lod, "balanced");
+  assert.equal(presetGraphics("auto").lod, "balanced");
   for (const p of ["auto", "performance", "balanced"] as const) {
     const g = presetGraphics(p);
     assert.equal(g.shafts, false);
@@ -136,6 +140,33 @@ test("only Realistic enables atmosphere shafts and film camera switches by defau
     assert.equal(g.motionBlur, false);
     assert.equal(g.film, false);
   }
+});
+
+test("cleanGraphics keeps valid custom lod mode and falls back by tier", () => {
+  const custom = changeAdvanced(presetGraphics("performance"), {
+    lod: "visuals",
+  });
+  assert.equal(
+    cleanGraphics(JSON.parse(JSON.stringify(custom))).lod,
+    "visuals",
+  );
+  assert.equal(cleanGraphics({ ...custom, lod: "extreme" }).lod, "performance");
+  assert.equal(
+    cleanGraphics({
+      ...presetGraphics("balanced"),
+      preset: "custom",
+      lod: undefined,
+    }).lod,
+    "balanced",
+  );
+  assert.equal(
+    cleanGraphics({
+      ...presetGraphics("realistic"),
+      preset: "custom",
+      lod: undefined,
+    }).lod,
+    "visuals",
+  );
 });
 
 test("cleanGraphics keeps valid custom atmosphere switches and repairs invalid ones", () => {

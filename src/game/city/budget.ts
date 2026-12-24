@@ -366,8 +366,10 @@ export function trafficCost(at: Vec2): {
   triangles: number;
 } {
   const cars = createTraffic(TRAFFIC_COUNT.low, TRAFFIC_SEED).cars;
-  const fleet = cars.map((c) => (c.body ? loCarTris(c.body) : JEEPNEY_TRIS));
-  fleet.push(loCarTris("taxi"));
+  const allNear = NEAR_BODY.low >= LOW_TRAFFIC_RANGE;
+  const carTris = allNear ? nearCarTris : loCarTris;
+  const fleet = cars.map((c) => (c.body ? carTris(c.body) : JEEPNEY_TRIS));
+  fleet.push(carTris("taxi"));
   fleet.sort((a, b) => b - a);
   const lanes = laneMetersWithin(at, LOW_TRAFFIC_RANGE);
   const expected = Math.ceil(
@@ -388,21 +390,24 @@ export function trafficCost(at: Vec2): {
   let triangles =
     drawn.reduce((n, t) => n + t, 0) +
     drawn.length * (GLOW_TRIS_PER_CAR + 164 + PAD_TRIS); // 7 boxes and 4 smoke puffs per damaged car, a contact pad
-  // the few cars within NEAR_BODY.low draw their full body: the dearest road
-  // body's over its cheapest twin (a jeepney has none), a draw per body plus
-  // the near wheels
-  const closeLanes = laneMetersWithin(at, NEAR_BODY.low);
-  const close = Math.min(
-    drawn.length,
-    Math.ceil((fleet.length * closeLanes * TRAFFIC_MARGIN) / CITY_LANE_METERS),
-    Math.ceil(closeLanes / CAR_SLOT),
-  );
-  if (close > 0) {
-    const bodies = [...cars.flatMap((c) => (c.body ? [c.body] : [])), "taxi"];
-    const dearest = Math.max(...bodies.map(nearCarTris));
-    const cheapest = Math.min(...bodies.map(loCarTris));
-    drawCalls += Math.min(close, bodies.length) + 1;
-    triangles += close * (dearest - cheapest);
+  // when NEAR_BODY.low is shorter than LOW_TRAFFIC_RANGE, cars within reach
+  // also pull in a second near-body pool (a draw per body plus near wheels)
+  if (!allNear) {
+    const closeLanes = laneMetersWithin(at, NEAR_BODY.low);
+    const close = Math.min(
+      drawn.length,
+      Math.ceil(
+        (fleet.length * closeLanes * TRAFFIC_MARGIN) / CITY_LANE_METERS,
+      ),
+      Math.ceil(closeLanes / CAR_SLOT),
+    );
+    if (close > 0) {
+      const bodies = [...cars.flatMap((c) => (c.body ? [c.body] : [])), "taxi"];
+      const dearest = Math.max(...bodies.map(nearCarTris));
+      const cheapest = Math.min(...bodies.map(loCarTris));
+      drawCalls += Math.min(close, bodies.length) + 1;
+      triangles += close * (dearest - cheapest);
+    }
   }
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));

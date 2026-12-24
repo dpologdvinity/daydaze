@@ -1,6 +1,9 @@
 // The graphics settings: the presets (Auto, Performance, Balanced, Realistic),
 // the advanced switches behind them, and the checks that keep a stored value
 // safe. Pure, so the menu, the save and the renderer all read one definition.
+import { isLodMode, LOD_MODES, type LodMode } from "./city/lod.ts";
+
+export { LOD_MODES, type LodMode };
 
 /**
  * The content tiers scenes branch on. Low is the Performance preset and must
@@ -40,6 +43,8 @@ export type Advanced = {
   /** Subtle organic film grain and soft lens dirt highlights. */
   film: boolean;
   distance: DrawDistance;
+  /** Distance-detail (LOD) priority: performance, balanced (both), or visuals. */
+  lod: LodMode;
   /** The most device pixels per CSS pixel the canvas renders at. */
   scale: number;
   fpsCap: FrameCap;
@@ -92,6 +97,7 @@ const BALANCED: Graphics = {
   motionBlur: false,
   film: false,
   distance: "medium",
+  lod: "balanced",
   scale: 1.5,
   fpsCap: 0,
 };
@@ -106,6 +112,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     post: false,
     // occlusion is baked into the city instead (contact shadows under cars)
     ao: false,
+    lod: "performance",
     scale: 1,
   },
   // today's high tier
@@ -124,6 +131,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     motionBlur: true,
     film: true,
     distance: "far",
+    lod: "visuals",
     scale: 2,
   },
 };
@@ -193,6 +201,7 @@ export function autoGraphics(step: number): Graphics {
     preset: "auto",
     scale: step === 1 ? 1 : BALANCED.scale,
     ao: step === 0,
+    lod: step === 1 ? "performance" : BALANCED.lod,
   };
 }
 
@@ -260,11 +269,19 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
   const film = fields.get("film");
   const tier = fields.get("tier");
   const distance = fields.get("distance");
+  const lod = fields.get("lod");
   const scale = fields.get("scale");
   const fpsCap = fields.get("fpsCap");
+  const resolvedTier = isTier(tier) ? tier : BALANCED.tier;
+  const fallbackLod: LodMode =
+    resolvedTier === "low"
+      ? "performance"
+      : resolvedTier === "ultra"
+        ? "visuals"
+        : "balanced";
   return {
     preset: "custom",
-    tier: isTier(tier) ? tier : BALANCED.tier,
+    tier: resolvedTier,
     shadows: typeof shadows === "boolean" ? shadows : BALANCED.shadows,
     ao: typeof ao === "boolean" ? ao : BALANCED.ao,
     reflections:
@@ -281,6 +298,7 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
       typeof motionBlur === "boolean" ? motionBlur : BALANCED.motionBlur,
     film: typeof film === "boolean" ? film : BALANCED.film,
     distance: isDistance(distance) ? distance : BALANCED.distance,
+    lod: isLodMode(lod) ? lod : fallbackLod,
     scale: isScale(scale) ? scale : BALANCED.scale,
     fpsCap: isFrameCap(fpsCap) ? fpsCap : BALANCED.fpsCap,
   };
