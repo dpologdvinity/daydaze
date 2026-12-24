@@ -17,32 +17,12 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
-        title: "Metal Impact Sounds",
-        author: "BMacZero",
+        title: "Cash Register",
+        author: "sidequesting",
         license: "CC0 1.0",
-        url: "https://opengameart.org/content/metal-impact-sounds",
-        usedFor: "Two low-energy vehicle bumper impacts.",
-      },
-      {
-        title: "Car Crash",
-        author: "squareal",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/squareal/sounds/237375/",
-        usedFor: "Heavy vehicle collision and chase crash.",
-      },
-      {
-        title: "Crash Collision",
-        author: "qubodup",
-        license: "CC0 1.0",
-        url: "https://opengameart.org/content/crash-collision",
-        usedFor: "Alternate vehicle collision.",
-      },
-      {
-        title: "31 pings and metal filing sounds",
-        author: "bart",
-        license: "CC0 1.0",
-        url: "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
-        usedFor: "Two sideways vehicle scrape sounds (markers 27 and 28).",
+        url: "https://freesound.org/people/sidequesting/sounds/542568/",
+        usedFor:
+          "Successful clothing and accessory purchases; trimmed and faded.",
       },
       {
         title: "cash register chching",
@@ -195,6 +175,34 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/BlondPanda/sounds/778568/",
         usedFor: "Sand footstep.",
+      },
+      {
+        title: "Metal Impact Sounds",
+        author: "BMacZero",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/metal-impact-sounds",
+        usedFor: "Two low-energy vehicle bumper impacts.",
+      },
+      {
+        title: "Car Crash",
+        author: "squareal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/squareal/sounds/237375/",
+        usedFor: "Heavy vehicle collision and chase crash.",
+      },
+      {
+        title: "Crash Collision",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/crash-collision",
+        usedFor: "Alternate vehicle collision.",
+      },
+      {
+        title: "31 pings and metal filing sounds",
+        author: "bart",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
+        usedFor: "Two sideways vehicle scrape sounds (markers 27 and 28).",
       },
       {
         title: "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_01",
@@ -848,6 +856,14 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
         usedFor:
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Medical mouth protection",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "http://www.makehumancommunity.org/node/2369",
+        usedFor:
+          "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
       },
       {
         title: "Leather 037",

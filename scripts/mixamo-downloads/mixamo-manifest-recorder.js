@@ -5,7 +5,7 @@
  *   mixamoRecorder.save()   downloads mixamo-manifest.json
  *   mixamoRecorder.clear()  forgets what was recorded
  *
- * Then run: node utils/rename-mixamo-downloads.mjs <dir> <dir>/mixamo-manifest.json --apply
+ * Then run: node scripts/mixamo-downloads/rename-mixamo-downloads.mjs <dir> <dir>/mixamo-manifest.json --apply
  * The manifest is kept in localStorage, so it survives a reload.
  */
 (() => {
