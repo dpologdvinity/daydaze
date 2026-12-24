@@ -14,7 +14,11 @@ import {
   type FishJournal,
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
-import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -403,6 +407,7 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,
@@ -411,10 +416,16 @@ export function adoptStoredSave(
     stored.strainCollection,
     current.strainCollection,
   );
-  return fishJournal === stored.fishJournal &&
+  return carMeets === stored.carMeets &&
+    fishJournal === stored.fishJournal &&
     strainCollection === stored.strainCollection
     ? stored
-    : { ...stored, fishJournal, strainCollection };
+    : {
+        ...stored,
+        fishJournal,
+        strainCollection,
+        ...(carMeets ? { carMeets } : {}),
+      };
 }
 
 /**

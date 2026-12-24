@@ -40,6 +40,7 @@ export function CarMeetPanel({
     [playerSpot.x, playerSpot.z],
     !!driving.session || !!driving.passenger,
   );
+  if (driving.session || driving.passenger) return null;
   if (!open)
     return (
       <button

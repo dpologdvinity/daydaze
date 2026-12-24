@@ -7,6 +7,7 @@ import {
   canAttendMeet,
   recordCarMeet,
   cleanCarMeetJournal,
+  mergeCarMeetJournal,
 } from "./carMeets.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 
@@ -50,4 +51,13 @@ test("parking and standing nearby allows one check-in per slot", () => {
 test("malformed journal entries are discarded", () => {
   assert.equal(cleanCarMeetJournal({ slot: -1, attended: 2 }), undefined);
   assert.equal(cleanCarMeetJournal({ slot: 1, attended: 0 }), undefined);
+});
+
+test("a later slot cannot be undone by a stale journal", () => {
+  const old = { slot: 10, attended: 5 };
+  const latest = { slot: 11, attended: 6 };
+  assert.equal(mergeCarMeetJournal(latest, old), latest);
+  assert.deepEqual(mergeCarMeetJournal(old, latest), latest);
+  assert.equal(mergeCarMeetJournal(undefined, old), old);
+  assert.equal(mergeCarMeetJournal(old, undefined), old);
 });

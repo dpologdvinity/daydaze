@@ -1628,21 +1628,24 @@ export function App() {
         </Suspense>
         {here.room === "city" && (
           <LazyPanel>
-            {venue === "city" && (
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
               <CarMeetPanel
                 car={save.car}
                 journal={save.carMeets}
                 guest={me?.isGuest !== false}
                 onJoin={() =>
-                  setSave(
-                    (s) =>
-                      recordCarMeet(
-                        s,
-                        meetAt(wallSeconds() * 1000),
-                        [playerSpot.x, playerSpot.z],
-                        !!driving.session || !!driving.passenger,
-                        account.get().me?.isGuest !== false,
-                      ) ?? s,
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
                   )
                 }
               />

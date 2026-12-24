@@ -237,7 +237,14 @@ export function CityMap({
     py: number;
   } | null>(null);
   const [mode, setMode] = useState<MapMode>("satellite");
-  const meet = meetAt(wallSeconds() * 1000);
+  const [meet, setMeet] = useState(() => meetAt(wallSeconds() * 1000));
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = meetAt(wallSeconds() * 1000);
+      setMeet((previous) => (next.slot === previous.slot ? previous : next));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState<string | null>(null);
