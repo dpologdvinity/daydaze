@@ -6397,11 +6397,22 @@ test("city audio files load only after a gesture", async ({ page }) => {
       timeout: 60_000,
     })
     .toBe(true);
-  // The city preloads its own ambience and one-shots only.
+  // The city's ambience, preloaded sounds, transit, and nearby food vendors.
+  const vendorSounds = [
+    "street-coffee",
+    "street-popcorn",
+    "street-chop",
+    "street-ice",
+    "street-pour",
+    "street-bag",
+    "street-register",
+  ];
   expect(
     requests.every(
       (id) =>
-        citySounds.includes(id) || STREET_LOOP_IDS.some((loop) => loop === id),
+        citySounds.includes(id) ||
+        STREET_LOOP_IDS.some((loop) => loop === id) ||
+        vendorSounds.includes(id),
     ),
   ).toBe(true);
 });
@@ -6707,7 +6718,95 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
     "Salted pretzel purchased",
   );
   await expect(cart).toContainText("91 coins");
+
+  // The new imported hot dog cart is also an orderable street vendor.
+  await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100);
+        return canvas.getAttribute("data-hotdog-model");
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("imported");
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(100);
+        return canvas.getAttribute("data-food-near");
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("hot-dog");
+  const hotDog = page.getByRole("region", { name: "Hot dogs", exact: true });
+  await hotDog
+    .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
+    .press("Enter");
+  await expect(hotDog.locator("[data-food-receipt]")).toHaveText(
+    "Classic hot dog purchased",
+  );
+  await expect(hotDog).toContainText("85 coins");
   expect(errors).toEqual([]);
+});
+
+test("missing street food models leave the original vendor working", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  await seedSave(page, { coins: 100 });
+  const missing = [
+    "ny-hotdog-cart.glb",
+    "coffee-cart.glb",
+    "coffee-cart-lo.glb",
+    "vendor-market-table.glb",
+  ];
+  for (const file of missing)
+    await page.route(`**/models/meshy/street/${file}`, (route) =>
+      route.abort(),
+    );
+  const failures = Promise.all(
+    missing.map((file) =>
+      // cspell:disable-next-line
+      page.waitForEvent("requestfailed", {
+        predicate: (request) => request.url().endsWith(`/${file}`),
+        timeout: 360_000,
+      }),
+    ),
+  );
+  // High exercises the coffee cart's full model and its distance fallback.
+  await page.goto(
+    `/?quality=high&still=1&prizehold=1&room=city&time=12:00&at=-18,15.6&debug=1`,
+  );
+  await failures;
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-hotdog-model", "fallback", {
+    timeout: 360_000,
+  });
+  await page.waitForFunction(
+    () => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || !probe) return false;
+      const scene: unknown = Reflect.get(probe, "scene");
+      if (typeof scene !== "object" || !scene) return false;
+      const find: unknown = Reflect.get(scene, "getObjectByName");
+      if (typeof find !== "function") return false;
+      const fallback: unknown = Reflect.apply(find, scene, [
+        "market-table-fallback",
+      ]);
+      return typeof fallback === "object" && fallback !== null;
+    },
+    undefined,
+    { timeout: 180_000 },
+  );
+  const vendor = page.getByRole("region", { name: "Hot dogs", exact: true });
+  await vendor
+    .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
+    .press("Enter");
+  await expect(vendor.locator("[data-food-receipt]")).toHaveText(
+    "Classic hot dog purchased",
+  );
+  await expect(vendor).toContainText("94 coins");
 });
 
 test("taxi: hail on a sidewalk, pick Beachside on the map, pay the fare and ride @city", async ({
