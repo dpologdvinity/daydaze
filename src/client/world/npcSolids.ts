@@ -189,9 +189,24 @@ function blockedBySolid(
   queryNearbySolids(statics, empty, x, z, body.shape.r, nearby);
   return nearby.some(
     (solid) =>
-      solid.topY > y + 0.5 &&
+      solid.topY > y + 0.03 &&
       solid.baseY < y + BODY_HEIGHT &&
       circleVsSolidMtv(x, z, body.shape.r, solid, mtv),
+  );
+}
+
+/** An authoritative actor can only appear on clear ground. */
+export function npcSpawnClear(
+  area: WalkArea,
+  statics: readonly SolidVolume[],
+  at: Vec2,
+  y: number,
+): boolean {
+  return (
+    !isBlocked(area, at) &&
+    !npcOccupies(lastBodies, at, y) &&
+    !(playerPresent && npcOccupies(playerOnly, at, y)) &&
+    !blockedBySolid(statics, at[0], y, at[1], playerBody)
   );
 }
 

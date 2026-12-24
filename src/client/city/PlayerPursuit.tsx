@@ -15,7 +15,7 @@ import {
   starsOf,
 } from "../../game/wanted/wanted.ts";
 import { Doll } from "../avatar/Doll.tsx";
-import { stepNpcActor } from "../world/npcSolids.ts";
+import { npcSpawnClear, stepNpcActor } from "../world/npcSolids.ts";
 import { getCityStatics } from "./cityStaticStore.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
@@ -30,7 +30,11 @@ const OFFICER_LOOK = { ...DEFAULT_LOOK, outfitColor: "#172c50" };
 
 export const pursuer = { cruiser: false, x: 0, z: 0, yaw: 0, travel: 0 };
 
-function spawnNear(target: Vec2, heading: number): Vec2 | null {
+function spawnNear(
+  target: Vec2,
+  heading: number,
+  onWheels: boolean,
+): Vec2 | null {
   for (const distance of [17, 12, 8]) {
     for (let i = 0; i < 8; i++) {
       const angle = heading + (i * Math.PI) / 4;
@@ -40,7 +44,8 @@ function spawnNear(target: Vec2, heading: number): Vec2 | null {
       ]);
       if (
         Math.hypot(at[0] - target[0], at[1] - target[1]) >= 7 &&
-        hasPoliceSight(at, target, CITY_AREA.blockers)
+        hasPoliceSight(at, target, CITY_AREA.blockers) &&
+        (onWheels || npcSpawnClear(CITY_AREA, getCityStatics(), at, 0))
       )
         return at;
     }
@@ -80,9 +85,18 @@ export function PlayerPursuit({ player }: { player: Player }) {
       const car = driving.session?.kind === "city" ? driving.session.car : null;
       const onWheels = car !== null;
       const target: Vec2 = car?.position ?? player.walk.pos;
+      if (
+        unit &&
+        respondingInCar &&
+        !onWheels &&
+        !npcSpawnClear(CITY_AREA, getCityStatics(), unit, 0)
+      ) {
+        unit = null;
+        nextDispatch = now;
+      }
       if (!unit && now >= nextDispatch) {
         nextDispatch = now + 500;
-        const start = spawnNear(target, player.yaw);
+        const start = spawnNear(target, player.yaw, onWheels);
         unit = start && [start[0], start[1]];
       }
       if (onWheels !== respondingInCar) captureMs = 0;

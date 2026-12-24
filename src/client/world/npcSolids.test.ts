@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import type { WalkArea } from "../../game/areaTypes.ts";
+import type { SolidVolume } from "../../game/solids.ts";
 import type { NpcBody } from "../../game/npcBodies.ts";
 import {
   collectNpcBodies,
@@ -11,6 +12,7 @@ import {
   stepNpcActor,
   stepSceneNpcActor,
   syncNpcPlayerPosition,
+  npcSpawnClear,
 } from "./npcSolids.ts";
 
 const area: WalkArea = {
@@ -203,6 +205,30 @@ test("court opponents commit their authoritative positions and give way to one a
   } finally {
     removeA();
     removeB();
+    collectNpcBodies(bodies, area, [], null, 0.05);
+  }
+});
+
+test("pursuit officers reject spawn points inside props or visible people", () => {
+  const prop: SolidVolume = {
+    id: "bin",
+    shape: { kind: "cylinder", cx: 0, cz: 0, r: 0.4 },
+    baseY: 0,
+    topY: 0.4,
+    role: "solid",
+    climbable: false,
+  };
+  const person = new THREE.Group();
+  person.position.set(2, 0, 2);
+  const remove = registerNpc(person, 1.8);
+  const bodies: NpcBody[] = [];
+  try {
+    collectNpcBodies(bodies, area, [prop], null, 0.05);
+    assert.equal(npcSpawnClear(area, [prop], [0, 0], 0), false);
+    assert.equal(npcSpawnClear(area, [prop], [2, 2], 0), false);
+    assert.equal(npcSpawnClear(area, [prop], [-2, 0], 0), true);
+  } finally {
+    remove();
     collectNpcBodies(bodies, area, [], null, 0.05);
   }
 });
