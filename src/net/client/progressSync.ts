@@ -34,10 +34,11 @@ export function adoptServerProgress(
   server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
 ): SaveV1 {
   const { progression } = save;
-  // Paid hobby claims only grow on an account. A reply missing a claim we
-  // have already adopted may have been produced before a later save reply.
+  // Account XP only grows after loading the authoritative save. A progress
+  // reply can arrive after a newer save reply, even with identical claims.
   const older =
-    progression.hobbies.some((claim) => !server.hobbies?.includes(claim)) &&
+    (save.hobbyCoins !== undefined ||
+      progression.hobbies.some((claim) => !server.hobbies?.includes(claim))) &&
     LADDERS.some((ladder) => server.xp[ladder] < progression.xp[ladder]);
   const { street, fame, hustle } = older
     ? {
@@ -62,7 +63,8 @@ export function adoptServerProgress(
     next.xp.fame === progression.xp.fame &&
     next.xp.hustle === progression.xp.hustle &&
     next.title === progression.title &&
-    next.hobbies.length === progression.hobbies.length;
+    next.hobbies.length === progression.hobbies.length &&
+    next.hobbies.every((claim, index) => claim === progression.hobbies[index]);
   return same ? save : { ...save, progression: next };
 }
 

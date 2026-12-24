@@ -688,14 +688,19 @@ export function App() {
   useEffect(
     () =>
       farmDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              farm: next.farm,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                farm: next.farm,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -732,14 +737,19 @@ export function App() {
   useEffect(
     () =>
       gardenDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              garden: next.garden,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                garden: next.garden,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
