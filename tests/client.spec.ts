@@ -13,6 +13,7 @@ import {
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
 } from "../src/audio/soundIds.ts";
 import { completeBaristaShift } from "./barista.ts";
 import { dockAction } from "./dock.ts";
@@ -4438,7 +4439,9 @@ test("city fishing and driving do not take the player at the same time", async (
   // route just before the Coconut Grove door (z 244.5) and check the live
   // walk rounds the corner at (24, 256) toward x 64 without entering it
   // (#356); every room title seen on the way is kept.
-  await placeInCity(page, [24, 262]);
+  // Clear of the parked taxi hood at (23.5, 261.8); still before the (24, 256)
+  // corner and Coconut Grove door (z 244.5).
+  await placeInCity(page, [26, 262]);
   // the teleport cancelled the pier's approach; ask for the car again so the
   // route is planned from her new spot
   await (await dockAction(page, "Drive your car")).click();
@@ -6387,6 +6390,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     ...ROOM_DOOR_SOUND_IDS,
     ...CAR_DOOR_SOUND_IDS,
     ...COURIER_SOUND_IDS,
+    ...VEHICLE_IMPACT_IDS,
   ];
   await expect
     .poll(() => citySounds.every((id) => requests.includes(id)), {

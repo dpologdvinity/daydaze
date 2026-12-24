@@ -29,12 +29,23 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** Fresh vehicle collision recordings, preloaded only in the city. */
+export const VEHICLE_IMPACT_IDS = [
+  "vehicle-bump",
+  "vehicle-bump-alt",
+  "vehicle-crash",
+  "vehicle-crash-alt",
+  "vehicle-scrape",
+  "vehicle-scrape-alt",
+] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | (typeof ROOM_DOOR_SOUND_IDS)[number]
   | (typeof CAR_DOOR_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
+  | (typeof VEHICLE_IMPACT_IDS)[number]
   | "horn"
   | "coin"
   | "shop-checkout"

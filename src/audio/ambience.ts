@@ -5,6 +5,7 @@ import {
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -132,6 +133,7 @@ export function soundsFor(
       "bus-door",
       ...CAR_DOOR_SOUND_IDS,
       ...COURIER_SOUND_IDS,
+      ...VEHICLE_IMPACT_IDS,
     );
   else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
   else if (

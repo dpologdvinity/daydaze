@@ -9,6 +9,7 @@ import type { ScoreOutcome } from "../progress.ts";
 import type { ApiResult } from "./api.ts";
 import {
   adoptServerProgress,
+  createProgressRevisionGate,
   boardChoice,
   boardValue,
   dequeueScore,
@@ -244,4 +245,28 @@ test("a walk-in venue's queued visit waits for her to be inside and never blocks
   // inside it, both go, in queue order
   assert.deepEqual(visitsToSend([venue, "plaza"], venue), [venue, "plaza"]);
   assert.deepEqual(visitsToSend([], venue), []);
+});
+
+test("progress revision gate adopts only newest server revision and resets on account switch", () => {
+  const gate = createProgressRevisionGate();
+  // Unversioned reply works before any server revision is observed.
+  assert.equal(gate.accept("acc-a", undefined), true);
+  // First committed revision (rev 3) wins; older rev 2 arriving later is rejected.
+  assert.equal(gate.accept("acc-a", 3), true);
+  assert.equal(gate.currentRev(), 3);
+  assert.equal(gate.accept("acc-a", 2), false);
+  // Same revision stays accepted (idempotent no-op or GET /api/progress).
+  assert.equal(gate.accept("acc-a", 3), true);
+  // Reverse server-processing order: higher revision rev 4 is adopted.
+  assert.equal(gate.accept("acc-a", 4), true);
+  // Once versioned, unversioned replies cannot regress state.
+  assert.equal(gate.accept("acc-a", undefined), false);
+  // Corrupt revisions are rejected.
+  assert.equal(gate.accept("acc-a", -1), false);
+  assert.equal(gate.accept("acc-a", 4.5), false);
+  // Switching accounts resets the floor so acc-b starting at rev 0 is accepted.
+  assert.equal(gate.accept("acc-b", 0), true);
+  assert.equal(gate.currentRev(), 0);
+  gate.reset();
+  assert.equal(gate.currentRev(), null);
 });
