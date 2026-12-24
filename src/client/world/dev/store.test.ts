@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_PREFS,
   MAX_WALK_SPEED,
+  MIN_PANEL_HEIGHT,
+  MIN_PANEL_WIDTH,
   MIN_WALK_SPEED,
   PREFS_KEY,
   actions,
@@ -30,6 +32,7 @@ test("parsePrefs keeps well-formed fields", () => {
       wireframe: true,
       closed: ["go"],
       at: [10, 20],
+      size: [480, 520],
     }),
   );
   assert.equal(p.open, true);
@@ -39,6 +42,7 @@ test("parsePrefs keeps well-formed fields", () => {
   assert.equal(p.freeCam, false);
   assert.deepEqual(p.closed, ["go"]);
   assert.deepEqual(p.at, [10, 20]);
+  assert.deepEqual(p.size, [480, 520]);
 });
 
 test("parsePrefs drops malformed fields and bad JSON", () => {
@@ -49,6 +53,7 @@ test("parsePrefs drops malformed fields and bad JSON", () => {
       tab: "bogus",
       closed: ["go", 3],
       at: [1, "x"],
+      size: [MIN_PANEL_WIDTH - 10, MIN_PANEL_HEIGHT - 10],
     }),
   );
   assert.equal(p.open, false);
@@ -56,6 +61,7 @@ test("parsePrefs drops malformed fields and bad JSON", () => {
   assert.equal(p.tab, "go");
   assert.deepEqual(p.closed, ["go"]);
   assert.equal(p.at, null);
+  assert.equal(p.size, null);
   assert.equal(parsePrefs("{nope").open, false);
   assert.equal(parsePrefs(null).at, null);
   assert.equal(parsePrefs("null").open, false);

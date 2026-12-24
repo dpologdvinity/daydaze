@@ -220,7 +220,10 @@ function Walker({ index }: { index: number }) {
         indoor: false,
       });
       if (chance > 0) {
-        if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
+        if (coldRoll() < chance) {
+          healedNpcs.delete(npcId);
+          infectedNpcs.set(npcId, Date.now());
+        }
         if (!now.reaction) {
           walking.current.react = {
             id: reactionClip("sneezed-on"),
@@ -312,7 +315,9 @@ function Walker({ index }: { index: number }) {
         }
       }
     }
-    if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
+    if (!isSickNpc) {
+      pendingSneeze.current = 0;
+    } else if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
       pendingSneeze.current = 0;
       walking.current.react = {
         id: reactionClip("sneeze"),

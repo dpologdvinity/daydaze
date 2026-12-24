@@ -35,6 +35,9 @@ export type DevStats = {
   playerYaw: number;
 };
 
+export const MIN_PANEL_WIDTH = 280;
+export const MIN_PANEL_HEIGHT = 200;
+
 /** Switches and layout, all remembered across reloads. */
 export type DevPrefs = {
   open: boolean;
@@ -48,6 +51,8 @@ export type DevPrefs = {
   closed: readonly string[];
   /** Panel position from the top left, px; null is the default top center. */
   at: readonly [number, number] | null;
+  /** Panel size [width, height] in px; null uses the default CSS size. */
+  size: readonly [number, number] | null;
 };
 
 /** What the inspector shows: an object, or one instance of an instanced mesh. */
@@ -120,6 +125,7 @@ export const DEFAULT_PREFS: DevPrefs = {
   halfRes: false,
   closed: [],
   at: null,
+  size: null,
 };
 
 /** Reads saved prefs, keeping only well-formed fields. */
@@ -158,6 +164,16 @@ export function parsePrefs(raw: string | null): DevPrefs {
     at.every((n) => typeof n === "number" && Number.isFinite(n))
   ) {
     prefs.at = [Number(at[0]), Number(at[1])];
+  }
+  const size: unknown = Reflect.get(parsed, "size");
+  if (
+    Array.isArray(size) &&
+    size.length === 2 &&
+    size.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    Number(size[0]) >= MIN_PANEL_WIDTH &&
+    Number(size[1]) >= MIN_PANEL_HEIGHT
+  ) {
+    prefs.size = [Number(size[0]), Number(size[1])];
   }
   return prefs;
 }
@@ -218,6 +234,7 @@ export function patch(next: Partial<DevState>): void {
       halfRes,
       closed,
       at,
+      size,
     } = state;
     try {
       localStorage.setItem(
@@ -232,6 +249,7 @@ export function patch(next: Partial<DevState>): void {
           halfRes,
           closed,
           at,
+          size,
         }),
       );
     } catch {
