@@ -7660,3 +7660,24 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
 });
+
+test("museum field trail records ordered clues and retains its exhibit", async ({
+  page,
+}) => {
+  await page.goto("/?quality=low&still=1&room=museum");
+  await page.getByRole("button", { name: "Start Made by hand" }).click();
+  await expect(
+    page.getByRole("button", { name: "Collect field note" }),
+  ).toBeDisabled();
+  for (const room of ["pottery", "gallery", "thrift-temple", "museum"]) {
+    await page.goto(`/?quality=low&still=1&room=${room}`);
+    await page.getByRole("button", { name: "Collect field note" }).click();
+  }
+  await expect(
+    page.getByText("Clay, color and second chances · Exhibit complete"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("Clay, color and second chances · Exhibit complete"),
+  ).toBeVisible();
+});

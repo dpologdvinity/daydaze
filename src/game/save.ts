@@ -14,6 +14,7 @@ import {
   type FishJournal,
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import { cleanTrailJournal, type TrailJournal } from "./museumTrails.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -140,6 +141,7 @@ export type SaveV1 = {
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
   bouquet: Bouquet | null;
+  museumTrails?: TrailJournal;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
@@ -293,6 +295,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const swim = save.get("swim");
   const coins = save.get("coins");
   const bouquet = save.get("bouquet");
+  const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -371,6 +374,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     contests: cleanContests(save.get("contests")),
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
+    ...(museumTrails ? { museumTrails } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
