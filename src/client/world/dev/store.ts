@@ -56,6 +56,45 @@ export type Selection = {
   instanceId: number | null;
 };
 
+export const MIN_WALK_SPEED = 0.25;
+export const MAX_WALK_SPEED = 5;
+export const WALK_SPEED_PRESETS: readonly number[] = [0.5, 1, 2, 3, 5];
+
+/** Clamps a walking speed multiplier into the supported dev range. */
+export function clampWalkSpeed(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_WALK_SPEED, Math.max(MIN_WALK_SPEED, value));
+}
+
+/** Computes a spot `offset` m from the nearest NPC facing it, or null if none. */
+export function nearestNpcTarget(
+  fromX: number,
+  fromZ: number,
+  npcs: Iterable<{ x: number; z: number }>,
+  offset = 1.2,
+): { x: number; z: number; yaw: number } | null {
+  let best: { x: number; z: number } | null = null;
+  let bestDist = Infinity;
+  for (const npc of npcs) {
+    if (!Number.isFinite(npc.x) || !Number.isFinite(npc.z)) continue;
+    const d = Math.hypot(npc.x - fromX, npc.z - fromZ);
+    if (d < bestDist) {
+      bestDist = d;
+      best = npc;
+    }
+  }
+  if (!best) return null;
+  const dx = fromX - best.x;
+  const dz = fromZ - best.z;
+  const d = Math.hypot(dx, dz);
+  const ux = d > 0.01 ? dx / d : 0;
+  const uz = d > 0.01 ? dz / d : 1;
+  const x = best.x + ux * offset;
+  const z = best.z + uz * offset;
+  const yaw = Math.atan2(best.x - x, best.z - z);
+  return { x, z, yaw };
+}
+
 /** State that only lasts for the page (pausing survives no reload). */
 export type DevState = DevStats &
   DevPrefs & {
@@ -65,6 +104,8 @@ export type DevState = DevStats &
     devHour: number | null;
     /** Active city weather override, or null for auto/URL flag. */
     devWeather: DevWeather;
+    /** Player walking speed multiplier (1 = normal, up to 5×). */
+    walkSpeed: number;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -139,6 +180,7 @@ const initialState = (): DevState => ({
   selection: null,
   devHour: null,
   devWeather: null,
+  walkSpeed: 1,
   fps: 0,
   camera: "",
   calls: 0,
@@ -159,7 +201,11 @@ const PREF_KEYS: ReadonlySet<string> = new Set(Object.keys(DEFAULT_PREFS));
 
 /** Merges `next` in, saves prefs if any changed and wakes subscribers. */
 export function patch(next: Partial<DevState>): void {
-  state = { ...devState(), ...next };
+  const merged = { ...devState(), ...next };
+  if (next.walkSpeed !== undefined) {
+    merged.walkSpeed = clampWalkSpeed(next.walkSpeed);
+  }
+  state = merged;
   // the stats tick (twice a second) touches no prefs, so it never writes
   if (Object.keys(next).some((k) => PREF_KEYS.has(k))) {
     const {
@@ -201,6 +247,7 @@ export function resetPrefs(): void {
     ...DEFAULT_PREFS,
     open: true,
     paused: false,
+    walkSpeed: 1,
   });
 }
 
@@ -225,6 +272,11 @@ export function useFreeCam(): boolean {
   );
 }
 
+/** Dev walking speed multiplier (1 in production builds). */
+export function getDevWalkSpeed(): number {
+  return import.meta.env?.DEV ? devState().walkSpeed : 1;
+}
+
 /** The live scene and renderer, registered by the probe for the panel. */
 export const canvas: {
   scene: THREE.Scene | null;
@@ -247,6 +299,13 @@ export const actions: {
   teleport: (() => void) | null;
   /** Places the player at room/world coordinates (clamped to the walkable area). */
   teleportTo: ((x: number, z: number, yaw?: number) => void) | null;
+  /** Places the player beside the nearest mounted NPC, facing them. */
+  teleportToNearestNpc: (() => boolean) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
-} = { teleport: null, teleportTo: null, focus: null };
+} = {
+  teleport: null,
+  teleportTo: null,
+  teleportToNearestNpc: null,
+  focus: null,
+};

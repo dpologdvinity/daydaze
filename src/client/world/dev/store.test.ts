@@ -6,10 +6,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PREFS,
+  MAX_WALK_SPEED,
+  MIN_WALK_SPEED,
   PREFS_KEY,
   actions,
   canvas,
+  clampWalkSpeed,
   devState,
+  getDevWalkSpeed,
+  nearestNpcTarget,
   parsePrefs,
   patch,
   resetPrefs,
@@ -119,5 +124,38 @@ test("canvas and actions defaults are safe no-ops", () => {
   assert.equal(canvas.playerPose(), null);
   assert.equal(actions.teleport, null);
   assert.equal(actions.teleportTo, null);
+  assert.equal(actions.teleportToNearestNpc, null);
   assert.equal(actions.focus, null);
+});
+
+test("clampWalkSpeed and patch keep walkSpeed within bounds", () => {
+  assert.equal(clampWalkSpeed(Number.NaN), 1);
+  assert.equal(clampWalkSpeed(0), MIN_WALK_SPEED);
+  assert.equal(clampWalkSpeed(99), MAX_WALK_SPEED);
+  assert.equal(clampWalkSpeed(3.5), 3.5);
+  patch({ walkSpeed: 10 });
+  assert.equal(devState().walkSpeed, MAX_WALK_SPEED);
+  // Node test runner has no import.meta.env.DEV, so getter safely returns 1
+  assert.equal(getDevWalkSpeed(), 1);
+  resetPrefs();
+  assert.equal(devState().walkSpeed, 1);
+});
+
+test("nearestNpcTarget returns offset facing spot for closest finite NPC", () => {
+  assert.equal(nearestNpcTarget(0, 0, []), null);
+  assert.equal(nearestNpcTarget(0, 0, [{ x: Number.NaN, z: 1 }]), null);
+  const picked = nearestNpcTarget(0, 0, [
+    { x: 20, z: 0 },
+    { x: 5, z: 0 },
+  ]);
+  assert.ok(picked);
+  assert.ok(Math.abs(picked.x - 3.8) < 1e-9);
+  assert.ok(Math.abs(picked.z) < 1e-9);
+  assert.ok(Math.abs(picked.yaw - Math.PI / 2) < 1e-9);
+
+  const overlapping = nearestNpcTarget(2, 3, [{ x: 2, z: 3 }], 1.5);
+  assert.ok(overlapping);
+  assert.ok(Math.abs(overlapping.x - 2) < 1e-9);
+  assert.ok(Math.abs(overlapping.z - 4.5) < 1e-9);
+  assert.ok(Math.abs(Math.abs(overlapping.yaw) - Math.PI) < 1e-9);
 });

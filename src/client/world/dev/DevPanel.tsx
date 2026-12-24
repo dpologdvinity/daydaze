@@ -79,13 +79,21 @@ import {
   symptomsSuppressed,
   tissueReady,
 } from "../../../game/cold.ts";
-import { coldDesk, infectNearestNpc, simulateSneezeOnPlayer } from "../cold.ts";
+import {
+  coldDesk,
+  healNearestNpc,
+  infectNearestNpc,
+  simulateSneezeOnPlayer,
+} from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
 import {
+  MAX_WALK_SPEED,
+  MIN_WALK_SPEED,
+  WALK_SPEED_PRESETS,
   actions,
   canvas,
   devState,
@@ -265,6 +273,13 @@ function ColdSection() {
           onClick={() => infectNearestNpc()}
         >
           Sick nearest NPC
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => healNearestNpc()}
+        >
+          Heal nearest NPC
         </button>
         <button
           type="button"
@@ -659,6 +674,13 @@ function GoSection({
           >
             Teleport to view
           </button>
+          <button
+            type="button"
+            className="dp-btn"
+            onClick={() => actions.teleportToNearestNpc?.()}
+          >
+            Teleport to nearest NPC
+          </button>
           {player && (
             <CopyButton
               label="Copy ?at=&yaw="
@@ -915,8 +937,35 @@ function PlayerSection({
   save: unknown;
   onCoins: (n: number) => void;
 }) {
+  const { walkSpeed } = useDev();
+  const speedLabel = `${walkSpeed.toFixed(2).replace(/\.?0+$/, "")}×`;
   return (
     <>
+      <Section title="Movement">
+        <SliderRow
+          label="Walk speed"
+          min={MIN_WALK_SPEED}
+          max={MAX_WALK_SPEED}
+          step={0.25}
+          value={walkSpeed}
+          display={speedLabel}
+          onChange={(v) => patch({ walkSpeed: v })}
+        />
+        <div className="dp-row" style={{ gap: 4 }}>
+          {WALK_SPEED_PRESETS.map((speed) => (
+            <button
+              key={speed}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              data-active={walkSpeed === speed}
+              onClick={() => patch({ walkSpeed: speed })}
+            >
+              {speed}×
+            </button>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Coins & save">
         <div className="dp-row" style={{ justifyContent: "space-between" }}>
           <span>
