@@ -7660,3 +7660,35 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
 });
+
+test("city car meet checks in a nearby parked car once", async ({ page }) => {
+  test.setTimeout(330_000);
+  const now = new Date("2026-12-24T12:05:00Z");
+  await page.clock.setFixedTime(now);
+  const { meetAt } = await import("../src/game/city/carMeets.ts");
+  const meet = meetAt(now.getTime());
+  await seedSave(page, {
+    car: { id: "quill-lite", color: "#ff4fb3", at: meet.at, yaw: 0, fuel: 1 },
+  });
+  await page.goto(
+    `/?room=city&quality=low&still=1&at=${meet.at[0] + 3},${meet.at[1]}`,
+  );
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.getByRole("button", { name: "Car meets", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Show your car", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Checked in", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Meets attended: 1", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Car meets", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Checked in", exact: true }),
+  ).toBeDisabled();
+});

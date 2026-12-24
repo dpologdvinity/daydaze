@@ -1,0 +1,94 @@
+// Shared, rotating car meets at existing drivable fuel forecourts.
+import { GAS_STATIONS, outX, type GasStation } from "./gasStations.ts";
+import type { ParkedCar } from "./drive.ts";
+import type { Vec2 } from "../walk.ts";
+import { addXp, type Progression } from "../progression/progression.ts";
+import { earn } from "../wallet.ts";
+import { isRecord } from "../typed.ts";
+export const MEET_SLOT_MS = 15 * 60 * 1000;
+const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
+export type CarMeet = {
+  slot: number;
+  station: GasStation;
+  theme: (typeof THEMES)[number];
+  at: Vec2;
+  ends: number;
+};
+export type CarMeetJournal = { slot: number; attended: number };
+
+export function meetAt(now: number): CarMeet {
+  const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
+  const index = slot % GAS_STATIONS.length;
+  const station = GAS_STATIONS[index] ?? GAS_STATIONS[0];
+  return {
+    slot,
+    station,
+    theme: THEMES[index] ?? THEMES[0],
+    at: [outX(station, 10), (station.z0 + station.z1) / 2],
+    ends: (slot + 1) * MEET_SLOT_MS,
+  };
+}
+
+export function cleanCarMeetJournal(
+  value: unknown,
+): CarMeetJournal | undefined {
+  if (
+    !isRecord(value) ||
+    typeof value.slot !== "number" ||
+    !Number.isSafeInteger(value.slot) ||
+    value.slot < 0 ||
+    typeof value.attended !== "number" ||
+    !Number.isSafeInteger(value.attended) ||
+    value.attended < 1 ||
+    value.attended > value.slot + 1
+  )
+    return undefined;
+  return { slot: value.slot, attended: value.attended };
+}
+
+export function canAttendMeet(
+  meet: CarMeet,
+  car: ParkedCar | null,
+  player: Vec2,
+  driving: boolean,
+): boolean {
+  return (
+    !driving &&
+    !!car &&
+    Math.hypot(car.at[0] - meet.at[0], car.at[1] - meet.at[1]) <= 5 &&
+    Math.hypot(player[0] - car.at[0], player[1] - car.at[1]) <= 5
+  );
+}
+
+export function recordCarMeet<
+  T extends {
+    car: ParkedCar | null;
+    carMeets?: CarMeetJournal;
+    progression: Progression;
+    coins: number;
+  },
+>(
+  save: T,
+  meet: CarMeet,
+  player: Vec2,
+  driving: boolean,
+  guest: boolean,
+): T | null {
+  if (
+    !canAttendMeet(meet, save.car, player, driving) ||
+    (save.carMeets?.slot ?? -1) >= meet.slot
+  )
+    return null;
+  const carMeets = {
+    slot: meet.slot,
+    attended: (save.carMeets?.attended ?? 0) + 1,
+  };
+  if (!guest) return { ...save, carMeets };
+  const reward = addXp(save.progression, "fame", 20);
+  return {
+    ...save,
+    carMeets,
+    progression: reward.progression,
+    coins: earn(save.coins, reward.coins),
+  };
+}
