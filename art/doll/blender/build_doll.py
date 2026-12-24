@@ -652,10 +652,11 @@ def build_body():
     global MARKS
     # a jewelry-only build writes nothing but jewelry: no face masks either
     MARKS = {}
-    if not JEWELRY_ONLY:
+    skip_skin = JEWELRY_ONLY or (os.environ.get("HAIR_ONLY") and os.environ.get("HAIR_SKIP_SKIN"))
+    if not skip_skin:
         print("Baking face masks", flush=True)
         MARKS = face_maps(ob, src)
-    if not JEWELRY_ONLY:
+    if not skip_skin:
         print("Baking skin detail", flush=True)
         skin_detail.bake(ob, os.path.join(MH, "3dobjs", "base.obj"),
                          os.path.join(HERE, ".cache", "skin-detail-source.png"),

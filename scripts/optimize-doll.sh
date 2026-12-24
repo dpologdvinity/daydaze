@@ -10,7 +10,7 @@
 set -euo pipefail
 # DOLL_OUT: where build_doll.py wrote them, when not the default
 IN="${DOLL_OUT:-$(dirname "$0")/../art/doll/blender/.cache/out}"
-OUT="$(dirname "$0")/../public/models/doll"
+OUT="${DOLL_OPT_OUT:-$(dirname "$0")/../public/models/doll}"
 mkdir -p "$OUT"
 OPTS=(--compress meshopt --texture-compress webp --texture-size 1024
   --simplify false --join false --instance false --flatten false --palette false --prune-attributes false)
@@ -109,6 +109,11 @@ for src in "${files[@]}"; do
       # the spiky pony's sculpt is 16k triangles: a fifth would pass the
       # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
       case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;; esac
+      # Dense separated sculpts need a looser far-only simplification to fit
+      # the crowd budget; the near asset above retains the full source.
+      case "$name" in
+        hair-faux-hawk | hair-faux-hawk-m | hair-wavy-side-part | hair-wavy-side-part-m | hair-middle-part-flow | hair-middle-part-flow-m | hair-undercut-swoop | hair-undercut-swoop-m | hair-fade-quiff | hair-fade-quiff-m | hair-textured-fade | hair-textured-fade-m | hair-tousled-fringe | hair-tousled-fringe-m | hair-curly-top | hair-curly-top-m) ratio=0.05; err=1 ;;
+      esac
       "$GLTF_TRANSFORM" simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
       lo_opts=("${OPTS[@]}")
       # far hair: no head-shape keys, a 128 px atlas

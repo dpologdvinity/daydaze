@@ -541,7 +541,12 @@ export const GARMENTS = [
     label: "Male shirt untucked bd1",
     from: null,
   },
-  { id: "ews-striped-shirt", slot: "top", label: "Striped shirt", from: null },
+  {
+    id: "ews-striped-shirt",
+    slot: "top",
+    label: "Stripe-print shirt",
+    from: null,
+  },
   {
     id: "janexx-old-female-sweater",
     slot: "top",

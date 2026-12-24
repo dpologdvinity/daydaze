@@ -1,0 +1,72 @@
+/* The photo booth has a square portrait preview and a small pose picker. */
+.ui-sheet.photo-booth-panel {
+  width: min(470px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  z-index: var(--z-sheet);
+}
+
+.photo-booth-panel .ui-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.booth-preview {
+  position: relative;
+  width: min(100%, 42dvh);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: #63244c;
+}
+
+.booth-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(36px, 10vw, 70px);
+  font-weight: 800;
+  color: white;
+  text-shadow: 0 2px 9px #270b23;
+  pointer-events: none;
+}
+
+.booth-poses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  border: 0;
+  padding: 0;
+}
+
+.booth-poses [aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.booth-print {
+  width: min(100%, 45dvh);
+  height: auto;
+  margin-inline: auto;
+  box-shadow: 0 4px 16px #1f0b20;
+  animation: booth-develop 240ms ease-out;
+}
+
+@keyframes booth-develop {
+  from {
+    opacity: 0.25;
+    filter: brightness(2);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth-print {
+    animation: none;
+  }
+}

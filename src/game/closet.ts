@@ -24,8 +24,6 @@ export {
   cleanCloset,
   type ClosetCategory,
   type ClosetSave,
-  type SavedLook,
-  type SavedOutfit,
 } from "./closetSave.ts";
 
 /** What a garment or accessory looks like it is for; the closet's style filter. */

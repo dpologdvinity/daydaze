@@ -39,10 +39,10 @@ export const MAX_LOOKS = 12;
 export const MAX_NAME = 24;
 
 /** Clothing put away: a name and its wear code (wardrobe.ts). */
-export type SavedOutfit = { name: string; wear: string };
+type SavedOutfit = { name: string; wear: string };
 
 /** A snapshot of every customization, independent of clothing-only outfits. */
-export type SavedLook = {
+type SavedLook = {
   name: string;
   look: Look;
   body: BodyShape;
