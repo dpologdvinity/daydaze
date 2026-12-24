@@ -161,6 +161,9 @@ function RoundStatus({
 export function FieldGamesPanel() {
   const { near, run, light, bests } = fieldGames.use();
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!near && !run) setOpen(false);
+  }, [near, run]);
   if (!near && !run) return null;
   if (!open && !run) {
     return (

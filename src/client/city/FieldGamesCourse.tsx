@@ -127,6 +127,7 @@ export function FieldGamesCourse({ player }: { player: Player }) {
     },
     [canvas],
   );
+  const lastPlayer = useRef(player);
   const placeSeq = useRef(player.placeSeq);
   useEndOnUnmount(leaveField);
   useFrame(() => {
@@ -152,9 +153,12 @@ export function FieldGamesCourse({ player }: { player: Player }) {
         x,
         y,
         z,
-        onFoot && placeSeq.current === player.placeSeq,
+        onFoot &&
+          lastPlayer.current === player &&
+          placeSeq.current === player.placeSeq,
       );
     }
+    lastPlayer.current = player;
     placeSeq.current = player.placeSeq;
   });
 

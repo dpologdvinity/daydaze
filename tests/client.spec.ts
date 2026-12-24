@@ -1348,7 +1348,7 @@ test("the player drives their car down the avenue and parks it @city", async ({
 test("Uptown Park field games launch and score real movement @city", async ({
   page,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const url = `${LOW}&room=city&view=room&at=254,-279&cam=256,9,-265,246,0.16,-275&time=14:00&weather=clear`;
   await page.goto(url);
   const view = canvasOf(page);
@@ -1397,6 +1397,18 @@ test("Uptown Park field games launch and score real movement @city", async ({
   // counts, with no timed deadline on slow software-rendered browsers.
   await view.click({ position: { x: 640, y: 400 } });
   await expect(memory).toContainText("1/4 lanterns", { timeout: 90_000 });
+
+  // Same-city fast travel replaces the avatar while this course stays mounted.
+  // Even a warp back into the park ends the current round.
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const places = map.getByRole("region", { name: "Places" });
+  await places.locator("summary", { hasText: "Uptown" }).click();
+  await places.getByRole("button", { name: "Park field games" }).click();
+  await expect(map).toBeHidden();
+  await expect(memory).toContainText("Round ended.", { timeout: 150_000 });
+  await expect(view).toHaveAttribute("data-field-game", "idle");
+
   await page.reload();
   await expect(launcher).toBeVisible({ timeout: 180_000 });
   await expect(memory).toHaveCount(0);
