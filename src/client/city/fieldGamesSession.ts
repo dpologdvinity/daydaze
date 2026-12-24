@@ -71,7 +71,10 @@ export function tickRound(
   fieldGames.set({
     run: next,
     light: nextLight,
-    bests: best === bests[run.game] ? bests : { ...bests, [run.game]: best },
+    bests:
+      best === undefined || best === bests[run.game]
+        ? bests
+        : { ...bests, [run.game]: best },
   });
 
   if (next.result === "finished") playChime(0.6);

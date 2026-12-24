@@ -317,7 +317,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-day", "storefront-skylark", "storefront-galleria"],
   ],
   [
-    /^(?:src\/client\/city\/[Ff]ieldGames|src\/game\/city\/parkGames\.ts$)/,
+    /^(?:src\/client\/city\/(?:FieldGames|fieldGames)|src\/game\/city\/parkGames\.ts$)/,
     [
       "park-games-menu",
       "park-games-memory",
