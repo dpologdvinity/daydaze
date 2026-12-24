@@ -71,10 +71,11 @@ import {
   homeObjectName,
 } from "./roomInstance.ts";
 
+import { PROGRESS_REV_HEADER } from "../../../src/net/progress.ts";
 import {
   ladderBoard,
   loadProgress,
-  persistAccountSave,
+  persistAccountSaveWithRev,
   scoreBoard,
   updateProgress,
 } from "../progressStore.ts";
@@ -290,13 +291,14 @@ async function friendsOf(env: Env, id: string) {
   return friendLists(sentTo, receivedFrom, names, rooms);
 }
 
-/** What the client needs of a state: totals, title and today's headroom. */
-function progressBody(state: ProgressState, now: number) {
+/** What the client needs of a state: totals, title, today's headroom and revision. */
+function progressBody(state: ProgressState, now: number, rev: number) {
   const today = state.day === dayOf(now) ? state.dayXp : 0;
   return {
     xp: state.xp,
     title: state.title,
     dailyXpLeft: Math.max(0, DAILY_XP_CAP - today),
+    rev,
   };
 }
 
@@ -447,14 +449,21 @@ async function handle(
         ? loadSave(data, session.name)
         : createDefaultSave(session.name);
       // XP and the title are the server's; the stored copy only carries them
-      const { state } = await loadProgress(env.DB, session.id, session.name);
+      const { state, rev } = await loadProgress(
+        env.DB,
+        session.id,
+        session.name,
+      );
       const save = {
         ...stored,
         hobbyCoins: stored.hobbyCoins ?? 0,
         progression: progressionOf(state),
       };
       return new Response(serializeSave(save), {
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          [PROGRESS_REV_HEADER]: String(rev),
+        },
       });
     }
     case "save-put": {
@@ -465,7 +474,7 @@ async function handle(
         return error(400, "invalid-save");
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
-      const owned = await persistAccountSave(
+      const owned = await persistAccountSaveWithRev(
         env.DB,
         session.id,
         session.name,
@@ -473,7 +482,14 @@ async function handle(
         Date.now(),
         hobbiesOnly,
       );
-      return owned === "busy" ? error(409, "busy") : json(owned);
+      return owned === "busy"
+        ? error(409, "busy")
+        : new Response(JSON.stringify(owned.save), {
+            headers: {
+              "Content-Type": "application/json",
+              [PROGRESS_REV_HEADER]: String(owned.rev),
+            },
+          });
     }
     case "progress":
     case "progress-score":
@@ -487,8 +503,12 @@ async function handle(
       if (session.isGuest) return error(403, "guest-progress-is-local");
       const now = Date.now();
       if (route.kind === "progress") {
-        const { state } = await loadProgress(env.DB, session.id, session.name);
-        return json(progressBody(state, now));
+        const { state, rev } = await loadProgress(
+          env.DB,
+          session.id,
+          session.name,
+        );
+        return json(progressBody(state, now, rev));
       }
       const body = await readJson(request);
       const score =
@@ -615,7 +635,10 @@ async function handle(
       );
       if (outcome === "busy") return error(409, "busy");
       if (!outcome) return error(422, "refused");
-      return json({ ...outcome.result, ...progressBody(outcome.state, now) });
+      return json({
+        ...outcome.result,
+        ...progressBody(outcome.state, now, outcome.rev),
+      });
     }
     case "board-score":
       return json(await scoreBoard(env.DB, route.game, session.id, Date.now()));

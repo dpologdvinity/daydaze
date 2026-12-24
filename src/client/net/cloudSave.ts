@@ -16,6 +16,7 @@ import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision } from "./progressRevision.ts";
 import {
   createSaveSync,
   mayPush,
@@ -46,7 +47,12 @@ export function useCloudSave(
     confirmedHobbies.current = new Set();
   }, [me?.id]);
   const accept = useCallback(
-    (value: SaveV1, sent: string | undefined, uploaded: SaveV1) => {
+    (
+      value: SaveV1,
+      sent: string | undefined,
+      uploaded: SaveV1,
+      rev?: number,
+    ) => {
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
@@ -87,16 +93,22 @@ export function useCloudSave(
             note: "This completion could not be saved after your account changed elsewhere.",
           });
       }
-      onProgress(value.progression);
+      const fresh = sent !== undefined && acceptProgressRevision(sent, rev);
+      if (fresh)
+        onProgress(
+          rev === undefined ? value.progression : { ...value.progression, rev },
+        );
+
       onSave((current) => {
         if (current.name !== value.name) return current;
         // Apply the accepted pantry and replay only post-upload edits.
         const changed =
           JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
           JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
-        const base = changed
-          ? rebaseHobbyMaterials(uploaded, current, value)
-          : current;
+        const base =
+          fresh && changed
+            ? rebaseHobbyMaterials(uploaded, current, value)
+            : current;
         return mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
@@ -128,7 +140,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok) accept(r.value, sent, value);
+              if (r.ok) accept(r.value, sent, value, r.progressRev);
             });
         },
         delayMs: 4000,
@@ -158,6 +170,10 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        const activeId = account.get().me?.id;
+        const adoptCloudProgress = activeId
+          ? acceptProgressRevision(activeId, cloud.progressRev)
+          : true;
         const loaded = {
           ...cloud.value,
           hobbyCoins: cloud.value.hobbyCoins ?? 0,
@@ -171,13 +187,16 @@ export function useCloudSave(
             loaded,
             ["progression", "hobbyCoins"],
           );
+          const withProgress = adoptCloudProgress
+            ? next
+            : { ...next, progression: current.progression };
           const wallet =
             current.name === loaded.name && current.coins !== base.coins
               ? adoptHobbyPrizeState(
-                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
+                  { ...withProgress, hobbyCoins: current.hobbyCoins ?? 0 },
                   { ...loaded, hobbyCoins: loaded.hobbyCoins },
                 )
-              : next;
+              : withProgress;
           const samePlayer = current.name === loaded.name;
           const localPantry =
             samePlayer &&
@@ -202,10 +221,15 @@ export function useCloudSave(
           const merged = samePlayer
             ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
             : restored;
-          if (dirty || merged !== next) sync.push(merged);
+          if (dirty || merged !== withProgress) sync.push(merged);
           return merged;
         });
-        onProgress(loaded.progression);
+        if (adoptCloudProgress)
+          onProgress(
+            cloud.progressRev === undefined
+              ? loaded.progression
+              : { ...loaded.progression, rev: cloud.progressRev },
+          );
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
@@ -243,7 +267,7 @@ export function useCloudSave(
         void onlineSession()
           ?.storeSave(current, confirmed.current !== null && !needsPantry)
           .then((r) => {
-            if (r.ok) accept(r.value, sent, current);
+            if (r.ok) accept(r.value, sent, current, r.progressRev);
           })
           .catch(() => undefined);
       }
