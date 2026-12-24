@@ -426,6 +426,68 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "toast bread",
+        author: "timmy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/15be001f296046aeb1d8908b3fe298a8",
+        usedFor: "Home cooking plated practice display (three detail levels).",
+      },
+      {
+        title: "Sage Glazed Dinner Plate - Free CC0 3D Model",
+        author: "Horrd",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5a93416e37804018ba224b355a5edfda",
+        usedFor: "Home cooking plated plate display (three detail levels).",
+      },
+      {
+        title: "Caprese salad",
+        author: "Marco De Simone",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/1dd949d921744fe08f214b373f93bef1",
+        usedFor:
+          "Home cooking plated tomato salad display (three detail levels).",
+      },
+      {
+        title: "Carrot soup",
+        author: "Fantom Matter",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/96ad3cd8ede34667ba5b4819cc4335f8",
+        usedFor:
+          "Home cooking plated carrot soup display (three detail levels).",
+      },
+      {
+        title: "Pizza_vegetarian",
+        author: "Iar",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/d4fccd84036e4171814f52f35a3208bd",
+        usedFor:
+          "Home cooking plated pepper flatbread display (three detail levels).",
+      },
+      {
+        title: "Strawberry tart",
+        author: "alban",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90d9f12e0bf54f3d833d9db3ad7614bc",
+        usedFor:
+          "Home cooking plated strawberry tart display (three detail levels).",
+      },
+      {
+        title: "Padron Peppers",
+        author: "hahamaster22",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/4105a5b4ff044283a422b6800fa70065",
+        usedFor:
+          "Home cooking plated roast vegetables display (three detail levels).",
+      },
+      {
+        title: "Tabouleh Salad",
+        author: "burhanxyz",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ade43c458f9b4470b2e9a18f122b463a",
+        usedFor:
+          "Home cooking plated garden salsa display (three detail levels).",
+      },
+      {
         title: "low poly phone booth",
         author: "creosine",
         license: "CC-BY 4.0",

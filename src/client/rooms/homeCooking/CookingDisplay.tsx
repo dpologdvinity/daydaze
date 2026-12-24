@@ -15,6 +15,7 @@ import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { HobbyProp } from "../shared/HobbyProp.tsx";
 import { cookingDisplay } from "./display.ts";
+import { RecipeDish } from "./RecipeDish.tsx";
 
 const TOMATO: Record<StaticAssetDetail, string> = {
   low: "cooking-tomato",
@@ -58,12 +59,19 @@ export function CookingDisplay({
 }: {
   furniture: readonly Furniture[];
 }): JSX.Element | null {
-  const { recipe } = cookingDisplay.use();
+  const { recipe, plated } = cookingDisplay.use();
   const surface =
     furniture.find((piece) => piece.id === "kitchen-cabinet") ??
     furniture.find((piece) => piece.id === "table");
   if (!surface || !recipe) return null;
   const [x, z] = centerOf(surface);
+  if (plated) {
+    return (
+      <group position={[x, FURNITURE_CATALOG[surface.id].height, z]}>
+        <RecipeDish recipe={plated} />
+      </group>
+    );
+  }
   const tomato = recipeIngredients(recipe).some(
     ([ingredient]) => ingredient === "tomato",
   );

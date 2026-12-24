@@ -700,6 +700,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
   [
+    /^public\/models\/food\/cooking-dish-/,
+    ["apartment-plated-low", "apartment-plated-ultra"],
+  ],
+  [
     /^public\/models\/food\/cooking-tomato/,
     ["apartment-cooking-high", "apartment-cooking-low"],
   ],

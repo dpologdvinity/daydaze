@@ -5220,6 +5220,11 @@ test("apartment home cooking: complete a recipe from the farm and garden", async
   for (const action of ["Wash", "Chop", "Mix", "Plate"])
     await panel.getByRole("button", { name: action, exact: true }).click();
   await expect(panel.getByRole("status")).toContainText("Quality 100%");
+  await expect(
+    page.locator(
+      "canvas:is([data-plated-recipe-tomato-salad-low], [data-plated-recipe-tomato-salad-medium], [data-plated-recipe-tomato-salad-high])",
+    ),
+  ).toBeVisible({ timeout: 150_000 });
   await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
     "tomato: 0 / 2",
   );
