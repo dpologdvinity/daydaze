@@ -8,6 +8,7 @@ import {
 } from "../../game/inventory.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision } from "./progressRevision.ts";
 import {
   createSaveSync,
   mayPush,
@@ -56,7 +57,16 @@ export function useCloudSave(
                   confirmedStrains.current,
                   r.value.strainCollection,
                 );
-                onProgress(r.value.progression);
+                if (
+                  sent !== undefined &&
+                  acceptProgressRevision(sent, r.progressRev)
+                ) {
+                  onProgress(
+                    r.progressRev !== undefined
+                      ? { ...r.value.progression, rev: r.progressRev }
+                      : r.value.progression,
+                  );
+                }
                 onSave((current) => {
                   if (current.name !== r.value.name) return current;
                   const fishJournal = mergeFishJournals(
@@ -102,6 +112,10 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        const activeId = account.get().me?.id;
+        const adoptCloudProgress = activeId
+          ? acceptProgressRevision(activeId, cloud.progressRev)
+          : true;
         confirmedJournal.current = cloud.value.fishJournal;
         confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
@@ -110,18 +124,26 @@ export function useCloudSave(
             current,
             cloud.value,
           );
+          const withProgress = adoptCloudProgress
+            ? next
+            : { ...next, progression: current.progression };
           // Fishing discoveries are monotonic. Keep both local and cloud
           // records when the save belongs to this same player.
           const fishJournal =
             current.name === cloud.value.name
               ? mergeFishJournals(
-                  mergeFishJournals(cloud.value.fishJournal, next.fishJournal),
+                  mergeFishJournals(
+                    cloud.value.fishJournal,
+                    withProgress.fishJournal,
+                  ),
                   current.fishJournal,
                 )
-              : next.fishJournal;
+              : withProgress.fishJournal;
           const merged =
-            fishJournal === next.fishJournal ? next : { ...next, fishJournal };
-          if (dirty || merged !== next) sync.push(merged);
+            fishJournal === withProgress.fishJournal
+              ? withProgress
+              : { ...withProgress, fishJournal };
+          if (dirty || merged !== withProgress) sync.push(merged);
           return merged;
         });
         account.set({ cloudReady: true });

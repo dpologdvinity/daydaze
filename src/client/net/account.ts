@@ -6,6 +6,10 @@ import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { stillReady } from "../../net/client/saveSync.ts";
+import {
+  acceptProgressRevision,
+  resetProgressRevision,
+} from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
 /** Who you're playing as online: a guest, or a signed-in account. */
@@ -67,6 +71,7 @@ export async function signIn(
     return;
   }
   const me = result.value;
+  resetProgressRevision(me.id);
   if (kind === "login") {
     // useCloudSave loads the account's save before anything goes up
     refreshAccount(false);
@@ -79,6 +84,7 @@ export async function signIn(
   // guest's (capped) and replies with what the account now has
   const up = await session.storeSave({ ...save, name: me.name });
   if (up.ok) {
+    const acceptRev = acceptProgressRevision(me.id, up.progressRev);
     const { name, progression } = up.value;
     // XP that moved while the upload was in flight already carries a newer
     // server reply (a visit or score), so only an untouched total is replaced
@@ -87,9 +93,10 @@ export async function signIn(
     onSave((s) => ({
       ...s,
       name,
-      progression: untouched(s)
-        ? { ...s.progression, xp: progression.xp, title: progression.title }
-        : s.progression,
+      progression:
+        acceptRev && untouched(s)
+          ? { ...s.progression, xp: progression.xp, title: progression.title }
+          : s.progression,
     }));
   }
   const trimmed =
@@ -118,6 +125,7 @@ export async function signOut(save: SaveV1): Promise<void> {
     return;
   }
   await session.signOut();
+  resetProgressRevision(null);
   refreshAccount();
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
 }

@@ -151,6 +151,7 @@ import {
   jewelryOf,
   seededJewelry,
 } from "../../../game/jewelry.ts";
+import { FaceMask } from "./FaceMask.tsx";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
@@ -304,6 +305,8 @@ type Props = {
   onAppearanceParts?: ((parts: AppearancePart[]) => void) | undefined;
   /** Closet body sliders, 0 to 100 each. */
   body?: BodyShape | undefined;
+  /** Whether a wearable medical face mask is on (cold protection, #1363). */
+  masked?: boolean | undefined;
   look: Look;
   swim?: SwimLook | null | undefined;
   mood: Mood;
@@ -470,7 +473,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
   const gltf = useGLTF(`${MODELS}/body${m}.glb`);
   const loGltf = useGLTF(`${MODELS}/body${m}-lo.glb`);
   const surface = useTexture(
-    `/models/doll-skin-surface${m}.png`,
+    `/models/doll/textures/doll-skin-surface${m}.png`,
     prepareSkinSurface,
   );
   const invalidate = useThree((s) => s.invalidate);
@@ -1609,6 +1612,7 @@ export function HumanDoll({
   still = false,
   frozen = false,
   bare = false,
+  masked = false,
   capture = false,
   body: selectedShape = DEFAULT_BODY,
   appearance = SAVED_APPEARANCE,
@@ -2611,6 +2615,15 @@ export function HumanDoll({
             bones={body.bones}
             far={farParts}
             onMeshes={track("glasses")}
+          />
+        </Suspense>
+      )}
+      {masked && (
+        <Suspense fallback={null}>
+          <FaceMask
+            suffix={modelSuffix(look)}
+            bones={body.bones}
+            far={farParts}
           />
         </Suspense>
       )}
