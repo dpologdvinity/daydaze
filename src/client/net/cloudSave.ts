@@ -10,7 +10,7 @@ import {
   mergePhotoAssignments,
   type PhotoAssignmentId,
 } from "../../game/photoAssignments.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -78,7 +78,7 @@ export function useCloudSave(
                   );
                 }
                 onSave((current) => {
-                  if (current.name !== r.value.name) return current;
+                  if (!sameSaveIdentity(current, r.value)) return current;
                   const fishJournal = mergeFishJournals(
                     current.fishJournal,
                     r.value.fishJournal,
@@ -208,6 +208,17 @@ export function useCloudSave(
                 confirmedJournal.current,
                 r.value.fishJournal,
               );
+              onSave((current) => {
+                if (!sameSaveIdentity(current, r.value)) return current;
+                const before = current.photoAssignments ?? [];
+                const photoAssignments = mergePhotoAssignments(
+                  before,
+                  r.value.photoAssignments ?? [],
+                );
+                return before === photoAssignments
+                  ? current
+                  : { ...current, photoAssignments };
+              });
               confirmedPhotos.current = mergePhotoAssignments(
                 confirmedPhotos.current,
                 r.value.photoAssignments ?? [],
@@ -232,7 +243,7 @@ export function useCloudSave(
       }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing, onProgress]);
+  }, [pushing, onProgress, onSave]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

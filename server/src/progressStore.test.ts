@@ -970,7 +970,7 @@ test("updateProgress and persistAccountSaveWithRev report committed progress rev
   assert.equal(saved.save.progression.xp.street, first.state.xp.street);
 });
 
-test("finishing a photo set across concurrent saves grants Fame once", async () => {
+test("client photo sets merge across concurrent saves without granting server Fame", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u", "Mango");
   const save = createDefaultSave("Mango");
@@ -1001,7 +1001,7 @@ test("finishing a photo set across concurrent saves grants Fame once", async () 
   const retry = await persistAccountSave(db, "u", save.name, save, NOW + 3);
   assert.ok(retry !== "busy");
   assert.equal(retry.photoAssignments?.length, 4);
-  assert.equal(retry.progression.xp.fame, 40);
+  assert.equal(retry.progression.xp.fame, 0);
   const board = await ladderBoard(db, "fame", "u", NOW + 3);
-  assert.equal(board.you?.value, 40);
+  assert.equal(board.you?.value ?? 0, 0);
 });

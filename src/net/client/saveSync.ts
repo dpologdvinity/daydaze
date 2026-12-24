@@ -189,9 +189,14 @@ export function mergePlayerCloudSave(
   );
   const strainsDirty = strainCollection !== cloud.strainCollection;
   const cloudPhotos = cloud.photoAssignments ?? [];
-  const photoAssignments = sameSaveIdentity(current, cloud)
-    ? mergePhotoAssignments(cloudPhotos, current.photoAssignments ?? [])
-    : cloudPhotos;
+  const incomingPhotos = sameSaveIdentity(current, cloud)
+    ? (current.photoAssignments ?? [])
+    : sameSaveIdentity(base, current)
+      ? (current.photoAssignments ?? []).filter(
+          (id) => !(base.photoAssignments ?? []).includes(id),
+        )
+      : [];
+  const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
   if (!walletDirty && !strainsDirty && !photosDirty) return merged;
   return {

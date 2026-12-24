@@ -24,7 +24,6 @@ import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   PHOTO_ASSIGNMENTS,
   PHOTO_SETS,
-  PHOTO_SET_XP,
   type PhotoAssignmentId,
 } from "../../game/photoAssignments.ts";
 import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../albumSnaps.ts";
@@ -108,9 +107,7 @@ export function Collections({
               </h3>
               {PHOTO_SETS.map(({ id, title }) => (
                 <section key={id} aria-label={title}>
-                  <h4>
-                    {title} · {PHOTO_SET_XP} Fame XP
-                  </h4>
+                  <h4>{title}</h4>
                   <ul className="closet-sets">
                     {PHOTO_ASSIGNMENTS.filter((entry) => entry.set === id).map(
                       (entry) => (

@@ -1,6 +1,6 @@
 // A city hobby prop with authored low, medium, and source-detail models.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Vector3, type Group } from "three";
 import { useQuality } from "../../world/quality.ts";
 import { AssetSlot } from "./AssetBoundary.tsx";
@@ -13,11 +13,13 @@ export function CityHobbyProp({
   width,
   depth,
   height,
+  fallback = null,
 }: {
   model: string;
   width: number;
   depth: number;
   height: number;
+  fallback?: ReactNode;
 }) {
   const quality = useQuality();
   const anchor = useRef<Group>(null);
@@ -54,7 +56,11 @@ export function CityHobbyProp({
       <AssetSlot
         key={detail}
         fallback={
-          detail === "low" ? null : <AssetSlot>{render("low")}</AssetSlot>
+          detail === "low" ? (
+            fallback
+          ) : (
+            <AssetSlot fallback={fallback}>{render("low")}</AssetSlot>
+          )
         }
       >
         {render(detail)}

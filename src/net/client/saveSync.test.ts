@@ -292,3 +292,34 @@ test("photo assignments merge with the same profile and stay private across acco
   );
   assert.deepEqual(switched.save.photoAssignments, ["marina-sunrise"]);
 });
+
+test("captures made during an account fetch survive while earlier profile entries do not", () => {
+  const initial = createDefaultSave("Mango");
+  const base = loadSave(
+    JSON.stringify({
+      ...initial,
+      profileId: "local-old",
+      photoAssignments: ["museum-archive"],
+    }),
+    initial.name,
+  );
+  const current = loadSave(
+    JSON.stringify({
+      ...base,
+      photoAssignments: ["museum-archive", "beachside-sunset"],
+    }),
+    initial.name,
+  );
+  const cloud = loadSave(
+    JSON.stringify({
+      ...initial,
+      profileId: "cloud-new",
+      photoAssignments: ["marina-sunrise"],
+    }),
+    initial.name,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(base, current, cloud).save.photoAssignments,
+    ["marina-sunrise", "beachside-sunset"],
+  );
+});

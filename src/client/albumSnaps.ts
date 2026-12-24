@@ -54,7 +54,7 @@ export const addSnap = (album: readonly Snap[], snap: Snap): Snap[] =>
 const snapKey = (snap: Snap): string =>
   snap.id
     ? `booth:${snap.id}`
-    : JSON.stringify([snap.at, snap.place, snap.src]);
+    : `legacy:${snap.at}:${snap.place.length}:${snap.place}:${snap.src}`;
 
 function trimSnaps(album: readonly Snap[]): Snap[] {
   const selected = new Set(

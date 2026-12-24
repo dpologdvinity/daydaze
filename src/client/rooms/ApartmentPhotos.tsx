@@ -95,6 +95,18 @@ export function ApartmentPhotos() {
           width={0.19}
           depth={0.13}
           height={0.13}
+          fallback={
+            <group>
+              <mesh position={[0, 0.06, 0]}>
+                <boxGeometry args={[0.19, 0.12, 0.09]} />
+                <meshStandardMaterial color="#e9d7c4" />
+              </mesh>
+              <mesh position={[0, 0.065, 0.055]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.036, 0.036, 0.025, 14]} />
+                <meshStandardMaterial color="#30373b" />
+              </mesh>
+            </group>
+          }
         />
       </group>
       <Html position={[0, -0.58, 0.1]} center zIndexRange={[3, 0]}>

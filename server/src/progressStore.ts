@@ -5,13 +5,10 @@
 
 import { mergeFishJournals } from "../../src/game/fishJournal.ts";
 import { mergeStrainCollections } from "../../src/game/inventory.ts";
-import {
-  mergePhotoAssignments,
-  photoFameGain,
-} from "../../src/game/photoAssignments.ts";
+import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
-import { addXp, type Ladder } from "../../src/game/progression/progression.ts";
+import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
@@ -402,50 +399,6 @@ export async function ladderBoard(
   };
 }
 
-/** The save CAS guards both the journal and the progress revision. The two
- * following statements run only when that CAS wrote a row, so replaying a
- * stale request cannot award Fame or change the weekly ladder. */
-async function settlePhotoFame(
-  db: Db,
-  userId: string,
-  previous: string,
-  save: SaveV1,
-  rev: number,
-  earned: number,
-  now: number,
-): Promise<boolean> {
-  const [written] = await db.batch([
-    db
-      .prepare(
-        `
-      UPDATE saves SET data = ?, updated_at = ?
-      WHERE user_id = ? AND data = ?
-        AND EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)
-    `,
-      )
-      .bind(serializeSave(save), now, userId, previous, userId, rev),
-    db
-      .prepare(
-        `
-      UPDATE progress SET fame_xp = ?, rev = rev + 1, updated_at = ?
-      WHERE user_id = ? AND rev = ? AND changes() = 1
-    `,
-      )
-      .bind(save.progression.xp.fame, now, userId, rev),
-    db
-      .prepare(
-        `
-      INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
-        SELECT ?, 'fame', ?, ?, ? WHERE changes() = 1
-      ON CONFLICT (week, ladder, user_id) DO UPDATE SET
-        xp = xp + excluded.xp, at = excluded.at
-    `,
-      )
-      .bind(weekOf(now), userId, earned, now),
-  ]);
-  return written?.meta.changes === 1;
-}
-
 /** Preserve permanent collectibles while a second device uploads a different save,
  * returning the committed progress revision read with the server-owned totals. */
 export async function persistAccountSaveWithRev(
@@ -482,29 +435,7 @@ export async function persistAccountSaveWithRev(
       ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(state),
     };
-    // A first upload already imported the guest's XP. Subsequent photo sets
-    // settle against the previous canonical journal in the same transaction.
-    const gain = stored
-      ? photoFameGain(stored.photoAssignments ?? [], photoAssignments)
-      : 0;
-    if (gain > 0 && previous !== null) {
-      const progression = addXp(owned.progression, "fame", gain).progression;
-      const earned = progression.xp.fame - state.xp.fame;
-      if (earned > 0) {
-        const rewarded = { ...owned, progression };
-        const settled = await settlePhotoFame(
-          db,
-          userId,
-          previous,
-          rewarded,
-          rev,
-          earned,
-          now,
-        );
-        if (settled) return { save: rewarded, rev: rev + 1 };
-        continue;
-      }
-    }
+    // Client-created photo journals are collectibles, not authoritative XP events.
     const [result] = await db.batch([
       db
         .prepare(
