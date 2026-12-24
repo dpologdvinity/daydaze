@@ -6,7 +6,10 @@ import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { stillReady } from "../../net/client/saveSync.ts";
-import { acceptProgressRevision, resetProgressRevision } from "./progress.ts";
+import {
+  acceptProgressRevision,
+  resetProgressRevision,
+} from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
 /** Who you're playing as online: a guest, or a signed-in account. */

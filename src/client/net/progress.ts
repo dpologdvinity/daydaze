@@ -11,7 +11,6 @@ import type { Job, ShiftResult } from "../../game/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
-  createProgressRevisionGate,
   dequeueScore,
   enqueueScore,
   isTransient,
@@ -25,6 +24,10 @@ import type { ServerProgress } from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
+import {
+  beginProgressRequest,
+  shouldAdoptProgress,
+} from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
 /** Puts the server's XP and title into the local save. */
@@ -47,44 +50,13 @@ const SWITCHED = {
   error: "account-changed",
 } as const;
 
-/** Counts progress writes as they start, and the newest whose reply was
- * adopted: replies carry absolute totals, so one that comes back after a
- * later write's reply (a visit and a city join in flight together) would
- * lower the XP again. */
-let started = 0;
-let adopted = 0;
-const revisionGate = createProgressRevisionGate();
-
-/** Records a committed server progress revision; false when older than already adopted. */
-export function acceptProgressRevision(
-  accountId: string,
-  rev: number | undefined,
-): boolean {
-  return revisionGate.accept(accountId, rev);
-}
-
-/** Clears adopted revision state when switching accounts or logging out. */
-export function resetProgressRevision(accountId: string | null = null): void {
-  revisionGate.reset(accountId);
-  started = 0;
-  adopted = 0;
-}
-
 /** `adopt`, preferring the authoritative server revision and falling back to
  * client request order only when no server revision is present. */
 function inOrder(id: string, adopt: Adopt): Adopt {
-  const mine = ++started;
+  const mine = beginProgressRequest();
   return (server) => {
     const rev = "rev" in server ? server.rev : undefined;
-    if (rev !== undefined) {
-      if (!revisionGate.accept(id, rev)) return;
-      adopted = Math.max(adopted, mine);
-      adopt(server);
-      return;
-    }
-    if (revisionGate.currentRev() !== null || mine < adopted) return;
-    adopted = mine;
-    adopt(server);
+    if (shouldAdoptProgress(id, rev, mine)) adopt(server);
   };
 }
 

@@ -7,7 +7,8 @@ import {
   type StrainCollection,
 } from "../../game/inventory.ts";
 import type { SaveV1 } from "../../game/save.ts";
-import { acceptProgressRevision, type Adopt } from "./progress.ts";
+import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision } from "./progressRevision.ts";
 import {
   createSaveSync,
   mayPush,
