@@ -5,17 +5,17 @@
 # (bark decimated; the -lo twin for distance and the low tier keeps only the
 # main limbs and one leaf card in three, grown to fill), then optimized
 # (meshopt, WebP).
-#   KIT=/tmp/daydaze-city/Stylized_Nature_MegaKit_Standard__zip/glTF bash scripts/import-nature.sh
+#   KIT=/tmp/daydaze-city/Stylized_Nature_MegaKit_Standard__zip/glTF bash scripts/imports/import-nature.sh
 set -euo pipefail
 KIT="${KIT:-/tmp/daydaze-city/Stylized_Nature_MegaKit_Standard__zip/glTF}"
-OUT="$(dirname "$0")/../public/models/nature"
+OUT="$(dirname "$0")/../../public/models/nature"
 mkdir -p "$OUT"
 GT=(npx -y @gltf-transform/cli@4.5.1)
 MODELS=(CommonTree_1 CommonTree_2 CommonTree_4
   Bush_Common Bush_Common_Flowers Flower_3_Group Flower_4_Group
   Grass_Common_Tall Grass_Wispy_Short Fern_1 Rock_Medium_1)
 TMP="$(mktemp -d)"
-LOD="$(dirname "$0")/../art/nature/nature_lod.py"
+LOD="$(dirname "$0")/../../art/nature/nature_lod.py"
 for m in "${MODELS[@]}"; do
   name="$(echo "$m" | tr '[:upper:]_' '[:lower:]-')"
   # near: every leaf card, bark decimated; far (-lo): one card in three, grown

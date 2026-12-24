@@ -4,7 +4,7 @@
 # baked doll people: art/crowd/build-crowd.sh)
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ART="$ROOT/art/speedway/build_speedway_assets.py"
 OUT="$ROOT/public/models/speedway"
 KENNEY_RACING="/tmp/daydaze-city/kenney/racing-kit/Models/GLTF format"

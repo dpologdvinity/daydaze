@@ -3,7 +3,7 @@
 # Source files and SHA-256 checksums are archived on original-assets/freesound.
 set -euo pipefail
 SRC="${SRC:-local-assets/courier-sounds}"
-OUT="$(dirname "$0")/../public/audio"
+OUT="$(dirname "$0")/../../public/audio"
 
 clip() {
   local id="$1" source="$2" start="$3" duration="$4"

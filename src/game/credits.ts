@@ -343,7 +343,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/low-poly-phone-booth-bab29344fe7b42c69e9d84684c93ba9a",
         usedFor:
-          "Marina courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+          "Marina courier phone, normalized and optimized (scripts/imports/import-courier-phones.sh).",
       },
       {
         title: "Red Telephone Box / Phone Booth - Low Poly",
@@ -351,7 +351,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/red-telephone-box-phone-booth-low-poly-992bbbcd15184ce38286734fc9c85de4",
         usedFor:
-          "Gallery Row courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+          "Gallery Row courier phone, normalized and optimized (scripts/imports/import-courier-phones.sh).",
       },
       {
         title: "Cannabis Sativa Plant - Stage 1 🌿",

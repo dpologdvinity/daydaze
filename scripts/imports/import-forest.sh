@@ -4,7 +4,7 @@
 # (art/forest/build_forest.py), then meshopt shrinks them. Flatten, palette and
 # attribute pruning stay off so COLOR_0 and the UVs survive.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 blender --background --factory-startup --python-exit-code 1 --python art/forest/build_forest.py
 OUT=public/models/forest
 mkdir -p "$OUT"

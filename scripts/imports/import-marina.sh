@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Convert Quaternius' Ships pack and optimize the marina's downloaded props.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 blender --background --factory-startup --python-exit-code 1 --python art/marina/build_ships.py
 mkdir -p /tmp/daydaze-marina public/models/marina
 curl -fL https://static.poly.pizza/f8165b16-ce70-4d62-b339-5ee876da756b.glb -o /tmp/daydaze-marina/yacht.glb

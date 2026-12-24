@@ -4,9 +4,9 @@
 # unpacked so $TRAINS holds its FBX folder) with art/fair/build_train.py, then
 # compresses them into public/models/fair/ (meshopt; flatten, palette and
 # attribute pruning stay off so the vertex colors survive).
-#   TRAINS="<dir>/Train Pack - April 2019/FBX" bash scripts/import-train.sh
+#   TRAINS="<dir>/Train Pack - April 2019/FBX" bash scripts/imports/import-train.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 blender --background --factory-startup --python-exit-code 1 --python art/fair/build_train.py -- "$TMP" > /dev/null
