@@ -42,6 +42,7 @@ import {
 } from "../../game/fight/combat.ts";
 import {
   acceptsFightMove,
+  acceptsFightCommit,
   validFightMoveTime,
   parseFightMessage,
   receiveChallenge,
@@ -163,6 +164,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     self,
     venue: fightPosition.venue,
     queue: [],
+    pending: null,
     send: 0,
     receive: 0,
     nextNpc: now + 900,
@@ -316,13 +318,47 @@ export function listenForFights(): () => void {
         }
         const peer = peerPosition(from);
         if (!peer) return;
+        const inRange = message.inRange && distance(peer.x, peer.z) <= RANGE;
+        if (
+          !send(from, {
+            k: "fight-commit",
+            bout: message.bout,
+            n: message.n,
+            at: message.at,
+            inRange,
+          })
+        ) {
+          stopFight("Connection interrupted the bout.");
+          return;
+        }
         bout.receive++;
         bout.queue.push({
           who: opponentOf(bout.self),
           move: message.move,
           at: message.at,
-          inRange: message.inRange && distance(peer.x, peer.z) <= RANGE,
+          inRange,
         });
+        return;
+      }
+      if (message.k === "fight-commit") {
+        if (
+          !bout ||
+          !bout.pending ||
+          !acceptsFightCommit(
+            challenge,
+            from,
+            message,
+            bout.pending,
+            bout.send - 1,
+          )
+        )
+          return;
+        if (!validFightMoveTime(message.at, bout.fight.now, clock(), DELAY)) {
+          stopFight("Connection interrupted the bout.");
+          return;
+        }
+        bout.queue.push({ ...bout.pending, inRange: message.inRange });
+        bout.pending = null;
         return;
       }
       const next = receiveChallenge(
@@ -366,6 +402,7 @@ export function fightMove(move: FightMove) {
     bout.fight.winner !== null ||
     !fightPosition.eligible ||
     outsideFightReaction() ||
+    bout.pending !== null ||
     bout.queue.some((c) => c.who === bout.self)
   )
     return;
@@ -390,6 +427,8 @@ export function fightMove(move: FightMove) {
     )
       return;
     bout.send++;
+    bout.pending = { who: bout.self, at: now, move, inRange };
+    return;
   }
   bout.queue.push({ who: bout.self, at: now, move, inRange });
 }
@@ -436,6 +475,10 @@ export function tickFight() {
   const time = now - (bout.opponent.kind === "peer" ? DELAY : 0);
   const inRange = distance(at.x, at.z) <= RANGE;
   const previous = bout.fight;
+  if (bout.pending && bout.pending.at <= time) {
+    stopFight("Connection interrupted the bout.");
+    return;
+  }
   if (previous.winner !== null) {
     const until = Math.max(...previous.fighters.map((f) => f.downUntil));
     if (time >= until)

@@ -1,6 +1,6 @@
 // Glitter Gloves Boxing: a walk-in training gym. The ring, gloves and heavy
 // bags are downloaded, credited assets, fitted to the city's ground floor.
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { BOXING_OPPONENT } from "../../game/fight/boxingGym.ts";
 import { FightOpponent } from "../fight/FightOpponent.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -8,6 +8,9 @@ import { DetailSet } from "./shared/DetailSet.tsx";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { useEmbedded } from "./shared/embedded.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
+import { Kit } from "./food/real/kit.ts";
+import { wallFrame } from "./real/bar.ts";
+import { wallShell, dropCeiling } from "./real/civic.ts";
 import { ROOMS } from "../../game/rooms.ts";
 
 const BAGS = [
@@ -19,6 +22,19 @@ const BAGS = [
 
 export function BoxingGym({ onPick }: { onPick: PickHandler }) {
   const embedded = useEmbedded();
+  const shell = useMemo(() => {
+    if (embedded) return null;
+    const kit = new Kit();
+    const dims = { halfX: 6.7, backZ: -5.7, frontZ: 5.7, height: 4.6 };
+    wallShell(kit, wallFrame(dims.halfX, dims.backZ), dims, {
+      wall: "#4c5271",
+      wainscot: "#282b37",
+      rail: "#e77c96",
+      base: "#171a29",
+    });
+    dropCeiling(kit, dims, "#d4d6e0", "#777b8c");
+    return kit.build();
+  }, [embedded]);
   return (
     <>
       {!embedded && (
@@ -27,6 +43,7 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
           <hemisphereLight args={["#fff0e5", "#4c5271", 2]} />
         </>
       )}
+      {shell && <primitive object={shell} />}
       <Floor
         width={13.4}
         depth={11.4}

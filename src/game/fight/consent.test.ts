@@ -5,6 +5,7 @@ import { resetServerClock, syncServerClock, wallSeconds } from "../clock.ts";
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import {
   parseFightMessage,
+  acceptsFightCommit,
   validFightMoveTime,
   receiveChallenge,
   type Challenge,
@@ -122,4 +123,59 @@ test("buffered fight moves use shared server time despite opposing device offset
   } finally {
     resetServerClock();
   }
+});
+
+test("both fighters use the receiving peer's committed range, after consent and matching sequence", () => {
+  const active = { ...ask, phase: "active" } as const;
+  const pending = { at: 1000, inRange: true };
+  const commit = {
+    k: "fight-commit",
+    bout: "a123",
+    n: 0,
+    at: 1000,
+    inRange: false,
+  } as const;
+  assert.deepEqual(parseFightMessage(JSON.stringify(commit)), commit);
+  assert.ok(acceptsFightCommit(active, "alice", commit, pending, 0));
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, inRange: true },
+      pending,
+      0,
+    ),
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, inRange: true },
+      { ...pending, inRange: false },
+      0,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(active, "alice", { ...commit, at: 1001 }, pending, 0),
+    false,
+  );
+  assert.equal(acceptsFightCommit(active, "alice", commit, pending, 1), false);
+  assert.equal(acceptsFightCommit(active, "bob", commit, pending, 0), false);
+  assert.equal(
+    acceptsFightCommit(active, "alice", { ...commit, bout: "old" }, pending, 0),
+    false,
+  );
+  assert.equal(acceptsFightCommit(ask, "alice", commit, pending, 0), false);
+  assert.equal(acceptsFightCommit(active, "alice", commit, null, 0), false);
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { k: "fight-stop", bout: "a123" },
+      pending,
+      0,
+    ),
+    false,
+  );
 });

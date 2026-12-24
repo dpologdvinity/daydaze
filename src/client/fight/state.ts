@@ -23,6 +23,7 @@ export type Bout = {
   self: FighterIndex;
   venue: RoomId;
   queue: Command[];
+  pending: Command | null;
   send: number;
   receive: number;
   nextNpc: number;

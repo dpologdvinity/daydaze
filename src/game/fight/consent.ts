@@ -19,6 +19,13 @@ export type FightMessage =
       at: number;
       move: FightMove;
       inRange: boolean;
+    }
+  | {
+      k: "fight-commit";
+      bout: string;
+      n: number;
+      at: number;
+      inRange: boolean;
     };
 
 export function parseFightMessage(data: string): FightMessage | null {
@@ -35,18 +42,18 @@ export function parseFightMessage(data: string): FightMessage | null {
   if (k === "fight-invite" || k === "fight-accept" || k === "fight-stop")
     return { k, bout };
   if (
-    k !== "fight-move" ||
+    (k !== "fight-move" && k !== "fight-commit") ||
     typeof n !== "number" ||
     !Number.isSafeInteger(n) ||
     n < 0 ||
     typeof at !== "number" ||
     !Number.isSafeInteger(at) ||
     at < 0 ||
-    !isFightMove(move) ||
     typeof inRange !== "boolean"
   )
     return null;
-  return { k, bout, n, at, move, inRange };
+  if (k === "fight-commit") return { k, bout, n, at, inRange };
+  return isFightMove(move) ? { k, bout, n, at, move, inRange } : null;
 }
 
 export function receiveChallenge(
@@ -90,4 +97,24 @@ export function validFightMoveTime(
   delay: number,
 ): boolean {
   return at >= simulated && at <= serverNow + 250 && at >= serverNow - delay;
+}
+
+/** Commit a proposed move only for the active peer and identical input. */
+export function acceptsFightCommit(
+  challenge: Challenge | null,
+  from: string,
+  message: FightMessage,
+  pending: { at: number; inRange: boolean } | null,
+  sequence: number,
+): boolean {
+  return (
+    challenge?.phase === "active" &&
+    challenge.peer === from &&
+    challenge.bout === message.bout &&
+    message.k === "fight-commit" &&
+    pending !== null &&
+    message.n === sequence &&
+    message.at === pending.at &&
+    (!message.inRange || pending.inRange)
+  );
 }
