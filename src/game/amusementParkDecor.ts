@@ -4,6 +4,7 @@
 // measured bounding boxes of the GLBs in public/models/meshy/<venue>/ (meters);
 // `at` is the model's center on the floor (x, z). Pure data: no React, no three.
 import type { Vec2 } from "./walk.ts";
+import { BOOTH_AT, BOOTH_DEPTH, BOOTH_WIDTH } from "./photoBooth.ts";
 
 /** A model's fitted size in meters (the Prop helper's width x depth x height). */
 export type DecorSize = {
@@ -175,6 +176,13 @@ export const PARK_DECOR_BLOCKERS: readonly (readonly Vec2[])[] = [
   ...portalLegs(),
   cartFootprint(),
   sculptureFootprint(),
+  // The photo booth is turned 90 degrees toward the midway.
+  box(
+    BOOTH_AT[0] - BOOTH_DEPTH / 2,
+    BOOTH_AT[1] - BOOTH_WIDTH / 2,
+    BOOTH_AT[0] + BOOTH_DEPTH / 2,
+    BOOTH_AT[1] + BOOTH_WIDTH / 2,
+  ),
   box(
     KIDDIE_SIGNAL.at[0] - KIDDIE_SIGNAL.footing.half,
     KIDDIE_SIGNAL.at[1] - KIDDIE_SIGNAL.footing.halfDepth,
