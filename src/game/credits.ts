@@ -2681,6 +2681,14 @@ export const CREDITS: readonly {
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "FREE Male Fashion Hair collection 01 lowpoly",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2735370f6f764078a18f5d80651050a2",
+        usedFor:
+          "Fourteen men's hairstyles (faux hawk, shaggy mop, wavy side part, middle-part flow, bowl cut, center-part curtains, slicked-back half tail, swept side part, skin fade crop, undercut swoop, quiff with fade, textured crop fade, tousled fringe, curly top): every cut of the collection, hair sculpted without a texture, cut out of the one mesh it shares with its fourteen sculpted heads, fitted to our heads by that sculpted head, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Elephant",
         author: "Rukh3D",
         license: "CC-BY 4.0",

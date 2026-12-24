@@ -5136,6 +5136,20 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "FREE Male Fashion Hair collection 01" (refit_hair.py):
+  // the men front and back, the women front
+  ...[
+    "faux-hawk,mop-fringe,wavy-side-part,middle-part-flow,bowl-cut",
+    "center-curtains,slick-half-tail,swept-side-part,fade-crop,undercut-swoop",
+    "fade-quiff,textured-fade,tousled-fringe,curly-top",
+  ].flatMap((styles, i) => {
+    const q = `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,b77a3e,3a6bff`;
+    return [
+      lineupShot(`hair-vpm-${i + 1}`, `${q}&men=1`),
+      lineupShot(`hair-vpm-${i + 1}-back`, `${q}&men=1&${BEHIND}`),
+      lineupShot(`hair-vpm-${i + 1}-women`, q),
+    ];
+  }),
   // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
   // front, back, on the man, and on the low tier for the cards' alpha sorting
   ...[
