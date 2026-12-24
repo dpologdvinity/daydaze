@@ -244,6 +244,21 @@ export const CREDITS: readonly {
         usedFor: "Rare fish catch reward.",
       },
       {
+        title: "Canon Long Beep.wav",
+        author: "mugurm",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/mugurm/sounds/82097/",
+        usedFor:
+          "The photo booth countdown (level-adjusted camera self-timer recording).",
+      },
+      {
+        title: "camera polaroid spectra shutter mono.wav",
+        author: "Soundholder",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Soundholder/sounds/425517/",
+        usedFor: "The photo booth shutter and instant-print mechanism.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
@@ -3016,6 +3031,14 @@ export const CREDITS: readonly {
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "FREE Male Fashion Hair collection 01 lowpoly",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2735370f6f764078a18f5d80651050a2",
+        usedFor:
+          "Fourteen men's hairstyles (faux hawk, shaggy mop, wavy side part, middle-part flow, bowl cut, center-part curtains, slicked-back half tail, swept side part, skin fade crop, undercut swoop, quiff with fade, textured crop fade, tousled fringe, curly top): every cut of the collection, hair sculpted without a texture, cut out of the one mesh it shares with its fourteen sculpted heads, fitted to our heads by that sculpted head, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "Elephant",
         author: "Rukh3D",
         license: "CC-BY 4.0",
@@ -4480,6 +4503,14 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://poly.pizza/m/f_LuAcP2_Yh",
         usedFor: "A vendor cart on the boardwalk deck.",
+      },
+      {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "The Amusement Park photo booth's instant camera (normalized and texture-compressed).",
       },
       {
         title: "Carnival Booth",

@@ -109,17 +109,42 @@ export function encodeAction(
   react?: ReactionId,
   under?: Substance,
 ): string {
-  const tag = (buzz ? `~${buzz}` : "") + (under ? `^${UNDER_CODE[under]}` : "");
-  const body = ride
-    ? "ride"
-    : jump
-      ? "jump"
-      : react
-        ? `react:${react}`
-        : pair
-          ? `pair:${pair.emote}:${pair.role === "lead" ? "l" : "f"}`
-          : describe(mood, dance, LIMIT - tag.length, seat, car);
-  return body + tag;
+  const substanceTag = under ? `^${UNDER_CODE[under]}` : "";
+  const tag = (buzz ? `~${buzz}` : "") + substanceTag;
+  if (ride) return "ride" + tag;
+  if (jump) return "jump" + tag;
+  if (react) return `react:${react}` + tag;
+  if (pair)
+    return `pair:${pair.emote}:${pair.role === "lead" ? "l" : "f"}` + tag;
+
+  const driven = describeCar(car);
+  if (driven) {
+    if (driven.length + tag.length <= LIMIT) return driven + tag;
+    // The longest car ID needs one fewer effect tag. Preserve its identity,
+    // paint, mods and courier flag, as well as the substance pose.
+    if (buzz && under && driven.length + substanceTag.length <= LIMIT)
+      return driven + substanceTag;
+  }
+  return describe(mood, dance, LIMIT - tag.length, seat) + tag;
+}
+
+function describeCar(car?: Driven): string | undefined {
+  if (!car) return;
+  const paint = /^#([0-9a-f]{6})$/i.exec(car.color)?.[1];
+  if (!paint) return;
+  const code = MOD_LISTS.reduceRight(
+    (n, [key, list]) =>
+      n * list.length +
+      Math.max(
+        0,
+        list.findIndex((m) => m.id === car.mods?.[key]),
+      ),
+    0,
+  );
+  const mods = (code + (car.courier ? COMBOS : 0))
+    .toString(36)
+    .padStart(2, "0");
+  return `c:${paint.toLowerCase()}${mods}${car.id}`;
 }
 
 function describe(
@@ -127,23 +152,7 @@ function describe(
   dance: DanceMoveId,
   limit: number,
   seat?: Held,
-  car?: Driven,
 ): string {
-  const paint = car && /^#([0-9a-f]{6})$/i.exec(car.color)?.[1];
-  const code = MOD_LISTS.reduceRight(
-    (n, [key, list]) =>
-      n * list.length +
-      Math.max(
-        0,
-        list.findIndex((m) => m.id === car?.mods?.[key]),
-      ),
-    0,
-  );
-  const mods = (code + (car?.courier ? COMBOS : 0))
-    .toString(36)
-    .padStart(2, "0");
-  const driven = paint && `c:${paint.toLowerCase()}${mods}${car.id}`;
-  if (driven && driven.length <= limit) return driven;
   if (seat) {
     const cm = Math.max(-200, Math.min(2000, Math.round(seat.y * 100)));
     const base = `${CODE[seat.pose]}@${cm}`;

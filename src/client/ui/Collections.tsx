@@ -128,7 +128,7 @@ export function Collections({
               {list.length ? (
                 <ul className="album-snaps" aria-label="Snapshots">
                   {list.map((s) => (
-                    <li key={s.at}>
+                    <li key={s.id ?? s.at}>
                       <img src={s.src} alt={`A snapshot at ${s.place}`} />
                     </li>
                   ))}

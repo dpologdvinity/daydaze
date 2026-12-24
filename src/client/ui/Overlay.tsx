@@ -47,7 +47,7 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
-import { takePhoto } from "../world/Photo.tsx";
+import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
   CocktailIcon,
@@ -71,7 +71,7 @@ import { seatsIn } from "../../game/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { Segmented } from "./controls.tsx";
-import { VenueGames } from "./Minigames.tsx";
+import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
 import { ONLINE } from "../net/online.ts";
 
