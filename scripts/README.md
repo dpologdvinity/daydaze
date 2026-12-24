@@ -77,6 +77,8 @@ It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
 
 Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and `gltf-transform` to write optimized GLBs into `public/models/`. Sources, licenses and credits are recorded in `docs/assets.md` and `src/game/credits.ts`; several scripts expect downloaded packs under `/tmp` (see each header).
 
+The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
+
 | File                                            | What it does                                                                                                                         |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `import-animals.sh`                             | Animals and fish into `public/models/animals/`                                                                                       |

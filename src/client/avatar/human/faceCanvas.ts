@@ -914,8 +914,8 @@ const BLUSH_SPOTS: Record<
 export async function paintFace(look: FaceFields, marks: Marks) {
   const suffix = look.body === "masculine" ? "-m" : "";
   const [img, detail] = await Promise.all([
-    loadFaceImage(`/models/doll-face${suffix}.png`),
-    loadFaceImage(`/models/doll-skin-detail${suffix}.png`),
+    loadFaceImage(`/models/doll/textures/doll-face${suffix}.png`),
+    loadFaceImage(`/models/doll/textures/doll-skin-detail${suffix}.png`),
   ]);
   const makeup = makeupOf(look);
   const skin = hexRgb(look.skin);
