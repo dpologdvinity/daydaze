@@ -34,6 +34,8 @@ export type OneShotId =
   | "horn"
   | "coin"
   | "camera"
+  | "booth-countdown"
+  | "booth-shutter"
   | "elephant"
   | "lion"
   | "flamingos"

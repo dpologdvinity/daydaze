@@ -13,6 +13,7 @@ import { bodyIdle, idlePlan, seatPlan } from "./idlePlan.ts";
 import type { Body } from "../effects/substances.ts";
 import { RUN_CLIP, needsRun, runRate, walkRate } from "./stride.ts";
 import type { Mood } from "../look.ts";
+import type { Gait } from "../gaits.ts";
 
 const BY_ID: ReadonlyMap<string, MocapClip> = new Map(
   MOCAP_CLIPS.map((c) => [c.id, c]),
@@ -47,6 +48,15 @@ export const IDLE_CLIPS: readonly string[] = idsOf("idle");
 
 /** Where a seated doll with no held pose of her own sits. */
 export const SEAT_CLIP = idsOf("seat")[0] ?? "";
+
+/** The clip an isolated portrait or lineup must finish loading before capture. */
+export function captureClipFor(
+  gait: Gait,
+  walking: boolean,
+  pose: string | undefined,
+) {
+  return clipOf(gait.seated ? SEAT_CLIP : walking ? gait.clip : pose);
+}
 
 /** An afloat doll's strokes while she moves, and her tread when she stops. */
 export const SWIM_CLIP = "swim-front";

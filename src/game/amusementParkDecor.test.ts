@@ -20,6 +20,7 @@ import {
   STARSHIP_SCULPTURE,
 } from "./amusementParkDecor.ts";
 import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { BOOTH_APPROACH } from "./photoBooth.ts";
 import { HOTSPOTS } from "./hotspots.ts";
 import { ROOMS } from "./rooms.ts";
 import { must } from "./typed.ts";
@@ -53,6 +54,11 @@ function along(waypoints: readonly Vec2[]): Vec2[] {
 
 test("every decor blocker is a closed four-corner footprint", () => {
   for (const b of PARK_DECOR_BLOCKERS) assert.equal(b.length, 4);
+});
+
+test("the photo booth is solid from the fairground and its midway approach remains open", () => {
+  assert.ok(blocked([-9.7, -8.4]));
+  assert.ok(!blocked(BOOTH_APPROACH));
 });
 
 test("the Starlight's station posts and queue portal legs block the player", () => {

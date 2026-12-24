@@ -1,8 +1,7 @@
 // Recorded footsteps by ground material and footwear, shared with preloading.
 import type { Shoe } from "../game/look.ts";
 import type { RoomId } from "../game/roomTypes.ts";
-import { roomSurface } from "../game/surface.ts";
-import type { Surface } from "./worldSounds.ts";
+import { roomSurface, type Surface } from "../game/surface.ts";
 
 const MATERIALS = [
   "pavement",

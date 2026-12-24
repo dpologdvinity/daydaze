@@ -104,7 +104,7 @@ import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
 import { playGlide, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
-import { groundAt } from "../../game/city/ground.ts";
+import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { playCachedSound, playSoundFile } from "../../audio/soundFiles.ts";
@@ -726,11 +726,15 @@ export function PlayerController({
     gait.current.hurry = pace.current.hurry;
     // a seated or sliding doll is drawn on the seat or the slide, feet and all
     const drawnPos = player.seat?.position ?? player.pos;
+    const cityLift =
+      room === "city" && !player.seat && !player.ride
+        ? surfaceHeightAt(player.pos.x, player.pos.z)
+        : 0;
     if (g.current) {
       const yaw = player.seat?.yaw ?? player.yaw;
       const flip = player.seat?.flip ?? 0;
       g.current.position.copy(drawnPos);
-      g.current.position.y += lift;
+      g.current.position.y += lift + cityLift;
       // turn, then tumble about her own side axis, pivoting at the hips
       const limp = limpAngle(
         injuryDesk.injury,
