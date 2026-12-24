@@ -80,12 +80,14 @@ Mahal
 Mahigit
 Mateusz
 McGrath
+Mihacappy
 Miley
 Monsta
 Moroz
 Mouilleron
 MrFakatonni
 Negroni
+Nelan
 Netw
 Neue
 Neve
@@ -135,6 +137,7 @@ Ternal
 Tindahang
 Tsui
 Ulan
+Usuario
 Villanueva
 Voss
 Walang
@@ -353,6 +356,7 @@ bulalo
 bumbong
 burrata
 buscemi
+busmid
 busstop
 butterflyfish
 byeee
@@ -418,6 +422,7 @@ churro
 churros
 ciara
 cielito
+cierra
 cilliers
 cinderblock
 cinnabon
@@ -742,6 +747,7 @@ horchata
 horosilovs
 horsf
 hortons
+hoshisato
 hoskins
 hotspot
 hotspots
@@ -1240,6 +1246,8 @@ pruney
 pskirt
 psychonaut
 puckette
+puerta
+puertas
 pufferfish
 pulo
 punkduck
@@ -1421,6 +1429,7 @@ slushies
 smaa
 smallmouth
 smaug
+sndadv
 snris
 soju
 somm
@@ -1607,6 +1616,7 @@ updos
 uprock
 uprocking
 uprocks
+urbanmarket
 utexas
 utilitypole
 valuenow

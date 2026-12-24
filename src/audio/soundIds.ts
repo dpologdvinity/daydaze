@@ -29,6 +29,20 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** New city transit recordings. Loop files load only within audible range. */
+export const TRANSIT_SOUND_IDS = [
+  "transit-door-open",
+  "transit-door-close",
+  "transit-air-brake",
+] as const;
+export const STREET_LOOP_IDS = [
+  "bus-idle-recording",
+  "bus-moving-recording",
+  "ice-cream-jingle",
+  "night-market-crowd",
+  "night-market-sizzle",
+] as const;
+
 /** Fresh vehicle collision recordings, preloaded only in the city. */
 export const VEHICLE_IMPACT_IDS = [
   "vehicle-bump",
@@ -45,6 +59,7 @@ export type OneShotId =
   | (typeof CAR_DOOR_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
+  | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
   | "horn"
   | "coin"

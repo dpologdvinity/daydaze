@@ -14,11 +14,8 @@ import {
   type FoodKind,
 } from "../../game/city/vendors.ts";
 import { DEFAULT_LOOK } from "../../game/look.ts";
-import {
-  jingleLevel,
-  jingleNote,
-  playIceCreamNote,
-} from "../../audio/iceCream.ts";
+import { setLoop } from "../../audio/soundFiles.ts";
+import { streetAudioLevel } from "../../audio/streetAudio.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";
 import { TalkingNpc } from "../rooms/shared/TalkingNpc.tsx";
@@ -80,7 +77,6 @@ export function StreetFood({ player }: { player: Player }) {
     foodMotion.player = player;
     foodMotion.origin = null;
     foodMotion.active = false;
-    let lastNote = -1;
     const tick = () => {
       if (!isSceneReady() || foodMotion.origin === null) return;
       const t = performance.now() / 1000 - foodMotion.origin;
@@ -114,20 +110,20 @@ export function StreetFood({ player }: { player: Player }) {
         s.nearby !== nearby
       )
         foodVendors.set({ near, vendors, stop, nearby });
-      const noteIndex = Math.floor(t / 0.4);
-      if (lastNote !== noteIndex) {
-        lastNote = noteIndex;
-        const note = jingleNote(t);
-        if (note !== null && serviceIsOpen("ice-cream"))
-          playIceCreamNote(
-            note,
-            jingleLevel(Math.hypot(pose.x - at[0], pose.z - at[1])),
-          );
-      }
+      setLoop(
+        "ice-cream-jingle",
+        streetAudioLevel(
+          serviceIsOpen("ice-cream"),
+          Math.hypot(pose.x - at[0], pose.z - at[1]),
+          40,
+          0.22,
+        ),
+      );
     };
     const timer = window.setInterval(tick, 100);
     return () => {
       window.clearInterval(timer);
+      setLoop("ice-cream-jingle", 0);
       foodMotion.player = null;
       foodMotion.origin = null;
       foodMotion.active = false;
