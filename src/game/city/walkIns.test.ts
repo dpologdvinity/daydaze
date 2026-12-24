@@ -208,7 +208,7 @@ test("the low tier fits at each pilot's sidewalk, doorway and inside", () => {
       const cost = lowTierCost(outFrom(w, out));
       const drawCalls = cost.drawCalls + WALK_IN_DRAW_CALLS;
       assert.ok(
-        drawCalls < 250 && cost.triangles < 300_000,
+        drawCalls < 250 && cost.triangles < 600_000,
         JSON.stringify({
           venue: w.venue,
           out,

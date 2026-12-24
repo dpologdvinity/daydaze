@@ -49,9 +49,6 @@ export type Prop = {
  * keeps the park gate inside its 235-draw, 290k-triangle caps (budget.test.ts)
  * with every prop priced as its twin. */
 export const LOW_RANGE = 30;
-/** Within this many meters a prop with a twin wears its full model on the
- * high tier; beyond it, the twin. The low tier only ever draws twins. */
-export const NEAR_FULL = 50;
 /** How far the deck's showers and seats draw on the high tier: each model is 7k triangles and a shower stands every 51 m, so a longer reach spends the budget on them. */
 const BEACH_RANGE = 48;
 /** The props with a `<file>-lo.glb` twin (art/meshy/street-lo.sh builds one for

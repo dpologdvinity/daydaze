@@ -39,7 +39,7 @@ const NOTHING: Picked = { full: NO_SPOTS, twin: NO_SPOTS };
 /**
  * One prop's spots, split between its full model and its `-lo` twin. The low
  * tier draws only twins (and only within LOW_RANGE); the high tier draws the
- * full model within NEAR_FULL meters and the twin beyond, out to the prop's
+ * full model within MESHY_NEAR_FULL meters and the twin beyond, out to the prop's
  * own range. A prop without a twin keeps its model at every distance.
  */
 function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
