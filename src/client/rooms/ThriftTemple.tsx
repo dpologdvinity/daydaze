@@ -165,6 +165,12 @@ function Furniture() {
             depth={0.6}
             height={0.75}
             shade="#a49a86"
+            fallback={
+              <mesh position={[0, 0.375, 0]}>
+                <cylinderGeometry args={[0.3, 0.3, 0.75, 16]} />
+                <meshStandardMaterial color="#8f765c" />
+              </mesh>
+            }
           />
         </group>
       ))}
