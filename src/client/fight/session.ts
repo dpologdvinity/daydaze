@@ -24,6 +24,7 @@ import {
 import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
 import {
   liveStreetPose,
+  encounterPose,
   streetSeconds,
   walkerState,
 } from "../city/streetHits.ts";
@@ -59,7 +60,7 @@ import {
 import { playerSpot } from "../world/playerSpot.ts";
 import { crime } from "../world/heat.ts";
 import { injuryDesk } from "../world/injury.ts";
-import { react, reaction, reactingNow } from "../world/reaction.ts";
+import { outsideFightReaction, reactForFight } from "../world/reaction.ts";
 import type { ReactionId } from "../../game/reactions.ts";
 import { driving } from "../world/driving.ts";
 
@@ -125,6 +126,7 @@ function allowed(id: string): boolean {
   const session = onlineSession();
   return Boolean(
     fightPosition.eligible &&
+    !outsideFightReaction() &&
     fightPosition.venue === "boxing-gym" &&
     peer &&
     session?.status() === "open" &&
@@ -187,7 +189,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
         8,
         cityHour(),
         false,
-        (i) => liveStreetPose(i, time),
+        (i) => encounterPose(i, time),
       ).filter((i) => i !== opponent.index && !PEDESTRIANS[i].dog);
       near.forEach((index, i) => {
         const angle = (i * Math.PI * 2) / near.length;
@@ -195,6 +197,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
           center[0] + Math.cos(angle) * 3,
           center[1] + Math.sin(angle) * 3,
         ] as const;
+        const displayed = encounterPose(index, time);
         if (
           holdForFight(
             walkerState(index),
@@ -202,6 +205,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
             time,
             point,
             center,
+            displayed ? [displayed.x, displayed.z] : undefined,
           )
         )
           witnesses.push(index);
@@ -225,6 +229,7 @@ export function stopFight(note = "", sendStop = true) {
 export function startNpc(index: number, x: number, z: number) {
   if (
     !fightPosition.eligible ||
+    outsideFightReaction() ||
     fightHud.get().bout ||
     fightHud.get().challenge ||
     distance(x, z) > LEAVE_RANGE
@@ -250,6 +255,7 @@ export function startNpc(index: number, x: number, z: number) {
         streetSeconds(),
         [x, z],
         [playerSpot.x, playerSpot.z],
+        [x, z],
       )
     )
       return;
@@ -353,6 +359,7 @@ export function fightMove(move: FightMove) {
     !bout ||
     bout.fight.winner !== null ||
     !fightPosition.eligible ||
+    outsideFightReaction() ||
     bout.queue.some((c) => c.who === bout.self)
   )
     return;
@@ -409,6 +416,7 @@ export function tickFight() {
   }
   if (
     !fightPosition.eligible ||
+    outsideFightReaction() ||
     driving.session ||
     bout.venue !== fightPosition.venue ||
     distance(at.x, at.z) > LEAVE_RANGE ||
@@ -506,13 +514,11 @@ export function tickFight() {
   const before = previous.fighters[bout.self];
   const after = next.fighters[bout.self];
   if (after.knockdowns > before.knockdowns) {
-    reaction.playing = null;
-    react("trip-fall");
+    reactForFight("trip-fall", true);
     if (after.injuries > before.injuries) injuryDesk.onImpact?.();
   } else if (after.hit > before.hit) {
-    if (reactingNow()?.startsWith("fight-")) reaction.playing = null;
-    react("fight-hit");
+    reactForFight("fight-hit", true);
   } else if (after.action && before.action?.at !== after.action.at)
-    react(moveReaction[after.action.move]);
+    reactForFight(moveReaction[after.action.move]);
   fightHud.set({ bout: { ...bout, fight: next } });
 }

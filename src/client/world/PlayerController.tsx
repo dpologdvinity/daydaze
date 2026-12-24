@@ -77,7 +77,11 @@ import {
 } from "../../game/seatMove.ts";
 import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
-import { reactingNow, tickReactionClock } from "./reaction.ts";
+import {
+  outsideFightReaction,
+  reactingNow,
+  tickReactionClock,
+} from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { setData } from "./dataset.ts";
 import {
@@ -591,6 +595,9 @@ export function PlayerController({
     const dt = rawDt * TIME_SCALE;
     tickReactionClock(dt);
     fightPosition.eligible =
+      !outsideFightReaction() &&
+      (!reactingNow() || fighting.get().active) &&
+      (!uses3D || (player.walk.grounded && !player.walk.climb)) &&
       !coldDesk.cold.resting &&
       !coldDesk.cold.passedOut &&
       !editing &&

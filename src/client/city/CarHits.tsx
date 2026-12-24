@@ -140,6 +140,7 @@ export function CarHits({ player }: { player: Player }) {
         if (
           !sender ||
           !walker ||
+          walker.dog ||
           walker.bike ||
           !streetFresh(note, wallSeconds())
         )

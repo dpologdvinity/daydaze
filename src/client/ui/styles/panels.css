@@ -634,6 +634,16 @@
   bottom: calc(84px + env(safe-area-inset-bottom));
 }
 
+/* Keep fight controls clear of the health and injury cards below. */
+.ui-panel.home-panel.fight-panel {
+  top: calc(96px + env(safe-area-inset-top));
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+  left: auto;
+  bottom: auto;
+  z-index: calc(var(--z-sheet) + 1);
+  max-height: min(45dvh, calc(100dvh - 104px));
+}
+
 /* The bout controls remain reachable with either pointer or keyboard. */
 .fight-panel .game-row {
   display: grid;

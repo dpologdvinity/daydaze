@@ -265,7 +265,8 @@ function PeerDoll({
           dance={doing.dance}
           boxing={Boolean(
             peerNext &&
-            walkInVenueAt(peerNext.x, peerNext.z) === "boxing-gym" &&
+            (session.room()?.roomId === "boxing-gym" ||
+              walkInVenueAt(peerNext.x, peerNext.z) === "boxing-gym") &&
             (doing.dance === "fight-stance" ||
               doing.react?.startsWith("fight-")),
           )}

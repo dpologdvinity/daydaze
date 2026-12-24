@@ -169,7 +169,6 @@ function Walker({ index }: { index: number }) {
       pausedLag.current += Math.min(dt, 0.25);
     }
     const now = walkerAt(index, streetTime - pausedLag.current, pose.current);
-    mountedWalkers.set(index, { x: now.x, z: now.z });
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
       infectedNpcs.has(npcId)
@@ -215,6 +214,7 @@ function Walker({ index }: { index: number }) {
     }
     outX += avoidX.current;
     outZ += avoidZ.current;
+    mountedWalkers.set(index, { x: outX, z: outZ });
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const nowMs = Date.now();

@@ -18,7 +18,7 @@ import type { RoomId } from "../../game/roomTypes.ts";
 import { Button, Panel } from "../ui/kit/index.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
-  liveStreetPose,
+  encounterPose,
   streetSeconds,
   walkerState,
 } from "../city/streetHits.ts";
@@ -50,11 +50,9 @@ const barCityAt = bar ? cityPoint(bar.floor, BAR_OPPONENT) : BAR_OPPONENT;
 const pose: StreetPose = { x: 0, z: 0, yaw: 0, held: false, reaction: null };
 
 function npcAt(index: number) {
-  return streetPose(
-    PEDESTRIANS[index],
-    walkerState(index),
-    streetSeconds(),
-    pose,
+  return (
+    encounterPose(index, streetSeconds()) ??
+    streetPose(PEDESTRIANS[index], walkerState(index), streetSeconds(), pose)
   );
 }
 function provoke(index: number) {
@@ -68,6 +66,7 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
   const { challenge, bout, note, near } = fightHud.use();
   const active = bout !== null;
   const lastBump = useRef<number | null>(null);
+  const dismissed = useRef<number | null>(null);
   useEffect(() => listenForFights(), []);
   useEffect(() => {
     fightPosition.venue = venue;
@@ -79,7 +78,11 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
       lastX = playerSpot.x;
       lastZ = playerSpot.z;
       tickFight();
-      if (fightHud.get().bout || !fightPosition.eligible) return;
+      if (fightHud.get().bout) return;
+      if (!fightPosition.eligible) {
+        if (fightHud.get().near !== null) fightHud.set({ near: null });
+        return;
+      }
       const street = venue === "city";
       let index: number | null = null;
       if (street) {
@@ -91,7 +94,7 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
           2.5,
           cityHour(),
           false,
-          (i) => liveStreetPose(i, time),
+          (i) => encounterPose(i, time),
         );
         index =
           candidates.find((i) => !PEDESTRIANS[i].dog && !npcAt(i).held) ?? null;
@@ -101,7 +104,12 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
           const bumped = gap < 0.5;
           const approaching =
             Math.hypot(at.x - previousX, at.z - previousZ) > gap + 0.02;
-          if (bumped && approaching && lastBump.current !== index) {
+          if (
+            bumped &&
+            approaching &&
+            lastBump.current !== index &&
+            dismissed.current !== index
+          ) {
             lastBump.current = index;
             provoke(index);
           } else if (!bumped) lastBump.current = null;
@@ -117,6 +125,8 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
         Math.hypot(barAt[0] - playerSpot.x, barAt[1] - playerSpot.z) <= 3.5
       )
         index = -2;
+      if (index !== dismissed.current) dismissed.current = null;
+      if (index === dismissed.current) index = null;
       if (index !== fightHud.get().near) {
         if (index !== null) warmClips();
         fightHud.set({ near: index });
@@ -227,7 +237,10 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
     <Panel
       title={venue === "boxing-gym" ? "Boxing" : "Street encounter"}
       className="home-panel fight-panel"
-      onClose={() => fightHud.set({ note: "", near: null })}
+      onClose={() => {
+        dismissed.current = near;
+        fightHud.set({ note: "", near: null });
+      }}
       closeLabel="Dismiss encounter"
     >
       {note && <p role="status">{note}</p>}

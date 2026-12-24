@@ -356,3 +356,19 @@ test("fight witnesses look from their present position when their destination is
   assert.ok(holdForFight(state, p, 10, blocked, [at.x + 1, at.z]));
   assert.ok(dist(streetPose(p, state, 11, fresh()), at) < 0.001);
 });
+
+test("fight holds preserve a displaced walker and reject remote reactions", () => {
+  const s = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const displayed = [at.x + 2, at.z - 1] as const;
+  assert.ok(holdForFight(s, p, time, displayed, [at.x, at.z], displayed));
+  const held = streetPose(p, s, time, fresh());
+  assert.ok(Math.abs(held.x - displayed[0]) < 0.001);
+  assert.ok(Math.abs(held.z - displayed[1]) < 0.001);
+  assert.equal(
+    replayFightReaction(s, p, time + 1, displayed, "fight-hit"),
+    false,
+  );
+  assert.equal(heldForFight(s, time + 1), true);
+});
