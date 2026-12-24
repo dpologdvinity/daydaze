@@ -5,6 +5,7 @@ import { test } from "node:test";
 import {
   parseBoard,
   parseProgress,
+  parseProgressRev,
   parseScoreOutcome,
   parseVisitOutcome,
 } from "./progress.ts";
@@ -30,8 +31,20 @@ test("a progress reply carries XP per ladder, the title and the daily headroom",
     { ...progress, title: 3 },
     { ...progress, dailyXpLeft: -1 },
     { ...progress, dailyXpLeft: "x" },
+    { ...progress, rev: -1 },
+    { ...progress, rev: 1.5 },
+    { ...progress, rev: "2" },
   ])
     assert.equal(parseProgress(bad), null, JSON.stringify(bad));
+  assert.deepEqual(parseProgress({ ...progress, rev: 7 }), {
+    ...progress,
+    rev: 7,
+  });
+  assert.equal(parseProgressRev(0), 0);
+  assert.equal(parseProgressRev("42"), 42);
+  assert.equal(parseProgressRev("-1"), undefined);
+  assert.equal(parseProgressRev("1.5"), undefined);
+  assert.equal(parseProgressRev(null), undefined);
 });
 
 test("a score outcome adds the grade, ladder and what was paid", () => {
