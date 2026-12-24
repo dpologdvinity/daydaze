@@ -7,6 +7,7 @@ import { Panel } from "./kit/index.ts";
 import { CookingPanel } from "../rooms/homeCooking/CookingPanel.tsx";
 import type { CookingRun } from "../../game/cooking.ts";
 import type { SaveV1 } from "../../game/save.ts";
+import { collectionsBook } from "./collectionsBook.ts";
 import { ADULT_OK } from "../adult.ts";
 import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
 import { useState } from "react";
@@ -172,6 +173,12 @@ export function ApartmentPanel({
       </button>
       <button type="button" onClick={() => setCooking(true)}>
         Home cooking
+      </button>
+      <button
+        type="button"
+        onClick={() => collectionsBook.set({ open: true, tab: "Album" })}
+      >
+        Photo album
       </button>
       {ADULT_OK && (
         <button type="button" onClick={() => setGrowing(true)}>

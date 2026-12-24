@@ -35,7 +35,7 @@ Pure, tested game logic: rooms and their layouts, the rules of every minigame, t
 
 ### Venue layouts
 
-One layout per venue, shared by the room's floor and blockers in `rooms.ts` and the 3D scene. Pure data.
+One layout per venue, shared by the room's floor and blockers in `rooms.ts` and the 3D scene. Pure data. See [src/client/rooms](../client/rooms/README.md) for the corresponding scene components and room-specific client code.
 
 | File                                                                                                                                                                                         | What it does                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
