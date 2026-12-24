@@ -186,9 +186,6 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
-const GameOverlay = lazy(() =>
-  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
-);
 const CityNews = lazy(() =>
   import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
