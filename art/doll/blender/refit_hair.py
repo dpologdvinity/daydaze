@@ -228,13 +228,13 @@ STYLES: dict[str, dict] = {
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
-    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
+    "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
+    "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf

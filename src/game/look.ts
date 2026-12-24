@@ -161,13 +161,13 @@ export const HAIR_STYLES = [
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
   { id: "wavy-fringe", label: "Wavy fringe long" },
-  { id: "swept-waves", label: "Swept short waves" },
-  { id: "face-frame", label: "Face-framing long" },
-  { id: "curl-updo", label: "Curled half updo" },
-  { id: "side-pony", label: "Swept-back waves" },
-  { id: "hime-cut", label: "Hime cut" },
-  { id: "high-bun-pony", label: "High bun and tail" },
-  { id: "straight-bangs", label: "Straight with bangs" },
+  { id: "swept-waves", sourceColor: true, label: "Swept short waves" },
+  { id: "face-frame", sourceColor: true, label: "Face-framing long" },
+  { id: "curl-updo", sourceColor: true, label: "Curled half updo" },
+  { id: "side-pony", sourceColor: true, label: "Swept-back waves" },
+  { id: "hime-cut", sourceColor: true, label: "Hime cut" },
+  { id: "high-bun-pony", sourceColor: true, label: "High bun and tail" },
+  { id: "straight-bangs", sourceColor: true, label: "Straight with bangs" },
   // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (women's
   // cuts; refit_hair.py)
   { id: "tousled-pony", label: "Tousled low ponytail" },
