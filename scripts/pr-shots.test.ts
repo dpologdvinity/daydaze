@@ -691,7 +691,7 @@ test("test-only files do not attach screenshots", () => {
 test("model, room and client visual directories are covered by PR screenshots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   for (const [file, expected] of [
-    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/textures/doll-face.png", "doll-face"],
     ["public/models/doll/fishnet-mask.webp", "doll-tights"],
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],

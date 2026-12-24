@@ -7,8 +7,9 @@ import {
   groundHeightAt,
   ROAD_HEIGHT,
   SIDEWALK_HEIGHT,
+  surfaceHeightAt,
 } from "./ground.ts";
-import { BOARDWALK, PARK, WATER_Z } from "./layout.ts";
+import { BOARDWALK, CITY_SPAWN, PARK, WATER_Z } from "./layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "./park.ts";
 
 test("the boardwalk is wood, the beach sand, the lawn grass, the rest pavement", () => {
@@ -66,4 +67,19 @@ test("groundHeightAt returns road, sidewalk, boardwalk, park, and beach heights"
     0,
   );
   assert.equal(groundHeightAt(0, (BOARDWALK.z1 + WATER_Z) / 2), 0);
+});
+
+test("surfaceHeightAt matches rendered road, sidewalk, and boardwalk tops", () => {
+  const [sx, sz] = CITY_SPAWN.position;
+  assert.equal(surfaceHeightAt(sx, sz), SIDEWALK_HEIGHT);
+  assert.equal(surfaceHeightAt(0, 0), ROAD_HEIGHT);
+  assert.equal(
+    surfaceHeightAt(0, (BOARDWALK.z0 + BOARDWALK.z1) / 2),
+    SIDEWALK_HEIGHT,
+  );
+  assert.equal(
+    surfaceHeightAt(0, (BOARDWALK.z1 + WATER_Z) / 2),
+    SIDEWALK_HEIGHT,
+  );
+  assert.equal(surfaceHeightAt(0, WATER_Z + 50), 0);
 });

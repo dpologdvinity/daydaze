@@ -7,12 +7,12 @@ import type { Vec2 } from "../walk.ts";
 export type Ground =
   "pavement" | "wood" | "sand" | "grass" | "gravel" | "puddle";
 
-/** Top surface height of raised sidewalks, squares, and boardwalk planks (m). */
-export const SIDEWALK_HEIGHT = 0.14;
-/** Top surface height of road asphalt (m). */
+/** Top surface heights matching `surfaceStyle` in `plan.ts` (meters). */
 export const ROAD_HEIGHT = 0.04;
+export const SIDEWALK_HEIGHT = 0.14;
 
 type Box = { x0: number; x1: number; z0: number; z1: number };
+type SurfaceBox = Box & { height: number };
 
 const inBox = (box: Box, x: number, z: number) =>
   x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
@@ -31,6 +31,11 @@ function polygonBounds(polygon: readonly Vec2[]): Box {
   return { x0, x1, z0, z1 };
 }
 
+const SURFACE_BOXES: readonly SurfaceBox[] = CITY_SURFACES.map((s) => ({
+  ...polygonBounds(s.polygon),
+  height: s.kind === "road" ? ROAD_HEIGHT : SIDEWALK_HEIGHT,
+}));
+
 const ROAD_BOXES: readonly Box[] = CITY_SURFACES.filter(
   (s) => s.kind === "road",
 ).map((s) => polygonBounds(s.polygon));
@@ -48,6 +53,19 @@ export function groundHeightAt(x: number, z: number): number {
     if (inBox(RAISED_BOXES[i], x, z)) return SIDEWALK_HEIGHT;
   }
   return 0;
+}
+
+/** The rendered top height (meters) of the city surface at (x, z), so feet
+ * rest on sidewalks, squares, boardwalk, sand, lawns, and roads. */
+export function surfaceHeightAt(x: number, z: number): number {
+  let max = 0;
+  for (const box of SURFACE_BOXES) {
+    if (box.height > max && inBox(box, x, z)) {
+      max = box.height;
+      if (max === SIDEWALK_HEIGHT) return max;
+    }
+  }
+  return max;
 }
 
 /** The ground at a city point (x, z in meters). */
