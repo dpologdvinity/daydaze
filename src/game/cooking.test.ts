@@ -5,7 +5,10 @@ import {
   confirmEveryReceipt,
   historyFull,
 } from "./progression/hobbyHistory.ts";
-import { rebaseHobbyMaterials } from "./progression/hobbyMilestones.ts";
+import {
+  confirmHobbyScores,
+  rebaseHobbyMaterials,
+} from "./progression/hobbyMilestones.ts";
 import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
 import {
   RECIPES,
@@ -246,10 +249,7 @@ test("the meal follows the matching accepted receipt, including after a later re
     beginRecipe(pending.cooking, "practice"),
   );
   const later = finishRecipe(pending, { ...next, accountPending: true });
-  const confirmed = {
-    ...later.cooking,
-    history: confirmEveryReceipt(later.cooking.history),
-  };
+  const confirmed = confirmHobbyScores(later).cooking;
   assert.equal(recipeMealReady(confirmed, run.id), true);
   assert.equal(recipeMealReady(confirmed, "other-run"), false);
 });
