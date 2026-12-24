@@ -68,6 +68,7 @@ function toKebab(stem: string): string {
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": [
+    "apartment-photos",
     "apartment-grow",
     "apartment-grow-close",
     "apartment-grow-high",
@@ -103,7 +104,12 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "JailHud.tsx": ["jail"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
-  "VenueGames.tsx": ["hud-venue-nav", "minigame-from-world"],
+  "VenueGames.tsx": [
+    "hud-venue-nav",
+    "minigame-from-world",
+    "photo-booth-exterior",
+  ],
+  "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
     "closet-makeup-find",
@@ -169,6 +175,18 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
   ],
   [/^public\/models\/hospital\//, "hospital"],
+  [
+    /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
+    ["apartment-photos", "apartment"],
+  ],
+  [
+    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
+    "photo-booth-exterior",
+  ],
+  [
+    /^(src\/client\/net\/photoBooth\.ts|src\/client\/ui\/styles\/photoBooth\.css)$/,
+    "photo-booth-print",
+  ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
@@ -733,6 +751,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
   ],
+  [
+    /^public\/models\/meshy\/street\/fruit-stand(?:-lo)?\.glb$/,
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  ],
   [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
   [
     /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
@@ -1119,11 +1141,31 @@ export function pickShots(
   return [...picked];
 }
 
+/** Every changed hairstyle gets its own front/back comparison on both bodies.
+ * The distant twins are captured separately at a real far camera distance. */
+function hairReviewShots(files: readonly string[]): string[] {
+  const tokens = new Set<string>();
+  for (const file of files) {
+    const match =
+      /^public\/models\/doll\/hair-([a-z0-9-]+?)(-m)?(-lo)?\.glb$/.exec(
+        file.trim(),
+      );
+    if (!match?.[1]) continue;
+    const id = match[1];
+    const lod = match[3] ? "far" : "near";
+    tokens.add(
+      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=original&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
+    );
+  }
+  return [...tokens];
+}
+
 /** Select shots from the CLI's path list and optional unified diff. */
 export function shotsForInput(input: string, diffPath?: string): string[] {
   const files = input.split(input.includes("\0") ? "\0" : "\n");
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const picked = pickShots(files, known);
+  const hair = hairReviewShots(files);
   if (diffPath) {
     try {
       const diffText = readFileSync(diffPath, "utf8");
@@ -1137,13 +1179,18 @@ export function shotsForInput(input: string, diffPath?: string): string[] {
       ].filter(Boolean);
       const diffSpots = pickSpotsFromDiff(diffText, spotIds);
       if (diffSpots.length) {
-        return [...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS);
+        return [
+          ...new Set([
+            ...[...new Set([...diffSpots, ...picked])].slice(0, MAX_SHOTS),
+            ...hair,
+          ]),
+        ];
       }
     } catch {
       // fall back to file-based selection
     }
   }
-  return picked;
+  return [...new Set([...picked, ...hair])];
 }
 
 if (import.meta.main) {

@@ -30,10 +30,17 @@ for src in "$DIR"/*.glb; do
   fi
   # the thin, many-spotted lights and signals go lowest (hundreds of spots)
   target="$TARGET"
-  case "$name" in cobra-light) target=250 ;; mast-signal) target=300 ;; esac
+  texture_size=256
+  simplify_error=0.05
+  case "$name" in
+    cobra-light) target=250 ;;
+    mast-signal) target=300 ;;
+    # Preserve the canopy poles, scalloped awning and individual produce.
+    fruit-stand) target=1766; texture_size=512; simplify_error=0.01 ;;
+  esac
   ratio="$(node -e 'console.log(Math.max(0.05, Math.min(0.5, process.argv[1] / process.argv[2])).toFixed(3))' "$target" "$tris")"
   npx -y @gltf-transform/cli@4.5.1 optimize "$src" "$DIR/$name-lo.glb" \
-    --compress meshopt --texture-compress webp --texture-size 256 \
-    --simplify-ratio "$ratio" --simplify-error 0.05 >/dev/null
+    --compress meshopt --texture-compress webp --texture-size "$texture_size" \
+    --simplify-ratio "$ratio" --simplify-error "$simplify_error" >/dev/null
   echo "$name $tris tris -> ratio $ratio"
 done

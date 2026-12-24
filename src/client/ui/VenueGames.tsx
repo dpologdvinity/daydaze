@@ -1,8 +1,18 @@
-// The keyboard route to the games offered by the current venue.
+// Keyboard-accessible shortcuts to venue activities.
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import type { RoomId } from "../../game/rooms.ts";
+import { booth, requestBoothVisit } from "../net/photoBoothStore.ts";
 import { nightClock } from "../city/eventClocks.ts";
 import { useNight } from "../rooms/useNight.ts";
+
+function BoothVisitButton() {
+  const { open } = booth.use();
+  return open ? null : (
+    <button type="button" onClick={requestBoothVisit}>
+      Visit photo booth
+    </button>
+  );
+}
 
 /** The keyboard route to each hotspot in this room, as plain buttons. */
 export function VenueGames({
@@ -18,6 +28,7 @@ export function VenueGames({
   if (spots.length === 0) return null;
   return (
     <nav className="venue-games" aria-label="Games in this room">
+      {room === "amusement-park" && <BoothVisitButton />}
       {spots.map((spot) => (
         <button key={spot.id} type="button" onClick={() => onPlay(spot.game)}>
           {spot.label}

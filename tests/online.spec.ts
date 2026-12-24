@@ -28,7 +28,8 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
 
 async function player(
   browser: Browser,
-  query = "room=plaza&debug=1",
+  time = "",
+  roomQuery = "room=plaza",
 ): Promise<Page> {
   // a smaller canvas: two SwiftShader pages share the CPU
   const context = await browser.newContext({
@@ -36,7 +37,7 @@ async function player(
   });
   await context.addInitScript(ONBOARDED);
   const page = await context.newPage();
-  await page.goto(`/?online=1&quality=low&${query}`);
+  await page.goto(`/?online=1&quality=low&${roomQuery}&debug=1${time}`);
   await expect(page.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });
@@ -381,7 +382,17 @@ test("a friend visits your apartment while the door is unlocked", async ({
   test.setTimeout(1_200_000);
   const { a, b, tagOnA, tagOnB } = await friends(browser);
   // A goes home and unlocks the door; B visits from the Friends panel, and
-  // is sent back out when A locks up
+  // is sent back out when A locks up. A's private album stays on A's device.
+  await a.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    localStorage.setItem(
+      "daydaze-album-v1",
+      JSON.stringify([
+        { src: canvas.toDataURL(), place: "Photo booth", at: Date.now() },
+      ]),
+    );
+  });
   await a.getByRole("button", { name: "Go to Apartment" }).click();
   await a
     .getByRole("button", { name: "Door: locked" })
@@ -400,6 +411,15 @@ test("a friend visits your apartment while the door is unlocked", async ({
   );
   await expect(tagOnA).toHaveCount(1, { timeout: 180_000 });
   await expect(tagOnB).toHaveCount(1, { timeout: 180_000 });
+  await expect(a.getByRole("img", { name: "3D room view" })).toHaveAttribute(
+    "data-apartment-photos",
+    "1",
+    { timeout: 120_000 },
+  );
+  await expect(
+    b.getByRole("button", { name: "Photo album", exact: true }),
+  ).toHaveCount(0);
+  await expect(b.locator("canvas[data-apartment-photos]")).toHaveCount(0);
   await a.getByRole("button", { name: "Door: unlocked" }).click();
   await expect(b.getByText(/locked up/)).toBeVisible({ timeout: 180_000 });
   await expect(b.getByRole("heading", { level: 1 })).not.toHaveText(
@@ -548,8 +568,8 @@ test("boxing challenges require consent and either fighter can leave", async ({
   browser,
 }) => {
   test.setTimeout(720_000);
-  const a = await player(browser, "room=city&at=156,-75.9&debug=1");
-  const b = await player(browser, "room=city&at=156,-75&debug=1");
+  const a = await player(browser, "", "room=city&at=156,-75.9");
+  const b = await player(browser, "", "room=city&at=156,-75");
   const tag = a.locator(".peer-tag .nametag");
   await expect(tag).toHaveCount(1, { timeout: 120_000 });
   await tag.dispatchEvent("click");
@@ -590,4 +610,95 @@ test("boxing challenges require consent and either fighter can leave", async ({
   await expect(boutB).toBeVisible();
   await b.context().close();
   await expect(boutA).toHaveCount(0, { timeout: 60_000 });
+});
+
+test("two friends take a photo booth polaroid and both receive it", async ({
+  browser,
+}) => {
+  test.setTimeout(1_800_000);
+  const query = "room=amusement-park&at=-7.9,-7.4";
+  const a = await player(browser, "", query);
+  const b = await player(browser, "", query);
+  logErrors(a, b);
+  await expect(a.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await expect(b.locator(".peer-tag .nametag")).toHaveCount(1, {
+    timeout: 120_000,
+  });
+  await a
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const boothA = a.getByRole("dialog", { name: "Photo booth" });
+  const boothB = b.getByRole("dialog", { name: "Photo booth" });
+  // A room snapshot can arrive before the first position update. Walk both
+  // participants to the booth and wait until each sees the other nearby.
+  await b
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  try {
+    await expect(boothB.getByRole("button", { name: /^Invite / })).toBeVisible({
+      timeout: 120_000,
+    });
+  } catch (error) {
+    for (const [label, page] of [
+      ["host", a],
+      ["guest", b],
+    ] as const) {
+      const frames = await page.evaluate(() =>
+        JSON.stringify(Reflect.get(window, "__ddNet") ?? []),
+      );
+      await test.info().attach(`booth-${label}-network`, {
+        body: frames,
+        contentType: "application/json",
+      });
+    }
+    throw error;
+  }
+  await boothA
+    .getByRole("button", { name: /^Invite / })
+    .click({ timeout: 120_000 });
+  await boothB
+    .getByRole("button", { name: "Decline" })
+    .click({ timeout: 120_000 });
+  await expect(boothB).toBeHidden();
+  await boothA
+    .getByRole("button", { name: /^Invite / })
+    .click({ timeout: 120_000 });
+  await boothB
+    .getByRole("button", { name: "Accept photo invitation" })
+    .click({ timeout: 120_000 });
+  await boothA.getByRole("button", { name: "Thinking" }).click();
+  await boothB.getByRole("button", { name: "Lean back" }).click();
+  await boothA
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 180_000 });
+  await expect(boothB.getByText(/is ready\.$/)).toBeVisible({
+    timeout: 120_000,
+  });
+  // Choosing the already selected pose must leave A's consent intact.
+  await boothB.getByRole("button", { name: "Lean back" }).click();
+  await expect(boothB.getByText(/is ready\.$/)).toBeVisible();
+  await boothB
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 180_000 });
+  for (const panel of [boothA, boothB]) {
+    await expect(
+      panel.getByRole("img", { name: "Your instant print" }),
+    ).toBeVisible({ timeout: 120_000 });
+  }
+  for (const page of [a, b]) {
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (() => {
+            const entries: unknown = JSON.parse(
+              localStorage.getItem("daydaze-album-v1") ?? "[]",
+            );
+            return Array.isArray(entries) ? entries.length : 0;
+          })(),
+        ),
+      )
+      .toBe(1);
+  }
 });
