@@ -9,6 +9,8 @@ import {
   registerNpc,
   registerNpcInstances,
   stepNpcActor,
+  stepSceneNpcActor,
+  syncNpcPlayerPosition,
 } from "./npcSolids.ts";
 
 const area: WalkArea = {
@@ -176,5 +178,31 @@ test("a delayed NPC reaches a scripted stop after the obstruction clears", () =>
     assert.equal(shown.current.speed, 0);
   } finally {
     remove();
+  }
+});
+
+test("court opponents commit their authoritative positions and give way to one another", () => {
+  const a = new THREE.Group();
+  const b = new THREE.Group();
+  b.position.x = 0.9;
+  const removeA = registerNpc(a, 1.8);
+  const removeB = registerNpc(b, 1.8);
+  const bodies: NpcBody[] = [];
+  try {
+    collectNpcBodies(bodies, area, [], null, 0.05);
+    const left = stepSceneNpcActor(a, [0, 0], [0.9, 0], 0, 0.15);
+    const right = stepSceneNpcActor(b, [0.9, 0], [0, 0], 0, 0.15);
+    assert.deepEqual(left, [0.15, 0]);
+    assert.deepEqual(right, [0.9, 0]);
+    assert.equal(bodies[0].shape.cx, left[0]);
+    assert.equal(bodies[1].shape.cx, right[0]);
+    const player = new THREE.Vector3(3, 0, 3);
+    collectNpcBodies(bodies, area, [], player, 0.05);
+    syncNpcPlayerPosition(new THREE.Vector3(1.65, 0, 0));
+    assert.deepEqual(stepSceneNpcActor(b, [0.9, 0], [2, 0], 0, 0.15), [0.9, 0]);
+  } finally {
+    removeA();
+    removeB();
+    collectNpcBodies(bodies, area, [], null, 0.05);
   }
 });

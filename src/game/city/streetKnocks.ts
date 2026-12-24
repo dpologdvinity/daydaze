@@ -247,11 +247,15 @@ export function constrainStreetWalker(
   own?: NpcBody,
 ): void {
   const old = streetPose(p, s, previousTime, scratch);
-  const from: Vec2 = [old.x, old.z];
+  beforePoint[0] = old.x;
+  beforePoint[1] = old.z;
+  const from: Vec2 = beforePoint;
   s.correctionX = 0;
   s.correctionZ = 0;
   const aim = streetPose(p, s, time, scratch);
-  const target: Vec2 = [aim.x, aim.z];
+  afterPoint[0] = aim.x;
+  afterPoint[1] = aim.z;
+  const target: Vec2 = afterPoint;
   const distance = Math.hypot(target[0] - from[0], target[1] - from[1]);
   const steps = Math.max(1, Math.ceil(Math.min(distance, 12 * dt) / 0.15));
   let at = from;

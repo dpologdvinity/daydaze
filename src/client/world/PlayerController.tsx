@@ -60,7 +60,7 @@ import {
   type Step3DOptions,
   type Walker,
 } from "../../game/walker.ts";
-import { collectNpcBodies } from "./npcSolids.ts";
+import { collectNpcBodies, syncNpcPlayerPosition } from "./npcSolids.ts";
 import {
   blocksNpcStep,
   npcOccupies,
@@ -1034,6 +1034,7 @@ export function PlayerController({
     gait.current.hurry = pace.current.hurry;
     // a seated or sliding doll is drawn on the seat or the slide, feet and all
     const drawnPos = player.seat?.position ?? player.pos;
+    syncNpcPlayerPosition(drawnPos);
     const cityLift =
       room === "city" && !player.seat && !player.ride
         ? surfaceHeightAt(player.pos.x, player.pos.z)

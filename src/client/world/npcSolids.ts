@@ -58,6 +58,8 @@ const playerOnly = [playerBody];
 let playerPresent = false;
 let nextId = 0;
 let lastBodies: readonly NpcBody[] = [];
+let lastArea: WalkArea | null = null;
+let lastStatics: readonly SolidVolume[] = [];
 
 /** Latest world body snapshot for authoritative movement outside the collector. */
 export function currentNpcBodies(): readonly NpcBody[] {
@@ -193,6 +195,21 @@ function blockedBySolid(
   );
 }
 
+function actorBody(owner: THREE.Object3D | null): NpcBody | undefined {
+  if (!owner) return undefined;
+  for (const entry of dolls) {
+    if (!entry.active) continue;
+    for (
+      let node: THREE.Object3D | null = entry.node;
+      node;
+      node = node.parent
+    ) {
+      if (node === owner) return entry.body;
+    }
+  }
+  return undefined;
+}
+
 /** Move a gameplay actor at its authoritative position, using the same
  * clearance as the visible crowd. */
 export function stepNpcActor(
@@ -204,16 +221,7 @@ export function stepNpcActor(
   y: number,
   step: number,
 ): Vec2 {
-  let own: NpcBody | undefined;
-  for (const entry of dolls) {
-    for (
-      let node: THREE.Object3D | null = entry.node;
-      node;
-      node = node.parent
-    ) {
-      if (node === owner) own = entry.body;
-    }
-  }
+  const own = actorBody(owner);
   const next = stepInArea(area, from, to, step);
   if (
     blocksNpcStep(lastBodies, from, next, y, own) ||
@@ -221,7 +229,30 @@ export function stepNpcActor(
     blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
   )
     return from;
+  if (own) {
+    own.shape.cx = next[0];
+    own.shape.cz = next[1];
+  }
   return next;
+}
+
+/** Gameplay actors that step after the player use her newly accepted position. */
+export function syncNpcPlayerPosition(position: THREE.Vector3): void {
+  if (playerPresent) place(playerBody, position, 1.8);
+}
+
+/** Actors shared between the city and stand-alone venues use the active scene's
+ * collision geometry, as collected immediately before the player's walk. */
+export function stepSceneNpcActor(
+  owner: THREE.Object3D | null,
+  from: Vec2,
+  to: Vec2,
+  y: number,
+  step: number,
+): Vec2 {
+  return lastArea && actorBody(owner)
+    ? stepNpcActor(owner, lastArea, lastStatics, from, to, y, step)
+    : from;
 }
 
 /** Collect before the player's fixed steps. Hidden or unmounted NPCs have
@@ -234,6 +265,8 @@ export function collectNpcBodies(
   dt: number,
 ): void {
   out.length = 0;
+  lastArea = area;
+  lastStatics = statics;
   playerPresent = player !== null;
   for (const entry of dolls) {
     const { node, body, motion, desired, height } = entry;
