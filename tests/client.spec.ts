@@ -5305,6 +5305,7 @@ test("apartment home cooking: complete a recipe from the farm and garden", async
 }) => {
   const errors = collectErrors(page);
   await seedSave(page, {
+    home: { furniture: [{ id: "table", cell: [3, 2], rotation: 0 }] },
     farm: { groceries: { tomato: 1 } },
     garden: { produce: { tomato: 1, herb: 1 } },
   });
