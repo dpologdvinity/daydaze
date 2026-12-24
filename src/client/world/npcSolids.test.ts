@@ -4,7 +4,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import type { WalkArea } from "../../game/areaTypes.ts";
 import type { SolidVolume } from "../../game/solids.ts";
-import type { NpcBody } from "../../game/npcBodies.ts";
+import { createNpcBody, type NpcBody } from "../../game/npcBodies.ts";
 import {
   collectNpcBodies,
   registerNpc,
@@ -13,6 +13,7 @@ import {
   stepSceneNpcActor,
   syncNpcPlayerPosition,
   npcSpawnClear,
+  stepNpcBody,
 } from "./npcSolids.ts";
 
 const area: WalkArea = {
@@ -230,5 +231,33 @@ test("pursuit officers reject spawn points inside props or visible people", () =
   } finally {
     remove();
     collectNpcBodies(bodies, area, [], null, 0.05);
+  }
+});
+
+test("an instanced event NPC stops before crossing a stationary player", () => {
+  const body = createNpcBody("dancer", -1, 0, 0);
+  const hidden = createNpcBody("hidden", 2, 0, 2);
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshBasicMaterial(),
+    2,
+  );
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-1, 0, 0));
+  mesh.setMatrixAt(1, new THREE.Matrix4().makeScale(0, 0, 0));
+  const remove = registerNpcInstances(mesh, 1.8, "event", [body, hidden]);
+  const people: NpcBody[] = [];
+  try {
+    collectNpcBodies(people, area, [], new THREE.Vector3(0, 0, 0), 0.05);
+    assert.deepEqual(people, [body]);
+    const first = stepNpcBody(body, area, [], [-1, 0], [2, 0], 0, 0.25);
+    assert.deepEqual(first, [-0.75, 0]);
+    const stopped = stepNpcBody(body, area, [], first, [2, 0], 0, 0.25);
+    assert.deepEqual(stopped, first);
+  } finally {
+    remove();
+    mesh.geometry.dispose();
+    if (!Array.isArray(mesh.material)) mesh.material.dispose();
+    mesh.dispose();
+    collectNpcBodies(people, area, [], null, 0.05);
   }
 });

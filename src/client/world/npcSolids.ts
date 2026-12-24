@@ -53,6 +53,7 @@ const matrix = new THREE.Matrix4();
 const mtv = { x: 0, z: 0, depth: 0 };
 const nearby: SolidVolume[] = [];
 const empty: readonly SolidVolume[] = [];
+const noBodies: readonly NpcBody[] = [];
 const playerBody = createNpcBody("local-player", 0, 0, 0);
 const playerOnly = [playerBody];
 let playerPresent = false;
@@ -95,13 +96,16 @@ export function registerNpcInstances(
   mesh: THREE.InstancedMesh,
   height = 1.8,
   group = "npc",
+  physical?: NpcBody[],
 ): () => void {
   const batch: Instances = {
     mesh,
     height,
-    bodies: Array.from({ length: mesh.instanceMatrix.count }, () =>
-      createNpcBody(`${group}-instance-${nextId++}`, 0, 0, 0),
-    ),
+    bodies:
+      physical ??
+      Array.from({ length: mesh.instanceMatrix.count }, () =>
+        createNpcBody(`${group}-instance-${nextId++}`, 0, 0, 0),
+      ),
   };
   batches.add(batch);
   return () => {
@@ -236,10 +240,24 @@ export function stepNpcActor(
   y: number,
   step: number,
 ): Vec2 {
-  const own = actorBody(owner);
+  return stepNpcBody(actorBody(owner), area, statics, from, to, y, step);
+}
+
+/** Instanced actors and full dolls share the same authoritative clearance. */
+export function stepNpcBody(
+  own: NpcBody | undefined,
+  area: WalkArea,
+  statics: readonly SolidVolume[],
+  from: Vec2,
+  to: Vec2,
+  y: number,
+  step: number,
+  additional: readonly NpcBody[] = noBodies,
+): Vec2 {
   const next = stepInArea(area, from, to, step);
   if (
     blocksNpcStep(lastBodies, from, next, y, own) ||
+    blocksNpcStep(additional, from, next, y, own) ||
     (playerPresent && blocksNpcStep(playerOnly, from, next, y)) ||
     blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
   )
@@ -314,6 +332,12 @@ export function collectNpcBodies(
     mesh.updateWorldMatrix(true, false);
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, matrix);
+      // A size-zero crowd figure has not arrived or has already left.
+      if (
+        Math.hypot(matrix.elements[0], matrix.elements[1], matrix.elements[2]) <
+        1e-4
+      )
+        continue;
       world.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
       const body = bodies[i];
       if (player && Math.hypot(world.x - player.x, world.z - player.z) > 16)

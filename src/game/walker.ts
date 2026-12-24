@@ -156,6 +156,8 @@ export function turnBetween(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+const personSlidePoint: [number, number] = [0, 0];
+
 /** Apply the same solid-person wall slide in rooms and 3D spaces. */
 export function stepAroundPeople(
   area: WalkArea,
@@ -170,17 +172,18 @@ export function stepAroundPeople(
   if (blocksNpcStep(people, from, aim, y)) {
     next = from;
     // Slide along the open component of a diagonal move.
-    for (const side of [
-      [aim[0], from[1]],
-      [from[0], aim[1]],
-    ] as const) {
-      const slide = stepInArea(area, from, side, step);
+    for (let axis = 0; axis < 2; axis++) {
+      personSlidePoint[0] = axis === 0 ? aim[0] : from[0];
+      personSlidePoint[1] = axis === 1 ? aim[1] : from[1];
+      const slide = stepInArea(area, from, personSlidePoint, step);
       if (
         !blocksNpcStep(people, from, slide, y) &&
         Math.hypot(slide[0] - from[0], slide[1] - from[1]) >
           Math.hypot(next[0] - from[0], next[1] - from[1])
       )
-        next = slide;
+        // stepInArea can return its goal object on arrival. The walker must
+        // own the returned position before the scratch vector is overwritten.
+        next = slide === personSlidePoint ? [slide[0], slide[1]] : slide;
     }
   }
   return next;

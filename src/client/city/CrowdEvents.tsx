@@ -19,7 +19,11 @@ import {
   useState,
 } from "react";
 import * as THREE from "three";
-import { registerNpcInstances } from "../world/npcSolids.ts";
+import {
+  npcSpawnClear,
+  registerNpcInstances,
+  stepNpcBody,
+} from "../world/npcSolids.ts";
 import {
   CELEBRITY_FANS,
   CELEBRITY_LENGTH,
@@ -35,6 +39,13 @@ import {
   flashMobInto,
   flashMobSpot,
 } from "../../game/city/flashMob.ts";
+import { CITY_AREA } from "../../game/city/layout.ts";
+import {
+  createNpcBody,
+  npcOccupies,
+  type NpcBody,
+} from "../../game/npcBodies.ts";
+import { getCityStatics } from "./cityStaticStore.ts";
 import { hash } from "../../game/city/hash.ts";
 import type { Look } from "../../game/look.ts";
 import { Doll } from "../avatar/Doll.tsx";
@@ -69,6 +80,8 @@ const scratch = {
 scratch.pivot.add(scratch.arm);
 
 /** Arm angle hanging at the side, and raised up and out, radians. */
+const eventFrom: [number, number] = [0, 0];
+const eventGoal: [number, number] = [0, 0];
 const ARM_DOWN = 0.15;
 const ARM_UP = 2.5;
 
@@ -80,7 +93,7 @@ const ramp = (k: number): number => {
 
 /** A crowd of `count` figures: bodies and heads as two instanced meshes that
  * share one transform per figure (the head's geometry sits at head height). */
-function useCrowd(count: number) {
+function useCrowd(count: number, kind: "flashmob" | "celebrity") {
   const crowd = useMemo(() => {
     const body = new THREE.CapsuleGeometry(0.22, 0.7, 4, 8);
     body.translate(0, 0.7, 0);
@@ -111,8 +124,18 @@ function useCrowd(count: number) {
       m.visible = false;
       m.frustumCulled = false;
     }
-    return { bodies, heads, arms };
-  }, [count]);
+    const people: NpcBody[] = [];
+    return {
+      bodies,
+      heads,
+      arms,
+      physical: Array.from({ length: count }, (_, i) =>
+        createNpcBody(`${kind}-${i}`, 0, 0, 0),
+      ),
+      active: new Uint8Array(count),
+      people,
+    };
+  }, [count, kind]);
   useEffect(
     () => () => {
       for (const m of [crowd.bodies, crowd.heads, crowd.arms]) {
@@ -123,7 +146,10 @@ function useCrowd(count: number) {
     },
     [crowd],
   );
-  useLayoutEffect(() => registerNpcInstances(crowd.bodies), [crowd]);
+  useLayoutEffect(
+    () => registerNpcInstances(crowd.bodies, 1.8, "event", crowd.physical),
+    [crowd],
+  );
   return crowd;
 }
 
@@ -140,7 +166,44 @@ function place(
   size: number,
   left: number,
   right: number,
+  dt: number,
 ): void {
+  const body = crowd.physical[i];
+  if (size > 0) {
+    eventGoal[0] = x;
+    eventGoal[1] = z;
+    const statics = getCityStatics();
+    if (!crowd.active[i]) {
+      if (
+        npcSpawnClear(CITY_AREA, statics, eventGoal, y) &&
+        !npcOccupies(crowd.people, eventGoal, y)
+      ) {
+        crowd.active[i] = 1;
+        body.shape.cx = x;
+        body.shape.cz = z;
+        crowd.people.push(body);
+      } else size = 0;
+    } else {
+      eventFrom[0] = body.shape.cx;
+      eventFrom[1] = body.shape.cz;
+      const next = stepNpcBody(
+        body,
+        CITY_AREA,
+        statics,
+        eventFrom,
+        eventGoal,
+        y,
+        Math.min(0.25, 3.5 * dt),
+        crowd.people,
+      );
+      x = next[0];
+      z = next[1];
+    }
+  } else if (crowd.active[i]) {
+    crowd.active[i] = 0;
+    const index = crowd.people.indexOf(body);
+    if (index >= 0) crowd.people.splice(index, 1);
+  }
   const { o, pivot, arm } = scratch;
   o.position.set(x, y, z);
   o.rotation.set(0, yaw, roll);
@@ -165,7 +228,11 @@ function commit(crowd: ReturnType<typeof useCrowd>, on: boolean): void {
   crowd.bodies.visible = on;
   crowd.heads.visible = on;
   crowd.arms.visible = on;
-  if (!on) return;
+  if (!on) {
+    crowd.active.fill(0);
+    crowd.people.length = 0;
+    return;
+  }
   crowd.bodies.instanceMatrix.needsUpdate = true;
   crowd.heads.instanceMatrix.needsUpdate = true;
   crowd.arms.instanceMatrix.needsUpdate = true;
@@ -185,7 +252,7 @@ const BEAT = 2;
 /** The flash mob: sixteen dancers in a 4x4 block on a glowing floor. */
 function FlashMob() {
   const calm = useReducedMotion();
-  const crowd = useCrowd(FLASHMOB_DANCERS);
+  const crowd = useCrowd(FLASHMOB_DANCERS, "flashmob");
   const floor = useRef<THREE.Mesh>(null);
   // each dancer's way in from the edge, worked out once per occurrence
   const edge = useMemo(
@@ -196,7 +263,7 @@ function FlashMob() {
     }),
     [],
   );
-  useFrame(() => {
+  useFrame((_, dt) => {
     const t = flashMobClock();
     const into = flashMobInto(t);
     if (into === null) {
@@ -243,6 +310,7 @@ function FlashMob() {
         Math.min(1, 0.4 + form * 2),
         dancing ? swing : 0,
         dancing ? 1 - swing : 0,
+        dt,
       );
     }
     commit(crowd, true);
@@ -297,7 +365,7 @@ const STAR_LOOK: Look = {
  * the time. */
 function Celebrity() {
   const calm = useReducedMotion();
-  const crowd = useCrowd(CELEBRITY_FANS);
+  const crowd = useCrowd(CELEBRITY_FANS, "celebrity");
   const star = useRef<THREE.Group>(null);
   const walking = useMemo(() => ({ current: { speed: 0 } }), []);
   const [on, setOn] = useState(false);
@@ -310,7 +378,7 @@ function Celebrity() {
     }),
     [],
   );
-  useFrame(() => {
+  useFrame((_, dt) => {
     const t = celebrityClock();
     const into = celebrityInto(t);
     if ((into !== null) !== on) setOn(into !== null);
@@ -362,6 +430,7 @@ function Celebrity() {
         arrive > 0.01 ? 1 : 0,
         0,
         phone,
+        dt,
       );
     }
     commit(crowd, true);
