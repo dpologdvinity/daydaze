@@ -156,7 +156,56 @@ export type SaveV1 = {
   shifts: ShiftsSave;
   /** What recurring NPCs remember of you (npcMemory.ts); none before it. */
   npcs: NpcMemories;
+  /** Stable local profile identity across renames and upgrades; never sent over room protocol. */
+  profileId?: string;
 };
+
+const PROFILE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Validates a local profile identity string, returning undefined if absent or invalid. */
+export function cleanProfileId(value: unknown): string | undefined {
+  return typeof value === "string" && PROFILE_ID_RE.test(value)
+    ? value
+    : undefined;
+}
+
+/**
+ * Whether two saves represent the same local player/account for merging
+ * monotonic hobby discoveries. Compares `profileId` whenever either save
+ * carries one so renames stay linked, distinct accounts sharing a display name
+ * stay isolated, and an unidentified save never merges into an identified one;
+ * falls back to `name` only when both are legacy saves without `profileId`.
+ */
+export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
+  if (a.profileId !== undefined || b.profileId !== undefined) {
+    return a.profileId !== undefined && a.profileId === b.profileId;
+  }
+  return a.name === b.name;
+}
+
+function defaultProfileId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return `p_${crypto.randomUUID()}`;
+  }
+  const bytes = new Uint32Array(2);
+  crypto.getRandomValues(bytes);
+  return `p_${bytes[0].toString(36)}_${bytes[1].toString(36)}`;
+}
+
+/**
+ * Ensures `save` carries a valid stable `profileId`, generating one when
+ * absent so fresh and migrated legacy saves remain linked across renames.
+ */
+export function ensureProfileId(
+  save: SaveV1,
+  createId: () => string = defaultProfileId,
+): SaveV1 {
+  if (cleanProfileId(save.profileId) !== undefined) return save;
+  return {
+    ...save,
+    profileId: cleanProfileId(createId()) ?? defaultProfileId(),
+  };
+}
 
 /** The localStorage key the save lives under. */
 export const SAVE_KEY = "daydaze-save-v1";
@@ -330,6 +379,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),
     npcs: cleanNpcMemories(save.get("npcs")),
+    ...(() => {
+      const profileId = cleanProfileId(save.get("profileId"));
+      return profileId !== undefined ? { profileId } : {};
+    })(),
   };
 }
 
@@ -345,7 +398,7 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  if (stored.name !== current.name) return stored;
+  if (!sameSaveIdentity(stored, current)) return stored;
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,

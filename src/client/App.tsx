@@ -125,6 +125,7 @@ import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
 import {
   generateGuestName,
+  ensureProfileId,
   loadSave,
   planPersist,
   SAVE_KEY,
@@ -398,7 +399,9 @@ export function App() {
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
   const [{ save, growReceipt }, setSave] = useReducer(reduceSave, null, () => {
-    const loaded = loadSave(readStorage(), generateGuestName(Math.random));
+    const loaded = ensureProfileId(
+      loadSave(readStorage(), generateGuestName(Math.random)),
+    );
     // the player's own doll parts start downloading with the page (a cached
     // fetch, so StrictMode's second call costs nothing)
     void import("./avatar/human/HumanDoll.tsx").then((m) =>
