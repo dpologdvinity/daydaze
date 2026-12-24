@@ -181,6 +181,14 @@ test("the grow station's models select the normal, closer and higher-quality sho
   }
 });
 
+test("the fruit stand distance model selects a close street view", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  );
+});
+
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
   const known = [...KNOWN, "barista-pay-slip"];
   for (const file of [
@@ -683,7 +691,7 @@ test("test-only files do not attach screenshots", () => {
 test("model, room and client visual directories are covered by PR screenshots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   for (const [file, expected] of [
-    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/textures/doll-face.png", "doll-face"],
     ["public/models/doll/fishnet-mask.webp", "doll-tights"],
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],
@@ -756,4 +764,26 @@ test("diff-aware selection puts changed city spots first and falls back without 
   const withSpot = shotsForInput(input, file);
   assert.equal(withSpot[0], "spot=pixel-arcade&view=full");
   assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
+});
+
+test("PR captures every changed hairstyle including its far twin on both bodies", () => {
+  const styles = ["bob", "waves", "crop", "puffs", "lob", "fringe", "top-knot"];
+  const files = styles.flatMap((id) =>
+    ["", "-m", "-lo", "-m-lo"].map(
+      (suffix) => `public/models/doll/hair-${id}${suffix}.glb`,
+    ),
+  );
+  const planned = shotsForInput(files.join("\0"))
+    .map((shot) => new URLSearchParams(shot))
+    .filter((shot) => shot.get("review") === "1");
+  assert.equal(planned.length, styles.length * 2);
+  for (const id of styles)
+    for (const lod of ["near", "far"]) {
+      assert.ok(
+        planned.some(
+          (shot) => shot.get("styles") === id && shot.get("lod") === lod,
+        ),
+        `${id} ${lod}`,
+      );
+    }
 });
