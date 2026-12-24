@@ -156,7 +156,15 @@ function playerNearby(
   );
 }
 
-function Walker({ index, player }: { index: number; player: Player }) {
+function Walker({
+  index,
+  player,
+  frameTime,
+}: {
+  index: number;
+  player: Player;
+  frameTime: React.RefObject<number>;
+}) {
   const g = useRef<THREE.Group>(null);
   const labelRef = useRef<THREE.Sprite>(null);
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
@@ -196,7 +204,7 @@ function Walker({ index, player }: { index: number; player: Player }) {
     const holding = t < holdUntil.current;
     const street = walkerState(index);
     street.coldHold = holding;
-    const now = walkerAt(index, streetSeconds(), pose.current);
+    const now = walkerAt(index, frameTime.current, pose.current);
     mountedWalkers.set(index, { x: now.x, z: now.z });
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
@@ -526,9 +534,11 @@ const ALONG_BIKE = Math.PI / 2;
 function Cyclist({
   slot,
   bikers,
+  frameTime,
 }: {
   slot: number;
   bikers: React.RefObject<readonly number[]>;
+  frameTime: React.RefObject<number>;
 }) {
   const group = useRef<THREE.Group>(null);
   const pose = useRef<StreetPose>(standing());
@@ -553,7 +563,7 @@ function Cyclist({
     const i = bikers.current[slot];
     g.visible = i !== undefined;
     if (i === undefined) return;
-    walkerAt(i, streetSeconds(), pose.current);
+    walkerAt(i, frameTime.current, pose.current);
     g.position.set(pose.current.x, 0.14, pose.current.z);
     g.rotation.y = pose.current.yaw;
     // the rider is the one this walker's number picks
@@ -580,9 +590,11 @@ function Cyclist({
 function CrowdFigures({
   player,
   dolls,
+  frameTime,
 }: {
   player: Player;
   dolls: React.RefObject<readonly number[]>;
+  frameTime: React.RefObject<number>;
 }) {
   const tier = useDetail();
   const drawn = PEDESTRIAN_DOLLS[tier];
@@ -596,7 +608,7 @@ function CrowdFigures({
     new Array<number>(LOOKS.length * STRIDES.length).fill(0),
   );
   useFrame(({ clock }) => {
-    const t = streetSeconds();
+    const t = frameTime.current;
     // repick on the monotonic frame clock: a device clock set back must not stall it
     if (clock.elapsedTime - last.current >= REPICK) {
       last.current = clock.elapsedTime;
@@ -648,7 +660,7 @@ function CrowdFigures({
   return (
     <>
       {[0, 1, 2].map((slot) => (
-        <Cyclist key={slot} slot={slot} bikers={bikers} />
+        <Cyclist key={slot} slot={slot} bikers={bikers} frameTime={frameTime} />
       ))}
       {LOOKS.flatMap((look, l) =>
         STRIDES.map((stride, s) => (
@@ -682,6 +694,8 @@ export function Pedestrians({ player }: { player: Player }) {
   const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
   const obstacles = useRef<(typeof obstacle)[]>([]);
   const lastStreet = useRef<number | null>(null);
+  // Every visual representation uses the collision simulation's timestamp.
+  const frameTime = useRef(streetSeconds());
   const simulation = useMemo(
     () =>
       PEDESTRIANS.map((p, i) =>
@@ -693,6 +707,7 @@ export function Pedestrians({ player }: { player: Player }) {
   const simulatedPose = useRef(standing());
   useFrame(() => {
     const now = streetSeconds();
+    frameTime.current = now;
     const previous = lastStreet.current ?? now;
     const elapsed = Math.max(0, now - previous);
     const dt = Math.min(0.25, elapsed);
@@ -761,7 +776,7 @@ export function Pedestrians({ player }: { player: Player }) {
     last.current = clock.elapsedTime;
     const next = nearestPedestrians(
       [player.pos.x, player.pos.z],
-      streetSeconds(),
+      frameTime.current,
       drawn,
       radius,
       cityHour(),
@@ -776,9 +791,9 @@ export function Pedestrians({ player }: { player: Player }) {
   return (
     <>
       {shown.map((i) => (
-        <Walker key={i} index={i} player={player} />
+        <Walker key={i} index={i} player={player} frameTime={frameTime} />
       ))}
-      <CrowdFigures player={player} dolls={dolls} />
+      <CrowdFigures player={player} dolls={dolls} frameTime={frameTime} />
     </>
   );
 }
