@@ -2,8 +2,13 @@
 // diffuse while keeping its coverage and surface maps.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MeshStandardMaterial, Texture } from "three";
-import { dyeSourceHair } from "./sourceHairDye.ts";
+import {
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  ShaderLib,
+  Texture,
+} from "three";
+import { cloneSourceHairMaterial, dyeSourceHair } from "./sourceHairDye.ts";
 
 test("original hair keeps its base color, normal map and authored alpha mode", () => {
   const map = new Texture();
@@ -66,4 +71,43 @@ test("missing or invalid source luminance is safe, and very dark data has a floo
     Reflect.apply(material.onBeforeCompile, material, [shader, undefined]);
     assert.deepEqual(shader.uniforms, { hairSourceMean: { value: expected } });
   }
+});
+
+test("unlit source hair retains its material and texture in original and dyed colors", () => {
+  const map = new Texture();
+  map.rotation = Math.PI / 2;
+  const authored = new MeshBasicMaterial({
+    name: "hair_original_coily-crop",
+    map,
+    color: "#ad5229",
+    alphaTest: 0.45,
+  });
+  authored.userData.hair_source_luminance = 0.08;
+
+  const original = cloneSourceHairMaterial(authored, "original");
+  const dyed = cloneSourceHairMaterial(authored, "#f1d78f");
+  assert.ok(original instanceof MeshBasicMaterial);
+  assert.ok(dyed instanceof MeshBasicMaterial);
+  assert.notEqual(original, authored);
+  assert.notEqual(dyed, authored);
+  assert.equal(original.color.getHexString(), "ad5229");
+  assert.equal(dyed.color.getHexString(), "f1d78f");
+  assert.equal(authored.color.getHexString(), "ad5229");
+  for (const material of [original, dyed]) {
+    assert.equal(material.map, map);
+    assert.equal(material.map.rotation, Math.PI / 2);
+    assert.equal(material.alphaTest, 0.45);
+    assert.equal(material.transparent, false);
+  }
+  const shader = {
+    uniforms: {},
+    fragmentShader: ShaderLib.basic.fragmentShader,
+  };
+  Reflect.apply(dyed.onBeforeCompile, dyed, [shader, undefined]);
+  assert.deepEqual(shader.uniforms, { hairSourceMean: { value: 0.08 } });
+  assert.match(shader.fragmentShader, /hairLuminance \/ hairSourceMean/);
+  assert.equal(
+    cloneSourceHairMaterial(new MeshBasicMaterial(), "original"),
+    null,
+  );
 });
