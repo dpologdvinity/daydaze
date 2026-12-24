@@ -8,7 +8,7 @@ import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { readGlb, writeGlb } from "../../../../scripts/pruneMorphs.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
-test("both full-detail jacket rigs retain nondegenerate triangles", async () => {
+test("both full-detail jacket rigs retain triangles with positive area", async () => {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
   const a = new Vector3();
   const b = new Vector3();
