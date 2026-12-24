@@ -25,6 +25,7 @@ import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
 import {
+  acceptProgressRevision,
   beginProgressRequest,
   shouldAdoptProgress,
 } from "./progressRevision.ts";
