@@ -25,8 +25,8 @@ import { RealTrees } from "./shared/RealTrees.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
-import { StemCluster } from "./florist/BouquetModel.tsx";
-import { GardenDressing } from "./garden/Dressing.tsx";
+import { StemCluster, type Placement } from "./florist/BouquetModel.tsx";
+import { GardenDressing, BED_OFFSETS } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
 import { GARDEN_FLOCKS } from "../../game/butterflies.ts";
 
@@ -125,24 +125,7 @@ function CropModel({
 
   return (
     <group position={position} rotation={rot}>
-      {flower && stageNum >= 3 ? (
-        <group scale={stageNum === 3 ? 0.65 : 1}>
-          <StemCluster
-            stem={crop}
-            placements={[
-              {
-                x: 0,
-                y: 0,
-                z: 0,
-                pose: { tiltX: 0, tiltZ: 0, lift: 0 },
-                spin: 0,
-              },
-            ]}
-          />
-        </group>
-      ) : (
-        <ModelInstance path={modelPath} scale={scale} />
-      )}
+      <ModelInstance path={modelPath} scale={scale} />
     </group>
   );
 }
@@ -150,6 +133,26 @@ function CropModel({
 /** Raised wooden beds and soil bedding with planted crop instances. */
 function RaisedBedGroup({ plots }: { plots: GardenPlotState[] }) {
   const now = Date.now();
+  const blooms: Record<"rose" | "daisy", Placement[]> = { rose: [], daisy: [] };
+  for (const [i, bed] of RAISED_BEDS.entries()) {
+    const plot = plots[i];
+    if (!plot || (plot.crop !== "rose" && plot.crop !== "daisy")) continue;
+    const growth = plotGrowth(plot, now);
+    if (growth.stage < 3) continue;
+    for (const [dx, dz] of BED_OFFSETS)
+      blooms[plot.crop].push({
+        x: bed.position[0] + dx,
+        y: 0.4,
+        z: bed.position[1] + dz,
+        pose: {
+          tiltX: growth.wilted ? 0.35 : 0,
+          tiltZ: growth.wilted ? 0.15 : 0,
+          lift: 0,
+        },
+        spin: 0,
+        scale: growth.stage === 3 ? 0.65 : 1,
+      });
+  }
 
   const bedMesh = useMemo(() => {
     const boxGeo = new THREE.BoxGeometry(3.2, 0.38, 2.2);
@@ -199,23 +202,26 @@ function RaisedBedGroup({ plots }: { plots: GardenPlotState[] }) {
     <group>
       <primitive object={bedMesh} />
       <primitive object={soilMesh} />
+      {blooms.rose.length > 0 && (
+        <StemCluster stem="rose" placements={blooms.rose} />
+      )}
+      {blooms.daisy.length > 0 && (
+        <StemCluster stem="daisy" placements={blooms.daisy} />
+      )}
       {RAISED_BEDS.map((bedDef, i) => {
         const plot = plots[i];
         if (!plot || !plot.crop) return null;
         const growth = plotGrowth(plot, now);
+        if (
+          (plot.crop === "rose" || plot.crop === "daisy") &&
+          growth.stage >= 3
+        )
+          return null;
         const [px, pz] = bedDef.position;
-
-        // Spread 4 plant stems across each bed box for full lush look
-        const offsets: [number, number][] = [
-          [-0.7, -0.4],
-          [0.7, -0.4],
-          [-0.7, 0.4],
-          [0.7, 0.4],
-        ];
 
         return (
           <group key={i}>
-            {offsets.map(([dx, dz], idx) => (
+            {BED_OFFSETS.map(([dx, dz], idx) => (
               <CropModel
                 key={idx}
                 crop={plot.crop}

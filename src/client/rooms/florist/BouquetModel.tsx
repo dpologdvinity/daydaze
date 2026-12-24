@@ -37,6 +37,7 @@ export type Placement = {
   z: number;
   pose: StemPose;
   spin: number;
+  scale?: number;
 };
 
 /**
@@ -84,7 +85,7 @@ export function StemCluster({
       placements.forEach((p, i) => {
         o.position.set(p.x, p.y + p.pose.lift, p.z);
         o.rotation.set(p.pose.tiltX, p.spin, p.pose.tiltZ, "YXZ");
-        o.scale.setScalar(height);
+        o.scale.setScalar(height * (p.scale ?? 1));
         o.updateMatrix();
         mesh.setMatrixAt(i, o.matrix);
       });
@@ -101,7 +102,7 @@ export function StemCluster({
           ref={(m) => {
             refs.current[i] = m;
           }}
-          args={[p.geometry, p.material, 12]}
+          args={[p.geometry, p.material, Math.max(12, placements.length)]}
           frustumCulled={false}
         />
       ))}

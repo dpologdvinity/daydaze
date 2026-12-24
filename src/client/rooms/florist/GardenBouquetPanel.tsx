@@ -38,9 +38,11 @@ export function GardenBouquetPanel({
     ) !== null;
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)}>
-        Arrange garden flowers
-      </button>
+      <Panel title="Flower arranging" className="room-game-panel">
+        <button type="button" onClick={() => setOpen(true)}>
+          Arrange garden flowers
+        </button>
+      </Panel>
     );
   return (
     <Panel
