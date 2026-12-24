@@ -33,6 +33,7 @@ import {
 } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { SLIDES } from "../../game/waterPark.ts";
+import { NpcSolidScope } from "./npcSolids.ts";
 import { areaOf } from "../../game/area.ts";
 import { DrunkState } from "../effects/DrunkState.tsx";
 import type { MinigameId } from "../../game/hotspots.ts";
@@ -952,41 +953,43 @@ export function World({
             </Suspense>
           )}
           <Suspense fallback={null}>
-            {room === "city" ? (
-              <CityScene
-                key={room}
-                player={player}
-                onPick={onPick}
-                car={car}
-                onPark={onPark}
-                renderRoom={(venue) => {
-                  // a walk-in venue's room, drawn inside its storefront
-                  const Inside = venue === "city" ? null : SCENES[venue];
-                  return Inside ? (
-                    <Inside
-                      onPick={onPick}
-                      onRide={onRide}
-                      onGame={onGame}
-                      player={player}
-                      home={home}
-                      onShelf={onShelf}
-                      onHome={onHome}
-                    />
-                  ) : null;
-                }}
-              />
-            ) : Room ? (
-              <Room
-                key={room}
-                onPick={onPick}
-                onRide={onRide}
-                onGame={onGame}
-                player={player}
-                home={home}
-                onShelf={onShelf}
-                onHome={onHome}
-              />
-            ) : null}
+            <NpcSolidScope.Provider value={true}>
+              {room === "city" ? (
+                <CityScene
+                  key={room}
+                  player={player}
+                  onPick={onPick}
+                  car={car}
+                  onPark={onPark}
+                  renderRoom={(venue) => {
+                    // a walk-in venue's room, drawn inside its storefront
+                    const Inside = venue === "city" ? null : SCENES[venue];
+                    return Inside ? (
+                      <Inside
+                        onPick={onPick}
+                        onRide={onRide}
+                        onGame={onGame}
+                        player={player}
+                        home={home}
+                        onShelf={onShelf}
+                        onHome={onHome}
+                      />
+                    ) : null;
+                  }}
+                />
+              ) : Room ? (
+                <Room
+                  key={room}
+                  onPick={onPick}
+                  onRide={onRide}
+                  onGame={onGame}
+                  player={player}
+                  home={home}
+                  onShelf={onShelf}
+                  onHome={onHome}
+                />
+              ) : null}
+            </NpcSolidScope.Provider>
             {/* a pet waits on the shore: it can't swim out or dive with you */}
             {pet && !WATER[room] && (
               <Suspense fallback={null}>

@@ -1,6 +1,7 @@
 // Walkers and cars: a knocked-down walker lands where the car threw her, gets
 // up and walks on from where she was hit; a walker notices a car after about
 // a second and dodges or freezes; bystanders stop and look; nobody jumps.
+import { createNpcBody } from "../npcBodies.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PEDESTRIANS, pedestrianAt } from "./pedestrians.ts";
@@ -14,6 +15,7 @@ import {
   settle,
   startle,
   streetPose,
+  yieldStreetWalker,
   threatened,
   touches,
   watch,
@@ -266,4 +268,31 @@ test("a car touches someone inside its outline, not beside or behind it", () => 
   assert.equal(touches(car, 4.4, 1.9, { x: 2, z: 0 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: 3 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: -3 }), false);
+});
+
+test("a pedestrian waits for the player to clear the lane, then walks on", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const player = createNpcBody("player", 2, 0, 0);
+  const state = newStreet();
+  let time = 0;
+  for (let i = 0; i < 100; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [player]);
+    assert.ok(streetPose(walker, state, time, fresh()).x <= 1.31);
+  }
+  assert.equal(state.waiting, true);
+  player.shape.cz = 2;
+  for (let i = 0; i < 40; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [player]);
+  }
+  assert.equal(state.waiting, false);
+  assert.ok(streetPose(walker, state, time, fresh()).x > 3);
 });

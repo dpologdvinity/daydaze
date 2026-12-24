@@ -58,6 +58,8 @@ import {
   type Step3DOptions,
   type Walker,
 } from "../../game/walker.ts";
+import { collectNpcBodies } from "./npcSolids.ts";
+import type { NpcBody } from "../../game/npcBodies.ts";
 import type { SolidVolume } from "../../game/solids.ts";
 
 const KNEE_STEP_HEIGHT = 0.5;
@@ -144,14 +146,19 @@ const Doll = lazy(() =>
 const MAX_CATCH_UP = 0.25;
 
 const dynamicCitySolids: SolidVolume[] = [];
+const npcBodies: NpcBody[] = [];
+const NO_WORLD_SOLIDS: readonly SolidVolume[] = [];
 const cityStepOptions: Step3DOptions = {
   statics: [],
   dynamics: dynamicCitySolids,
+  people: npcBodies,
   groundHeightAt: () => 0,
   jumpPressed: false,
 };
 const apartmentStepOptions: Step3DOptions = {
   statics: [],
+  dynamics: npcBodies,
+  people: npcBodies,
   jumpPressed: false,
 };
 
@@ -592,6 +599,17 @@ export function PlayerController({
     const inCar =
       driving.session?.kind === "city" || driving.passenger !== null;
     const hidden = inCar || player.seat?.inside === true;
+    collectNpcBodies(
+      npcBodies,
+      area,
+      inCity
+        ? getCityStatics()
+        : inApartment
+          ? getApartmentStatics()
+          : NO_WORLD_SOLIDS,
+      hidden ? null : player.pos,
+      dt,
+    );
     if (g.current) g.current.visible = !hidden;
     if (hidden && tag.current && tagAt.current.shown) {
       tagAt.current.shown = false;
@@ -752,6 +770,7 @@ export function PlayerController({
         cityStepOptions.statics = getCityStatics();
         cityStepOptions.groundHeightAt = getCityGroundHeightAt();
         collectCityDynamicSolids(dynamicCitySolids);
+        for (const body of npcBodies) dynamicCitySolids.push(body);
       } else if (inApartment) {
         apartmentStepOptions.statics = getApartmentStatics();
       }
@@ -850,6 +869,7 @@ export function PlayerController({
             intent,
             SIM_STEP,
             speedScale,
+            npcBodies,
           );
           movedStep = step.moved;
           portal = step.portal;

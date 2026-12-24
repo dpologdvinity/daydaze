@@ -3,7 +3,7 @@
 // the full map on click.
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   CITY_BOUNDS,
@@ -13,6 +13,9 @@ import {
   SQUARE_BUS_STOP,
   WATER_Z,
 } from "../../game/city/layout.ts";
+import { squareFolkNear } from "../../game/venueFolk.ts";
+import { VenueFolk } from "../rooms/shared/VenueFolk.tsx";
+import type { Player } from "../world/PlayerController.tsx";
 import { canvasTex, hdr } from "../rooms/shared/materials.ts";
 import { useReducedMotion } from "../motion.ts";
 import { requestCityMap } from "../ui/cityMapRequest.ts";
@@ -260,11 +263,19 @@ function BusStop() {
  * Downtown Plaza's square: the fountain in the middle, benches facing it,
  * and the bus stop on the avenue side whose board is the city map.
  */
-export function SquareLife() {
+export function SquareLife({ player }: { player: Player }) {
+  const [near, setNear] = useState(() =>
+    squareFolkNear(player.pos.x, player.pos.z),
+  );
+  useFrame(() => {
+    const next = squareFolkNear(player.pos.x, player.pos.z);
+    if (next !== near) setNear(next);
+  });
   return (
     <>
       <Fountain />
       <Benches />
+      {near && <VenueFolk room="city" />}
       <BusStop />
     </>
   );

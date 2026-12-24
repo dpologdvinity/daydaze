@@ -15,7 +15,8 @@ import { FURNITURE, PARKED_CARS } from "./dressing.ts";
 import { CITY_AREA, CITY_SURFACES, PROPS, ROAD_NODES } from "./layout.ts";
 import { YARD_TREES } from "./yards.ts";
 import { elBoxes } from "./el.ts";
-import { streetLook } from "./streetLook.ts";
+import { QUEUE_SPOTS } from "./queues.ts";
+import { ambientLook } from "./streetLook.ts";
 
 export type ChatGroup = {
   /** The middle of the ring of people. */
@@ -37,6 +38,7 @@ const HUDDLE_MARGIN = 0.5;
 /** Every place something stands on the street: the plan's furniture, its props
  * (trees, lamps, palms, hydrants) and the yards' trees. */
 const THINGS: readonly Vec2[] = [
+  ...QUEUE_SPOTS.map(({ x, z }): Vec2 => [x, z]),
   ...FURNITURE.map((f): Vec2 => [f.x, f.z]),
   ...PROPS.map((p): Vec2 => [p.position[0], p.position[1]]),
   ...YARD_TREES.map(([x, z]): Vec2 => [x, z]),
@@ -126,15 +128,7 @@ export const CHAT_GROUPS: readonly ChatGroup[] = (() => {
     pair || rand(i, 1) < 0.62 ? 2 : rand(i, 2) < 0.8 ? 3 : 4;
   const add = (at: Vec2, i: number, size: 2 | 3 | 4) => {
     const seed = 1 + (mix(i, 5) % 100000);
-    const looks = Array.from({ length: size }, (_, m) => {
-      const seed = mix(i, 40 + m) % 10000;
-      const man = rand(seed, 9) < 0.4;
-      return streetLook(seed, {
-        man,
-        gait: man ? "stride" : "natural",
-        jogs: false,
-      });
-    });
+    const looks = Array.from({ length: size }, (_, m) => ambientLook(i, m));
     out.push({
       at,
       seed,

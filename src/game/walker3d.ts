@@ -1,7 +1,14 @@
 // 3D walking step with gravity, knee-high step-up, climbing, solid MTV
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
-import { BODY_RADIUS, clampToArea, stepInArea, type WalkArea } from "./area.ts";
+import {
+  BODY_RADIUS,
+  clampToArea,
+  isBlocked,
+  stepInArea,
+  type WalkArea,
+} from "./area.ts";
+import { blocksNpcStep } from "./npcBodies.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal } from "./rooms.ts";
 import {
@@ -156,7 +163,8 @@ export function stepWalker3D(
       _unstickOut,
     )
   ) {
-    walker.pos = [_unstickOut.x, _unstickOut.z];
+    const recovered: Vec2 = [_unstickOut.x, _unstickOut.z];
+    if (!isBlocked(area, recovered)) walker.pos = recovered;
   }
 
   let jumped = false;
@@ -234,7 +242,13 @@ export function stepWalker3D(
       const bandMax = walker.y + BODY_HEIGHT;
 
       for (let i = 0; i < steps; i++) {
-        const areaNext = stepInArea(area, [px, pz], goal, subStep);
+        const fromStep: Vec2 = [px, pz];
+        const areaNext = stepInArea(area, fromStep, goal, subStep);
+        if (
+          options.people &&
+          blocksNpcStep(options.people, fromStep, areaNext, walker.y)
+        )
+          break;
         let cx = areaNext[0];
         let cz = areaNext[1];
 
@@ -285,6 +299,11 @@ export function stepWalker3D(
           cz = clamped[1];
         }
 
+        if (
+          options.people &&
+          blocksNpcStep(options.people, fromStep, [cx, cz], walker.y)
+        )
+          break;
         if (Math.hypot(cx - px, cz - pz) <= 1e-6) break;
         px = cx;
         pz = cz;

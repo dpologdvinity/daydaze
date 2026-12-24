@@ -800,7 +800,7 @@ export function CityScene({
       <GridEvents />
       <PlayerPursuit player={player} />
       <CourierMarkers />
-      <SquareLife />
+      <SquareLife player={player} />
       <Parols />
       {KINDS.map((kind) => (
         <primitive key={kind} object={meshes[kind]} onClick={click} />

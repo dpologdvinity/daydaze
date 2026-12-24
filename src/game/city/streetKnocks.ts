@@ -15,6 +15,7 @@ import {
   type ReactionId,
 } from "../reactions.ts";
 import { yawTowards, type Vec2 } from "../walk.ts";
+import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
 import { isBlocked } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";
@@ -78,12 +79,16 @@ export type StreetState = {
   lag: number;
   ev: StreetEvent | null;
   noticed: number;
+  yieldLag: number;
+  waiting: boolean;
 };
 
 export const newStreet = (): StreetState => ({
   lag: 0,
   ev: null,
   noticed: Number.NaN,
+  yieldLag: 0,
+  waiting: false,
 });
 
 /** Where she is and what she is doing: `held` while she stands (fallen,
@@ -116,8 +121,12 @@ export function streetPose(
   out: StreetPose,
 ): StreetPose {
   const ev = s.ev;
-  pedestrianAt(p, time - s.lag - (ev ? heldFor(ev, time) : 0), out);
-  out.held = false;
+  pedestrianAt(
+    p,
+    time - s.lag - s.yieldLag - (ev ? heldFor(ev, time) : 0),
+    out,
+  );
+  out.held = s.waiting;
   out.reaction = null;
   if (!ev) return out;
   out.x += offsetAxis(ev, time, 0);
@@ -127,6 +136,37 @@ export function streetPose(
   if (out.held && ev.yaw !== null) out.yaw = ev.yaw;
   if (ev.play && time < ev.play.until) out.reaction = reactionAt(ev.play, time);
   return out;
+}
+
+const previous: PedestrianPose = { x: 0, z: 0, yaw: 0 };
+const ahead: PedestrianPose = { x: 0, z: 0, yaw: 0 };
+const beforePoint: [number, number] = [0, 0];
+const afterPoint: [number, number] = [0, 0];
+
+/** Yield to someone in the walking lane without stepping through them.
+ * The locally delayed walker eases back onto the shared clock when clear. */
+export function yieldStreetWalker(
+  p: Pedestrian,
+  s: StreetState,
+  time: number,
+  dt: number,
+  people: readonly NpcBody[],
+): void {
+  s.waiting = false;
+  if (dt <= 0 || s.ev) return;
+  const lag = Math.max(0, s.yieldLag - dt * 0.25);
+  pedestrianAt(p, time - dt - s.lag - s.yieldLag, previous);
+  pedestrianAt(p, time - s.lag - lag, ahead);
+  beforePoint[0] = previous.x;
+  beforePoint[1] = previous.z;
+  afterPoint[0] = ahead.x;
+  afterPoint[1] = ahead.z;
+  if (blocksNpcStep(people, beforePoint, afterPoint, 0.14)) {
+    s.yieldLag += dt;
+    s.waiting = true;
+  } else {
+    s.yieldLag = lag;
+  }
 }
 
 /** Drops an event that is fully over, folding its stop into her lag. */

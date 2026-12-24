@@ -4,7 +4,15 @@
 // (outlines and small jewelry drop past 8.5 m).
 
 import { useFrame, useThree, type ThreeElements } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as THREE from "three";
 import { couplePoseAt, type CoupleRole } from "../../game/dance/couple.ts";
 import { danceTime, type Tempo } from "../../game/dance/sync.ts";
@@ -27,6 +35,7 @@ import {
   type SwimLook,
 } from "../../game/look.ts";
 import { liveDrunk } from "../effects/drunk.ts";
+import { NpcSolidScope, registerNpc } from "../world/npcSolids.ts";
 import { useReducedMotion } from "../motion.ts";
 import {
   farGeometry,
@@ -253,6 +262,8 @@ type DollProps = {
   seed?: number | undefined;
   /** The player's own doll: full detail at any distance on the low tier. */
   own?: boolean | undefined;
+  /** A street walker already follows its own reserved, yielding route. */
+  scriptedNpcMotion?: boolean | undefined;
   /** False where sitting down or standing up must not play a clip (a ride
    * that carries her seated: the 3D doll's alone). */
   joins?: boolean | undefined;
@@ -267,6 +278,7 @@ export function ToonDoll({
   dance = "groove",
   couple,
   partnerFace: _partnerFace, // the 3D doll's alone
+  scriptedNpcMotion: _scriptedNpcMotion,
   hold: _hold, // the 3D doll's alone
   joins: _joins, // the 3D doll's alone
   under: _under, // the 3D doll's alone
@@ -560,10 +572,44 @@ function Shoe({
 
 /** A doll: the 3D Blender-built doll, with the toon doll standing in while
  * its models load. */
-export function Doll(props: DollProps) {
+function DollView({
+  scriptedNpcMotion: _scriptedNpcMotion,
+  ...props
+}: DollProps) {
   return (
     <Suspense fallback={<ToonDoll {...props} />}>
       <HumanDoll {...props} />
     </Suspense>
+  );
+}
+
+function SolidNpcDoll(props: DollProps) {
+  const root = useRef<THREE.Group>(null);
+  const shown = useRef<WalkState>({ speed: 0 });
+  const source = props.scriptedNpcMotion ? undefined : props.walk;
+  const height = props.mood === "sit" ? 1.3 : 1.8;
+  useLayoutEffect(() => {
+    const node = root.current;
+    if (node)
+      return registerNpc(
+        node,
+        height,
+        0.35,
+        source ? { source, shown } : undefined,
+      );
+  }, [source, height]);
+  return (
+    <group ref={root}>
+      <DollView {...props} walk={source ? shown : props.walk} />
+    </group>
+  );
+}
+
+export function Doll(props: DollProps) {
+  const solid = useContext(NpcSolidScope);
+  return solid && !props.own ? (
+    <SolidNpcDoll {...props} />
+  ) : (
+    <DollView {...props} />
   );
 }

@@ -316,6 +316,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
     ["city-day", "storefront-skylark", "storefront-galleria"],
   ],
+  [
+    /^src\/(client\/city\/Pedestrians\.tsx|game\/city\/(pedestrians|chatGroups)(\.test)?\.ts)$/,
+    ["city-day", "city-boardwalk-crowd"],
+  ],
+  [
+    /^src\/(client\/city\/SquareLife\.tsx|game\/venueFolk(\.test)?\.ts)$/,
+    "city-plaza-npc-bench",
+  ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
@@ -385,6 +393,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["back-room", "back-room-fireplace", "back-room-lounge"],
   ],
   // the Starlight Galleria's Meshy runway arch and halo pedestals
+  [
+    /^src\/client\/rooms\/galleria\/Npcs\.tsx$|^src\/game\/galleria\.test\.ts$/,
+    "galleria",
+  ],
   [
     /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
     "galleria-arch",
@@ -837,6 +849,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/rooms\/shared\/(?:ImagePiece\.tsx|artTexture\.ts)$/,
     ["gallery", "museum"],
+  ],
+  [
+    /^src\/client\/rooms\/shared\/VenueFolk\.tsx$/,
+    ["back-room", "zoo", "surf-shack"],
   ],
   [
     /^src\/client\/rooms\/shared\/(?:TalkingNpc|VenueChats|VenueFolk|VenuePeople|ChatGroup|CrowdFigure)\.tsx$|^src\/client\/rooms\/shared\/useCrowdMove\.ts$/,

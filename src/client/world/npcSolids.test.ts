@@ -1,0 +1,105 @@
+// The scene's collision registry follows actual doll and instance transforms.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import type { WalkArea } from "../../game/areaTypes.ts";
+import type { NpcBody } from "../../game/npcBodies.ts";
+import {
+  collectNpcBodies,
+  registerNpc,
+  registerNpcInstances,
+} from "./npcSolids.ts";
+
+const area: WalkArea = {
+  surfaces: [
+    [
+      [-4, -4],
+      [4, -4],
+      [4, 4],
+      [-4, 4],
+    ],
+  ],
+  blockers: [],
+  portals: [],
+};
+
+test("world-space bodies track NPCs, hidden groups, instances and cleanup", () => {
+  const parent = new THREE.Group();
+  const node = new THREE.Group();
+  parent.position.set(3, 2, -1);
+  node.position.set(0, 0, 2);
+  parent.add(node);
+  const remove = registerNpc(node, 1.8);
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshBasicMaterial(),
+    2,
+  );
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(1, 0, 2));
+  mesh.count = 1;
+  const unbatch = registerNpcInstances(mesh);
+  const bodies: NpcBody[] = [];
+  try {
+    collectNpcBodies(bodies, area, [], null, 0.02);
+    assert.equal(bodies.length, 2);
+    assert.deepEqual(
+      bodies.map((body) => [body.shape.cx, body.baseY, body.shape.cz]),
+      [
+        [3, 2, 1],
+        [1, 0, 2],
+      ],
+    );
+    parent.visible = false;
+    mesh.visible = false;
+    collectNpcBodies(bodies, area, [], null, 0.02);
+    assert.equal(bodies.length, 0);
+  } finally {
+    remove();
+    unbatch();
+    mesh.geometry.dispose();
+    if (!Array.isArray(mesh.material)) mesh.material.dispose();
+    mesh.dispose();
+  }
+  collectNpcBodies(bodies, area, [], null, 0.02);
+  assert.equal(bodies.length, 0);
+});
+
+test("a moving NPC waits for a solid person and respects the room walls", () => {
+  const parent = new THREE.Group();
+  const node = new THREE.Group();
+  parent.add(node);
+  const source = { current: { speed: 1 } };
+  const shown = { current: { speed: 0 } };
+  parent.position.set(0, 0, -2);
+  const remove = registerNpc(node, 1.8, 0.35, { source, shown });
+  const bodies: NpcBody[] = [];
+  const player = new THREE.Vector3(0, 0, 0);
+  try {
+    for (let i = 0; i < 70; i++) {
+      parent.position.z = -2 + i * 0.05;
+      collectNpcBodies(bodies, area, [], player, 0.05);
+      assert.ok(bodies[0].shape.cz <= -0.69);
+    }
+    assert.equal(shown.current.speed, 0);
+    const walled: WalkArea = {
+      ...area,
+      blockers: [
+        [
+          [-4, 0.8],
+          [4, 0.8],
+          [4, 1],
+          [-4, 1],
+        ],
+      ],
+    };
+    player.set(3, 0, 3);
+    for (let i = 0; i < 70; i++) {
+      parent.position.z = 2;
+      collectNpcBodies(bodies, walled, [], player, 0.05);
+      assert.ok(bodies[0].shape.cz <= 0.46);
+    }
+    assert.ok(bodies[0].shape.cz > 0);
+  } finally {
+    remove();
+  }
+});

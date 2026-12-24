@@ -3137,6 +3137,53 @@ test("Rewind Video opens Throwback Trivia at the counter", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("NPCs physically block the player in a venue", async ({ page }) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&room=video-store&time=13:00&debug=1`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 180_000,
+  });
+  await placeInCity(page, [-0.8, 0.8]);
+  const target = async (point: readonly [number, number]) => {
+    await page.evaluate((p) => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || probe === null)
+        throw new Error("no dev probe");
+      const player: unknown = Reflect.get(probe, "player");
+      if (typeof player !== "object" || player === null)
+        throw new Error("no player");
+      const walker: unknown = Reflect.get(player, "walk");
+      if (typeof walker !== "object" || walker === null)
+        throw new Error("no walker");
+      Reflect.set(walker, "target", p);
+    }, point);
+    await page.waitForFunction(() => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || probe === null) return false;
+      const player: unknown = Reflect.get(probe, "player");
+      if (typeof player !== "object" || player === null) return false;
+      const walker: unknown = Reflect.get(player, "walk");
+      return (
+        typeof walker === "object" &&
+        walker !== null &&
+        Reflect.get(walker, "target") === null
+      );
+    });
+  };
+  await target([-0.8, -2.2]);
+  const stopped = Number(await canvas.getAttribute("data-player-z"));
+  expect(stopped).toBeGreaterThan(-0.45);
+  expect(stopped).toBeLessThan(0.1);
+  await target([0.1, stopped]);
+  await target([0.1, -2.2]);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-player-z")))
+    .toBeLessThan(-2);
+  expect(errors).toEqual([]);
+});
+
 test("loads the Velvet Room with no errors and mounts the canvas", async ({
   page,
 }) => {

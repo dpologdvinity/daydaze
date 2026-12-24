@@ -10,8 +10,16 @@
 // emissive). Schedules: game/city/flashMob.ts and celebrity.ts.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as THREE from "three";
+import { registerNpcInstances } from "../world/npcSolids.ts";
 import {
   CELEBRITY_FANS,
   CELEBRITY_LENGTH,
@@ -115,6 +123,7 @@ function useCrowd(count: number) {
     },
     [crowd],
   );
+  useLayoutEffect(() => registerNpcInstances(crowd.bodies), [crowd]);
   return crowd;
 }
 

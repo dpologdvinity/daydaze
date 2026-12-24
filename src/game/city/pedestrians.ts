@@ -14,6 +14,14 @@ import { PARK, PARK_FOUNTAIN } from "./park.ts";
 import { daylightAt } from "./daylight.ts";
 import { SHOP_Z1 } from "./boardwalk.ts";
 import { CHAT_GROUPS, huddleReach } from "./chatGroups.ts";
+import {
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type SolidVolume,
+} from "../solids.ts";
+import { CITY_SOLIDS } from "./citySolids.ts";
+import { BUS_STOPS } from "./transit.ts";
+import { QUEUE_SPOTS } from "./queues.ts";
 import { isBlocked } from "../area.ts";
 import {
   BUILDINGS,
@@ -90,6 +98,27 @@ function axisGap(a: number, b: number, c: number, d: number): number {
   return Math.max(a - d, c - b, 0);
 }
 
+const nearbySolids: SolidVolume[] = [];
+const solidMtv = { x: 0, z: 0, depth: 0 };
+const noSolids: readonly SolidVolume[] = [];
+
+function solidOnRoute(point: Vec2): boolean {
+  queryNearbySolids(
+    CITY_SOLIDS,
+    noSolids,
+    point[0],
+    point[1],
+    0.35,
+    nearbySolids,
+  );
+  return nearbySolids.some(
+    (s) =>
+      s.baseY < 1.8 &&
+      s.topY > 0.3 &&
+      circleVsSolidMtv(point[0], point[1], 0.35, s, solidMtv),
+  );
+}
+
 function reserveRoute(
   bounds: Pedestrian["bounds"],
   along: boolean,
@@ -110,6 +139,9 @@ function reserveRoute(
       axisGap(x0, x1, r.a[0], r.b[0]) < CLEARANCE &&
       axisGap(z0, z1, r.a[1], r.b[1]) < CLEARANCE,
   );
+  const queues = QUEUE_SPOTS.filter(
+    ({ x, z }) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1,
+  );
   const conversations = CHAT_GROUPS.filter(
     ({ at: [x, z] }) => x > x0 - 2 && x < x1 + 2 && z > z0 - 2 && z < z1 + 2,
   );
@@ -122,6 +154,11 @@ function reserveRoute(
       const point: Vec2 = along ? [at, lane] : [lane, at];
       const blocked =
         isBlocked(CITY_AREA, point) ||
+        solidOnRoute(point) ||
+        queues.some(
+          ({ x, z }) =>
+            Math.hypot(x - point[0], z - point[1]) < CLEARANCE + ROUTE_STEP / 2,
+        ) ||
         conversations.some(
           ({ at: [x, z], looks }) =>
             Math.hypot(x - point[0], z - point[1]) <
@@ -152,6 +189,11 @@ const destinations: readonly { kind: Activity; target: Vec2; reach: number }[] =
   [
     { kind: "fountain", target: [PARK_FOUNTAIN.x, PARK_FOUNTAIN.z], reach: 10 },
     { kind: "transit", target: SQUARE_BUS_STOP, reach: 9 },
+    ...BUS_STOPS.map(({ at }) => ({
+      kind: "transit" as const,
+      target: at,
+      reach: 8,
+    })),
     ...BUILDINGS.filter((b) => b.id.startsWith("boardwalk-shop-")).map((b) => ({
       kind: "shop" as const,
       target: [
@@ -192,6 +234,52 @@ function stopFor(route: Route, i: number): PedestrianStop | undefined {
     : undefined;
 }
 
+function dressPedestrian(
+  route: Route,
+  bounds: Pedestrian["bounds"],
+  strip: number,
+  slot: number,
+  seed: number,
+  boardwalk: boolean,
+): Pedestrian {
+  const { a, b } = route;
+  const [x0, x1, z0, z1] = bounds;
+  const man = rand(seed, 9) < 0.4;
+  const inPark =
+    x0 >= PARK.x0 && x1 <= PARK.x1 && z0 >= PARK.z0 && z1 <= PARK.z1;
+  // The first walker on each park path has a dog. The others may jog.
+  const walksDog = inPark && slot === 0;
+  const jogs = (inPark || boardwalk) && !walksDog && rand(seed, 12) < 0.3;
+  const bikes = boardwalk && !jogs && rand(seed, 14) < 0.08;
+  const recreation = jogs || bikes || walksDog;
+  const schedule = scheduleFor(seed, recreation, boardwalk, a, b);
+  const gait = jogs ? "jog" : man ? "stride" : pick(NPC_GAITS, rand(seed, 11));
+  const stop = recreation ? undefined : stopFor(route, seed);
+  return {
+    a,
+    b,
+    bounds,
+    ...(walksDog && { dog: strip % 2 ? "husky" : "shibainu" }),
+    // Match the gait clip so feet keep up with the ground at 1x.
+    speed: bikes
+      ? 3.6 + rand(seed, 2) * 1.2
+      : (naturalPace(gaitOf(gait).clip, man) ?? 1.3) *
+        (0.95 + rand(seed, 2) * 0.1),
+    ...(bikes && { bike: true }),
+    start: rand(seed, 3) * (boardwalk ? 80 : 400),
+    night: rand(seed, 13),
+    schedule,
+    ...(stop && { stop }),
+    height: Math.round(12 + rand(seed, 67) * 76),
+    look: streetLook(seed, {
+      man,
+      jogs,
+      gait,
+      commuter: schedule === "commuter",
+    }),
+  };
+}
+
 const routes: Route[] = [];
 
 /** About one pedestrian per 40 m of sidewalk, on every long strip. */
@@ -207,27 +295,21 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
     Math.max(...zs),
   ];
   // strollers keep to the open deck, in front of the storefronts
-  const z0 = s.kind === "boardwalk" ? Math.max(minZ, SHOP_Z1) : minZ;
+  const boardwalk = s.kind === "boardwalk";
+  const z0 = boardwalk ? Math.max(minZ, SHOP_Z1) : minZ;
   // the gaps between storefronts are no strips to walk: they have no depth left
-  if (s.kind === "boardwalk" && z1 - z0 < 2) return [];
+  if (boardwalk && z1 - z0 < 2) return [];
   const along = x1 - x0 >= z1 - z0;
   const length = along ? x1 - x0 : z1 - z0;
   if (length < 30) return [];
   // the deck is the city's promenade: a walker every 12 m, the rest every 40
-  const count = Math.max(
-    1,
-    Math.round(length / (s.kind === "boardwalk" ? 12 : 40)),
-  );
+  const count = Math.max(1, Math.round(length / (boardwalk ? 12 : 40)));
   return Array.from({ length: count }, (_, k) => k).flatMap(
     (k): Pedestrian[] => {
       const i = si * 100 + k;
       // lanes keep to the middle of the strip, clear of lamps at its edge
       // (on the deck: the stretch just south of the middle, clear of benches and carts)
-      const lane =
-        s.kind === "boardwalk"
-          ? 0.2 + rand(i, 1) * 0.45
-          : 0.3 + rand(i, 1) * 0.4;
-      const boardwalk = s.kind === "boardwalk";
+      const lane = boardwalk ? 0.2 + rand(i, 1) * 0.45 : 0.3 + rand(i, 1) * 0.4;
       // The promenade is long enough to give each neighborhood its own strollers.
       const section = Math.floor(k / 5) * 5;
       const bounds: Pedestrian["bounds"] = boardwalk
@@ -246,59 +328,8 @@ export const PEDESTRIANS: readonly Pedestrian[] = CITY_SURFACES.filter(
         routes,
       );
       if (!route) return [];
-      const { a, b } = route;
       routes.push(route);
-      // about two in five are men: menswear, a short cut, often a beard,
-      // bare lips and a man's easy walk
-      const man = rand(i, 9) < 0.4;
-      // on the park's paths the first walker of each strip has a dog with her
-      const inPark =
-        x0 >= PARK.x0 && x1 <= PARK.x1 && z0 >= PARK.z0 && z1 <= PARK.z1;
-      // a few joggers on the park's paths and the boardwalk's deck lane
-      const jogs =
-        (inPark || s.kind === "boardwalk") &&
-        !(inPark && k === 0) &&
-        rand(i, 12) < 0.3;
-      // and now and then a cyclist rolling along the deck
-      const bikes = s.kind === "boardwalk" && !jogs && rand(i, 14) < 0.08;
-      const schedule = scheduleFor(
-        i,
-        jogs || bikes || (inPark && k === 0),
-        s.kind === "boardwalk",
-        a,
-        b,
-      );
-      const gait = jogs ? "jog" : man ? "stride" : pick(NPC_GAITS, rand(i, 11));
-      const stop =
-        jogs || bikes || (inPark && k === 0) ? undefined : stopFor(route, i);
-      return [
-        {
-          a,
-          b,
-          bounds,
-          ...(inPark && k === 0 && { dog: si % 2 ? "husky" : "shibainu" }),
-          // her gait clip's own pace, give or take a little, so her legs keep
-          // up with the ground at 1x (src/game/dance/stride.ts)
-          speed: bikes
-            ? 3.6 + rand(i, 2) * 1.2
-            : (naturalPace(gaitOf(gait).clip, man) ?? 1.3) *
-              (0.95 + rand(i, 2) * 0.1),
-          ...(bikes && { bike: true }),
-          // on the deck the crowd is spread evenly along the whole strip
-          start: s.kind === "boardwalk" ? rand(i, 3) * 80 : rand(i, 3) * 400,
-          night: rand(i, 13),
-          schedule,
-          ...(stop && { stop }),
-          height: Math.round(12 + rand(i, 67) * 76),
-          // dressed from the wardrobe by streetLook.ts
-          look: streetLook(i, {
-            man,
-            jogs,
-            gait,
-            commuter: schedule === "commuter",
-          }),
-        },
-      ];
+      return [dressPedestrian(route, bounds, si, k, i, boardwalk)];
     },
   );
 });
@@ -371,6 +402,7 @@ export function nearestPedestrians(
   hour?: number,
   /** Whether cyclists count: the dolls skip them, the far crowd draws them. */
   bikes = false,
+  localTime: (index: number, time: number) => number = (_, t) => t,
 ): number[] {
   const near: { i: number; d: number }[] = [];
   PEDESTRIANS.forEach((p, i) => {
@@ -381,7 +413,7 @@ export function nearestPedestrians(
     const cz = (p.a[1] + p.b[1]) / 2;
     const half = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) / 2;
     if (Math.hypot(cx - at[0], cz - at[1]) - half > radius) return;
-    const pose = pedestrianAt(p, time, scratch);
+    const pose = pedestrianAt(p, localTime(i, time), scratch);
     const d = Math.hypot(pose.x - at[0], pose.z - at[1]);
     if (d <= radius) near.push({ i, d });
   });

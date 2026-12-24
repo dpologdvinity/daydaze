@@ -8,6 +8,13 @@ import { gaitOf } from "../gaits.ts";
 import { modelSuffix, validateLook } from "../look.ts";
 import { GARMENTS, decodeWear, encodeWear, garment } from "../wardrobe.ts";
 import { MEN_HAIR, WOMEN_HAIR, rand, streetLook } from "./streetLook.ts";
+import { CITY_SOLIDS } from "./citySolids.ts";
+import { QUEUE_SPOTS } from "./queues.ts";
+import {
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type SolidVolume,
+} from "../solids.ts";
 import { CITY_AREA, CITY_SPAWN } from "./layout.ts";
 import {
   PEDESTRIANS,
@@ -348,4 +355,30 @@ test("a city routine pauses in place, faces its destination, and resumes along i
     assert.ok(!p.bike && p.look.gait !== "jog");
   }
   assert.deepEqual([...kinds].sort(), ["fountain", "phone", "shop", "transit"]);
+});
+
+test("routes leave physical space around real street furniture and queue patrons", () => {
+  const near: SolidVolume[] = [];
+  const mtv = { x: 0, z: 0, depth: 0 };
+  for (const p of PEDESTRIANS) {
+    const steps = Math.ceil(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) / 0.5);
+    for (let i = 0; i <= steps; i++) {
+      const x = p.a[0] + ((p.b[0] - p.a[0]) * i) / steps;
+      const z = p.a[1] + ((p.b[1] - p.a[1]) * i) / steps;
+      queryNearbySolids(CITY_SOLIDS, [], x, z, 0.26, near);
+      assert.ok(
+        near.every(
+          (s) =>
+            s.baseY >= 1.8 ||
+            s.topY <= 0.3 ||
+            !circleVsSolidMtv(x, z, 0.26, s, mtv),
+        ),
+        `street solid at ${x},${z}`,
+      );
+      assert.ok(
+        QUEUE_SPOTS.every((s) => Math.hypot(s.x - x, s.z - z) >= 0.7),
+        `queue at ${x},${z}`,
+      );
+    }
+  }
 });

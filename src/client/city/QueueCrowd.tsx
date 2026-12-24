@@ -3,7 +3,7 @@
 // Only the queues near the player are placed, when the plan reloads; nothing
 // runs per frame.
 
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import {
   QUEUE_LOOKS,
@@ -15,6 +15,7 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { crowdUrl } from "../../game/crowd.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
+import { useNpcInstances } from "../world/npcSolids.ts";
 import { useQuality } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
 
@@ -38,7 +39,7 @@ function Look({
   const person = usePersonAt(url(look));
   const mine = useMemo(() => spotsOf(look), [look]);
   const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     let n = 0;
@@ -54,6 +55,7 @@ function Look({
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   }, [person, mine, near, at]);
+  useNpcInstances(ref, person);
   if (!person || mine.length === 0) return null;
   return (
     <instancedMesh

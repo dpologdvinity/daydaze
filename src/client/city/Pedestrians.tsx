@@ -3,11 +3,12 @@
 // and only the ones nearest the player are full dolls or creatures.
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   PEDESTRIANS,
   nearestPedestrians,
+  pedestrianOut,
   pedestrianAt,
   type PedestrianPose,
 } from "../../game/city/pedestrians.ts";
@@ -17,8 +18,13 @@ import {
   PEDESTRIAN_DOLLS,
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
-import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
+import {
+  streetPose,
+  yieldStreetWalker,
+  type StreetPose,
+} from "../../game/city/streetKnocks.ts";
 import { bodyScales, DEFAULT_BODY } from "../../game/body.ts";
+import { bodyOf } from "../../game/look.ts";
 import { turnToward } from "../../game/creature.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -35,7 +41,9 @@ import {
   RIDER_LOOKS,
   crowdUrl,
 } from "../../game/crowd.ts";
-import { streetHits, streetSeconds } from "./streetHits.ts";
+import { createNpcBody } from "../../game/npcBodies.ts";
+import { registerNpc, useNpcInstances } from "../world/npcSolids.ts";
+import { streetHits, streetSeconds, walkerState } from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
 function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
@@ -46,6 +54,11 @@ function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
   out.reaction = null;
   return out;
 }
+
+const localTime = (i: number, time: number): number => {
+  const state = streetHits.walkers.get(i);
+  return state ? time - state.lag - state.yieldLag : time;
+};
 
 const standing = (): StreetPose => ({
   x: 0,
@@ -103,7 +116,10 @@ function Walker({ index, player }: { index: number; player: Player }) {
       ? turnToward(group.rotation.y, yaw, dt * 5)
       : yaw;
     group.visible = true;
-    walking.current.speed = now.held || now.activity ? 0 : p.speed;
+    const street = streetHits.walkers.get(index);
+    const catchingUp = street && street.yieldLag > 0 && !street.ev;
+    walking.current.speed =
+      now.held || now.activity ? 0 : p.speed * (catchingUp ? 1.25 : 1);
     const nextActivity = reduced ? undefined : now.activity;
     if (activity !== nextActivity) setActivity(nextActivity);
     const streetReaction = now.reaction !== shown.current ? now.reaction : null;
@@ -132,6 +148,7 @@ function Walker({ index, player }: { index: number; player: Player }) {
         <Doll
           look={p.look}
           body={body}
+          scriptedNpcMotion
           mood={activity === "phone" ? "pose" : "idle"}
           hold={activity === "phone" ? "pose-phone" : undefined}
           walk={walking}
@@ -152,10 +169,11 @@ const skinColors = LOOKS.map(
 );
 const standIns = PEDESTRIANS.map(({ look, height }) => {
   const skin = new THREE.Color(look.skin);
+  const build = bodyOf(look);
   let match = 0;
   let best = Infinity;
   for (const [index, id] of LOOKS.entries()) {
-    if (CROWD_PEOPLE[id].look.body !== look.body) continue;
+    if (bodyOf(CROWD_PEOPLE[id].look) !== build) continue;
     const color = skinColors[index];
     const difference =
       (skin.r - color.r) ** 2 +
@@ -191,10 +209,15 @@ function WalkerMesh({
   mesh: (m: THREE.InstancedMesh | null) => void;
 }) {
   const person = usePersonAt(walkerUrl(look, stride));
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useNpcInstances(ref, person);
   if (!person) return null;
   return (
     <instancedMesh
-      ref={mesh}
+      ref={(m) => {
+        ref.current = m;
+        mesh(m);
+      }}
       args={[person.geometry, person.material, CROWD_CAP]}
       frustumCulled={false}
     />
@@ -224,7 +247,10 @@ function Cyclist({
   bikers: React.RefObject<readonly number[]>;
 }) {
   const group = useRef<THREE.Group>(null);
-  const pose = useRef<PedestrianPose>({ x: 0, z: 0, yaw: 0 });
+  const pose = useRef<StreetPose>(standing());
+  useLayoutEffect(() => {
+    if (group.current) return registerNpc(group.current, 1.8, 0.5);
+  }, []);
   const bike = useGLTF(BIKE_URL).scene;
   const riderA = useGLTF(RIDER_A).scene;
   const riderB = useGLTF(RIDER_B).scene;
@@ -242,7 +268,7 @@ function Cyclist({
     const i = bikers.current[slot];
     g.visible = i !== undefined;
     if (i === undefined) return;
-    pedestrianAt(PEDESTRIANS[i], streetSeconds(), pose.current);
+    walkerAt(i, streetSeconds(), pose.current);
     g.position.set(pose.current.x, 0.14, pose.current.z);
     g.rotation.y = pose.current.yaw;
     // the rider is the one this walker's number picks
@@ -296,6 +322,7 @@ function CrowdFigures({
         CROWD_RADIUS[tier],
         cityHour(),
         true,
+        localTime,
       );
       picked.current = all.filter((i) => !PEDESTRIANS[i].bike);
       bikers.current = all.filter((i) => PEDESTRIANS[i].bike);
@@ -313,7 +340,8 @@ function CrowdFigures({
       const stride =
         pose.current.held || pose.current.activity
           ? 2
-          : (t * STEP_RATE + i * 0.37) % 1 < 0.5
+          : (t * STEP_RATE + (tier === "low" ? standIn.look : i) * 0.37) % 1 <
+              0.5
             ? 0
             : 1;
       const slot = standIn.look * STRIDES.length + stride;
@@ -328,6 +356,7 @@ function CrowdFigures({
     meshes.current.forEach((m, slot) => {
       if (!m) return;
       m.count = counts.current[slot];
+      m.visible = m.count > 0;
       m.instanceMatrix.needsUpdate = true;
     });
   });
@@ -365,7 +394,44 @@ export function Pedestrians({ player }: { player: Player }) {
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
   const dolls = useRef<readonly number[]>([]);
-  dolls.current = shown;
+  const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
+  const obstacles = useMemo(() => [obstacle], [obstacle]);
+  const clear = useRef<readonly (typeof obstacle)[]>([]);
+  const lastStreet = useRef<number | null>(null);
+  useFrame(() => {
+    const now = streetSeconds();
+    const dt =
+      lastStreet.current === null
+        ? 0
+        : Math.min(0.25, Math.max(0, now - lastStreet.current));
+    lastStreet.current = now;
+    if (dt <= 0) return;
+    const { x, y, z } = player.pos;
+    obstacle.shape.cx = x;
+    obstacle.shape.cz = z;
+    obstacle.baseY = y;
+    obstacle.topY = y + 1.8;
+    const people =
+      driving.session || driving.passenger || player.seat?.inside
+        ? clear.current
+        : obstacles;
+    const hour = cityHour();
+    for (let i = 0; i < PEDESTRIANS.length; i++) {
+      const p = PEDESTRIANS[i];
+      const state = streetHits.walkers.get(i);
+      if (state && state.yieldLag > 0) {
+        yieldStreetWalker(p, state, now, dt, people);
+        continue;
+      }
+      const [x0, x1, z0, z1] = p.bounds;
+      if (x < x0 - 2 || x > x1 + 2 || z < z0 - 2 || z > z1 + 2) continue;
+      if (people.length && pedestrianOut(p, hour))
+        yieldStreetWalker(p, walkerState(i), now, dt, people);
+    }
+  }, -1);
+  useLayoutEffect(() => {
+    dolls.current = shown;
+  }, [shown]);
   useFrame(({ clock }) => {
     if (clock.elapsedTime - last.current < REPICK) return;
     last.current = clock.elapsedTime;
@@ -375,6 +441,8 @@ export function Pedestrians({ player }: { player: Player }) {
       drawn,
       radius,
       cityHour(),
+      false,
+      localTime,
     );
     // only re-render when the set changes, not when the order does
     const same =
