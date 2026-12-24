@@ -6,6 +6,10 @@ import {
   mergeStrainCollections,
   type StrainCollection,
 } from "../../game/inventory.ts";
+import {
+  mergePhotoAssignments,
+  type PhotoAssignmentId,
+} from "../../game/photoAssignments.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
@@ -33,9 +37,11 @@ export function useCloudSave(
 ) {
   const { me, cloudReady, busy } = account.use();
   const confirmedJournal = useRef<FishJournal>({});
+  const confirmedPhotos = useRef<PhotoAssignmentId[]>([]);
   const confirmedStrains = useRef<StrainCollection>([]);
   useEffect(() => {
     confirmedJournal.current = {};
+    confirmedPhotos.current = [];
     confirmedStrains.current = [];
   }, [me?.id]);
   const sync = useMemo(
@@ -52,6 +58,10 @@ export function useCloudSave(
                 confirmedJournal.current = mergeFishJournals(
                   confirmedJournal.current,
                   r.value.fishJournal,
+                );
+                confirmedPhotos.current = mergePhotoAssignments(
+                  confirmedPhotos.current,
+                  r.value.photoAssignments ?? [],
                 );
                 confirmedStrains.current = mergeStrainCollections(
                   confirmedStrains.current,
@@ -77,10 +87,23 @@ export function useCloudSave(
                     current.strainCollection,
                     r.value.strainCollection,
                   );
+                  const beforePhotos = current.photoAssignments ?? [];
+                  const photoAssignments = mergePhotoAssignments(
+                    beforePhotos,
+                    r.value.photoAssignments ?? [],
+                  );
                   return fishJournal === current.fishJournal &&
+                    photoAssignments === beforePhotos &&
                     strainCollection === current.strainCollection
                     ? current
-                    : { ...current, fishJournal, strainCollection };
+                    : {
+                        ...current,
+                        fishJournal,
+                        strainCollection,
+                        ...(photoAssignments.length
+                          ? { photoAssignments }
+                          : {}),
+                      };
                 });
               }
             });
@@ -117,6 +140,7 @@ export function useCloudSave(
           ? acceptProgressRevision(activeId, cloud.progressRev)
           : true;
         confirmedJournal.current = cloud.value.fishJournal;
+        confirmedPhotos.current = cloud.value.photoAssignments ?? [];
         confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
           const { save: next, dirty } = mergePlayerCloudSave(
@@ -164,6 +188,10 @@ export function useCloudSave(
     const timer = window.setInterval(() => {
       const local = latestSaveRef.current;
       if (
+        mergePhotoAssignments(
+          confirmedPhotos.current,
+          local.photoAssignments ?? [],
+        ) !== confirmedPhotos.current ||
         mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
           confirmedJournal.current ||
         mergeStrainCollections(
@@ -180,6 +208,20 @@ export function useCloudSave(
                 confirmedJournal.current,
                 r.value.fishJournal,
               );
+              confirmedPhotos.current = mergePhotoAssignments(
+                confirmedPhotos.current,
+                r.value.photoAssignments ?? [],
+              );
+              if (
+                sent !== undefined &&
+                acceptProgressRevision(sent, r.progressRev)
+              ) {
+                onProgress(
+                  r.progressRev !== undefined
+                    ? { ...r.value.progression, rev: r.progressRev }
+                    : r.value.progression,
+                );
+              }
               confirmedStrains.current = mergeStrainCollections(
                 confirmedStrains.current,
                 r.value.strainCollection,
@@ -190,7 +232,7 @@ export function useCloudSave(
       }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing]);
+  }, [pushing, onProgress]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

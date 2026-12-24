@@ -1,7 +1,8 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 import { mergeStrainCollections } from "../../game/inventory.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;
@@ -123,6 +124,7 @@ export function mergePlayerCloudSave(
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
+    "photoAssignments",
     "coins",
     "courier",
   ]);
@@ -186,13 +188,19 @@ export function mergePlayerCloudSave(
     added,
   );
   const strainsDirty = strainCollection !== cloud.strainCollection;
-  if (!walletDirty && !strainsDirty) return merged;
+  const cloudPhotos = cloud.photoAssignments ?? [];
+  const photoAssignments = sameSaveIdentity(current, cloud)
+    ? mergePhotoAssignments(cloudPhotos, current.photoAssignments ?? [])
+    : cloudPhotos;
+  const photosDirty = photoAssignments !== cloudPhotos;
+  if (!walletDirty && !strainsDirty && !photosDirty) return merged;
   return {
     save: {
       ...merged.save,
       ...(walletDirty ? { coins, courier } : {}),
       ...(strainsDirty ? { strainCollection } : {}),
+      ...(photosDirty ? { photoAssignments } : {}),
     },
-    dirty: merged.dirty || walletDirty || strainsDirty,
+    dirty: merged.dirty || walletDirty || strainsDirty || photosDirty,
   };
 }

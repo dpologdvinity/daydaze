@@ -338,6 +338,14 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "Vintage instant camera on the apartment photo shelf, with three detail levels.",
+      },
+      {
         title: "low poly phone booth",
         author: "creosine",
         license: "CC-BY 4.0",

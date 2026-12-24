@@ -16,6 +16,10 @@ import {
   type ComponentProps,
   type SetStateAction,
 } from "react";
+import {
+  recordPhotoAssignment,
+  withPhotoAssignments,
+} from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
 import { meet } from "../game/npcMemory.ts";
@@ -84,6 +88,7 @@ import {
   ensureProfileId,
   loadSave,
   planPersist,
+  sameSaveIdentity,
   SAVE_KEY,
   serializeSave,
   type SaveV1,
@@ -374,6 +379,7 @@ export function App() {
       stored,
       lastKnownRaw,
       latest.current.name,
+      account.get().me?.isGuest !== false,
     );
     if (!("adopt" in step)) return false;
     lastKnownRaw = stored;
@@ -983,6 +989,7 @@ export function App() {
           claimed={save.sets}
           bests={save.bests}
           fishJournal={save.fishJournal}
+          photoAssignments={save.photoAssignments ?? []}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1136,6 +1143,18 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          onPhotoCapture={(shot) =>
+            setSave((current) => {
+              if (!sameSaveIdentity(current, save)) return current;
+              const before = current.photoAssignments ?? [];
+              const photoAssignments = recordPhotoAssignment(before, shot);
+              return withPhotoAssignments(
+                current,
+                photoAssignments,
+                account.get().me?.isGuest !== false,
+              );
+            })
+          }
           dollFrozen={dollFrozen}
           setDollFrozen={setDollFrozen}
           room={here.room}

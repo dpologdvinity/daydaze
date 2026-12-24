@@ -2,7 +2,7 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createDefaultSave } from "../../game/save.ts";
+import { createDefaultSave, loadSave } from "../../game/save.ts";
 import { cleanStrainCollection } from "../../game/inventory.ts";
 import {
   createSaveSync,
@@ -259,4 +259,36 @@ test("mergePlayerCloudSave keeps local delivery payout when finishing the same a
   assert.equal(res.save.coins, 300);
   assert.deepEqual(res.save.courier, current.courier);
   assert.equal(res.dirty, true);
+});
+
+test("photo assignments merge with the same profile and stay private across account switches", () => {
+  const photoSave = createDefaultSave("Mango");
+  const cloud = loadSave(
+    JSON.stringify({
+      ...photoSave,
+      profileId: "cloud-one",
+      photoAssignments: ["marina-sunrise"],
+    }),
+    photoSave.name,
+  );
+  const local = loadSave(
+    JSON.stringify({
+      ...photoSave,
+      profileId: "cloud-one",
+      photoAssignments: ["museum-archive"],
+    }),
+    photoSave.name,
+  );
+  const merged = mergePlayerCloudSave(photoSave, local, cloud);
+  assert.deepEqual(merged.save.photoAssignments, [
+    "marina-sunrise",
+    "museum-archive",
+  ]);
+  assert.equal(merged.dirty, true);
+  const switched = mergePlayerCloudSave(
+    photoSave,
+    { ...local, profileId: "other-cloud" },
+    cloud,
+  );
+  assert.deepEqual(switched.save.photoAssignments, ["marina-sunrise"]);
 });

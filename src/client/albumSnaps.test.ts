@@ -6,6 +6,8 @@ import {
   addSnap,
   keepSnap,
   loadSnaps,
+  framedSnaps,
+  setSnapFramed,
   mergeSnaps,
   parseSnaps,
   SNAP_LIMIT,
@@ -188,4 +190,20 @@ test("storage events reconcile simultaneous album writes and update open galleri
       Object.defineProperty(globalThis, "localStorage", oldStorage);
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
+});
+
+test("framed apartment prints stay in the bounded album through later captures", () => {
+  const first = snap(1);
+  let album = setSnapFramed([first], first, true);
+  for (let i = 2; i <= SNAP_LIMIT + 3; i++) album = addSnap(album, snap(i));
+  assert.equal(album.length, SNAP_LIMIT);
+  assert.deepEqual(framedSnaps(album), [{ ...first, framed: true }]);
+  const restored = parseSnaps(JSON.stringify(album));
+  assert.deepEqual(framedSnaps(restored), framedSnaps(album));
+  const unframed = setSnapFramed(restored, first, false);
+  assert.equal(framedSnaps(unframed), unframed);
+  assert.deepEqual(
+    parseSnaps(JSON.stringify([{ ...first, framed: "yes" }])),
+    [],
+  );
 });

@@ -21,7 +21,13 @@ import { FISHING_SPOTS } from "../../game/fishing.ts";
 import { typedKeys } from "../../game/typed.ts";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { loadSnaps, snaps } from "../albumSnaps.ts";
+import {
+  PHOTO_ASSIGNMENTS,
+  PHOTO_SETS,
+  PHOTO_SET_XP,
+  type PhotoAssignmentId,
+} from "../../game/photoAssignments.ts";
+import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../albumSnaps.ts";
 
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
@@ -31,6 +37,7 @@ export function Collections({
   claimed,
   bests,
   fishJournal,
+  photoAssignments,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -39,10 +46,12 @@ export function Collections({
   claimed: readonly string[];
   bests: Bests;
   fishJournal: FishJournal;
+  photoAssignments: readonly PhotoAssignmentId[];
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
   const { list } = snaps.use();
+  const wallFull = list.filter((snap) => snap.framed).length >= FRAME_LIMIT;
   useEffect(() => {
     if (open) loadSnaps();
   }, [open]);
@@ -93,12 +102,45 @@ export function Collections({
                   ? `${ALBUM_PLACES.length - visited.length} places still to find.`
                   : "You've been everywhere!"}
               </p>
+              <h3>
+                Photo assignments · {photoAssignments.length}/
+                {PHOTO_ASSIGNMENTS.length}
+              </h3>
+              {PHOTO_SETS.map(({ id, title }) => (
+                <section key={id} aria-label={title}>
+                  <h4>
+                    {title} · {PHOTO_SET_XP} Fame XP
+                  </h4>
+                  <ul className="closet-sets">
+                    {PHOTO_ASSIGNMENTS.filter((entry) => entry.set === id).map(
+                      (entry) => (
+                        <li key={entry.id}>
+                          <strong>{entry.title}</strong>{" "}
+                          <small>{entry.clue}</small>
+                          {photoAssignments.includes(entry.id) && (
+                            <span className="set-done">Completed</span>
+                          )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </section>
+              ))}
               <h3>Snapshots</h3>
               {list.length ? (
                 <ul className="album-snaps" aria-label="Snapshots">
                   {list.map((s) => (
                     <li key={s.id ?? s.at}>
                       <img src={s.src} alt={`A snapshot at ${s.place}`} />
+                      <button
+                        type="button"
+                        aria-label={`Frame snapshot at ${s.place}`}
+                        aria-pressed={s.framed === true}
+                        disabled={wallFull && !s.framed}
+                        onClick={() => frameSnap(s, !s.framed)}
+                      >
+                        {s.framed ? "Framed" : "Frame at home"}
+                      </button>
                     </li>
                   ))}
                 </ul>

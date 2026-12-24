@@ -82,7 +82,7 @@ export function devWeatherReading(
   };
 }
 
-function readWeather() {
+export function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
   if (import.meta.env?.DEV && devWeather !== null) {
