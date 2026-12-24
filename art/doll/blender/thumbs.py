@@ -249,7 +249,7 @@ def garment_tile_finish(garment_id):
 def garment_tiles(group="garment"):
     """Frame each standalone wardrobe item in its rest pose with its own material."""
     models = Path(DEST).parent / "models" / "doll"
-    slots = ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf") if group == "garment" else (group,)
+    slots = ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf", "glove") if group == "garment" else (group,)
     sources = {
         path.stem.split("-", 1)[1].removesuffix("-l") if group == "jewelry" else path.stem.split("-", 1)[1]: path
         for slot in slots
@@ -312,6 +312,8 @@ def main():
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if "garments" in only:
         garment_tiles()
+    if "shoes" in only:
+        garment_tiles("shoes")
     if "jewelry" in only:
         garment_tiles("jewelry")
     if "glasses" in only:

@@ -59,6 +59,27 @@ import {
   setCamOverride,
   subscribeCamOverride,
 } from "../camOverride.ts";
+import {
+  playCough,
+  playNoseBlow,
+  playSneeze,
+  playSneezeBuildUp,
+  playSniffle,
+} from "../../../audio/coldSounds.ts";
+import {
+  coldLabel,
+  coldStage,
+  coughSuppressed,
+  feverLevel,
+  feverPatchActive,
+  feverTempF,
+  isImmune,
+  sickAvoidance,
+  symptomPhase,
+  symptomsSuppressed,
+  tissueReady,
+} from "../../../game/cold.ts";
+import { coldDesk, infectNearestNpc, simulateSneezeOnPlayer } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
@@ -118,6 +139,292 @@ const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "render", label: "Render" },
   { id: "scene", label: "Scene" },
 ];
+
+/** Live cold controls inside the dev panel (Player tab). */
+function ColdSection() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const cold = coldDesk.cold;
+  const stage = coldStage(cold, now);
+  const phase = symptomPhase(cold, now);
+  const avoid = sickAvoidance(cold, now);
+  const fever = feverLevel(cold, now);
+  const tempF = feverTempF(cold, now);
+  const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
+  return (
+    <Section title="Cold & health">
+      <div className="dp-muted" style={{ marginBottom: 6 }}>
+        {coldLabel(cold, now)} ({stage}
+        {phase !== "none" ? `/${phase}` : ""}) · Energy{" "}
+        {Math.round(cold.energy)}%
+        {cold.exposures > 0 ? ` · Exp ${cold.exposures}` : ""}
+        {cold.masked ? " · Mask" : ""}
+        {tissueReady(cold, now) ? " · Tissue ready" : ""}
+        {symptomsSuppressed(cold, now) ? " · Eased" : ""}
+        {coughSuppressed(cold, now) ? " · Drops" : ""}
+        {feverPatchActive(cold, now) ? " · Patch" : ""}
+        {isImmune(cold, now) ? " · Immune" : ""}
+        {fever >= 0.2
+          ? ` · Fever ${tempF.toFixed(1)}°F (${Math.round(fever * 100)}%)`
+          : ""}
+        {avoid.radius > 0 ? ` · Avoid ${avoid.radius}m` : ""}
+        {left > 0 ? ` · ${Math.ceil(left / 1000)}s left` : ""}
+      </div>
+      <div className="dp-grid-3">
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("mild")}
+        >
+          Mild cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("severe")}
+        >
+          Bad cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("flu")}
+        >
+          Flu
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugClear?.()}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onSneeze?.()}
+        >
+          Sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false, "mild")}
+        >
+          Sneezed on (mild)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false, "flu")}
+        >
+          Sneezed on (flu)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            playSneezeBuildUp(0);
+            coldDesk.sneezeBuildUpUntil = Date.now() + 1800;
+            coldDesk.pendingSneezeCovered = false;
+            window.setTimeout(() => {
+              coldDesk.sneezeBuildUpUntil = 0;
+              coldDesk.onSneeze?.();
+            }, 1800);
+            setNow(Date.now());
+          }}
+        >
+          Build-up sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.pendingSneezeCovered = true;
+            coldDesk.onNotice?.("Covered pending sneeze!");
+            setNow(Date.now());
+          }}
+        >
+          Cover sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            coldDesk.onStartArg?.("npc-sneezed", [0, 0], true, "severe")
+          }
+        >
+          Test argue
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => infectNearestNpc()}
+        >
+          Sick nearest NPC
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.showColdLabels = !coldDesk.showColdLabels;
+            setNow(Date.now());
+          }}
+        >
+          {coldDesk.showColdLabels ? "Hide cold labels" : "Show cold labels"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleMask?.()}
+        >
+          {cold.masked ? "Mask off" : "Mask on"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleRest?.()}
+        >
+          {cold.resting ? "Get up" : "Rest"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(20)}
+        >
+          Energy 20%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(0)}
+        >
+          Pass out (0%)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(100)}
+        >
+          Energy 100%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDrink?.()}
+        >
+          Drink water
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugMedicine?.()}
+        >
+          Medicine
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onTissue?.()}
+        >
+          Tissue ({cold.tissues})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyTissues?.()}
+        >
+          Buy tissues
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onCoughDrop?.()}
+        >
+          Cough drop ({cold.coughDrops})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyCoughDrops?.()}
+        >
+          Buy drops
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFeverPatch?.()}
+        >
+          Fever patch ({cold.feverPatches})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyFeverPatches?.()}
+        >
+          Buy patches
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFluTest?.()}
+        >
+          Flu test
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.onDebugClear?.();
+            setNow(Date.now());
+          }}
+        >
+          Clear immunity
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSneeze(0)}
+        >
+          Sneeze SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSneezeBuildUp(0)}
+        >
+          Build-up SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            playCough(cold.severity === "severe" || cold.severity === "flu", 0)
+          }
+        >
+          Cough SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSniffle(0)}
+        >
+          Sniffle SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playNoseBlow(0)}
+        >
+          Nose blow SFX
+        </button>
+      </div>
+    </Section>
+  );
+}
 
 /** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
 function NetLog() {
@@ -671,6 +978,8 @@ function PlayerSection({
           ))}
         </div>
       </Section>
+
+      <ColdSection />
 
       {ADULT_OK && <SubstancesSection />}
 

@@ -8,6 +8,7 @@ import {
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision } from "./progressRevision.ts";
 import {
   createSaveSync,
   mayPush,
@@ -38,14 +39,17 @@ export function useCloudSave(
     confirmedHobbies.current = new Set();
   }, [me?.id]);
   const accept = useCallback(
-    (value: SaveV1, sent: string | undefined) => {
+    (value: SaveV1, sent: string | undefined, rev?: number) => {
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
       confirmed.current = confirmed.current
         ? mergeHobbyRecords(confirmed.current, value)
         : value;
-      onProgress(value.progression);
+      if (sent !== undefined && acceptProgressRevision(sent, rev))
+        onProgress(
+          rev === undefined ? value.progression : { ...value.progression, rev },
+        );
       onSave((current) =>
         current.name === value.name
           ? mergeHobbyRecords(
@@ -77,7 +81,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok) accept(r.value, sent);
+              if (r.ok) accept(r.value, sent, r.progressRev);
             });
         },
         delayMs: 4000,
@@ -107,6 +111,10 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        const activeId = account.get().me?.id;
+        const adoptCloudProgress = activeId
+          ? acceptProgressRevision(activeId, cloud.progressRev)
+          : true;
         confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
         confirmed.current = cloud.value;
         onSave((current) => {
@@ -116,13 +124,16 @@ export function useCloudSave(
             cloud.value,
             ["progression", "hobbyCoins"],
           );
+          const withProgress = adoptCloudProgress
+            ? next
+            : { ...next, progression: current.progression };
           const wallet =
             current.name === cloud.value.name && current.coins !== base.coins
               ? adoptHobbyPrizeState(
-                  { ...next, hobbyCoins: current.hobbyCoins ?? 0 },
+                  { ...withProgress, hobbyCoins: current.hobbyCoins ?? 0 },
                   { hobbyCoins: cloud.value.hobbyCoins ?? 0 },
                 )
-              : next;
+              : withProgress;
           const merged =
             current.name === cloud.value.name
               ? mergeHobbyRecords(
@@ -130,7 +141,7 @@ export function useCloudSave(
                   current,
                 )
               : wallet;
-          if (dirty || merged !== next) sync.push(merged);
+          if (dirty || merged !== withProgress) sync.push(merged);
           return merged;
         });
         account.set({ cloudReady: true });
@@ -165,7 +176,7 @@ export function useCloudSave(
         void onlineSession()
           ?.storeSave(current, confirmed.current !== null)
           .then((r) => {
-            if (r.ok) accept(r.value, sent);
+            if (r.ok) accept(r.value, sent, r.progressRev);
           })
           .catch(() => undefined);
       }
