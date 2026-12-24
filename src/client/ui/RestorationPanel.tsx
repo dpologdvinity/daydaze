@@ -1,4 +1,5 @@
 // Thrift projects are bought in the shop and finished at the player's apartment.
+import { useState } from "react";
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "./kit/index.ts";
 import {
@@ -18,6 +19,7 @@ export function RestorationPanel({
   atShop: boolean;
   onAction: (action: RestorationAction) => void;
 }) {
+  const [hidden, setHidden] = useState(false);
   const closed = useServiceStatus("thrift-temple");
   if (atShop)
     return (
@@ -32,10 +34,16 @@ export function RestorationPanel({
         >
           Buy worn table · {ANTIQUE_PRICE} coins
         </button>
-        {project && <p>Project acquired. Continue in your apartment.</p>}
+        {project && (
+          <p>
+            {project.stage === "finished"
+              ? "Your restoration is finished."
+              : "Project acquired. Continue in your apartment."}
+          </p>
+        )}
       </Panel>
     );
-  if (!project) return null;
+  if (!project || hidden) return null;
   return (
     <Panel
       title="Antique restoration"
@@ -68,6 +76,11 @@ export function RestorationPanel({
           Restored · {project.finish}. Place your table from the furniture
           stash.
         </p>
+      )}
+      {project.stage === "finished" && (
+        <button type="button" onClick={() => setHidden(true)}>
+          Dismiss workbench
+        </button>
       )}
     </Panel>
   );
