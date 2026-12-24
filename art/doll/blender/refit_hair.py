@@ -204,20 +204,20 @@ STYLES: dict[str, dict] = {
     # -lo twin optimize-doll.sh makes stays cheap). Each keeps one mesh by
     # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
     # basemesh heads are left out
-    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
-    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
-    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
+    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
+    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
-    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
-    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
-    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
+    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
-    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
+    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
-    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
-    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
-    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
     # Hairstyles collection 09", same recipe (whole sculpt, strand image),
     # its fringes lifted 3 mm off our brow (`lift`).
