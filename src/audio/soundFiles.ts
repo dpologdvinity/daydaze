@@ -19,7 +19,7 @@ async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   if (failed.has(id)) throw new Error(`Audio ${id} is unavailable`);
   let promise = buffers.get(id);
   if (!promise) {
-    const base = `${import.meta.env.BASE_URL}audio/${id}`;
+    const base = `${import.meta.env?.BASE_URL ?? "/"}audio/${id}`;
     const [preferred, fallback] = soundFileFormats(id);
     promise = decode(`${base}.${preferred}`, ctx)
       .catch(() => decode(`${base}.${fallback}`, ctx))
