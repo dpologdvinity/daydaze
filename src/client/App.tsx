@@ -187,7 +187,11 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
-import { arrangeGardenBouquet } from "../game/gardenBouquets.ts";
+import type { Bouquet } from "../game/florist.ts";
+import {
+  arrangeGardenBouquet,
+  type ArrangementOutcome,
+} from "../game/gardenBouquets.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -371,9 +375,18 @@ const StreakPanel = lazy(() =>
 );
 
 type GrowReceipt = { ok: boolean; resolve: (ok: boolean) => void };
-type AppSave = { save: SaveV1; growReceipt: GrowReceipt | null };
+type BouquetReceipt = {
+  ok: boolean;
+  resolve: (outcome: ArrangementOutcome) => void;
+};
+type AppSave = {
+  save: SaveV1;
+  growReceipt: GrowReceipt | null;
+  bouquetReceipt?: BouquetReceipt;
+};
 type SaveAction =
   | SetStateAction<SaveV1>
+  | { bouquetChange: Bouquet; resolve: BouquetReceipt["resolve"] }
   | {
       growChange: (current: GrowWallet) => GrowWallet | null;
       resolve: GrowReceipt["resolve"];
@@ -384,8 +397,17 @@ function reduceSave(current: AppSave, action: SaveAction): AppSave {
   if (typeof action !== "function" && "growChange" in action) {
     const next = action.growChange(current.save);
     return {
+      ...current,
       save: next ? { ...current.save, ...next } : current.save,
       growReceipt: { ok: next !== null, resolve: action.resolve },
+    };
+  }
+  if (typeof action !== "function" && "bouquetChange" in action) {
+    const next = arrangeGardenBouquet(current.save, action.bouquetChange);
+    return {
+      ...current,
+      save: next ?? current.save,
+      bouquetReceipt: { ok: next !== null, resolve: action.resolve },
     };
   }
   const save = typeof action === "function" ? action(current.save) : action;
@@ -404,19 +426,24 @@ export function App() {
   );
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
-  const [{ save, growReceipt }, setSave] = useReducer(reduceSave, null, () => {
-    const loaded = ensureProfileId(
-      loadSave(readStorage(), generateGuestName(Math.random)),
-    );
-    // the player's own doll parts start downloading with the page (a cached
-    // fetch, so StrictMode's second call costs nothing)
-    void import("./avatar/human/HumanDoll.tsx").then((m) =>
-      m.preloadLook(loaded.look),
-    );
-    return { save: loaded, growReceipt: null };
-  });
+  const [{ save, growReceipt, bouquetReceipt }, setSave] = useReducer(
+    reduceSave,
+    null,
+    () => {
+      const loaded = ensureProfileId(
+        loadSave(readStorage(), generateGuestName(Math.random)),
+      );
+      // the player's own doll parts start downloading with the page (a cached
+      // fetch, so StrictMode's second call costs nothing)
+      void import("./avatar/human/HumanDoll.tsx").then((m) =>
+        m.preloadLook(loaded.look),
+      );
+      return { save: loaded, growReceipt: null };
+    },
+  );
   const latest = useRef(save);
   const saveReplaced = useRef(false);
+  const savePersisted = useRef(false);
   // a doll opened later starts moving: the freeze ends with the dressing room
   const dressingOpen = save.settings.panelOpen;
   useEffect(() => {
@@ -448,7 +475,7 @@ export function App() {
   useEffect(() => {
     latest.current = save;
     saveReplaced.current = syncFromOtherTab();
-    if (!saveReplaced.current) writeStorage(save);
+    savePersisted.current = !saveReplaced.current && writeStorage(save);
   }, [save, syncFromOtherTab]);
   useEffect(() => {
     pinkSlipDesk.set({ garage: save.garage });
@@ -1208,6 +1235,16 @@ export function App() {
   useEffect(() => {
     growReceipt?.resolve(growReceipt.ok && !saveReplaced.current);
   }, [growReceipt]);
+  useEffect(() => {
+    if (bouquetReceipt)
+      bouquetReceipt.resolve(
+        !bouquetReceipt.ok || saveReplaced.current
+          ? "rejected"
+          : savePersisted.current
+            ? "saved"
+            : "temporary",
+      );
+  }, [bouquetReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
   const setCar = (car: ParkedCar) =>
     setSave((s) => {
@@ -1785,11 +1822,14 @@ export function App() {
           <LazyPanel>
             <GardenBouquetPanel
               garden={save.garden}
-              onArrange={(draft) => {
-                if (!arrangeGardenBouquet(latest.current, draft)) return false;
-                setSave((s) => arrangeGardenBouquet(s, draft) ?? s);
-                return true;
-              }}
+              onArrange={(draft) =>
+                new Promise((resolve) =>
+                  setTimeout(
+                    () => setSave({ bouquetChange: draft, resolve }),
+                    0,
+                  ),
+                )
+              }
             />
             <ApartmentPanel
               home={save.home}

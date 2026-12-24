@@ -14,6 +14,7 @@ import {
   arrangeGardenBouquet,
   GARDEN_STEMS,
   type GardenStem,
+  type ArrangementOutcome,
 } from "../../../game/gardenBouquets.ts";
 import type { GardenSave } from "../../../game/garden.ts";
 
@@ -26,11 +27,12 @@ export function GardenBouquetPanel({
   onArrange,
 }: {
   garden: GardenSave;
-  onArrange: (draft: Bouquet) => boolean;
+  onArrange: (draft: Bouquet) => Promise<ArrangementOutcome>;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(emptyBouquet);
   const [note, setNote] = useState("");
+  const [pending, setPending] = useState(false);
   const canArrange =
     arrangeGardenBouquet<{ garden: GardenSave; bouquet: Bouquet | null }>(
       { garden, bouquet: null },
@@ -94,12 +96,22 @@ export function GardenBouquetPanel({
       </div>
       <button
         type="button"
-        disabled={!canArrange}
+        disabled={!canArrange || pending}
         onClick={() => {
-          if (onArrange(draft)) {
+          setPending(true);
+          void onArrange(draft).then((result) => {
+            setPending(false);
+            if (result === "rejected") {
+              setNote("Your harvest changed. Choose your stems again.");
+              return;
+            }
             setDraft(emptyBouquet());
-            setNote("Your garden bouquet is in your apartment vase.");
-          } else setNote("Your harvest changed. Choose your stems again.");
+            setNote(
+              result === "saved"
+                ? "Your garden bouquet is in your apartment vase."
+                : "Your bouquet is displayed for this visit, but storage could not save it.",
+            );
+          });
         }}
       >
         Arrange bouquet

@@ -8,6 +8,7 @@ export const GARDEN_STEMS = {
   daisy: "daisy",
   basil: "herb",
 } as const satisfies Partial<Record<Stem, GardenCropId>>;
+export type ArrangementOutcome = "saved" | "temporary" | "rejected";
 export type GardenStem = keyof typeof GARDEN_STEMS;
 
 function isGardenStem(stem: Stem): stem is GardenStem {

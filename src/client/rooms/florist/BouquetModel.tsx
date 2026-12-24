@@ -147,6 +147,12 @@ export function BouquetModel({
           width={0.32}
           depth={0.32}
           height={0.34}
+          fallback={
+            <mesh position={[0, 0.17, 0]}>
+              <cylinderGeometry args={[0.12, 0.1, 0.34, 20]} />
+              <meshStandardMaterial color="#e5e2cf" />
+            </mesh>
+          }
         />
       ) : vase ? (
         <mesh position={[0, 0.17, 0]}>

@@ -43,3 +43,11 @@ test("shop-only stems and incomplete drafts cannot consume garden inventory", ()
   assert.equal(arrangeGardenBouquet(save, draft), null);
   assert.equal(save.garden.produce.sunflower, 0);
 });
+
+test("all ceramic vase detail files are shipped at the runtime paths", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const tier of ["low", "medium", "high"])
+    assert.ok(
+      existsSync(`public/models/city-hobbies/baluster-vase-${tier}.glb`),
+    );
+});
