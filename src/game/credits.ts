@@ -177,6 +177,34 @@ export const CREDITS: readonly {
         usedFor: "Sand footstep.",
       },
       {
+        title: "Metal Impact Sounds",
+        author: "BMacZero",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/metal-impact-sounds",
+        usedFor: "Two low-energy vehicle bumper impacts.",
+      },
+      {
+        title: "Car Crash",
+        author: "squareal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/squareal/sounds/237375/",
+        usedFor: "Heavy vehicle collision and chase crash.",
+      },
+      {
+        title: "Crash Collision",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/crash-collision",
+        usedFor: "Alternate vehicle collision.",
+      },
+      {
+        title: "31 pings and metal filing sounds",
+        author: "bart",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
+        usedFor: "Two sideways vehicle scrape sounds (markers 27 and 28).",
+      },
+      {
         title: "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_01",
         author: "Nox_Sound",
         license: "CC0 1.0",
@@ -400,7 +428,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/low-poly-phone-booth-bab29344fe7b42c69e9d84684c93ba9a",
         usedFor:
-          "Marina courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+          "Marina courier phone, normalized and optimized (scripts/imports/import-courier-phones.sh).",
       },
       {
         title: "Red Telephone Box / Phone Booth - Low Poly",
@@ -408,7 +436,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/red-telephone-box-phone-booth-low-poly-992bbbcd15184ce38286734fc9c85de4",
         usedFor:
-          "Gallery Row courier phone, normalized and optimized (scripts/import-courier-phones.sh).",
+          "Gallery Row courier phone, normalized and optimized (scripts/imports/import-courier-phones.sh).",
       },
       {
         title: "Cannabis Sativa Plant - Stage 1 🌿",

@@ -510,6 +510,7 @@ demuxer
 denin
 dentils
 dequantization
+dequantized
 desp
 detuned
 devcentral
@@ -1248,6 +1249,7 @@ puto
 pyproject
 quaternius
 quaternius's
+qubodup
 queso
 quilez's
 quirino
@@ -1427,6 +1429,7 @@ spinbutton
 splashback
 splashless
 spyder
+squareal
 srcx
 starchild
 starla
