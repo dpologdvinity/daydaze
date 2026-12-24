@@ -119,9 +119,7 @@ export function playCough(severe = false, distance = 0): void {
   if (vol < 0.05) return;
   const pool = severe ? COUGH_SEVERE_IDS : COUGH_MILD_IDS;
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? pool[0];
-  if (
-    playRecorded(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)
-  ) {
+  if (playRecorded(id, (severe ? 0.85 : 0.65) * vol, 0.95 + coldRoll() * 0.1)) {
     return;
   }
   const audio = sfx();

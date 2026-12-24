@@ -14,11 +14,7 @@ import {
   npcHasCold,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
-import {
-  coldDesk,
-  isNpcInfected,
-  mountedBystanders,
-} from "../world/cold.ts";
+import { coldDesk, isNpcInfected, mountedBystanders } from "../world/cold.ts";
 import { getColdLabelMaterial } from "./Pedestrians.tsx";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
@@ -115,8 +111,7 @@ function QueueSneezes({
     if (coldDesk.showColdLabels) {
       for (const [i, sprite] of labelRefs.current) {
         const id = `queue-${i}`;
-        sprite.visible =
-          isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket);
+        sprite.visible = isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket);
       }
     } else {
       for (const sprite of labelRefs.current.values()) {
