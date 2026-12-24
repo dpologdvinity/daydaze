@@ -452,6 +452,14 @@ const STREET_DIR = new URL(
   import.meta.url,
 );
 
+test("the fruit-stand distance mesh retains its canopy supports and produce detail", () => {
+  const low = glbCost("meshy/street/fruit-stand-lo");
+  // The visually reviewed LOD needs enough geometry to retain its poles,
+  // scalloped awning and fruit. The previous 359-triangle mesh lost them.
+  assert.ok(low.tris >= 1500 && low.tris <= 1800, `${low.tris} triangles`);
+  assert.equal(low.parts, 1);
+});
+
 test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its model", () => {
   const files = readdirSync(STREET_DIR)
     .filter((f) => f.endsWith("-lo.glb"))
