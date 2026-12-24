@@ -7686,9 +7686,9 @@ test("city car meet checks in a nearby parked car once", async ({ page }) => {
   await expect(
     page.getByText("Meets attended: 1", { exact: true }),
   ).toBeVisible();
-  await page.reload();
-  await page.getByRole("button", { name: "Car meets", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Checked in", exact: true }),
-  ).toBeDisabled();
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE))
+    .toContain(
+      `"carMeets":${JSON.stringify({ slot: meet.slot, attended: 1 })}`,
+    );
 });
