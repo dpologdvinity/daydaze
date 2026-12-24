@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { FOOTSTEP_SOUND_IDS, footstepId, footstepsFor } from "./footstepIds.ts";
+import {
+  FOOTSTEP_SOUND_IDS,
+  footstepContact,
+  footstepId,
+  footstepsFor,
+} from "./footstepIds.ts";
 
 test("steps distinguish ground materials and heels on hard floors", () => {
   assert.equal(footstepId("hard", "sneakers", false), "footstep-pavement");
@@ -50,4 +55,11 @@ test("each recorded step has a browser fallback and city preloads all variants",
     for (const ext of ["ogg", "mp3"])
       assert.ok(existsSync(`public/audio/${id}.${ext}`), `${id}.${ext}`);
   }
+});
+
+test("footsteps require ground contact and never play while swimming", () => {
+  assert.equal(footstepContact("dry", true), true);
+  assert.equal(footstepContact("wade", true), true);
+  assert.equal(footstepContact("dry", false), false);
+  assert.equal(footstepContact("swim", true), false);
 });

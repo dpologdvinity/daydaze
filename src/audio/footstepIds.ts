@@ -1,4 +1,5 @@
 // Recorded footsteps by ground material and footwear, shared with preloading.
+import type { WaterState } from "../game/openWater.ts";
 import type { Shoe } from "../game/look.ts";
 import type { RoomId } from "../game/roomTypes.ts";
 import { roomSurface, type Surface } from "../game/surface.ts";
@@ -60,4 +61,9 @@ export function footstepsFor(room: RoomId): readonly FootstepId[] {
   return hardFloor(material)
     ? [...variants(material), ...variants("heel")]
     : variants(material);
+}
+
+/** Strides require floor contact and stop while swimming. */
+export function footstepContact(wet: WaterState, grounded: boolean): boolean {
+  return wet !== "swim" && grounded;
 }

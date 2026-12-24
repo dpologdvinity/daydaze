@@ -128,7 +128,7 @@ import {
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 import { playCachedSound } from "../../audio/soundFiles.ts";
-import { footstepId } from "../../audio/footstepIds.ts";
+import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
 import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
 import { stick } from "./joystick.ts";
@@ -672,6 +672,8 @@ export function PlayerController({
     // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {
       seenPlaceSeq.current = player.placeSeq;
+      stepDist.current = 0;
+      lastPos.current.copy(player.pos);
       stepOffsetRef.current = 0;
       jumpPressed.current = false;
       if (uses3D) {
@@ -909,7 +911,11 @@ export function PlayerController({
       state.gl.domElement.dataset.runMode = runMode;
 
     // footsteps: one every stride's half, softer on sand and grass
-    if (moving) {
+    const footContact = footstepContact(
+      wet,
+      !uses3D || (player.walk.grounded && !justJumped && !player.walk.climb),
+    );
+    if (moving && footContact) {
       stepDist.current += Math.hypot(
         player.pos.x - lastPos.current.x,
         player.pos.z - lastPos.current.z,
@@ -941,6 +947,7 @@ export function PlayerController({
         }
       }
     }
+    if (!footContact) stepDist.current = 0;
     lastPos.current.copy(player.pos);
 
     // only the start of a walk matters, so the state is set once, not per frame
