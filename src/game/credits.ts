@@ -17,54 +17,12 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
-        title: "PUNCH-BOXING-02.wav",
-        author: "newagesoup",
+        title: "Cash Register",
+        author: "sidequesting",
         license: "CC0 1.0",
-        url: "https://freesound.org/people/newagesoup/sounds/348243/",
-        usedFor: "Boxing and street fight punch impact.",
-      },
-      {
-        title: "Falling body hits the floor",
-        author: "courtneyeck",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
-        usedFor: "Fight knockdown.",
-      },
-      {
-        title: "Jacket/Cloth Rustle 3",
-        author: "brandondelehoy",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
-        usedFor: "Fight moves and dodges.",
-      },
-      {
-        title: "FabricImpact",
-        author: "AquaAsh",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
-        usedFor: "Fight guard impact.",
-      },
-      {
-        title:
-          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
-        author: "ShangusBurger",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
-        usedFor: "Fight bystanders gasp.",
-      },
-      {
-        title: "Boxing Bell/Trip Gong",
-        author: "friendlyjoe",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
-        usedFor: "Sparring start and finish bell.",
-      },
-      {
-        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
-        author: "Nox_Sound",
-        license: "CC0 1.0",
-        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
-        usedFor: "Fight bystanders cheer.",
+        url: "https://freesound.org/people/sidequesting/sounds/542568/",
+        usedFor:
+          "Successful clothing and accessory purchases; trimmed and faded.",
       },
       {
         title: "cash register chching",
@@ -114,6 +72,56 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/volivieri/sounds/37166/",
         usedFor: "18+ weed: edible wrapper.",
         adultOnly: true,
+      },
+      {
+        title: "PUNCH-BOXING-02.wav",
+        author: "newagesoup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/newagesoup/sounds/348243/",
+        usedFor: "Boxing and street fight punch impact.",
+      },
+      {
+        title: "Falling body hits the floor",
+        author: "courtneyeck",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
+        usedFor: "Fight knockdown.",
+      },
+      {
+        title: "Jacket/Cloth Rustle 3",
+        author: "brandondelehoy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
+        usedFor: "Fight moves and dodges.",
+      },
+      {
+        title: "FabricImpact",
+        author: "AquaAsh",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
+        usedFor: "Fight guard impact.",
+      },
+      {
+        title:
+          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+        author: "ShangusBurger",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
+        usedFor: "Fight bystanders gasp.",
+      },
+      {
+        title: "Boxing Bell/Trip Gong",
+        author: "friendlyjoe",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
+        usedFor: "Sparring start and finish bell.",
+      },
+      {
+        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
+        author: "Nox_Sound",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
+        usedFor: "Fight bystanders cheer.",
       },
       {
         title: "ElevenLabs-generated sounds",
@@ -905,6 +913,14 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/hats01.html",
         usedFor:
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Medical mouth protection",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "http://www.makehumancommunity.org/node/2369",
+        usedFor:
+          "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
       },
       {
         title: "Leather 037",
