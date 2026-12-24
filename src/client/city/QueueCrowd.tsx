@@ -34,7 +34,12 @@ import { cityFurniture } from "./CityFurniture.tsx";
 const GROUND = 0.1;
 
 const url = (look: QueueLook) => crowdUrl(look, "idle", "near");
-const spotsOf = (look: QueueLook) => QUEUE_SPOTS.filter((s) => s.look === look);
+const QUEUE_SPOT_ENTRIES = QUEUE_SPOTS.map((s, i) => ({
+  ...s,
+  id: `queue-${i}`,
+}));
+const spotsOf = (look: QueueLook) =>
+  QUEUE_SPOT_ENTRIES.filter((s) => s.look === look);
 const dummy = new THREE.Object3D();
 
 /** One look: an instanced mesh of the queued people wearing it who are near. */
@@ -50,6 +55,18 @@ function Look({
   const person = usePersonAt(url(look));
   const mine = useMemo(() => spotsOf(look), [look]);
   const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    if (!person) return;
+    const added: string[] = [];
+    for (const s of mine) {
+      if (Math.hypot(s.x - at[0], s.z - at[1]) > near) continue;
+      mountedBystanders.set(s.id, { x: s.x, z: s.z });
+      added.push(s.id);
+    }
+    return () => {
+      for (const id of added) mountedBystanders.delete(id);
+    };
+  }, [person, mine, near, at]);
   useEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -89,20 +106,6 @@ function QueueSneezes({
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
   const labelRefs = useRef<Map<number, THREE.Sprite>>(new Map());
-
-  useEffect(() => {
-    const added: string[] = [];
-    for (let i = 0; i < QUEUE_SPOTS.length; i++) {
-      const s = QUEUE_SPOTS[i];
-      if (Math.hypot(s.x - at[0], s.z - at[1]) > near) continue;
-      const id = `queue-${i}`;
-      mountedBystanders.set(id, { x: s.x, z: s.z });
-      added.push(id);
-    }
-    return () => {
-      for (const id of added) mountedBystanders.delete(id);
-    };
-  }, [near, at]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -146,7 +149,12 @@ function QueueSneezes({
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
-        sneezerMasked: forced ? false : npcCoversSneeze(coldRoll()),
+        sneezerMasked: false,
+        coverKind: forced
+          ? "none"
+          : npcCoversSneeze(coldRoll())
+            ? "elbow"
+            : "none",
         severity: npcColdSeverity(id, hourBucket),
         kind: "sneeze",
         indoor: false,

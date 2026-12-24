@@ -129,9 +129,11 @@ function Walker({ index }: { index: number }) {
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
+  const walkerPos = useRef({ x: 0, z: 0 });
   const p = PEDESTRIANS[index];
   const npcId = `ped-${index}`;
   useEffect(() => {
+    mountedWalkers.set(index, walkerPos.current);
     return () => {
       mountedWalkers.delete(index);
     };
@@ -153,7 +155,6 @@ function Walker({ index }: { index: number }) {
       streetSeconds() - pausedLag.current,
       pose.current,
     );
-    mountedWalkers.set(index, { x: now.x, z: now.z });
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
       coldDesk.forcedSickNpcId === npcId
@@ -199,7 +200,8 @@ function Walker({ index }: { index: number }) {
     }
     outX += avoidX.current;
     outZ += avoidZ.current;
-    mountedWalkers.set(index, { x: outX, z: outZ });
+    walkerPos.current.x = outX;
+    walkerPos.current.z = outZ;
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const nowMs = Date.now();

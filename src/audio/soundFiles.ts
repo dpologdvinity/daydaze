@@ -190,12 +190,12 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
-/** One-shot files; `gain` (0..1) turns a far-off sound down. */
-export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
+/** One-shot files; `gain` (0..1) turns a far-off sound down. Returns false if unavailable or load/decode fails. */
+export async function playSoundFile(id: OneShotId, gain = 1): Promise<boolean> {
   const bus = getSharedAudioBus();
   const ctx = bus.getContext();
   const dest = bus.getSfxDestination();
-  if (!ctx || !dest || ctx.state !== "running") return;
+  if (!ctx || !dest || ctx.state !== "running") return false;
   try {
     const buffer = await load(id, ctx);
     const source = ctx.createBufferSource();
@@ -207,8 +207,10 @@ export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
       source.connect(level).connect(dest);
     }
     source.start();
+    return true;
   } catch {
     /* Missing audio should never interrupt the game. */
+    return false;
   }
 }
 
