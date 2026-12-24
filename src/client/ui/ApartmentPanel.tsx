@@ -4,6 +4,7 @@
 // null when a piece does not fit.
 
 import { Panel } from "./kit/index.ts";
+import { collectionsBook } from "./collectionsBook.ts";
 import { ADULT_OK } from "../adult.ts";
 import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
 import { useState } from "react";
@@ -153,6 +154,12 @@ export function ApartmentPanel({
       </button>
       <button type="button" onClick={onShelf}>
         Practice at the shelf
+      </button>
+      <button
+        type="button"
+        onClick={() => collectionsBook.set({ open: true, tab: "Album" })}
+      >
+        Photo album
       </button>
       {ADULT_OK && (
         <button type="button" onClick={() => setGrowing(true)}>

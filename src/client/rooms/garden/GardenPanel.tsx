@@ -138,7 +138,7 @@ export function GardenPanel(): JSX.Element {
             className="plots-grid"
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(4, 1fr)",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
               gap: "8px",
             }}
           >
@@ -156,6 +156,7 @@ export function GardenPanel(): JSX.Element {
                   data-plot-ready={growth.ready}
                   data-wilted={growth.wilted}
                   style={{
+                    minWidth: 0,
                     background: "rgba(18,24,18,0.75)",
                     padding: "8px",
                     borderRadius: "6px",
