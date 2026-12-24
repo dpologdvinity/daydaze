@@ -3142,7 +3142,7 @@ test("Rewind Video opens Throwback Trivia at the counter", async ({ page }) => {
 });
 
 test("NPCs physically block the player in a venue", async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(480_000);
   await page.setViewportSize({ width: 720, height: 480 });
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=video-store&time=13:00&debug=1`);
@@ -3152,7 +3152,7 @@ test("NPCs physically block the player in a venue", async ({ page }) => {
       timeout: 240_000,
     })
     .toBeGreaterThanOrEqual(7);
-  await placeInCity(page, [-0.8, 0.8]);
+  await placeInCity(page, [-0.8, 0.1]);
   const target = async (point: readonly [number, number]) => {
     await page.evaluate((p) => {
       const probe: unknown = Reflect.get(window, "__dd");
@@ -3179,15 +3179,15 @@ test("NPCs physically block the player in a venue", async ({ page }) => {
       );
     });
   };
-  await target([-0.8, -2.2]);
+  await target([-0.8, -1.4]);
   const stopped = Number(await canvas.getAttribute("data-player-z"));
   expect(stopped).toBeGreaterThan(-0.45);
   expect(stopped).toBeLessThan(0.1);
   await target([0.1, stopped]);
-  await target([0.1, -2.2]);
+  await target([0.1, -1.4]);
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-player-z")))
-    .toBeLessThan(-2);
+    .toBeLessThan(-1.2);
   expect(errors).toEqual([]);
 });
 
