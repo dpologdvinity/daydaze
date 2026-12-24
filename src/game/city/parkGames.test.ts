@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CITY_AREA } from "./layout.ts";
+import { CITY_SOLIDS } from "./citySolids.ts";
+import { groundHeightAt } from "./ground.ts";
+import { BODY_HEIGHT, KNEE_HEIGHT, circleVsSolidMtv } from "../solids.ts";
+import { BODY_RADIUS } from "../areaTypes.ts";
 import { clampToArea, isBlocked } from "../area.ts";
 import type { Vec2 } from "../walk.ts";
 import {
@@ -9,6 +13,9 @@ import {
   FIELD_GAMES,
   FIELD_POINTS,
   beginMemory,
+  CHASE_RADIUS,
+  chaseAngle,
+  activeFieldPoint,
   fieldBest,
   fieldResult,
   startFieldGame,
@@ -22,6 +29,16 @@ const touch = (run: FieldRun, id: string, now: number) => {
   return stepFieldGame(run, now, point.x, 0.14, point.z, true);
 };
 
+function blockedBySolid([x, z]: Vec2): boolean {
+  const y = groundHeightAt(x, z);
+  return CITY_SOLIDS.some(
+    (solid) =>
+      solid.baseY < y + BODY_HEIGHT &&
+      solid.topY > y + KNEE_HEIGHT &&
+      circleVsSolidMtv(x, z, BODY_RADIUS, solid, { x: 0, z: 0, depth: 0 }),
+  );
+}
+
 test("the start and every marker have room to approach on foot", () => {
   for (const point of [FIELD_GATE, ...FIELD_POINTS]) {
     for (const [dx, dz] of [
@@ -34,6 +51,7 @@ test("the start and every marker have room to approach on foot", () => {
       const at: Vec2 = [point.x + dx, point.z + dz];
       assert.deepEqual(clampToArea(CITY_AREA, at), at, point.id);
       assert.equal(isBlocked(CITY_AREA, at), false, `${point.id} ${dx} ${dz}`);
+      assert.equal(blockedBySolid(at), false, `${point.id} ${dx} ${dz}`);
     }
   }
 });
@@ -57,6 +75,9 @@ test("Fountain Dash needs every checkpoint in order and laps are compared by tim
 
 test("Petal Hunt has no clock, ignores revisits, and accepts any order", () => {
   const start = startFieldGame("hunt", 1000, 0);
+  const second = startFieldGame("hunt", 1000, 1);
+  assert.notDeepEqual(start.route, second.route);
+  assert.equal(new Set(second.route).size, 5);
   const ids = [...start.route].reverse();
   const first = touch(start, ids[0], 80_000);
   assert.equal(first.count, 1);
@@ -139,4 +160,45 @@ test("leaving the park or traveling ends a run, and passing above a marker does 
   assert.equal(stepFieldGame(start, 1, 0, 0, 0, true).result, "left");
   const preview = startFieldGame("memory", 0, 0);
   assert.equal(stepFieldGame(preview, 1, 0, 0, 0, true).result, "left");
+});
+
+test("Firefly Chase follows a moving target, with clear space throughout every orbit", () => {
+  let run = startFieldGame("chase", 0, 0);
+  const first = activeFieldPoint(run);
+  assert.ok(first);
+  assert.equal(
+    touch(run, first.id, 2000),
+    run,
+    "the center of an orbit does not count as a catch",
+  );
+  assert.notEqual(chaseAngle(run, 0), chaseAngle(run, 1000));
+
+  for (let count = 0; count < run.route.length; count++) {
+    const point = activeFieldPoint(run);
+    assert.ok(point);
+    for (let i = 0; i < 32; i++) {
+      const angle = (i / 32) * Math.PI * 2;
+      const at: Vec2 = [
+        point.x + Math.cos(angle) * CHASE_RADIUS,
+        point.z + Math.sin(angle) * CHASE_RADIUS,
+      ];
+      assert.equal(isBlocked(CITY_AREA, at), false, point.id);
+      assert.equal(blockedBySolid(at), false, point.id);
+    }
+    const t = 2000 + count * 4000;
+    const angle = chaseAngle(run, t);
+    const x = point.x + Math.cos(angle) * CHASE_RADIUS;
+    const z = point.z + Math.sin(angle) * CHASE_RADIUS;
+    assert.equal(stepFieldGame(run, t, x, 2, z, true), run);
+    run = stepFieldGame(run, t, x, 0.14, z, true);
+    assert.equal(run.count, count + 1);
+  }
+  assert.equal(run.result, "finished");
+  assert.equal(fieldBest(run, undefined), fieldResult(run));
+  assert.equal(activeFieldPoint(run), undefined);
+  const timeout = startFieldGame("chase", 0, 0);
+  assert.equal(
+    touch(timeout, first.id, FIELD_GAMES.chase.limit).result,
+    "time",
+  );
 });

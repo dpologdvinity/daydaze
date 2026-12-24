@@ -19,16 +19,21 @@ export const fieldGames = createStore<{
   bests: Partial<Record<FieldGame, number>>;
 }>({ near: false, visible: false, run: null, light: "go", bests: {} });
 
-let memoryRound = 0;
+const rounds: Record<FieldGame, number> = {
+  dash: 0,
+  hunt: 0,
+  memory: 0,
+  stoplight: 0,
+  chase: 0,
+};
 
 export function startRound(game: FieldGame): void {
   const { near, run } = fieldGames.get();
   if (!near || (run && !run.result)) return;
   fieldGames.set({
-    run: startFieldGame(game, performance.now(), memoryRound),
+    run: startFieldGame(game, performance.now(), rounds[game]++),
     light: "go",
   });
-  if (game === "memory") memoryRound++;
   playClick();
 }
 

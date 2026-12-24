@@ -1348,8 +1348,8 @@ test("the player drives their car down the avenue and parks it @city", async ({
 test("Uptown Park field games launch and score real movement @city", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
-  const url = `${LOW}&room=city&at=254,-279&cam=252,10,-264,264,0.16,-275&time=14:00&weather=clear`;
+  test.setTimeout(420_000);
+  const url = `${LOW}&room=city&view=full&at=254,-279&cam=256,9,-265,246,0.16,-275&time=14:00&weather=clear`;
   await page.goto(url);
   const view = canvasOf(page);
   const launcher = page.getByRole("button", { name: "Park field games" });
@@ -1362,14 +1362,6 @@ test("Uptown Park field games launch and score real movement @city", async ({
   await page.getByRole("button", { name: "Quit round" }).click();
 
   await launcher.click();
-  await page.getByRole("button", { name: "Lantern Memory" }).click();
-  const memory = page.getByRole("region", { name: "Lantern Memory" });
-  await expect(memory.getByRole("listitem")).toHaveCount(4);
-  await memory.getByRole("button", { name: "Begin memory walk" }).click();
-  await expect(memory.getByRole("list")).toHaveCount(0);
-  await memory.getByRole("button", { name: "Quit round" }).click();
-
-  await launcher.click();
   await page.getByRole("button", { name: "Stoplight Sprint" }).click();
   await expect(
     page.getByRole("region", { name: "Stoplight Sprint" }),
@@ -1378,15 +1370,31 @@ test("Uptown Park field games launch and score real movement @city", async ({
 
   await launcher.click();
   await page.getByRole("button", { name: "Fountain Dash" }).click();
-  const dash = page.getByRole("region", { name: "Fountain Dash" });
-  await expect(dash).toContainText("0/8 checkpoints");
-  // This fixed camera looks straight at the first checkpoint's ground ring.
+  await expect(
+    page.getByRole("region", { name: "Fountain Dash" }),
+  ).toContainText("0/8 checkpoints");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Firefly Chase" }).click();
+  await expect(
+    page.getByRole("region", { name: "Firefly Chase" }),
+  ).toContainText("0/4 fireflies");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Lantern Memory" }).click();
+  const memory = page.getByRole("region", { name: "Lantern Memory" });
+  await expect(memory.getByRole("listitem")).toHaveCount(4);
+  await memory.getByRole("button", { name: "Begin memory walk" }).click();
+  await expect(memory.getByRole("list")).toHaveCount(0);
+  // This fixed camera looks at the first lantern's ground ring. A real walk
+  // counts, with no timed deadline on slow software-rendered browsers.
   await view.click({ position: { x: 640, y: 400 } });
-  await expect(dash).toContainText("1/8 checkpoints", { timeout: 60_000 });
-  await expect(dash).toContainText("Picnic lawn");
+  await expect(memory).toContainText("1/4 lanterns", { timeout: 90_000 });
   await page.reload();
   await expect(launcher).toBeVisible({ timeout: 180_000 });
-  await expect(dash).toHaveCount(0);
+  await expect(memory).toHaveCount(0);
 });
 
 test("courier contact takes one deposit and starts a wanted contract", async ({

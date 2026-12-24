@@ -318,7 +318,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [
     /^(?:src\/client\/city\/[Ff]ieldGames|src\/game\/city\/parkGames\.ts$)/,
-    ["park-games-menu", "park-games-dash", "park-games-memory"],
+    [
+      "park-games-menu",
+      "park-games-memory",
+      "park-games-chase",
+      "park-games-dash",
+      "park-games-hunt",
+      "park-games-stoplight",
+    ],
   ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them

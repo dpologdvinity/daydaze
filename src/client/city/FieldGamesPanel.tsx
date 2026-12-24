@@ -22,6 +22,7 @@ const GAME_IDS = [
   "hunt",
   "memory",
   "stoplight",
+  "chase",
 ] as const satisfies readonly FieldGame[];
 
 const label = (id: string | undefined) =>
@@ -116,7 +117,9 @@ function RoundStatus({
             ? "petals"
             : run.game === "memory"
               ? "lanterns"
-              : "checkpoints"}
+              : run.game === "chase"
+                ? "fireflies"
+                : "checkpoints"}
         </span>
         {Number.isFinite(limit) && (
           <RoundClock startedAt={run.startedAt} limit={limit} />

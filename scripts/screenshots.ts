@@ -3358,9 +3358,13 @@ const SHOTS: {
       ["park-games-menu", ""],
       ["park-games-dash", "Fountain Dash"],
       ["park-games-memory", "Lantern Memory"],
+      ["park-games-chase", "Firefly Chase"],
+      ["park-games-hunt", "Petal Hunt"],
+      ["park-games-stoplight", "Stoplight Sprint"],
     ] as const
   ).map(([name, game]) => ({
     name,
+    live: game === "Firefly Chase" || game === "Stoplight Sprint",
     query:
       "room=city&view=full&time=14:00&at=254,-279&cam=250,6,-268,260,0.8,-277",
     act: async (page: Page) => {

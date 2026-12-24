@@ -1,12 +1,17 @@
 // Walk-up start and in-world course markers for the Uptown Park field games.
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import type { Group } from "three";
 import {
+  CHASE_RADIUS,
+  activeFieldPoint,
+  chaseAngle,
   FIELD_GATE,
   FIELD_POINTS,
   FIELD_REACH,
   foundPetal,
   type FieldPoint,
+  type FieldRun,
 } from "../../game/city/parkGames.ts";
 import { GROUND } from "../../game/city/park.ts";
 import { useEndOnUnmount } from "../rooms/shared/useNow.ts";
@@ -83,6 +88,36 @@ function Lantern({ point }: { point: FieldPoint }) {
   );
 }
 
+function Firefly({ run, point }: { run: FieldRun; point: FieldPoint }) {
+  const marker = useRef<Group>(null);
+  useFrame(() => {
+    const angle = chaseAngle(run, performance.now());
+    marker.current?.position.set(
+      point.x + Math.cos(angle) * CHASE_RADIUS,
+      GROUND + 0.035,
+      point.z + Math.sin(angle) * CHASE_RADIUS,
+    );
+  });
+  const color = "#cfff7a";
+  return (
+    <group
+      ref={marker}
+      name="park-firefly"
+      position={[point.x, GROUND + 0.035, point.z]}
+    >
+      <Ring color={color} />
+      <mesh position={[0, 1.6, 0]}>
+        <sphereGeometry args={[0.42, 12, 8]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 1.6, 0]} rotation={[0, 0, Math.PI / 4]}>
+        <torusGeometry args={[0.68, 0.035, 6, 24]} />
+        <meshBasicMaterial color="#fff5bc" toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 export function FieldGamesCourse({ player }: { player: Player }) {
   const { run, light, visible } = fieldGames.use();
   const placeSeq = useRef(player.placeSeq);
@@ -144,9 +179,9 @@ export function FieldGamesCourse({ player }: { player: Player }) {
       </>
     );
   }
-  const target = FIELD_POINTS.find(
-    (point) => point.id === run.route[run.count],
-  );
+  const target = activeFieldPoint(run);
+  if (run.game === "chase")
+    return target ? <Firefly run={run} point={target} /> : null;
   const color =
     run.game === "dash" ? GOLD : light === "go" ? "#83ffad" : "#ff737f";
   return target ? <Beacon point={target} color={color} /> : null;
