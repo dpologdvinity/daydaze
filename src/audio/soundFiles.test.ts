@@ -258,13 +258,11 @@ test("file ambience ignores superseded loads and routes music separately", async
   assert.deepEqual(await current, new Set(["creek"]));
   assert.equal(sources.length, 2);
 
-  const music = sources.find(
-    (source) =>
-      source.target?.target === getSharedAudioBus().getMusicDestination(),
+  const music = sources.find((source) =>
+    Object.is(source.target?.target, getSharedAudioBus().getMusicDestination()),
   );
-  const park = sources.find(
-    (source) =>
-      source.target?.target === getSharedAudioBus().getSfxDestination(),
+  const park = sources.find((source) =>
+    Object.is(source.target?.target, getSharedAudioBus().getSfxDestination()),
   );
   assert.ok(music?.loop && park?.loop);
   await setFileAmbience({ park: 0.4 });
