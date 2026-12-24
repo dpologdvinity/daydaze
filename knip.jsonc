@@ -12,6 +12,7 @@
     "src/client/ui/kit/index.ts",
     "server/src/worker/index.ts",
     "scripts/*.{ts,mjs}",
+    "scripts/mixamo-downloads/*.{js,mjs}",
     "server/scripts/*.mjs",
     "tests/*.ts",
     "playwright*.config.ts",
