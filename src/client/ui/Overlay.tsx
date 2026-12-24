@@ -21,7 +21,7 @@ import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
 import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
-import { collectionsBook } from "./Collections.tsx";
+import { collectionsBook } from "./collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "./GameMenu.tsx";
 import { Button } from "./kit/index.ts";
@@ -47,7 +47,7 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
-import { takePhoto } from "../world/Photo.tsx";
+import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
   CocktailIcon,
@@ -74,7 +74,7 @@ import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
-import { VenueGames } from "./Minigames.tsx";
+import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
 import { ONLINE } from "../net/online.ts";
 

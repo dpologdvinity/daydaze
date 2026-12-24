@@ -2,8 +2,13 @@
 // the dog park and farmers market gravel, shoreline puddles, the rest pavement.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groundAt } from "./ground.ts";
-import { BOARDWALK, PARK, WATER_Z } from "./layout.ts";
+import {
+  ROAD_HEIGHT,
+  SIDEWALK_HEIGHT,
+  groundAt,
+  surfaceHeightAt,
+} from "./ground.ts";
+import { BOARDWALK, CITY_SPAWN, PARK, WATER_Z } from "./layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "./park.ts";
 
 test("the boardwalk is wood, the beach sand, the lawn grass, the rest pavement", () => {
@@ -45,4 +50,19 @@ test("paved paths through the park are pavement", () => {
     groundAt((PATH_NS.x0 + PATH_NS.x1) / 2, (PATH_NS.z0 + PATH_NS.z1) / 2),
     "pavement",
   );
+});
+
+test("surfaceHeightAt matches rendered road, sidewalk, and boardwalk tops", () => {
+  const [sx, sz] = CITY_SPAWN.position;
+  assert.equal(surfaceHeightAt(sx, sz), SIDEWALK_HEIGHT);
+  assert.equal(surfaceHeightAt(0, 0), ROAD_HEIGHT);
+  assert.equal(
+    surfaceHeightAt(0, (BOARDWALK.z0 + BOARDWALK.z1) / 2),
+    SIDEWALK_HEIGHT,
+  );
+  assert.equal(
+    surfaceHeightAt(0, (BOARDWALK.z1 + WATER_Z) / 2),
+    SIDEWALK_HEIGHT,
+  );
+  assert.equal(surfaceHeightAt(0, WATER_Z + 50), 0);
 });
