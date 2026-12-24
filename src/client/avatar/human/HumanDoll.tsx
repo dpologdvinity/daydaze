@@ -102,6 +102,7 @@ import {
   type BodyShape,
 } from "../../../game/body.ts";
 import { pose, type Rig } from "../pose.ts";
+import { highDetailUrl } from "./highDetail.ts";
 import { useGraphics, useQuality } from "../../world/quality.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
@@ -147,7 +148,12 @@ import {
   releaseIris,
   releaseLashes,
 } from "./faceCanvas.ts";
-import { addLashCoverage, addSkinScatter, addTuck } from "./skinShading.ts";
+import {
+  addGarmentCover,
+  addLashCoverage,
+  addSkinScatter,
+  addTuck,
+} from "./skinShading.ts";
 import { takeTucks, TuckField, type Tucks } from "./tucks.ts";
 import { Jewelry, readAnchors } from "./Jewelry.tsx";
 import { WornJewelry } from "./WornJewelry.tsx";
@@ -570,7 +576,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         "attribute vec2 aShin;\nvarying vec2 vShin;\nvoid main() {\nvShin = aShin;",
       );
       shader.fragmentShader = addSkinScatter(
-        shader.fragmentShader.replace(
+        addGarmentCover(shader.fragmentShader).replace(
           "void main() {",
           "varying vec2 vShin;\nuniform vec2 uHideShin;\nvoid main() {\nif (dot(vShin, uHideShin) > 0.25) discard;",
         ),
@@ -585,6 +591,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
         shader.uniforms.uTuck = { value: tuck.texture };
         shader.uniforms.uTuckBase = tuckBase;
         shader.vertexShader = addTuck(shader.vertexShader);
+        shader.fragmentShader = addGarmentCover(shader.fragmentShader);
       };
       material.customProgramCacheKey = () => key;
       return material;
@@ -1102,8 +1109,10 @@ function Part({
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
 }) {
-  const gltfLo = useGLTF(full ? url : lodOf(url));
-  const rich = useQuality() !== "low";
+  const quality = useQuality();
+  const nearUrl = highDetailUrl(url, quality === "ultra");
+  const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
+  const rich = quality !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1152,7 +1161,7 @@ function Part({
       <primitive object={lo.group} />
       {wantNear && (
         <Suspense fallback={null}>
-          <NearPart url={url} bones={bones} tint={tint} onBuilt={setNear} />
+          <NearPart url={nearUrl} bones={bones} tint={tint} onBuilt={setNear} />
         </Suspense>
       )}
     </>
@@ -1286,6 +1295,7 @@ function Garments({
   track: (key: string) => (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const gltfs = useGLTF(garments.map((g) => lodOf(g.url)));
+  const realistic = useQuality() === "ultra";
   const { shadows } = useGraphics();
   const tints = garments.map((g) => g.color).join(",");
   const lo = useMemo(() => {
@@ -1316,19 +1326,28 @@ function Garments({
       ...new Set(pieces.flatMap((p) => (p.image ? [p.image] : []))),
     ];
     const atlasKey = images.map(imageId).join(",");
-    const merged = mergeGarments(
-      pieces.map(({ mesh, color, image }) => ({
-        mesh,
-        color,
-        rect: images.length
-          ? atlasRect(
-              image ? images.indexOf(image) : images.length,
-              images.length,
-            )
-          : undefined,
-      })),
-      shoeTuck,
+    // The opaque atlas fills transparent texels with white. Keep fishnet
+    // separates on their own cutout materials, even on the distant doll.
+    const cutout = pieces.some(
+      ({ mesh }) =>
+        mesh.material instanceof THREE.MeshStandardMaterial &&
+        mesh.material.alphaTest > 0,
     );
+    const merged = cutout
+      ? null
+      : mergeGarments(
+          pieces.map(({ mesh, color, image }) => ({
+            mesh,
+            color,
+            rect: images.length
+              ? atlasRect(
+                  image ? images.indexOf(image) : images.length,
+                  images.length,
+                )
+              : undefined,
+          })),
+          shoeTuck,
+        );
     const group = new THREE.Group();
     if (!merged) {
       for (const b of built) group.add(b.group);
@@ -1432,7 +1451,7 @@ function Garments({
         garments.map((g) => (
           <Suspense key={g.url} fallback={null}>
             <NearPart
-              url={g.url}
+              url={highDetailUrl(g.url, realistic)}
               bones={bones}
               tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
@@ -1540,7 +1559,9 @@ function buildPart(
       }
       // a belt's buckle, rings and studs keep their metal, whatever the dye
       const hardware = HARDWARE[old?.name ?? ""];
-      const maps = tint.kind === "cloth" ? fabricMapsFor(tint.fabric, g) : null;
+      const net = old?.name.startsWith("fishnet_") ?? false;
+      const maps =
+        tint.kind === "cloth" && !net ? fabricMapsFor(tint.fabric, g) : null;
       const mat = sourceHair
         ? sourceHair
         : tint.kind === "hair"
@@ -1567,6 +1588,9 @@ function buildPart(
                   : undefined),
                 ...(tint.kind === "sheer"
                   ? { transparent: true, opacity: 0.4, depthWrite: false }
+                  : undefined),
+                ...(net
+                  ? { alphaTest: 0.35, alphaToCoverage: true }
                   : undefined),
                 ...(tint.kind === "fishnet"
                   ? {

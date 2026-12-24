@@ -65,7 +65,7 @@ import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
 import { cleanWardrobe, unlockedLook } from "./shop.ts";
-import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closet.ts";
+import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closetSave.ts";
 import { isCoins, STARTING_COINS } from "./wallet.ts";
 import {
   cleanProgression,
