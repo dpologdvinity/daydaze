@@ -3,6 +3,7 @@
 // and no two people in one room wear the same look.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { validateLook } from "./look.ts";
 import { ambientLook } from "./city/streetLook.ts";
 import { CHAT_SPOTS } from "./chatSpots.ts";
 import { areaOf, isBlocked } from "./area.ts";
@@ -52,7 +53,7 @@ test("no two people in a room share a sidewalk look", () => {
   for (const id of Object.keys(VENUE_FOLK)) {
     if (!isRoomId(id)) continue;
     const looks = [
-      ...(VENUE_FOLK[id] ?? []).map((f) => ambientLook(f.seed)),
+      ...(VENUE_FOLK[id] ?? []).map((f) => f.look ?? ambientLook(f.seed)),
       ...(CHAT_SPOTS[id] ?? []).flatMap((c) =>
         Array.from({ length: c.size }, (_, m) => ambientLook(c.seed, m)),
       ),
@@ -65,6 +66,7 @@ test("the plaza bench is occupied by two people who take turns talking and liste
   const people = VENUE_FOLK.city ?? [];
   assert.equal(people.length, 2);
   for (const person of people) {
+    assert.ok(person.look && validateLook(person.look));
     assert.ok(
       SEATS.some(
         (s) =>

@@ -21,7 +21,10 @@ function Person({ folk }: { folk: Folk }): JSX.Element {
     const next = calm ? folk.hold : folkHoldAt(folk, clock.elapsedTime);
     if (next !== hold) setHold(next);
   });
-  const look = useMemo(() => ambientLook(folk.seed), [folk.seed]);
+  const look = useMemo(
+    () => folk.look ?? ambientLook(folk.seed),
+    [folk.look, folk.seed],
+  );
   return (
     <group
       position={[

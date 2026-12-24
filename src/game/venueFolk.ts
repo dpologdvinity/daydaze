@@ -5,7 +5,10 @@
 // VenueFolk.tsx). Standing huddles live in chatSpots.ts. Data only; the test
 // keeps everyone on open floor (or on a seat) and the poses real.
 
-import { SQUARE_BENCHES } from "./city/layout.ts";
+import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./city/layout.ts";
+import { SIDEWALK_HEIGHT } from "./city/ground.ts";
+import { DEFAULT_LOOK, type Look } from "./look.ts";
+import { encodeWear } from "./wardrobe.ts";
 import type { RoomId } from "./rooms.ts";
 import type { Vec2 } from "./walk.ts";
 
@@ -34,6 +37,8 @@ type Placed = {
   /** Yaw in radians: 0 faces +z (south, toward the camera), PI faces north. */
   rot: number;
   seed: number;
+  /** A curated outfit for poses where garment fit matters. */
+  look?: Look;
   /** Out of reach, such as behind the studio's glass: skips the floor checks. */
   beyond?: true;
 };
@@ -56,6 +61,37 @@ const STOOL = 0.8;
 const BENCH = 0.45;
 
 /** One pair on the plaza's north side. The other benches remain available. */
+// Fitted wardrobe presets keep the seated knees and shoes clear in the close
+// plaza view. These two neighbors have distinct everyday colors and silhouettes.
+const squareLooks: readonly Look[] = [
+  {
+    ...DEFAULT_LOOK,
+    skin: "#d9b596",
+    hairStyle: "low-pony",
+    hairColor: "#4a2a1c",
+    outfit: "tracksuit-y2k",
+    outfitColor: "#526c66",
+    shoes: "sneakers",
+    wear: encodeWear({
+      top: { id: "velour-hoodie", color: "#526c66", fabric: "knit" },
+      bottom: { id: "track-pants", color: "#344b49", fabric: "cotton" },
+    }),
+  },
+  {
+    ...DEFAULT_LOOK,
+    body: "masculine",
+    skin: "#79513f",
+    hairStyle: "buzz",
+    hairColor: "#1b1014",
+    outfit: "denim-shirt",
+    outfitColor: "#637b96",
+    shoes: "sneakers",
+    wear: encodeWear({
+      top: { id: "denim-shirt", color: "#637b96", fabric: "denim" },
+      bottom: { id: "straight-jeans", color: "#39424c", fabric: "denim" },
+    }),
+  },
+];
 const squareBench = SQUARE_BENCHES[2];
 export const SQUARE_FOLK: readonly Folk[] = [-0.5, 0.5].map(
   (along, i): Folk => ({
@@ -63,10 +99,11 @@ export const SQUARE_FOLK: readonly Folk[] = [-0.5, 0.5].map(
       squareBench.at[0] + Math.cos(squareBench.yaw) * along,
       squareBench.at[1] - Math.sin(squareBench.yaw) * along,
     ],
-    rot: squareBench.yaw + (i ? -0.16 : 0.16),
-    seat: BENCH,
+    rot: squareBench.yaw + (i ? -0.24 : 0.24),
+    seat: SIDEWALK_HEIGHT + SQUARE_BENCH_HEIGHT,
     hold: "sit-chatting",
     seed: 80 + i,
+    look: squareLooks[i],
   }),
 );
 
