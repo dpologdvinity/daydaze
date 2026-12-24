@@ -3417,6 +3417,20 @@ const SHOTS: {
     "sketchfab-food-truck",
   ),
   streetFoodShot(
+    "street-food-sushi",
+    "low",
+    "70.8,119.7",
+    "68.7,2.1,121.4,72.2,0.98,119.7",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-sushi-high",
+    "high",
+    "70.8,119.7",
+    "68.7,2.1,121.4,72.2,0.98,119.7",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
     "street-food-panipuri",
     "low",
     "-98,7.7",

@@ -469,6 +469,7 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     "vendor-bread-rack",
     "vendor-fruit-crate",
     "vendor-market-scan",
+    "vendor-sushi-plates",
     "vendor-vegetable-rack",
   ]);
   // Larger vendor silhouettes need enough geometry for their curved canopies,

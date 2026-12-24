@@ -753,6 +753,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["street-food-truck", "street-food-truck-high"],
   ],
   [
+    /^public\/models\/meshy\/street\/vendor-sushi-plates(?:-lo)?\.glb$/,
+    ["street-food-sushi", "street-food-sushi-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\/panipuri-cart(?:-lo)?\.glb$/,
     ["street-food-panipuri", "street-food-panipuri-high"],
   ],

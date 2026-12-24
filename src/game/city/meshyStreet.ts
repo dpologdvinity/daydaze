@@ -105,6 +105,7 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "vendor-donuts",
   "vendor-fruit-crate",
   "vendor-market-scan",
+  "vendor-sushi-plates",
   "vendor-vegetable-rack",
   "vendor-cooler",
   "vendor-stool",
@@ -155,6 +156,10 @@ const dishTables = foodSpots([
   [-17.7, 10.1, 0],
   [148.2, -10.2, 0],
   [289, 266.5, 0],
+]);
+const sushiTables = foodSpots([
+  [72.2, 119.7, Math.PI / 2],
+  [100, 10.5, 0],
 ]);
 const scanTables = foodSpots([
   [177.5, 12, 0],
@@ -366,7 +371,7 @@ const extraFoodProps: readonly Prop[] = [
     stream: true,
     height: MARKET_TABLE_HEIGHT,
     range: 30,
-    spots: [...dishTables, ...scanTables],
+    spots: [...dishTables, ...scanTables, ...sushiTables],
   },
   {
     file: "vendor-donuts",
@@ -388,6 +393,13 @@ const extraFoodProps: readonly Prop[] = [
     height: 0.19,
     range: 30,
     spots: tableTop(dishTables, 0.53, 0),
+  },
+  {
+    file: "vendor-sushi-plates",
+    stream: true,
+    height: 0.157,
+    range: 30,
+    spots: sushiTables.map((spot) => ({ ...spot, y: MARKET_TABLE_HEIGHT })),
   },
   {
     file: "vendor-market-scan",
