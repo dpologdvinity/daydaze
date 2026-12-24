@@ -1,4 +1,4 @@
-# src/game/karaokeBook
+# src/game/karaoke/book
 
 The Karaoke Loft's songbook data, split by family. [`../karaokeSongs.ts`](../karaokeSongs.ts) imports these parts and builds the full songbook.
 

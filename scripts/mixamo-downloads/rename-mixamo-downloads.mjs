@@ -1,4 +1,4 @@
-// Usage: node utils/rename-mixamo-downloads.mjs <dir> <mixamo-manifest.json> [--apply] [--dupes-only]
+// Usage: node scripts/mixamo-downloads/rename-mixamo-downloads.mjs <dir> <mixamo-manifest.json> [--apply] [--dupes-only]
 // Renames Mixamo downloads (saved under the animation name, with Chrome's
 // " (1)" suffix on repeats) to their descriptions. Zips (packs) are skipped.
 // --dupes-only renames just the names that were downloaded more than once.
