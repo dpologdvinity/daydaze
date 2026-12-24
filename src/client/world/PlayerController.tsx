@@ -1,6 +1,8 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
+import { coldDesk } from "./cold.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
 import { playerSpot } from "./playerSpot.ts";
@@ -504,6 +506,8 @@ export function PlayerController({
   // "lay": lying on a bed, the Sit mood with the lying pose
   const [riding, setRiding] = useState<Mood | "lay" | null>(null);
   const shownRide = useRef<Mood | "lay" | null>(null);
+  const [coughing, setCoughing] = useState<"mild" | "severe" | null>(null);
+  const shownCough = useRef<"mild" | "severe" | null>(null);
   const walking = useRef(false);
   const reactShown = useRef<ReactionId | null>(null);
   const tagAt = useRef<{
@@ -649,6 +653,17 @@ export function PlayerController({
       shownRide.current = rideMood;
       setRiding(rideMood);
     }
+    const coldNow = Date.now();
+    const stage = coldStage(coldDesk.cold, coldNow);
+    const coughNow: "mild" | "severe" | null = coldDesk.cold.passedOut
+      ? "severe"
+      : coldDesk.cold.resting && (stage === "mild" || stage === "severe")
+        ? stage
+        : null;
+    if (coughNow !== shownCough.current) {
+      shownCough.current = coughNow;
+      setCoughing(coughNow);
+    }
     // a reaction (a flinch from a tag, a trip) plays its clip on her doll and
     // holds her where she stands until it is over
     const reacting = reactingNow();
@@ -697,8 +712,8 @@ export function PlayerController({
       jumpPressed.current = false;
       stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
-    } else if (reacting) {
-      // knocked or tripped: she stays put, whatever keys are down
+    } else if (reacting || coldDesk.cold.resting || coldDesk.cold.passedOut) {
+      // knocked, tripped, sneezing, or resting sick: she stays put
       player.acc = 0;
       player.walk.target = null;
       jumpPressed.current = false;
@@ -771,7 +786,8 @@ export function PlayerController({
             ? SKATE_SPEED
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
           paceIn(stateIn(water, player.walk.pos)) *
-          (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
+          (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+          coldPaceMultiplier(coldDesk.cold, Date.now());
         let movedStep: boolean;
         let portal: Portal | null;
         const step3D = inCity
@@ -930,6 +946,9 @@ export function PlayerController({
       }
     }
     lastPos.current.copy(player.pos);
+    coldDesk.moving = moving;
+    coldDesk.yaw = player.yaw;
+    coldDesk.onBedOrCouch = riding === "lay" || player.seat !== null;
 
     // only the start of a walk matters, so the state is set once, not per frame
     if (moving !== walking.current) {
@@ -944,7 +963,8 @@ export function PlayerController({
         ? skates.get().on
           ? WALK_SPEED * 0.3
           : groundSpeed(pace.current.pace, quick, !!carried) *
-            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1)
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+            coldPaceMultiplier(coldDesk.cold, Date.now())
         : 0,
       18,
       dt,
@@ -984,7 +1004,15 @@ export function PlayerController({
         calm,
         state.clock.elapsedTime,
       );
-      g.current.rotation.set(flip, yaw, limp, "YXZ");
+      const sway = calm
+        ? 0
+        : coldSway(
+            coldDesk.cold,
+            Date.now(),
+            moving && !player.seat,
+            state.clock.elapsedTime,
+          );
+      g.current.rotation.set(flip, yaw, limp + sway, "YXZ");
       if (flip !== 0) {
         const hip = player.seat?.sit ? SEAT : HIP;
         g.current.position.y += hip * (1 - Math.cos(flip));
@@ -1041,23 +1069,27 @@ export function PlayerController({
           look={worn}
           swim={swim}
           body={body}
-          mood={riding === "lay" ? "sit" : (riding ?? mood)}
+          mood={coughing ? "sit" : riding === "lay" ? "sit" : (riding ?? mood)}
           dance={dance}
           couple={paired && mirrored(paired.e) ? paired.role : undefined}
           partnerFace={partnerFace}
           hold={
-            riding === "lay"
-              ? LAY_HOLD
-              : (riding ?? mood) === "sit"
-                ? seatedHold({
-                    mood,
-                    dance,
-                    picked: holds.sit,
-                    seatHold: player.seat?.hold,
-                  })
-                : (riding ?? mood) === "pose"
-                  ? holds.pose
-                  : "built"
+            coughing
+              ? coughing === "severe"
+                ? "lay-cough-severe"
+                : "lay-cough-mild"
+              : riding === "lay"
+                ? LAY_HOLD
+                : (riding ?? mood) === "sit"
+                  ? seatedHold({
+                      mood,
+                      dance,
+                      picked: holds.sit,
+                      seatHold: player.seat?.hold,
+                    })
+                  : (riding ?? mood) === "pose"
+                    ? holds.pose
+                    : "built"
           }
           buzzed
           joins={!player.ride}

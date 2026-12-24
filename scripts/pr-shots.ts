@@ -102,6 +102,8 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
+  "ColdHud.tsx": ["hospital"],
+  "SneezeArgHud.tsx": ["hospital"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
   "VenueGames.tsx": ["minigame-from-world", "photo-booth-exterior"],

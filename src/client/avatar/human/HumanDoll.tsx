@@ -76,6 +76,14 @@ import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
+import {
+  coldHeavyLid,
+  coldRedEyes,
+  coldStage,
+  symptomsSuppressed,
+  tissueReady,
+} from "../../../game/cold.ts";
+import { coldDesk } from "../../world/cold.ts";
 import { ADULT_OK } from "../../adult.ts";
 import {
   heavyLid,
@@ -1595,6 +1603,79 @@ function applyArtBoneScales(
   }
 }
 
+/** Glossy animated droplet beneath the nose while sick (hidden when masked). */
+function NoseDrip({
+  bones,
+  restInverse,
+  male,
+}: {
+  bones: ReadonlyMap<string, THREE.Bone>;
+  restInverse: ReadonlyMap<string, THREE.Matrix4>;
+  male: boolean;
+}) {
+  const drop = useRef<THREE.Mesh | null>(null);
+  const basePos = useRef(new THREE.Vector3());
+  const dirDown = useRef(new THREE.Vector3(0, -1, 0));
+
+  useEffect(() => {
+    const head = bones.get(BONE.head);
+    const inv = restInverse.get(BONE.head);
+    if (!head || !inv) return;
+    const geom = new THREE.SphereGeometry(0.0055, 8, 8);
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#dff4ff",
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.08,
+      metalness: 0,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.name = "cold-nose-drip";
+    mesh.visible = false;
+    basePos.current.set(0.004, male ? 1.62 : 1.545, 0.108).applyMatrix4(inv);
+    dirDown.current.set(0, -1, 0).transformDirection(inv);
+    mesh.position.copy(basePos.current);
+    head.add(mesh);
+    drop.current = mesh;
+    return () => {
+      head.remove(mesh);
+      geom.dispose();
+      mat.dispose();
+      drop.current = null;
+    };
+  }, [bones, restInverse, male]);
+
+  useFrame(({ clock }) => {
+    const mesh = drop.current;
+    if (!mesh) return;
+    const now = Date.now();
+    const stage = coldStage(coldDesk.cold, now);
+    const show =
+      !coldDesk.cold.masked &&
+      !symptomsSuppressed(coldDesk.cold, now) &&
+      !tissueReady(coldDesk.cold, now) &&
+      (stage === "mild" || stage === "severe" || stage === "flu");
+    if (!show) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.visible = true;
+    const period = stage === "flu" ? 0.85 : stage === "severe" ? 1.2 : 2.6;
+    const phase = (clock.elapsedTime % period) / period;
+    const fall =
+      phase *
+      phase *
+      (stage === "flu" ? 0.058 : stage === "severe" ? 0.045 : 0.022);
+    const size =
+      (stage === "flu" ? 1.3 : stage === "severe" ? 1.15 : 0.85) *
+      (0.5 + 0.5 * phase);
+    mesh.position.copy(basePos.current).addScaledVector(dirDown.current, fall);
+    mesh.scale.set(size * 0.8, size * 1.35, size * 0.8);
+  });
+
+  return null;
+}
+
 export function HumanDoll({
   look: selectedLook,
   swim = null,
@@ -2456,16 +2537,27 @@ export function HumanDoll({
           Math.round(meters.cocaine.level * COCAINE_STARE * 50) / 50,
         )
       : 0;
-    // weed lowers the lids (heavyLid), quantized like the rest
+    // weed lowers the lids (heavyLid), and a cold/low energy droops them too
     const heavy = meters ? Math.round(heavyLid(meters) * 50) / 50 : 0;
-    // red eyes: own doll only, behind ADULT_OK; set only on change
-    const red = meters && ADULT_OK ? Math.round(redEyes(meters) * 50) / 50 : 0;
+    const coldNow = own ? Date.now() : 0;
+    const coldLid = own
+      ? Math.round(coldHeavyLid(coldDesk.cold, coldNow) * 50) / 50
+      : 0;
+    // red eyes: drug redness is adult-only; cold redness shows for all ages
+    const adultRed =
+      meters && ADULT_OK ? Math.round(redEyes(meters) * 50) / 50 : 0;
+    const coldRed = own
+      ? Math.round(coldRedEyes(coldDesk.cold, coldNow) * 50) / 50
+      : 0;
+    const red = Math.max(adultRed, coldRed);
     if (body.redness.value !== red) {
       body.redness.value = red;
       invalidate();
     }
     const lid =
-      closed || kiss.current.shut ? 1 : REST_LID - wide * WIDE_LID + heavy;
+      closed || kiss.current.shut
+        ? 1
+        : Math.min(1, REST_LID - wide * WIDE_LID + Math.max(heavy, coldLid));
     if (lidShown.current !== lid || lidMeshes.current !== wornList.current) {
       lidShown.current = lid;
       lidMeshes.current = wornList.current;
@@ -2564,6 +2656,13 @@ export function HumanDoll({
         bones={body.bones}
         restInverse={body.restInverse}
       />
+      {own && (
+        <NoseDrip
+          bones={body.bones}
+          restInverse={body.restInverse}
+          male={body.key === "-m"}
+        />
+      )}
       {jewelryCode &&
         jewelrySets.map((set) => (
           <Suspense key={set.key} fallback={null}>
