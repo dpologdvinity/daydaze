@@ -17,7 +17,7 @@ import {
   validateLook,
 } from "../../../game/look.ts";
 import {
-  GARMENTS,
+  garmentsIn,
   SLOTS,
   encodeWear,
   putOn,
@@ -947,10 +947,7 @@ export function CharacterLab() {
                   key={slot}
                   label={slot}
                   value={wearOf(session.look)[slot]?.id ?? "none"}
-                  options={[
-                    { id: "none", label: "None" },
-                    ...GARMENTS.filter((g) => g.slot === slot),
-                  ]}
+                  options={[{ id: "none", label: "None" }, ...garmentsIn(slot)]}
                   onChange={(id) => {
                     const wear = wearOf(session.look);
                     const next =

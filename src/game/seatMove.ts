@@ -12,7 +12,7 @@ import type { Vec2 } from "./walk.ts";
 /** A sit-down or stand-up in progress. `p` runs 0 (standing at `from`) to 1
  * (on the seat); `dir` says which way it is going. */
 export type SeatMove = {
-  from: { x: number; z: number; yaw: number };
+  from: { x: number; y: number; z: number; yaw: number };
   to: { x: number; y: number; z: number; yaw: number };
   p: number;
   dir: 1 | -1;
@@ -28,6 +28,8 @@ export type SitSpec = {
   approach: Vec2;
   /** The seat's center. */
   at: Vec2;
+  /** Standing floor height before sitting (defaults to 0). */
+  fromY?: number;
   /** The root's height once seated (the seat's top less her thigh). */
   rootY: number;
   /** The way she faces seated. */
@@ -50,6 +52,7 @@ export function startSit(s: SitSpec): SeatMove {
   return {
     from: {
       x: s.approach[0] - fx * s.reach,
+      y: s.fromY ?? 0,
       z: s.approach[1] - fz * s.reach,
       yaw: s.fromYaw,
     },
@@ -83,7 +86,7 @@ export function seatPose(m: SeatMove, out: RootPose): RootPose {
   const travel = smooth(m.p);
   out.x = m.from.x + (m.to.x - m.from.x) * travel;
   out.z = m.from.z + (m.to.z - m.from.z) * travel;
-  out.y = m.to.y * smooth(m.p * m.p);
+  out.y = m.from.y + (m.to.y - m.from.y) * smooth(m.p * m.p);
   out.yaw =
     m.from.yaw +
     turnBetween(m.from.yaw, m.to.yaw) * smooth(Math.min(1, m.p / TURN_SHARE));

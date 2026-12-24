@@ -2,7 +2,8 @@
 // `jump-run` walking/running, `jump-sprint` sprinting) and tells the room so
 // others see it too (peerAction's "jump"). Standing Space jumps cancel when she
 // walks off; moving jumps play through. Active room minigames call
-// `claimSpace()` so Space keeps driving them instead of jumping.
+// `claimSpace()` so Space keeps driving them instead of jumping. In 3D areas
+// (city, apartment), `stepWalker3D` drives the vertical jump/climb physics.
 
 import { clipOf } from "../../game/dance/clips.ts";
 
