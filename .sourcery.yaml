@@ -11,7 +11,7 @@ ignore:
   - public/hdri/**
   - public/models/**
   - public/textures/**
-  - scripts/import-*.sh
+  - scripts/imports/import-*.sh
   - scripts/optimize-doll.sh
   - scripts/optimize-opponents.sh
   - .agents/**

@@ -2,7 +2,7 @@
 // cancel, diagonals clamp to unit length, and non-finite input is no move.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moveAction, MOVE_CODES } from "./input.ts";
+import { JUMP_CODES, moveAction, MOVE_CODES } from "./input.ts";
 
 const none = { x: 0, z: 0 };
 
@@ -41,4 +41,13 @@ test("non-finite stick input is no move", () => {
 test("every move code is a key the action knows", () => {
   for (const code of MOVE_CODES)
     assert.notEqual(moveAction([code], none), null, code);
+});
+
+test("jump codes include KeyQ and Slash and never overlap move codes", () => {
+  assert.ok(JUMP_CODES.has("KeyQ"));
+  assert.ok(JUMP_CODES.has("Slash"));
+  for (const code of JUMP_CODES) {
+    assert.equal(MOVE_CODES.has(code), false, code);
+    assert.equal(moveAction([code], none), null, code);
+  }
 });
