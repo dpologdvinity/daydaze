@@ -9,6 +9,7 @@ import {
   exitPoint,
   HOME_PARKING,
   onRoad,
+  parkedMoveFits,
   stepCityCar,
 } from "./drive.ts";
 import {
@@ -21,6 +22,7 @@ import {
 } from "./gasStations.ts";
 import { PARKED_CARS } from "./dressing.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
+import { BODY_WHEELS } from "../driving/wheels.ts";
 import { startCity, stepSession } from "../speedway/session.ts";
 import { createTraffic } from "./traffic.ts";
 
@@ -154,6 +156,55 @@ test("a large crash slide cannot jump through a parked car in one tick", () => {
   stepSession(session, { throttle: 0, brake: 0, steer: 0 });
   assert.deepEqual(session.car.position, [car.x - 3.6, car.z]);
   assert.equal(session.slideX, 0);
+});
+
+test("continuous sweep blocks a shallow diagonal corner graze between old substeps", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const parkedHalfW =
+    Math.max(BODY_WHEELS[car.body].frontX, BODY_WHEELS[car.body].rearX) + 0.17;
+  const parkedHalfL = BODY_LENGTH[car.body] / 2;
+  // Pass diagonally over the northwest corner of the parked car: both start
+  // and end are disjoint from the parked box, clipping the corner at mid-step.
+  const cornerX = car.x - parkedHalfL;
+  const cornerZ = car.z - parkedHalfW;
+  const halfW = spec.width / 2;
+  const halfL = spec.length / 2;
+  const normal = { x: 0, z: 0 };
+  const hit = parkedMoveFits(
+    spec,
+    {
+      position: [cornerX - halfL - 0.15, cornerZ - halfW + 0.08],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    {
+      position: [cornerX + halfL + 0.15, cornerZ - halfW - 0.08],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    normal,
+  );
+  assert.equal(hit, false, "diagonal corner graze must be detected");
+  assert.ok(Math.hypot(normal.x, normal.z) > 0.99);
+
+  // Clean near miss passing 2 cm clear of the same corner stays allowed.
+  const miss = parkedMoveFits(
+    spec,
+    {
+      position: [cornerX - halfL - 0.15, cornerZ - halfW - 0.02],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    {
+      position: [cornerX + halfL + 0.15, cornerZ - halfW - 0.02],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+  );
+  assert.equal(miss, true, "near miss 2 cm clear must pass");
 });
 
 test("a car saved overlapping a parked car can reverse out", () => {
