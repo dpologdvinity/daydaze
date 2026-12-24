@@ -2,6 +2,7 @@
 // the boardwalk's planks, beach sand, park lawns, gravel yards or puddles. Pure.
 import { BOARDWALK, CITY_SURFACES, PARK, WATER_Z } from "./layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "./park.ts";
+import type { Vec2 } from "../walk.ts";
 
 export type Ground =
   "pavement" | "wood" | "sand" | "grass" | "gravel" | "puddle";
@@ -10,39 +11,49 @@ export type Ground =
 export const ROAD_HEIGHT = 0.04;
 export const SIDEWALK_HEIGHT = 0.14;
 
-type SurfaceBox = {
-  x0: number;
-  x1: number;
-  z0: number;
-  z1: number;
-  height: number;
-};
+type Box = { x0: number; x1: number; z0: number; z1: number };
+type SurfaceBox = Box & { height: number };
 
-const SURFACE_BOXES: readonly SurfaceBox[] = CITY_SURFACES.map((s) => {
+const inBox = (box: Box, x: number, z: number) =>
+  x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
+
+function polygonBounds(polygon: readonly Vec2[]): Box {
   let x0 = Infinity;
   let x1 = -Infinity;
   let z0 = Infinity;
   let z1 = -Infinity;
-  for (const [x, z] of s.polygon) {
+  for (const [x, z] of polygon) {
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;
     if (z < z0) z0 = z;
     if (z > z1) z1 = z;
   }
-  return {
-    x0,
-    x1,
-    z0,
-    z1,
-    height: s.kind === "road" ? ROAD_HEIGHT : SIDEWALK_HEIGHT,
-  };
-});
+  return { x0, x1, z0, z1 };
+}
 
-const inBox = (
-  box: { x0: number; x1: number; z0: number; z1: number },
-  x: number,
-  z: number,
-) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
+const SURFACE_BOXES: readonly SurfaceBox[] = CITY_SURFACES.map((s) => ({
+  ...polygonBounds(s.polygon),
+  height: s.kind === "road" ? ROAD_HEIGHT : SIDEWALK_HEIGHT,
+}));
+
+const ROAD_BOXES: readonly Box[] = CITY_SURFACES.filter(
+  (s) => s.kind === "road",
+).map((s) => polygonBounds(s.polygon));
+
+const RAISED_BOXES: readonly Box[] = CITY_SURFACES.filter(
+  (s) => s.kind === "sidewalk" || s.kind === "square" || s.kind === "boardwalk",
+).map((s) => polygonBounds(s.polygon));
+
+/** The ground height (y in meters) at a city point (x, z in meters). */
+export function groundHeightAt(x: number, z: number): number {
+  for (let i = 0; i < ROAD_BOXES.length; i++) {
+    if (inBox(ROAD_BOXES[i], x, z)) return ROAD_HEIGHT;
+  }
+  for (let i = 0; i < RAISED_BOXES.length; i++) {
+    if (inBox(RAISED_BOXES[i], x, z)) return SIDEWALK_HEIGHT;
+  }
+  return 0;
+}
 
 /** The rendered top height (meters) of the city surface at (x, z), so feet
  * rest on sidewalks, squares, boardwalk, sand, lawns, and roads. */
