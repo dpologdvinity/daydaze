@@ -822,6 +822,14 @@ export const CREDITS: readonly {
           "Newsboy cap, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Medical mouth protection",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "http://www.makehumancommunity.org/node/2369",
+        usedFor:
+          "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
+      },
+      {
         title: "Leather 037",
         author: "ambientCG (Lennart Demes)",
         license: "CC0 1.0",
