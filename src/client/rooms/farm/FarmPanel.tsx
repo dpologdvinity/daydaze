@@ -76,7 +76,12 @@ export function FarmPanel(): JSX.Element {
       role="region"
       aria-label="Sunny Acres Farm"
     >
-      <div className="farm-tabs" role="group" aria-label="Farm options">
+      <div
+        className="farm-tabs"
+        role="group"
+        aria-label="Farm options"
+        style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}
+      >
         <button
           type="button"
           aria-pressed={activeTab === "plots"}
@@ -124,7 +129,13 @@ export function FarmPanel(): JSX.Element {
         <div className="farm-plots-section">
           <div
             className="seed-selector"
-            style={{ display: "flex", gap: "8px", marginBottom: "8px" }}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "6px",
+              marginBottom: "8px",
+            }}
           >
             <span>Seed:</span>
             {CROP_IDS.map((id) => (
@@ -144,7 +155,7 @@ export function FarmPanel(): JSX.Element {
             className="plots-grid"
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
               gap: "8px",
             }}
           >
@@ -160,6 +171,7 @@ export function FarmPanel(): JSX.Element {
                   data-crop-stage={growth.stage}
                   data-plot-ready={growth.ready}
                   style={{
+                    minWidth: 0,
                     background: "rgba(0,0,0,0.6)",
                     padding: "8px",
                     borderRadius: "6px",

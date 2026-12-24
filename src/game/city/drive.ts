@@ -13,7 +13,11 @@ import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
 import { PARKED_CARS, HOME_PARKING } from "./dressing.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 import { BODY_WHEELS } from "../driving/wheels.ts";
-import { overlapDepth, type CarFootprint } from "../driving/crash.ts";
+import {
+  overlapDepth,
+  sweepBoxHits,
+  type CarFootprint,
+} from "../driving/crash.ts";
 
 export { HOME_PARKING };
 
@@ -89,6 +93,15 @@ export function parkedMoveFits(
     )
       continue;
     let depth = overlapDepth(previous, parked);
+    if (depth === 0) {
+      // Continuous conservative advancement detects glancing corner clips
+      // across both translation and yaw with zero missed substeps.
+      if (sweepBoxHits(previous, dx, dz, yawDelta, parked, normal))
+        return false;
+      continue;
+    }
+    // Legacy saved overlap: keep bounded substep checks so an already-stuck
+    // car can back out cleanly without traversing through the parked body.
     let distanceSquared = (x - parked.x) ** 2 + (z - parked.z) ** 2;
     for (let i = 1; i <= steps; i++) {
       const fraction = i / steps;

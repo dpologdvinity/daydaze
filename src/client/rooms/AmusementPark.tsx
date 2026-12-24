@@ -28,6 +28,7 @@ import { Bulbs } from "./amusementpark/Bulbs.tsx";
 import { Fairground } from "./amusementpark/Fairground.tsx";
 import { KiddieLand } from "./amusementpark/KiddieLand.tsx";
 import { Midway } from "./amusementpark/Midway.tsx";
+import { PhotoBooth } from "./amusementpark/PhotoBooth.tsx";
 import { MeshyDecor } from "./amusementpark/MeshyDecor.tsx";
 import { PARK_NPCS, ParkNpc } from "./amusementpark/Npcs.tsx";
 import { ENTRANCE_Z } from "./amusementpark/layout.ts";
@@ -94,7 +95,7 @@ function Ring({
   return (
     <>
       {/* the ride's name over its ring, a button too (keyboard, tests) */}
-      <Html position={[at[0], 2.3, at[1]]} center zIndexRange={[10, 0]}>
+      <Html position={[at[0], 2.3, at[1]]} center zIndexRange={[3, 0]}>
         <button type="button" className="ride-sign" onClick={onBoard}>
           {label}
         </button>
@@ -317,6 +318,7 @@ export function AmusementPark({
         accent="#3fe0d0"
       />
       <Midway />
+      <PhotoBooth player={player} />
       <Fairground />
       <FerrisWheel />
       <Carousel />
