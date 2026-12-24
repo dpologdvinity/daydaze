@@ -7691,4 +7691,18 @@ test("city car meet checks in a nearby parked car once", async ({ page }) => {
     .toContain(
       `"carMeets":${JSON.stringify({ slot: meet.slot, attended: 1 })}`,
     );
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const first = map.locator(
+    `g[aria-label="Car meet: ${meet.theme} at ${meet.station.name}"]`,
+  );
+  await expect(first).toHaveCount(1);
+  const next = meetAt(meet.ends);
+  await page.clock.setFixedTime(new Date(meet.ends));
+  await expect(
+    map.locator(
+      `g[aria-label="Car meet: ${next.theme} at ${next.station.name}"]`,
+    ),
+  ).toHaveCount(1);
+  await expect(first).toHaveCount(0);
 });
