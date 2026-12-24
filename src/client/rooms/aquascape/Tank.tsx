@@ -44,6 +44,12 @@ export function Tank({ config }: { config: Aquascape }) {
             width={0.78}
             depth={0.43}
             height={0.38}
+            fallback={
+              <mesh position={[0, 0.12, 0]} rotation-z={Math.PI / 2.5}>
+                <cylinderGeometry args={[0.055, 0.11, 0.62, 10]} />
+                <meshStandardMaterial color="#ad8056" roughness={0.9} />
+              </mesh>
+            }
           />
         </group>
       ) : (
@@ -61,7 +67,22 @@ export function Tank({ config }: { config: Aquascape }) {
         </group>
       )}
       {config.plants && (
-        <AssetSlot>
+        <AssetSlot
+          fallback={
+            <group position={[0.56, 0.58, -0.1]}>
+              {[-0.3, 0, 0.3].map((tilt) => (
+                <mesh
+                  key={tilt}
+                  position={[tilt * 0.15, 0.18, 0]}
+                  rotation-z={tilt}
+                >
+                  <coneGeometry args={[0.07, 0.36, 5]} />
+                  <meshStandardMaterial color="#4a8d4c" />
+                </mesh>
+              ))}
+            </group>
+          }
+        >
           <group position={[0.56, 0.58, -0.1]}>
             <Prop
               dir="florist"
