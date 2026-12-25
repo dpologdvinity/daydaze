@@ -3,8 +3,9 @@
 import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { loadSnaps, snaps } from "../albumSnaps.ts";
+import { framedSnaps, loadSnaps, snaps } from "../albumSnaps.ts";
 import { collectionsBook } from "../ui/collectionsBook.ts";
+import { CityHobbyProp } from "./shared/CityHobbyProp.tsx";
 import { canvasTex } from "./shared/materials.ts";
 
 const WIDTH = 2048;
@@ -35,7 +36,7 @@ export function ApartmentPhotos() {
     let active = true;
     ctx.fillStyle = "#523142";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    const prints = list.slice(0, 12);
+    const prints = framedSnaps(list);
     const columns = Math.max(1, Math.ceil(Math.sqrt(prints.length)));
     const rows = Math.max(1, Math.ceil(prints.length / columns));
     const cellWidth = WIDTH / columns;
@@ -60,7 +61,7 @@ export function ApartmentPhotos() {
     });
     texture.needsUpdate = true;
     invalidate();
-    gl.domElement.dataset.apartmentPhotos = String(list.length);
+    gl.domElement.dataset.apartmentPhotos = String(prints.length);
     return () => {
       active = false;
       delete gl.domElement.dataset.apartmentPhotos;
@@ -84,6 +85,30 @@ export function ApartmentPhotos() {
         <planeGeometry args={[1.28, 0.96]} />
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
+      <group position={[0.5, -0.67, 0.11]}>
+        <mesh position={[0, -0.018, 0]}>
+          <boxGeometry args={[0.28, 0.036, 0.18]} />
+          <meshStandardMaterial color="#604436" roughness={0.68} />
+        </mesh>
+        <CityHobbyProp
+          model="instant-camera"
+          width={0.19}
+          depth={0.13}
+          height={0.13}
+          fallback={
+            <group>
+              <mesh position={[0, 0.06, 0]}>
+                <boxGeometry args={[0.19, 0.12, 0.09]} />
+                <meshStandardMaterial color="#e9d7c4" />
+              </mesh>
+              <mesh position={[0, 0.065, 0.055]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.036, 0.036, 0.025, 14]} />
+                <meshStandardMaterial color="#30373b" />
+              </mesh>
+            </group>
+          }
+        />
+      </group>
       <Html position={[0, -0.58, 0.1]} center zIndexRange={[3, 0]}>
         <button
           type="button"

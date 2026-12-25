@@ -37,7 +37,7 @@ import { surface } from "../city/worldTexture.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { Butterflies } from "../world/Butterflies.tsx";
 import { FOREST_FLOCKS } from "../../game/butterflies.ts";
 import { Batch } from "./shared/batch.ts";
@@ -478,7 +478,7 @@ export function Forest({
   onPick: PickHandler;
   player: Player;
 }): JSX.Element {
-  const tier = useQuality();
+  const tier = useDetail();
   const calm = useReducedMotion();
   useFrame(({ clock }) => {
     if (!calm) time.value = clock.elapsedTime;
