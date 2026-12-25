@@ -1121,6 +1121,8 @@ def piercing_anchors(body):
 
 
 def main():
+    if not JEWELRY_ONLY and not any(os.environ.get(flag) for flag in ("SKIN_ONLY", "BODY_ONLY", "OUTFIT_ONLY")):
+        doll_hair.refit_hair.prepare_sources()
     reset()
     rig = build_armature()
     print("Building body", SEX, flush=True)
