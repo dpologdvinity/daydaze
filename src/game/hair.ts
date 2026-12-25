@@ -109,6 +109,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "jumbo-box": ["4c", "mid-back", "middle", "none", "set"],
   goddess: ["4c", "mid-back", "middle", "none", "set"],
   "braid-pony": ["4c", "mid-back", "none", "none", "set"],
+  "braided-tieback": ["4c", "short", "none", "none", "set"],
   hijab: ["1", "shoulder", "none", "none", "covered"],
   "head-wrap": ["1", "shoulder", "none", "none", "covered"],
   turban: ["1", "shoulder", "none", "none", "covered"],
@@ -209,6 +210,9 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "messy-crop": ["1", "short", "none", "wispy", "crop"],
   "long-slick": ["1", "chin", "none", "none", "loose"],
   "brushed-up": ["1", "short", "none", "none", "crop"],
+  "long-half-up": ["1", "shoulder", "none", "none", "tied"],
+  "viking-undercut": ["1", "short", "none", "none", "set"],
+  "slicked-flow": ["1", "shoulder", "none", "none", "loose"],
 };
 
 const ids = <T extends string>(list: readonly { id: T }[]): readonly T[] =>

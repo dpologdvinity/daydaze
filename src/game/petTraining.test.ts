@@ -197,3 +197,12 @@ test("the cloud preserves its adopted pet and combines training with valid local
   assert.equal(mergePetRecords(stored, other), stored);
   assert.equal(mergePetRecords(stored, null), stored);
 });
+
+test("petRibbon grades every score band", () => {
+  assert.deepEqual([95, 80, 60, 59].map(petRibbon), [
+    "Gold",
+    "Silver",
+    "Bronze",
+    "Participation",
+  ]);
+});

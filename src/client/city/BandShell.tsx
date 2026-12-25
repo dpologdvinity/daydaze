@@ -41,7 +41,7 @@ import { parseTimeFlag } from "../../game/city/daylight.ts";
 import { ParkBand } from "../../audio/parkBand.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { bandDesk } from "./bandDesk.ts";
 import { devDaySeconds, useDaylight } from "./daylight.ts";
@@ -129,7 +129,7 @@ function bandSpots(): Map<"trumpet" | "sax" | "drum" | "stand", PropSpot[]> {
 }
 
 function Shell({ player }: { player: Player }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const canvas = useThree((s) => s.gl.domElement);
   const gltfs = useGLTF(PATHS);
   const { neon } = useDaylight();

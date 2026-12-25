@@ -16,6 +16,10 @@ import {
   type ComponentProps,
   type SetStateAction,
 } from "react";
+import {
+  recordPhotoAssignment,
+  withPhotoAssignments,
+} from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
 import { meet } from "../game/npcMemory.ts";
@@ -113,6 +117,7 @@ import {
   type Look,
   type Mood,
   type SwimLook,
+  bodyOf,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
@@ -130,6 +135,7 @@ import {
   ensureProfileId,
   loadSave,
   planPersist,
+  sameSaveIdentity,
   SAVE_KEY,
   serializeSave,
   type SaveV1,
@@ -139,7 +145,8 @@ import { buyItem } from "../game/shop.ts";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { useVenue } from "./city/here.ts";
+import { cityHour, readWeather } from "./city/daylight.ts";
+import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -154,6 +161,7 @@ import {
   playSneeze,
   playSneezeBuildUp,
   playSniffle,
+  preloadColdSounds,
 } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
@@ -450,6 +458,7 @@ export function App() {
       stored,
       lastKnownRaw,
       latest.current.name,
+      account.get().me?.isGuest !== false,
     );
     if (!("adopt" in step)) return false;
     lastKnownRaw = stored;
@@ -568,6 +577,9 @@ export function App() {
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
+  const photoDistrict = useNeighborhood();
+  const captureLocation = useRef({ venue, district: photoDistrict });
+  captureLocation.current = { venue, district: photoDistrict };
   useEffect(() => {
     const check = () => {
       const now = Date.now();
@@ -813,7 +825,7 @@ export function App() {
         const now = Date.now();
         coldDesk.lastPlayerSneezeAt = now;
         coldDesk.lastSneezeCovered = tissueReady(coldDesk.cold, now);
-        playSneeze(0);
+        playSneeze(0, bodyOf(latest.current.look) !== "masculine");
         setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
     };
@@ -878,6 +890,7 @@ export function App() {
     };
   }, []);
   useEffect(() => {
+    preloadColdSounds();
     let prevNow = Date.now();
     let buildUpTimer: number | null = null;
     let doubleCoughTimer: number | null = null;
@@ -885,6 +898,8 @@ export function App() {
       const now = Date.now();
       const dt = Math.max(0.1, Math.min(5, (now - prevNow) / 1000));
       const cur = latest.current.cold;
+      const isFemale = bodyOf(latest.current.look) !== "masculine";
+      coldDesk.isFemale = isFemale;
       const moving = cur.resting ? false : coldDesk.moving;
       const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
       const stepped = stepCold(cur, now, dt, { moving, inBed });
@@ -919,14 +934,14 @@ export function App() {
               coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
               coldDesk.pendingSneezeCovered = false;
               coldDesk.lastPlayerSneezeAt = Date.now();
-              playSneeze(0);
+              playSneeze(0, isFemale);
             }
           }, 1800);
           nextCold = markSneezed(nextCold, now);
         } else if (react("sneeze")) {
           coldDesk.lastPlayerSneezeAt = now;
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
-          playSneeze(0);
+          playSneeze(0, isFemale);
           nextCold = markSneezed(nextCold, now);
         }
       } else {
@@ -951,13 +966,13 @@ export function App() {
                 (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
-              playCough(bad, 0);
+              playCough(bad, 0, isFemale);
               if (shouldDoubleCough(nextCold, now, coldRoll())) {
                 if (doubleCoughTimer !== null)
                   window.clearTimeout(doubleCoughTimer);
                 doubleCoughTimer = window.setTimeout(() => {
                   doubleCoughTimer = null;
-                  playCough(bad, 0);
+                  playCough(bad, 0, isFemale);
                 }, 650);
               }
             }
@@ -1368,7 +1383,7 @@ export function App() {
     if (grade && game) setSave((s) => rewardLegacy(s, game, grade));
   };
   // a finished sports game pays its grade, and a bonus for a personal best
-  const { pending, shown } = prizeDesk.use();
+  const { pending } = prizeDesk.use();
   useEffect(() => prizeDesk.set({ bests: save.bests }), [save.bests]);
   useEffect(() => {
     if (!pending) return;
@@ -1460,11 +1475,9 @@ export function App() {
       <main className="app">
         <LoadingVeil />
         <div className="status-cards">
-          {shown && (
-            <LazyPanel>
-              <PrizeCard />
-            </LazyPanel>
-          )}
+          <LazyPanel>
+            <PrizeCard />
+          </LazyPanel>
           <RankMoment
             key={restores}
             progression={save.progression}
@@ -1489,6 +1502,8 @@ export function App() {
           farm={save.farm}
           garden={save.garden}
           fishJournal={save.fishJournal}
+          photoAssignments={save.photoAssignments ?? []}
+          guestPhotoRewards={me?.isGuest !== false}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1627,7 +1642,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && ONLINE && (
+        {here.room === "city" && (
           <LazyPanel>
             <CityNews />
           </LazyPanel>
@@ -1760,6 +1775,36 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          onPhotoCapture={(shot) =>
+            setSave((current) => {
+              const identity = account.get();
+              if (
+                identity.me?.id !== me?.id ||
+                (identity.me?.isGuest === false && !identity.cloudReady) ||
+                !sameSaveIdentity(current, save)
+              )
+                return current;
+              const location = captureLocation.current;
+              if (
+                location.venue !== shot.room ||
+                (shot.room === "city" && location.district !== shot.district)
+              )
+                return current;
+              const weather = readWeather();
+              const actual = {
+                ...shot,
+                hour: cityHour(),
+                rain: weather.kind === "snow" ? 0 : weather.rain,
+              };
+              const before = current.photoAssignments ?? [];
+              const photoAssignments = recordPhotoAssignment(before, actual);
+              return withPhotoAssignments(
+                current,
+                photoAssignments,
+                account.get().me?.isGuest !== false,
+              );
+            })
+          }
           dollFrozen={dollFrozen}
           setDollFrozen={setDollFrozen}
           room={here.room}

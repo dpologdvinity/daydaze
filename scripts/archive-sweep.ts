@@ -103,7 +103,7 @@ export function plan(
 }
 
 /** Narrows one line of the artifacts API to an Artifact, or null when it does not fit. */
-function toArtifact(value: unknown): Artifact | null {
+export function toArtifact(value: unknown): Artifact | null {
   if (typeof value !== "object" || value === null) return null;
   const v: Record<string, unknown> = { ...value };
   const run: unknown = v.workflow_run;

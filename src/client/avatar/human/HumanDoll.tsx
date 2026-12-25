@@ -104,7 +104,7 @@ import {
 } from "../../../game/body.ts";
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
-import { useGraphics, useQuality } from "../../world/quality.ts";
+import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
 import {
@@ -223,12 +223,7 @@ const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
 // meters from the camera where a doll swaps to and from the low-poly body
 const LOD_FAR = 9;
 const LOD_NEAR = 8;
-// on the low tier everyone else's doll (NPCs, other players) stays
-// low-poly at any distance, so a game's close shot of the player with a
-// rival or two beside her, or a street vendor at her cart, stays in the
-// city's 300k budget; hers keeps full detail
-const LOW_TIER_FAR = 0;
-const LOW_TIER_NEAR = 0;
+// Low model detail uses the far variants even at close range.
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -338,7 +333,7 @@ type Props = {
   under?: Substance | undefined;
   walk?: { current: WalkState } | undefined;
   seed?: number | undefined;
-  /** The player's own doll: full detail at any distance on the low tier. */
+  /** The player's own doll, with the local controls and full-rate animation. */
   own?: boolean | undefined;
   /** Expose asset and paint readiness to the character lab. */
   capture?: boolean | undefined;
@@ -1116,7 +1111,7 @@ function Part({
   const quality = useQuality();
   const nearUrl = highDetailUrl(url, quality === "ultra");
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
-  const rich = quality !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1163,7 +1158,7 @@ function Part({
   return (
     <>
       <primitive object={lo.group} />
-      {wantNear && (
+      {wantNear && !full && (
         <Suspense fallback={null}>
           <NearPart url={nearUrl} bones={bones} tint={tint} onBuilt={setNear} />
         </Suspense>
@@ -1195,7 +1190,7 @@ function NearPart({
 }) {
   const gltf = useGLTF(url);
   // the glossy hair shading and its soft-edge pass are for capable GPUs
-  const rich = useQuality() !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const part = useMemo(
@@ -1782,9 +1777,9 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const lowTierNpc = useQuality() === "low" && !own;
-  const lodNear = lowTierNpc ? LOW_TIER_NEAR : LOD_NEAR;
-  const lodFar = lowTierNpc ? LOW_TIER_FAR : LOD_FAR;
+  const lowDetail = useDetail() === "low";
+  const lowTierNpc = lowDetail && !own;
+  const fullOwn = own && !lowDetail;
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
   const face = useMemo(
@@ -2129,7 +2124,7 @@ export function HumanDoll({
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
       const wasFar = editParts ? farBody.current : body.far.visible;
-      const isFar = d > (wasFar ? lodNear : lodFar);
+      const isFar = lowDetail || d > (wasFar ? LOD_NEAR : LOD_FAR);
       if (isFar !== wasFar || editParts) {
         farBody.current = isFar;
         body.far.visible = isFar;
@@ -2791,7 +2786,7 @@ export function HumanDoll({
             bones={body.bones}
             tint={{ color: look.hairColor, kind: "hair" }}
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("hair")}
           />
         </Suspense>
@@ -2808,7 +2803,7 @@ export function HumanDoll({
             url: g.url,
             bones: body.bones,
             far: farParts,
-            full: own,
+            full: fullOwn,
             onMeshes: track(g.key),
           };
           return (
@@ -2851,7 +2846,7 @@ export function HumanDoll({
                 : { color: "#ffffff", kind: "keep" }
             }
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("shoes")}
           />
         </Suspense>

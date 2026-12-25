@@ -4,7 +4,7 @@
 
 import { createContext, useContext } from "react";
 import {
-  detailOf,
+  resolveModelDetail,
   presetGraphics,
   type Graphics,
 } from "../../game/graphics.ts";
@@ -24,8 +24,10 @@ export const QualityContext = createContext(BALANCED.tier);
 /** The current quality tier from QualityContext. */
 export const useQuality = () => useContext(QualityContext);
 
-/** The tier as "low" or "high", for tables with one entry per detail level. */
-export const useDetail = () => detailOf(useQuality());
+/** The selected model detail, independently of lighting and post effects. */
+export function useDetail(): "low" | "high" {
+  return resolveModelDetail(useContext(GraphicsContext), useQuality());
+}
 
 /** The tier plus the advanced switches (reflections, shadows ...) in force. */
 export const GraphicsContext = createContext<Graphics>(BALANCED);
