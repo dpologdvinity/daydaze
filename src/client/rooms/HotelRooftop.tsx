@@ -27,6 +27,8 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { surface } from "../city/worldTexture.ts";
+import type { Player } from "../world/PlayerController.tsx";
+import { Telescope } from "./stargazing/Telescope.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { BarStools } from "./shared/BarStools.tsx";
 import { BEACH_PROPS, SUNBED, useBeachProps } from "./shared/beachProps.ts";
@@ -351,9 +353,11 @@ function useWater() {
 export function HotelRooftop({
   onPick,
   onGame,
+  player,
 }: {
   onPick: PickHandler;
   onGame: (game: MinigameId) => void;
+  player: Player;
 }): JSX.Element {
   const calm = useReducedMotion();
   const deck = useDeck();
@@ -420,6 +424,7 @@ export function HotelRooftop({
         />
       ))}
       <PortalPads room={ROOMS["hotel-rooftop"]} color="#ffd166" />
+      <Telescope player={player} onPick={onPick} />
       <primitive object={deck} />
       <mesh
         material={water.mat}
