@@ -2523,7 +2523,28 @@ const SHOTS: {
   { name: "gym", query: "room=gym" },
   {
     name: "boxing-gym",
-    query: "room=city&at=156,-75.9&cam=159,3.4,-71.8,156,1,-77.6",
+    query: "room=city&at=156,-75.9&cam=159,3.4,-71.8,156,1,-77.6&time=12:00",
+    act: async (page) => {
+      // The initial still frames can finish before the lazy gym props load.
+      await page.waitForFunction(
+        () => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const bag: unknown = Reflect.apply(getObject, scene, [
+            "detail-punching-bag",
+          ]);
+          if (typeof bag !== "object" || !bag) return false;
+          const children: unknown = Reflect.get(bag, "children");
+          return Array.isArray(children) && children.length > 0;
+        },
+        null,
+        { timeout: 240_000 },
+      );
+    },
   },
   {
     name: "boxing-gym-door",
