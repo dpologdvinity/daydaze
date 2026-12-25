@@ -12,6 +12,8 @@ import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import {
   COURIER_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   STREET_LOOP_IDS,
   VEHICLE_IMPACT_IDS,
@@ -6457,6 +6459,8 @@ test("city audio files load only after a gesture", async ({ page }) => {
     "step-pavement",
     "step-wood",
     "step-sand",
+    ...ROOM_DOOR_SOUND_IDS,
+    ...CAR_DOOR_SOUND_IDS,
     ...TRANSIT_SOUND_IDS,
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,
