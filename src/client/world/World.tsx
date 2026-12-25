@@ -68,10 +68,14 @@ import { isSceneReady, setSceneReady } from "./ready.ts";
 import { CompileGate } from "./compileGate.ts";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import { PetFollower } from "../creatures/PetFollower.tsx";
 import type { PetSave } from "../../game/pet.ts";
 import { useDaylight } from "../city/daylight.ts";
 
+const PetFollower = lazy(() =>
+  import("../creatures/PetFollower.tsx").then((m) => ({
+    default: m.PetFollower,
+  })),
+);
 const Photo = lazy(() =>
   import("./Photo.tsx").then((m) => ({ default: m.Photo })),
 );

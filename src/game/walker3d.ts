@@ -40,6 +40,8 @@ const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 
 // Module-private scratch buffers to avoid per-step allocations.
 const _nearbySolids: SolidVolume[] = [];
+const _fromStep: [number, number] = [0, 0];
+const _toStep: [number, number] = [0, 0];
 const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
 const _supportOut: SupportResult = { y: 0, id: null };
 const _unstickOut: { x: number; z: number } = { x: 0, z: 0 };
@@ -268,10 +270,11 @@ export function stepWalker3D(
       const bandMax = walker.y + BODY_HEIGHT;
 
       for (let i = 0; i < steps; i++) {
-        const fromStep: Vec2 = [px, pz];
+        _fromStep[0] = px;
+        _fromStep[1] = pz;
         const areaNext = stepAroundPeople(
           area,
-          fromStep,
+          _fromStep,
           goal,
           subStep,
           walker.y,
@@ -327,9 +330,11 @@ export function stepWalker3D(
           cz = clamped[1];
         }
 
+        _toStep[0] = cx;
+        _toStep[1] = cz;
         if (
           options.people &&
-          blocksNpcStep(options.people, fromStep, [cx, cz], walker.y)
+          blocksNpcStep(options.people, _fromStep, _toStep, walker.y)
         )
           break;
         if (Math.hypot(cx - px, cz - pz) <= 1e-6) break;

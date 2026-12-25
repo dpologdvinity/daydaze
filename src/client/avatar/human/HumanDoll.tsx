@@ -1756,6 +1756,17 @@ export function HumanDoll({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const heightScale = bodyScales(shape).height;
+  const [ownMasked, setOwnMasked] = useState(() => own && coldDesk.cold.masked);
+  useEffect(() => {
+    if (!own) return;
+    const id = window.setInterval(() => {
+      setOwnMasked((prev) =>
+        prev === coldDesk.cold.masked ? prev : coldDesk.cold.masked,
+      );
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [own]);
+  const showMask = masked || (own && ownMasked);
   // a kiss with someone taller or shorter: this doll's share of meeting them
   const ownFace = faceHeight(look, shape);
   const ownDepth = faceDepth(look);
@@ -2741,7 +2752,7 @@ export function HumanDoll({
           />
         </Suspense>
       )}
-      {masked && (
+      {showMask && (
         <Suspense fallback={null}>
           <FaceMask
             suffix={modelSuffix(look)}

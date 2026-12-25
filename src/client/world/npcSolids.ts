@@ -191,12 +191,15 @@ function blockedBySolid(
   body: NpcBody,
 ): boolean {
   queryNearbySolids(statics, empty, x, z, body.shape.r, nearby);
-  return nearby.some(
-    (solid) =>
+  for (const solid of nearby) {
+    if (
       solid.topY > y + 0.03 &&
       solid.baseY < y + BODY_HEIGHT &&
-      circleVsSolidMtv(x, z, body.shape.r, solid, mtv),
-  );
+      circleVsSolidMtv(x, z, body.shape.r, solid, mtv)
+    )
+      return true;
+  }
+  return false;
 }
 
 /** An authoritative actor can only appear on clear ground. */

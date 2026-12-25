@@ -233,11 +233,140 @@ export const CREDITS: readonly {
         usedFor: "City bus doors.",
       },
       {
+        title: "27 puertas bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446458/",
+        usedFor: "City bus door opening.",
+      },
+      {
+        title: "30 cierra puerta bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446523/",
+        usedFor: "City bus door closing.",
+      },
+      {
+        title: "Bus Air Brake A",
+        author: "InspectorJ",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/InspectorJ/sounds/361546/",
+        usedFor: "City bus air brake on arrival.",
+      },
+      {
+        title: "busmid.wav",
+        author: "Mihacappy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Mihacappy/sounds/803761/",
+        usedFor: "City bus moving engine loop.",
+      },
+      {
+        title: "Stationary Bus Idling",
+        author: "hoshisato",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/hoshisato/sounds/885090/",
+        usedFor: "City bus idle engine loop.",
+      },
+      {
+        title: "Ice Cream Truck - The Entertainer",
+        author: "sndadv",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sndadv/sounds/128573/",
+        usedFor:
+          "Alternate ice cream truck recording from the public-domain Joplin composition, archived on original-assets.",
+      },
+      {
+        title: "urbanmarket2",
+        author: "kayaker25",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kayaker25/sounds/849935/",
+        usedFor: "Indistinct night market crowd ambience.",
+      },
+      {
+        title: "Frying Pan Sizzle",
+        author: "BenjaminNelan",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BenjaminNelan/sounds/353124/",
+        usedFor: "Night market food stall sizzle loop.",
+      },
+      {
         title: "R01-23-Beach Scene",
         author: "craigsmith",
         license: "CC0 1.0",
         url: "https://freesound.org/people/craigsmith/sounds/479528/",
         usedFor: "Boardwalk crowd and gulls.",
+      },
+      {
+        title: "FOODCook_Meat Sizzle High 01_KVV AUDIO_FREE",
+        author: "KVV_Audio",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/KVV_Audio/sounds/792921/",
+        usedFor:
+          "Localized street-food grill ambience. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Steaming Milk (Medium)",
+        author: "sokworks",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sokworks/sounds/868480/",
+        usedFor:
+          "Occasional espresso steam at the street coffee carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "popcorn_popping_sfx.mp3",
+        author: "Jkkarr2020",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Jkkarr2020/sounds/652638/",
+        usedFor:
+          "Occasional popping corn at the street popcorn carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "icecreamtruck.mp3",
+        author: "morgantj",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/morgantj/sounds/60608/",
+        usedFor:
+          "The moving ice cream truck's distance-faded jingle. Level-matched and encoded for playback.",
+      },
+      {
+        title: "paperbag.wav",
+        author: "runaste",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/runaste/sounds/680067/",
+        usedFor:
+          "Paper packaging after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Chopping Lettuce on a Cutting Board",
+        author: "Colonnades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Colonnades/sounds/760374/",
+        usedFor:
+          "Occasional preparation sounds by street grills. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Ice in the Glass.wav",
+        author: "KenRT",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/KenRT/sounds/319992/",
+        usedFor:
+          "Occasional ice clinks at the street drinks carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Pouring water fast into a glass.wav",
+        author: "PlayPauseAndRewind",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/PlayPauseAndRewind/sounds/120527/",
+        usedFor:
+          "Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "cash register.wav",
+        author: "cognito perceptu",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/cognito%20perceptu/sounds/83915/",
+        usedFor:
+          "Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
       },
       {
         title: "Zebras - Grant's Zebra Braying",
@@ -429,6 +558,182 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "(PSX) - Asian Street Food Pack",
+        author: "Kasugay𓅂",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/psx-asian-street-food-pack-99abdbe53083457e833c6ebd7b78d847",
+        usedFor:
+          "Four small food bowls on sidewalk vendor display tables, preserving the full source geometry and textures (art/street/pack_asian_dishes.py).",
+      },
+      {
+        title: "FREE Japanese Bento Box – 3D Food Model",
+        author: "Halabalo067",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-japanese-bento-box-3d-food-model-519e3aeef157483bb9c4cc1652d6b70d",
+        usedFor:
+          "Bento boxes on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Assorted Glazed Donuts for Sweet Cravings",
+        author: "Iffah Kashif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/assorted-glazed-donuts-for-sweet-cravings-8f6352039db84440901ee36014e29cf4",
+        usedFor:
+          "Plates of donuts on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Bakery Display Case 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bakery-display-case-3d-model-99c1599a256a4c31b71b32acfc7947e0",
+        usedFor:
+          "Bakery display cases beside city coffee vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Rustic Vegetable Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rustic-vegetable-display-rack-3d-model-3518e5fe4c4f4edc9bb6d87dae9a7be1",
+        usedFor:
+          "Fresh produce displays beside city food vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Cute Bakery Bread Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cute-bakery-bread-display-rack-3d-model-688b4a928379458499460f6e7c62af8b",
+        usedFor:
+          "Bread racks beside city bread carts, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "3D Wooden Fruit Crate [Rapid Assets]",
+        author: "RapidAssets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3d-wooden-fruit-crate-rapid-assets-f75a686caf7540a6a41f6067404ce695",
+        usedFor:
+          "Fruit-filled crates beside produce racks, simplified from the 1.47M-triangle original, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Asian Wet Market barbecue street food stall scan",
+        author: "Alben Tan",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/asian-wet-market-barbecue-street-food-stall-scan-89ba4f01b0e048a7b60282c9c4f5a74a",
+        usedFor:
+          "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Vietnamese Red Plastic Stool - Game Ready PBR",
+        author: "Saigon Sidewalk Assets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/vietnamese-red-plastic-stool-game-ready-pbr-f07bfecbffa648c3b61227760901942b",
+        usedFor:
+          "Red plastic seating beside drinks carts, optimized with full close geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Cooler Box",
+        author: "Guy in a Poncho",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cooler-box-2d02192c6be8434f9bb74de4e8a67ca4",
+        usedFor:
+          "Open ice coolers beside food vendors, converted with PBR textures and distance geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Wooden Vegetable Crate",
+        author: "Aurel3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/wooden-vegetable-crate-3cd5e9c8e7e4438db89169445afd7ccd",
+        usedFor:
+          "Deep and shallow wooden crates beside vendors, separated and converted with source textures (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Street Food Vendor Challenge - Kokorec",
+        author: "Berk Gedik",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/street-food-vendor-challenge-kokorec-141db37d07fc4ccba84ab5f38a8181b5",
+        usedFor:
+          "Turkish grill carts beside city sidewalks. Original close geometry retained and distance model simplified (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "STREET SOFT DRINK VIETNAM - xe bán nước Việt Nam",
+        author: "minchou19",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bb36c67963b340168f8d4ab9c194ed5e",
+        usedFor:
+          "Vietnamese drinks carts along city streets and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Simitçi - Street Vendor Car",
+        author: "paraverun",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78",
+        usedFor:
+          "Small bread carts along city sidewalks and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Coffee Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/coffee-cart-1a97f872c1ac4a83a0132cd749d0b2a8",
+        usedFor:
+          "Coffee vendor carts with street seating, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Popcorn Cart_T_1",
+        author: "Rosie Vo (rosieov)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c",
+        usedFor:
+          "Popcorn carts along the city streets and beach boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V1",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v1-d989e2cf9a0744cb8bcb90c2560bb409",
+        usedFor:
+          "Two individual wooden menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V2",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v2-cfb2f8f5d5a44ba5897302acf142ebf4",
+        usedFor:
+          "Two individual menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "New York Hot Dog Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/new-york-hot-dog-cart-d363905ab6db442789acf06e031e2b21",
+        usedFor:
+          "City street carts and the orderable hot dog vendor. Rescaled, simplified, soda meshes removed and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Avika Street Food Cart",
+        author: "AVIKA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/avika-street-food-cart-d54005c378fa45c3a06090d65a53fb23",
+        usedFor:
+          "Striped grill carts on city sidewalks and the boardwalk. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Hotdog",
+        author: "snakadaktal",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hotdog-21330fcaf3e446118397aadced6fa218",
+        usedFor:
+          "Parked hot dog vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Ice Cream Truck",
+        author: "Pooi Woon Hoh",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ice-cream-truck-57ba94f1def5409d8588a15d497e1368",
+        usedFor:
+          "Parked ice cream vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
       {
         title: "low poly phone booth",
         author: "creosine",

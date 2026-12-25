@@ -132,6 +132,20 @@ export const MODEL_COST: Readonly<
   "street/lamp": { tris: 350, parts: 3 },
   "street/hydrant": { tris: 1492, parts: 1 },
   // the Meshy street props the low tier draws: the -lo twin where there is one
+  "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },
+  "meshy/street/ny-hotdog-cart-lo": { tris: 1384, parts: 2 },
+  "meshy/street/avika-grill-lo": { tris: 1785, parts: 2 },
+  "meshy/street/hotdog-van-lo": { tris: 1758, parts: 2 },
+  "meshy/street/icecream-van-lo": { tris: 2445, parts: 1 },
+  "meshy/street/kokorec-cart-lo": { tris: 3641, parts: 2 },
+  "meshy/street/vietnam-drinks-cart-lo": { tris: 1700, parts: 4 },
+  "meshy/street/simit-cart-lo": { tris: 1318, parts: 1 },
+  "meshy/street/coffee-cart-lo": { tris: 4491, parts: 2 },
+  "meshy/street/popcorn-vendor-lo": { tris: 957, parts: 2 },
+  "meshy/street/menu-board-1-a": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-1-b": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-2-a": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-2-b": { tris: 152, parts: 1 },
   "meshy/street/basketball-hoop-lo": { tris: 350, parts: 1 },
   "meshy/street/beach-umbrella-lo": { tris: 349, parts: 1 },
   "meshy/street/bike-dock-lo": { tris: 579, parts: 1 },
@@ -153,6 +167,19 @@ export const MODEL_COST: Readonly<
   "meshy/street/sidewalk-shed-lo": { tris: 803, parts: 1 },
   "meshy/street/steam-stack-lo": { tris: 348, parts: 1 },
   "meshy/street/usps-mailbox-lo": { tris: 350, parts: 1 },
+  "meshy/street/vendor-asian-dishes": { tris: 644, parts: 7 },
+  "meshy/street/vendor-bakery-case-lo": { tris: 5456, parts: 1 },
+  "meshy/street/vendor-bento-lo": { tris: 2854, parts: 1 },
+  "meshy/street/vendor-bread-rack-lo": { tris: 5772, parts: 1 },
+  "meshy/street/vendor-donuts-lo": { tris: 1740, parts: 1 },
+  "meshy/street/vendor-fruit-crate-lo": { tris: 4120, parts: 1 },
+  "meshy/street/vendor-market-table": { tris: 836, parts: 2 },
+  "meshy/street/vendor-market-scan-lo": { tris: 5787, parts: 1 },
+  "meshy/street/vendor-vegetable-rack-lo": { tris: 6847, parts: 1 },
+  "meshy/street/vendor-stool-lo": { tris: 450, parts: 1 },
+  "meshy/street/vendor-cooler-lo": { tris: 832, parts: 1 },
+  "meshy/street/vendor-produce-crate": { tris: 224, parts: 1 },
+  "meshy/street/vendor-shallow-crate": { tris: 176, parts: 1 },
   "meshy/street/vendor-table-lo": { tris: 349, parts: 1 },
   "meshy/street/water-tank-lo": { tris: 346, parts: 1 },
   "meshy/street/wifi-kiosk-lo": { tris: 350, parts: 1 },
@@ -788,7 +815,12 @@ export function lowTierCost(
   // Worst case: truck in range. Repeated cart instances share one draw.
   add("vendors/truck");
   for (const cart of FOOD_CARTS)
-    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE) add("vendors/cart");
+    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE)
+      add(
+        cart.kind === "hot-dog"
+          ? "meshy/street/ny-hotdog-cart"
+          : "vendors/cart",
+      );
   // On the low tier every NPC doll wears its low twin at any distance
   // (HumanDoll's LOW_TIER_FAR is 0), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(

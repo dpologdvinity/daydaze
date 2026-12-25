@@ -23,6 +23,7 @@ import {
   npcSpawnClear,
   registerNpcInstances,
   stepNpcBody,
+  stepNpcActor,
 } from "../world/npcSolids.ts";
 import {
   CELEBRITY_FANS,
@@ -369,6 +370,11 @@ function Celebrity() {
   const star = useRef<THREE.Group>(null);
   const walking = useMemo(() => ({ current: { speed: 0 } }), []);
   const [on, setOn] = useState(false);
+  const physical = useRef<{
+    slot: number;
+    active: boolean;
+    at: [number, number];
+  }>({ slot: -1, active: false, at: [0, 0] });
   // each fan's place in the ring, worked out once per occurrence
   const ring = useMemo(
     () => ({
@@ -384,17 +390,49 @@ function Celebrity() {
     if ((into !== null) !== on) setOn(into !== null);
     const g = star.current;
     if (into === null) {
+      physical.current.active = false;
+      if (g) g.visible = false;
       commit(crowd, false);
       return;
     }
     const slot = Math.floor(t / CELEBRITY_SLOT);
-    const [cx, cz] = celebrityWhere(slot, into, starAt);
+    celebrityWhere(slot, into, starAt);
+    const body = physical.current;
+    const statics = getCityStatics();
+    if (body.slot !== slot) {
+      body.slot = slot;
+      body.active = false;
+    }
+    if (!body.active) {
+      body.active = npcSpawnClear(CITY_AREA, statics, starAt, 0);
+      if (!body.active) {
+        if (g) g.visible = false;
+        commit(crowd, false);
+        return;
+      }
+      body.at[0] = starAt[0];
+      body.at[1] = starAt[1];
+    }
+    const next = stepNpcActor(
+      g,
+      CITY_AREA,
+      statics,
+      body.at,
+      starAt,
+      0,
+      Math.min(0.25, 1.2 * dt),
+    );
+    walking.current.speed =
+      dt > 0 ? Math.hypot(next[0] - body.at[0], next[1] - body.at[1]) / dt : 0;
+    body.at[0] = next[0];
+    body.at[1] = next[1];
+    const [cx, cz] = body.at;
     // she faces the way she walks, and keeps that heading when she stops
     celebrityWhere(slot, CELEBRITY_WALK, routeEnd);
     const heading = Math.atan2(routeEnd[0] - cx, routeEnd[1] - cz);
     const strolling = into < CELEBRITY_WALK;
-    walking.current.speed = strolling ? 1.2 : 0;
     if (g) {
+      g.visible = true;
       g.position.set(cx, 0, cz);
       // once stopped she turns to face the crowd's front
       g.rotation.y = strolling ? heading : heading + Math.PI / 2;
@@ -442,7 +480,15 @@ function Celebrity() {
       <primitive object={crowd.arms} />
       <group ref={star} visible={on}>
         <Suspense fallback={null}>
-          {on && <Doll look={STAR_LOOK} mood="idle" walk={walking} seed={3} />}
+          {on && (
+            <Doll
+              look={STAR_LOOK}
+              mood="idle"
+              walk={walking}
+              seed={3}
+              scriptedNpcMotion
+            />
+          )}
         </Suspense>
         {/* the beam: an open cone of light over her, glowing not lit */}
         <mesh position={[0, 4, 0]}>
