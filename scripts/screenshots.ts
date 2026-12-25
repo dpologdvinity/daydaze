@@ -22,6 +22,7 @@ import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
 import { CHAT_GROUPS } from "../src/game/city/chatGroups.ts";
+import { MESHY_TWINS } from "../src/game/city/meshyStreet.ts";
 import { yawTowards } from "../src/game/walk.ts";
 import {
   FURNITURE_CATALOG,
@@ -66,6 +67,56 @@ const furnitureReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/** Frame a street vendor after its actual instance is mounted. */
+function streetFoodShot(
+  name: string,
+  quality: "low" | "high",
+  at: string,
+  cam: string,
+  file: string | readonly string[] = "",
+) {
+  const files = typeof file === "string" ? (file ? [file] : []) : file;
+  const models = files.map(
+    (name) =>
+      `meshy ${name}${quality === "low" && MESHY_TWINS.has(name) ? "-lo" : ""}`,
+  );
+  return {
+    name,
+    query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
+    ...(quality === "high" ? { viewport: { width: 1024, height: 640 } } : {}),
+    act: async (page: Page) => {
+      await furnitureReady(page);
+      await page.waitForFunction(
+        (names) => {
+          if (!names.length)
+            return (
+              document.querySelector("canvas")?.dataset.hotdogModel ===
+              "imported"
+            );
+          const dd: unknown = Reflect.get(window, "__dd");
+          if (!dd || typeof dd !== "object") return false;
+          const scene: unknown = Reflect.get(dd, "scene");
+          if (!scene || typeof scene !== "object") return false;
+          const children: unknown = Reflect.get(scene, "children");
+          return (
+            Array.isArray(children) &&
+            names.every((model) =>
+              children.some(
+                (child: unknown) =>
+                  !!child &&
+                  typeof child === "object" &&
+                  Reflect.get(child, "name") === model &&
+                  Number(Reflect.get(child, "count")) > 0,
+              ),
+            )
+          );
+        },
+        models,
+        { timeout: 300_000 },
+      );
+    },
+  };
+}
 /** Waits for the offshore fleet's models (Fleet sets data-fleet) and the first frames. */
 const fleetReady = async (page: Page) => {
   await page.waitForFunction(
@@ -2531,6 +2582,45 @@ const SHOTS: {
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
   { name: "gym", query: "room=gym" },
+  {
+    name: "boxing-gym",
+    query: "room=city&at=156,-75.9&cam=159,3.4,-71.8,156,1,-77.6&time=12:00",
+    act: async (page) => {
+      // The initial still frames can finish before the lazy gym props load.
+      await page.waitForFunction(
+        () => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const bag: unknown = Reflect.apply(getObject, scene, [
+            "detail-punching-bag",
+          ]);
+          if (typeof bag !== "object" || !bag) return false;
+          const children: unknown = Reflect.get(bag, "children");
+          return Array.isArray(children) && children.length > 0;
+        },
+        null,
+        { timeout: 240_000 },
+      );
+    },
+  },
+  {
+    name: "boxing-gym-door",
+    query: "spot=boxing-gym&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "boxing-sparring",
+    query: "room=city&at=156,-75.9",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Spar with trainer" }).click();
+      await expect(
+        page.getByRole("region", { name: "Sparring" }),
+      ).toBeVisible();
+    },
+  },
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
@@ -3356,6 +3446,275 @@ const SHOTS: {
     query: "room=city&view=full&time=12:00&at=-36,9.5",
     act: furnitureReady,
   },
+  // The imported vendor models at sidewalk height, at both graphics tiers.
+  streetFoodShot(
+    "street-food-hotdog",
+    "low",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-high",
+    "high",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-cart",
+    "low",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-cart-high",
+    "high",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-grill",
+    "low",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-grill-high",
+    "high",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van",
+    "low",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van-high",
+    "high",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van",
+    "low",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van-high",
+    "high",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
+  ),
+  streetFoodShot(
+    "street-food-coffee",
+    "low",
+    "-21.8,8.4",
+    "-20,2.8,14,-24,1.2,10",
+    "coffee-cart",
+  ),
+  streetFoodShot(
+    "street-food-coffee-high",
+    "high",
+    "-21.8,8.4",
+    "-20,2.8,14,-24,1.2,10",
+    "coffee-cart",
+  ),
+  streetFoodShot(
+    "street-food-simit",
+    "low",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
+    "simit-cart",
+  ),
+  streetFoodShot(
+    "street-food-simit-high",
+    "high",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
+    "simit-cart",
+  ),
+  streetFoodShot(
+    "street-food-kokorec",
+    "low",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
+    "kokorec-cart",
+  ),
+  streetFoodShot(
+    "street-food-kokorec-high",
+    "high",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
+    "kokorec-cart",
+  ),
+  streetFoodShot(
+    "street-food-truck",
+    "low",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-truck-high",
+    "high",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-sushi",
+    "low",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-sushi-high",
+    "high",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-panipuri",
+    "low",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
+  ),
+  streetFoodShot(
+    "street-food-panipuri-high",
+    "high",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
+  ),
+  streetFoodShot(
+    "street-food-vietnam",
+    "low",
+    "261,276.8",
+    "264,2.8,279,261,1.2,275",
+    "vietnam-drinks-cart",
+  ),
+  streetFoodShot(
+    "street-food-vietnam-high",
+    "high",
+    "261,276.8",
+    "264,2.8,279,261,1.2,275",
+    "vietnam-drinks-cart",
+  ),
+  streetFoodShot(
+    "street-food-vendor-details",
+    "low",
+    "39,-9.3",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-vendor-details-high",
+    "high",
+    "39,-9.3",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-produce-display",
+    "low",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-produce-display-high",
+    "high",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-market-dishes",
+    "low",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-market-dishes-high",
+    "high",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-bread-rack",
+    "low",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
+    "vendor-bread-rack",
+  ),
+  streetFoodShot(
+    "street-food-bread-rack-high",
+    "high",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
+    "vendor-bread-rack",
+  ),
+  streetFoodShot(
+    "street-food-popcorn",
+    "low",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
+    "popcorn-vendor",
+  ),
+  streetFoodShot(
+    "street-food-popcorn-high",
+    "high",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
+    "popcorn-vendor",
+  ),
   // the parked sports car and cop car from the road, by day and at night:
   // wheels, glass and lamps of the downloaded bodies (trafficBodies.ts)
   ...(
@@ -3414,6 +3773,32 @@ const SHOTS: {
     query: "room=city&view=full&time=14:00&at=254,-280",
     act: cityReady,
   },
+  ...(
+    [
+      ["park-games-menu", "", "idle"],
+      ["park-games-dash", "Fountain Dash", "dash"],
+      ["park-games-memory", "Lantern Memory", "memory"],
+      ["park-games-chase", "Firefly Chase", "chase"],
+      ["park-games-hunt", "Petal Hunt", "hunt"],
+      ["park-games-stoplight", "Stoplight Sprint", "stoplight"],
+    ] as const
+  ).map(([name, game, mode]) => ({
+    name,
+    live: game === "Firefly Chase" || game === "Stoplight Sprint",
+    query:
+      "room=city&view=room&time=14:00&at=254,-279&cam=254,13,-263,255,0.5,-279",
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Park field games" }).click();
+      if (game) {
+        await page.getByRole("button", { name: game }).click();
+        await expect(page.getByRole("region", { name: game })).toBeVisible();
+      }
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-field-game", mode);
+    },
+  })),
   // a snack vending machine on the avenue's north pavement, by day and lit at night
   {
     name: "vending-street-day",
@@ -5913,7 +6298,11 @@ if (process.argv[2] === "--list-spots") {
         // a live frame loop can make the capture wait a long time on SwiftShader
         await page.screenshot({
           path: `docs/screenshots/${shot.name}.png`,
-          timeout: 180_000,
+          timeout:
+            shot.name.startsWith("street-food-") &&
+            shot.query.includes("quality=high")
+              ? 360_000
+              : 180_000,
         });
         const seconds = Math.round((Date.now() - started) / 1000);
         console.log(

@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
+import { footstepsFor } from "./footstepIds.ts";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
-import { soundFileFormats } from "./soundIds.ts";
+import { ROOM_DOOR_SOUND_IDS, soundFileFormats } from "./soundIds.ts";
 
 test("city ambience follows daylight and beachside", () => {
   assert.deepEqual(ambienceFor("city", "downtown", 12), {
@@ -76,14 +77,21 @@ test("the boardwalk gets its crowd and gulls, a dive only the underwater loop", 
 });
 
 test("rooms preload only the one-shots they use", () => {
-  assert.deepEqual(soundsFor("apartment"), []);
+  assert.deepEqual(soundsFor("apartment"), [
+    ...footstepsFor("apartment"),
+    ...ROOM_DOOR_SOUND_IDS,
+  ]);
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
     assert.ok(soundsFor("apartment", "adult").includes(id));
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
-  assert.ok(soundsFor("city").includes("step-wood"));
+  assert.ok(soundsFor("city").includes("footstep-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
-  assert.deepEqual(soundsFor("water-park"), ["splash"]);
+  assert.deepEqual(soundsFor("water-park"), [
+    ...footstepsFor("water-park"),
+    ...ROOM_DOOR_SOUND_IDS,
+    "splash",
+  ]);
 });
 
 test("the forest trail hears birdsong over the creek, day and night", () => {
@@ -96,15 +104,24 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
 
 test("the farm and garden preload their chore sounds", () => {
   const chores = ["crop-plant", "crop-water", "crop-harvest", "crop-rare"];
-  assert.deepEqual(soundsFor("garden"), chores);
-  assert.deepEqual(soundsFor("farm"), [...chores, "splash"]);
+  const base = (room: "garden" | "farm") => [
+    ...footstepsFor(room),
+    ...ROOM_DOOR_SOUND_IDS,
+  ];
+  assert.deepEqual(soundsFor("garden"), [...base("garden"), ...chores]);
+  assert.deepEqual(soundsFor("farm"), [...base("farm"), ...chores, "splash"]);
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.equal(soundsFor("apartment").includes("crop-water"), false);
 });
 
 test("only the adult tier preloads the Green Haze sound files, wherever the pouch can be used", () => {
-  assert.deepEqual(soundsFor("apartment", "teen"), []);
+  assert.deepEqual(soundsFor("apartment", "teen"), [
+    ...footstepsFor("apartment"),
+    ...ROOM_DOOR_SOUND_IDS,
+  ]);
   assert.deepEqual(soundsFor("apartment", "adult"), [
+    ...footstepsFor("apartment"),
+    ...ROOM_DOOR_SOUND_IDS,
     "strain-purchase",
     "strain-discovery",
     "strain-gift",
@@ -115,7 +132,7 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "farm-water",
     "farm-harvest",
   ]);
-  assert.ok(soundsFor("city", "adult").includes("step-wood"));
+  assert.ok(soundsFor("city", "adult").includes("footstep-wood"));
   for (const id of soundsFor("apartment", "adult"))
     assert.ok(
       existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
@@ -130,7 +147,7 @@ test("new original sound downloads are preferred over their Ogg fallbacks", () =
   assert.deepEqual(soundFileFormats("strain-light"), ["wav", "ogg"]);
   assert.deepEqual(soundFileFormats("strain-puff"), ["wav", "ogg"]);
   assert.deepEqual(soundFileFormats("strain-wrapper"), ["wav", "ogg"]);
-  assert.deepEqual(soundFileFormats("door"), ["ogg", "mp3"]);
+  assert.deepEqual(soundFileFormats("room-door-open"), ["ogg", "mp3"]);
   for (const id of soundsFor("apartment", "adult")) {
     const [preferred] = soundFileFormats(id);
     assert.ok(

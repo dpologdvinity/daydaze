@@ -1393,3 +1393,26 @@ test("updateProgress and persistAccountSaveWithRev report committed progress rev
   assert.equal(saved.rev, 2);
   assert.equal(saved.save.progression.xp.street, first.state.xp.street);
 });
+
+test("concurrent car meet uploads retain the newest slot and attendance", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_meet", "Meet");
+  const save = createDefaultSave("Meet");
+  await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 20, attended: 5 } },
+    NOW,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 19, attended: 4 } },
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.carMeets, { slot: 20, attended: 5 });
+});
