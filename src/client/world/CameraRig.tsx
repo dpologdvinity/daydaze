@@ -318,6 +318,10 @@ const ROOM_SHOTS: Record<RoomId, { eye: THREE.Vector3; look: THREE.Vector3 }> =
       look: new THREE.Vector3(0, 1.4, -8),
     },
     // from by the door, over the spring floor to the judges
+    "boxing-gym": {
+      eye: new THREE.Vector3(6, 5, 8),
+      look: new THREE.Vector3(0, 1, 0),
+    },
     gym: {
       eye: new THREE.Vector3(4, 6.5, 13),
       look: new THREE.Vector3(0, 1, -2),
@@ -518,6 +522,7 @@ const MAX_DISTANCE: Record<RoomId, number> = {
   "sushi-bar": 14,
   lune: 14,
   bistro: 14,
+  "boxing-gym": 14,
   gym: 22,
   stadium: 30,
   "haunted-house": 16,

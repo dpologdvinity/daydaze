@@ -2,7 +2,7 @@
 // wainscot, a drop ceiling with cool troffers, a ward bed with a monitor and
 // IV pole, a nurses' station, double doors, a window with blinds, a waiting
 // sofa under a news TV. The shell and fittings are one merged Kit
-// (./hospital/build.ts); the sofa, chair, plant, wheelchair, crutches, first-aid box, fire alarm and clipboard are models. Treatment runs in
+// (./hospital/build.ts); the ward bed, sofa, chair, plant, wheelchair, crutches, medication, first-aid box, fire alarm and clipboard are models. Treatment runs in
 // the HUD, not here; the bed, counter and sofa keep the blockers in
 // src/game/rooms.ts.
 
@@ -13,6 +13,7 @@ import { buildHospital } from "./hospital/build.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
+import { ShopSet } from "./real/ShopSet.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenuePeople } from "./shared/VenuePeople.tsx";
 
@@ -53,6 +54,26 @@ export function Hospital({ onPick }: { onPick: PickHandler }) {
       />
       <PortalPads room={ROOMS.hospital} color="#38b6ab" />
       <primitive object={room} />
+      <ShopSet
+        dir="hospital"
+        model="hospital-bed"
+        width={1.2}
+        depth={2.2}
+        height={1.15}
+        at={[[-3, 0, -2, Math.PI]]}
+      />
+      <ShopSet
+        dir="hospital"
+        model="prescription"
+        width={0.09}
+        depth={0.1}
+        height={0.14}
+        at={[
+          [-4.4, 0.825, -3.48, 0],
+          [3.1, 1.07, -2.86, 0],
+          [3.23, 1.07, -2.86, 0.6],
+        ]}
+      />
       <Suspense fallback={null}>
         <Prop
           model="sofa-small"

@@ -13,7 +13,6 @@
 import * as THREE from "three";
 import type { Grip } from "../../../game/wardrobe.ts";
 
-const HAND = "mixamorigRightHand";
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"] as const;
 
 /** Degrees each joint (knuckle to tip) bends for each grip. */
@@ -36,9 +35,13 @@ export class HandGrip {
   private holding = false;
 
   /** `bones`: the doll's bones by name, at rest, world matrices current. */
-  constructor(bones: ReadonlyMap<string, THREE.Bone>) {
+  constructor(
+    bones: ReadonlyMap<string, THREE.Bone>,
+    side: "Left" | "Right" = "Right",
+  ) {
+    const hand = `mixamorig${side}Hand`;
     const at = (name: string) =>
-      bones.get(HAND + name)?.getWorldPosition(new THREE.Vector3()) ?? null;
+      bones.get(hand + name)?.getWorldPosition(new THREE.Vector3()) ?? null;
     const wrist = at("");
     const index = at("Index1");
     const pinky = at("Pinky1");
@@ -57,7 +60,7 @@ export class HandGrip {
     ];
     for (const { name, thumb: isThumb } of chains)
       for (const j of [1, 2, 3]) {
-        const bone = bones.get(`${HAND}${name}${j}`);
+        const bone = bones.get(`${hand}${name}${j}`);
         const from = at(`${name}${j}`);
         // the rig has no fingertip bone: the last joint runs on the way the
         // one before it points
