@@ -174,6 +174,18 @@ export function modelDetailOf(graphics: Graphics): "low" | "high" {
   return graphics.highDetail ? "high" : "low";
 }
 
+/**
+ * The model detail a scene shows: the player's setting when the scene's tier
+ * is the one that setting belongs to, else the tier's own detail (standalone
+ * previews and shots provide only a quality tier).
+ */
+export function resolveModelDetail(
+  graphics: Graphics,
+  tier: QualityTier,
+): "low" | "high" {
+  return graphics.tier === tier ? modelDetailOf(graphics) : detailOf(tier);
+}
+
 /** A fresh copy of a preset's values. */
 export function presetGraphics(preset: Preset): Graphics {
   return preset === "auto"

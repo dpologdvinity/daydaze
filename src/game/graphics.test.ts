@@ -12,6 +12,7 @@ import {
   forcedGraphics,
   modelDetailOf,
   presetGraphics,
+  resolveModelDetail,
 } from "./graphics.ts";
 
 test("auto starts on Balanced's values", () => {
@@ -210,4 +211,27 @@ test("old custom saves and Auto retain their tier's model detail by default", ()
   );
   assert.equal(modelDetailOf(autoGraphics(0)), "high");
   assert.equal(modelDetailOf(autoGraphics(2)), "low");
+});
+
+test("a scene shows the player's model detail only for the tier it was set on", () => {
+  const lowButDetailed = changeAdvanced(presetGraphics("performance"), {
+    highDetail: true,
+  });
+  assert.equal(resolveModelDetail(lowButDetailed, "low"), "high");
+  const highButLight = changeAdvanced(presetGraphics("realistic"), {
+    highDetail: false,
+  });
+  assert.equal(resolveModelDetail(highButLight, "ultra"), "low");
+  // a preview forced to another tier ignores the setting and uses the tier's
+  assert.equal(resolveModelDetail(lowButDetailed, "high"), "high");
+  assert.equal(resolveModelDetail(highButLight, "low"), "low");
+});
+
+test("cleanGraphics keeps every valid stored tier and repairs an invalid one", () => {
+  for (const tier of ["low", "high", "ultra"] as const)
+    assert.equal(cleanGraphics({ preset: "custom", tier }).tier, tier);
+  assert.equal(
+    cleanGraphics({ preset: "custom", tier: "extreme" }).tier,
+    defaultGraphics().tier,
+  );
 });
