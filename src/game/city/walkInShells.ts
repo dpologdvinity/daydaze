@@ -6,6 +6,7 @@
 // kamayanHall.ts), so the city shell and the standalone room agree.
 // Pure data with no city imports: food/storefronts.ts sizes its bays from
 // these, and city/walkIns.ts places them.
+import * as BOXING from "../fight/boxingGym.ts";
 import { INTERIOR_FLOOR } from "../food/interiors.ts";
 import * as KAMAYAN from "../kamayanHall.ts";
 import * as UBE_BAKERY from "../ubeBakery.ts";
@@ -174,6 +175,25 @@ function club(o: {
  * Violet Hour waits: its 12 m room does not fit its 8 m lot (the spec's
  * reauthored interior, #670). */
 const CLUB_SHELLS: Partial<Record<RoomId, ShellSpec>> = {
+  "boxing-gym": {
+    bounds: { x0: -7, x1: 7, z0: -6, z1: 6 },
+    wall: 0.3,
+    front: 0.3,
+    height: 4.6,
+    entrance: [0, 5.7],
+    door: { width: 2, height: 2.8 },
+    windows: [
+      { x0: -5.5, x1: -1.5, sill: 0.65, top: 3.4 },
+      { x0: 1.5, x1: 5.5, sill: 0.65, top: 3.4 },
+    ],
+    walk: BOXING.BOXING_FLOOR,
+    blockers: BOXING.BOXING_BLOCKERS,
+    props: [
+      [-3.4, -3.4, 3.4, 3.4, 0.12],
+      [-6.3, -4.7, -4.8, 3.4, 1.4],
+      [4.8, -4.7, 6.3, 3.4, 1.4],
+    ],
+  },
   // velvet/layout.ts: walls at x = +-6 and z = -6, 0.2 thick; front z = 6
   "velvet-room": club({
     outer: 6.2,

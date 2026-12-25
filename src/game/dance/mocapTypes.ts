@@ -8,6 +8,7 @@ export const MOCAP_PACKS = [
   "dance3",
   "ual",
   "moves",
+  "fight",
 ] as const;
 export type MocapPack = (typeof MOCAP_PACKS)[number];
 

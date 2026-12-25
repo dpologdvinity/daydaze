@@ -1,5 +1,7 @@
 // One-shot sound file ids (public/audio/<id>.ogg).
 
+import type { FootstepId } from "./footstepIds.ts";
+
 /** Green Haze one-shots, also used wherever an adult carries the pouch. */
 export const WEED_SOUND_IDS = [
   "strain-purchase",
@@ -23,6 +25,27 @@ export const COURIER_SOUND_IDS = [
   "courier-seized",
 ] as const;
 
+export const ROOM_DOOR_SOUND_IDS = [
+  "room-door-open",
+  "room-door-close",
+] as const;
+export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
+
+/** New city transit recordings. Loop files load only within audible range. */
+export const TRANSIT_SOUND_IDS = [
+  "transit-door-open",
+  "transit-door-close",
+  "transit-air-brake",
+] as const;
+export const STREET_LOOP_IDS = [
+  "bus-idle-recording",
+  "bus-moving-recording",
+  "ice-cream-jingle",
+  "street-grill",
+  "night-market-crowd",
+  "night-market-sizzle",
+] as const;
+
 /** Fresh vehicle collision recordings, preloaded only in the city. */
 export const VEHICLE_IMPACT_IDS = [
   "vehicle-bump",
@@ -35,10 +58,13 @@ export const VEHICLE_IMPACT_IDS = [
 
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
+  | FootstepId
+  | (typeof ROOM_DOOR_SOUND_IDS)[number]
+  | (typeof CAR_DOOR_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
+  | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
-  | "door"
   | "horn"
   | "coin"
   | "shop-checkout"
@@ -76,9 +102,20 @@ export type OneShotId =
   | "fish-rare"
   | "bus-door"
   | "bus-brake"
-  | "step-pavement"
-  | "step-wood"
-  | "step-sand"
+  | "fight-punch"
+  | "fight-fall"
+  | "fight-move"
+  | "fight-block"
+  | "fight-gasp"
+  | "fight-bell"
+  | "fight-cheer"
+  | "street-coffee"
+  | "street-popcorn"
+  | "street-chop"
+  | "street-ice"
+  | "street-pour"
+  | "street-bag"
+  | "street-register"
   | "farm-plant"
   | "farm-water"
   | "farm-harvest"

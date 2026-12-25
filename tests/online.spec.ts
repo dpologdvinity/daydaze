@@ -564,6 +564,56 @@ test("an invite link brings a friend into the same room copy", async ({
   ).toContainText("/?join=plaza.2");
 });
 
+test("boxing challenges require consent and either fighter can leave", async ({
+  browser,
+}) => {
+  test.setTimeout(720_000);
+  // The walk-in route is covered by the client suite; the standalone gym
+  // isolates the same combat and relay logic from two simultaneous city renders.
+  const a = await player(browser, "", "room=boxing-gym&at=0,3.5");
+  const b = await player(browser, "", "room=boxing-gym&at=0,4.4");
+  const tag = a.locator(".peer-tag .nametag");
+  await expect(tag).toHaveCount(1, { timeout: 120_000 });
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  const invite = b.getByRole("region", { name: "Fight challenge" });
+  await expect(invite).toBeVisible({ timeout: 60_000 });
+  await expect(b.getByRole("region", { name: "Sparring" })).toHaveCount(0);
+  await invite.getByRole("button", { name: "Decline" }).click();
+  await expect(a.getByRole("region", { name: "Fight challenge" })).toHaveCount(
+    0,
+  );
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  await invite.getByRole("button", { name: "Accept" }).click();
+  const boutA = a.getByRole("region", { name: "Sparring" });
+  const boutB = b.getByRole("region", { name: "Sparring" });
+  await expect(boutA).toBeVisible({ timeout: 60_000 });
+  await expect(boutB).toBeVisible();
+  const hitsA = boutA.locator("[data-fight-hits]");
+  const hitsB = boutB.locator("[data-fight-hits]");
+  await boutA.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "0:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:0");
+  await boutB.getByRole("button", { name: "2 Jab" }).click();
+  await expect(hitsB).toHaveAttribute("data-fight-hits", "1:1", {
+    timeout: 60_000,
+  });
+  await expect(hitsA).toHaveAttribute("data-fight-hits", "1:1");
+  await boutA.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(boutA).toHaveCount(0);
+  await expect(boutB).toHaveCount(0, { timeout: 60_000 });
+  await tag.dispatchEvent("click");
+  await a.getByRole("button", { name: "Challenge to a fight" }).click();
+  await invite.getByRole("button", { name: "Accept" }).click();
+  await expect(boutA).toBeVisible({ timeout: 60_000 });
+  await expect(boutB).toBeVisible();
+  await b.context().close();
+  await expect(boutA).toHaveCount(0, { timeout: 60_000 });
+});
+
 test("two friends take a photo booth polaroid and both receive it", async ({
   browser,
 }) => {
