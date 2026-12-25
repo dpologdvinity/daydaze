@@ -89,41 +89,10 @@ COMMUNITY = {
     "curtains": "Short_Hair_B",
 }
 PROXY |= {style: f"hair/{name}/{name}.mhclo" for style, name in COMMUNITY.items()}
-# decimate ratios for proxies far denser than the rest: the beaded cornrows
-# are 41k triangles as authored, eight times the hair around them
-RATIO = {
-    "cornrows": 0.25,
-    "top-knot": 0.4,
-    # ucupumar's sculpt is 34k triangles, smooth enough to keep its shape at
-    # under half (its far twin would otherwise be 7k)
-    "spiky-pony": 0.45,
-    "slick-back": 0.65,
-    # the 2026 cuts, authored far denser than the hair around them
-    "butterfly": 0.55,
-    "bixie": 0.5,
-    "slick-pony": 0.55,
-    "two-braids": 0.27,
-    "short-curls": 0.27,
-    "short-locs": 0.27,
-    "curtains": 0.7,
-}
 # community ponytails whose tails sway on the pony bone (swing): where the
 # tail leaves the head, from the head joint (x, y back, z up), as
 # refit_hair.py's `swing`; it also gives the tie its hair-anchors.json ring
 SWING = {"slick-pony": (0.0, 0.05, 0.0), "half-up-pony": (0.0, 0.05, 0.07)}
-# community styles that keep their source's look: every triangle, the
-# diffuse greyed at its full detail with clean card edges
-# (refit_hair.grey_atlas), and no root-to-tip shading over the light
-# painted into it (_finish)
-SOURCE_TEXTURES = {"pigtails", "messy-french-braid", "fishtail", "layered-long", "spiky-pony"}
-# of those, the ones whose diffuse paints its light in broad bands and
-# patches (MakeHuman's braid01, near-black): proxies.flatten_light levels
-# it, or a light tint shows camouflage. (radius in texels of the 1024 px
-# copy refit_hair._pixels makes, log spread)
-LEVEL_LIGHT = {s: (16, 0.35) for s in ("pigtails", "messy-french-braid", "fishtail")}
-# textures with a highlight band painted across them (flatten_rows): where the
-# crown's cards map onto it, it shows as a pale patch in light colours (#371)
-FLAT_ROWS = {"mid-straight"}
 # community styles whose front locks hang across the eyes: clear_eyes sweeps
 # them round past the outer eye corners, as if tucked back (#1102); the
 # rest keep their bangs. The value: how far above the eyes' middle the sweep
@@ -540,27 +509,65 @@ def strand_style(ctx, name, strand_mat, **style):
     return strands.build(ctx, name, strand_mat, **style)
 
 
+def proxy_source_material(style, path):
+    """Load the MakeHuman material's original images without painting or resizing them."""
+    folder = os.path.dirname(os.path.join(proxies.ASSETS, path))
+    with open(os.path.join(proxies.ASSETS, path)) as f:
+        mhmat = next(line.split()[1] for line in f if line.startswith("material "))
+    with open(os.path.join(folder, mhmat)) as f:
+        settings = dict(line.strip().split(maxsplit=1) for line in f if len(line.strip().split(maxsplit=1)) == 2)
+
+    image = bpy.data.images.load(os.path.join(proxies.ASSETS, diffuse(path)), check_existing=True)
+    image.pack()
+    pixels = refit_hair._pixels(image, None)
+    alpha = bool((pixels[..., 3] < 0.99).any())
+    mat = proxies.textured(f"hair_original_{style}", image, alpha=alpha)
+    refit_hair.set_source_luminance(mat, pixels)
+    mat["hair_source_coverage"] = bool(alpha)
+    tree = mat.node_tree
+    bsdf = tree.nodes["Principled BSDF"]
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 1.0 - 0.75 * float(settings.get("shininess", 0.5))
+
+    def texture(role):
+        filename = os.path.basename(settings.get(role + "Texture", "").replace("\\", "/"))
+        filename = os.path.join(folder, filename)
+        if not os.path.isfile(filename):
+            if role + "Texture" in settings:
+                print(f"hair {style}: missing source {role} map {filename}")
+            return None
+        node = tree.nodes.new("ShaderNodeTexImage")
+        node.image = bpy.data.images.load(filename, check_existing=True)
+        node.image.colorspace_settings.name = "Non-Color"
+        node.image.pack()
+        return node
+
+    normal = texture("normalmap")
+    if normal:
+        node = tree.nodes.new("ShaderNodeNormalMap")
+        node.inputs["Strength"].default_value = float(settings.get("normalmapIntensity", 1.0))
+        tree.links.new(normal.outputs["Color"], node.inputs["Color"])
+        tree.links.new(node.outputs["Normal"], bsdf.inputs["Normal"])
+    occlusion = texture("aomap")
+    if occlusion:
+        group = bpy.data.node_groups.get("glTF Material Output")
+        if group is None:
+            group = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+            group.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        node = tree.nodes.new("ShaderNodeGroup")
+        node.node_tree = group
+        tree.links.new(occlusion.outputs["Color"], node.inputs["Occlusion"])
+    specular = texture("specularmap")
+    if specular:
+        tree.links.new(specular.outputs["Color"], bsdf.inputs["Specular IOR Level"])
+    return mat
+
+
 def proxy_hair(ctx, style):
-    """A PROXY style fitted to the doll, its texture a tintable grey. A name
-    that isn't a style but is a fetched MakeHuman hair (`hair/<name>/`) builds
-    that hair as Hair_<name>, to try a model on before it gets a style id."""
+    """Fit the full proxy, with its authored images and UV coordinates."""
     path = PROXY.get(style, f"hair/{style}/{style}.mhclo")
-    if style in SOURCE_TEXTURES:
-        px = refit_hair._pixels(bpy.data.images.load(os.path.join(proxies.ASSETS, diffuse(path))))
-        if style in LEVEL_LIGHT:
-            lum = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-            px[..., :3] = proxies.flatten_light(lum, *LEVEL_LIGHT[style])[..., None]
-        img = refit_hair.grey_atlas(px, f"hair_{style}")
-        # a cut-out material like every community style's, opaque texels or
-        # not: the client gives hair its strand shine only on cut-out maps
-        mat = proxies.textured(f"hair_{style}", img, alpha=True)
-    else:
-        # community textures range from near-black to two-tone: cap their
-        # contrast so a tint doesn't break into dark and bright patches
-        contrast = 0.35 if style in COMMUNITY or style not in PROXY else None
-        img = proxies.detail_texture(diffuse(path), 1024, contrast=contrast, flat_rows=style in FLAT_ROWS)
-        mat = proxies.textured(f"hair_{style}", img, alpha=True)
-    ob = proxies.build(ctx, f"Hair_{style}", path, mat, ratio=RATIO.get(style, 1.0))
+    mat = proxy_source_material(style, path)
+    ob = proxies.build(ctx, f"Hair_{style}", path, mat)
     if style in SWING:
         swing(ctx, ob, ctx.JB["head"] + np.array(SWING[style]))
     if style in CLEAR_EYES:
@@ -782,7 +789,7 @@ def builders():
 def _finish(ctx, parts, scalp):
     """Roots for every near model (hair_roots.py), then the root-to-tip
     shading every style gets but one that keeps its source's textures
-    (refit_hair's `textures`, or SOURCE_TEXTURES here): their own light is
+    (refit_hair's `textures`, or source materials here): their own light is
     baked in already."""
     out = []
     for ob in parts:
@@ -793,7 +800,7 @@ def _finish(ctx, parts, scalp):
         out.append(ob)
     for ob in out:
         sid = ob.name.split("_", 1)[1]
-        if sid not in SOURCE_TEXTURES and not refit_hair.STYLES.get(sid, {}).get("textures"):
+        if not any(m.name.startswith("hair_original_") for m in ob.data.materials) and not refit_hair.STYLES.get(sid, {}).get("textures"):
             shade_strands(ctx, ob)
     return out
 
