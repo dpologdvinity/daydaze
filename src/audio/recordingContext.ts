@@ -12,6 +12,11 @@ export type Rec = {
 };
 
 /** A context whose nodes accept any param and count start/stop calls. */
+/** A fresh, empty recorder. */
+export function newRec(): Rec {
+  return { started: 0, stopped: 0, created: [], nodes: [] };
+}
+
 export function makeRecordingContext(rec: Rec): AudioContext {
   const param = (v = 1) => ({
     value: v,
@@ -21,6 +26,7 @@ export function makeRecordingContext(rec: Rec): AudioContext {
     setTargetAtTime: () => {},
     cancelScheduledValues: () => {},
   });
+  const noEnd: (() => void) | null = null;
   const node = (kind: string) => {
     rec.created.push(kind);
     const n = {
@@ -37,7 +43,7 @@ export function makeRecordingContext(rec: Rec): AudioContext {
       start: () => {
         rec.started++;
       },
-      onended: null as (() => void) | null,
+      onended: noEnd,
       stop: () => {
         rec.stopped++;
       },
@@ -67,7 +73,7 @@ export function makeRecordingContext(rec: Rec): AudioContext {
 
 export function withRunningAudio(fn: (rec: Rec) => void): void {
   const prev = Reflect.get(globalThis, "AudioContext");
-  const rec: Rec = { started: 0, stopped: 0, created: [], nodes: [] };
+  const rec = newRec();
   try {
     Reflect.set(
       globalThis,

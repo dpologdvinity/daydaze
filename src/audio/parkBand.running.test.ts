@@ -6,7 +6,11 @@ import assert from "node:assert/strict";
 import type { BandEvent } from "../game/city/bandTunes.ts";
 import { bandAt, type BandNow } from "../game/city/bandShell.ts";
 import { ParkBand, playBandEvent } from "./parkBand.ts";
-import { makeRecordingContext, withRunningAudio } from "./recordingContext.ts";
+import {
+  makeRecordingContext,
+  withRunningAudio,
+  newRec,
+} from "./recordingContext.ts";
 
 const event = (part: BandEvent["part"], midi: number[]): BandEvent => ({
   beat: 0,
@@ -16,7 +20,7 @@ const event = (part: BandEvent["part"], midi: number[]): BandEvent => ({
 });
 
 function voice(e: BandEvent): { started: number; created: string[] } {
-  const rec = { started: 0, stopped: 0, created: [] as string[], nodes: [] };
+  const rec = newRec();
   const ctx = makeRecordingContext(rec);
   playBandEvent(ctx, ctx.destination, e, 0, 0.5);
   return rec;

@@ -2,7 +2,7 @@
 // groove, mutes, crossfader volumes, BPM-driven restarts and disposal.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { makeRecordingContext } from "../../audio/recordingContext.ts";
+import { makeRecordingContext, newRec } from "../../audio/recordingContext.ts";
 import { DJMixerEngine } from "./mixer.ts";
 
 /** A manual clock standing in for setInterval/clearInterval (node's mock
@@ -31,7 +31,7 @@ function fakeTimers() {
 }
 
 function setup() {
-  const rec = { started: 0, stopped: 0, created: [] as string[], nodes: [] };
+  const rec = newRec();
   const ctx = makeRecordingContext(rec);
   const oscs = () => rec.created.filter((k) => k === "osc").length;
   return { rec, ctx, mixer: new DJMixerEngine(ctx), oscs };
@@ -122,7 +122,7 @@ describe("Bassline mixer groove", () => {
   });
 
   it("a suspended context is resumed on start", () => {
-    const rec = { started: 0, stopped: 0, created: [] as string[], nodes: [] };
+    const rec = newRec();
     const ctx = makeRecordingContext(rec);
     let resumed = 0;
     Object.defineProperty(ctx, "state", { value: "suspended" });
