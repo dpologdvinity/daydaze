@@ -2919,6 +2919,32 @@ test("Take a photo saves a framed snapshot named for the place", async ({
   expect(errors).toEqual([]);
 });
 
+test("photography assignments and apartment framing survive reload", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(`${STILL}&room=apartment`);
+  const picture = page.waitForEvent("download");
+  await (await fromMenu(page, "Take a photo")).click();
+  await picture;
+  await (await fromMenu(page, "Collections")).click();
+  const collections = page.getByRole("dialog", { name: "Collections" });
+  const assignment = collections
+    .getByRole("listitem")
+    .filter({ hasText: "Home in the City" });
+  await expect(assignment).toContainText("Completed");
+  const frame = collections.getByRole("button", {
+    name: /^Frame snapshot at /,
+  });
+  await frame.click();
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
+
+  await page.reload();
+  await (await fromMenu(page, "Collections")).click();
+  await expect(assignment).toContainText("Completed");
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
+});
+
 test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
   page,
 }) => {

@@ -9,6 +9,7 @@ import {
   rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
 import { mergeStrainCollections } from "../../game/inventory.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
@@ -87,7 +88,7 @@ export function useCloudSave(
           fresh && changed
             ? rebaseHobbyMaterials(uploaded, current, value)
             : current;
-        return mergeHobbyRecords(
+        const merged = mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
             : adoptHobbyPrizeState(base, {
@@ -96,6 +97,19 @@ export function useCloudSave(
               }),
           value,
         );
+        // Account photo journals are collectibles: accepted entries are
+        // kept, with no Fame paid again on this device.
+        const beforePhotos = merged.photoAssignments ?? [];
+        const photoAssignments = mergePhotoAssignments(
+          beforePhotos,
+          value.photoAssignments ?? [],
+        );
+        return photoAssignments === beforePhotos
+          ? merged
+          : {
+              ...merged,
+              ...(photoAssignments.length ? { photoAssignments } : {}),
+            };
       });
     },
     [onProgress, onSave],

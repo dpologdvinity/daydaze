@@ -8,6 +8,12 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import {
+  cleanPhotoAssignments,
+  mergePhotoAssignments,
+  withPhotoAssignments,
+  type PhotoAssignmentId,
+} from "./photoAssignments.ts";
 import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
@@ -128,6 +134,8 @@ export type SaveV1 = {
   onboarded: boolean;
   /** The album: every place you've been, in the order you first went. */
   visited: RoomId[];
+  /** Photography assignments completed, independent of local print retention. */
+  photoAssignments?: PhotoAssignmentId[];
   /** Closet sets whose reward you've claimed (collections.ts). */
   sets: string[];
   /** The pet adopted at the Zoo, or null (pet.ts). */
@@ -320,6 +328,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     isValidDisplayName(name) ? name : fallbackName,
   );
   const garageDamage = cleanGarageDamage(save.get("garageDamage"), garage);
+  const photoAssignments = cleanPhotoAssignments(save.get("photoAssignments"));
   return {
     ...defaults,
     look: validateLook(look) ? unlockedLook(look, wardrobe) : defaults.look,
@@ -376,6 +385,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         ? save.get("onboarded") === true
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
+    ...(photoAssignments.length ? { photoAssignments } : {}),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
@@ -412,18 +422,26 @@ export function adoptStoredSave(
   current: SaveV1,
   raw: string | null,
   fallbackName: string,
+  guestPhotoRewards = false,
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  return sameSaveIdentity(stored, current)
-    ? payHobbyMilestones(
-        payMergedHobbyScores(
-          stored,
-          mergeHobbyRecords(stored, current),
-          Date.now(),
-        ),
-      )
-    : stored;
+  if (!sameSaveIdentity(stored, current)) return stored;
+  const merged = payHobbyMilestones(
+    payMergedHobbyScores(
+      stored,
+      mergeHobbyRecords(stored, current),
+      Date.now(),
+    ),
+  );
+  const storedPhotos = merged.photoAssignments ?? [];
+  const photoAssignments = mergePhotoAssignments(
+    storedPhotos,
+    current.photoAssignments ?? [],
+  );
+  return photoAssignments === storedPhotos
+    ? merged
+    : withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
 }
 
 /**
@@ -437,9 +455,15 @@ export function planPersist(
   stored: string | null,
   lastKnown: string | null,
   fallbackName: string,
+  guestPhotoRewards = false,
 ): { adopt: SaveV1 } | { write: string } {
   if (stored !== null && stored !== lastKnown) {
-    const adopt = adoptStoredSave(current, stored, fallbackName);
+    const adopt = adoptStoredSave(
+      current,
+      stored,
+      fallbackName,
+      guestPhotoRewards,
+    );
     if (adopt) return { adopt };
   }
   return { write: serializeSave(current) };

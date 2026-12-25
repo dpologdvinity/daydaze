@@ -48,6 +48,9 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
+import type { PhotoContext } from "../../game/photoAssignments.ts";
+import { cityHour, readWeather } from "../city/daylight.ts";
+import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -64,7 +67,6 @@ import {
   StreakIcon,
 } from "./icons.tsx";
 import { holdChatSlot } from "./ChatBar.tsx";
-import { DancePicker, HoldPicker } from "./DancePicker.tsx";
 import { MoodSwitch } from "./MoodSwitch.tsx";
 import type { ChallengeSave } from "../../game/challenges.ts";
 import type { MirrorTab } from "./MirrorPanel.tsx";
@@ -95,6 +97,12 @@ const PouchPanel = lazy(() =>
   import("../inventory/PouchPanel.tsx").then((m) => ({
     default: m.PouchPanel,
   })),
+);
+const DancePicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
+);
+const HoldPicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
 );
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
@@ -373,6 +381,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
 export function Overlay({
   room,
   roomName,
+  onPhotoCapture,
   look,
   setLook,
   swim,
@@ -425,6 +434,7 @@ export function Overlay({
 }: {
   room: RoomId;
   roomName: string;
+  onPhotoCapture: (shot: PhotoContext) => void;
   look: Look;
   setLook: (look: Look) => void;
   swim: SwimLook;
@@ -853,13 +863,19 @@ export function Overlay({
           </ActionDock>
         </div>
         <div className="dock-say">
-          {mood === "dance" && <DancePicker move={dance} onPick={setDance} />}
+          {mood === "dance" && (
+            <LazyPanel>
+              <DancePicker move={dance} onPick={setDance} />
+            </LazyPanel>
+          )}
           {(mood === "pose" || mood === "sit") && (
-            <HoldPicker
-              kind={mood}
-              hold={holds[mood]}
-              onPick={(id) => setHolds({ ...holds, [mood]: id })}
-            />
+            <LazyPanel>
+              <HoldPicker
+                kind={mood}
+                hold={holds[mood]}
+                onPick={(id) => setHolds({ ...holds, [mood]: id })}
+              />
+            </LazyPanel>
           )}
           <div className="dock-say-row">
             <MoodSwitch value={mood} onPick={setMood} options={PLAYER_MOODS} />
@@ -949,10 +965,18 @@ export function Overlay({
                 className="drink"
                 onClick={() => {
                   closeMenu();
+                  const weather = readWeather();
                   takePhoto(
-                    room === "city"
+                    venue === "city"
                       ? NEIGHBORHOOD_NAMES[neighborhood]
-                      : roomName,
+                      : ROOMS[venue].name,
+                    {
+                      room: venue,
+                      district: neighborhood,
+                      hour: cityHour(),
+                      rain: weather.kind === "snow" ? 0 : weather.rain,
+                    },
+                    onPhotoCapture,
                   );
                 }}
               >
@@ -1033,11 +1057,9 @@ export function Overlay({
                 </button>
               )}
             </div>
-            {ONLINE && (
-              <LazyPanel>
-                <InviteButton />
-              </LazyPanel>
-            )}
+            <LazyPanel>
+              <InviteButton />
+            </LazyPanel>
             {room === "city" && (
               <LazyPanel>
                 <CarPicker car={car} garage={garage} onChange={setCar} />
