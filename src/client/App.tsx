@@ -176,8 +176,6 @@ import {
   selectTitle,
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/Progression.tsx";
-import { PrizeCard } from "./ui/PrizeCard.tsx";
-import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
 import { collectionsBook } from "./ui/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
@@ -194,7 +192,6 @@ import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
 import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
-import { WantedHud } from "./ui/WantedHud.tsx";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
@@ -246,6 +243,15 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
 const CityNews = lazy(() =>
   import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
@@ -1417,13 +1423,17 @@ export function App() {
       <main className="app">
         <LoadingVeil />
         <div className="status-cards">
-          <PrizeCard />
+          <LazyPanel>
+            <PrizeCard />
+          </LazyPanel>
           <RankMoment
             key={restores}
             progression={save.progression}
             muted={save.settings.muted}
           />
-          <UpdatePrompt />
+          <LazyPanel>
+            <UpdatePrompt />
+          </LazyPanel>
         </div>
         <LazyPanel>
           <StreakPanel streak={save.streak} />
@@ -1556,7 +1566,9 @@ export function App() {
             <FightPanel room={here.room} venue={venue} />
           </LazyPanel>
         )}
-        <WantedHud inCity={here.room === "city"} />
+        <LazyPanel>
+          <WantedHud inCity={here.room === "city"} />
+        </LazyPanel>
         {(here.room === "city" || save.courier.run || save.courier.result) && (
           <LazyPanel>
             <CourierHud
