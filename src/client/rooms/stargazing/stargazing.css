@@ -1,0 +1,73 @@
+.star-observer {
+  width: min(330px, 86vw);
+  max-height: 75vh;
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #8c74a8;
+  border-radius: 15px;
+  background: #17152b;
+  color: #f8f2ff;
+  box-shadow: 0 10px 32px #080715aa;
+  font-size: 14px;
+}
+.star-observer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.star-observer button {
+  padding: 7px 10px;
+  border: 1px solid #675980;
+  border-radius: 8px;
+  background: #29243e;
+  color: inherit;
+  cursor: pointer;
+}
+.star-observer button[aria-pressed="true"] {
+  border-color: #edc7ff;
+  background: #443462;
+}
+.star-observer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.star-eyepiece {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  margin: 12px auto;
+  overflow: hidden;
+  border: 7px solid #44435e;
+  border-radius: 50%;
+  background: radial-gradient(circle, #303847, #080b19 70%);
+}
+.star-dot,
+.moon-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff8da;
+  box-shadow: 0 0 6px #fff0be;
+  transform: translate(-50%, -50%);
+}
+.moon-dot {
+  width: 45px;
+  height: 45px;
+  background: radial-gradient(circle at 39% 37%, #fdf3cf, #aa9f9d);
+}
+.star-observer ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.star-observer li button,
+.star-observe {
+  width: 100%;
+}
+.star-observer small {
+  display: block;
+  color: #d3c9e8;
+}

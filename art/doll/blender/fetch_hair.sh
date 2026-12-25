@@ -11,6 +11,7 @@ OUT="${HAIR_DOWNLOADS:-$(dirname "$0")/../../../local-assets/downloads}"
 : "${SKETCHFAB_API_TOKEN:?run through scripts/with-env.sh}"
 # folder (refit_hair.py "src") and Sketchfab model uid
 MODELS=(
+  "hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7 c63a74cf3b3246d2a56911353a535df8"
   "hair-sketchfab-summer66-twintail-19984 199844b5b2d94e0fb75b0a9e11f2a7b4"
   "hair-sketchfab-greedyengine-hair-double-buns-f77fc f77fc793db8c40e09781dccd629b7f1b"
   "hair-sketchfab-marvibun-bantu-knot-hairstyle-game-read-cb069 cb0690a6891d4d528dc1a6b49702dbd3"
@@ -23,6 +24,7 @@ MODELS=(
   "hair-sketchfab-pocolov-pocolov-hair-17-605ea 605ea5ffc77845cd8b5ffd32b6ef9e77"
   "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876 6a876007572c464da5184eb99af0c5f7"
   "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c bd74c3f6166c41778474cbe0485dda1d"
+  "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007 a60076ccce524d30867ac88fe994870c"
   "hair-sketchfab-miccall-female-hairs-0a391 0a391b6508a241f4b0b399f403ee4602"
   "bag-sketchfab-eeelabvisual-classic-clutch-88b83 88b8350508204b8f844c224ac5d89c37"
   "bag-sketchfab-eeelabvisual-tote-bag-fbbb4 fbbb42068b4649139099e213db039531"

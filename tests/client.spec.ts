@@ -1210,11 +1210,24 @@ test("Graphics opens from Menu, flips to Custom and saves the choice", async ({
     presets.getByRole("radio", { name: "Performance" }),
   ).toBeChecked();
   await expect(presets.getByRole("radio", { name: "Custom" })).toHaveCount(0);
-  await panel.getByRole("checkbox", { name: "Shadows" }).check();
+  await expect(
+    panel.getByRole("checkbox", { name: "High-quality models" }),
+  ).not.toBeChecked();
+  await panel.getByRole("checkbox", { name: "High-quality models" }).check();
   await expect(presets.getByRole("radio", { name: "Custom" })).toBeChecked();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-model-detail",
+    "high",
+  );
+  await panel.getByRole("checkbox", { name: "Shadows" }).check();
   await expect
     .poll(async () => (await readSave(page)).settings?.graphics)
-    .toMatchObject({ preset: "custom", shadows: true });
+    .toMatchObject({
+      preset: "custom",
+      tier: "low",
+      highDetail: true,
+      shadows: true,
+    });
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(menuButton).toBeFocused();
@@ -2904,6 +2917,56 @@ test("Take a photo saves a framed snapshot named for the place", async ({
     /^daydaze-the-coconut-grove-\d{4}-\d{2}-\d{2}-\d{4}\.png$/,
   );
   expect(errors).toEqual([]);
+});
+
+test("photography assignments and apartment framing survive reload", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(`${STILL}&room=apartment`);
+  const picture = page.waitForEvent("download");
+  await (await fromMenu(page, "Take a photo")).click();
+  await picture;
+  await (await fromMenu(page, "Collections")).click();
+  const collections = page.getByRole("dialog", { name: "Collections" });
+  const assignment = collections
+    .getByRole("listitem")
+    .filter({ hasText: "Home in the City" });
+  await expect(assignment).toContainText("Completed");
+  const frame = collections.getByRole("button", {
+    name: /^Frame snapshot at /,
+  });
+  await frame.click();
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
+
+  await page.reload();
+  await (await fromMenu(page, "Collections")).click();
+  await expect(assignment).toContainText("Completed");
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
+});
+
+test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(
+    `${STILL}&room=hotel-rooftop&at=-3.2,5.2&time=23:00&weather=clear`,
+  );
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  const journal = page.getByRole("dialog", { name: "Sky journal" });
+  await journal.getByRole("button", { name: "Observe Orion" }).click();
+  await expect(journal).toContainText("Orion recorded in your sky journal.");
+  await expect(journal).toContainText("1/8");
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  await expect(journal).toContainText("1/8");
+  await expect(
+    journal.getByRole("button", { name: "Observe Orion" }),
+  ).toBeDisabled();
 });
 
 test("the photo booth saves a solo polaroid to the apartment gallery", async ({
@@ -8034,6 +8097,18 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   await expect(
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
+});
+
+test("cancelled telescope walk can be requested again", async ({ page }) => {
+  await page.goto(
+    "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
+  );
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await page.getByRole("button", { name: "Cancel walk to telescope" }).click();
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cancel walk to telescope" }),
+  ).toBeVisible();
 });
 
 test("city car meet checks in a nearby parked car once", async ({ page }) => {

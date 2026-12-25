@@ -1394,6 +1394,42 @@ test("updateProgress and persistAccountSaveWithRev report committed progress rev
   assert.equal(saved.save.progression.xp.street, first.state.xp.street);
 });
 
+test("client photo sets merge across concurrent saves without granting server Fame", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "Mango");
+  const save = createDefaultSave("Mango");
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  await Promise.all([
+    persistAccountSave(
+      db,
+      "u",
+      save.name,
+      {
+        ...save,
+        photoAssignments: ["marina-sunrise", "beachside-sunset"],
+      },
+      NOW + 1,
+    ),
+    persistAccountSave(
+      db,
+      "u",
+      save.name,
+      {
+        ...save,
+        photoAssignments: ["aquarium-blue", "fairground-over-water"],
+      },
+      NOW + 2,
+      true,
+    ),
+  ]);
+  const retry = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(retry !== "busy");
+  assert.equal(retry.photoAssignments?.length, 4);
+  assert.equal(retry.progression.xp.fame, 0);
+  const board = await ladderBoard(db, "fame", "u", NOW + 3);
+  assert.equal(board.you?.value ?? 0, 0);
+});
+
 test("concurrent car meet uploads retain the newest slot and attendance", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u_meet", "Meet");

@@ -18,6 +18,7 @@ import {
   PEDESTRIAN_DOLLS,
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
+import { bodyOf } from "../../game/look.ts";
 import {
   heldForFight,
   streetPose,
@@ -96,7 +97,7 @@ const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
 /** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
 let coldLabelMaterial: THREE.SpriteMaterial | null = null;
-function getColdLabelMaterial(): THREE.SpriteMaterial | null {
+export function getColdLabelMaterial(): THREE.SpriteMaterial | null {
   if (coldLabelMaterial) return coldLabelMaterial;
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
@@ -137,10 +138,12 @@ function Walker({ index }: { index: number }) {
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
+  const walkerPos = useRef({ x: 0, z: 0 });
   const p = PEDESTRIANS[index];
   const fighting = fightStatus.use().npc === index;
   const npcId = `ped-${index}`;
   useEffect(() => {
+    mountedWalkers.set(index, walkerPos.current);
     return () => {
       mountedWalkers.delete(index);
     };
@@ -172,7 +175,7 @@ function Walker({ index }: { index: number }) {
     const now = walkerAt(index, streetTime - pausedLag.current, pose.current);
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
-      infectedNpcs.has(npcId)
+      coldDesk.forcedSickNpcId === npcId
     ) {
       heardForceSick.current = coldDesk.forceNearestNpcSickAt;
       nextSneeze.current = t + 0.5;
@@ -215,7 +218,8 @@ function Walker({ index }: { index: number }) {
     }
     outX += avoidX.current;
     outZ += avoidZ.current;
-    mountedWalkers.set(index, { x: outX, z: outZ });
+    walkerPos.current.x = outX;
+    walkerPos.current.z = outZ;
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const nowMs = Date.now();
@@ -297,10 +301,12 @@ function Walker({ index }: { index: number }) {
       nextSneeze.current =
         t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
       if (isSickNpc) {
-        // Sick walkers sometimes cough instead of sneezing (also spreads germs nearby).
-        if (coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
+        const forced = coldDesk.forcedSickNpcId === npcId;
+        // Sick walkers sometimes cough instead of sneezing (skip for dev-forced sneeze).
+        if (!forced && coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
           const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-          if (dist <= 10) playCough(sev !== "mild", dist);
+          if (dist <= 10)
+            playCough(sev !== "mild", dist, bodyOf(p.look) !== "masculine");
           const covered = npcCoversSneeze(coldRoll());
           const npcMasked = npcWearsMask(npcId, hourBucket);
           if (
@@ -347,9 +353,11 @@ function Walker({ index }: { index: number }) {
         n: (walking.current.react?.n ?? 0) + 1,
       };
       const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-      if (dist <= 10) playSneeze(dist);
-      const covered = npcCoversSneeze(coldRoll());
-      const npcMasked = npcWearsMask(npcId, hourBucket);
+      if (dist <= 10) playSneeze(dist, bodyOf(p.look) !== "masculine");
+      const forced = coldDesk.forcedSickNpcId === npcId;
+      if (forced) coldDesk.forcedSickNpcId = null;
+      const covered = forced ? false : npcCoversSneeze(coldRoll());
+      const npcMasked = forced ? false : npcWearsMask(npcId, hourBucket);
       if (!npcMasked) {
         coldDesk.onExpose?.({
           fromPos: [outX, outZ],

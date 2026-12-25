@@ -21,7 +21,7 @@ import { TREE_VARIANTS, type TreeSpot } from "../../game/city/plan.ts";
 import { TREE_LOW_FAR } from "../../game/city/tuning.ts";
 import { leafTint } from "../../game/city/treeLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
@@ -165,7 +165,7 @@ function place(
 }
 
 export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const far = useLevel(true);
   // the low tier draws every tree far off, so its near level is the cached
   // far models (never filled): the full-detail files are never fetched

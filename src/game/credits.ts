@@ -731,11 +731,48 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/sandyrb/sounds/41385/",
         usedFor: "Cold wet/severe cough (`cough-wet.ogg`).",
       },
+      {
+        title: "sneeze",
+        author: "jes5ika",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jes5ika/sounds/370761/",
+        usedFor: "Cold female sneeze one-shot (`sneeze-f-b.ogg`).",
+      },
+      {
+        title: "Girl Cough",
+        author: "thatkellytrna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/thatkellytrna/sounds/425777/",
+        usedFor: "Cold female mild cough (`cough-mild-f.ogg`, trimmed).",
+      },
+      {
+        title: "girl_coughing",
+        author: "JollySea",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/JollySea/sounds/30830/",
+        usedFor: "Cold female severe cough (`cough-severe-f.ogg`).",
+      },
     ],
   },
   {
     title: "3D models",
     entries: [
+      {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "Vintage instant camera on the apartment photo shelf, with three detail levels.",
+      },
+      {
+        title: "Telescope",
+        author: "Deadfish Entertainment",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/telescope-69397ac9356e41938bf21c47ee128f07",
+        usedFor:
+          "The Marquise Rooftop observing station, with three detail levels.",
+      },
       {
         title: "(PSX) - Asian Street Food Pack",
         author: "Kasugay𓅂",
@@ -3345,12 +3382,28 @@ export const CREDITS: readonly {
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Male Fashion Hair collection 08 lowpoly haircard",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
+        usedFor:
+          "Three hairstyles (long half up, Viking undercut and slicked flow) from the untextured hair-card collection, split from their mannequins and fitted to both dolls. A generated strand image adds tintable detail and soft edges (art/doll/blender/split_vp08.py and refit_hair.py).",
+      },
+      {
         title: "12 Real-time woman Hairstyles collection 09",
         author: "Vincent Page",
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/a2464050ef6f447dbff9ecde1fdb36ca",
         usedFor:
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Braided Tied-back Short Hair",
+        author: "createaccess",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/braided-tied-back-short-hair-c63a74cf3b3246d2a56911353a535df8",
+        usedFor:
+          "The Braided tie-back hairstyle: braids sculpted back from the hairline into two short plaited tails, untextured, fitted to our heads by its own crown, lifted off the skin, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
         title: "FREE Male Fashion Hair collection 01 lowpoly",

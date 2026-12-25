@@ -12,7 +12,9 @@ import {
   defaultGraphics,
   detailOf,
   forcedGraphics,
+  modelDetailOf,
   presetGraphics,
+  resolveModelDetail,
 } from "./graphics.ts";
 
 test("auto starts on Balanced's values", () => {
@@ -194,4 +196,55 @@ test("static props gain geometry and texture detail as the camera approaches", (
   assert.equal(staticAssetDetail("high", 4 ** 2), "high");
   assert.equal(staticAssetDetail("ultra", 10 ** 2), "high");
   assert.equal(staticAssetDetail("high", 16 ** 2), "medium");
+});
+
+test("high-quality models can be enabled independently of Performance lighting", () => {
+  const performance = presetGraphics("performance");
+  assert.equal(modelDetailOf(performance), "low");
+  assert.equal(modelDetailOf(presetGraphics("balanced")), "high");
+  assert.equal(modelDetailOf(presetGraphics("realistic")), "high");
+  const custom = changeAdvanced(performance, { highDetail: true });
+  assert.equal(custom.preset, "custom");
+  assert.equal(custom.tier, "low");
+  assert.equal(custom.shadows, false);
+  assert.equal(modelDetailOf(custom), "high");
+  assert.deepEqual(cleanGraphics(JSON.parse(JSON.stringify(custom))), custom);
+});
+
+test("old custom saves and Auto retain their tier's model detail by default", () => {
+  assert.equal(
+    modelDetailOf(cleanGraphics({ preset: "custom", tier: "low" })),
+    "low",
+  );
+  assert.equal(
+    modelDetailOf(
+      cleanGraphics({ preset: "custom", tier: "ultra", highDetail: "yes" }),
+    ),
+    "high",
+  );
+  assert.equal(modelDetailOf(autoGraphics(0)), "high");
+  assert.equal(modelDetailOf(autoGraphics(2)), "low");
+});
+
+test("a scene shows the player's model detail only for the tier it was set on", () => {
+  const lowButDetailed = changeAdvanced(presetGraphics("performance"), {
+    highDetail: true,
+  });
+  assert.equal(resolveModelDetail(lowButDetailed, "low"), "high");
+  const highButLight = changeAdvanced(presetGraphics("realistic"), {
+    highDetail: false,
+  });
+  assert.equal(resolveModelDetail(highButLight, "ultra"), "low");
+  // a preview forced to another tier ignores the setting and uses the tier's
+  assert.equal(resolveModelDetail(lowButDetailed, "high"), "high");
+  assert.equal(resolveModelDetail(highButLight, "low"), "low");
+});
+
+test("cleanGraphics keeps every valid stored tier and repairs an invalid one", () => {
+  for (const tier of ["low", "high", "ultra"] as const)
+    assert.equal(cleanGraphics({ preset: "custom", tier }).tier, tier);
+  assert.equal(
+    cleanGraphics({ preset: "custom", tier: "extreme" }).tier,
+    defaultGraphics().tier,
+  );
 });
