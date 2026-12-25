@@ -986,6 +986,7 @@ test("a save from before the Graphics menu migrates its quality setting", () => 
 test("custom graphics settings survive a save and load", () => {
   const save = createDefaultSave("Kept Name");
   save.settings.graphics = changeAdvanced(presetGraphics("realistic"), {
+    highDetail: false,
     ao: false,
     fpsCap: 30,
   });
