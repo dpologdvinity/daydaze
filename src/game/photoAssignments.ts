@@ -1,4 +1,5 @@
 // City photography assignments match the game world at the moment of capture.
+import { unionIds } from "./idUnion.ts";
 import type { Neighborhood } from "./city/layout.ts";
 import type { RoomId } from "./rooms.ts";
 import { addXp, type Progression } from "./progression/progression.ts";
@@ -142,8 +143,7 @@ export function mergePhotoAssignments(
   current: PhotoAssignmentId[],
   incoming: readonly PhotoAssignmentId[],
 ): PhotoAssignmentId[] {
-  const newIds = incoming.filter((id) => !current.includes(id));
-  return newIds.length ? [...new Set([...current, ...newIds])] : current;
+  return unionIds(current, incoming);
 }
 
 function matches(entry: Assignment, shot: PhotoContext): boolean {
