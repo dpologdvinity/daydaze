@@ -51,6 +51,7 @@ import {
 } from "../../audio/coldSounds.ts";
 import {
   coldDesk,
+  healedNpcs,
   infectedNpcs,
   isNpcInfected,
   mountedWalkers,
@@ -220,7 +221,8 @@ function Walker({ index }: { index: number }) {
     const nowMs = Date.now();
     const hourBucket = Math.floor(nowMs / 3_600_000);
     const isSickNpc =
-      isNpcInfected(npcId, nowMs) || npcHasCold(npcId, hourBucket);
+      !healedNpcs.has(npcId) &&
+      (isNpcInfected(npcId, nowMs) || npcHasCold(npcId, hourBucket));
     const sev = npcColdSeverity(npcId, hourBucket);
     // player sneezed: check if this walker was in the spray cone
     if (coldDesk.lastPlayerSneezeAt !== heardSneeze.current) {
@@ -234,7 +236,10 @@ function Walker({ index }: { index: number }) {
         indoor: false,
       });
       if (chance > 0) {
-        if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
+        if (coldRoll() < chance) {
+          healedNpcs.delete(npcId);
+          infectedNpcs.set(npcId, Date.now());
+        }
       }
       if (chance > 0 && !fightHeld) {
         if (!now.reaction) {
@@ -333,7 +338,9 @@ function Walker({ index }: { index: number }) {
         }
       }
     }
-    if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
+    if (!isSickNpc) {
+      pendingSneeze.current = 0;
+    } else if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
       pendingSneeze.current = 0;
       walking.current.react = {
         id: reactionClip("sneeze"),
