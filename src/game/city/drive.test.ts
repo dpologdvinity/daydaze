@@ -8,11 +8,16 @@ import { carObb } from "./carSolids.ts";
 import { PARKED_CARS } from "./dressing.ts";
 import { circleVsSolidMtv, type SolidVolume } from "../solids.ts";
 import {
+  cleanGarageDamage,
   cleanParkedCar,
+  collisionMoveFits,
   exitPoint,
   HOME_PARKING,
+  modsOf,
   onRoad,
   parkedMoveFits,
+  parkedOrHome,
+  type ParkedCar,
   stepCityCar,
 } from "./drive.ts";
 import {
@@ -23,6 +28,7 @@ import {
   pumpBays,
   stationAt,
 } from "./gasStations.ts";
+import { must } from "../typed.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 import { BODY_WHEELS } from "../driving/wheels.ts";
 import { startCity, stepSession } from "../speedway/session.ts";
@@ -426,4 +432,57 @@ test("a car starting overlapped with a parked car can escape outward", () => {
   );
   assert.ok(s.position[0] > HOME_PARKING.at[0] + 3);
   assert.ok(onRoad(s.position, half));
+});
+
+test("saved damage is clamped and kept only for garage cars", () => {
+  assert.deepEqual(cleanGarageDamage(null, ["a"]), {});
+  assert.deepEqual(cleanGarageDamage("x", ["a"]), {});
+  assert.deepEqual(
+    cleanGarageDamage({ a: 0.4, b: 0.9, c: 7, d: 0, e: "bad" }, [
+      "a",
+      "c",
+      "d",
+      "e",
+      "z",
+    ]),
+    { a: 0.4, c: 1 },
+  );
+  const known = () => true;
+  const car = { id: "q", color: "#ff4fb3", at: [30, 3], yaw: 0, fuel: 1 };
+  assert.equal(cleanParkedCar({ ...car, damage: 3 }, known)?.damage, 1);
+  assert.equal(cleanParkedCar({ ...car, damage: 0 }, known)?.damage, undefined);
+});
+
+test("no saved car parks the starter sedan at home; mods carry over only when set", () => {
+  const home = parkedOrHome(null);
+  assert.equal(home.id, "quill-lite");
+  assert.deepEqual(home.at, HOME_PARKING.at);
+  const mine: ParkedCar = {
+    id: "x",
+    color: "#000000",
+    at: [1, 2],
+    yaw: 0,
+    fuel: 0.5,
+  };
+  assert.equal(parkedOrHome(mine), mine);
+  assert.deepEqual(modsOf({}), {});
+  assert.deepEqual(modsOf({ rims: "gold", wrap: "checker" }), {
+    rims: "gold",
+    wrap: "checker",
+  });
+  assert.deepEqual(modsOf({ glow: "cyan", tint: "limo" }), {
+    glow: "cyan",
+    tint: "limo",
+  });
+});
+
+test("collisionMoveFits needs asphalt and clearance from the pump islands", () => {
+  assert.equal(collisionMoveFits([0, 0], 0.5), true);
+  assert.equal(collisionMoveFits([0, 500], 0.5), false);
+  const island = must(islandsOf(GAS_STATIONS[0])[0]);
+  // the pad beside an island is drivable; its middle is a wall
+  assert.equal(collisionMoveFits([island[0][0] - 3, island[0][1]], 0.5), true);
+  const [a, , b] = island;
+  const inside: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  assert.equal(collisionMoveFits(inside, 0.5), false);
 });
