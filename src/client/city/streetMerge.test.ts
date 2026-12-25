@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import type { StreetKind } from "../../game/city/streetPieces.ts";
-import { PIECE_HEIGHT, mergePieces, type PieceModel } from "./streetMerge.ts";
+import {
+  PIECE_HEIGHT,
+  mergePieces,
+  pieceModels,
+  type PieceModel,
+} from "./streetMerge.ts";
 
 /** A unit square on the ground, facing up, two triangles. */
 const quad = (): PieceModel => ({
@@ -70,5 +75,89 @@ test("only the listed kinds go in, and none means no geometry", () => {
       "drain",
     ]),
     null,
+  );
+});
+
+/** A kit mesh named `name`: a triangle, optionally with uv, color and index. */
+function kitMesh(
+  name: string,
+  opts: {
+    uv?: boolean;
+    color?: boolean;
+    index?: boolean;
+    normal?: boolean;
+  } = {},
+) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute(
+    "position",
+    new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1]), 3),
+  );
+  if (opts.normal !== false)
+    g.setAttribute(
+      "normal",
+      new THREE.BufferAttribute(
+        new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]),
+        3,
+      ),
+    );
+  if (opts.uv)
+    g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(6), 2));
+  if (opts.color)
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(9), 3));
+  if (opts.index !== false) g.setIndex([0, 1, 2]);
+  const mesh = new THREE.Mesh(g);
+  mesh.name = name;
+  return mesh;
+}
+
+test("pieceModels reads each kit piece by name, with its optional attributes", () => {
+  const scene = new THREE.Scene();
+  const moved = kitMesh("crosswalk", { uv: true });
+  moved.position.set(10, 0, 0);
+  scene.add(moved, kitMesh("bollard", { color: true }));
+  const models = pieceModels(scene);
+  assert.deepEqual([...models.keys()].sort(), ["bollard", "crosswalk"]);
+  const crosswalk = models.get("crosswalk");
+  assert.ok(crosswalk?.uv);
+  assert.equal(crosswalk.color, null);
+  // the node transform is baked into the positions
+  assert.equal(crosswalk.position.getX(0), 10);
+  assert.deepEqual(Array.from(crosswalk.index), [0, 1, 2]);
+  const bollard = models.get("bollard");
+  assert.equal(bollard?.uv, null);
+  assert.ok(bollard?.color);
+});
+
+test("pieceModels skips unknown names, non-meshes and incomplete geometry", () => {
+  const scene = new THREE.Scene();
+  scene.add(
+    kitMesh("lamp-post"),
+    kitMesh("stop", { index: false }),
+    kitMesh("slow", { normal: false }),
+    new THREE.Group(),
+  );
+  const group = new THREE.Group();
+  group.name = "corner";
+  scene.add(group);
+  assert.equal(pieceModels(scene).size, 0);
+});
+
+test("merged solids carry their vertex colors", () => {
+  const color = new THREE.BufferAttribute(
+    new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]),
+    3,
+  );
+  const solid: PieceModel = { ...quad(), uv: null, color };
+  const g = mergePieces(
+    [{ kind: "bollard", x: 0, z: 0, yaw: 0, sx: 1, sz: 1 }],
+    new Map([["bollard", solid]]),
+    ["bollard"],
+  );
+  assert.ok(g);
+  assert.equal(g.getAttribute("uv"), undefined);
+  assert.deepEqual(
+    g.getAttribute("color").array.slice(0, 6),
+    new Float32Array([1, 0, 0, 0, 1, 0]),
   );
 });

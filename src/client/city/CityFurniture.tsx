@@ -35,7 +35,7 @@ import {
 import { machineColor } from "../../game/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useGraphics, useQuality } from "../world/quality.ts";
+import { useGraphics, useDetail } from "../world/quality.ts";
 import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
@@ -333,7 +333,7 @@ const MESHY_KINDS = new Set([
 ]);
 
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const { ao } = useGraphics();
   const { spots: allSpots, at, overview } = cityFurniture.use();
   // the Meshy props (MeshyStreet.tsx) replace the kit's traffic lights,

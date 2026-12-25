@@ -20,7 +20,7 @@ import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { cameraHold } from "../world/cameraHold.ts";
 import { driving } from "../world/driving.ts";
 import { isSceneReady } from "../world/ready.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { playSoundFile, setLoop } from "../../audio/soundFiles.ts";
 import { busAudioFrame, type BusAudioState } from "../../audio/streetAudio.ts";
 import { Doll } from "../avatar/Doll.tsx";
@@ -94,7 +94,7 @@ function Rider({
   );
 }
 export function CityTransit({ player }: { player: Player }) {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const { models, all } = useTransitModels(KINDS, 4);
   const shelter = useGLTF(STOP_URL);
   const stopMeshes = useMemo(

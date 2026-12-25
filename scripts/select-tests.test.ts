@@ -1,5 +1,8 @@
 // Tests for picking which browser tests a pull request runs from the files it
 // changed and the test map recorded on main (scripts/select-tests.ts).
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -10,6 +13,7 @@ import {
   specImportClosure,
   specTitlesOf,
   toolchainChanged,
+  moduleFiles,
   toolchainMovedSince,
   type TestMapEntry,
 } from "./select-tests.ts";
@@ -840,4 +844,28 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
     ).kind,
     "all",
   );
+});
+
+test("moduleFiles lists non-test sources and skips tests, node_modules and missing dirs", () => {
+  const root = mkdtempSync(join(tmpdir(), "mods-"));
+  try {
+    mkdirSync(join(root, "src/node_modules"), { recursive: true });
+    writeFileSync(join(root, "src/a.ts"), "");
+    writeFileSync(join(root, "src/b.tsx"), "");
+    writeFileSync(join(root, "src/a.test.ts"), "");
+    writeFileSync(join(root, "src/readme.md"), "");
+    writeFileSync(join(root, "src/node_modules/dep.ts"), "");
+    assert.deepEqual(
+      moduleFiles([join(root, "src"), join(root, "missing")]).sort(),
+      [join(root, "src/a.ts"), join(root, "src/b.tsx")],
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("toolchainMovedSince reads real manifests: unknown revision moved, unchanged HEAD not", () => {
+  const dep = ["package.json"];
+  assert.equal(toolchainMovedSince(dep, "no-such-rev-0000"), true);
+  assert.equal(toolchainMovedSince(dep, "HEAD"), false);
 });

@@ -1205,11 +1205,24 @@ test("Graphics opens from Menu, flips to Custom and saves the choice", async ({
     presets.getByRole("radio", { name: "Performance" }),
   ).toBeChecked();
   await expect(presets.getByRole("radio", { name: "Custom" })).toHaveCount(0);
-  await panel.getByRole("checkbox", { name: "Shadows" }).check();
+  await expect(
+    panel.getByRole("checkbox", { name: "High-quality models" }),
+  ).not.toBeChecked();
+  await panel.getByRole("checkbox", { name: "High-quality models" }).check();
   await expect(presets.getByRole("radio", { name: "Custom" })).toBeChecked();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-model-detail",
+    "high",
+  );
+  await panel.getByRole("checkbox", { name: "Shadows" }).check();
   await expect
     .poll(async () => (await readSave(page)).settings?.graphics)
-    .toMatchObject({ preset: "custom", shadows: true });
+    .toMatchObject({
+      preset: "custom",
+      tier: "low",
+      highDetail: true,
+      shadows: true,
+    });
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(menuButton).toBeFocused();
@@ -2848,6 +2861,32 @@ test("Take a photo saves a framed snapshot named for the place", async ({
     /^daydaze-the-coconut-grove-\d{4}-\d{2}-\d{2}-\d{4}\.png$/,
   );
   expect(errors).toEqual([]);
+});
+
+test("photography assignments and apartment framing survive reload", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(`${STILL}&room=apartment`);
+  const picture = page.waitForEvent("download");
+  await (await fromMenu(page, "Take a photo")).click();
+  await picture;
+  await (await fromMenu(page, "Collections")).click();
+  const collections = page.getByRole("dialog", { name: "Collections" });
+  const assignment = collections
+    .getByRole("listitem")
+    .filter({ hasText: "Home in the City" });
+  await expect(assignment).toContainText("Completed");
+  const frame = collections.getByRole("button", {
+    name: /^Frame snapshot at /,
+  });
+  await frame.click();
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
+
+  await page.reload();
+  await (await fromMenu(page, "Collections")).click();
+  await expect(assignment).toContainText("Completed");
+  await expect(frame).toHaveAttribute("aria-pressed", "true");
 });
 
 test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
