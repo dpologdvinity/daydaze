@@ -4,6 +4,9 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  isLabelEvent,
+  isStaleInput,
+  isStringArray,
   MARKER,
   commentBody,
   missingLabels,
@@ -143,4 +146,33 @@ test("two additions in the same second: the later event id wins", () => {
     { label: "priority: ★★", at: "2026-11-30T10:00:00Z", id: 102 },
   ];
   assert.deepEqual(staleLabels(names, events), ["priority: ★"]);
+});
+
+test("isStringArray accepts only arrays of strings", () => {
+  assert.equal(isStringArray(["a", "b"]), true);
+  assert.equal(isStringArray([]), true);
+  assert.equal(isStringArray(["a", 1]), false);
+  assert.equal(isStringArray("a"), false);
+});
+
+test("isLabelEvent needs a string label and at, and a numeric id when present", () => {
+  assert.equal(isLabelEvent({ label: "x", at: "t" }), true);
+  assert.equal(isLabelEvent({ label: "x", at: "t", id: 4 }), true);
+  assert.equal(isLabelEvent({ label: "x", at: "t", id: "4" }), false);
+  assert.equal(isLabelEvent({ label: 1, at: "t" }), false);
+  assert.equal(isLabelEvent({ label: "x" }), false);
+  assert.equal(isLabelEvent({ at: "t" }), false);
+  assert.equal(isLabelEvent(null), false);
+  assert.equal(isLabelEvent("x"), false);
+});
+
+test("isStaleInput needs a label list and well-formed events", () => {
+  const ok = { labels: ["a"], events: [{ label: "a", at: "t" }] };
+  assert.equal(isStaleInput(ok), true);
+  assert.equal(isStaleInput({ ...ok, events: [{ label: 1 }] }), false);
+  assert.equal(isStaleInput({ ...ok, events: "no" }), false);
+  assert.equal(isStaleInput({ ...ok, labels: [1] }), false);
+  assert.equal(isStaleInput({ events: [] }), false);
+  assert.equal(isStaleInput({ labels: [] }), false);
+  assert.equal(isStaleInput(null), false);
 });

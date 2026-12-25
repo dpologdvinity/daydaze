@@ -11,7 +11,7 @@ import { meshyDir } from "../../game/meshyModels.ts";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { PropSet } from "../rooms/shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 
 /** How far (meters) the player is from a crown's door to draw it, per tier. */
 const REACH = { low: 60, other: 140 } as const;
@@ -23,7 +23,7 @@ const METALNESS = 0.1;
 const AT = [[0, 0, 0, 0]] as const;
 
 export function FacadeCrowns({ player }: { player: Player }): JSX.Element {
-  const reach = useQuality() === "low" ? REACH.low : REACH.other;
+  const reach = useDetail() === "low" ? REACH.low : REACH.other;
   // which crowns are drawn: bit i is PLACED_CROWNS[i] (a mask, so the check
   // allocates nothing; a street has far fewer than 31 crowns)
   const [near, setNear] = useState(0);

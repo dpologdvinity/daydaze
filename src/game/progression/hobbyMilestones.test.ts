@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave } from "../save.ts";
-import { cleanHobbyClaims, earnedHobbyMilestones } from "./hobbyMilestones.ts";
+import {
+  cleanHobbyClaims,
+  earnedHobbyMilestones,
+  mergeHobbyRecords,
+} from "./hobbyMilestones.ts";
 import { payHobbyMilestones } from "./activities.ts";
 
 test("a harvest achieves the first crop milestone and never pays twice", () => {
@@ -38,4 +42,14 @@ test("farm and garden milestones use different claims even for the same crop", (
     ]),
     ["farm:tomato:5", "garden:tomato:15"],
   );
+});
+
+test("merging hobby records keeps the furthest car meet attendance and the same object when nothing changes", () => {
+  const base = createDefaultSave("Mia");
+  const ahead = { ...base, carMeets: { slot: 9, attended: 3 } };
+  const behind = { ...base, carMeets: { slot: 4, attended: 1 } };
+  assert.deepEqual(mergeHobbyRecords(base, ahead).carMeets, ahead.carMeets);
+  assert.deepEqual(mergeHobbyRecords(behind, ahead).carMeets, ahead.carMeets);
+  assert.equal(mergeHobbyRecords(ahead, behind), ahead);
+  assert.equal(mergeHobbyRecords(base, base), base);
 });
