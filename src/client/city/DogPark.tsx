@@ -29,7 +29,7 @@ import {
 } from "../../game/city/dogPark.ts";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
@@ -72,7 +72,7 @@ export function DogPark({ player }: { player: Player }): JSX.Element | null {
 }
 
 function Yard(): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const canvas = useThree((s) => s.gl.domElement);
   const gltfs = useGLTF(PATHS);
   const { neon } = useDaylight();
