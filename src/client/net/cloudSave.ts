@@ -11,6 +11,10 @@ import {
   type PhotoAssignmentId,
 } from "../../game/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import {
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "../../game/city/carMeets.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -36,10 +40,12 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedMeets = useRef<CarMeetJournal | undefined>(undefined);
   const confirmedJournal = useRef<FishJournal>({});
   const confirmedPhotos = useRef<PhotoAssignmentId[]>([]);
   const confirmedStrains = useRef<StrainCollection>([]);
   useEffect(() => {
+    confirmedMeets.current = undefined;
     confirmedJournal.current = {};
     confirmedPhotos.current = [];
     confirmedStrains.current = [];
@@ -55,6 +61,10 @@ export function useCloudSave(
             ?.storeSave(value)
             .then((r) => {
               if (r.ok && sent === account.get().me?.id) {
+                confirmedMeets.current = mergeCarMeetJournal(
+                  confirmedMeets.current,
+                  r.value.carMeets,
+                );
                 confirmedJournal.current = mergeFishJournals(
                   confirmedJournal.current,
                   r.value.fishJournal,
@@ -79,6 +89,10 @@ export function useCloudSave(
                 }
                 onSave((current) => {
                   if (!sameSaveIdentity(current, r.value)) return current;
+                  const carMeets = mergeCarMeetJournal(
+                    current.carMeets,
+                    r.value.carMeets,
+                  );
                   const fishJournal = mergeFishJournals(
                     current.fishJournal,
                     r.value.fishJournal,
@@ -92,7 +106,8 @@ export function useCloudSave(
                     beforePhotos,
                     r.value.photoAssignments ?? [],
                   );
-                  return fishJournal === current.fishJournal &&
+                  return carMeets === current.carMeets &&
+                    fishJournal === current.fishJournal &&
                     photoAssignments === beforePhotos &&
                     strainCollection === current.strainCollection
                     ? current
@@ -100,6 +115,7 @@ export function useCloudSave(
                         ...current,
                         fishJournal,
                         strainCollection,
+                        ...(carMeets ? { carMeets } : {}),
                         ...(photoAssignments.length
                           ? { photoAssignments }
                           : {}),
@@ -139,6 +155,7 @@ export function useCloudSave(
         const adoptCloudProgress = activeId
           ? acceptProgressRevision(activeId, cloud.progressRev)
           : true;
+        confirmedMeets.current = cloud.value.carMeets;
         confirmedJournal.current = cloud.value.fishJournal;
         confirmedPhotos.current = cloud.value.photoAssignments ?? [];
         confirmedStrains.current = cloud.value.strainCollection;
@@ -192,6 +209,8 @@ export function useCloudSave(
           confirmedPhotos.current,
           local.photoAssignments ?? [],
         ) !== confirmedPhotos.current ||
+        mergeCarMeetJournal(confirmedMeets.current, local.carMeets) !==
+          confirmedMeets.current ||
         mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
           confirmedJournal.current ||
         mergeStrainCollections(
@@ -204,6 +223,20 @@ export function useCloudSave(
           ?.storeSave(local, true)
           .then((r) => {
             if (r.ok && sent === account.get().me?.id) {
+              confirmedMeets.current = mergeCarMeetJournal(
+                confirmedMeets.current,
+                r.value.carMeets,
+              );
+              onSave((current) => {
+                if (!sameSaveIdentity(current, r.value)) return current;
+                const carMeets = mergeCarMeetJournal(
+                  current.carMeets,
+                  r.value.carMeets,
+                );
+                return carMeets && carMeets !== current.carMeets
+                  ? { ...current, carMeets }
+                  : current;
+              });
               confirmedJournal.current = mergeFishJournals(
                 confirmedJournal.current,
                 r.value.fishJournal,

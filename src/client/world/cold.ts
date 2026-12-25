@@ -1,0 +1,200 @@
+// Bridge cold progression, sneezing, mask protection, and the saved cold
+// state owned by App. Mirrors world/injury.ts.
+
+import {
+  DEFAULT_COLD,
+  MILD_COLD_MS,
+  type ColdSave,
+  type ColdSeverity,
+  type CoverKind,
+} from "../../game/cold.ts";
+import type { ArgSide } from "../../game/coldArgs.ts";
+import type { Vec2 } from "../../game/walk.ts";
+import { playerSpot } from "./playerSpot.ts";
+
+export type ColdSneezeEvent = {
+  fromPos: Vec2;
+  fromYaw: number;
+  sneezerMasked: boolean;
+  severity?: ColdSeverity;
+  kind?: "sneeze" | "cough";
+  coverKind?: CoverKind;
+  indoor?: boolean;
+};
+
+export const coldDesk: {
+  cold: ColdSave;
+  moving: boolean;
+  yaw: number;
+  lastPlayerSneezeAt: number;
+  forceNearestNpcSickAt: number;
+  /** True while the player is sitting/lying on a bed or couch (required to rest). */
+  onBedOrCouch: boolean;
+  /** Dev-only toggle: shows a floating label above sick NPCs. */
+  showColdLabels: boolean;
+  /** The player's last sneeze went into a tissue or elbow: it spreads nothing. */
+  lastSneezeCovered: boolean;
+  /** End time (ms) of the current sneeze build-up window, or 0. */
+  sneezeBuildUpUntil: number;
+  /** Whether the player covered the pending build-up sneeze. */
+  pendingSneezeCovered: boolean;
+  /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
+  contaminatedFoodUntil: number;
+  contaminatedSeverity: ColdSeverity;
+  onExpose: ((event: ColdSneezeEvent) => void) | null;
+  onFoodExposed: ((severity: ColdSeverity) => void) | null;
+  onHitByNpc:
+    ((fromPos: Vec2, hasCold: boolean, severity: ColdSeverity) => void) | null;
+  onNotice: ((msg: string) => void) | null;
+  onStartArg:
+    | ((
+        side: ArgSide,
+        fromPos: Vec2,
+        npcHasCold: boolean,
+        npcSeverity: ColdSeverity,
+      ) => void)
+    | null;
+  onDrink: (() => void) | null;
+  onSneeze: (() => void) | null;
+  onDebugStart: ((severity: ColdSeverity) => void) | null;
+  onDebugClear: (() => void) | null;
+  onDebugSetEnergy: ((energy: number) => void) | null;
+  onDebugToggleMask: (() => void) | null;
+  onDebugToggleRest: (() => void) | null;
+  onDebugMedicine: (() => void) | null;
+  onTissue: (() => void) | null;
+  onBuyTissues: (() => void) | null;
+  onCoughDrop: (() => void) | null;
+  onBuyCoughDrops: (() => void) | null;
+  onFeverPatch: (() => void) | null;
+  onBuyFeverPatches: (() => void) | null;
+  onFluTest: (() => void) | null;
+} = {
+  cold: DEFAULT_COLD,
+  moving: false,
+  yaw: 0,
+  lastPlayerSneezeAt: 0,
+  forceNearestNpcSickAt: 0,
+  onBedOrCouch: false,
+  showColdLabels: false,
+  lastSneezeCovered: false,
+  sneezeBuildUpUntil: 0,
+  pendingSneezeCovered: false,
+  contaminatedFoodUntil: 0,
+  contaminatedSeverity: "mild",
+  onExpose: null,
+  onFoodExposed: null,
+  onHitByNpc: null,
+  onNotice: null,
+  onStartArg: null,
+  onDrink: null,
+  onSneeze: null,
+  onDebugStart: null,
+  onDebugClear: null,
+  onDebugSetEnergy: null,
+  onDebugToggleMask: null,
+  onDebugToggleRest: null,
+  onDebugMedicine: null,
+  onTissue: null,
+  onBuyTissues: null,
+  onCoughDrop: null,
+  onBuyCoughDrops: null,
+  onFeverPatch: null,
+  onBuyFeverPatches: null,
+  onFluTest: null,
+};
+
+/** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
+export const infectedNpcs = new Map<string, number>();
+
+/** NPCs explicitly healed this session (overrides natural hourly colds). */
+export const healedNpcs = new Set<string>();
+
+/** True while an NPC's recorded infection has not yet expired. */
+export function isNpcInfected(npcId: string, now = Date.now()): boolean {
+  if (healedNpcs.has(npcId)) return false;
+  const at = infectedNpcs.get(npcId);
+  if (at === undefined) return false;
+  if (now - at >= MILD_COLD_MS) {
+    infectedNpcs.delete(npcId);
+    return false;
+  }
+  return true;
+}
+
+/** How many times the player has sneezed on each NPC this session. */
+export const npcSneezeCounts = new Map<string, number>();
+
+/** Live positions of mounted street walkers for dev/testing helpers. */
+export const mountedWalkers = new Map<number, { x: number; z: number }>();
+
+function nearestWalkerIndex(): number | null {
+  let bestIndex: number | null = null;
+  let bestDist = Infinity;
+  for (const [idx, pos] of mountedWalkers) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIndex = idx;
+    }
+  }
+  return bestIndex;
+}
+
+/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
+export function infectNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
+  if (bestIndex === null) return null;
+  const npcId = `ped-${bestIndex}`;
+  healedNpcs.delete(npcId);
+  infectedNpcs.set(npcId, Date.now());
+  coldDesk.forceNearestNpcSickAt = Date.now();
+  return bestIndex;
+}
+
+/** Heals the nearest mounted walker (clearing both caught and natural colds). */
+export function healNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
+  if (bestIndex === null) return null;
+  const npcId = `ped-${bestIndex}`;
+  infectedNpcs.delete(npcId);
+  healedNpcs.add(npcId);
+  return bestIndex;
+}
+
+/** Simulates an unmasked sneeze 0.8 m directly in front of the player. */
+export function simulateSneezeOnPlayer(
+  sneezerMasked = false,
+  severity: ColdSeverity = "mild",
+): void {
+  const sin = Math.sin(coldDesk.yaw);
+  const cos = Math.cos(coldDesk.yaw);
+  coldDesk.onExpose?.({
+    fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
+    fromYaw: coldDesk.yaw + Math.PI,
+    sneezerMasked,
+    severity,
+  });
+}
+
+// ?debug=1 exposes helpers for testing and screenshots (dev builds only).
+if (
+  typeof window !== "undefined" &&
+  import.meta.env.DEV &&
+  new URLSearchParams(location.search).get("debug") === "1"
+) {
+  Object.assign(window, {
+    daydazeCold: {
+      start: (severity: ColdSeverity = "mild") =>
+        coldDesk.onDebugStart?.(severity),
+      clear: () => coldDesk.onDebugClear?.(),
+      sneeze: () => coldDesk.onSneeze?.(),
+      setEnergy: (energy: number) => coldDesk.onDebugSetEnergy?.(energy),
+      toggleMask: () => coldDesk.onDebugToggleMask?.(),
+      toggleRest: () => coldDesk.onDebugToggleRest?.(),
+      medicine: () => coldDesk.onDebugMedicine?.(),
+      expose: (fromPos: Vec2, fromYaw: number, sneezerMasked = false) =>
+        coldDesk.onExpose?.({ fromPos, fromYaw, sneezerMasked }),
+    },
+  });
+}

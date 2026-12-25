@@ -3,6 +3,7 @@
 import { mergeStrainCollections } from "../../game/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;
@@ -125,6 +126,7 @@ export function mergePlayerCloudSave(
     "progression",
     "strainCollection",
     "photoAssignments",
+    "carMeets",
     "coins",
     "courier",
   ]);
@@ -188,20 +190,27 @@ export function mergePlayerCloudSave(
     added,
   );
   const strainsDirty = strainCollection !== cloud.strainCollection;
+  const carMeets = sameSaveIdentity(current, cloud)
+    ? mergeCarMeetJournal(cloud.carMeets, current.carMeets)
+    : cloud.carMeets;
+  const meetsDirty = carMeets !== cloud.carMeets;
   const cloudPhotos = cloud.photoAssignments ?? [];
   const incomingPhotos = sameSaveIdentity(current, cloud)
     ? (current.photoAssignments ?? [])
     : [];
   const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
   const photosDirty = photoAssignments !== cloudPhotos;
-  if (!walletDirty && !strainsDirty && !photosDirty) return merged;
+  if (!walletDirty && !strainsDirty && !meetsDirty && !photosDirty)
+    return merged;
   return {
     save: {
       ...merged.save,
       ...(walletDirty ? { coins, courier } : {}),
       ...(strainsDirty ? { strainCollection } : {}),
       ...(photosDirty ? { photoAssignments } : {}),
+      ...(carMeets ? { carMeets } : {}),
     },
-    dirty: merged.dirty || walletDirty || strainsDirty || photosDirty,
+    dirty:
+      merged.dirty || walletDirty || strainsDirty || meetsDirty || photosDirty,
   };
 }

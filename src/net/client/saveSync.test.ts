@@ -323,3 +323,34 @@ test("captures during a profile switch never enter the new account", () => {
     ["marina-sunrise"],
   );
 });
+
+test("car meet journals remain monotonic for the same identity and private across profile switches", () => {
+  const base = createDefaultSave("Mango");
+  const current = loadSave(
+    JSON.stringify({
+      ...base,
+      profileId: "one-profile",
+      carMeets: { slot: 20, attended: 5 },
+    }),
+    base.name,
+  );
+  const cloud = loadSave(
+    JSON.stringify({
+      ...base,
+      profileId: "one-profile",
+      carMeets: { slot: 19, attended: 4 },
+    }),
+    base.name,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(current, current, cloud).save.carMeets,
+    current.carMeets,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(current, current, {
+      ...cloud,
+      profileId: "other-profile",
+    }).save.carMeets,
+    cloud.carMeets,
+  );
+});

@@ -27,7 +27,8 @@ import {
 import { CITY_AREA } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
-import { playCrashBoom } from "../../audio/worldSounds.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
+import { playVehicleImpact } from "../../audio/vehicleImpact.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
@@ -74,9 +75,15 @@ function publishCrashEffects(s: CitySession): void {
     courierImpact.report?.(s.cargoDamage);
     s.cargoDamage = 0;
   }
-  if (s.parkedCrashSound > 0) {
-    playCrashBoom(Math.sqrt(s.parkedCrashSound / 45000));
+  if (s.parkedCrashSound || s.trafficCrashSound) {
+    const parked = s.parkedCrashSound >= s.trafficCrashSound;
+    playVehicleImpact(
+      Math.max(s.parkedCrashSound, s.trafficCrashSound),
+      parked && s.parkedCrashScrape,
+    );
     s.parkedCrashSound = 0;
+    s.parkedCrashScrape = false;
+    s.trafficCrashSound = 0;
   }
   if (s.injuryImpact) {
     s.injuryImpact = false;
@@ -173,6 +180,7 @@ export function PlayerCar({
     onFootIncident.current = null;
     session.current = s;
     driving.session = s;
+    void playSoundFile("car-door-close", 0.75);
     lastSaved.current = { car: parkedSession(s), at: performance.now() };
     stopCarApproach();
     approach.current = null;
@@ -186,6 +194,7 @@ export function PlayerCar({
     releaseControls();
     const [x, z] = clampToArea(CITY_AREA, exitPoint(s.car));
     placePlayer(player, x, z);
+    void playSoundFile("car-door-open", 0.75);
     if (s.incident) onFootIncident.current = s;
     lastSaved.current = null;
     onParkRef.current(parkedSession(s));

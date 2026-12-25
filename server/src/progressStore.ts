@@ -6,6 +6,7 @@
 import { mergeFishJournals } from "../../src/game/fishJournal.ts";
 import { mergeStrainCollections } from "../../src/game/inventory.ts";
 import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import { type Ladder } from "../../src/game/progression/progression.ts";
@@ -427,6 +428,7 @@ export async function persistAccountSaveWithRev(
       stored?.photoAssignments ?? [],
       save.photoAssignments ?? [],
     );
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
     if (hobbiesOnly && !stored) return "busy";
     const owned = {
       ...(hobbiesOnly && stored ? stored : save),
@@ -434,6 +436,7 @@ export async function persistAccountSaveWithRev(
       strainCollection,
       ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(state),
+      ...(carMeets ? { carMeets } : {}),
     };
     // Client-created photo journals are collectibles, not authoritative XP events.
     const [result] = await db.batch([

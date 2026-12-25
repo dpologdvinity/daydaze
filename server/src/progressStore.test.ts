@@ -1005,3 +1005,26 @@ test("client photo sets merge across concurrent saves without granting server Fa
   const board = await ladderBoard(db, "fame", "u", NOW + 3);
   assert.equal(board.you?.value ?? 0, 0);
 });
+
+test("concurrent car meet uploads retain the newest slot and attendance", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_meet", "Meet");
+  const save = createDefaultSave("Meet");
+  await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 20, attended: 5 } },
+    NOW,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 19, attended: 4 } },
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.carMeets, { slot: 20, attended: 5 });
+});

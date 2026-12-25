@@ -1,8 +1,12 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
+import { coldDesk } from "./cold.ts";
+import { getDevWalkSpeed } from "./dev/store.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
+import { fightPosition, fighting } from "../fight/state.ts";
 import { playerSpot } from "./playerSpot.ts";
 import { liftOf, mirrored, roleMove } from "../../game/dance/together.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
@@ -31,6 +35,7 @@ import {
 const LAY_HOLD = stillClipsOf("lay")[0]?.id ?? "built";
 import {
   modelSuffix,
+  shoesOf,
   type Look,
   type Mood,
   type SwimLook,
@@ -74,7 +79,11 @@ import {
 } from "../../game/seatMove.ts";
 import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
-import { reactingNow, tickReactionClock } from "./reaction.ts";
+import {
+  outsideFightReaction,
+  reactingNow,
+  tickReactionClock,
+} from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { setData } from "./dataset.ts";
 import {
@@ -110,7 +119,7 @@ import type { WalkState } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
-import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
+import { playGlide, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
 import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
@@ -126,7 +135,9 @@ import {
 } from "../city/cityStaticStore.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
-import { playStepFile } from "../../audio/soundFiles.ts";
+import { playCachedSound } from "../../audio/soundFiles.ts";
+import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
+import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
 import { stick } from "./joystick.ts";
 import { getMeters } from "../effects/high.ts";
@@ -344,10 +355,6 @@ const HIP = 0.95;
 
 /** One footstep: the recording for pavement, planks or sand once it has
  * loaded; otherwise the synthesized step for the material underfoot. */
-function stepOn(surface: Surface): void {
-  if (playStepFile(surface)) return;
-  playStep(surface);
-}
 
 /** How the sea holds her at a point: dry, wading or afloat (always, diving). */
 function stateIn(water: Water | null, at: Vec2): WaterState {
@@ -484,11 +491,13 @@ export function PlayerController({
   const partnerFace = partnerLook
     ? faceHeight(partnerLook, DEFAULT_BODY)
     : undefined;
+  const { active: inFight, sparring } = fighting.use();
   const g = useRef<THREE.Group>(null);
   const gait = useRef<WalkState>({ speed: 0 });
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
   // carrying apartment furniture: both hands full, so the carry walk
   const { key: carried } = carrying.use();
+  const venue = useVenue(room ?? "city");
   const worn = useMemo(
     () => (carried ? { ...look, gait: "carrying" } : look),
     [look, carried],
@@ -504,6 +513,8 @@ export function PlayerController({
   // "lay": lying on a bed, the Sit mood with the lying pose
   const [riding, setRiding] = useState<Mood | "lay" | null>(null);
   const shownRide = useRef<Mood | "lay" | null>(null);
+  const [coughing, setCoughing] = useState<"mild" | "severe" | null>(null);
+  const shownCough = useRef<"mild" | "severe" | null>(null);
   const walking = useRef(false);
   const reactShown = useRef<ReactionId | null>(null);
   const tagAt = useRef<{
@@ -513,6 +524,7 @@ export function PlayerController({
     y: number;
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
+  const alternateStep = useRef(false);
   const swimY = useRef(0);
   const stepOffsetRef = useRef(0);
   const jumpPressed = useRef(false);
@@ -540,7 +552,7 @@ export function PlayerController({
         isJumpKey,
         repeat: e.repeat,
         modified: e.altKey || e.ctrlKey || e.metaKey,
-        spaceClaimed: isSpace && spaceClaimed(),
+        spaceClaimed: fighting.get().active || (isSpace && spaceClaimed()),
         inVehicle: Boolean(driving.session || driving.passenger),
         targetIgnored:
           ignoresKeys(e.target, e.code) ||
@@ -584,6 +596,18 @@ export function PlayerController({
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
     tickReactionClock(dt);
+    fightPosition.eligible =
+      !outsideFightReaction() &&
+      (!reactingNow() || fighting.get().active) &&
+      (!uses3D || (player.walk.grounded && !player.walk.climb)) &&
+      !coldDesk.cold.resting &&
+      !coldDesk.cold.passedOut &&
+      !editing &&
+      !player.seat &&
+      !player.ride &&
+      !driving.session &&
+      !driving.passenger &&
+      !spaceClaimed();
     if (editing) return;
     playerSpot.x = player.pos.x;
     playerSpot.z = player.pos.z;
@@ -649,6 +673,17 @@ export function PlayerController({
       shownRide.current = rideMood;
       setRiding(rideMood);
     }
+    const coldNow = Date.now();
+    const stage = coldStage(coldDesk.cold, coldNow);
+    const coughNow: "mild" | "severe" | null = coldDesk.cold.passedOut
+      ? "severe"
+      : coldDesk.cold.resting && (stage === "mild" || stage === "severe")
+        ? stage
+        : null;
+    if (coughNow !== shownCough.current) {
+      shownCough.current = coughNow;
+      setCoughing(coughNow);
+    }
     // a reaction (a flinch from a tag, a trip) plays its clip on her doll and
     // holds her where she stands until it is over
     const reacting = reactingNow();
@@ -663,6 +698,14 @@ export function PlayerController({
           n: (gait.current.react?.n ?? 0) + 1,
         };
     }
+    if (fighting.get().active && reacting) {
+      player.yaw = Math.atan2(
+        fightPosition.x - player.pos.x,
+        fightPosition.z - player.pos.z,
+      );
+      player.walk.yaw = player.yaw;
+      player.before.yaw = player.yaw;
+    }
     let moving = false;
     let justJumped = false;
     let quick = 1;
@@ -671,6 +714,8 @@ export function PlayerController({
     // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {
       seenPlaceSeq.current = player.placeSeq;
+      stepDist.current = 0;
+      lastPos.current.copy(player.pos);
       stepOffsetRef.current = 0;
       jumpPressed.current = false;
       if (uses3D) {
@@ -697,8 +742,8 @@ export function PlayerController({
       jumpPressed.current = false;
       stepOffsetRef.current = 0;
       tickStaminaFrame("walk", false, needs, dt);
-    } else if (reacting) {
-      // knocked or tripped: she stays put, whatever keys are down
+    } else if (reacting || coldDesk.cold.resting || coldDesk.cold.passedOut) {
+      // knocked, tripped, sneezing, or resting sick: she stays put
       player.acc = 0;
       player.walk.target = null;
       jumpPressed.current = false;
@@ -771,7 +816,9 @@ export function PlayerController({
             ? SKATE_SPEED
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
           paceIn(stateIn(water, player.walk.pos)) *
-          (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1);
+          (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+          coldPaceMultiplier(coldDesk.cold, Date.now()) *
+          getDevWalkSpeed();
         let movedStep: boolean;
         let portal: Portal | null;
         const step3D = inCity
@@ -908,7 +955,11 @@ export function PlayerController({
       state.gl.domElement.dataset.runMode = runMode;
 
     // footsteps: one every stride's half, softer on sand and grass
-    if (moving) {
+    const footContact = footstepContact(
+      wet,
+      !uses3D || (player.walk.grounded && !justJumped && !player.walk.climb),
+    );
+    if (moving && footContact) {
       stepDist.current += Math.hypot(
         player.pos.x - lastPos.current.x,
         player.pos.z - lastPos.current.z,
@@ -922,14 +973,29 @@ export function PlayerController({
           const underfoot: Surface =
             wet === "wade"
               ? "puddle"
-              : room && room !== "city"
-                ? roomSurface(room)
+              : venue !== "city"
+                ? roomSurface(venue)
                 : groundAt(player.pos.x, player.pos.z);
-          stepOn(underfoot);
+          const shoe = shoesOf(worn);
+          const alternate = alternateStep.current;
+          const rate = alternate ? 1.04 : 0.96;
+          alternateStep.current = !alternate;
+          if (
+            !playCachedSound(footstepId(underfoot, shoe, alternate), 0.65, rate)
+          )
+            playCachedSound(
+              footstepId(underfoot, shoe, !alternate),
+              0.65,
+              rate,
+            );
         }
       }
     }
+    if (!footContact) stepDist.current = 0;
     lastPos.current.copy(player.pos);
+    coldDesk.moving = moving;
+    coldDesk.yaw = player.yaw;
+    coldDesk.onBedOrCouch = riding === "lay" || player.seat !== null;
 
     // only the start of a walk matters, so the state is set once, not per frame
     if (moving !== walking.current) {
@@ -944,7 +1010,9 @@ export function PlayerController({
         ? skates.get().on
           ? WALK_SPEED * 0.3
           : groundSpeed(pace.current.pace, quick, !!carried) *
-            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1)
+            (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
+            coldPaceMultiplier(coldDesk.cold, Date.now()) *
+            getDevWalkSpeed()
         : 0,
       18,
       dt,
@@ -984,7 +1052,15 @@ export function PlayerController({
         calm,
         state.clock.elapsedTime,
       );
-      g.current.rotation.set(flip, yaw, limp, "YXZ");
+      const sway = calm
+        ? 0
+        : coldSway(
+            coldDesk.cold,
+            Date.now(),
+            moving && !player.seat,
+            state.clock.elapsedTime,
+          );
+      g.current.rotation.set(flip, yaw, limp + sway, "YXZ");
       if (flip !== 0) {
         const hip = player.seat?.sit ? SEAT : HIP;
         g.current.position.y += hip * (1 - Math.cos(flip));
@@ -1041,23 +1117,34 @@ export function PlayerController({
           look={worn}
           swim={swim}
           body={body}
-          mood={riding === "lay" ? "sit" : (riding ?? mood)}
-          dance={dance}
+          mood={
+            inFight
+              ? "dance"
+              : coughing || riding === "lay"
+                ? "sit"
+                : (riding ?? mood)
+          }
+          dance={inFight ? "fight-stance" : dance}
+          boxing={sparring}
           couple={paired && mirrored(paired.e) ? paired.role : undefined}
           partnerFace={partnerFace}
           hold={
-            riding === "lay"
-              ? LAY_HOLD
-              : (riding ?? mood) === "sit"
-                ? seatedHold({
-                    mood,
-                    dance,
-                    picked: holds.sit,
-                    seatHold: player.seat?.hold,
-                  })
-                : (riding ?? mood) === "pose"
-                  ? holds.pose
-                  : "built"
+            coughing
+              ? coughing === "severe"
+                ? "lay-cough-severe"
+                : "lay-cough-mild"
+              : riding === "lay"
+                ? LAY_HOLD
+                : (riding ?? mood) === "sit"
+                  ? seatedHold({
+                      mood,
+                      dance,
+                      picked: holds.sit,
+                      seatHold: player.seat?.hold,
+                    })
+                  : (riding ?? mood) === "pose"
+                    ? holds.pose
+                    : "built"
           }
           buzzed
           joins={!player.ride}

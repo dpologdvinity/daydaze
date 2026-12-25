@@ -74,6 +74,56 @@ export const CREDITS: readonly {
         adultOnly: true,
       },
       {
+        title: "PUNCH-BOXING-02.wav",
+        author: "newagesoup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/newagesoup/sounds/348243/",
+        usedFor: "Boxing and street fight punch impact.",
+      },
+      {
+        title: "Falling body hits the floor",
+        author: "courtneyeck",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
+        usedFor: "Fight knockdown.",
+      },
+      {
+        title: "Jacket/Cloth Rustle 3",
+        author: "brandondelehoy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
+        usedFor: "Fight moves and dodges.",
+      },
+      {
+        title: "FabricImpact",
+        author: "AquaAsh",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
+        usedFor: "Fight guard impact.",
+      },
+      {
+        title:
+          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+        author: "ShangusBurger",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
+        usedFor: "Fight bystanders gasp.",
+      },
+      {
+        title: "Boxing Bell/Trip Gong",
+        author: "friendlyjoe",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
+        usedFor: "Sparring start and finish bell.",
+      },
+      {
+        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
+        author: "Nox_Sound",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
+        usedFor: "Fight bystanders cheer.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -156,6 +206,84 @@ export const CREDITS: readonly {
         usedFor: "The photo booth shutter and instant-print mechanism.",
       },
       {
+        title: "Footsteps on Concrete",
+        author: "jpkweli",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jpkweli/sounds/154774/",
+        usedFor: "Recorded pavement steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on tile",
+        author: "theshuggie",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/theshuggie/sounds/371015/",
+        usedFor: "Recorded tile steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Hiking boot footsteps on grass",
+        author: "Fission9",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Fission9/sounds/521587/",
+        usedFor:
+          "Grass and filtered soft-floor steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps rock dry floor walk run",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/770084/",
+        usedFor: "Recorded gravel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps heels on concrete floor walking medium pace",
+        author: "ralph.whitehead",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ralph.whitehead/sounds/565705/",
+        usedFor: "Recorded heel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on different surfaces",
+        author: "congusbongus",
+        license: "CC-BY 3.0",
+        url: "https://opengameart.org/content/footsteps-on-different-surfaces",
+        usedFor: "Wood, metal and water step edits; level adjusted.",
+      },
+      {
+        title: "footstep-wood.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38876/",
+        usedFor: "Original wood recording in the footsteps pack.",
+      },
+      {
+        title: "fboots on aluminum ladder 01",
+        author: "Eelke",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Eelke/sounds/462598/",
+        usedFor: "Original metal recording in the footsteps pack.",
+      },
+      {
+        title: "Water Footsteps",
+        author: "EminYILDIRIM",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/EminYILDIRIM/sounds/608663/",
+        usedFor: "Original water recording in the footsteps pack.",
+      },
+      {
+        title: "footstep-concrete.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38873/",
+        usedFor: "Original concrete recording mixed into the water steps.",
+      },
+      {
+        title: "Fantozzi’s footsteps (grass/sand, stone)",
+        author: "Fantozzi / qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        usedFor: "Recorded sand steps; level adjusted.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
@@ -175,6 +303,34 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/BlondPanda/sounds/778568/",
         usedFor: "Sand footstep.",
+      },
+      {
+        title: "Metal Impact Sounds",
+        author: "BMacZero",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/metal-impact-sounds",
+        usedFor: "Two low-energy vehicle bumper impacts.",
+      },
+      {
+        title: "Car Crash",
+        author: "squareal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/squareal/sounds/237375/",
+        usedFor: "Heavy vehicle collision and chase crash.",
+      },
+      {
+        title: "Crash Collision",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/crash-collision",
+        usedFor: "Alternate vehicle collision.",
+      },
+      {
+        title: "31 pings and metal filing sounds",
+        author: "bart",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/31-pings-and-metal-filing-sounds",
+        usedFor: "Two sideways vehicle scrape sounds (markers 27 and 28).",
       },
       {
         title: "Vehicle_Car_Peugeot_308_Idle_Exterior_Loop_Mono_01",
@@ -205,11 +361,140 @@ export const CREDITS: readonly {
         usedFor: "City bus doors.",
       },
       {
+        title: "27 puertas bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446458/",
+        usedFor: "City bus door opening.",
+      },
+      {
+        title: "30 cierra puerta bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446523/",
+        usedFor: "City bus door closing.",
+      },
+      {
+        title: "Bus Air Brake A",
+        author: "InspectorJ",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/InspectorJ/sounds/361546/",
+        usedFor: "City bus air brake on arrival.",
+      },
+      {
+        title: "busmid.wav",
+        author: "Mihacappy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Mihacappy/sounds/803761/",
+        usedFor: "City bus moving engine loop.",
+      },
+      {
+        title: "Stationary Bus Idling",
+        author: "hoshisato",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/hoshisato/sounds/885090/",
+        usedFor: "City bus idle engine loop.",
+      },
+      {
+        title: "Ice Cream Truck - The Entertainer",
+        author: "sndadv",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sndadv/sounds/128573/",
+        usedFor:
+          "Alternate ice cream truck recording from the public-domain Joplin composition, archived on original-assets.",
+      },
+      {
+        title: "urbanmarket2",
+        author: "kayaker25",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kayaker25/sounds/849935/",
+        usedFor: "Indistinct night market crowd ambience.",
+      },
+      {
+        title: "Frying Pan Sizzle",
+        author: "BenjaminNelan",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BenjaminNelan/sounds/353124/",
+        usedFor: "Night market food stall sizzle loop.",
+      },
+      {
         title: "R01-23-Beach Scene",
         author: "craigsmith",
         license: "CC0 1.0",
         url: "https://freesound.org/people/craigsmith/sounds/479528/",
         usedFor: "Boardwalk crowd and gulls.",
+      },
+      {
+        title: "FOODCook_Meat Sizzle High 01_KVV AUDIO_FREE",
+        author: "KVV_Audio",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/KVV_Audio/sounds/792921/",
+        usedFor:
+          "Localized street-food grill ambience. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Steaming Milk (Medium)",
+        author: "sokworks",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sokworks/sounds/868480/",
+        usedFor:
+          "Occasional espresso steam at the street coffee carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "popcorn_popping_sfx.mp3",
+        author: "Jkkarr2020",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Jkkarr2020/sounds/652638/",
+        usedFor:
+          "Occasional popping corn at the street popcorn carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "icecreamtruck.mp3",
+        author: "morgantj",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/morgantj/sounds/60608/",
+        usedFor:
+          "The moving ice cream truck's distance-faded jingle. Level-matched and encoded for playback.",
+      },
+      {
+        title: "paperbag.wav",
+        author: "runaste",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/runaste/sounds/680067/",
+        usedFor:
+          "Paper packaging after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Chopping Lettuce on a Cutting Board",
+        author: "Colonnades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Colonnades/sounds/760374/",
+        usedFor:
+          "Occasional preparation sounds by street grills. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Ice in the Glass.wav",
+        author: "KenRT",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/KenRT/sounds/319992/",
+        usedFor:
+          "Occasional ice clinks at the street drinks carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Pouring water fast into a glass.wav",
+        author: "PlayPauseAndRewind",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/PlayPauseAndRewind/sounds/120527/",
+        usedFor:
+          "Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "cash register.wav",
+        author: "cognito perceptu",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/cognito%20perceptu/sounds/83915/",
+        usedFor:
+          "Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
       },
       {
         title: "Zebras - Grant's Zebra Braying",
@@ -267,6 +552,22 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
+      },
+      {
+        title: "Door closing and opening",
+        author: "shaunhillyard",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        usedFor:
+          "Room travel open and close cues; trimmed, faded and level adjusted.",
+      },
+      {
+        title: "Car door",
+        author: "Ultra-Edward",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
+        usedFor:
+          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
       },
       {
         title: "Pay Phone",
@@ -332,6 +633,70 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/erh/sounds/30329/",
         usedFor: "Courier police seizure (trimmed).",
       },
+      {
+        title: "Sneeze, Single (A & B)",
+        author: "InspectorJ",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/InspectorJ/sounds/352177/",
+        usedFor: "Cold sneeze one-shots (`sneeze-a.ogg`, `sneeze-b.ogg`).",
+      },
+      {
+        title: "clean sneeze",
+        author: "unfa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/unfa/sounds/181220/",
+        usedFor: "Cold sneeze one-shot (`sneeze-c.ogg`).",
+      },
+      {
+        title: "sneeze female",
+        author: "vanalosswen",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/vanalosswen/sounds/580831/",
+        usedFor: "Cold sneeze one-shot (`sneeze-f.ogg`).",
+      },
+      {
+        title: "long build up to sneeze 1",
+        author: "se2001",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/se2001/sounds/463213/",
+        usedFor: "Cold sneeze build-up (`sneeze-buildup.ogg`, trimmed).",
+      },
+      {
+        title: "sniffles",
+        author: "thunderquads",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/thunderquads/sounds/467203/",
+        usedFor: "Cold sniffle (`sniffle.ogg`, trimmed).",
+      },
+      {
+        title: "blowing nose 2",
+        author: "samuelgremaud",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/samuelgremaud/sounds/524830/",
+        usedFor: "Tissue nose-blow (`nose-blow.ogg`, trimmed).",
+      },
+      {
+        title: "Cough (3)",
+        author: "OwlStorm",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/OwlStorm/sounds/151217/",
+        usedFor: "Cold mild cough (`cough-mild.ogg`).",
+      },
+      {
+        title: "Short/Strong/Triple Double Cough",
+        author: "qubodup",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/qubodup/sounds/743360/",
+        usedFor:
+          "Cold coughs (`cough-mild-b.ogg`, `cough-severe.ogg`, `cough-severe-b.ogg`).",
+      },
+      {
+        title: "DB COUGH 001",
+        author: "sandyrb",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/sandyrb/sounds/41385/",
+        usedFor: "Cold wet/severe cough (`cough-wet.ogg`).",
+      },
     ],
   },
   {
@@ -344,6 +709,206 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
         usedFor:
           "Vintage instant camera on the apartment photo shelf, with three detail levels.",
+      },
+      {
+        title: "(PSX) - Asian Street Food Pack",
+        author: "Kasugay𓅂",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/psx-asian-street-food-pack-99abdbe53083457e833c6ebd7b78d847",
+        usedFor:
+          "Four small food bowls on sidewalk vendor display tables, preserving the full source geometry and textures (art/street/pack_asian_dishes.py).",
+      },
+      {
+        title: "FREE Japanese Bento Box – 3D Food Model",
+        author: "Halabalo067",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-japanese-bento-box-3d-food-model-519e3aeef157483bb9c4cc1652d6b70d",
+        usedFor:
+          "Bento boxes on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Assorted Glazed Donuts for Sweet Cravings",
+        author: "Iffah Kashif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/assorted-glazed-donuts-for-sweet-cravings-8f6352039db84440901ee36014e29cf4",
+        usedFor:
+          "Plates of donuts on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Bakery Display Case 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bakery-display-case-3d-model-99c1599a256a4c31b71b32acfc7947e0",
+        usedFor:
+          "Bakery display cases beside city coffee vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Rustic Vegetable Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rustic-vegetable-display-rack-3d-model-3518e5fe4c4f4edc9bb6d87dae9a7be1",
+        usedFor:
+          "Fresh produce displays beside city food vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Cute Bakery Bread Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cute-bakery-bread-display-rack-3d-model-688b4a928379458499460f6e7c62af8b",
+        usedFor:
+          "Bread racks beside city bread carts, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "3D Wooden Fruit Crate [Rapid Assets]",
+        author: "RapidAssets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3d-wooden-fruit-crate-rapid-assets-f75a686caf7540a6a41f6067404ce695",
+        usedFor:
+          "Fruit-filled crates beside produce racks, simplified from the 1.47M-triangle original, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Asian Wet Market barbecue street food stall scan",
+        author: "Alben Tan",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/asian-wet-market-barbecue-street-food-stall-scan-89ba4f01b0e048a7b60282c9c4f5a74a",
+        usedFor:
+          "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Food Truck",
+        author: "bernardokj",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71",
+        usedFor:
+          "Red open-sided food truck on the city sidewalk, normalized with a lower-detail distance model (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Panipuri Cart (Indian Appetizers)",
+        author: "Bondblender",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+        usedFor:
+          "Pani puri food tricycle on city sidewalks, with the source texture relinked and close and distance meshes optimized (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Sushi & ramen Booth",
+        author: "Y_r9",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sushi-ramen-booth-a5f157162371471b86f6fd5fc64e786c",
+        usedFor:
+          "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
+      },
+      {
+        title: "Vietnamese Red Plastic Stool - Game Ready PBR",
+        author: "Saigon Sidewalk Assets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/vietnamese-red-plastic-stool-game-ready-pbr-f07bfecbffa648c3b61227760901942b",
+        usedFor:
+          "Red plastic seating beside drinks carts, optimized with full close geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Cooler Box",
+        author: "Guy in a Poncho",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cooler-box-2d02192c6be8434f9bb74de4e8a67ca4",
+        usedFor:
+          "Open ice coolers beside food vendors, converted with PBR textures and distance geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Wooden Vegetable Crate",
+        author: "Aurel3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/wooden-vegetable-crate-3cd5e9c8e7e4438db89169445afd7ccd",
+        usedFor:
+          "Deep and shallow wooden crates beside vendors, separated and converted with source textures (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Street Food Vendor Challenge - Kokorec",
+        author: "Berk Gedik",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/street-food-vendor-challenge-kokorec-141db37d07fc4ccba84ab5f38a8181b5",
+        usedFor:
+          "Turkish grill carts beside city sidewalks. Original close geometry retained and distance model simplified (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "STREET SOFT DRINK VIETNAM - xe bán nước Việt Nam",
+        author: "minchou19",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bb36c67963b340168f8d4ab9c194ed5e",
+        usedFor:
+          "Vietnamese drinks carts along city streets and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Simitçi - Street Vendor Car",
+        author: "paraverun",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78",
+        usedFor:
+          "Small bread carts along city sidewalks and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Coffee Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/coffee-cart-1a97f872c1ac4a83a0132cd749d0b2a8",
+        usedFor:
+          "Coffee vendor carts with street seating, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Popcorn Cart_T_1",
+        author: "Rosie Vo (rosieov)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c",
+        usedFor:
+          "Popcorn carts along the city streets and beach boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V1",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v1-d989e2cf9a0744cb8bcb90c2560bb409",
+        usedFor:
+          "Two individual wooden menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V2",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v2-cfb2f8f5d5a44ba5897302acf142ebf4",
+        usedFor:
+          "Two individual menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "New York Hot Dog Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/new-york-hot-dog-cart-d363905ab6db442789acf06e031e2b21",
+        usedFor:
+          "City street carts and the orderable hot dog vendor. Rescaled, simplified, soda meshes removed and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Avika Street Food Cart",
+        author: "AVIKA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/avika-street-food-cart-d54005c378fa45c3a06090d65a53fb23",
+        usedFor:
+          "Striped grill carts on city sidewalks and the boardwalk. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Hotdog",
+        author: "snakadaktal",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hotdog-21330fcaf3e446118397aadced6fa218",
+        usedFor:
+          "Parked hot dog vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Ice Cream Truck",
+        author: "Pooi Woon Hoh",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ice-cream-truck-57ba94f1def5409d8588a15d497e1368",
+        usedFor:
+          "Parked ice cream vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
       },
       {
         title: "low poly phone booth",
@@ -394,6 +959,41 @@ export const CREDITS: readonly {
         usedFor:
           "Private apartment grow station mature plant, optimized and full-detail variants.",
         adultOnly: true,
+      },
+      {
+        title: "Prescription Pill Bottle",
+        author: "3Dexter (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a",
+        usedFor: "Daydaze Hospital prescription bottles.",
+      },
+      {
+        title: "Boxing Ring",
+        author: "Metoru (Poly Pizza)",
+        license: "CC-BY 3.0",
+        url: "https://poly.pizza/m/vcROuZCYwB",
+        usedFor: "Glitter Gloves Boxing ring, normalized and compressed.",
+      },
+      {
+        title: "Boxing Gloves",
+        author: "Ginny Sutton (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a595b88ddbd346d9b646a10c59a1212c",
+        usedFor: "Glitter Gloves Boxing gloves.",
+      },
+      {
+        title: "Boxing Sparring Punching Bag (Low Poly)",
+        author: "ARTEL_3D_STUDIO (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2b6abd078fb34603bff4e276fec0ac40",
+        usedFor: "Glitter Gloves Boxing heavy bags.",
+      },
+      {
+        title: "Hospital Bed, Stylized low poly Bed",
+        author: "Poras_Gamer (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7b620df120d34bc0b9f4772d5b9c8b3d",
+        usedFor: "Daydaze Hospital ward bed.",
       },
       {
         title: "Wisteria Flowers",
@@ -4688,6 +5288,1738 @@ export const CREDITS: readonly {
           "Sash tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
       {
+        title: "Mini skirt 01 (frankyaye)",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Mini skirt 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini skirt 02 (frankyaye)",
+        author: "frankyaye",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Mini skirt 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Long full skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Long full skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skirt with lace ruffle (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Skirt with lace ruffle, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tiered mini skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Tiered mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tiered skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts01.html",
+        usedFor:
+          "Tiered skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harvey pskirt01 (callharvey3d)",
+        author: "callharvey3d",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Harvey pskirt01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Asymmetrical skirt (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Asymmetrical skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco mini skirt (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Disco mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Gored midi skirt (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Gored midi skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Pencil skirt (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Pencil skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Pleated plaid mini skirt (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Pleated plaid mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Low mini skirt (mtknife)",
+        author: "MTKnife",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Low mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Pleated mini skirt (mtknife)",
+        author: "MTKnife",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Pleated mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Black mini skirt (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Black mini skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jeans skirt (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Jeans skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Retro polka dot skirt (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Retro polka dot skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Skirt native american fashion (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Skirt native american fashion, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mini denin skirt (scsouza)",
+        author: "scsouza",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/skirts02.html",
+        usedFor:
+          "Mini denin skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cargo pants (cortu)",
+        author: "cortu",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Cargo pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jeans shorts (cortu)",
+        author: "cortu",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Jeans shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Harem pants (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Harem pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Wool pants (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants01.html",
+        usedFor:
+          "Wool pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco pants double ruffles (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Disco pants double ruffles, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco pants single ruffles (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Disco pants single ruffles, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco pants skinny (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Disco pants skinny, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Gored elephant pants (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Gored elephant pants, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jeans bootcut (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Jeans bootcut, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Jeans straight leg (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Jeans straight leg, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trouser (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Male trouser, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trouser with chain (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Male trouser with chain, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female trousers 1 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Female trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trousers 1 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Male trousers 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trousers 2 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Male trousers 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female tight jeans (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Female tight jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male classic jeans (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        usedFor:
+          "Male classic jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male swim shorts1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male swim shorts1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trouser short 1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male trouser short 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male trouser short 2 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male trouser short 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Retro girly shorts1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Retro girly shorts1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male swimming trunks 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male swimming trunks 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male swimming trunks 02 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male swimming trunks 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male swimming trunks 03 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Male swimming trunks 03, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female short jeans (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/pants03.html",
+        usedFor:
+          "Female short jeans, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crude t shirt male (elvs)",
+        author: "Makehuman edited by Elvaerwyn",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Crude t shirt male, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crude t shirt female (joepal)",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Crude t shirt female, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male polo shirt (namuhekam)",
+        author: "Namuhekam",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Male polo shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tube top funky colors (skalldyrssuppe)",
+        author: "OddoJ",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Tube top funky colors, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Basic tucked t shirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Basic tucked t shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bodice style top (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Bodice style top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Camisole top (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Camisole top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Fisherman sweater (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Fisherman sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Keyhole tank top (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Keyhole tank top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Turtleneck halter top (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts01.html",
+        usedFor:
+          "Turtleneck halter top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hooded sweat jacket1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Hooded sweat jacket1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male boho top1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Male boho top1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male shirt tie tucked1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Male shirt tie tucked1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male shirt untucked bd1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Male shirt untucked bd1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Striped shirt (ews)",
+        author: "EWS",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Striped shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Old female sweater (janexx)",
+        author: "janexx",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Old female sweater, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cardigan long open front (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Cardigan long open front, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Knitted sweater 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Knitted sweater 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Knitted sweater 02 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Knitted sweater 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Lusekofta (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Lusekofta, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Lace up blouse (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Lace up blouse, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Off shoulder long sleeve top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+        usedFor:
+          "Off shoulder long sleeve top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Asymmetric tunic and sash (drednicolson)",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Asymmetric tunic and sash, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Short tail camo tee (drednicolson)",
+        author: "DredNicolson",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Short tail camo tee, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco top2 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Disco top2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Disco top 1 butterfly (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Disco top 1 butterfly, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ladies tank1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Ladies tank1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male athletic tank1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Male athletic tank1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male muscle shirt1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Male muscle shirt1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Male tankshirt1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Male tankshirt1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ruffle sleeve peasant blouse 1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Ruffle sleeve peasant blouse 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tank top 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Tank top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "High neck crop top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "High neck crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Retro top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Retro top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sleeveless crop top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Sleeveless crop top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sleeveless shirt (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Sleeveless shirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Spaghetti strap tank top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Spaghetti strap tank top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tube top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "Tube top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "V neck top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shirts03.html",
+        usedFor:
+          "V neck top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Flapper dress (aethelraed)",
+        author: "AEthelraed_Unraed",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Flapper dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Kimono (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Kimono, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bodice dress with lace ruffle skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Bodice dress with lace ruffle skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Camisole dress with full skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Camisole dress with full skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Cut out dress (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Cut out dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Dress with tiered skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Dress with tiered skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress knee length (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Halter dress knee length, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress midi (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Halter dress midi, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress with fluted skirt (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Halter dress with fluted skirt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Keyhole neck dress (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Keyhole neck dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Shift dress (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Shift dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Strapless ruffle top dress (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Strapless ruffle top dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mycenaean tunic (wdg)",
+        author: "WDG",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress01.html",
+        usedFor:
+          "Mycenaean tunic, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crochet baby doll (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Crochet baby doll, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Double handkerchief halter dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Double handkerchief halter dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Fashion stylized qipoa (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Fashion stylized qipoa, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Frilled party dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Frilled party dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Fringe hippy dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Fringe hippy dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Fringe leather dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Fringe leather dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Fringe off shoulder dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Fringe off shoulder dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress1 (elvs)",
+        author: "elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress2 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress3 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress3, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress4 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress5 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress6 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress6, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress7 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress7, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Goddess dress8 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Goddess dress8, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress knee length (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Halter dress knee length, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress long (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Halter dress long, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress mini (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Halter dress mini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halter dress tiered (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Halter dress tiered, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ladies apron (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Ladies apron, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sarong cover up (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Sarong cover up, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple 60s dress (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Simple 60s dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple fashion dress 1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Simple fashion dress 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Simple fashion dress 2 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress02.html",
+        usedFor:
+          "Simple fashion dress 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Ballet dress the swan (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Ballet dress the swan, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 02 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 03 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 03, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 04 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 04, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 05 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 05, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 06 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 06, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 07 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 07, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 08 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 08, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 09 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 09, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 10 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 10, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F dress 11 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "F dress 11, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Black cocktail dress (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Black cocktail dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Evening gown (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Evening gown, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Figure skating dress (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Figure skating dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Medieval dress (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Medieval dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Middle length qipao (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Middle length qipao, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Tube dress (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Tube dress, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Winter coat (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/dress03.html",
+        usedFor:
+          "Winter coat, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "At pantyhose01 (kwnet)",
+        author: "kwnet",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "At pantyhose01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "105 armsleeve02 (marco)",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "105 armsleeve02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "105 stocking01 (marco)",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "105 stocking01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "105 stocking02 (marco)",
+        author: "FGH",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "105 stocking02, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Strappy lace thong (punkduck)",
+        author: "punkduck",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Strappy lace thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves black fishnet large (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves black fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves black fishnet medium (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves black fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves black fishnet small (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves black fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves white fishnet large (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves white fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves white fishnet medium (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves white fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Armsleeves white fishnet small (v0rt3x)",
+        author: "V0rT3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Armsleeves white fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings black fishnet large (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings black fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings black fishnet medium (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings black fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings black fishnet small (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings black fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings white fishnet large (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings white fishnet large, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings white fishnet medium (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings white fishnet medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings white fishnet small (v0rt3x)",
+        author: "V0rt3X",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Stockings white fishnet small, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female panties 01 (wolgade)",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Female panties 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female top 01 (wolgade)",
+        author: "wolgade",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
+        usedFor:
+          "Female top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bow bottom panty (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bow bottom panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bow front bra (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bow front bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crude bootyshorts (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Crude bootyshorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Lace panty (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Lace panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Stockings (jaldmic)",
+        author: "JALdMIC",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bikini 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bikini 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Babydoll (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Babydoll, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bandeau bikini bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bandeau bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bandeau bikini slip (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bandeau bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bandeau bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bandeau bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bikini02 bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bikini02 bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bikini02 slip (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Bikini02 slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Brazilian bikini bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Brazilian bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Brazilian bikini slip (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Brazilian bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "French lingerie bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "French lingerie bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "French lingerie mini briefs (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "French lingerie mini briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "French lingerie stockings (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "French lingerie stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "French lingerie suspender belt (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "French lingerie suspender belt, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "French lingerie thong (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "French lingerie thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Frill bikini bottom (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Frill bikini bottom, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Frill bikini top (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Frill bikini top, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sport bra (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Sport bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Sport briefs (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "Sport briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "String 2 (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "String 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "String 4 (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "String 4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "String 5 (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
+        usedFor:
+          "String 5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "All tied up bikini (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "All tied up bikini, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Bandeau swimwear top 1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Bandeau swimwear top 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Camisole1 (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Camisole1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Swimwear micro shorts (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Swimwear micro shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Vintage swimwear1 50s strapless (elvs)",
+        author: "Elvaerwyn",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Vintage swimwear1 50s strapless, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Plain bra (joepal)",
+        author: "joepal",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Plain bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "F one piece swimsuit 01 (mindfront)",
+        author: "Mindfront (Sweden)",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "F one piece swimsuit 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Female strapless bodysuit (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Female strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Halterneck romper (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Halterneck romper, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "One piece bikini01 (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "One piece bikini01, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Shapewear (punkduck)",
+        author: "punkduck",
+        license: "CC-BY",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
+        usedFor:
+          "Shapewear, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Crude high socks (joepal)",
+        author: "Joel Palmius",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Crude high socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Lace frill socks (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/underwear04.html",
+        usedFor:
+          "Lace frill socks, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero heroine gloves 1 (culturalibre)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Hero heroine gloves 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero heroine gloves 2 (culturalibre)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Hero heroine gloves 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero heroine gloves 3 (culturalibre)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Hero heroine gloves 3, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero heroine gloves 4 (culturalibre)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Hero heroine gloves 4, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero heroine gloves 5 (culturalibre)",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Hero heroine gloves 5, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Mma fighting gloves (learning)",
+        author: "learning",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Mma fighting gloves, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Gloves long (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Gloves long, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Gloves medium (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Gloves medium, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Gloves short (toigo)",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/gloves01.html",
+        usedFor:
+          "Gloves short, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Hero boots 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Hero boots 1, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Hero boots 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Hero boots 2, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Hero boots 3",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Hero boots 3, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Hero boots 4",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Hero boots 4, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Hero boots 5",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Hero boots 5, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Heroine boots 1",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Heroine boots 1, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Heroine boots 2",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Heroine boots 2, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Heroine boots 3",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Heroine boots 3, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Heroine boots 4",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Heroine boots 4, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Male boots",
+        author: "culturalibre",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Male boots, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Pirate boots",
+        author: "RicoCilliers/Grinsegold",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Pirate boots, fitted and simplified for both doll rigs.",
+      },
+      {
+        title: "Toigo flats",
+        author: "MRT",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/shoes01.html",
+        usedFor: "Toigo flats, fitted and simplified for both doll rigs.",
+      },
+      {
         title: "Forehead gem (MakeHuman)",
         author: "culturalibre",
         license: "CC0 1.0",
@@ -6264,12 +8596,20 @@ export const CREDITS: readonly {
         usedFor: "Nose-wipe motion retargeted to the doll skeleton.",
       },
       {
+        title: "MotionSmith sneeze motion",
+        author: "MotionSmith (local library)",
+        license: "Local asset license",
+        url: "https://www.daydaze.local/",
+        usedFor:
+          "Sneeze motion retargeted to the doll skeleton (`MotionSmith_sneeze_take3.fbx`).",
+      },
+      {
         title: "Mixamo animations",
         author: "Adobe",
         license: "Mixamo terms",
         url: "https://www.mixamo.com/",
         usedFor:
-          "Retargeted character walks, idles, dances, gestures, talking and sitting; the crowd people's baked poses.",
+          "Retargeted character walks, idles, dances, gestures, talking, sitting and unarmed boxing; the crowd people's baked poses.",
       },
       {
         title: "Universal Animation Library 1 and 2 (Standard)",

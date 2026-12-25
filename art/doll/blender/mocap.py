@@ -91,6 +91,8 @@ FLINCHES = "reactions/Standing-React-Large-From-"
 
 def banned(rel):
     """The banned words in a clip's path, minus the flinch takes' own name."""
+    if rel in {spec[0] for spec in mocap_clips.FIGHT.values()}:
+        return []
     low = rel.lower()
     if rel.startswith(FLINCHES):
         low = low.replace("hit-reaction", "")
@@ -130,7 +132,20 @@ def short(name):
 
 
 # where a bone points: at this child's joint when it has several
-LEAD = {"Hips": "Spine", "Spine2": "Neck", "LeftHand": "LeftHandMiddle1", "RightHand": "RightHandMiddle1"}
+LEAD = {
+    "Hips": "Spine",
+    "Spine2": "Neck",
+    "LeftHand": "LeftHandMiddle1",
+    "RightHand": "RightHandMiddle1",
+    "LeftUpLeg": "LeftLeg",
+    "RightUpLeg": "RightLeg",
+    "LeftLeg": "LeftFoot",
+    "RightLeg": "RightFoot",
+    "LeftArm": "LeftForeArm",
+    "RightArm": "RightForeArm",
+    "LeftForeArm": "LeftHand",
+    "RightForeArm": "RightHand",
+}
 
 
 def rest_of(arm):
@@ -342,7 +357,66 @@ def open_source(rel):
         if slots and len(slots):
             src.animation_data.action_slot = slots[0]
         return src, act, lambda: None
-    if rel.startswith("meshy:"):
+    if rel.startswith("local:"):
+        target = os.path.join(ROOT, rel[6:])
+        if target.endswith(".zip"):
+            import tempfile
+            import zipfile
+
+            with zipfile.ZipFile(target) as zf:
+                fbx_name = next(n for n in zf.namelist() if n.lower().endswith(".fbx"))
+                tmp = tempfile.mkdtemp(prefix="mocap_zip_")
+                extracted = zf.extract(fbx_name, tmp)
+            src, imported = import_clip(extracted)
+        else:
+            src, imported = import_clip(target)
+        # Maya-style rig (idle_sneeze.fbx): hip/torso/uppertorso/L_upperarm...
+        if "uppertorso" in src.data.bones:
+            maya = {
+                "hip": "Hips",
+                "torso": "Spine",
+                "uppertorso": "Spine2",
+                "neck": "Neck",
+                "head": "Head",
+            }
+            for s_pfx, full in (("L", "Left"), ("R", "Right")):
+                maya.update({
+                    f"{s_pfx}_upperarm": f"{full}Arm",
+                    f"{s_pfx}_arm": f"{full}ForeArm",
+                    f"{s_pfx}_wrist": f"{full}Hand",
+                    f"{s_pfx}_thigh": f"{full}UpLeg",
+                    f"{s_pfx}_leg": f"{full}Leg",
+                    f"{s_pfx}_ankle": f"{full}Foot",
+                    f"{s_pfx}_ball": f"{full}ToeBase",
+                })
+                for finger, f_cap in (
+                    ("thumb", "Thumb"),
+                    ("index", "Index"),
+                    ("middle", "Middle"),
+                    ("ring", "Ring"),
+                    ("pinky", "Pinky"),
+                ):
+                    maya[f"{s_pfx}_{finger}"] = f"{full}Hand{f_cap}1"
+                    maya[f"{s_pfx}_{finger}_01"] = f"{full}Hand{f_cap}2"
+                    maya[f"{s_pfx}_{finger}_02"] = f"{full}Hand{f_cap}3"
+            for old, new in maya.items():
+                if old in src.data.bones:
+                    src.data.bones[old].name = "__maya_" + new
+            for bone in src.data.bones:
+                if bone.name.startswith("__maya_"):
+                    bone.name = bone.name[7:]
+        # UE5 Mannequin rigs (e.g. MotionSmith) have spine_01..05 and neck_01..02;
+        # rename onto Mixamo's spine/neck slots while leaving extra segments unmatched.
+        elif "spine_04" in src.data.bones:
+            for old, new in (
+                ("spine_03", "__ue5_skip_spine03"),
+                ("spine_04", "Spine2"),
+                ("spine_05", "__ue5_skip_spine05"),
+                ("neck_02", "__ue5_skip_neck02"),
+            ):
+                if old in src.data.bones:
+                    src.data.bones[old].name = new
+    elif rel.startswith("meshy:"):
         src, imported = import_clip(os.path.join(HERE, ".cache", "meshy", rel[6:] + ".fbx"))
         # Meshy Prime exports an SMPL-H skeleton. Rename it before retargeting;
         # temporary names prevent collisions between the numbered spine bones.
@@ -487,6 +561,10 @@ def bake(rig, tgt_rest, cid, rel, kind):
         for p in pos:
             p.z += lift
     loc = [hip_rest.inverted() @ (p - hip_t) for p in pos]
+    # The fight engine uses short move windows. Uniformly retime the imported
+    # takes to the corresponding recovery durations.
+    duration = {"fight-jab": 0.65, "fight-shove": 0.65, "fight-guard": 0.55, "fight-dodge": 0.65, "fight-hit": 0.45}.get(cid)
+    frame_scale = duration * FPS / max(1, n - 1) if duration else 1
     for name, qs in rows.items():
         # fingers are 30 of the 55 bones but barely read at play distance:
         # only held poses (two keys each) keep them; loops leave the hands
@@ -497,25 +575,25 @@ def bake(rig, tgt_rest, cid, rel, kind):
         for c in range(4):
             fc = action.fcurve_ensure_for_datablock(rig, dp, index=c)
             fc.keyframe_points.add(n)
-            fc.keyframe_points.foreach_set("co", [v for i, q in enumerate(qs) for v in (i, q[c])])
+            fc.keyframe_points.foreach_set("co", [v for i, q in enumerate(qs) for v in (i * frame_scale, q[c])])
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
     dp = f'pose.bones["{hip_bone.name}"].location'
     for c in range(3):
         fc = action.fcurve_ensure_for_datablock(rig, dp, index=c)
         fc.keyframe_points.add(n)
-        fc.keyframe_points.foreach_set("co", [v for i, p in enumerate(loc) for v in (i, p[c])])
+        fc.keyframe_points.foreach_set("co", [v for i, p in enumerate(loc) for v in (i * frame_scale, p[c])])
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
     action.use_fake_user = True
     rig.animation_data.action = None
     cleanup()
-    period = round((n - 1) / FPS, 4) if not held else 0
+    period = round((n - 1) * frame_scale / FPS, 4) if not held else 0
     meta = {
         "id": cid,
         "kind": kind,
         "label": CLIP_LABEL[cid],
-        "source": ("Meshy " if rel.startswith("meshy:") else "UAL " if rel.startswith("ual") else "Mixamo ") + os.path.basename(rel).replace("ual1:", "").replace("ual2:", "").replace("meshy:", ""),
+        "source": ("Local " if rel.startswith("local:") else "Meshy " if rel.startswith("meshy:") else "UAL " if rel.startswith("ual") else "Mixamo ") + os.path.basename(rel).replace("ual1:", "").replace("ual2:", "").replace("meshy:", "").replace("local:", ""),
         "period": period,
         "pack": PACK_OF[cid],
     }

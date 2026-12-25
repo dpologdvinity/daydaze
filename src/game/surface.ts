@@ -6,6 +6,8 @@ import type { RoomId } from "./roomTypes.ts";
 export type FootstepSurface =
   "hard" | "soft" | "wood" | "tile" | "metal" | "gravel" | "puddle";
 
+export type Surface = FootstepSurface | "wet" | "pavement" | "grass" | "sand";
+
 const WOOD = /bowling|arcade|diner|book|wine|tiki|yacht|roof|apart/;
 const METAL = /catwalk|ware|marina|laser|stadium|speedway|roller|orbit/;
 const GRAVEL = /garden|forest|farm|paint|zoo|drive-in/;

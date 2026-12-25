@@ -20,6 +20,11 @@ import {
   type FishJournal,
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -40,6 +45,7 @@ import {
 import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
+import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
 import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
@@ -70,7 +76,7 @@ import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
 import { cleanWardrobe, unlockedLook } from "./shop.ts";
-import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closet.ts";
+import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closetSave.ts";
 import { isCoins, STARTING_COINS } from "./wallet.ts";
 import {
   cleanProgression,
@@ -108,6 +114,7 @@ export type SaveV1 = {
   stash: Stash;
   jail: JailSave;
   injury: Injury;
+  cold: ColdSave;
   crime: CrimeSave;
   courier: CourierSave;
   /** Each game's personal best. */
@@ -117,6 +124,7 @@ export type SaveV1 = {
   progression: Progression;
   /** Your car where you last parked it; null waits at the home spot. */
   car: ParkedCar | null;
+  carMeets?: CarMeetJournal;
   /** The road cars you own; the starter always. */
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
@@ -242,6 +250,7 @@ export function createDefaultSave(name: string): SaveV1 {
     stash: { ...STARTER_STASH },
     jail: { ...DEFAULT_JAIL },
     injury: { ...DEFAULT_INJURY },
+    cold: { ...DEFAULT_COLD },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
     courier: { ...NO_COURIER },
     bests: {},
@@ -298,6 +307,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const swim = save.get("swim");
   const coins = save.get("coins");
   const bouquet = save.get("bouquet");
+  const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -349,12 +359,14 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     stash: validateStash(save.get("stash"), home.furniture),
     jail: validateJail(save.get("jail")),
     injury: validateInjury(save.get("injury")),
+    cold: validateCold(save.get("cold")),
     crime: validateCrime(save.get("crime")),
     courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
+    ...(carMeets ? { carMeets } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
@@ -406,6 +418,7 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,
@@ -419,7 +432,8 @@ export function adoptStoredSave(
     storedPhotos,
     current.photoAssignments ?? [],
   );
-  return fishJournal === stored.fishJournal &&
+  return carMeets === stored.carMeets &&
+    fishJournal === stored.fishJournal &&
     strainCollection === stored.strainCollection &&
     photoAssignments === storedPhotos
     ? stored
@@ -427,6 +441,7 @@ export function adoptStoredSave(
         ...withPhotoAssignments(stored, photoAssignments, guestPhotoRewards),
         fishJournal,
         strainCollection,
+        ...(carMeets ? { carMeets } : {}),
       };
 }
 

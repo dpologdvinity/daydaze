@@ -3,6 +3,8 @@
 // street map toggle, clickable venue pins, bus stops, zoom/pan controls, a
 // directory of places per neighborhood, and today's challenges.
 
+import { meetAt } from "../../game/city/carMeets.ts";
+import { wallSeconds } from "../../game/clock.ts";
 import { COURIER_DROPS, COURIER_PICKUPS } from "../../game/city/courier.ts";
 import { courierDesk } from "../city/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
@@ -235,6 +237,14 @@ export function CityMap({
     py: number;
   } | null>(null);
   const [mode, setMode] = useState<MapMode>("satellite");
+  const [meet, setMeet] = useState(() => meetAt(wallSeconds() * 1000));
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = meetAt(wallSeconds() * 1000);
+      setMeet((previous) => (next.slot === previous.slot ? previous : next));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState<string | null>(null);
@@ -824,6 +834,30 @@ export function CityMap({
               </g>
             )}
 
+            <g aria-label={`Car meet: ${meet.theme} at ${meet.station.name}`}>
+              <title>
+                {meet.theme} · {meet.station.name}
+              </title>
+              <circle
+                cx={meet.at[0] - X0}
+                cy={meet.at[1] - Z0}
+                r={5}
+                fill="#ff59a9"
+                stroke="#fff"
+                strokeWidth={1.2}
+              />
+              <text
+                x={meet.at[0] - X0 + 7}
+                y={meet.at[1] - Z0}
+                fontSize={8}
+                fill="#fff"
+                stroke="#342238"
+                strokeWidth={0.5}
+                paintOrder="stroke"
+              >
+                {meet.station.name}
+              </text>
+            </g>
             {/* Bus stop markers */}
             <g>
               {BUS_STOPS.map((stop) => {
