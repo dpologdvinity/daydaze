@@ -103,6 +103,8 @@ export const HAIR_STYLES = [
   { id: "jumbo-box", label: "Jumbo box braids" },
   { id: "goddess", label: "Goddess braids" },
   { id: "braid-pony", label: "Braided high pony" },
+  // createaccess's sculpt (art/doll/blender/refit_hair.py)
+  { id: "braided-tieback", label: "Braided tie-back" },
   // head coverings: the hair color tints the cloth
   { id: "hijab", label: "Hijab" },
   { id: "head-wrap", label: "Head wrap" },

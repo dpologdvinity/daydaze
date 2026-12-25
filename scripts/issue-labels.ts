@@ -115,7 +115,7 @@ export function commentBody(missing: readonly string[]): string {
 }
 
 /** Narrows one entry of the `--stale` input's events. */
-function isLabelEvent(value: unknown): value is LabelEvent {
+export function isLabelEvent(value: unknown): value is LabelEvent {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -128,7 +128,7 @@ function isLabelEvent(value: unknown): value is LabelEvent {
 }
 
 /** Narrows parsed stdin for `--stale`. */
-function isStaleInput(
+export function isStaleInput(
   value: unknown,
 ): value is { labels: string[]; events: LabelEvent[] } {
   return (
@@ -143,7 +143,7 @@ function isStaleInput(
 }
 
 /** Narrows parsed stdin to a list of label names. */
-function isStringArray(value: unknown): value is string[] {
+export function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === "string");
 }
 
