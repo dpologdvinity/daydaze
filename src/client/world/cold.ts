@@ -26,6 +26,8 @@ export const coldDesk: {
   cold: ColdSave;
   moving: boolean;
   yaw: number;
+  /** Whether the local player uses the feminine voice bank for cold SFX. */
+  isFemale: boolean;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
   /** ID of the NPC explicitly infected by the dev button (guaranteed sneeze). */
@@ -75,6 +77,7 @@ export const coldDesk: {
   cold: DEFAULT_COLD,
   moving: false,
   yaw: 0,
+  isFemale: true,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
   forcedSickNpcId: null,
