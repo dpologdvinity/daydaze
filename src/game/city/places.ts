@@ -12,6 +12,7 @@ import { neighborhoodAt } from "./cells.ts";
 import { BUS_STOPS } from "./transit.ts";
 import { ADULT_ROOMS } from "../age.ts";
 import { walkInFor } from "./walkIns.ts";
+import { FIELD_GATE } from "./parkGames.ts";
 
 export type Place = { id: Neighborhood; label: string; spawn: Spawn };
 
@@ -66,6 +67,11 @@ export const OUTDOOR_SPOTS: readonly {
     neighborhood: neighborhoodAt(s.at),
     spawn: { position: s.at, yaw: s.yaw },
   })),
+  {
+    label: "Park field games",
+    neighborhood: "uptown",
+    spawn: { position: [FIELD_GATE.x, FIELD_GATE.z + 2], yaw: Math.PI },
+  },
   {
     label: "Beach volleyball",
     neighborhood: "beachside",
