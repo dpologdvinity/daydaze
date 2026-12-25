@@ -70,3 +70,36 @@ test("the field sums the worn tucks, the far body's after the near body's", () =
   field.wear([]);
   assert.ok(data.every((v) => v === 0));
 });
+
+test("cover keys hide covered skin without moving vertices or summing mask values", () => {
+  const mesh = body();
+  mesh.morphTargetDictionary = { smile: 0, cover_tee: 1, cover_jacket: 2 };
+  const tucks = takeTucks(mesh);
+  const field = new TuckField(tucks, 3, null, 0);
+  field.wear(["tuck_tee", "tuck_jacket"]);
+  const data = field.texture.image.data;
+  assert.ok(data instanceof Float32Array);
+  assert.deepEqual(
+    [...data.slice(0, 12)],
+    [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+  );
+  field.wear([]);
+  assert.ok(data.every((v) => v === 0));
+});
+
+test("only literal tuck and cover prefixes are removed from morph targets", () => {
+  const mesh = body();
+  mesh.morphTargetDictionary = {
+    tuckSmile: 0,
+    cover_tee: 1,
+    smile_cover_jacket: 2,
+  };
+  const tucks = takeTucks(mesh);
+  assert.deepEqual([...tucks.keys()], ["tuck_tee"]);
+  assert.equal(tucks.get("tuck_tee")?.cover, true);
+  assert.deepEqual(mesh.morphTargetDictionary, {
+    tuckSmile: 0,
+    smile_cover_jacket: 1,
+  });
+  assert.deepEqual(mesh.morphTargetInfluences, [0.5, 1]);
+});

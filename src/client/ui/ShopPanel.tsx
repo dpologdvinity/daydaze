@@ -5,6 +5,7 @@
 // caller.
 
 import { useEffect, useRef, useState, type JSX } from "react";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import type { Look } from "../../game/look.ts";
 import {
   itemLabel,
@@ -79,12 +80,7 @@ export function ShopPanel({
     setNote("");
     setLift(null);
     panel.current?.querySelector("button")?.focus();
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeShop();
-    };
-    window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("keydown", key);
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
   }, [open, service]);
@@ -119,6 +115,7 @@ export function ShopPanel({
     if (service && !serviceIsOpen(service)) return;
     const r = onBuy(item.id, open, day);
     if (r.ok) {
+      void playSoundFile("shop-checkout", 0.75);
       setLook(wearItem(look, item));
       setNote(`${itemLabel(item)} is yours, and you're wearing it.`);
     } else

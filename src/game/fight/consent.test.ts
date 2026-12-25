@@ -1,0 +1,181 @@
+// A challenge is scoped to the selected opponent and a fresh match identity.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { resetServerClock, syncServerClock, wallSeconds } from "../clock.ts";
+import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
+import {
+  parseFightMessage,
+  acceptsFightCommit,
+  validFightMoveTime,
+  receiveChallenge,
+  type Challenge,
+} from "./consent.ts";
+
+const ask: Challenge = { peer: "alice", bout: "a123", phase: "asked" };
+
+test("only the intended opponent and bout can accept or send moves", () => {
+  const accept = { k: "fight-accept", bout: "a123" } as const;
+  assert.equal(receiveChallenge(ask, "bob", accept, true), ask);
+  assert.equal(
+    receiveChallenge(ask, "alice", { ...accept, bout: "old" }, true),
+    ask,
+  );
+  assert.equal(receiveChallenge(ask, "alice", accept, false), null);
+  assert.deepEqual(receiveChallenge(ask, "alice", accept, true), {
+    ...ask,
+    phase: "active",
+  });
+});
+
+test("a challenge requires a local acceptance before becoming active", () => {
+  const invite = { k: "fight-invite", bout: "a123" } as const;
+  assert.deepEqual(receiveChallenge(null, "alice", invite, true), {
+    ...ask,
+    phase: "invited",
+  });
+  assert.equal(receiveChallenge(null, "alice", invite, false), null);
+  const pending = { ...ask, phase: "invited" } as const;
+  assert.equal(
+    receiveChallenge(
+      pending,
+      "alice",
+      { k: "fight-accept", bout: "a123" },
+      true,
+    ),
+    pending,
+  );
+  assert.equal(
+    receiveChallenge(pending, "alice", { k: "fight-stop", bout: "a123" }, true),
+    null,
+  );
+});
+
+test("fight relay validates move names, bout identity and sequence", () => {
+  const move = {
+    k: "fight-move",
+    bout: "a123",
+    n: 1,
+    move: "jab",
+    at: 1000,
+    inRange: true,
+  };
+  assert.deepEqual(parseFightMessage(JSON.stringify(move)), move);
+  for (const bad of [
+    { ...move, n: -1 },
+    { ...move, move: "kick" },
+    { ...move, at: "1000" },
+    { ...move, bout: "" },
+    { ...move, at: null },
+    { ...move, inRange: "true" },
+    { ...move, inRange: undefined },
+  ]) {
+    assert.equal(parseFightMessage(JSON.stringify(bad)), null);
+  }
+  assert.equal(parseFightMessage("not JSON"), null);
+  assert.equal(parseFightMessage("null"), null);
+  assert.equal(parseFightMessage("x".repeat(MAX_GAME_DATA + 1)), null);
+  for (const k of ["fight-invite", "fight-accept", "fight-stop"] as const) {
+    const handshake = { k, bout: "a123" };
+    assert.deepEqual(parseFightMessage(JSON.stringify(handshake)), handshake);
+  }
+});
+
+test("a relayed move is gated on consent, matching player, bout and next sequence", async () => {
+  const { acceptsFightMove } = await import("./consent.ts");
+  const message = {
+    k: "fight-move",
+    bout: "a123",
+    n: 0,
+    at: 1000,
+    move: "jab",
+    inRange: true,
+  } as const;
+  const active = { ...ask, phase: "active" } as const;
+  assert.equal(acceptsFightMove(active, "alice", message, 0), true);
+  assert.equal(acceptsFightMove(ask, "alice", message, 0), false);
+  assert.equal(acceptsFightMove(active, "bob", message, 0), false);
+  assert.equal(acceptsFightMove(active, "alice", message, 1), false);
+  assert.equal(
+    acceptsFightMove(active, "alice", { ...message, bout: "old" }, 0),
+    false,
+  );
+});
+
+test("buffered fight moves use shared server time despite opposing device offsets", () => {
+  const server = 1_700_000_000_000;
+  const device = Date.now();
+  try {
+    syncServerClock(server, device);
+    const sent = Math.round(wallSeconds() * 1000);
+    // A second device is two minutes ahead, but its snapshot aligns it.
+    syncServerClock(server + 100, device + 120_000);
+    const received = Math.round((wallSeconds() + 120) * 1000);
+    assert.ok(validFightMoveTime(sent, received - 500, received, 500));
+    assert.equal(validFightMoveTime(sent, sent + 1, received, 500), false);
+    assert.equal(
+      validFightMoveTime(received + 251, sent, received, 500),
+      false,
+    );
+    assert.equal(
+      validFightMoveTime(received - 501, received - 1000, received, 500),
+      false,
+    );
+  } finally {
+    resetServerClock();
+  }
+});
+
+test("both fighters use the receiving peer's committed range, after consent and matching sequence", () => {
+  const active = { ...ask, phase: "active" } as const;
+  const pending = { at: 1000, inRange: true };
+  const commit = {
+    k: "fight-commit",
+    bout: "a123",
+    n: 0,
+    at: 1000,
+    inRange: false,
+  } as const;
+  assert.deepEqual(parseFightMessage(JSON.stringify(commit)), commit);
+  assert.ok(acceptsFightCommit(active, "alice", commit, pending, 0));
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, inRange: true },
+      pending,
+      0,
+    ),
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, inRange: true },
+      { ...pending, inRange: false },
+      0,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(active, "alice", { ...commit, at: 1001 }, pending, 0),
+    false,
+  );
+  assert.equal(acceptsFightCommit(active, "alice", commit, pending, 1), false);
+  assert.equal(acceptsFightCommit(active, "bob", commit, pending, 0), false);
+  assert.equal(
+    acceptsFightCommit(active, "alice", { ...commit, bout: "old" }, pending, 0),
+    false,
+  );
+  assert.equal(acceptsFightCommit(ask, "alice", commit, pending, 0), false);
+  assert.equal(acceptsFightCommit(active, "alice", commit, null, 0), false);
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { k: "fight-stop", bout: "a123" },
+      pending,
+      0,
+    ),
+    false,
+  );
+});

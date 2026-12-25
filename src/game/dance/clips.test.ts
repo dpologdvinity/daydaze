@@ -2,7 +2,7 @@
 // baked, nothing plays before its file loads, and walk and jog switching.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GAIT_LIST } from "../gaits.ts";
+import { GAIT_LIST, gaitOf } from "../gaits.ts";
 import {
   IDLE_CLIPS,
   LEAN_CLIP,
@@ -12,6 +12,7 @@ import {
   SWIM_CLIP,
   TREAD_CLIP,
   clipOf,
+  captureClipFor,
   idleFor,
   pickClip,
   type DollState,
@@ -235,4 +236,37 @@ test("a wheelchair user sits whether she rolls or waits, and swims when afloat",
   assert.equal(pickClip({ ...seated, mood: "dance" })?.id, SEAT_CLIP);
   assert.equal(pickClip({ ...seated, afloat: true })?.id, TREAD_CLIP);
   assert.equal(pickClip({ ...seated, loaded: false }), null);
+});
+
+test("resting sick loops lay-cough-mild or lay-cough-severe and requests the moves pack", () => {
+  const moves = new Set<MocapPack>(["moves"]);
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-mild", packs: moves })
+      ?.id,
+    "lay-cough-mild",
+  );
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-severe", packs: moves })
+      ?.id,
+    "lay-cough-severe",
+  );
+  assert.equal(
+    pickClip({ ...base, mood: "sit", hold: "lay-cough-severe" })?.need,
+    "moves",
+  );
+});
+
+test("a wheelchair portrait waits for the seated clip rather than a standing pose", () => {
+  assert.equal(
+    captureClipFor(gaitOf("wheelchair"), false, "pose-thinking")?.id,
+    SEAT_CLIP,
+  );
+  assert.equal(
+    captureClipFor(gaitOf("natural"), false, "pose-thinking")?.id,
+    "pose-thinking",
+  );
+  assert.equal(
+    captureClipFor(gaitOf("natural"), true, undefined)?.id,
+    "walk-easy",
+  );
 });

@@ -20,7 +20,7 @@ export function mayEnter(room: RoomId, adultOk: boolean): boolean {
 export type ContentTier = "teen" | "adult";
 
 /** Things that exist only at the adult tier. */
-export type Feature = "alcohol" | "drugs" | "adult-venues";
+export type Feature = "alcohol" | "drugs" | "adult-venues" | "adult-clothing";
 
 /** The tier for an `adultOk` flag (the age check, or a development build's). */
 export function contentTier(adultOk: boolean): ContentTier {
@@ -32,6 +32,7 @@ const MIN_TIER: Record<Feature, ContentTier> = {
   alcohol: "adult",
   drugs: "adult",
   "adult-venues": "adult",
+  "adult-clothing": "adult",
 };
 
 /** Whether `tier` may show `feature`. */

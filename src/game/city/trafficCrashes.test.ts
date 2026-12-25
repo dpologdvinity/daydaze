@@ -28,6 +28,7 @@ test("rear-ending a traffic car knocks it forward and triggers a crash stop", ()
   assert.ok(npc.crash && npc.crash.damage > 0 && npc.crash.hold > 0);
   assert.ok(player.vx * fx + player.vz * fz < 18);
   assert.equal(traffic.alarms, 1);
+  assert.equal(traffic.crashSound.energy, 0); // played by the player session
   for (let i = 0; i < 100; i++) stepTraffic(traffic, 0.02, null);
   assert.equal(npc.speed, 0);
   assert.ok(npc.crash.hold > 0);
@@ -61,6 +62,9 @@ test("the standard fleet can crash without a player present", () => {
   const traffic = createTraffic(22, 11);
   for (let i = 0; i < 80 * 50 && traffic.alarms === 0; i++)
     stepTraffic(traffic, 1 / 50, null, null, null, false, true);
+  assert.ok(traffic.crashSound.energy > 500);
+  assert.ok(Number.isFinite(traffic.crashSound.x));
+  assert.ok(Number.isFinite(traffic.crashSound.z));
   assert.ok(
     traffic.cars.filter((car) => (car.crash?.hold ?? 0) > 0).length >= 2,
   );

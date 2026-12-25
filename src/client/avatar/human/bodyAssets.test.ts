@@ -92,7 +92,10 @@ test("every garment ships fitted to both bodies, with its tuck key", () => {
         json.meshes.flatMap((mesh) => mesh.extras?.targetNames ?? []),
       );
       for (const { id } of SHOES) {
-        assert.ok(keys.has(`tuck_${id}`), `body${m}${lo}: tuck_${id}`);
+        assert.ok(
+          keys.has(`tuck_${id}`) || keys.has(`cover_${id}`),
+          `body${m}${lo}: tuck_${id}`,
+        );
       }
       for (const g of GARMENTS) {
         const { model, tuck } = garmentAsset(g.slot, g.id);
@@ -103,8 +106,132 @@ test("every garment ships fitted to both bodies, with its tuck key", () => {
           ),
           file,
         );
-        if (tuck) assert.ok(keys.has(tuck), `body${m}${lo}: ${tuck}`);
+        if (tuck)
+          assert.ok(
+            keys.has(tuck) || keys.has(tuck.replace(/^tuck_/, "cover_")),
+            `body${m}${lo}: ${tuck}`,
+          );
       }
+    }
+  }
+});
+
+test("the imported boots fit existing jeans on both bodies and distance levels", () => {
+  const boots = SHOES.filter(({ id }) =>
+    /^(hero(?:ine)?-boots-|male-boots$|pirate-boots$)/.test(id),
+  );
+  assert.equal(boots.length, 11);
+  for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
+    const { json } = readGlb(
+      readFileSync(
+        new URL(
+          `../../../../public/models/doll/bottom-skinny-jeans${suffix}.glb`,
+          import.meta.url,
+        ),
+      ),
+    );
+    const keys = new Set(
+      json.meshes.flatMap((mesh) => mesh.extras?.targetNames ?? []),
+    );
+    for (const { id } of boots)
+      assert.ok(keys.has(`in_${id}`), `skinny jeans${suffix}: ${id}`);
+  }
+});
+
+test("the imported fishnets preserve their texture cutouts and visible skin", () => {
+  const fishnets = GARMENTS.filter((g) => g.id.includes("-fishnet-"));
+  assert.equal(fishnets.length, 12);
+  for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
+    const { json: body } = readGlb(
+      readFileSync(
+        new URL(
+          `../../../../public/models/doll/body${suffix}.glb`,
+          import.meta.url,
+        ),
+      ),
+    );
+    for (const g of fishnets) {
+      const { model } = garmentAsset(g.slot, g.id);
+      const { json: part } = readGlb(
+        readFileSync(
+          new URL(
+            `../../../../public/models/doll/${model}${suffix}.glb`,
+            import.meta.url,
+          ),
+        ),
+      );
+      const materials =
+        "materials" in part && Array.isArray(part.materials)
+          ? part.materials
+          : [];
+      assert.ok(
+        materials.some(
+          (m: unknown) =>
+            typeof m === "object" &&
+            m !== null &&
+            "alphaMode" in m &&
+            (m.alphaMode === "MASK" || m.alphaMode === "BLEND"),
+        ),
+        model,
+      );
+      for (const mesh of body.meshes) {
+        const index = mesh.extras?.targetNames?.indexOf(`cover_${g.id}`) ?? -1;
+        if (index < 0) continue;
+        for (const primitive of mesh.primitives) {
+          const position = primitive.targets?.[index]?.POSITION;
+          if (position === undefined) continue;
+          const target = body.accessors[position];
+          assert.ok(
+            [...(target.min ?? []), ...(target.max ?? [])].every(
+              (value) => Math.abs(value) < 1e-6,
+            ),
+            `${model}: visible skin`,
+          );
+        }
+      }
+    }
+  }
+});
+
+// Bare arms must stay visible even when the nearby bra's coverage rays
+// cross the armpit and hit the reverse side of its bodice.
+test("strapless and sports bras keep uncovered arm skin visible", async () => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
+  for (const file of ["body", "body-lo", "body-m", "body-m-lo"]) {
+    const bytes = Uint8Array.from(
+      readFileSync(
+        new URL(`../../../../public/models/doll/${file}.glb`, import.meta.url),
+      ),
+    );
+    const { scene } = await loader.parseAsync(bytes.buffer, "");
+    for (const id of [
+      "punkduck-bandeau-bra",
+      "punkduck-bandeau-bikini-bra",
+      "punkduck-sport-bra",
+    ]) {
+      let covered = 0;
+      scene.traverse((mesh) => {
+        if (!isSkinnedMesh(mesh)) return;
+        const index = mesh.morphTargetDictionary?.[`cover_${id}`];
+        if (index === undefined) return;
+        const target = mesh.geometry.morphAttributes.position?.[index];
+        assert.ok(target, `${file}: ${id} cover data`);
+        const joints = mesh.geometry.getAttribute("skinIndex");
+        const weights = mesh.geometry.getAttribute("skinWeight");
+        for (let vertex = 0; vertex < target.count; vertex++) {
+          if (Math.abs(target.getX(vertex)) < 1e-6) continue;
+          covered++;
+          let armWeight = 0;
+          for (let component = 0; component < 4; component++) {
+            const bone =
+              mesh.skeleton.bones[joints.getComponent(vertex, component)];
+            if (bone?.name.includes("Arm"))
+              armWeight += weights.getComponent(vertex, component);
+          }
+          assert.ok(armWeight <= 0.5, `${file}: ${id} hides an arm vertex`);
+        }
+      });
+      assert.ok(covered > 0, `${file}: ${id} covers torso skin`);
     }
   }
 });
