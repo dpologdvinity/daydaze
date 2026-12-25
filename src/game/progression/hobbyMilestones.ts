@@ -25,7 +25,10 @@ import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
-import { mergeCarMeetJournal, type CarMeetJournal } from "../city/carMeets.ts";
+import {
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "../city/carMeetJournal.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
