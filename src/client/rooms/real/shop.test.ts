@@ -179,9 +179,11 @@ test("a chalkboard writes its title and every line, shrinking to fit", (t) => {
     .map(([, s]) => s);
   assert.equal(texts?.length, 5);
   assert.equal(texts?.[0], "Today's Specials");
-  const empty = installFakeCanvas(t);
   chalkboard("shop-test-chalk-empty", 100, 100, "Closed", []);
-  assert.equal(empty.at(-1)?.calls.filter(([n]) => n === "fillText").length, 1);
+  assert.equal(
+    canvases.at(-1)?.calls.filter(([n]) => n === "fillText").length,
+    1,
+  );
 });
 
 test("a paper sign draws its lines, with a border only when asked", (t) => {
