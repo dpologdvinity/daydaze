@@ -47,6 +47,9 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
+import type { PhotoContext } from "../../game/photoAssignments.ts";
+import { cityHour, readWeather } from "../city/daylight.ts";
+import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
@@ -83,6 +86,24 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
+const TaxiPanel = lazy(() =>
+  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
+);
+const FuelStop = lazy(() =>
+  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
+);
+const InviteButton = lazy(() =>
+  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
+);
+const Dressing = lazy(() =>
+  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
+);
+const DancePicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
+);
+const HoldPicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
+);
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
     default: m.GasMartPanel,
@@ -98,36 +119,18 @@ const WeedShopPanel = lazy(() =>
     default: m.WeedShopPanel,
   })),
 );
-const TaxiPanel = lazy(() =>
-  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
-);
-const FuelStop = lazy(() =>
-  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
-);
 const SmokingPrompt = lazy(() =>
   import("../city/SmokingPrompt.tsx").then((m) => ({
     default: m.SmokingPrompt,
   })),
-);
-const InviteButton = lazy(() =>
-  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
 );
 const CityFindAction = lazy(() =>
   import("../city/CityFindAction.tsx").then((m) => ({
     default: m.CityFindAction,
   })),
 );
-const Dressing = lazy(() =>
-  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
-);
 const CarPicker = lazy(() =>
   import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
-);
-const DancePicker = lazy(() =>
-  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
-);
-const HoldPicker = lazy(() =>
-  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
 );
 const LadderPanel = lazy(() =>
   import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
@@ -389,6 +392,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
 export function Overlay({
   room,
   roomName,
+  onPhotoCapture,
   look,
   setLook,
   swim,
@@ -441,6 +445,7 @@ export function Overlay({
 }: {
   room: RoomId;
   roomName: string;
+  onPhotoCapture: (shot: PhotoContext) => void;
   look: Look;
   setLook: (look: Look) => void;
   swim: SwimLook;
@@ -980,10 +985,18 @@ export function Overlay({
                 className="drink"
                 onClick={() => {
                   closeMenu();
+                  const weather = readWeather();
                   takePhoto(
-                    room === "city"
+                    venue === "city"
                       ? NEIGHBORHOOD_NAMES[neighborhood]
-                      : roomName,
+                      : ROOMS[venue].name,
+                    {
+                      room: venue,
+                      district: neighborhood,
+                      hour: cityHour(),
+                      rain: weather.kind === "snow" ? 0 : weather.rain,
+                    },
+                    onPhotoCapture,
                   );
                 }}
               >
@@ -1064,11 +1077,9 @@ export function Overlay({
                 </button>
               )}
             </div>
-            {ONLINE && (
-              <LazyPanel>
-                <InviteButton />
-              </LazyPanel>
-            )}
+            <LazyPanel>
+              <InviteButton />
+            </LazyPanel>
             {room === "city" && (
               <LazyPanel>
                 <CarPicker car={car} garage={garage} onChange={setCar} />
