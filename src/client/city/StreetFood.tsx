@@ -1,8 +1,8 @@
-// Downloaded street-food models: one instanced cart mesh, pooled truck motion,
+// Downloaded street-food models: instanced carts, pooled truck motion,
 // nearby vendors. Timers own UI/audio; the frame callback only mutates meshes.
 import { Html, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import {
   FOOD_CARTS,
@@ -14,11 +14,13 @@ import {
   type FoodKind,
 } from "../../game/city/vendors.ts";
 import { DEFAULT_LOOK } from "../../game/look.ts";
+import { jingleLevel } from "../../audio/iceCream.ts";
 import { setLoop } from "../../audio/soundFiles.ts";
-import { streetAudioLevel } from "../../audio/streetAudio.ts";
+import { createVendorSoundPlayer } from "../../audio/streetFoodSound.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";
 import { TalkingNpc } from "../rooms/shared/TalkingNpc.tsx";
+import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
 import { disposeInstanced } from "./dispose.ts";
 import {
@@ -34,11 +36,53 @@ import { foodMotion, foodVendors, walkingForFood } from "./foodVendors.ts";
 const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 WHITE.needsUpdate = true;
 
+const HOTDOG = FOOD_CARTS.find((cart) => cart.kind === "hot-dog");
+
+/** This optional import can fail independently of the original vendor layer. */
+function ImportedHotdog({
+  player,
+  ready,
+}: {
+  player: Player;
+  ready: RefObject<boolean>;
+}) {
+  const gltf = useGLTF("/models/meshy/street/ny-hotdog-cart.glb");
+  const meshes = useMemo(() => partsOf(gltf.scene, null, 1), [gltf]);
+  const day = useDaylight();
+  useEffect(() => {
+    if (!HOTDOG) return;
+    const matrix = new THREE.Matrix4().makeTranslation(
+      HOTDOG.at[0],
+      0.14,
+      HOTDOG.at[1],
+    );
+    for (const mesh of meshes) {
+      mesh.setMatrixAt(0, matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    ready.current = true;
+    return () => {
+      ready.current = false;
+      disposeInstanced(meshes, true);
+    };
+  }, [meshes, ready]);
+  useEffect(() => dimMeshes(meshes, 1 - 0.55 * day.neon), [meshes, day.neon]);
+  useFrame(() => {
+    const visible =
+      HOTDOG &&
+      Math.hypot(HOTDOG.at[0] - player.pos.x, HOTDOG.at[1] - player.pos.z) <=
+        FOOD_DRAW_RANGE;
+    for (const mesh of meshes) mesh.count = visible ? 1 : 0;
+  });
+  return meshes.map((mesh) => <primitive key={mesh.uuid} object={mesh} />);
+}
+
 export function StreetFood({ player }: { player: Player }) {
   const assets = useGLTF([
     "/models/vendors/truck.glb",
     "/models/vendors/cart.glb",
   ]);
+  const importedHotdog = useRef(false);
   const truck = useRef<THREE.Group>(null);
   const colors = useMemo(
     () => FOOD_CARTS.map((cart) => new THREE.Color(cart.color)),
@@ -51,7 +95,7 @@ export function StreetFood({ player }: { player: Player }) {
         const meshes = partsOf(
           gltf.scene,
           null,
-          i === 0 ? 1 : FOOD_CARTS.length,
+          i === 1 ? FOOD_CARTS.length : 1,
         );
         for (const mesh of meshes) {
           if (mesh.material instanceof THREE.MeshStandardMaterial) {
@@ -77,6 +121,7 @@ export function StreetFood({ player }: { player: Player }) {
     foodMotion.player = player;
     foodMotion.origin = null;
     foodMotion.active = false;
+    const vendorSound = createVendorSoundPlayer();
     const tick = () => {
       if (!isSceneReady() || foodMotion.origin === null) return;
       const t = performance.now() / 1000 - foodMotion.origin;
@@ -110,19 +155,18 @@ export function StreetFood({ player }: { player: Player }) {
         s.nearby !== nearby
       )
         foodVendors.set({ near, vendors, stop, nearby });
+      vendorSound.update(at, t, hour);
       setLoop(
         "ice-cream-jingle",
-        streetAudioLevel(
-          serviceIsOpen("ice-cream"),
-          Math.hypot(pose.x - at[0], pose.z - at[1]),
-          40,
-          0.22,
-        ),
+        serviceIsOpen("ice-cream")
+          ? jingleLevel(Math.hypot(pose.x - at[0], pose.z - at[1]))
+          : 0,
       );
     };
     const timer = window.setInterval(tick, 100);
     return () => {
       window.clearInterval(timer);
+      vendorSound.stop();
       setLoop("ice-cream-jingle", 0);
       foodMotion.player = null;
       foodMotion.origin = null;
@@ -157,6 +201,7 @@ export function StreetFood({ player }: { player: Player }) {
       scratch.position.set(cart.at[0], 0.14, cart.at[1]);
       scratch.rotation.set(0, 0, 0);
       scratch.updateMatrix();
+      if (cart.kind === "hot-dog" && importedHotdog.current) continue;
       for (let k = 0; k < parts[1].length; k++) {
         parts[1][k].setMatrixAt(count, scratch.matrix);
         parts[1][k].setColorAt(count, colors[i]);
@@ -171,6 +216,9 @@ export function StreetFood({ player }: { player: Player }) {
     }
     // Fixed strings only: no formatting or UI allocations in this callback.
     gl.domElement.dataset.streetFood = "ready";
+    gl.domElement.dataset.hotdogModel = importedHotdog.current
+      ? "imported"
+      : "fallback";
     gl.domElement.dataset.iceCreamActive = foodMotion.active ? "true" : "false";
   });
   useEffect(() => {
@@ -206,6 +254,9 @@ export function StreetFood({ player }: { player: Player }) {
       {parts[1].map((mesh) => (
         <primitive key={mesh.uuid} object={mesh} />
       ))}
+      <AssetSlot>
+        <ImportedHotdog player={player} ready={importedHotdog} />
+      </AssetSlot>
       {FOOD_CARTS.map((cart, index) =>
         (state.vendors & (1 << index)) !== 0 ? (
           <Suspense key={cart.kind} fallback={null}>

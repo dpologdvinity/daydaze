@@ -568,8 +568,10 @@ test("boxing challenges require consent and either fighter can leave", async ({
   browser,
 }) => {
   test.setTimeout(720_000);
-  const a = await player(browser, "", "room=city&at=156,-75.9");
-  const b = await player(browser, "", "room=city&at=156,-75");
+  // The walk-in route is covered by the client suite; the standalone gym
+  // isolates the same combat and relay logic from two simultaneous city renders.
+  const a = await player(browser, "", "room=boxing-gym&at=0,3.5");
+  const b = await player(browser, "", "room=boxing-gym&at=0,4.4");
   const tag = a.locator(".peer-tag .nametag");
   await expect(tag).toHaveCount(1, { timeout: 120_000 });
   await tag.dispatchEvent("click");

@@ -113,6 +113,11 @@ const ElPanel = lazy(() =>
 const VolleyStop = lazy(() =>
   import("../city/VolleyStop.tsx").then((m) => ({ default: m.VolleyStop })),
 );
+const FieldGamesPanel = lazy(() =>
+  import("../city/FieldGamesPanel.tsx").then((m) => ({
+    default: m.FieldGamesPanel,
+  })),
+);
 const ParkPanel = lazy(() =>
   import("../city/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
 );
@@ -180,7 +185,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Jade Whisk and Pearl Ledger. Tap the server for a drink and sip it, or work the boba bar yourself.",
   "ube-bakery": "Purple Pandesal. Tap the baker for a treat, then eat it.",
   speedway: "Pit lane. Tap a spot to race or ride the bumper cars.",
-  city: "The city after dark. Tap the street or use WASD, walk into a lit door, or head south to the beach.",
+  city: "The city after dark. Tap the street or use WASD, walk into a lit door, head south to the beach, or visit Uptown Park for field games.",
   apartment:
     "Your flat. Use the decorating panel to place furniture and lock the door. Tap the blue shelf to practice pocketing before you try a real shop.",
   "haunted-house":
@@ -597,6 +602,9 @@ export function Overlay({
           </LazyPanel>
           <LazyPanel>
             <ParkPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <FieldGamesPanel />
           </LazyPanel>
           <LazyPanel>
             <BandPanel />
