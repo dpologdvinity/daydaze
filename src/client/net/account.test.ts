@@ -17,7 +17,7 @@ if (!IN_ONLINE_CHILD) {
     const { account, signIn, signOut } = await import("./account.ts");
     const save = createDefaultSave("Mango");
     await signIn("login", "a", "b", save, () => assert.fail("no save update"));
-    await signOut(save);
+    await signOut(save, () => assert.fail("no save update"));
     assert.deepEqual(account.get().note, "");
     assert.equal(account.get().busy, false);
   });
