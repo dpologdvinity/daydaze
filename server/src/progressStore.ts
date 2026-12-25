@@ -570,8 +570,6 @@ export async function persistAccountSaveWithRev(
     );
     // Client-created photo journals are collectibles, not authoritative XP events.
     const owned = {
-      ...(carMeets ? { carMeets } : {}),
-      ...(photoAssignments.length ? { photoAssignments } : {}),
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
           base,
@@ -582,6 +580,8 @@ export async function persistAccountSaveWithRev(
           true,
         ),
       ),
+      ...(carMeets ? { carMeets } : {}),
+      ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
     };
     const hobbyXp = {
