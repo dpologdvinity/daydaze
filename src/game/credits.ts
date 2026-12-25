@@ -639,6 +639,30 @@ export const CREDITS: readonly {
           "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
       },
       {
+        title: "Food Truck",
+        author: "bernardokj",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71",
+        usedFor:
+          "Red open-sided food truck on the city sidewalk, normalized with a lower-detail distance model (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Panipuri Cart (Indian Appetizers)",
+        author: "Bondblender",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+        usedFor:
+          "Pani puri food tricycle on city sidewalks, with the source texture relinked and close and distance meshes optimized (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Sushi & ramen Booth",
+        author: "Y_r9",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sushi-ramen-booth-a5f157162371471b86f6fd5fc64e786c",
+        usedFor:
+          "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
+      },
+      {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",
         author: "Saigon Sidewalk Assets",
         license: "CC-BY 4.0",
