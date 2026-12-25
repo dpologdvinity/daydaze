@@ -26,7 +26,7 @@ import {
   type GrowthKind,
 } from "../../game/city/park.ts";
 import { ALL_GROWTH } from "../../game/city/growth.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { cityFurniture, dimMeshes, partsOf } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -123,7 +123,7 @@ function place(
 }
 
 export function CityPark(): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const variants = useMemo(() => variantsFor(low), [low]);
   const gltfs = useGLTF(variants.map((v) => v.url));
   const meshes = useMemo(() => {

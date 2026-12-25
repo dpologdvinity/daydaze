@@ -26,7 +26,7 @@ import {
   type Bulb,
   type Piece,
 } from "../../game/city/seasonSpots.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { cityFurniture, dimMeshes, partsOf } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
@@ -84,7 +84,7 @@ function Pieces({
   pieces: readonly Piece[];
   glow?: string;
 }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const gltf = useGLTF(`${MODELS}/${model}.glb`);
   const meshes = useMemo(() => {
     const parts = partsOf(gltf.scene, null, CAPACITY);

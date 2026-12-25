@@ -28,8 +28,8 @@ export interface Counts {
 
 /** Directory prefix (repo-relative, with trailing slash) and its floors. */
 export const MINIMUMS: Readonly<Record<string, Minimums>> = {
-  "src/game/": { lines: 98, branches: 94, functions: 96 },
-  "src/net/": { lines: 96, branches: 91, functions: 87 },
+  "src/game/": { lines: 99, branches: 95, functions: 98 },
+  "src/net/": { lines: 97, branches: 93, functions: 90 },
 };
 
 /** Per-file counts keyed by the repo-relative path from each `SF:` record. */

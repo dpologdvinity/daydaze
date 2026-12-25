@@ -78,12 +78,12 @@ first, so the CI "Coverage summary" step still shows the numbers.
 
 - Whole project: Node's native `--test-coverage-lines`,
   `--test-coverage-branches` and `--test-coverage-functions` flags in the
-  `test:coverage` script in `package.json` (currently 96 / 92 / 92).
+  `test:coverage` script in `package.json` (currently 98 / 94 / 95).
 - `src/game/` (the game rules) and `src/net/` (the network protocol): the
   floors in `MINIMUMS` in `scripts/check-coverage.ts`, checked from the lcov
-  report because Node's flags only work project-wide. Currently lines 98%,
-  branches 94%, functions 96% for `src/game/`, and lines 96%, branches 91%,
-  functions 87% for `src/net/`. A directory with no files in the report fails.
+  report because Node's flags only work project-wide. Currently lines 99%,
+  branches 95%, functions 98% for `src/game/`, and lines 97%, branches 93%,
+  functions 90% for `src/net/`. A directory with no files in the report fails.
 
 The floors sit about a point under the measured numbers, so normal churn
 passes and a real drop fails. When you add tests that raise coverage, raise
