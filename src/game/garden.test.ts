@@ -288,3 +288,142 @@ test("paths and walkable dressing leave the gate and beds reachable", () => {
     assert.equal(inside, false);
   }
 });
+
+test("cleanGarden falls back to defaults for non-objects and non-array plots", () => {
+  assert.deepEqual(cleanGarden(null), createDefaultGarden());
+  assert.deepEqual(cleanGarden("x"), createDefaultGarden());
+  assert.deepEqual(cleanGarden({ plots: "nope" }), createDefaultGarden());
+});
+
+test("cleanGarden salvages bad plot entries and floors produce", () => {
+  const g = cleanGarden({
+    plots: [
+      {
+        claimed: "yes",
+        crop: "weed",
+        plantedAt: -5,
+        wateredAt: -1,
+        growthMs: "x",
+      },
+      null,
+      {
+        claimed: true,
+        crop: "herb",
+        plantedAt: 10,
+        wateredAt: 20,
+        growthMs: 30,
+      },
+    ],
+    produce: { tomato: 3.9, herb: -2, pepper: "many" },
+  });
+  assert.equal(g.plots.length, GARDEN_PLOT_COUNT);
+  // slot 0: non-boolean claimed defaults to "is the first plot"
+  assert.deepEqual(g.plots[0], {
+    claimed: true,
+    crop: null,
+    plantedAt: 0,
+    wateredAt: null,
+    growthMs: 0,
+  });
+  assert.equal(g.plots[1].claimed, false);
+  assert.deepEqual(g.plots[2], {
+    claimed: true,
+    crop: "herb",
+    plantedAt: 10,
+    wateredAt: 20,
+    growthMs: 30,
+  });
+  // missing trailing slots are filled in
+  assert.equal(g.plots[7].claimed, false);
+  assert.equal(g.produce.tomato, 3);
+  assert.equal(g.produce.herb, 0);
+  assert.equal(g.produce.pepper, 0);
+});
+
+test("plantSeed, waterPlot and harvestPlot reject bad indexes and unusable plots", () => {
+  const g = createDefaultGarden();
+  assert.equal(plantSeed(g, -1, "herb", 0), null);
+  assert.equal(plantSeed(g, 99, "herb", 0), null);
+  assert.equal(plantSeed(g, 1, "herb", 0), null, "unclaimed plot");
+  const planted = must(plantSeed(g, 0, "herb", 0)).garden;
+  assert.equal(plantSeed(planted, 0, "herb", 0), null, "already planted");
+  assert.equal(waterPlot(g, -1, 0), null);
+  assert.equal(waterPlot(g, 99, 0), null);
+  assert.equal(waterPlot(g, 0, 0), null, "nothing planted");
+  assert.equal(waterPlot(g, 1, 0), null, "unclaimed");
+  assert.equal(harvestPlot(g, -1, 0), null);
+  assert.equal(harvestPlot(g, 99, 0), null);
+  assert.equal(harvestPlot(g, 0, 0), null, "nothing planted");
+  assert.equal(harvestPlot(g, 1, 0), null, "unclaimed");
+  assert.equal(harvestPlot(planted, 0, 1), null, "not ripe");
+  assert.equal(claimPlot(g, -1), null);
+  assert.equal(claimPlot(g, 99), null);
+});
+
+test("plotGrowth walks the stages, and dry or wilted soil is flagged", () => {
+  const dur = GARDEN_CROPS.tomato.growthDurationMs;
+  const base = {
+    claimed: true,
+    crop: "tomato" as const,
+    plantedAt: 1,
+    wateredAt: null,
+    growthMs: 0,
+  };
+  const empty = plotGrowth({ ...base, crop: null }, 5);
+  assert.deepEqual(empty, {
+    stage: 0,
+    progress: 0,
+    ready: false,
+    wilted: false,
+    dry: true,
+  });
+  // never watered: stage 0, wilts after the threshold
+  assert.equal(plotGrowth(base, 100).stage, 0);
+  assert.equal(plotGrowth(base, WILTING_THRESHOLD_MS + 10).wilted, true);
+  assert.equal(plotGrowth(base, 100).wilted, false);
+  // watered: moist, growth accrues
+  const at = (frac: number) =>
+    plotGrowth({ ...base, wateredAt: 0, growthMs: Math.floor(dur * frac) }, 0);
+  assert.equal(at(0.1).stage, 1);
+  assert.equal(at(0.3).stage, 2);
+  assert.equal(at(0.7).stage, 3);
+  const ripe = at(1);
+  assert.equal(ripe.stage, 4);
+  assert.equal(ripe.ready, true);
+  assert.equal(ripe.dry, false);
+  // dried out, then wilted
+  const dry = plotGrowth({ ...base, wateredAt: 0 }, SOIL_DRY_MS + 1);
+  assert.equal(dry.dry, true);
+  assert.equal(dry.wilted, false);
+  const wilted = plotGrowth(
+    { ...base, wateredAt: 0 },
+    SOIL_DRY_MS + WILTING_THRESHOLD_MS + 1,
+  );
+  assert.equal(wilted.wilted, true);
+});
+
+test("waterPlot banks moist time (capped at the dry limit) and the crop's duration", () => {
+  const g = must(plantSeed(createDefaultGarden(), 0, "herb", 0)).garden;
+  const once = must(waterPlot(g, 0, 1000));
+  assert.equal(once.plots[0].wateredAt, 1000);
+  const twice = must(waterPlot(once, 0, 1000 + 5000));
+  assert.equal(twice.plots[0].growthMs, 5000);
+  const late = must(waterPlot(twice, 0, 1000 + 5000 + SOIL_DRY_MS * 3));
+  assert.equal(late.plots[0].growthMs, GARDEN_CROPS.herb.growthDurationMs);
+});
+
+test("fastForwardGarden ages planted plots and leaves empty ones alone", () => {
+  const planted = must(plantSeed(createDefaultGarden(), 0, "herb", 500)).garden;
+  const watered = must(waterPlot(planted, 0, 600));
+  const ff = fastForwardGarden(watered, 100);
+  assert.equal(ff.plots[0].growthMs, 100);
+  assert.equal(ff.plots[0].plantedAt, 400);
+  assert.equal(ff.plots[0].wateredAt, 500);
+  assert.deepEqual(ff.plots[1], watered.plots[1]);
+  const fresh = fastForwardGarden(
+    must(plantSeed(createDefaultGarden(), 0, "herb", 0)).garden,
+    50,
+  );
+  assert.equal(fresh.plots[0].plantedAt, 0);
+  assert.equal(fresh.plots[0].wateredAt, null);
+});
