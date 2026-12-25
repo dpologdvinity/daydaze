@@ -16,12 +16,6 @@ import {
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 // R3F reads JSX tags from its catalogue; the app code gets this from the lib's entry
 extend(THREE);
-// components use window.setInterval and friends
-if (!("window" in globalThis))
-  Object.defineProperty(globalThis, "window", {
-    value: globalThis,
-    configurable: true,
-  });
 
 /** The stubs are structural fakes; these guards are where they become the DOM and three.js types. */
 const asCanvas = (_x: object): _x is HTMLCanvasElement => true;
@@ -53,6 +47,9 @@ const canvasStub = {
 
 /** Wrap anything that sets state outside a render (a store, a dev pin). */
 export { act };
+
+/** Roots alive now; the stand-in `window` lives while there is one. */
+let mounts = 0;
 
 export type Mounted = {
   /** The R3F state (scene, camera, ...) as of the last render. */
@@ -89,6 +86,13 @@ export async function mountR3f(element: ReactElement): Promise<Mounted> {
     forceContextLoss() {},
     getContext: () => null,
   };
+  // components use window.setInterval and friends; other suites assert there
+  // is no window, so it exists only while something is mounted
+  if (mounts++ === 0)
+    Object.defineProperty(globalThis, "window", {
+      value: globalThis,
+      configurable: true,
+    });
   let latest: RootState | null = null;
   const Probe = () => {
     latest = useThree();
@@ -134,6 +138,7 @@ export async function mountR3f(element: ReactElement): Promise<Mounted> {
       await act(async () => {
         root.unmount();
       });
+      if (--mounts === 0) Reflect.deleteProperty(globalThis, "window");
     },
   };
 }
