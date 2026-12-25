@@ -25,24 +25,31 @@ const MAX_AHEAD = 2;
  * shared-clock second it happened, `speed` the car's m/s at contact and `dir`
  * the car's heading as a walk.ts yaw (0 faces +z).
  */
-export type StreetNote = {
-  k: "walker" | "car";
-  i: number;
-  t: number;
-  speed: number;
-  dir: number;
-};
+export const NPC_FIGHT_REACTIONS = [
+  "fight-jab",
+  "fight-shove",
+  "fight-guard",
+  "fight-dodge",
+  "fight-hit",
+  "trip-fall",
+] as const;
+export type NpcFightReaction = (typeof NPC_FIGHT_REACTIONS)[number];
+export type StreetNote =
+  | { k: "walker" | "car"; i: number; t: number; speed: number; dir: number }
+  | { k: "fight"; i: number; t: number; reaction: NpcFightReaction };
 
-export const encodeStreet = (note: StreetNote): string =>
-  JSON.stringify({
-    k: note.k,
-    i: note.i,
-    // thousandths of a second and of a radian: plenty, and short
-    t: Math.round(note.t * 1000) / 1000,
-    // exact: a rounded speed could cross a hit threshold (carHits.ts)
-    speed: note.speed,
-    dir: Math.round(note.dir * 1000) / 1000,
-  });
+export function encodeStreet(note: StreetNote): string {
+  const t = Math.round(note.t * 1000) / 1000;
+  return note.k === "fight"
+    ? JSON.stringify({ k: note.k, i: note.i, t, reaction: note.reaction })
+    : JSON.stringify({
+        k: note.k,
+        i: note.i,
+        t,
+        speed: note.speed,
+        dir: Math.round(note.dir * 1000) / 1000,
+      });
+}
 
 const num = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
@@ -61,6 +68,15 @@ export function parseStreet(data: string): StreetNote | null {
   const k = f.get("k");
   const i = f.get("i");
   const t = f.get("t");
+  if (k === "fight") {
+    const reaction = NPC_FIGHT_REACTIONS.find((id) => id === f.get("reaction"));
+    return reaction &&
+      num(i, 0, STREET_MAX_ID) &&
+      Number.isInteger(i) &&
+      num(t, 0, 1e10)
+      ? { k, i, t, reaction }
+      : null;
+  }
   const speed = f.get("speed");
   const dir = f.get("dir");
   if (

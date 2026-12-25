@@ -41,6 +41,7 @@ test("every room is registered under its own id", () => {
     "boba-matcha",
     "bookshop",
     "bowling",
+    "boxing-gym",
     "catwalk",
     "city",
     "courtside",

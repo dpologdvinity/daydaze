@@ -1,7 +1,11 @@
 // Lazy file playback through the shared SFX bus; no requests before unlock.
 import { getSharedAudioBus } from "./audioBus.ts";
 import { AMBIENCE_IDS, isMusicBed, type AmbienceId } from "./ambience.ts";
-import { soundFileFormats, type OneShotId } from "./soundIds.ts";
+import {
+  soundFileFormats,
+  type STREET_LOOP_IDS,
+  type OneShotId,
+} from "./soundIds.ts";
 export type { OneShotId } from "./soundIds.ts";
 
 const buffers = new Map<string, Promise<AudioBuffer>>();
@@ -19,7 +23,7 @@ async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   if (failed.has(id)) throw new Error(`Audio ${id} is unavailable`);
   let promise = buffers.get(id);
   if (!promise) {
-    const base = `${import.meta.env.BASE_URL}audio/${id}`;
+    const base = `${import.meta.env?.BASE_URL ?? "/"}audio/${id}`;
     const [preferred, fallback] = soundFileFormats(id);
     promise = decode(`${base}.${preferred}`, ctx)
       .catch(() => decode(`${base}.${fallback}`, ctx))
@@ -123,16 +127,9 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
   return true;
 }
 
-/** A footstep recording for `ground`; false until it is loaded (or for grass
- * and floors, which keep the synthesized step). */
-export function playStepFile(ground: string): boolean {
-  if (ground !== "pavement" && ground !== "wood" && ground !== "sand")
-    return false;
-  return playCachedSound(`step-${ground}`, 0.7, 0.92 + Math.random() * 0.16);
-}
-
-/** Looped vehicle files, started and shaped by setLoop. */
-export type LoopId = "car-engine" | "tire-hum" | "bus-engine";
+/** Looped world sound files, started and shaped by setLoop. */
+export type LoopId =
+  "car-engine" | "tire-hum" | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }
@@ -142,7 +139,7 @@ const starting = new Set<LoopId>();
 const wanted = new Map<LoopId, { level: number; rate: number }>();
 
 /**
- * Sets a vehicle loop's `level` (0..1) and playback `rate`; level 0 fades it
+ * Sets a world sound loop's `level` (0..1) and playback `rate`; level 0 fades it
  * out and stops it. The file loads on the first non-zero level.
  */
 export function setLoop(id: LoopId, level: number, rate = 1): void {
@@ -156,9 +153,10 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
   if (level <= 0 && node) {
     loops.delete(id);
     try {
-      node.source.stop(
-        ctx && ctx.state === "running" ? ctx.currentTime + 0.5 : 0,
-      );
+      if (ctx?.state === "running") {
+        node.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+        node.source.stop(ctx.currentTime + 0.5);
+      } else node.source.stop(0);
     } catch {
       /* already stopped */
     }
@@ -175,7 +173,8 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
   void load(id, ctx)
     .then((buffer) => {
       const want = wanted.get(id);
-      if (loops.has(id) || !want || want.level <= 0) return;
+      if (ctx.state !== "running" || loops.has(id) || !want || want.level <= 0)
+        return;
       const source = ctx.createBufferSource();
       const gain = ctx.createGain();
       source.buffer = buffer;
@@ -190,25 +189,61 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
-/** One-shot files; `gain` (0..1) turns a far-off sound down. */
+export type SoundPlayback = {
+  setGain: (gain: number) => void;
+  stop: () => void;
+};
+
+/** One-shot files for ordinary game events. */
 export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
+  await playControlledSoundFile(id, gain);
+}
+
+/** Spatial emitters can cancel or adjust a recording while it decodes and
+ * control its playback once it has started. */
+export async function playControlledSoundFile(
+  id: OneShotId,
+  gain: number | (() => number) = 1,
+): Promise<SoundPlayback | undefined> {
   const bus = getSharedAudioBus();
   const ctx = bus.getContext();
   const dest = bus.getSfxDestination();
   if (!ctx || !dest || ctx.state !== "running") return;
   try {
     const buffer = await load(id, ctx);
+    const volume = Math.max(
+      0,
+      Math.min(1, typeof gain === "function" ? gain() : gain),
+    );
+    if (ctx.state !== "running" || volume <= 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    if (gain >= 1) source.connect(dest);
-    else {
-      const level = ctx.createGain();
-      level.gain.value = Math.max(0, gain);
-      source.connect(level).connect(dest);
-    }
+    const level = ctx.createGain();
+    level.gain.value = volume;
+    source.connect(level).connect(dest);
+    let ended = false;
+    source.onended = () => {
+      ended = true;
+      source.disconnect();
+      level.disconnect();
+    };
     source.start();
+    return {
+      setGain(value) {
+        if (!ended)
+          level.gain.setTargetAtTime(
+            Math.max(0, Math.min(1, value)),
+            ctx.currentTime,
+            0.1,
+          );
+      },
+      stop() {
+        if (!ended) source.stop();
+      },
+    };
   } catch {
     /* Missing audio should never interrupt the game. */
+    return undefined;
   }
 }
 

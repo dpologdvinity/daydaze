@@ -15,6 +15,11 @@ import {
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { cleanTrailJournal, type TrailJournal } from "./museumTrails.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -114,6 +119,7 @@ export type SaveV1 = {
   progression: Progression;
   /** Your car where you last parked it; null waits at the home spot. */
   car: ParkedCar | null;
+  carMeets?: CarMeetJournal;
   /** The road cars you own; the starter always. */
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
@@ -296,6 +302,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const coins = save.get("coins");
   const bouquet = save.get("bouquet");
   const museumTrails = cleanTrailJournal(save.get("museumTrails"));
+  const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -353,6 +360,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
+    ...(carMeets ? { carMeets } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
@@ -403,6 +411,7 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,
@@ -411,10 +420,16 @@ export function adoptStoredSave(
     stored.strainCollection,
     current.strainCollection,
   );
-  return fishJournal === stored.fishJournal &&
+  return carMeets === stored.carMeets &&
+    fishJournal === stored.fishJournal &&
     strainCollection === stored.strainCollection
     ? stored
-    : { ...stored, fishJournal, strainCollection };
+    : {
+        ...stored,
+        fishJournal,
+        strainCollection,
+        ...(carMeets ? { carMeets } : {}),
+      };
 }
 
 /**
