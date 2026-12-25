@@ -16,7 +16,7 @@ import {
   type Vec3,
 } from "../../../game/waterPark.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { useQuality, type QualityTier } from "../../world/quality.ts";
+import { useDetail, type QualityTier } from "../../world/quality.ts";
 import { instanced, Props } from "./build.ts";
 import { PROPS, stripes, toon } from "./materials.ts";
 
@@ -278,7 +278,7 @@ function SlideRide({
  * down into the wave pool. Tapping the tower or a slide rides it.
  */
 export function Tower({ onRide }: { onRide: (slide: number) => void }) {
-  const quality = useQuality();
+  const quality = useDetail();
   const structure = useMemo(towerGeometry, []);
   const foam = useMemo(landingFoam, []);
   const tap = (slide: number) => (e: ThreeEvent<MouseEvent>) => {
