@@ -88,6 +88,9 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           shaded by the geometry alone
 #   strands: an untextured sculpt gets the strand image combed from the crown
 #           (strands.comb_cap), so it reads as hair rather than plastic
+#   cards:  untextured strand cards (their atlas didn't ship) get the strand
+#           image with its soft alpha laid along each card (card_uvs), so
+#           their edges and tips feather instead of cutting off hard
 #   crown_ease: local expansion of the crown before smoothed skin clearance
 #   fringe: height above the eyes where front locks start to shorten
 #   eyes: sweep locks past the outer eyes using doll_hair.clear_eyes
@@ -104,6 +107,7 @@ VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # sculpts, whose automatic fifth would cost 6.4k and 3.1k triangles per doll
 FULL = int(os.environ["HAIR_FULL"]) if "HAIR_FULL" in os.environ else math.inf
 V09 = "hair-sketchfab-vincentfreelance-12-real-time-woman-hairstyles--a2464"
+VP08 = "hair-sketchfab-vincentfreelance-male-fashion-hair-collection-0-a6007"
 
 
 def v09(x, back=False):
@@ -228,6 +232,23 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Vincent Page, CC-BY: "Male Fashion Hair collection 08 lowpoly
+    # haircard", twelve cuts on twelve mannequins, split apart by
+    # split_vp08.py (hair_<n> and the head it was made on, head_<n>). Its
+    # card atlas did not ship, so each card wears the strand image (`cards`).
+    # Source defaultMat is double-sided, metallic 0, roughness 0.6; no maps.
+    # Seven are left out as near repeats of styles we have: 02 (Long straight
+    # layers), 04 (Shoulder waves), 07 (Messy shag), 09 (Ivy League), 10
+    # (Messy fringe), 05 (collection 01's undercut swoop) and 08 (its
+    # curly top)
+    **{
+        sid: {"src": VP08, "file": "split/cuts.glb", "keep": [f"hair_{n}"], "head": f"head_{n}", "cards": True, "tris": FULL, "lift": 0.003}
+        for sid, n in (
+            ("long-half-up", "01"),
+            ("viking-undercut", "03"),
+            ("slicked-flow", "11"),
+        )
+    },
     # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
     # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
     # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and
@@ -560,13 +581,28 @@ def _matches(name, fragments):
     return any(f.lower() in low for f in fragments)
 
 
+def prepare_sources():
+    """Prepare the VP08 split before the doll scene is built."""
+    requested = set(os.environ.get("HAIR_ONLY", "").split(",")) - {""}
+    vp08 = {sid for sid, opts in STYLES.items() if opts["src"] == VP08}
+    if requested and not requested & vp08:
+        return
+    folder = os.path.join(DOWNLOADS, VP08)
+    if not os.path.isfile(os.path.join(folder, "split", "cuts.glb")):
+        import split_vp08
+
+        split_vp08.split(folder)
+
+
 def load(src, opts):
     """The model's kept meshes as world-space pieces, and its head's points.
 
     Each piece is (verts, faces, per-loop uvs or None, base-color texels or
-    None, is_cap, is_ref, normal-map texels or None); the import is removed
-    again afterwards."""
+    None, is_cap, is_ref, normal-map texels or None, original material or None,
+    authored per-loop normals or None); the import is removed again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"Hair source missing: {path}; run fetch_hair.sh and build_doll.py")
     before = set(bpy.data.objects)
     if path.lower().endswith(".fbx"):
         bpy.ops.import_scene.fbx(filepath=path)
@@ -585,6 +621,7 @@ def load(src, opts):
             continue
         me = ob.data
         mw = ob.matrix_world
+        normal_matrix = (rot @ mw.to_3x3()).inverted().transposed()
         # a skinned model's vertices where its armature holds them
         posed = ob.evaluated_get(deps).to_mesh()
         co = np.array([(rot @ (mw @ v.co))[:] for v in posed.vertices])
@@ -599,6 +636,11 @@ def load(src, opts):
         if _matches(ob.name, opts.get("ref", ())):
             ref.append(co)
         uvs = np.array([lp.uv[:] for lp in me.uv_layers.active.data]) if me.uv_layers.active else None
+        normals = (
+            np.array([(normal_matrix @ corner.vector).normalized()[:] for corner in me.corner_normals])
+            if opts.get("cards")
+            else None
+        )
         # one piece per material, so a mesh's cards and cap stay apart
         for mi, mat in enumerate(me.materials or [None]):
             polys = [p for p in me.polygons if p.material_index == mi]
@@ -620,8 +662,13 @@ def load(src, opts):
                     continue
                 faces, piece_co = subset(co, polys)
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
+            loop_normals = (
+                None
+                if normals is None
+                else np.concatenate([normals[p.loop_start : p.loop_start + p.loop_total] for p in polys])
+            )
             is_ref = _matches(ob.name, opts.get("ref", ()))
-            img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
+            img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") or opts.get("cards") else _maps(mat)
             if not opts.get("textures"):
                 nrm = None
             elif img is not None and not cut:
@@ -629,20 +676,20 @@ def load(src, opts):
                 opaque.add(id(img))
             cap = _matches(ob.name, opts.get("cap", ())) or (mat is not None and _matches(mat.name, opts.get("cap", ())))
             # a ref shell (the scalp it was made on) is kept whole, never thinned
-            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None))
+            pieces.append((piece_co, faces, loops, img, cap, is_ref, nrm, mat if opts.get("original_maps") else None, loop_normals))
     images = {id(i): _pixels(i, None if opts.get("original_maps") else 1024) for p in pieces for i in (p[3], p[6]) if i is not None}
     for i in opaque:
         images[i][..., 3] = 1.0
     pieces = [
-        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material)
-        for co, f, uv, img, cap, whole, nrm, material in pieces
+        (co, f, uv, images.get(id(img)), cap, whole, images.get(id(nrm)), material, normal)
+        for co, f, uv, img, cap, whole, nrm, material, normal in pieces
     ]
     # a normal map without a color map gets a plain white one to carry it
     # (one per normal map, so pieces sharing it share a material)
     white = {}
     pieces = [
-        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material)
-        for co, f, uv, px, cap, whole, nrm, material in pieces
+        (co, f, uv, white.setdefault(id(nrm), np.ones_like(nrm)) if px is None and nrm is not None else px, cap, whole, nrm, material, normal)
+        for co, f, uv, px, cap, whole, nrm, material, normal in pieces
     ]
     for ob in added:
         bpy.data.objects.remove(ob)
@@ -772,6 +819,32 @@ def in_boxes(co, faces, boxes):
     return [n for n, r in enumerate(roots) if r in inside]
 
 
+def card_uvs(co, faces, uv, centre):
+    """UVs that lay the strand image once along each strand card: each loose
+    island's own UV rectangle stretched to the whole image, with the roots
+    (the end nearer `centre`, the head's middle) at the top, as
+    strands.build lays its cards. For hair cards whose atlas didn't ship:
+    the image's soft edges and tips then feather every card."""
+    loops = np.concatenate([[(n, i) for i in f] for n, f in enumerate(faces)])
+    roots = np.array(ribbons.islands(faces))[loops[:, 0]]
+    dist = np.linalg.norm(co[loops[:, 1]] - centre, axis=1)
+    out = np.empty_like(uv)
+    for r in np.unique(roots):
+        sel = roots == r
+        part = uv[sel]
+        lo, span = part.min(axis=0), np.ptp(part, axis=0)
+        norm = (part - lo) / np.maximum(span, 1e-9)
+        d = dist[sel]
+        # the UV axis that runs from root to tip is the one the distance
+        # from the head follows; its sign says which end is the root
+        corr = [np.corrcoef(norm[:, k], d)[0, 1] if span[k] > 1e-9 and np.ptp(d) > 0 else 0.0 for k in (0, 1)]
+        corr = np.nan_to_num(corr)
+        along = int(abs(corr[1]) >= abs(corr[0]))
+        t = norm[:, along] if corr[along] >= 0 else 1 - norm[:, along]
+        out[sel] = np.stack([norm[:, 1 - along], 1 - t], axis=1)
+    return out
+
+
 def decimation_ratio(tris, opts):
     """Keep all near triangles unless a build explicitly requests a budget."""
     budget = opts.get("tris", FULL if opts.get("textures") else TRI_BUDGET)
@@ -783,9 +856,9 @@ def build_style(ctx, sid, opts):
     hair = np.concatenate([p[0] for p in pieces])
     co_all = fit(ctx, hair, head if head is not None else hair, opts)
     materials, mat_of = [], {}
-    verts, faces, uvs, mat_idx, base = [], [], [], [], 0
+    verts, faces, uvs, normals, mat_idx, base = [], [], [], [], [], 0
     offset = 0
-    for n, (co, fs, uv, px, cap, whole, nrm, original_material) in enumerate(pieces):
+    for n, (co, fs, uv, px, cap, whole, nrm, original_material, authored_normals) in enumerate(pieces):
         count = len(co)
         fitted = co_all[offset : offset + count]
         offset += count
@@ -841,6 +914,8 @@ def build_style(ctx, sid, opts):
         faces += [[i + base for i in f] for f in fs]
         mat_idx += [mat_of[key]] * len(fs)
         uvs.append(uv if uv is not None else np.zeros((sum(len(f) for f in fs), 2)))
+        if authored_normals is not None:
+            normals.append(authored_normals)
         base += count
     co = np.concatenate(verts)
     if "bend" in opts:
@@ -863,7 +938,16 @@ def build_style(ctx, sid, opts):
     for m in materials:
         ob.data.materials.append(m)
     ob.data.polygons.foreach_set("material_index", np.array(mat_idx, np.int32))
-    if opts.get("strands"):
+    if opts.get("cards"):
+        import strands
+
+        ob.data.materials.clear()
+        ob.data.materials.append(strands.material(f"hair_{sid}"))
+        ob.data.polygons.foreach_set("material_index", np.zeros(len(ob.data.polygons), np.int32))
+        lo, hi = head_box(ctx)
+        uv_layer = ob.data.uv_layers.new(name="UVMap")
+        uv_layer.data.foreach_set("uv", card_uvs(co, faces, np.concatenate(uvs), (lo + hi) / 2).ravel())
+    elif opts.get("strands"):
         import strands
 
         ob.data.materials.clear()
@@ -881,6 +965,8 @@ def build_style(ctx, sid, opts):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.delete_loose(use_verts=True, use_edges=True, use_faces=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if normals and len(np.concatenate(normals)) == len(ob.data.loops):
+        ob.data.normals_split_custom_set(np.concatenate(normals))
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if not tris:
         raise ValueError(f"hair {sid}: thinning left no faces")
