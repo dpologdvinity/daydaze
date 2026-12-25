@@ -2,7 +2,7 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createDefaultSave } from "../../game/save.ts";
+import { createDefaultSave, loadSave } from "../../game/save.ts";
 import { cleanStrainCollection } from "../../game/inventory.ts";
 import {
   createSaveSync,
@@ -259,4 +259,35 @@ test("mergePlayerCloudSave keeps local delivery payout when finishing the same a
   assert.equal(res.save.coins, 300);
   assert.deepEqual(res.save.courier, current.courier);
   assert.equal(res.dirty, true);
+});
+
+test("car meet journals remain monotonic for the same identity and private across profile switches", () => {
+  const base = createDefaultSave("Mango");
+  const current = loadSave(
+    JSON.stringify({
+      ...base,
+      profileId: "one-profile",
+      carMeets: { slot: 20, attended: 5 },
+    }),
+    base.name,
+  );
+  const cloud = loadSave(
+    JSON.stringify({
+      ...base,
+      profileId: "one-profile",
+      carMeets: { slot: 19, attended: 4 },
+    }),
+    base.name,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(current, current, cloud).save.carMeets,
+    current.carMeets,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(current, current, {
+      ...cloud,
+      profileId: "other-profile",
+    }).save.carMeets,
+    cloud.carMeets,
+  );
 });

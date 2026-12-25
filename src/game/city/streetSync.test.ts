@@ -31,7 +31,9 @@ const out = (): StreetPose => ({
 
 test("the speed of a hit survives the wire exactly, so peers pick the same reaction", () => {
   const edge = { ...walker, speed: 2.999 };
-  assert.equal(parseStreet(encodeStreet(edge))?.speed, 2.999);
+  const parsed = parseStreet(encodeStreet(edge));
+  assert.ok(parsed?.k === "walker");
+  assert.equal(parsed.speed, 2.999);
 });
 
 test("a street note survives encode and parse", () => {
@@ -134,4 +136,14 @@ test("a note too slow to hurt does nothing", () => {
   const s = newStreet();
   assert.equal(replayWalker(s, { ...walker, speed: 0 }, walker.t), false);
   assert.equal(s.ev, null);
+});
+
+test("a fight note carries only a supported NPC reaction and never a player target", () => {
+  const note = { k: "fight", i: 5, t: 1000.5, reaction: "fight-jab" } as const;
+  assert.deepEqual(parseStreet(encodeStreet(note)), note);
+  assert.equal(
+    parseStreet(JSON.stringify({ ...note, reaction: "get-up" })),
+    null,
+  );
+  assert.equal(parseStreet(JSON.stringify({ ...note, i: "guest" })), null);
 });

@@ -107,8 +107,12 @@ export const coldDesk: {
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
 
+/** NPCs explicitly healed this session (overrides natural hourly colds). */
+export const healedNpcs = new Set<string>();
+
 /** True while an NPC's recorded infection has not yet expired. */
 export function isNpcInfected(npcId: string, now = Date.now()): boolean {
+  if (healedNpcs.has(npcId)) return false;
   const at = infectedNpcs.get(npcId);
   if (at === undefined) return false;
   if (now - at >= MILD_COLD_MS) {
@@ -124,8 +128,7 @@ export const npcSneezeCounts = new Map<string, number>();
 /** Live positions of mounted street walkers for dev/testing helpers. */
 export const mountedWalkers = new Map<number, { x: number; z: number }>();
 
-/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
-export function infectNearestNpc(): number | null {
+function nearestWalkerIndex(): number | null {
   let bestIndex: number | null = null;
   let bestDist = Infinity;
   for (const [idx, pos] of mountedWalkers) {
@@ -135,9 +138,27 @@ export function infectNearestNpc(): number | null {
       bestIndex = idx;
     }
   }
+  return bestIndex;
+}
+
+/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
+export function infectNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
   if (bestIndex === null) return null;
-  infectedNpcs.set(`ped-${bestIndex}`, Date.now());
+  const npcId = `ped-${bestIndex}`;
+  healedNpcs.delete(npcId);
+  infectedNpcs.set(npcId, Date.now());
   coldDesk.forceNearestNpcSickAt = Date.now();
+  return bestIndex;
+}
+
+/** Heals the nearest mounted walker (clearing both caught and natural colds). */
+export function healNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
+  if (bestIndex === null) return null;
+  const npcId = `ped-${bestIndex}`;
+  infectedNpcs.delete(npcId);
+  healedNpcs.add(npcId);
   return bestIndex;
 }
 
