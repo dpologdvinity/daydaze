@@ -20,7 +20,7 @@ test("repoPath maps dev-server URLs to repo files", () => {
   assert.equal(repoPath("https://example.com/src/a.ts"), null);
 });
 
-test("repoPath rejects unparseable URLs and extensionless paths", () => {
+test("repoPath rejects unparseable URLs and paths without an extension", () => {
   assert.equal(repoPath("not a url"), null);
   assert.equal(repoPath("http://127.0.0.1:5173/@vite/client"), null);
   assert.equal(repoPath("http://localhost:5173/api/health"), null);
@@ -98,7 +98,7 @@ test("recordTestMap does nothing but cap retries unless RECORD_TEST_MAP=1", () =
 });
 
 test("recordTestMap writes the files a test loaded, across contexts it opens", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "tmap-"));
+  const dir = mkdtempSync(join(tmpdir(), "test-map-"));
   const cwd = process.cwd();
   const saved = { ...process.env };
   process.env.RECORD_TEST_MAP = "1";
