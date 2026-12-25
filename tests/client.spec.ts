@@ -1205,11 +1205,24 @@ test("Graphics opens from Menu, flips to Custom and saves the choice", async ({
     presets.getByRole("radio", { name: "Performance" }),
   ).toBeChecked();
   await expect(presets.getByRole("radio", { name: "Custom" })).toHaveCount(0);
-  await panel.getByRole("checkbox", { name: "Shadows" }).check();
+  await expect(
+    panel.getByRole("checkbox", { name: "High-quality models" }),
+  ).not.toBeChecked();
+  await panel.getByRole("checkbox", { name: "High-quality models" }).check();
   await expect(presets.getByRole("radio", { name: "Custom" })).toBeChecked();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-model-detail",
+    "high",
+  );
+  await panel.getByRole("checkbox", { name: "Shadows" }).check();
   await expect
     .poll(async () => (await readSave(page)).settings?.graphics)
-    .toMatchObject({ preset: "custom", shadows: true });
+    .toMatchObject({
+      preset: "custom",
+      tier: "low",
+      highDetail: true,
+      shadows: true,
+    });
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(menuButton).toBeFocused();

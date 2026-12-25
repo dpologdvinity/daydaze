@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { POOL } from "../../../game/waterPark.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useDetail } from "../../world/quality.ts";
 import { instanced, Props } from "./build.ts";
 import { causticTex, rippleTex, stripes, toon, PROPS } from "./materials.ts";
 
@@ -167,7 +167,7 @@ function Floats() {
 
 /** The wave pool: animated water inside a tiled coping. */
 export function Pool() {
-  const quality = useQuality();
+  const quality = useDetail();
   const calm = useReducedMotion();
   const water = useMemo(makeWater, []);
   const geometry = useMemo(() => {
