@@ -312,10 +312,10 @@ test("cooking merges handle receipt-less, known and unconfirmed receipts", () =>
   base.farm.groceries.tomato = 2;
   base.garden.produce.herb = 1;
   const done = cookTomato(base, "salad-merge");
-  const { history: _h, ...receiptless } = done.cooking;
-  assert.equal(mergeCookingSave(done, receiptless), done);
+  const { history: _h, ...withoutReceipt } = done.cooking;
+  assert.equal(mergeCookingSave(done, withoutReceipt), done);
   assert.equal(
-    mergeCookingSave(base, receiptless).cooking.records["tomato-salad"]
+    mergeCookingSave(base, withoutReceipt).cooking.records["tomato-salad"]
       ?.completed,
     1,
   );

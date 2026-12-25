@@ -5748,6 +5748,18 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // createaccess's "Braided Tied-back Short Hair" (refit_hair.py), front and
+  // back, on women and men
+  ...["", "men=1&"].flatMap((men) => [
+    lineupShot(
+      `hair-braided-tieback${men ? "-men" : ""}`,
+      `${men}styles=braided-tieback,braided-tieback,braided-tieback&colors=1b1014,4a2a1c,ff4fb3`,
+    ),
+    lineupShot(
+      `hair-braided-tieback${men ? "-men" : ""}-back`,
+      `${men}styles=braided-tieback,braided-tieback,braided-tieback&colors=1b1014,4a2a1c,ff4fb3&${BEHIND}`,
+    ),
+  ]),
   // Vincent Page's "FREE Male Fashion Hair collection 01" (refit_hair.py):
   // the men front and back, the women front
   ...[
