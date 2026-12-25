@@ -11,6 +11,8 @@ import {
   CITY_FINDS,
   cleanFinds,
   collectFind,
+  findById,
+  findClue,
   mergeFinds,
   nearestFind,
 } from "./finds.ts";
@@ -68,4 +70,22 @@ test("guest finds keep their permanent reward across a reload", () => {
   const restored = loadSave(serializeSave(result), "Guest");
   assert.deepEqual(restored.finds, ["downtown-1"]);
   assert.equal(payHobbyMilestones(restored), restored);
+});
+
+test("findById resolves catalog ids and rejects unknown ones", () => {
+  const first = CITY_FINDS[0];
+  assert.ok(first);
+  assert.equal(findById(first.id), first);
+  assert.equal(findById("nowhere-0"), undefined);
+});
+
+test("findClue names a compass quadrant of the district for every find", () => {
+  for (const item of CITY_FINDS)
+    assert.match(findClue(item), /^(North|South)(west|east) sidewalks$/);
+  const clues = new Set(CITY_FINDS.map(findClue));
+  assert.equal(clues.size, 4);
+});
+
+test("cleanFinds drops non-arrays", () => {
+  assert.deepEqual(cleanFinds("downtown-1"), []);
 });
