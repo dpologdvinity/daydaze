@@ -184,6 +184,8 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -325,6 +327,9 @@ const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
+);
+const CarMeetPanel = lazy(() =>
+  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
@@ -1648,6 +1653,28 @@ export function App() {
         </Suspense>
         {here.room === "city" && (
           <LazyPanel>
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
+              <CarMeetPanel
+                car={save.car}
+                journal={save.carMeets}
+                guest={me?.isGuest !== false}
+                onJoin={() =>
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
+                  )
+                }
+              />
+            )}
             <CityEventPopup
               inCity
               claimed={save.progression.city}
