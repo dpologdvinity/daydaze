@@ -9,7 +9,7 @@ import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts
 import { earn } from "../../src/game/wallet.ts";
 import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
-import type { Ladder } from "../../src/game/progression/progression.ts";
+import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import {
   earnedHobbyScores,
@@ -18,6 +18,7 @@ import {
   mergeHobbyUpload,
   mergeHobbyRecords,
 } from "../../src/game/progression/hobbyMilestones.ts";
+import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   applyHobbyMilestones,
@@ -561,6 +562,11 @@ export async function persistAccountSaveWithRev(
     );
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
+    // Client-created photo journals are collectibles, not authoritative XP events.
+    const photoAssignments = mergePhotoAssignments(
+      stored?.photoAssignments ?? [],
+      save.photoAssignments ?? [],
+    );
     const owned = {
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
@@ -572,6 +578,7 @@ export async function persistAccountSaveWithRev(
           true,
         ),
       ),
+      ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
     };
     const hobbyXp = {
