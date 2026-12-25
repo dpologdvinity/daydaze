@@ -102,7 +102,7 @@ test("adopting account prizes handles missing server bests and a newer or older 
   const server = {
     hobbyCoins: 10,
     bests: { "home-cooking": 70 },
-    challenges: { day: 4, done: ["home-cooking"] },
+    challenges: { day: 4, done: ["home-cooking" as const] },
   };
   // a newer server day drops yesterday's local claims and keeps the new ones
   const moved = adoptHobbyPrizeState(local, server);
@@ -115,7 +115,7 @@ test("adopting account prizes handles missing server bests and a newer or older 
   const stale = adoptHobbyPrizeState(local, {
     hobbyCoins: 10,
     bests: { "pet-show": 40 },
-    challenges: { day: 2, done: ["pet-show"] },
+    challenges: { day: 2, done: ["pet-show" as const] },
   });
   assert.equal(stale, local);
 });
