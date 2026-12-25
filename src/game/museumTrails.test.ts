@@ -49,3 +49,20 @@ test("guest milestone rewards a completed route once and account journals grant 
   assert.equal(advanceTrailSave(finished, "museum", true), finished);
   assert.equal(advanceTrailSave(save, "museum", false).progression.xp.fame, 0);
 });
+
+test("trail helpers handle a missing journal, bad steps and no active trail", () => {
+  assert.equal(cleanTrailJournal("nope"), undefined);
+  assert.deepEqual(cleanTrailJournal({ active: "craft", steps: "x" }), {
+    active: "craft",
+    steps: { craft: 0, water: 0 },
+  });
+  assert.equal(cleanTrailJournal({ active: "bogus" })?.active, null);
+  assert.deepEqual(startTrail(undefined, "craft", "museum")?.steps, {
+    craft: 0,
+    water: 0,
+  });
+  const idle = { active: null, steps: { craft: 0, water: 0 } } as const;
+  assert.equal(advanceTrail(idle, "museum"), idle);
+  const save = createDefaultSave("Kai");
+  assert.equal(advanceTrailSave(save, "museum", true), save);
+});
