@@ -5,7 +5,7 @@ import { Caustics, HallLight, LightShafts } from "./aquarium/Glow.tsx";
 import { SwimmingCreature } from "../creatures/Swimmer.tsx";
 import type { CreaturePose } from "../creatures/Creature.tsx";
 import type { FishKind } from "../../game/creatures.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -118,7 +118,7 @@ const LOW_STRIDE = 4;
  * of reef fish loops along the reef wall. Each is its own skinned mesh, so the
  * low tier keeps fewer. */
 function Swimmers() {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const zc = (TUNNEL.z0 + TUNNEL.z1) / 2;
   const sharks = low ? 2 : 3;
   const fish = low ? FISH_LOW : FISH_HIGH;
