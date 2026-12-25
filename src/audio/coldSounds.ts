@@ -5,7 +5,7 @@
 import { coldRoll } from "../game/cold.ts";
 import {
   playCachedSound,
-  playSoundFile,
+  playControlledSoundFile,
   preloadSounds,
   type OneShotId,
 } from "./soundFiles.ts";
@@ -47,7 +47,7 @@ function playRecorded(
 ): boolean {
   if (playCachedSound(id, gain, rate)) return true;
   if (typeof window !== "undefined") {
-    void playSoundFile(id, gain).then((played) => {
+    void playControlledSoundFile(id, gain).then((played) => {
       if (!played) onFallback();
     });
     return true;

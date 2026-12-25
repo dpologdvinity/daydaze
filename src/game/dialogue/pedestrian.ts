@@ -8,7 +8,7 @@
 
 import type { RoleBank } from "./types.ts";
 
-export const pedestrianBank: RoleBank = {
+export const pedestrianBank = {
   "greeting-first": [
     "Oh, hi! Lovely day for a walk, isn't it?",
     "Hey! Sorry, I'm walking and looking at my phone. Bad habit.",
@@ -87,4 +87,4 @@ export const pedestrianBank: RoleBank = {
     "Slow down! People walk here!",
     "I saw that! I'm a witness!",
   ],
-};
+} as const satisfies RoleBank;

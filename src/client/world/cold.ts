@@ -110,8 +110,12 @@ export const coldDesk: {
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
 
+/** NPCs explicitly healed this session (overrides natural hourly colds). */
+export const healedNpcs = new Set<string>();
+
 /** True while an NPC's recorded infection has not yet expired. */
 export function isNpcInfected(npcId: string, now = Date.now()): boolean {
+  if (healedNpcs.has(npcId)) return false;
   const at = infectedNpcs.get(npcId);
   if (at === undefined) return false;
   if (now - at >= MILD_COLD_MS) {
@@ -129,6 +133,19 @@ export const mountedWalkers = new Map<number, { x: number; z: number }>();
 
 /** Live positions of nearby standing queue/bystander NPCs (id -> position). */
 export const mountedBystanders = new Map<string, { x: number; z: number }>();
+
+function nearestWalkerIndex(): number | null {
+  let bestIndex: number | null = null;
+  let bestDist = Infinity;
+  for (const [idx, pos] of mountedWalkers) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestIndex = idx;
+    }
+  }
+  return bestIndex;
+}
 
 /**
  * Infects the nearest mounted NPC (street walker OR standing bystander) so they
@@ -156,6 +173,7 @@ export function infectNearestNpc(): number | string | null {
   }
   if (bestId === null) return null;
   const now = Date.now();
+  healedNpcs.delete(bestId);
   infectedNpcs.set(bestId, now);
   coldDesk.forcedSickNpcId = bestId;
   coldDesk.forceNearestNpcSickAt = Math.max(
@@ -163,6 +181,16 @@ export function infectNearestNpc(): number | string | null {
     now,
   );
   return bestResult;
+}
+
+/** Heals the nearest mounted walker (clearing both caught and natural colds). */
+export function healNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
+  if (bestIndex === null) return null;
+  const npcId = `ped-${bestIndex}`;
+  infectedNpcs.delete(npcId);
+  healedNpcs.add(npcId);
+  return bestIndex;
 }
 
 /** Simulates an unmasked sneeze 0.8 m directly in front of the player. */

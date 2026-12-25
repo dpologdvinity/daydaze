@@ -6,7 +6,11 @@ import {
   mergeStrainCollections,
   type StrainCollection,
 } from "../../game/inventory.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import {
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "../../game/city/carMeets.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -32,9 +36,11 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedMeets = useRef<CarMeetJournal | undefined>(undefined);
   const confirmedJournal = useRef<FishJournal>({});
   const confirmedStrains = useRef<StrainCollection>([]);
   useEffect(() => {
+    confirmedMeets.current = undefined;
     confirmedJournal.current = {};
     confirmedStrains.current = [];
   }, [me?.id]);
@@ -49,6 +55,10 @@ export function useCloudSave(
             ?.storeSave(value)
             .then((r) => {
               if (r.ok && sent === account.get().me?.id) {
+                confirmedMeets.current = mergeCarMeetJournal(
+                  confirmedMeets.current,
+                  r.value.carMeets,
+                );
                 confirmedJournal.current = mergeFishJournals(
                   confirmedJournal.current,
                   r.value.fishJournal,
@@ -68,7 +78,11 @@ export function useCloudSave(
                   );
                 }
                 onSave((current) => {
-                  if (current.name !== r.value.name) return current;
+                  if (!sameSaveIdentity(current, r.value)) return current;
+                  const carMeets = mergeCarMeetJournal(
+                    current.carMeets,
+                    r.value.carMeets,
+                  );
                   const fishJournal = mergeFishJournals(
                     current.fishJournal,
                     r.value.fishJournal,
@@ -77,10 +91,16 @@ export function useCloudSave(
                     current.strainCollection,
                     r.value.strainCollection,
                   );
-                  return fishJournal === current.fishJournal &&
+                  return carMeets === current.carMeets &&
+                    fishJournal === current.fishJournal &&
                     strainCollection === current.strainCollection
                     ? current
-                    : { ...current, fishJournal, strainCollection };
+                    : {
+                        ...current,
+                        fishJournal,
+                        strainCollection,
+                        ...(carMeets ? { carMeets } : {}),
+                      };
                 });
               }
             });
@@ -116,6 +136,7 @@ export function useCloudSave(
         const adoptCloudProgress = activeId
           ? acceptProgressRevision(activeId, cloud.progressRev)
           : true;
+        confirmedMeets.current = cloud.value.carMeets;
         confirmedJournal.current = cloud.value.fishJournal;
         confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
@@ -164,6 +185,8 @@ export function useCloudSave(
     const timer = window.setInterval(() => {
       const local = latestSaveRef.current;
       if (
+        mergeCarMeetJournal(confirmedMeets.current, local.carMeets) !==
+          confirmedMeets.current ||
         mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
           confirmedJournal.current ||
         mergeStrainCollections(
@@ -176,6 +199,20 @@ export function useCloudSave(
           ?.storeSave(local, true)
           .then((r) => {
             if (r.ok && sent === account.get().me?.id) {
+              confirmedMeets.current = mergeCarMeetJournal(
+                confirmedMeets.current,
+                r.value.carMeets,
+              );
+              onSave((current) => {
+                if (!sameSaveIdentity(current, r.value)) return current;
+                const carMeets = mergeCarMeetJournal(
+                  current.carMeets,
+                  r.value.carMeets,
+                );
+                return carMeets && carMeets !== current.carMeets
+                  ? { ...current, carMeets }
+                  : current;
+              });
               confirmedJournal.current = mergeFishJournals(
                 confirmedJournal.current,
                 r.value.fishJournal,
@@ -190,7 +227,7 @@ export function useCloudSave(
       }
     }, RETRY_MS);
     return () => window.clearInterval(timer);
-  }, [pushing]);
+  }, [pushing, onSave]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();
