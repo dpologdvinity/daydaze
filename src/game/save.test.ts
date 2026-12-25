@@ -1,5 +1,6 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
+import { beginCraft, finishCraft } from "./crafting.ts";
 import { EMPTY_CRAFTS } from "./crafting.ts";
 import { EMPTY_COOKING } from "./cooking.ts";
 import { STARTER_STASH } from "./home/stash.ts";
@@ -1537,4 +1538,20 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
     loadSave(JSON.stringify({ version: 1, name: "Fresh" }), "Fallback"),
   ).profileId;
   assert.equal(cleanProfileId(autoId), autoId);
+});
+
+test("adopting a stored save replays receipts that the stored pantry cannot afford", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.wheat = 2;
+  const craft = (id: string) => {
+    const run = beginCraft(base, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(base, run, 3100);
+  };
+  const a = craft("a");
+  const b = craft("b");
+  const merged = adoptStoredSave(a, serializeSave(b), base.name);
+  assert.ok(merged);
+  assert.ok((merged.crafts.records["straw-charm"]?.crafted ?? 0) >= 1);
+  assert.ok(merged.farm.groceries.wheat >= 0);
 });

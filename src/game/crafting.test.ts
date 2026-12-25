@@ -311,3 +311,159 @@ test("rebasing a craft receipt restores and charges only its original ingredient
     done.garden.produce.sunflower,
   );
 });
+
+test("cleanCrafts rejects malformed records, receipts and last-craft data", () => {
+  assert.equal(cleanCrafts("nope"), EMPTY_CRAFTS);
+  assert.deepEqual(cleanCrafts({ records: "x" }), EMPTY_CRAFTS);
+  const save = createDefaultSave("Guest");
+  const pot = perfectPot();
+  save.pots = [pot];
+  save.garden.produce.sunflower = 2;
+  const run = beginCraft(save, "collector-ceramic", 0, 0, "ceramic-clean");
+  assert.ok(run);
+  const done = finishCraft(save, run, 3100);
+  const good = structuredClone(done.crafts);
+  assert.equal(cleanCrafts(good).history?.length, 1);
+  const entry = good.history?.[0];
+  assert.ok(entry);
+  const withEntry = (patch: object) =>
+    cleanCrafts({ ...good, history: [{ ...entry, ...patch }] });
+  for (const bad of [
+    { id: "bad id!" },
+    { recipe: "fake" },
+    { recipe: "paper-star" },
+    { score: 101 },
+    { sequence: 99 },
+    { sequence: 0 },
+    { potKey: undefined },
+    { potKey: "XYZ" },
+  ])
+    assert.equal(withEntry(bad).history, undefined);
+  assert.equal(
+    cleanCrafts({ ...good, history: [entry, entry] }).history?.length,
+    1,
+  );
+  assert.equal(withEntry({ pot: { bad: true } }).history?.[0]?.pot, undefined);
+  assert.equal(withEntry({ confirmed: true }).history?.[0]?.confirmed, true);
+  assert.equal(
+    withEntry({ accountPending: true }).history?.[0]?.accountPending,
+    true,
+  );
+  assert.equal(cleanCrafts({ ...good, history: "x" }).history, undefined);
+  for (const last of [
+    null,
+    { id: "!", recipe: "collector-ceramic", score: 5 },
+    { id: "a", recipe: "fake", score: 5 },
+    { id: "a", recipe: "paper-star", score: 5 },
+    { id: "a", recipe: "collector-ceramic", score: 500 },
+  ])
+    assert.equal(cleanCrafts({ ...good, last }).last, null);
+  const planter = (pot: unknown) =>
+    cleanCrafts({
+      records: { "clay-planter": { crafted: 1, owned: 1, best: 80, pot } },
+    }).records["clay-planter"];
+  assert.equal(planter(undefined), undefined);
+  assert.equal(planter(pot)?.pot?.score, 100);
+  assert.equal(
+    cleanCrafts({
+      records: {
+        "paper-star": { crafted: 0, owned: 0, best: 0 },
+        "woven-basket": { crafted: 1, owned: 1, best: -1 },
+      },
+    }).sequence,
+    0,
+  );
+});
+
+test("beginCraft and finishCraft refuse invalid runs", () => {
+  const save = createDefaultSave("Guest");
+  const pot = perfectPot();
+  save.pots = [pot];
+  save.garden.produce.sunflower = 1;
+  assert.equal(beginCraft(save, "paper-star", null, 0, "bad id!"), null);
+  assert.equal(beginCraft(save, "paper-star", null, Number.NaN, "ok"), null);
+  assert.equal(canCraft(save, "collector-ceramic", null), false);
+  assert.equal(canCraft(save, "collector-ceramic", 5), false);
+  assert.equal(canCraft(save, "clay-planter", 0), false);
+  const run = beginCraft(save, "collector-ceramic", 0, 0, "ceramic-gone");
+  assert.ok(run);
+  assert.equal(finishCraft({ ...save, pots: [] }, run, 3100).pots.length, 0);
+  assert.equal(
+    finishCraft({ ...save, pots: [] }, run, 3100).crafts.sequence,
+    0,
+  );
+  assert.equal(
+    finishCraft({ ...save, pots: [{ ...pot, score: 96 }] }, run, 3100).crafts
+      .sequence,
+    0,
+  );
+  const capped = {
+    ...save,
+    crafts: {
+      ...save.crafts,
+      records: { "paper-star": { crafted: 10_000, owned: 0, best: 80 } },
+    },
+  };
+  const star = beginCraft(capped, "paper-star", null, 0, "star-cap");
+  assert.ok(star);
+  assert.equal(finishCraft(capped, star, 3100), capped);
+});
+
+test("merging craft records keeps the better piece and ignores unchanged records", () => {
+  const pot = perfectPot();
+  const other = { ...pot, glaze: GLAZES[1].color };
+  const rec = (crafted: number, best: number, p?: FiredPot) => ({
+    ...EMPTY_CRAFTS,
+    sequence: crafted,
+    records: {
+      "clay-planter": {
+        crafted,
+        owned: crafted,
+        best,
+        ...(p ? { pot: p } : {}),
+      },
+    },
+  });
+  assert.equal(mergeCraftRecords(rec(1, 90, pot), rec(1, 90, pot)).sequence, 1);
+  assert.equal(mergeCraftRecords(rec(1, 90, pot), EMPTY_CRAFTS).sequence, 1);
+  const kept = mergeCraftRecords(rec(2, 95, pot), rec(3, 90, other));
+  assert.equal(kept.records["clay-planter"]?.pot, pot);
+  assert.equal(kept.sequence, 3);
+  const taken = mergeCraftRecords(rec(1, 80, pot), rec(2, 90, other));
+  assert.equal(taken.records["clay-planter"]?.pot, other);
+  assert.equal(
+    mergeCraftRecords(EMPTY_CRAFTS, rec(1, 80)).records["clay-planter"]?.pot,
+    undefined,
+  );
+});
+
+test("merging craft saves handles receipt-less, known and duplicate receipts", () => {
+  const save = createDefaultSave("Guest");
+  save.farm.groceries.wheat = 3;
+  save.garden.produce.sunflower = 1;
+  const run = beginCraft(save, "woven-basket", null, 0, "basket-merge");
+  assert.ok(run);
+  const done = finishCraft(save, run, 3100);
+  const { history: _h, ...receiptless } = done.crafts;
+  assert.equal(mergeCraftSave(done, receiptless), done);
+  assert.equal(
+    mergeCraftSave(save, done.crafts, () => true).crafts.sequence,
+    0,
+  );
+  assert.equal(mergeCraftSave(done, done.crafts), done);
+  const noWheat = {
+    ...save,
+    farm: { ...save.farm, groceries: { ...save.farm.groceries, wheat: 0 } },
+  };
+  assert.equal(mergeCraftSave(noWheat, done.crafts).crafts.sequence, 0);
+  const pending = {
+    ...done.crafts,
+    history: (done.crafts.history ?? []).map((e) => ({
+      ...e,
+      accountPending: true as const,
+      confirmed: true as const,
+    })),
+  };
+  const merged = mergeCraftSave(save, pending);
+  assert.equal(merged.crafts.history?.[0]?.confirmed, true);
+});

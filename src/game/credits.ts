@@ -814,6 +814,14 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Telescope",
+        author: "Deadfish Entertainment",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/telescope-69397ac9356e41938bf21c47ee128f07",
+        usedFor:
+          "The Marquise Rooftop observing station, with three detail levels.",
+      },
+      {
         title: "(PSX) - Asian Street Food Pack",
         author: "Kasugay𓅂",
         license: "CC-BY 4.0",

@@ -2908,6 +2908,30 @@ test("Take a photo saves a framed snapshot named for the place", async ({
   expect(errors).toEqual([]);
 });
 
+test("rooftop stargazing records a clear-night sighting in the sky journal", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  await page.goto(
+    `${STILL}&room=hotel-rooftop&at=-3.2,5.2&time=23:00&weather=clear`,
+  );
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  const journal = page.getByRole("dialog", { name: "Sky journal" });
+  await journal.getByRole("button", { name: "Observe Orion" }).click();
+  await expect(journal).toContainText("Orion recorded in your sky journal.");
+  await expect(journal).toContainText("1/8");
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
+  await expect(journal).toContainText("1/8");
+  await expect(
+    journal.getByRole("button", { name: "Observe Orion" }),
+  ).toBeDisabled();
+});
+
 test("the photo booth saves a solo polaroid to the apartment gallery", async ({
   page,
 }) => {
@@ -8164,6 +8188,18 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   await expect(
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
+});
+
+test("cancelled telescope walk can be requested again", async ({ page }) => {
+  await page.goto(
+    "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
+  );
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await page.getByRole("button", { name: "Cancel walk to telescope" }).click();
+  await page.getByRole("button", { name: "Use telescope" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cancel walk to telescope" }),
+  ).toBeVisible();
 });
 
 test("city car meet checks in a nearby parked car once", async ({ page }) => {
