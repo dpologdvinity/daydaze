@@ -51,7 +51,14 @@ const source = async (role) => {
   if (metadata.format !== "png" && metadata.format !== "jpeg") {
     throw new Error(`Unsupported source map: ${path}`);
   }
-  return { bytes, name: basename(path), metadata };
+  // Source PNGs are 3600 px and ~10 MB each: three maps put a style past the
+  // 25 MiB Cloudflare Workers asset limit. Same pixels, lossy WebP at q92.
+  const webp = await sharp(bytes).webp({ quality: 92, effort: 4 }).toBuffer();
+  return {
+    bytes: webp,
+    name: basename(path),
+    metadata: { ...metadata, format: "webp" },
+  };
 };
 const base = await source("diffuse");
 if (!base) throw new Error("Missing source diffuse map");
@@ -125,7 +132,10 @@ for (const file of files) {
   const insert = (map) => {
     // Reuse identical embedded images, including on repeat runs.
     const existing = json.textures.findIndex((texture) => {
-      const image = json.images[texture.source];
+      const image =
+        json.images[
+          texture.source ?? texture.extensions?.EXT_texture_webp?.source
+        ];
       if (!image || image.name !== map.name) return false;
       const view = json.bufferViews[image.bufferView];
       return (
@@ -155,7 +165,16 @@ for (const file of files) {
         mimeType: "image/" + map.metadata.format,
         bufferView: view,
       }) - 1;
-    return json.textures.push({ source: image, sampler: 0 }) - 1;
+    if (map.metadata.format !== "webp")
+      return json.textures.push({ source: image, sampler: 0 }) - 1;
+    for (const key of ["extensionsUsed", "extensionsRequired"])
+      json[key] = [...new Set([...(json[key] ?? []), "EXT_texture_webp"])];
+    return (
+      json.textures.push({
+        sampler: 0,
+        extensions: { EXT_texture_webp: { source: image } },
+      }) - 1
+    );
   };
   const diffuse = far
     ? {

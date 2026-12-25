@@ -145,7 +145,7 @@ function QueueSneezes({
       if (t < readyAt) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
       if (forced) coldDesk.forcedSickNpcId = null;
-      if (dist <= 10) playSneeze(dist);
+      if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
