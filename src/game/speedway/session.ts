@@ -74,6 +74,9 @@ export type CitySession = {
   parkedImpact: ParkedImpact;
   /** Strongest parked-car impact in joules since the client played its sound. */
   parkedCrashSound: number;
+  parkedCrashScrape: boolean;
+  /** Strongest moving-vehicle impact since the previous rendered frame. */
+  trafficCrashSound: number;
   slideX: number;
   slideZ: number;
   crashHeat: number;
@@ -143,6 +146,8 @@ export function startCity(
     report: { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 },
     parkedImpact: { x: 0, z: 0, speed: 0 },
     parkedCrashSound: 0,
+    parkedCrashScrape: false,
+    trafficCrashSound: 0,
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
@@ -223,12 +228,19 @@ function playerSeparationFits(
   );
 }
 
-function recordParkedImpact(s: CitySession, speed: number): void {
+function recordParkedImpact(
+  s: CitySession,
+  speed: number,
+  scrape = false,
+): void {
   const energy = 0.5 * s.contact.mass * speed * speed;
   s.cargoDamage += cargoDamage(speed);
   s.damage = impactDamage(s.damage, energy);
   if (energy >= 4500) s.injuryImpact = true;
-  if (energy > 500) s.parkedCrashSound = Math.max(s.parkedCrashSound, energy);
+  if (energy > Math.max(500, s.parkedCrashSound)) {
+    s.parkedCrashSound = energy;
+    s.parkedCrashScrape = scrape;
+  }
 }
 
 function stepCityCollision(s: CitySession, input: CarInput): void {
@@ -276,6 +288,7 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
             0,
             s.slideX * s.parkedImpact.x + s.slideZ * s.parkedImpact.z,
           ),
+          true,
         );
       }
       if (!parkedFits || !collisionMoveFits(position, body.halfWidth)) {
@@ -297,6 +310,8 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
+    if (energy > 500)
+      s.trafficCrashSound = Math.max(s.trafficCrashSound, energy);
     s.cargoDamage += s.report.cargoDamage;
     s.damage = impactDamage(s.damage, energy);
     if (energy >= 4500) s.injuryImpact = true;

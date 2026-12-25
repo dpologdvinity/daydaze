@@ -138,7 +138,7 @@ const hotdogVans = foodSpots([
   [-125.6, -263.7, Math.PI / 2],
   [312.8, -153.6, 0],
 ]);
-const newFoodTrucks = foodSpots([[417.4, -264.2, 0]]);
+const newFoodTrucks = foodSpots([[-305.2, -9.6, 0]]);
 const paniPuriCarts = foodSpots([
   [-98, 9.5, Math.PI],
   [-300, -263.5, 0],
@@ -305,7 +305,7 @@ const extraFoodProps: readonly Prop[] = [
     range: 25,
     spots: foodSpots([
       [104.5, 12, Math.PI],
-      [236, -265.5, 0],
+      [-138, 266.5, 0],
       [282.4, 266.5, 0],
       [-68.4, -265, 0],
     ]),
@@ -319,7 +319,7 @@ const extraFoodProps: readonly Prop[] = [
       [34.5, -9.7, 0],
       [260.65, 274.1, 0],
       [104.5, 11.5, Math.PI],
-      [236.5, -265.5, 0],
+      [-137.5, 266.5, 0],
     ]),
   },
   {

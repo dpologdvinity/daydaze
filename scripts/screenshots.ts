@@ -3460,29 +3460,29 @@ const SHOTS: {
   streetFoodShot(
     "street-food-truck",
     "low",
-    "417.4,-262.3",
-    "421.5,3.1,-259.5,417.4,1.6,-264.2",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
     "sketchfab-food-truck",
   ),
   streetFoodShot(
     "street-food-truck-high",
     "high",
-    "417.4,-262.3",
-    "421.5,3.1,-259.5,417.4,1.6,-264.2",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
     "sketchfab-food-truck",
   ),
   streetFoodShot(
     "street-food-sushi",
     "low",
-    "70.8,119.7",
-    "68.7,2.1,121.4,72.2,0.98,119.7",
+    "98.6,9.1",
+    "97,2.2,7.2,100,0.98,10.5",
     "vendor-sushi-plates",
   ),
   streetFoodShot(
     "street-food-sushi-high",
     "high",
-    "70.8,119.7",
-    "68.7,2.1,121.4,72.2,0.98,119.7",
+    "98.6,9.1",
+    "97,2.2,7.2,100,0.98,10.5",
     "vendor-sushi-plates",
   ),
   streetFoodShot(
@@ -3673,6 +3673,32 @@ const SHOTS: {
     query: "room=city&view=full&time=14:00&at=254,-280",
     act: cityReady,
   },
+  ...(
+    [
+      ["park-games-menu", "", "idle"],
+      ["park-games-dash", "Fountain Dash", "dash"],
+      ["park-games-memory", "Lantern Memory", "memory"],
+      ["park-games-chase", "Firefly Chase", "chase"],
+      ["park-games-hunt", "Petal Hunt", "hunt"],
+      ["park-games-stoplight", "Stoplight Sprint", "stoplight"],
+    ] as const
+  ).map(([name, game, mode]) => ({
+    name,
+    live: game === "Firefly Chase" || game === "Stoplight Sprint",
+    query:
+      "room=city&view=room&time=14:00&at=254,-279&cam=254,13,-263,255,0.5,-279",
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Park field games" }).click();
+      if (game) {
+        await page.getByRole("button", { name: game }).click();
+        await expect(page.getByRole("region", { name: game })).toBeVisible();
+      }
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-field-game", mode);
+    },
+  })),
   // a snack vending machine on the avenue's north pavement, by day and lit at night
   {
     name: "vending-street-day",

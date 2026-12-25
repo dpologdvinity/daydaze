@@ -31,6 +31,20 @@ if [ -z "${ONLY:-}" ] && [ -z "${HAIR_ONLY:-}" ] && [ -z "${OUTFIT_ONLY:-}" ]; t
   fi
 fi
 
+# Resolve the pinned CLI once. Repeated npm exec startup dominates a large
+# wardrobe build, even when its package is already cached.
+# Prefer the exact cached CLI when present so a long offline build doesn't
+# need to initialize npm's network client again.
+if [[ -z "${GLTF_TRANSFORM:-}" ]]; then
+  for candidate in "${npm_config_cache:-$HOME/.npm}"/_npx/*/node_modules/.bin/gltf-transform; do
+    package="${candidate%/.bin/gltf-transform}/@gltf-transform/cli/package.json"
+    if [[ -x "$candidate" && -f "$package" ]] && [[ "$(node -p 'require(process.argv[1]).version' "$package")" == 4.5.1 ]]; then
+      GLTF_TRANSFORM="$candidate"
+      break
+    fi
+  done
+fi
+GLTF_TRANSFORM="${GLTF_TRANSFORM:-$(npx -y -p @gltf-transform/cli@4.5.1 which gltf-transform)}"
 matched=0
 # ONLY="hair-locs*" rebuilds just the parts that match (default: every part)
 for src in "${files[@]}"; do
@@ -44,8 +58,8 @@ for src in "${files[@]}"; do
   # that a straight line through their neighbors meets within ~0.2 degrees
   # go, then meshopt packs the rest
   if [[ "$name" == anims || "$name" == anims-* ]]; then
-    npx -y @gltf-transform/cli@4.5.1 resample "$src" "$f" --tolerance 0.003
-    npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${OPTS[@]}" --meshopt-level high
+    "$GLTF_TRANSFORM" resample "$src" "$f" --tolerance 0.003
+    "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${OPTS[@]}" --meshopt-level high
     continue
   fi
   # hair also loses face-feature keys and target normals (pruneMorphs.ts)
@@ -57,6 +71,7 @@ for src in "${files[@]}"; do
   if [[ "$name" == hair-*-lo || "$name" == body*-lo ]]; then continue; fi
   node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$src" "$f" $flag
   near_opts=("${OPTS[@]}")
+  if [[ "$name" == *-hi ]]; then near_opts+=(--texture-size 2048); fi
   # Preserve near hair maps at their authored dimensions and encoding.
   # The distant model alone uses the reduced atlas.
   if [[ "$name" == hair-* ]]; then
@@ -66,11 +81,13 @@ for src in "${files[@]}"; do
   # default 14-bit position precision. Keep every fitted face with 16 bits.
   case "$name" in
     outer-moto-jacket | outer-moto-jacket-m | outer-track-jacket | outer-track-jacket-m | outer-bomber | outer-bomber-m | outer-courier-jacket | outer-courier-jacket-m)
-      npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
-      npx -y @gltf-transform/cli@4.5.1 meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
+      "$GLTF_TRANSFORM" optimize "$f" "$LO/$name-precision.glb" "${near_opts[@]}" --compress false
+      "$GLTF_TRANSFORM" meshopt "$LO/$name-precision.glb" "$OUT/$name.glb" --quantize-position 16
       ;;
-    *) npx -y @gltf-transform/cli@4.5.1 optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
+    *) "$GLTF_TRANSFORM" optimize "$f" "$OUT/$name.glb" "${near_opts[@]}" ;;
   esac
+  # High-detail variants reuse the ordinary model's distant twin.
+  if [[ "$name" == *-hi ]]; then continue; fi
   # worn parts get a low-poly twin for far-off dolls: the same vertices'
   # attributes (skin weights, shape keys) on about a fifth of the triangles
   # (or the hand-made one that came with it: pruned like the automatic
@@ -79,15 +96,15 @@ for src in "${files[@]}"; do
     if [[ "$name" == hair-* ]]; then
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb" --hair
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$LO/$name-lo-pruned.glb" "$LO/$name-lo-bare.glb" --bare
-      npx -y @gltf-transform/cli@4.5.1 optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size 128
+      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-bare.glb" "$OUT/$name-lo.glb" "${OPTS[@]}" --texture-size 128
     else
       node --experimental-strip-types "$(dirname "$0")/pruneMorphs.ts" "$IN/$name-lo.glb" "$LO/$name-lo-pruned.glb"
-      npx -y @gltf-transform/cli@4.5.1 optimize "$LO/$name-lo-pruned.glb" "$OUT/$name-lo.glb" "${near_opts[@]}"
+      "$GLTF_TRANSFORM" optimize "$LO/$name-lo-pruned.glb" "$OUT/$name-lo.glb" "${near_opts[@]}"
     fi
     continue
   fi
   case "$name" in
-    hair-* | top-* | bottom-* | dress-* | outer-* | legwear-* | hat-* | bag-* | belt-* | scarf-* | shoes-* | swim-*)
+    hair-* | top-* | bottom-* | dress-* | outer-* | legwear-* | hat-* | bag-* | belt-* | scarf-* | glove-* | shoes-* | swim-*)
       # hair cards only reach a fifth of their triangles at a looser error
       err=0.02
       [ -n "$flag" ] && err=0.1
@@ -105,7 +122,7 @@ for src in "${files[@]}"; do
       case "$name" in
         hair-faux-hawk | hair-faux-hawk-m | hair-wavy-side-part | hair-wavy-side-part-m | hair-middle-part-flow | hair-middle-part-flow-m | hair-undercut-swoop | hair-undercut-swoop-m | hair-fade-quiff | hair-fade-quiff-m | hair-textured-fade | hair-textured-fade-m | hair-tousled-fringe | hair-tousled-fringe-m | hair-curly-top | hair-curly-top-m) ratio=0.05; err=1 ;;
       esac
-      npx -y @gltf-transform/cli@4.5.1 simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
+      "$GLTF_TRANSFORM" simplify "$f" "$LO/$name.glb" --ratio "$ratio" --error "$err" "${lock[@]}"
       lo_opts=("${OPTS[@]}")
       # far hair: no head-shape keys, a 128 px atlas
       if [ -n "$flag" ]; then
@@ -113,7 +130,12 @@ for src in "${files[@]}"; do
         mv "$LO/$name-bare.glb" "$LO/$name.glb"
         lo_opts+=(--texture-size 128)
       fi
-      npx -y @gltf-transform/cli@4.5.1 optimize "$LO/$name.glb" "$OUT/$name-lo.glb" "${lo_opts[@]}"
+      # Preserve the fishnet source's full alpha map up close, with a smaller
+      # texture for dolls whose fine threads occupy only a few screen pixels.
+      case "$name" in
+        glove-v0rt3x-*-fishnet-* | legwear-v0rt3x-*-fishnet-*) lo_opts+=(--texture-size 256) ;;
+      esac
+      "$GLTF_TRANSFORM" optimize "$LO/$name.glb" "$OUT/$name-lo.glb" "${lo_opts[@]}"
       ;;
   esac
 done

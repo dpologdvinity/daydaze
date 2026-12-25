@@ -3,6 +3,8 @@ import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   COURIER_SOUND_IDS,
+  TRANSIT_SOUND_IDS,
+  VEHICLE_IMPACT_IDS,
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
@@ -126,8 +128,9 @@ export function soundsFor(
       "step-pavement",
       "step-wood",
       "step-sand",
-      "bus-door",
+      ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
+      ...VEHICLE_IMPACT_IDS,
     );
   else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
   else if (
