@@ -2293,109 +2293,7 @@ export function buildingGeometry(
         [0, 0],
       );
     }
-    // a wooden water tower on tall legs, the New York roofline (the Meshy
-    // tank in MeshyStreet.tsx stands on these roofs instead; the painted one
-    // stays for when that model is not loaded)
-    if (!MESHY_TANKS && rc.waterTower && w > 14 && dpt > 10) {
-      const tx = x0 + 4 + r(97) * (w - 8),
-        tz = z0 + 4 + r(98) * (dpt - 8);
-      const legH = 3.2,
-        tankH = 3.4,
-        rad = 1.7;
-      for (const [lx, lz] of [
-        [-1.2, -1.2],
-        [1.2, -1.2],
-        [1.2, 1.2],
-        [-1.2, 1.2],
-      ] as const) {
-        metal.box(
-          v(tx + lx - 0.1, H, tz + lz - 0.1),
-          v(tx + lx + 0.1, H + legH + 0.3, tz + lz + 0.1),
-          "#3a3230",
-          [0, 0],
-        );
-      }
-      metal.box(
-        v(tx - 1.4, H + legH - 0.2, tz - 1.4),
-        v(tx + 1.4, H + legH, tz + 1.4),
-        "#3a3230",
-        [0, 0],
-      );
-      const seg = 14;
-      for (let i = 0; i < seg; i++) {
-        const a0 = (i / seg) * Math.PI * 2,
-          a1 = ((i + 1) / seg) * Math.PI * 2;
-        const p0 = v(
-          tx + Math.cos(a0) * rad,
-          H + legH,
-          tz + Math.sin(a0) * rad,
-        );
-        const p1 = v(
-          tx + Math.cos(a1) * rad,
-          H + legH,
-          tz + Math.sin(a1) * rad,
-        );
-        const n = v(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
-        paint.quad(
-          [
-            p1,
-            p0,
-            p0.clone().setY(H + legH + tankH),
-            p1.clone().setY(H + legH + tankH),
-          ],
-          n,
-          "#5a4a3c",
-          [0, 0],
-        );
-        // conical cap
-        const apex = v(tx, H + legH + tankH + 1.1, tz);
-        const q0 = p0
-          .clone()
-          .setY(H + legH + tankH)
-          .multiplyScalar(1)
-          .add(v(Math.cos(a0) * 0.15, 0, Math.sin(a0) * 0.15));
-        const q1 = p1
-          .clone()
-          .setY(H + legH + tankH)
-          .add(v(Math.cos(a1) * 0.15, 0, Math.sin(a1) * 0.15));
-        paint.quad(
-          [q1, q0, apex, apex],
-          n.clone().add(UP).normalize(),
-          "#3f3a36",
-          [0, 0],
-        );
-      }
-      // the steel hoops
-      for (const hy of [0.4, 1.4, 2.6]) {
-        for (let i = 0; i < seg; i++) {
-          const a0 = (i / seg) * Math.PI * 2,
-            a1 = ((i + 1) / seg) * Math.PI * 2;
-          const rr = rad + 0.04;
-          const p0 = v(
-            tx + Math.cos(a0) * rr,
-            H + legH + hy,
-            tz + Math.sin(a0) * rr,
-          );
-          const p1 = v(
-            tx + Math.cos(a1) * rr,
-            H + legH + hy,
-            tz + Math.sin(a1) * rr,
-          );
-          const n = v(Math.cos((a0 + a1) / 2), 0, Math.sin((a0 + a1) / 2));
-          metal.quad(
-            [
-              p1,
-              p0,
-              p0.clone().add(v(0, 0.08, 0)),
-              p1.clone().add(v(0, 0.08, 0)),
-            ],
-            n,
-            "#2a2422",
-            [0, 0],
-          );
-        }
-      }
-    }
+    // water tanks are the Meshy model (MeshyStreet.tsx), placed by waterTowerSpots()
   }
   if (tower) {
     // a mechanical crown
@@ -2443,9 +2341,6 @@ function merge(groups: readonly Group3[]): THREE.BufferGeometry {
   geometry.computeBoundingSphere();
   return geometry;
 }
-
-/** The Meshy water tank replaces the painted tower (MeshyStreet.tsx). */
-const MESHY_TANKS = true;
 
 /** Where the water tanks stand: the same roofs and spots buildingGeometry
  * would paint its own tower on. */
