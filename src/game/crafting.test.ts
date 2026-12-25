@@ -322,9 +322,10 @@ test("cleanCrafts rejects malformed records, receipts and last-craft data", () =
   const run = beginCraft(save, "collector-ceramic", 0, 0, "ceramic-clean");
   assert.ok(run);
   const done = finishCraft(save, run, 3100);
-  const good = JSON.parse(JSON.stringify(done.crafts));
+  const good = structuredClone(done.crafts);
   assert.equal(cleanCrafts(good).history?.length, 1);
-  const entry = good.history[0];
+  const entry = good.history?.[0];
+  assert.ok(entry);
   const withEntry = (patch: object) =>
     cleanCrafts({ ...good, history: [{ ...entry, ...patch }] });
   for (const bad of [
@@ -376,7 +377,8 @@ test("cleanCrafts rejects malformed records, receipts and last-craft data", () =
 
 test("beginCraft and finishCraft refuse invalid runs", () => {
   const save = createDefaultSave("Guest");
-  save.pots = [perfectPot()];
+  const pot = perfectPot();
+  save.pots = [pot];
   save.garden.produce.sunflower = 1;
   assert.equal(beginCraft(save, "paper-star", null, 0, "bad id!"), null);
   assert.equal(beginCraft(save, "paper-star", null, Number.NaN, "ok"), null);
@@ -391,8 +393,8 @@ test("beginCraft and finishCraft refuse invalid runs", () => {
     0,
   );
   assert.equal(
-    finishCraft({ ...save, pots: [{ ...save.pots[0]!, score: 96 }] }, run, 3100)
-      .crafts.sequence,
+    finishCraft({ ...save, pots: [{ ...pot, score: 96 }] }, run, 3100).crafts
+      .sequence,
     0,
   );
   const capped = {

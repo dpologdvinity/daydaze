@@ -242,9 +242,9 @@ test("cleanCooking rejects malformed records, receipts and ingredient costs", ()
   const save = createDefaultSave("Guest");
   save.farm.groceries.tomato = 2;
   save.garden.produce.herb = 1;
-  const good = JSON.parse(JSON.stringify(cookTomato(save, "salad-1").cooking));
-  const entry = good.history[0];
-  assert.ok(entry.materials);
+  const good = structuredClone(cookTomato(save, "salad-1").cooking);
+  const entry = good.history?.[0];
+  assert.ok(entry?.materials);
   assert.deepEqual(cleanCooking(good).history?.[0]?.materials, entry.materials);
   const withEntry = (patch: object) =>
     cleanCooking({ ...good, history: [{ ...entry, ...patch }] }).history?.[0];
