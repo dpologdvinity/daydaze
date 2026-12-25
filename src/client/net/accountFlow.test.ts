@@ -2,7 +2,7 @@
 // scripted fake server (global fetch), so the account note, the cloud-ready
 // flag and the save hand-offs are checked without a browser.
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test as nodeTest } from "node:test";
 import {
   createDefaultSave,
   serializeSave,
@@ -23,7 +23,9 @@ const server: {
 const reply = (status: number, body: unknown, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(body), { status, headers });
 
-globalThis.fetch = async (input, init) => {
+// The suite shares one process (no test isolation), so put back what it
+// replaces once this file's tests finish.
+const fakeFetch: typeof fetch = async (input, init) => {
   const path = String(input);
   const method = init?.method ?? "GET";
   server.log.push(`${method} ${path}`);
@@ -59,14 +61,28 @@ globalThis.fetch = async (input, init) => {
   }
   return reply(404, { error: "missing" });
 };
-Object.assign(globalThis, {
-  location: { search: "?online=1", origin: "http://test" },
-});
+const fakeLocation = { search: "?online=1", origin: "http://test" };
+Object.assign(globalThis, { location: fakeLocation });
 
 const { account, refreshAccount, signIn, signOut } =
   await import("./account.ts");
 const { onlineSession } = await import("./session.ts");
 const { acceptProgressRevision } = await import("./progressRevision.ts");
+// ONLINE is read when the modules load. The suite shares one process, so the
+// fake location and fetch exist only while one of these tests runs.
+Reflect.deleteProperty(globalThis, "location");
+const test = (name: string, run: () => Promise<void>) =>
+  nodeTest(name, async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = fakeFetch;
+    Object.assign(globalThis, { location: fakeLocation });
+    try {
+      await run();
+    } finally {
+      globalThis.fetch = originalFetch;
+      Reflect.deleteProperty(globalThis, "location");
+    }
+  });
 
 const alice: Identity = {
   id: "alice1",
