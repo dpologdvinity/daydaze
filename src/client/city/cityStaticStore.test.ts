@@ -35,6 +35,14 @@ const step: Step3DFn = () => {
   throw new Error("not called");
 };
 const empty: readonly SolidVolume[] = [];
+const wall: SolidVolume = {
+  id: "wall-1",
+  shape: { kind: "obb", cx: 0, cz: 0, hx: 1, hz: 1, yaw: 0 },
+  baseY: 0,
+  topY: Infinity,
+  role: "solid",
+  climbable: false,
+};
 
 const cityData = (over: Partial<CityStaticData> = {}): CityStaticData => ({
   statics: empty,
@@ -61,8 +69,8 @@ test("before anything loads, the registry is empty and flat", () => {
 test("loaded city data is served back, and dynamics are collected through it", () => {
   const data = cityData({
     collectDynamics: (out) => {
-      out.push(...empty);
-      return 3;
+      out.push(wall);
+      return 1;
     },
     step3D: step,
   });
@@ -71,12 +79,14 @@ test("loaded city data is served back, and dynamics are collected through it", (
   assert.equal(getCitySeatById().get("bench-1"), seat);
   assert.equal(getCityGroundHeightAt()(2, 3), 5);
   assert.equal(getCityStep3D(), step);
-  assert.equal(collectCityDynamicSolids([]), 3);
+  const out: SolidVolume[] = [];
+  assert.equal(collectCityDynamicSolids(out), 1);
+  assert.deepEqual(out, [wall]);
   // without a dynamics collector the output is cleared
   setCityStaticData(cityData());
-  const stale = [...empty];
+  const stale = [wall];
   assert.equal(collectCityDynamicSolids(stale), 0);
-  assert.equal(stale.length, 0);
+  assert.deepEqual(stale, []);
   setCityStaticData(null);
 });
 

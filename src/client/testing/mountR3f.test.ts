@@ -122,6 +122,7 @@ export async function mountR3f(element: ReactElement): Promise<Mounted> {
     if (!latest) throw new Error("R3F root has not rendered yet");
     return latest;
   };
+  // R3F's frameloop "never" takes elapsed time in seconds
   let clock = 0;
   return {
     state,
@@ -135,7 +136,7 @@ export async function mountR3f(element: ReactElement): Promise<Mounted> {
     },
     async frames(n = 1, dt = 1 / 60) {
       for (let i = 0; i < n; i++) {
-        clock += dt * 1000;
+        clock += dt;
         await act(async () => {
           state().advance(clock);
         });
