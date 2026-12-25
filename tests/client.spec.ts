@@ -13,6 +13,8 @@ import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
   COURIER_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   STREET_LOOP_IDS,
   VEHICLE_IMPACT_IDS,
@@ -6456,6 +6458,8 @@ test("city audio files load only after a gesture", async ({ page }) => {
   const citySounds = [
     "city-day",
     ...FOOTSTEP_SOUND_IDS,
+    ...ROOM_DOOR_SOUND_IDS,
+    ...CAR_DOOR_SOUND_IDS,
     ...TRANSIT_SOUND_IDS,
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,

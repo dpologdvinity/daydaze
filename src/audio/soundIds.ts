@@ -25,6 +25,12 @@ export const COURIER_SOUND_IDS = [
   "courier-seized",
 ] as const;
 
+export const ROOM_DOOR_SOUND_IDS = [
+  "room-door-open",
+  "room-door-close",
+] as const;
+export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
+
 /** New city transit recordings. Loop files load only within audible range. */
 export const TRANSIT_SOUND_IDS = [
   "transit-door-open",
@@ -53,11 +59,12 @@ export const VEHICLE_IMPACT_IDS = [
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | FootstepId
+  | (typeof ROOM_DOOR_SOUND_IDS)[number]
+  | (typeof CAR_DOOR_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
-  | "door"
   | "horn"
   | "coin"
   | "shop-checkout"

@@ -504,6 +504,22 @@ export const CREDITS: readonly {
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
       {
+        title: "Door closing and opening",
+        author: "shaunhillyard",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        usedFor:
+          "Room travel open and close cues; trimmed, faded and level adjusted.",
+      },
+      {
+        title: "Car door",
+        author: "Ultra-Edward",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
+        usedFor:
+          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
+      },
+      {
         title: "Pay Phone",
         author: "iainmccurdy",
         license: "CC BY 4.0",
