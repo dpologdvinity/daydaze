@@ -88,6 +88,7 @@ import { SeasonalDressing } from "./SeasonalDressing.tsx";
 import { CityFurniture, cityFurniture } from "./CityFurniture.tsx";
 import { BoardwalkFerris } from "./BoardwalkFerris.tsx";
 import { CityPark } from "./CityPark.tsx";
+import { FieldGamesCourse } from "./FieldGamesCourse.tsx";
 import { ParkWildlife } from "./ParkWildlife.tsx";
 import { ParkButterflies } from "./ParkButterflies.tsx";
 import { DogPark } from "./DogPark.tsx";
@@ -842,6 +843,7 @@ export function CityScene({
         </ElLineBoundary>
       </Suspense>
       <ParkWildlife player={player} />
+      <FieldGamesCourse player={player} />
       <RealBuildings />
       <WalkInShells />
       <WalkInInteriors player={player} renderRoom={renderRoom} />

@@ -3,6 +3,7 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
@@ -561,7 +562,9 @@ export async function persistAccountSaveWithRev(
     );
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
     const owned = {
+      ...(carMeets ? { carMeets } : {}),
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
           base,

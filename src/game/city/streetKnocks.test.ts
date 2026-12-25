@@ -9,6 +9,10 @@ import {
   freezes,
   evadeFastCar,
   knock,
+  holdForFight,
+  heldForFight,
+  releaseFightWatcher,
+  replayFightReaction,
   newStreet,
   noticeDelay,
   settle,
@@ -23,6 +27,7 @@ import {
 import { yawTowards } from "../walk.ts";
 import { isBlocked } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
+import { hash } from "./hash.ts";
 
 const p = PEDESTRIANS[3];
 const fresh = (): StreetPose => ({
@@ -166,6 +171,7 @@ test("a fast car throws her into a hard fall, a slow one only makes her stumble"
   // too slow to matter
   const none = newStreet();
   knock(none, 0, 0.2, 1, 0);
+  knock(none, NaN, 14, 1, 0);
   assert.equal(none.ev, null);
 });
 
@@ -266,4 +272,119 @@ test("a car touches someone inside its outline, not beside or behind it", () => 
   assert.equal(touches(car, 4.4, 1.9, { x: 2, z: 0 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: 3 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: -3 }), false);
+});
+
+test("fight witnesses hold their positions and return to walking when released", () => {
+  const s = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const spot = [at.x, at.z] as const;
+  assert.equal(holdForFight(s, p, time, spot, [at.x + 1, at.z]), true);
+  assert.equal(holdForFight(s, p, time + 1, spot, spot), false);
+  const held = streetPose(p, s, time + 2, fresh());
+  assert.equal(held.held, true);
+  assert.ok(dist(held, at) < 0.001);
+  releaseFightWatcher(s, time + 3);
+  assert.equal(streetPose(p, s, time + 4, fresh()).held, false);
+  settle(s, time + 6);
+  assert.equal(s.ev, null);
+  assert.equal(s.lag, 3);
+});
+
+test("an ongoing fight hold expires when a car knocks the pedestrian down", () => {
+  const state = newStreet();
+  const time = 30;
+  const at = pedestrianAt(p, time);
+  assert.ok(holdForFight(state, p, time, [at.x, at.z], [at.x + 1, at.z]));
+  assert.equal(heldForFight(state, time + 1), true);
+  knock(state, time + 1, 15, 1, 0);
+  assert.equal(heldForFight(state, time + 1), false);
+  const knockEvent = state.ev;
+  releaseFightWatcher(state, time + 1);
+  assert.equal(state.ev, knockEvent);
+});
+
+test("peer fight knockdowns replay for pedestrians and cannot interrupt a fall", () => {
+  const s = newStreet();
+  const at = pedestrianAt(p, 10);
+  const from = [at.x + 1, at.z] as const;
+  assert.equal(replayFightReaction(s, p, Number.NaN, from, "fight-jab"), false);
+  assert.equal(s.ev, null);
+  assert.equal(replayFightReaction(s, p, 10, from, "fight-jab"), true);
+  assert.equal(streetPose(p, s, 10.1, fresh()).reaction, "fight-jab");
+  assert.equal(replayFightReaction(s, p, 9, from, "fight-jab"), false);
+  assert.equal(replayFightReaction(s, p, 11, from, "trip-fall"), true);
+  assert.equal(replayFightReaction(s, p, 11.1, from, "fight-hit"), false);
+  assert.equal(streetPose(p, s, 11.1, fresh()).reaction, "trip-fall");
+});
+
+test("a car turning away clears the pedestrian's pending notice", () => {
+  const state = newStreet();
+  const at = pedestrianAt(p, 10);
+  const car = { x: at.x, z: at.z - 4, fx: 0, fz: 1, speed: 9 };
+  startle(state, p, 3, 10, car);
+  assert.equal(state.noticed, 10);
+  startle(state, p, 3, 10.1, { ...car, x: at.x + 100 });
+  assert.ok(Number.isNaN(state.noticed));
+  assert.equal(state.ev, null);
+});
+
+test("a centered pedestrian dodges to her chosen side", () => {
+  for (const side of [1, -1]) {
+    const index = PEDESTRIANS.findIndex(
+      (_, i) => !freezes(i) && (hash(i, 207) < 0.5 ? 1 : -1) === side,
+    );
+    assert.ok(index >= 0);
+    const walker = { ...PEDESTRIANS[index], speed: 0 };
+    const state = newStreet();
+    const at = pedestrianAt(walker, 10);
+    const car = { x: at.x - 4, z: at.z, fx: 1, fz: 0, speed: 9 };
+    startle(state, walker, index, 10, car);
+    const reactionTime = 10 + noticeDelay(index) + 0.01;
+    startle(state, walker, index, reactionTime, car);
+    assert.equal(state.ev?.kind, "dodge");
+    const pose = streetPose(walker, state, reactionTime + 0.5, fresh());
+    assert.ok((pose.z - at.z) * side > 0);
+  }
+});
+
+test("fight witnesses look from their present position when their destination is blocked", () => {
+  const blocked = CITY_AREA.blockers[0]?.[0];
+  assert.ok(blocked && isBlocked(CITY_AREA, blocked));
+  const state = newStreet();
+  const at = pedestrianAt(p, 10);
+  assert.ok(holdForFight(state, p, 10, blocked, [at.x + 1, at.z]));
+  assert.ok(dist(streetPose(p, state, 11, fresh()), at) < 0.001);
+});
+
+test("fight holds preserve a displaced walker and reject remote reactions", () => {
+  const s = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const displayed = [at.x + 2, at.z - 1] as const;
+  assert.ok(holdForFight(s, p, time, displayed, [at.x, at.z], displayed));
+  const held = streetPose(p, s, time, fresh());
+  assert.ok(Math.abs(held.x - displayed[0]) < 0.001);
+  assert.ok(Math.abs(held.z - displayed[1]) < 0.001);
+  assert.equal(
+    replayFightReaction(s, p, time + 1, displayed, "fight-hit"),
+    false,
+  );
+  assert.equal(heldForFight(s, time + 1), true);
+});
+
+test("a long fight holds its opponent until explicit release", () => {
+  const state = newStreet();
+  const time = 10;
+  const at = pedestrianAt(p, time);
+  const spot = [at.x, at.z] as const;
+  assert.ok(holdForFight(state, p, time, spot, spot));
+  const later = time + 180;
+  settle(state, later);
+  assert.equal(heldForFight(state, later), true);
+  assert.ok(dist(streetPose(p, state, later, fresh()), at) < 0.001);
+  releaseFightWatcher(state, later);
+  settle(state, later + 10);
+  assert.equal(state.ev, null);
+  assert.equal(state.lag, 180);
 });

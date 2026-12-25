@@ -16,6 +16,9 @@ import {
   STOOL_ZS,
   TABLE_SEATS,
 } from "../../game/laNoche.ts";
+import { activeTier, allows } from "../../game/age.ts";
+import { BAR_OPPONENT } from "../../game/fight/boxingGym.ts";
+import { FightOpponent } from "../fight/FightOpponent.tsx";
 import { ROOMS } from "../../game/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { Kit } from "./food/real/kit.ts";
@@ -172,6 +175,11 @@ export function LaNoche({ onPick }: { onPick: PickHandler }) {
         position={[0, 3.75, IN_Z + 0.16]}
       />
       <MirrorBall position={[DANCE[0], 3.0, DANCE[1]]} />
+      {allows(activeTier(), "alcohol") && (
+        <Suspense fallback={null}>
+          <FightOpponent index={-2} at={BAR_OPPONENT} />
+        </Suspense>
+      )}
       <LaNocheNpcs onDrink={orderMojito} />
     </>
   );

@@ -14,7 +14,8 @@ import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -66,9 +67,14 @@ export function useCloudSave(
         )
       )
         notifyScoreLanded();
+      const meets = mergeCarMeetJournal(
+        confirmed.current?.carMeets,
+        value.carMeets,
+      );
       confirmed.current = confirmed.current
         ? {
             ...value,
+            ...(meets ? { carMeets: meets } : {}),
             strainCollection: mergeStrainCollections(
               value.strainCollection,
               confirmed.current.strainCollection,
@@ -99,7 +105,7 @@ export function useCloudSave(
           rev === undefined ? value.progression : { ...value.progression, rev },
         );
       onSave((current) => {
-        if (current.name !== value.name) return current;
+        if (!sameSaveIdentity(current, value)) return current;
         // Apply the accepted pantry and replay only post-upload edits.
         const changed =
           JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
@@ -108,7 +114,7 @@ export function useCloudSave(
           fresh && changed
             ? rebaseHobbyMaterials(uploaded, current, value)
             : current;
-        return mergeHobbyRecords(
+        const merged = mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
             : adoptHobbyPrizeState(base, {
@@ -117,6 +123,10 @@ export function useCloudSave(
               }),
           value,
         );
+        const carMeets = mergeCarMeetJournal(merged.carMeets, value.carMeets);
+        return carMeets && carMeets !== merged.carMeets
+          ? { ...merged, carMeets }
+          : merged;
       });
     },
     [onProgress, onSave],
@@ -256,6 +266,8 @@ export function useCloudSave(
         needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
+        mergeCarMeetJournal(confirmed.current.carMeets, current.carMeets) !==
+          confirmed.current.carMeets ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
