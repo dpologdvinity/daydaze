@@ -659,3 +659,125 @@ test("a snapshot without a server time leaves the wall clock alone", async () =>
   await joined();
   assert.equal(clockSynced(), false);
 });
+
+test("emote, game and occupancy messages become events", async () => {
+  const { session, socket } = await joined();
+  const seen: string[] = [];
+  session.on("emote", ({ id, emote }) => seen.push(`emote:${id}:${emote}`));
+  session.on("game", ({ from, data }) => seen.push(`game:${from}:${data}`));
+  session.on("occupancy", (n) => seen.push(`occupancy:${n}`));
+  serve(socket, {
+    type: "emote",
+    roomId: "plaza",
+    id: other.id,
+    emote: "wave",
+  });
+  serve(socket, { type: "game", roomId: "plaza", from: other.id, data: "m1" });
+  serve(socket, { type: "occupancy", roomId: "plaza", count: 7 });
+  assert.deepEqual(seen, [
+    `emote:${other.id}:wave`,
+    `game:${other.id}:m1`,
+    "occupancy:7",
+  ]);
+  socket.sent.length = 0;
+  assert.equal(session.sendGame(other.id, "m2"), true);
+  assert.deepEqual(sentBy(socket), [
+    { type: "game", to: other.id, data: "m2" },
+  ]);
+});
+
+test("a join fails with 'network' when the room listing is unreachable", async () => {
+  const { session } = setup({
+    "GET /api/rooms/plaza": () => json({ error: "down" }, 503),
+  });
+  await session.start();
+  assert.deepEqual(await session.joinRoom("plaza", DEFAULT_LOOK), {
+    ok: false,
+    reason: "network",
+  });
+});
+
+test("a join that never finds an open copy under the cap reports 'full'", async () => {
+  const { session } = setup({
+    "GET /api/rooms/plaza": () =>
+      listing(1, [{ copy: 1, count: 60, full: true }]),
+  });
+  await session.start();
+  const join = session.joinRoom("plaza", DEFAULT_LOOK);
+  // candidates: the pick (1), then one past the highest (2)
+  for (const copy of [1, 2]) {
+    await flush();
+    const socket = FakeSocket.latest();
+    assert.match(socket.url, new RegExp(`/plaza/${copy}\\?`));
+    socket.open();
+    socket.drop(4001);
+  }
+  assert.deepEqual(await join, { ok: false, reason: "full" });
+});
+
+test("switchCopy needs a room, does nothing for the same copy, else rejoins", async () => {
+  const { session } = setup();
+  await session.start();
+  assert.deepEqual(await session.switchCopy(2), {
+    ok: false,
+    reason: "offline",
+  });
+  const joinedSession = await joined();
+  assert.deepEqual(await joinedSession.session.switchCopy(1), {
+    ok: true,
+    copy: 1,
+  });
+  const moving = joinedSession.session.switchCopy(2);
+  await flush();
+  assert.match(FakeSocket.latest().url, /\/plaza\/2\?/);
+  FakeSocket.latest().open();
+  serve(FakeSocket.latest(), snapshot());
+  assert.deepEqual(await moving, { ok: true, copy: 2 });
+});
+
+test("copies is null when the listing fails; sendMove refuses a pose the server would reject", async () => {
+  const routes: Routes = {};
+  const { session } = await joined(routes);
+  routes["GET /api/rooms/plaza"] = () => json({ error: "down" }, 503);
+  assert.equal(await session.copies(), null);
+  assert.equal(session.sendMove(Number.NaN, 0, 0, "idle"), false);
+});
+
+test("a failed report or block returns false and keeps the player", async () => {
+  const { session, socket } = await joined({
+    "POST /api/report": () => json({ error: "no" }, 500),
+    "POST /api/block": () => json({ error: "no" }, 500),
+  });
+  serve(socket, snapshot([entity(1)]));
+  assert.equal(await session.report(other.id, "spam"), false);
+  assert.equal(await session.block(other.id), false);
+  assert.ok(session.remotePlayers.has(other.id));
+  // blocking someone you can't see, with no room, still reports the result
+  session.leaveRoom();
+  assert.equal(await session.block("g_x"), false);
+});
+
+test("admin and friend calls report whether the server accepted them", async () => {
+  const ok = () => json({ ok: true });
+  const no = () => json({ error: "forbidden" }, 403);
+  const accept = setup({
+    "GET /api/admin/reports": () => json({ reports: [] }),
+    "POST /api/admin/ban": ok,
+    "POST /api/friends": ok,
+    "DELETE /api/friends": ok,
+  });
+  await accept.session.start();
+  assert.deepEqual(await accept.session.reports(), []);
+  assert.equal(await accept.session.ban("g_x", "spam"), true);
+  const refuse = setup({
+    "GET /api/admin/reports": no,
+    "POST /api/admin/ban": no,
+    "POST /api/friends": no,
+    "DELETE /api/friends": no,
+  });
+  await refuse.session.start();
+  assert.equal(await refuse.session.reports(), null);
+  assert.equal(await refuse.session.ban("g_x", "spam"), false);
+  assert.equal(await refuse.session.friend("g_x"), false);
+  assert.equal(await refuse.session.unfriend("g_x"), false);
+});
