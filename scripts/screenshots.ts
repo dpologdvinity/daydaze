@@ -3474,15 +3474,15 @@ const SHOTS: {
   streetFoodShot(
     "street-food-sushi",
     "low",
-    "98.6,9.1",
-    "97,2.2,7.2,100,0.98,10.5",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
     "vendor-sushi-plates",
   ),
   streetFoodShot(
     "street-food-sushi-high",
     "high",
-    "98.6,9.1",
-    "97,2.2,7.2,100,0.98,10.5",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
     "vendor-sushi-plates",
   ),
   streetFoodShot(
