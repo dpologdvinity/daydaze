@@ -123,9 +123,6 @@ const InviteButton = lazy(() =>
 const Dressing = lazy(() =>
   import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
 );
-const CarPicker = lazy(() =>
-  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
-);
 const ShopPanel = lazy(() =>
   import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
 );
