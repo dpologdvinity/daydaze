@@ -2,7 +2,7 @@
 // they group into releases, and what counts as already archived.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { kindOf, plan, type Artifact } from "./archive-sweep.ts";
+import { kindOf, plan, toArtifact, type Artifact } from "./archive-sweep.ts";
 
 const NOW = new Date("2026-11-19T12:00:00Z");
 
@@ -114,5 +114,48 @@ test("a name repeated across reruns gets the artifact id, and odd branch names a
   assert.deepEqual(
     batches[0]?.artifacts.map((a) => a.file),
     ["screenshots.zip", "screenshots-8.zip"],
+  );
+});
+
+const apiLine = {
+  id: 7,
+  name: "screenshots",
+  expired: false,
+  created_at: "2026-11-18T00:00:00Z",
+  expires_at: "2026-11-25T00:00:00Z",
+  workflow_run: { id: 9, head_branch: "feat/x", head_sha: "abc" },
+};
+
+test("toArtifact keeps a well-formed API line", () => {
+  assert.deepEqual(toArtifact(apiLine), apiLine);
+});
+
+test("toArtifact allows a null branch and a missing workflow run", () => {
+  const noBranch = toArtifact({
+    ...apiLine,
+    workflow_run: { id: 9, head_sha: "abc", head_branch: 5 },
+  });
+  assert.equal(noBranch?.workflow_run?.head_branch, null);
+  assert.equal(
+    toArtifact({ ...apiLine, workflow_run: null })?.workflow_run,
+    null,
+  );
+});
+
+test("toArtifact rejects lines that do not fit", () => {
+  assert.equal(toArtifact(null), null);
+  assert.equal(toArtifact("x"), null);
+  assert.equal(toArtifact({ ...apiLine, id: "7" }), null);
+  assert.equal(toArtifact({ ...apiLine, name: 1 }), null);
+  assert.equal(toArtifact({ ...apiLine, expired: "no" }), null);
+  assert.equal(toArtifact({ ...apiLine, created_at: 1 }), null);
+  assert.equal(toArtifact({ ...apiLine, expires_at: undefined }), null);
+  assert.equal(
+    toArtifact({ ...apiLine, workflow_run: { id: "9", head_sha: "a" } }),
+    null,
+  );
+  assert.equal(
+    toArtifact({ ...apiLine, workflow_run: { id: 9, head_sha: 3 } }),
+    null,
   );
 });
