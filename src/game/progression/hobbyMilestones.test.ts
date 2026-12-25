@@ -8,6 +8,7 @@ import {
   confirmHobbyScores,
   earnedHobbyMilestones,
   freeHobbyPractices,
+  mergeHobbyRecords,
   mergeHobbyUpload,
   rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
@@ -188,4 +189,18 @@ test("uploads from older cooking and crafting windows replay unknown receipts", 
     () => false,
   );
   assert.ok(replayed.crafts.sequence >= 130);
+});
+
+test("merging hobby records keeps the newest car meet journal and never loses one", () => {
+  const base = createDefaultSave("Mango Fan");
+  const meets = { ...base, carMeets: { slot: 4, attended: 2 } };
+  const newer = { ...base, carMeets: { slot: 6, attended: 1 } };
+  assert.deepEqual(mergeHobbyRecords(meets, newer).carMeets, {
+    slot: 6,
+    attended: 2,
+  });
+  // One side without a journal adopts the other; a stale one changes nothing.
+  assert.deepEqual(mergeHobbyRecords(base, meets).carMeets, meets.carMeets);
+  assert.equal(mergeHobbyRecords(meets, base), meets);
+  assert.equal(mergeHobbyRecords(newer, meets).carMeets?.slot, 6);
 });
