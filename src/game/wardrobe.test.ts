@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { setActiveTier } from "./age.ts";
 import { DEFAULT_LOOK, OUTFITS, validateLook } from "./look.ts";
 import {
   GARMENTS,
@@ -13,6 +14,7 @@ import {
   decodeWear,
   encodeWear,
   garmentsIn,
+  gripOf,
   isWearValid,
   putOn,
   recolor,
@@ -32,6 +34,18 @@ test("garment ids are unique and each sits in one known slot", () => {
   for (const g of GARMENTS) assert.ok(SLOTS.includes(g.slot), g.id);
   // every slot has something to wear
   for (const slot of SLOTS) assert.ok(garmentsIn(slot).length > 0, slot);
+});
+
+test("garments have distinct names within each closet slot", () => {
+  const labels = new Set<string>();
+  for (const garment of GARMENTS) {
+    const key = `${garment.slot}:${garment.label.toLowerCase()}`;
+    assert.ok(
+      !labels.has(key),
+      `Duplicate closet label for ${garment.id}: ${key}`,
+    );
+    labels.add(key);
+  }
 });
 
 test("every old outfit maps to garments, so nothing is lost", () => {
@@ -218,4 +232,96 @@ test("wear codes carry an optional fabric and round-trip", () => {
 test("recolor keeps each garment's fabric", () => {
   const wear = putOn(tee, "tee", "#ff2f9a", "plaid");
   assert.equal(recolor(wear, "#00ff00").top?.fabric, "plaid");
+});
+
+test("gloves layer over a complete outfit and can be removed", () => {
+  const dressed = putOn(tee, "toigo-gloves-long", "#112233");
+  assert.deepEqual(dressed.top, tee.top);
+  assert.deepEqual(dressed.bottom, tee.bottom);
+  assert.equal(dressed.glove?.id, "toigo-gloves-long");
+  assert.deepEqual(decodeWear(encodeWear(dressed)), dressed);
+  assert.deepEqual(takeOff(dressed, "glove"), tee);
+});
+
+test("adult lingerie and revealing underwear are gated in every affected slot", () => {
+  const restricted = [
+    "punkduck-strappy-lace-thong",
+    "wolgade-female-panties-01",
+    "wolgade-female-top-01",
+    "elvs-bow-bottom-panty",
+    "elvs-bow-front-bra",
+    "elvs-crude-bootyshorts",
+    "elvs-lace-panty",
+    "punkduck-babydoll",
+    "punkduck-bandeau-bikini-bra",
+    "punkduck-bandeau-bikini-slip",
+    "punkduck-bandeau-bra",
+    "punkduck-bikini02-bra",
+    "punkduck-bikini02-slip",
+    "punkduck-brazilian-bikini-bra",
+    "punkduck-brazilian-bikini-slip",
+    "punkduck-french-lingerie-bra",
+    "punkduck-french-lingerie-mini-briefs",
+    "punkduck-french-lingerie-stockings",
+    "punkduck-french-lingerie-suspender-belt",
+    "punkduck-french-lingerie-thong",
+    "punkduck-frill-bikini-bottom",
+    "punkduck-frill-bikini-top",
+    "punkduck-sport-briefs",
+    "punkduck-string-2",
+    "punkduck-string-4",
+    "punkduck-string-5",
+    "elvs-all-tied-up-bikini",
+    "elvs-bandeau-swimwear-top-1",
+    "elvs-camisole1",
+    "elvs-swimwear-micro-shorts",
+    "joepal-plain-bra",
+    "punkduck-female-strapless-bodysuit",
+    "punkduck-shapewear",
+  ] as const;
+  try {
+    for (const id of restricted) {
+      const g = GARMENTS.find((entry) => entry.id === id);
+      assert.ok(g, id);
+      setActiveTier("adult");
+      assert.ok(
+        garmentsIn(g.slot).some((entry) => entry.id === id),
+        id,
+      );
+      const adult = putOn(tee, id, "#112233");
+      assert.equal(adult[g.slot]?.id, id);
+      const code = encodeWear(adult);
+      assert.deepEqual(decodeWear(code), adult, id);
+
+      setActiveTier("teen");
+      assert.ok(!garmentsIn(g.slot).some((entry) => entry.id === id), id);
+      assert.deepEqual(putOn(tee, id, "#112233"), tee, id);
+      assert.equal(isWearValid(adult), false, id);
+      assert.equal(decodeWear(code), null, id);
+    }
+  } finally {
+    setActiveTier("teen");
+  }
+  // Ordinary athletic tops and covered swimming costumes are still available.
+  assert.ok(garmentsIn("top").some((g) => g.id === "punkduck-sport-bra"));
+  assert.ok(
+    garmentsIn("dress").some(
+      (g) => g.id === "mindfront-f-one-piece-swimsuit-01",
+    ),
+  );
+});
+
+test("handheld bags keep their grip while worn gloves leave the hand open", () => {
+  assert.equal(gripOf("tote"), "handle");
+  assert.equal(gripOf("clutch"), "clutch");
+  assert.equal(gripOf("toigo-gloves-long"), null);
+  assert.equal(gripOf(undefined), null);
+  assert.deepEqual(garmentAsset("legwear", "fishnet-tights"), {
+    model: "legwear-sheer-tights",
+    tuck: null,
+  });
+  assert.deepEqual(garmentAsset("hat", "hijab-wrap"), {
+    model: "hair-hijab",
+    tuck: null,
+  });
 });

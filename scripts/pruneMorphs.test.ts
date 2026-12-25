@@ -78,14 +78,21 @@ test("hair also drops targets under 2.5 mm, face-feature keys and all target nor
     assert.equal(p.targets?.[0]?.NORMAL, undefined);
 });
 
-test("a still tuck key is kept, without its normals", () => {
+test("still garment tuck and cover keys are kept without their normals", () => {
   const { glb, dropped } = pruneMorphs(
-    glbWith([0, 0, 0.02], ["k0", "tuck_waistcoat", "k2"]),
+    glbWith([0, 0, 0, 0.02], ["k0", "tuck_waistcoat", "cover_jeans", "k3"]),
   );
   assert.equal(dropped, 1);
   const { json } = readGlb(glb);
   const mesh = json.meshes[0];
-  assert.deepEqual(mesh.extras?.targetNames, ["tuck_waistcoat", "k2"]);
-  for (const p of mesh.primitives)
+  assert.deepEqual(mesh.extras?.targetNames, [
+    "tuck_waistcoat",
+    "cover_jeans",
+    "k3",
+  ]);
+  for (const p of mesh.primitives) {
     assert.equal(p.targets?.[0]?.NORMAL, undefined);
+    assert.equal(p.targets?.[1]?.NORMAL, undefined);
+    assert.equal(p.targets?.[2]?.NORMAL, 3);
+  }
 });

@@ -1,7 +1,9 @@
 // The night market: food stalls with sign atlas, hanging lanterns and steam,
 // plus full dolls for the few vendors and shoppers nearest the player.
 import { Html } from "@react-three/drei";
-import { useServiceStatus } from "./daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
+import { setLoop } from "../../audio/soundFiles.ts";
+import { marketAudioLevels } from "../../audio/streetAudio.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -309,6 +311,30 @@ export function NightMarket({ player }: { player: Player }) {
   const cords = useMemo(() => buildCords(), []);
   const lanternGeom = useMemo(() => lanternGeometry(), []);
   const puffGeom = useMemo(() => new THREE.SphereGeometry(0.3, 8, 6), []);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const px = player.pos.x;
+      const pz = player.pos.z;
+      let stoveDistance = Infinity;
+      for (const stall of STEAMERS)
+        stoveDistance = Math.min(
+          stoveDistance,
+          Math.hypot(px - stall.at[0], pz - stall.at[1]),
+        );
+      const levels = marketAudioLevels(
+        serviceIsOpen("night-market"),
+        Math.hypot(px - MARKET_CENTER[0], pz - MARKET_CENTER[1]),
+        stoveDistance,
+      );
+      setLoop("night-market-crowd", levels.crowd);
+      setLoop("night-market-sizzle", levels.sizzle);
+    }, 250);
+    return () => {
+      window.clearInterval(timer);
+      setLoop("night-market-crowd", 0);
+      setLoop("night-market-sizzle", 0);
+    };
+  }, [player]);
   useEffect(
     () => () => {
       atlas.dispose();

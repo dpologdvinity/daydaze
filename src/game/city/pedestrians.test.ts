@@ -74,6 +74,18 @@ test("only the nearest few are drawn, nearest first", () => {
   assert.ok(d.every((v) => v <= 60));
 });
 
+test("held pedestrians are selected from their actual positions even off the scripted path", () => {
+  const i = PEDESTRIANS.findIndex((p) => !p.bike);
+  const at = [9999, 9999] as const;
+  assert.deepEqual(nearestPedestrians(at, 30, 1, 2), []);
+  assert.deepEqual(
+    nearestPedestrians(at, 30, 1, 2, 0, false, (index) =>
+      index === i ? { x: at[0], z: at[1], held: true } : undefined,
+    ),
+    [i],
+  );
+});
+
 test("men walk the city too, in menswear with short cuts", () => {
   const men = PEDESTRIANS.filter((p) => p.look.body === "masculine");
   const share = men.length / PEDESTRIANS.length;
