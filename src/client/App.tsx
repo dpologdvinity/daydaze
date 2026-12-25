@@ -186,6 +186,8 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
@@ -256,6 +258,9 @@ const CityJoystick = lazy(() =>
 );
 const PrizeCard = lazy(() =>
   import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
 );
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
@@ -332,6 +337,9 @@ const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
+);
+const CarMeetPanel = lazy(() =>
+  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
@@ -996,10 +1004,11 @@ export function App() {
       if (traveling.current) return false;
       traveling.current = true;
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
-      void playSoundFile("door");
+      void playSoundFile("room-door-open", 0.7);
       setFading(true);
       window.setTimeout(() => {
         setHere(visit(room, spawn));
+        void playSoundFile("room-door-close", 0.7);
         setFading(false);
         traveling.current = false;
       }, FADE_MS);
@@ -1595,6 +1604,13 @@ export function App() {
             {notice}
           </p>
         )}
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel room={here.room} venue={venue} />
+          </LazyPanel>
+        )}
         <LazyPanel>
           <WantedHud inCity={here.room === "city"} />
         </LazyPanel>
@@ -1613,9 +1629,8 @@ export function App() {
             <CityNews />
           </LazyPanel>
         )}
-        {(save.injury.endsAt !== null || here.room === "hospital") && (
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
           <LazyPanel>
-            {" "}
             <InjuryHud
               injury={save.injury}
               hospital={here.room === "hospital"}
@@ -1707,6 +1722,28 @@ export function App() {
         </Suspense>
         {here.room === "city" && (
           <LazyPanel>
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
+              <CarMeetPanel
+                car={save.car}
+                journal={save.carMeets}
+                guest={me?.isGuest !== false}
+                onJoin={() =>
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
+                  )
+                }
+              />
+            )}
             <CityEventPopup
               inCity
               claimed={save.progression.city}

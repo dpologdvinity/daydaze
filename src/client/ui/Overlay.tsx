@@ -9,7 +9,6 @@ import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { LadderPanel, TitlePicker } from "./Progression.tsx";
-import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import {
@@ -85,6 +84,9 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
     default: m.GasMartPanel,
@@ -151,6 +153,11 @@ const ElPanel = lazy(() =>
 );
 const VolleyStop = lazy(() =>
   import("../city/VolleyStop.tsx").then((m) => ({ default: m.VolleyStop })),
+);
+const FieldGamesPanel = lazy(() =>
+  import("../city/FieldGamesPanel.tsx").then((m) => ({
+    default: m.FieldGamesPanel,
+  })),
 );
 const ParkPanel = lazy(() =>
   import("../city/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
@@ -219,7 +226,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Jade Whisk and Pearl Ledger. Tap the server for a drink and sip it, or work the boba bar yourself.",
   "ube-bakery": "Purple Pandesal. Tap the baker for a treat, then eat it.",
   speedway: "Pit lane. Tap a spot to race or ride the bumper cars.",
-  city: "The city after dark. Tap the street or use WASD, walk into a lit door, or head south to the beach.",
+  city: "The city after dark. Tap the street or use WASD, walk into a lit door, head south to the beach, or visit Uptown Park for field games.",
   apartment:
     "Your flat. Use the decorating panel to place furniture and lock the door. Tap the blue shelf to practice pocketing before you try a real shop.",
   "haunted-house":
@@ -319,6 +326,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
+  "boxing-gym":
+    "Glitter Gloves Boxing. Spar with the trainer or challenge a nearby player.",
   gym: "Flip City Gymnastics. Start the floor routine and press as each ring closes to stick your tumbles for the judges.",
   skatepark:
     "Concrete Wave Skatepark. Drop in on the half-pipe and time your tricks at the lip, or put on skates and roll around.",
@@ -633,6 +642,9 @@ export function Overlay({
             <ParkPanel />
           </LazyPanel>
           <LazyPanel>
+            <FieldGamesPanel />
+          </LazyPanel>
+          <LazyPanel>
             <BandPanel />
           </LazyPanel>
           <LazyPanel>
@@ -930,7 +942,9 @@ export function Overlay({
             }
           >
             <LadderPanel progression={progression} shifts={shifts} />
-            <WeeklyBoards />
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"

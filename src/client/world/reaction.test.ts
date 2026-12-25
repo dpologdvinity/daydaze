@@ -7,6 +7,9 @@ import { reactionSeconds } from "../../game/reactions.ts";
 import {
   MAX_FRAME_SECONDS,
   react,
+  reactForFight,
+  endFightReaction,
+  outsideFightReaction,
   reaction,
   reactingNow,
   tickReactionClock,
@@ -22,5 +25,31 @@ test("a reaction outlasts a frame far longer than the reaction itself", () => {
   const frames = Math.ceil(reactionSeconds("trip") / MAX_FRAME_SECONDS) + 1;
   for (let i = 0; i < frames; i++) tickReactionClock(10);
   assert.equal(reactingNow(), null);
+  reaction.playing = null;
+});
+
+test("external falls interrupt fight clips, and fight clips cannot replace external falls", () => {
+  reaction.playing = null;
+  assert.ok(reactForFight("fight-jab"));
+  assert.equal(outsideFightReaction(), false);
+  assert.ok(reactForFight("trip-fall", true));
+  assert.ok(react("pass-out"));
+  assert.equal(outsideFightReaction(), true);
+  assert.equal(reactForFight("fight-hit", true), false);
+  assert.equal(reactingNow(), "pass-out");
+  reaction.playing = null;
+});
+
+test("ending a bout clears attacks but preserves falls and unrelated reactions", () => {
+  reaction.playing = null;
+  assert.ok(reactForFight("fight-jab"));
+  endFightReaction();
+  assert.equal(reactingNow(), null);
+  assert.ok(reactForFight("trip-fall"));
+  endFightReaction();
+  assert.equal(reactingNow(), "trip-fall");
+  assert.ok(react("pass-out"));
+  endFightReaction();
+  assert.equal(reactingNow(), "pass-out");
   reaction.playing = null;
 });
