@@ -106,7 +106,11 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "SneezeArgHud.tsx": ["hospital"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
-  "VenueGames.tsx": ["minigame-from-world", "photo-booth-exterior"],
+  "VenueGames.tsx": [
+    "hud-venue-nav",
+    "minigame-from-world",
+    "photo-booth-exterior",
+  ],
   "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
@@ -168,6 +172,11 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
+    ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
+  ],
+  [/^public\/models\/hospital\//, "hospital"],
   [
     /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
     ["apartment-photos", "apartment"],

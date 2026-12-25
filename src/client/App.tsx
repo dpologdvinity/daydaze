@@ -58,7 +58,6 @@ import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
 import { type ColdSave } from "../game/cold.ts";
 import type { SneezeArg } from "../game/coldArgs.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
 
 const ColdHud = lazy(() =>
   import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
@@ -134,11 +133,9 @@ import {
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -241,6 +238,18 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -1523,6 +1532,13 @@ export function App() {
             {notice}
           </p>
         )}
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel room={here.room} venue={venue} />
+          </LazyPanel>
+        )}
         <WantedHud inCity={here.room === "city"} />
         {(here.room === "city" || save.courier.run || save.courier.result) && (
           <LazyPanel>
@@ -1534,21 +1550,29 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && <CityNews />}
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
+          <LazyPanel>
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
         <FeverOverlay cold={save.cold} />
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
         {sneezeArg && (
           <Suspense fallback={null}>
             <SneezeArgHud
@@ -1817,7 +1841,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();

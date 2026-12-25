@@ -6,6 +6,7 @@ import { coldDesk } from "./cold.ts";
 import { getDevWalkSpeed } from "./dev/store.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
+import { fightPosition, fighting } from "../fight/state.ts";
 import { playerSpot } from "./playerSpot.ts";
 import { liftOf, mirrored, roleMove } from "../../game/dance/together.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
@@ -78,7 +79,11 @@ import {
 } from "../../game/seatMove.ts";
 import { pickTransition } from "../../game/dance/transitions.ts";
 import { reactionClip, type ReactionId } from "../../game/reactions.ts";
-import { reactingNow, tickReactionClock } from "./reaction.ts";
+import {
+  outsideFightReaction,
+  reactingNow,
+  tickReactionClock,
+} from "./reaction.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { setData } from "./dataset.ts";
 import {
@@ -486,6 +491,7 @@ export function PlayerController({
   const partnerFace = partnerLook
     ? faceHeight(partnerLook, DEFAULT_BODY)
     : undefined;
+  const { active: inFight, sparring } = fighting.use();
   const g = useRef<THREE.Group>(null);
   const gait = useRef<WalkState>({ speed: 0 });
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
@@ -546,7 +552,7 @@ export function PlayerController({
         isJumpKey,
         repeat: e.repeat,
         modified: e.altKey || e.ctrlKey || e.metaKey,
-        spaceClaimed: isSpace && spaceClaimed(),
+        spaceClaimed: fighting.get().active || (isSpace && spaceClaimed()),
         inVehicle: Boolean(driving.session || driving.passenger),
         targetIgnored:
           ignoresKeys(e.target, e.code) ||
@@ -590,6 +596,18 @@ export function PlayerController({
   useFrame((state, rawDt) => {
     const dt = rawDt * TIME_SCALE;
     tickReactionClock(dt);
+    fightPosition.eligible =
+      !outsideFightReaction() &&
+      (!reactingNow() || fighting.get().active) &&
+      (!uses3D || (player.walk.grounded && !player.walk.climb)) &&
+      !coldDesk.cold.resting &&
+      !coldDesk.cold.passedOut &&
+      !editing &&
+      !player.seat &&
+      !player.ride &&
+      !driving.session &&
+      !driving.passenger &&
+      !spaceClaimed();
     if (editing) return;
     playerSpot.x = player.pos.x;
     playerSpot.z = player.pos.z;
@@ -679,6 +697,14 @@ export function PlayerController({
           id: reactionClip(reacting),
           n: (gait.current.react?.n ?? 0) + 1,
         };
+    }
+    if (fighting.get().active && reacting) {
+      player.yaw = Math.atan2(
+        fightPosition.x - player.pos.x,
+        fightPosition.z - player.pos.z,
+      );
+      player.walk.yaw = player.yaw;
+      player.before.yaw = player.yaw;
     }
     let moving = false;
     let justJumped = false;
@@ -1091,8 +1117,15 @@ export function PlayerController({
           look={worn}
           swim={swim}
           body={body}
-          mood={coughing ? "sit" : riding === "lay" ? "sit" : (riding ?? mood)}
-          dance={dance}
+          mood={
+            inFight
+              ? "dance"
+              : coughing || riding === "lay"
+                ? "sit"
+                : (riding ?? mood)
+          }
+          dance={inFight ? "fight-stance" : dance}
+          boxing={sparring}
           couple={paired && mirrored(paired.e) ? paired.role : undefined}
           partnerFace={partnerFace}
           hold={

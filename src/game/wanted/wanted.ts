@@ -16,6 +16,20 @@ export const MAX_STARS = 5;
 export const STAR_HEAT: readonly number[] = [0, 10, 30, 60, 100, 150];
 export const MAX_HEAT = STAR_HEAT[MAX_STARS];
 
+/** Flight from a broken-up fight requires real running away from the officer. */
+export function fledFightIntervention(
+  start: Vec2,
+  officer: Vec2,
+  target: Vec2,
+  running: boolean,
+): boolean {
+  return (
+    running &&
+    Math.hypot(target[0] - officer[0], target[1] - officer[1]) >=
+      Math.hypot(start[0] - officer[0], start[1] - officer[1]) + 1.5
+  );
+}
+
 export type CrimeKind =
   "shoplift" | "streetFight" | "pedestrianHit" | "hitAndRun" | "heist";
 
