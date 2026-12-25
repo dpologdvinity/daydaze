@@ -85,6 +85,7 @@ import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
 import {
   coldDesk,
   collectReachCharacters,
+  healNearestNpc,
   infectNearestNpc,
   simulateSneezeOnPlayer,
 } from "../cold.ts";
@@ -95,6 +96,11 @@ import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
 import {
+  MAX_WALK_SPEED,
+  MIN_PANEL_HEIGHT,
+  MIN_PANEL_WIDTH,
+  MIN_WALK_SPEED,
+  WALK_SPEED_PRESETS,
   actions,
   canvas,
   devState,
@@ -175,6 +181,8 @@ function ColdSection() {
         { limit: 5, avoidRadius: avoid.radius },
       )
     : [];
+  const playerIsSick =
+    stage === "mild" || stage === "severe" || stage === "flu";
   return (
     <Section title="Cold & health">
       <div className="dp-muted" style={{ marginBottom: 6 }}>
@@ -286,6 +294,13 @@ function ColdSection() {
           onClick={() => infectNearestNpc()}
         >
           Sick nearest NPC
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => healNearestNpc()}
+        >
+          Heal nearest NPC
         </button>
         <button
           type="button"
@@ -465,9 +480,10 @@ function ColdSection() {
           }}
         >
           <div className="dp-muted">
-            Reach: sneeze {SNEEZE_MAX_DIST}m · cough {COUGH_MAX_DIST}m
+            Reach (if sick): sneeze {SNEEZE_MAX_DIST}m · cough {COUGH_MAX_DIST}m
             {avoid.radius > 0 ? ` · avoid ${avoid.radius}m` : ""}
             {cold.masked ? " · masked (0%)" : ""}
+            {!playerIsSick ? " · you healthy" : ""}
           </div>
           {reachRows.length === 0 ? (
             <div className="dp-muted">No mounted NPCs within 12m.</div>
@@ -735,6 +751,13 @@ function GoSection({
           >
             Teleport to view
           </button>
+          <button
+            type="button"
+            className="dp-btn"
+            onClick={() => actions.teleportToNearestNpc?.()}
+          >
+            Teleport to nearest NPC
+          </button>
           {player && (
             <CopyButton
               label="Copy ?at=&yaw="
@@ -864,6 +887,51 @@ function useDrag(): {
   return { at: dragAt ?? saved, onPointerDown };
 }
 
+/** Panel width/height while dragged from the bottom-right grip; saved on release. */
+function useResize(): {
+  size: readonly [number, number] | null;
+  onPointerDown: (e: ReactPointerEvent) => void;
+} {
+  const saved = useDev().size;
+  const [dragSize, setDragSize] = useState<readonly [number, number] | null>(
+    null,
+  );
+  const from = useRef<{ x: number; y: number; w: number; h: number }>(null);
+  const onPointerDown = (e: ReactPointerEvent) => {
+    e.stopPropagation();
+    const panel = e.currentTarget.closest("[data-dev-panel]");
+    if (!(panel instanceof HTMLElement)) return;
+    const r = panel.getBoundingClientRect();
+    from.current = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    let last: readonly [number, number] = [r.width, r.height];
+    const move = (ev: PointerEvent) => {
+      const f = from.current;
+      if (!f) return;
+      const maxW = Math.max(MIN_PANEL_WIDTH, window.innerWidth - 16);
+      const maxH = Math.max(MIN_PANEL_HEIGHT, window.innerHeight - 16);
+      last = [
+        Math.round(
+          Math.min(maxW, Math.max(MIN_PANEL_WIDTH, f.w + ev.clientX - f.x)),
+        ),
+        Math.round(
+          Math.min(maxH, Math.max(MIN_PANEL_HEIGHT, f.h + ev.clientY - f.y)),
+        ),
+      ];
+      setDragSize(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      from.current = null;
+      setDragSize(null);
+      patch({ size: last });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return { size: dragSize ?? saved, onPointerDown };
+}
+
 /** Adult-mode only: dose triggers, strain picker, live meters and time skip. */
 function SubstancesSection() {
   const [strain, setStrain] = useState<Strain>("hybrid");
@@ -991,8 +1059,35 @@ function PlayerSection({
   save: unknown;
   onCoins: (n: number) => void;
 }) {
+  const { walkSpeed } = useDev();
+  const speedLabel = `${walkSpeed.toFixed(2).replace(/\.?0+$/, "")}×`;
   return (
     <>
+      <Section title="Movement">
+        <SliderRow
+          label="Walk speed"
+          min={MIN_WALK_SPEED}
+          max={MAX_WALK_SPEED}
+          step={0.25}
+          value={walkSpeed}
+          display={speedLabel}
+          onChange={(v) => patch({ walkSpeed: v })}
+        />
+        <div className="dp-row" style={{ gap: 4 }}>
+          {WALK_SPEED_PRESETS.map((speed) => (
+            <button
+              key={speed}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              data-active={walkSpeed === speed}
+              onClick={() => patch({ walkSpeed: speed })}
+            >
+              {speed}×
+            </button>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Coins & save">
         <div className="dp-row" style={{ justifyContent: "space-between" }}>
           <span>
@@ -1173,6 +1268,7 @@ export function DevPanel({
 }) {
   const s = useDev();
   const drag = useDrag();
+  const resize = useResize();
   useSyncExternalStore(subscribeNetLog, netLogVersion);
   const hasNet = netCounts().size > 0;
 
@@ -1200,16 +1296,17 @@ export function DevPanel({
   const triStatus = budgetTone(s.triangles, 600_000, false);
   const lightStatus = budgetTone(s.lights, 4, true);
 
+  const panelStyle = {
+    ...(drag.at
+      ? { left: drag.at[0], top: drag.at[1] }
+      : { top: 8, left: "50%", transform: "translateX(-50%)" }),
+    ...(!s.minimized && resize.size
+      ? { width: resize.size[0], height: resize.size[1] }
+      : {}),
+  };
+
   return (
-    <div
-      data-dev-panel
-      data-minimized={s.minimized}
-      style={
-        drag.at
-          ? { left: drag.at[0], top: drag.at[1] }
-          : { top: 8, left: "50%", transform: "translateX(-50%)" }
-      }
-    >
+    <div data-dev-panel data-minimized={s.minimized} style={panelStyle}>
       <div
         className="dp-header"
         onPointerDown={drag.onPointerDown}
@@ -1351,6 +1448,14 @@ export function DevPanel({
             )}
             {activeTab === "net" && <NetLog />}
           </div>
+          <div
+            className="dp-resize-handle"
+            role="separator"
+            aria-label="Resize dev panel"
+            title="Drag to resize · double-click to reset size"
+            onPointerDown={resize.onPointerDown}
+            onDoubleClick={() => patch({ size: null })}
+          />
         </>
       )}
     </div>

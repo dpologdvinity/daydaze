@@ -9,11 +9,13 @@ import {
   COUGH_MAX_DIST,
   SNEEZE_HALF_ANGLE,
   SNEEZE_MAX_DIST,
+  isSick,
   sickAvoidance,
 } from "../../../game/cold.ts";
 import {
-  measureColdReach,
+  measureColdReachInto,
   type ReachCharacter,
+  type ReachEntry,
 } from "../../../game/coldReach.ts";
 import type { Player } from "../PlayerController.tsx";
 import { coldDesk, collectReachCharacters } from "../cold.ts";
@@ -79,6 +81,9 @@ type MarkerSlot = {
 export function ColdReachOverlay({ player }: { player: Player }) {
   const rootRef = useRef<THREE.Group>(null);
   const charsRef = useRef<ReachCharacter[]>([]);
+  const entriesRef = useRef<ReachEntry[]>([]);
+  const playerRef = useRef({ x: 0, z: 0, yaw: 0, masked: false });
+  const optsRef = useRef({ limit: MAX_MARKERS, avoidRadius: 0 });
   const rig = useMemo(() => {
     const sneezeGeom = makeSectorGeometry(SNEEZE_MAX_DIST);
     const coughGeom = makeSectorGeometry(COUGH_MAX_DIST);
@@ -233,39 +238,57 @@ export function ColdReachOverlay({ player }: { player: Player }) {
     if (!on) return;
 
     const px = player.pos.x;
+    const py = player.pos.y;
     const pz = player.pos.z;
-    const pyaw = coldDesk.yaw;
+    const playerYaw = coldDesk.yaw;
     const masked = coldDesk.cold.masked;
     const now = Date.now();
+    const playerSick = isSick(coldDesk.cold, now);
     const avoid = sickAvoidance(coldDesk.cold, now);
 
-    rig.pGroup.position.set(px, 0, pz);
-    rig.pGroup.rotation.y = pyaw;
-    const pColor = masked ? COLOR_MASKED : COLOR_DANGER;
+    rig.pGroup.position.set(px, py, pz);
+    rig.pGroup.rotation.y = playerYaw;
+    const pColor = masked
+      ? COLOR_MASKED
+      : playerSick
+        ? COLOR_DANGER
+        : COLOR_SAFE;
     rig.pSneezeMat.color.setHex(pColor);
-    rig.pCoughMat.color.setHex(masked ? COLOR_MASKED : COLOR_RANGE);
+    rig.pCoughMat.color.setHex(
+      masked ? COLOR_MASKED : playerSick ? COLOR_RANGE : COLOR_SAFE,
+    );
 
     rig.pAvoid.visible = avoid.radius > 0;
     if (avoid.radius > 0) {
-      rig.pAvoid.position.set(px, Y_CONE + 0.01, pz);
+      rig.pAvoid.position.set(px, py + Y_CONE + 0.01, pz);
       rig.pAvoid.scale.setScalar(avoid.radius);
     }
 
-    const entries = measureColdReach(
-      { x: px, z: pz, yaw: pyaw, masked },
+    const pArg = playerRef.current;
+    pArg.x = px;
+    pArg.z = pz;
+    pArg.yaw = playerYaw;
+    pArg.masked = masked;
+    const oArg = optsRef.current;
+    oArg.avoidRadius = avoid.radius;
+    const count = measureColdReachInto(
+      pArg,
       collectReachCharacters(now, charsRef.current),
-      { limit: MAX_MARKERS, avoidRadius: avoid.radius },
+      entriesRef.current,
+      oArg,
     );
 
     for (let i = 0; i < MAX_MARKERS; i++) {
       const m = rig.markers[i];
-      const e = entries[i];
-      if (!e) {
+      if (i >= count) {
         m.group.visible = false;
         m.line.visible = false;
         continue;
       }
-      const active = e.outSneeze > 0 || (e.inSneeze !== null && e.inSneeze > 0);
+      const e = entriesRef.current[i];
+      const active =
+        (playerSick && e.outSneeze > 0) ||
+        (e.sick && e.inSneeze !== null && e.inSneeze > 0);
       const color = active
         ? COLOR_DANGER
         : e.inSneezeRange
@@ -275,7 +298,7 @@ export function ColdReachOverlay({ player }: { player: Player }) {
             : COLOR_SAFE;
 
       m.group.visible = true;
-      m.group.position.set(e.x, 0, e.z);
+      m.group.position.set(e.x, py, e.z);
       m.ringMat.color.setHex(e.sick ? COLOR_DANGER : color);
 
       if (e.yaw !== undefined) {
@@ -293,10 +316,10 @@ export function ColdReachOverlay({ player }: { player: Player }) {
       m.line.visible = true;
       m.lineMat.color.setHex(color);
       m.linePos[0] = px;
-      m.linePos[1] = Y_LINE;
+      m.linePos[1] = py + Y_LINE;
       m.linePos[2] = pz;
       m.linePos[3] = e.x;
-      m.linePos[4] = Y_LINE;
+      m.linePos[4] = py + Y_LINE;
       m.linePos[5] = e.z;
       const attr = m.lineGeom.getAttribute("position");
       attr.needsUpdate = true;

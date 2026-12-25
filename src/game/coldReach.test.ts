@@ -7,7 +7,12 @@ import {
   coughInfectionChance,
   sneezeInfectionChance,
 } from "./cold.ts";
-import { formatReachPct, measureColdReach } from "./coldReach.ts";
+import {
+  formatReachPct,
+  measureColdReach,
+  measureColdReachInto,
+  type ReachEntry,
+} from "./coldReach.ts";
 
 test("measureColdReach computes directional outgoing and incoming chances", () => {
   const player = { x: 0, z: 0, yaw: 0, masked: false };
@@ -64,14 +69,14 @@ test("measureColdReach respects masks, missing yaw, range flags, and limit", () 
   const res = measureColdReach(
     player,
     [
-      { id: "noyaw", x: 0, z: COUGH_MAX_DIST + 0.3 },
+      { id: "noYaw", x: 0, z: COUGH_MAX_DIST + 0.3 },
       { id: "outer", x: 0, z: SNEEZE_MAX_DIST + 0.4, yaw: Math.PI },
       { id: "third", x: 0, z: 4.0, yaw: Math.PI },
     ],
     { limit: 2, indoor: true },
   );
   assert.equal(res.length, 2);
-  assert.equal(res[0].id, "noyaw");
+  assert.equal(res[0].id, "noYaw");
   assert.equal(res[0].yaw, undefined);
   assert.equal(res[0].inSneeze, null);
   assert.equal(res[0].inCough, null);
@@ -90,4 +95,31 @@ test("formatReachPct formats null, zero, and positive values", () => {
   assert.equal(formatReachPct(-0.1), "0%");
   assert.equal(formatReachPct(0.284), "28%");
   assert.equal(formatReachPct(1), "100%");
+});
+
+test("measureColdReachInto reuses slots, handles limit 0, and inserts sorted", () => {
+  const player = { x: 0, z: 0, yaw: 0, masked: false };
+  const chars = [
+    { id: "c", x: 0, z: 5, yaw: Math.PI },
+    { id: "b", x: 0, z: 2, yaw: Math.PI },
+    { id: "a", x: 0, z: 2, yaw: Math.PI },
+    { id: "d", x: 0, z: 1, yaw: Math.PI },
+  ];
+  const out: ReachEntry[] = [];
+  assert.equal(measureColdReachInto(player, chars, out, { limit: 0 }), 0);
+  assert.equal(out.length, 0);
+
+  const count = measureColdReachInto(player, chars, out, { limit: 3 });
+  assert.equal(count, 3);
+  assert.deepEqual(
+    out.map((e) => e.id),
+    ["d", "a", "b"],
+  );
+  // Second call reuses existing array length cleanly.
+  const firstSlot = out[0];
+  const count2 = measureColdReachInto(player, [chars[0]], out, { limit: 3 });
+  assert.equal(count2, 1);
+  assert.equal(out.length, 1);
+  assert.equal(out[0], firstSlot);
+  assert.equal(out[0].id, "c");
 });

@@ -58,7 +58,6 @@ import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
 import { type ColdSave } from "../game/cold.ts";
 import type { SneezeArg } from "../game/coldArgs.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
 
 const ColdHud = lazy(() =>
   import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
@@ -134,11 +133,9 @@ import {
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -187,6 +184,8 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -241,6 +240,18 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -316,6 +327,9 @@ const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
+);
+const CarMeetPanel = lazy(() =>
+  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
@@ -963,10 +977,11 @@ export function App() {
       if (traveling.current) return false;
       traveling.current = true;
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
-      void playSoundFile("door");
+      void playSoundFile("room-door-open", 0.7);
       setFading(true);
       window.setTimeout(() => {
         setHere(visit(room, spawn));
+        void playSoundFile("room-door-close", 0.7);
         setFading(false);
         traveling.current = false;
       }, FADE_MS);
@@ -1522,6 +1537,13 @@ export function App() {
             {notice}
           </p>
         )}
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel room={here.room} venue={venue} />
+          </LazyPanel>
+        )}
         <WantedHud inCity={here.room === "city"} />
         {(here.room === "city" || save.courier.run || save.courier.result) && (
           <LazyPanel>
@@ -1533,21 +1555,29 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && <CityNews />}
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
+          <LazyPanel>
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
         <FeverOverlay cold={save.cold} />
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
         {sneezeArg && (
           <Suspense fallback={null}>
             <SneezeArgHud
@@ -1623,6 +1653,28 @@ export function App() {
         </Suspense>
         {here.room === "city" && (
           <LazyPanel>
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
+              <CarMeetPanel
+                car={save.car}
+                journal={save.carMeets}
+                guest={me?.isGuest !== false}
+                onJoin={() =>
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
+                  )
+                }
+              />
+            )}
             <CityEventPopup
               inCity
               claimed={save.progression.city}
@@ -1816,7 +1868,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();

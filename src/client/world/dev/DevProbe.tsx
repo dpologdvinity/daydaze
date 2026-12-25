@@ -24,10 +24,12 @@ import {
 } from "./sceneUtil.ts";
 import { cameraHold } from "../cameraHold.ts";
 import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
+import { mountedWalkers } from "../cold.ts";
 import {
   actions,
   canvas,
   devState,
+  nearestNpcTarget,
   patch,
   useDev,
   useFreeCam,
@@ -224,9 +226,24 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
         player.before.yaw = yaw;
       }
     };
+    actions.teleportToNearestNpc = () => {
+      if (player.seat || player.ride) return false;
+      const target = nearestNpcTarget(
+        player.pos.x,
+        player.pos.z,
+        mountedWalkers.values(),
+      );
+      if (!target) return false;
+      placePlayer(player, ...clampToArea(area, [target.x, target.z]));
+      player.walk.yaw = target.yaw;
+      player.yaw = target.yaw;
+      player.before.yaw = target.yaw;
+      return true;
+    };
     return () => {
       actions.teleport = null;
       actions.teleportTo = null;
+      actions.teleportToNearestNpc = null;
     };
   }, [player, area, get]);
   // look at: free cam on, orbiting the selection from a little way off

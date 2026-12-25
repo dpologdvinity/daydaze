@@ -5,6 +5,8 @@ import test from "node:test";
 import {
   coldDesk,
   collectReachCharacters,
+  healNearestNpc,
+  healedNpcs,
   infectNearestNpc,
   infectedNpcs,
   isNpcInfected,
@@ -101,6 +103,35 @@ test("consumeFood('food') triggers coldDesk.onFoodExposed when food is contamina
     coldDesk.onFoodExposed = prev;
     coldDesk.contaminatedFoodUntil = prevUntil;
     coldDesk.contaminatedSeverity = prevSev;
+  }
+});
+
+test("healNearestNpc clears infection and overrides natural colds", () => {
+  const prevSpot = { x: playerSpot.x, z: playerSpot.z };
+  try {
+    mountedWalkers.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    assert.equal(healNearestNpc(), null);
+    playerSpot.x = 0;
+    playerSpot.z = 0;
+    mountedWalkers.set(3, { x: 12, z: 0 });
+    mountedWalkers.set(5, { x: 1, z: 1 });
+    infectedNpcs.set("ped-5", Date.now());
+    assert.equal(isNpcInfected("ped-5"), true);
+    assert.equal(healNearestNpc(), 5);
+    assert.equal(infectedNpcs.has("ped-5"), false);
+    assert.equal(healedNpcs.has("ped-5"), true);
+    assert.equal(isNpcInfected("ped-5"), false);
+    assert.equal(infectNearestNpc(), 5);
+    assert.equal(healedNpcs.has("ped-5"), false);
+    assert.equal(infectedNpcs.has("ped-5"), true);
+  } finally {
+    mountedWalkers.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    playerSpot.x = prevSpot.x;
+    playerSpot.z = prevSpot.z;
   }
 });
 
