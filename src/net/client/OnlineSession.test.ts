@@ -763,17 +763,19 @@ test("admin and friend calls report whether the server accepted them", async () 
   const accept = setup({
     "GET /api/admin/reports": () => json({ reports: [] }),
     "POST /api/admin/ban": ok,
-    "POST /api/friends": ok,
-    "DELETE /api/friends": ok,
+    "POST /api/friend": ok,
+    "POST /api/unfriend": ok,
   });
   await accept.session.start();
   assert.deepEqual(await accept.session.reports(), []);
   assert.equal(await accept.session.ban("g_x", "spam"), true);
+  assert.equal(await accept.session.friend("g_x"), true);
+  assert.equal(await accept.session.unfriend("g_x"), true);
   const refuse = setup({
     "GET /api/admin/reports": no,
     "POST /api/admin/ban": no,
-    "POST /api/friends": no,
-    "DELETE /api/friends": no,
+    "POST /api/friend": no,
+    "POST /api/unfriend": no,
   });
   await refuse.session.start();
   assert.equal(await refuse.session.reports(), null);
