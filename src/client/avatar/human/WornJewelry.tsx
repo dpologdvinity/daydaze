@@ -13,7 +13,7 @@ import * as THREE from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import type { Jewelry } from "../../../game/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
-import { useGraphics, useQuality } from "../../world/quality.ts";
+import { useGraphics, useDetail, useQuality } from "../../world/quality.ts";
 import {
   hairWorn,
   jewelryFiles,
@@ -267,9 +267,10 @@ export function WornJewelry({
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const quality = useQuality();
+  const useHighDetail = useDetail() !== "low";
   const files = useMemo(
-    () => jewelryFiles(jewelry, suffix, quality === "ultra"),
-    [jewelry, suffix, quality],
+    () => jewelryFiles(jewelry, suffix, quality === "ultra" && useHighDetail),
+    [jewelry, suffix, quality, useHighDetail],
   );
   const worn = useMemo(() => hairWorn(jewelry), [jewelry]);
   // both loads start at once, so hair pieces add no wait after the rest
@@ -283,7 +284,7 @@ export function WornJewelry({
         : null,
     [kit, hairKey, worn, suffix, restInverse],
   );
-  const rich = quality !== "low";
+  const rich = useHighDetail;
   const { shadows } = useGraphics();
   const group = useMemo(
     () => buildJewelry(files, scenes, bones, rich, hair),

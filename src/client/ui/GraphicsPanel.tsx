@@ -61,11 +61,17 @@ const CAP_OPTIONS = FRAME_CAPS.map((c) => ({
   label: c === 0 ? "None" : String(c),
 }));
 
-type Switch = "shadows" | "ao" | "reflections" | "post" | "natural";
+type Switch =
+  "highDetail" | "shadows" | "ao" | "reflections" | "post" | "natural";
 type PostSwitch = "shafts" | "dof" | "motionBlur" | "film";
 
 /** The on/off switches, with the sentence that says what each does. */
 const SWITCHES: readonly [Switch, string, string][] = [
+  [
+    "highDetail",
+    "High-quality models",
+    "Full model detail nearby; distant models use lighter variants.",
+  ],
   ["shadows", "Shadows", "Dolls cast shadows on the ground."],
   ["ao", "Ambient occlusion", "Darkens creases and where things touch."],
   ["reflections", "Reflections", "Mirror floors; off uses a flat gloss."],
@@ -88,6 +94,8 @@ const POST_SWITCHES: readonly [PostSwitch, string, string][] = [
 /** The patch that sets one switch. */
 function flip(key: Switch | PostSwitch, on: boolean): Partial<Advanced> {
   switch (key) {
+    case "highDetail":
+      return { highDetail: on };
     case "shadows":
       return { shadows: on };
     case "ao":

@@ -811,7 +811,16 @@ test("diff-aware selection puts changed city spots first and falls back without 
 });
 
 test("PR captures every changed hairstyle including its far twin on both bodies", () => {
-  const styles = ["bob", "waves", "crop", "puffs", "lob", "fringe", "top-knot"];
+  const styles = [
+    "bob",
+    "waves",
+    "crop",
+    "puffs",
+    "lob",
+    "fringe",
+    "top-knot",
+    "braided-tieback",
+  ];
   const files = styles.flatMap((id) =>
     ["", "-m", "-lo", "-m-lo"].map(
       (suffix) => `public/models/doll/hair-${id}${suffix}.glb`,
