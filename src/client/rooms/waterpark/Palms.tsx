@@ -5,7 +5,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { gradientMap } from "../../avatar/toon.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useDetail } from "../../world/quality.ts";
 import { instanced, Props } from "./build.ts";
 import { PROPS } from "./materials.ts";
 
@@ -127,7 +127,7 @@ function buildPalms(palms: readonly PalmSpec[], segs: number, fronds: number) {
 
 /** Palms with ringed trunks and curved, serrated fronds: two draw calls for all of them. */
 export function Palms({ palms }: { palms: readonly PalmSpec[] }) {
-  const quality = useQuality();
+  const quality = useDetail();
   const { wood, leaves } = useMemo(
     () =>
       quality !== "low" ? buildPalms(palms, 10, 9) : buildPalms(palms, 6, 7),

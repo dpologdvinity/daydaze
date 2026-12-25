@@ -20,7 +20,7 @@ import * as THREE from "three";
 import { TREE_VARIANTS, type TreeSpot } from "../../game/city/plan.ts";
 import { leafTint } from "../../game/city/treeLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useGraphics, useQuality } from "../world/quality.ts";
+import { useGraphics, useDetail } from "../world/quality.ts";
 import { TREE_LOW_RANGE, TREE_NEAR_RANGE } from "../../game/city/lod.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
@@ -165,7 +165,7 @@ function place(
 }
 
 export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const { lod } = useGraphics();
   const nearRange = TREE_NEAR_RANGE[lod];
   const lowFar = TREE_LOW_RANGE[lod];

@@ -330,7 +330,7 @@ type Props = {
   under?: Substance | undefined;
   walk?: { current: WalkState } | undefined;
   seed?: number | undefined;
-  /** The player's own doll: full detail at any distance on the low tier. */
+  /** The player's own doll, with the local controls and full-rate animation. */
   own?: boolean | undefined;
   /** Expose asset and paint readiness to the character lab. */
   capture?: boolean | undefined;
@@ -1108,7 +1108,7 @@ function Part({
   const quality = useQuality();
   const nearUrl = highDetailUrl(url, quality === "ultra");
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
-  const rich = quality !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1155,7 +1155,7 @@ function Part({
   return (
     <>
       <primitive object={lo.group} />
-      {wantNear && (
+      {wantNear && !full && (
         <Suspense fallback={null}>
           <NearPart url={nearUrl} bones={bones} tint={tint} onBuilt={setNear} />
         </Suspense>
@@ -1187,7 +1187,7 @@ function NearPart({
 }) {
   const gltf = useGLTF(url);
   // the glossy hair shading and its soft-edge pass are for capable GPUs
-  const rich = useQuality() !== "low";
+  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const part = useMemo(
@@ -1774,10 +1774,11 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const quality = useQuality();
   const detail = useDetail();
   const { shadows, lod } = useGraphics();
-  const lowTierNpc = quality === "low" && !own;
+  const lowDetail = detail === "low";
+  const lowTierNpc = lowDetail && !own;
+  const fullOwn = own && !lowDetail;
   const [lodNear, lodFar] = dollLodRange(detail, lod, own);
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
@@ -2122,7 +2123,7 @@ export function HumanDoll({
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
       const wasFar = editParts ? farBody.current : body.far.visible;
-      const isFar = d > (wasFar ? lodNear : lodFar);
+      const isFar = (lowDetail && own) || d > (wasFar ? lodNear : lodFar);
       if (isFar !== wasFar || editParts) {
         farBody.current = isFar;
         body.far.visible = isFar;
@@ -2784,7 +2785,7 @@ export function HumanDoll({
             bones={body.bones}
             tint={{ color: look.hairColor, kind: "hair" }}
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("hair")}
           />
         </Suspense>
@@ -2801,7 +2802,7 @@ export function HumanDoll({
             url: g.url,
             bones: body.bones,
             far: farParts,
-            full: own,
+            full: fullOwn,
             onMeshes: track(g.key),
           };
           return (
@@ -2844,7 +2845,7 @@ export function HumanDoll({
                 : { color: "#ffffff", kind: "keep" }
             }
             far={farParts}
-            full={own}
+            full={fullOwn}
             onMeshes={track("shoes")}
           />
         </Suspense>

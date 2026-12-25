@@ -35,7 +35,7 @@ import {
 import { machineColor } from "../../game/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useGraphics, useQuality } from "../world/quality.ts";
+import { useGraphics, useDetail } from "../world/quality.ts";
 import { FURNITURE_LOD_SCALE } from "../../game/city/lod.ts";
 import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";
@@ -336,7 +336,7 @@ const MESHY_KINDS = new Set([
 ]);
 
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const { ao, lod } = useGraphics();
   const lodScale = FURNITURE_LOD_SCALE[lod];
   const { spots: allSpots, at, overview } = cityFurniture.use();

@@ -41,7 +41,7 @@ import {
 import { GROUND, MARKET_GREEN } from "../../game/city/park.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { cityHour, useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
@@ -311,7 +311,7 @@ const s3 = new THREE.Vector3();
 
 function Market({ player }: { player: Player }): JSX.Element {
   const open = useMarketOpen();
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const canvas = useThree((s) => s.gl.domElement);
   const gltfs = useGLTF(PATHS);
   const { neon } = useDaylight();

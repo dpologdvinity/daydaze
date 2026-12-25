@@ -27,7 +27,7 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { crowdUrl } from "../../game/crowd.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
 
 /** Standing on the forecourt slab. */
@@ -186,7 +186,7 @@ function QueueSneezes({
 }
 
 export function QueueCrowd(): JSX.Element {
-  const low = useQuality() === "low";
+  const low = useDetail() === "low";
   const near = low ? QUEUE_NEAR_LOW : QUEUE_NEAR;
   const { at } = cityFurniture.use();
   return (
