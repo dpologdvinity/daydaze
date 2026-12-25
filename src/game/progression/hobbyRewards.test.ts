@@ -83,7 +83,7 @@ test("account prize adoption merges days, bests and challenges", () => {
   const next = adoptHobbyPrizeState(save, {
     hobbyCoins: 20,
     bests: { "pet-show": 9, crafting: 70 },
-    challenges: { day: 4, done: ["crafting", "mango"] },
+    challenges: { day: 4, done: ["crafting", "runway"] },
   });
   assert.equal(next.hobbyCoins, 20);
   assert.equal(next.coins, save.coins + 10);
@@ -97,7 +97,11 @@ test("account prize adoption merges days, bests and challenges", () => {
   });
   assert.equal(older, save);
   const fresh = adoptHobbyPrizeState(
-    { ...save, hobbyCoins: undefined },
+    {
+      ...createDefaultSave("Mango Fan"),
+      bests: save.bests,
+      challenges: save.challenges,
+    },
     {
       hobbyCoins: 0,
       bests: { "pet-show": 1 },

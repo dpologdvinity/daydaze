@@ -444,7 +444,7 @@ test("merging craft saves handles receipt-less, known and duplicate receipts", (
   const run = beginCraft(save, "woven-basket", null, 0, "basket-merge");
   assert.ok(run);
   const done = finishCraft(save, run, 3100);
-  const receiptless = { ...done.crafts, history: undefined };
+  const { history: _h, ...receiptless } = done.crafts;
   assert.equal(mergeCraftSave(done, receiptless), done);
   assert.equal(
     mergeCraftSave(save, done.crafts, () => true).crafts.sequence,
@@ -458,7 +458,7 @@ test("merging craft saves handles receipt-less, known and duplicate receipts", (
   assert.equal(mergeCraftSave(noWheat, done.crafts).crafts.sequence, 0);
   const pending = {
     ...done.crafts,
-    history: done.crafts.history?.map((e) => ({
+    history: (done.crafts.history ?? []).map((e) => ({
       ...e,
       accountPending: true as const,
       confirmed: true as const,

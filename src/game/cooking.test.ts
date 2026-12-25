@@ -312,7 +312,7 @@ test("cooking merges handle receipt-less, known and unconfirmed receipts", () =>
   base.farm.groceries.tomato = 2;
   base.garden.produce.herb = 1;
   const done = cookTomato(base, "salad-merge");
-  const receiptless = { ...done.cooking, history: undefined };
+  const { history: _h, ...receiptless } = done.cooking;
   assert.equal(mergeCookingSave(done, receiptless), done);
   assert.equal(
     mergeCookingSave(base, receiptless).cooking.records["tomato-salad"]
@@ -325,7 +325,7 @@ test("cooking merges handle receipt-less, known and unconfirmed receipts", () =>
   );
   const confirmed = {
     ...done.cooking,
-    history: confirmEveryReceipt(done.cooking.history),
+    history: confirmEveryReceipt(done.cooking.history) ?? [],
   };
   assert.equal(
     mergeCookingSave(done, confirmed).cooking.history?.[0]?.confirmed,
@@ -342,7 +342,9 @@ test("cooking merges handle receipt-less, known and unconfirmed receipts", () =>
   );
   const noMaterials = {
     ...done.cooking,
-    history: done.cooking.history?.map(({ materials: _m, ...rest }) => rest),
+    history: (done.cooking.history ?? []).map(
+      ({ materials: _m, ...rest }) => rest,
+    ),
   };
   assert.equal(
     refundCookingRuns(done, EMPTY_COOKING, noMaterials).farm.groceries.tomato,

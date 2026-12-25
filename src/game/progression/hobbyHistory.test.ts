@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   confirmHistory,
+  type HobbyReceipt,
   historyFull,
   HOBBY_HISTORY_LIMIT,
   trimHistory,
@@ -33,7 +34,9 @@ test("trimming keeps pending receipts and the newest settled ones in order", () 
 });
 
 test("confirming history needs both sides and changes only matching receipts", () => {
-  const history = [{ id: "a", sequence: 1, accountPending: true as const }];
+  const history: HobbyReceipt[] = [
+    { id: "a", sequence: 1, accountPending: true },
+  ];
   assert.equal(confirmHistory(undefined, history), undefined);
   assert.equal(confirmHistory(history), history);
   assert.equal(
