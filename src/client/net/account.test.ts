@@ -1,98 +1,234 @@
-// A successful logout forks the latest local edits into guest play without
-// losing the account wallet acknowledgment or paying its milestones twice.
+// The account store's sign-up, login and logout flows over a stubbed session
+// (see online.harness.test.ts for why this runs in a child process).
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createDefaultSave } from "../../game/save.ts";
-import { cleanStrainCollection } from "../../game/inventory.ts";
-import { adoptSignupSave, detachGuestSave } from "./account.ts";
+import { test } from "node:test";
+import {
+  IN_ONLINE_CHILD,
+  pretendOnline,
+  runOnlineChild,
+} from "./online.harness.test.ts";
+import { createDefaultSave, type SaveV1 } from "../../game/save.ts";
+import type { Identity } from "../../net/identity.ts";
 
-test("logout preserves later local harvests and pays only unacknowledged guest milestones", () => {
-  const uploaded = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
-  uploaded.progression.xp.hustle = 230;
-  uploaded.farm.mastery.carrot = { harvests: 1, rare: 0 };
-  const accepted = {
-    ...uploaded,
-    coins: uploaded.coins + 100,
-    hobbyCoins: 100,
-    strainCollection: cleanStrainCollection(["mango-mosaic"]),
-    progression: {
-      ...uploaded.progression,
-      xp: { ...uploaded.progression.xp, hustle: 250 },
-      hobbies: ["farm:carrot:1"],
-    },
-  };
-  const current = {
-    ...uploaded,
-    coins: uploaded.coins - 10,
-    strainCollection: cleanStrainCollection(["velvet-orbit"]),
-    garden: { ...uploaded.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
-  };
-  const guest = detachGuestSave(uploaded, current, accepted, "Guest Friend");
-  assert.equal(guest.name, "Guest Friend");
-  assert.equal(guest.hobbyCoins, undefined);
-  assert.equal(guest.coins, 190);
-  assert.deepEqual(guest.strainCollection, ["mango-mosaic", "velvet-orbit"]);
-  assert.equal(guest.progression.xp.hustle, 270);
-  assert.deepEqual(guest.progression.hobbies, [
-    "farm:carrot:1",
-    "garden:herb:1",
-  ]);
-});
+runOnlineChild(import.meta.url);
 
-test("logout with no newer edits adopts the acknowledged wallet exactly once", () => {
-  const uploaded = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
-  uploaded.progression.xp.hustle = 230;
-  uploaded.farm.mastery.carrot = { harvests: 1, rare: 0 };
-  const accepted = {
-    ...uploaded,
-    coins: uploaded.coins + 100,
-    hobbyCoins: 100,
-    progression: {
-      ...uploaded.progression,
-      xp: { ...uploaded.progression.xp, hustle: 250 },
-      hobbies: ["farm:carrot:1"],
-    },
-  };
-  const guest = detachGuestSave(uploaded, uploaded, accepted, "Guest Friend");
-  assert.equal(guest.coins, accepted.coins);
-  assert.equal(guest.progression.xp.hustle, 250);
-  assert.deepEqual(guest.progression.hobbies, ["farm:carrot:1"]);
-  assert.equal(guest.hobbyCoins, undefined);
-});
+if (!IN_ONLINE_CHILD) {
+  test("offline, signing in or out does nothing", async () => {
+    const { account, signIn, signOut } = await import("./account.ts");
+    const save = createDefaultSave("Mango");
+    await signIn("login", "a", "b", save, () => assert.fail("no save update"));
+    await signOut(save, () => assert.fail("no save update"));
+    assert.deepEqual(account.get().note, "");
+    assert.equal(account.get().busy, false);
+  });
+}
 
-test("signup acknowledges rank rewards while preserving edits made during upload", () => {
-  const uploaded = createDefaultSave("Guest Friend");
-  uploaded.progression.xp.hustle = 230;
-  const accepted = {
-    ...uploaded,
-    name: "Mango Fan",
-    coins: uploaded.coins + 100,
-    hobbyCoins: 100,
-    strainCollection: cleanStrainCollection(["velvet-orbit"]),
-    progression: {
-      ...uploaded.progression,
-      xp: { ...uploaded.progression.xp, hustle: 250 },
-    },
+if (IN_ONLINE_CHILD) {
+  pretendOnline();
+  const { onlineSession } = await import("./session.ts");
+  const { account, refreshAccount, signIn, signOut } =
+    await import("./account.ts");
+  const session = onlineSession();
+  assert.ok(session);
+
+  const guest: Identity = {
+    id: "g1",
+    name: "Guest",
+    isGuest: true,
+    isAdmin: false,
   };
-  const unchanged = adoptSignupSave(uploaded, uploaded, accepted);
-  assert.equal(unchanged.name, accepted.name);
-  assert.equal(unchanged.coins, accepted.coins);
-  assert.equal(unchanged.hobbyCoins, 100);
-  assert.equal(unchanged.progression.xp.hustle, 250);
-  const current = {
-    ...uploaded,
-    coins: uploaded.coins - 10,
-    strainCollection: cleanStrainCollection(["mango-mosaic"]),
-    onboarded: true,
-    progression: {
-      ...uploaded.progression,
-      xp: { ...uploaded.progression.xp, hustle: 270 },
-    },
+  const mango: Identity = {
+    id: "u1",
+    name: "Mango",
+    isGuest: false,
+    isAdmin: false,
   };
-  const newer = adoptSignupSave(uploaded, current, accepted);
-  assert.equal(newer.coins, accepted.coins - 10);
-  assert.equal(newer.name, accepted.name);
-  assert.equal(newer.onboarded, true);
-  assert.deepEqual(newer.strainCollection, ["mango-mosaic", "velvet-orbit"]);
-  assert.equal(newer.progression.xp.hustle, 270);
-});
+  let current: Identity | null = guest;
+  const calls: string[] = [];
+  let signInResult:
+    | { ok: true; value: Identity }
+    | { ok: false; status: number; error: string } = { ok: true, value: mango };
+  let storeResults: (
+    | { ok: true; value: SaveV1; progressRev?: number }
+    | { ok: false; status: number; error: string }
+  )[] = [];
+  Object.assign(session, {
+    identity: () => current,
+    storeSave: async () => {
+      calls.push("store");
+      const r = storeResults.shift();
+      assert.ok(r, "unexpected storeSave");
+      return r;
+    },
+    signIn: async (kind: string) => {
+      calls.push(kind);
+      if (signInResult.ok) current = signInResult.value;
+      return signInResult;
+    },
+    signOut: async () => {
+      calls.push("signOut");
+      current = guest;
+    },
+  });
+
+  const reset = () => {
+    account.set({ me: null, cloudReady: false, busy: false, note: "" });
+    current = guest;
+    calls.length = 0;
+    signInResult = { ok: true, value: mango };
+    storeResults = [];
+  };
+  const withXp = (xp: number): SaveV1 => {
+    const s = createDefaultSave("Mango");
+    return {
+      ...s,
+      progression: {
+        ...s.progression,
+        xp: { ...s.progression.xp, street: xp },
+      },
+    };
+  };
+
+  test("refreshAccount keeps a loaded save for the same account only", () => {
+    reset();
+    refreshAccount();
+    assert.equal(account.get().me?.id, "g1");
+    assert.equal(account.get().cloudReady, false);
+    refreshAccount(true);
+    assert.equal(account.get().cloudReady, true);
+    refreshAccount();
+    assert.equal(account.get().cloudReady, true);
+    current = mango;
+    refreshAccount();
+    assert.equal(account.get().cloudReady, false);
+  });
+
+  test("failed sign-ins say why, with a fallback for unknown errors", async () => {
+    const cases: [string, RegExp][] = [
+      ["username-taken", /taken/],
+      ["wrong-credentials", /don't match/],
+      ["invalid-credentials", /2 to 16/],
+      ["network", /Can't reach/],
+      ["teapot", /didn't go through/],
+    ];
+    for (const [error, note] of cases) {
+      reset();
+      signInResult = { ok: false, status: 400, error };
+      await signIn("login", "a", "b", withXp(0), () =>
+        assert.fail("no update"),
+      );
+      assert.match(account.get().note, note);
+      assert.equal(account.get().busy, false);
+    }
+  });
+
+  test("logging in loads the account's save instead of uploading", async () => {
+    reset();
+    account.set({ cloudReady: true });
+    storeResults = [{ ok: true, value: withXp(0) }];
+    await signIn("login", "Mango", "pw", withXp(0), () =>
+      assert.fail("no update"),
+    );
+    // signed in already: the last changes went up first
+    assert.deepEqual(calls, ["store", "login"]);
+    assert.equal(account.get().note, "Welcome back, Mango.");
+    assert.equal(account.get().cloudReady, false);
+    assert.equal(account.get().me?.id, "u1");
+  });
+
+  test("signing up uploads the guest's progress and adopts the server's XP", async () => {
+    reset();
+    const server = withXp(40);
+    storeResults = [
+      { ok: true, value: { ...server, name: "Mango" }, progressRev: 1 },
+    ];
+    let state = withXp(40);
+    await signIn("signup", "Mango", "pw", withXp(40), (u) => {
+      state = typeof u === "function" ? u(state) : u;
+    });
+    assert.equal(state.name, "Mango");
+    assert.equal(state.progression.xp.street, 40);
+    assert.equal(account.get().cloudReady, true);
+    assert.equal(
+      account.get().note,
+      "Welcome, Mango! Your progress is saved to your account.",
+    );
+  });
+
+  test("very high guest XP is trimmed, and moved XP is kept", async () => {
+    reset();
+    storeResults = [{ ok: true, value: withXp(100), progressRev: 2 }];
+    let state = withXp(5000);
+    // XP changed while the upload was in flight: keep local, still take the name
+    const moved = withXp(5001);
+    await signIn("signup", "Mango", "pw", withXp(5000), (u) => {
+      state = typeof u === "function" ? u(moved) : u;
+    });
+    assert.equal(state.progression.xp.street, 5001);
+    assert.match(account.get().note, /trimmed/);
+
+    reset();
+    storeResults = [{ ok: true, value: withXp(100), progressRev: 1 }];
+    await signIn("signup", "Mango", "pw", withXp(5000), (u) => {
+      state = typeof u === "function" ? u(withXp(5000)) : u;
+    });
+    assert.equal(state.progression.xp.street, 100);
+  });
+
+  test("a stale progress revision keeps the local progression", async () => {
+    reset();
+    // an invalid revision is refused, so the server's XP is not adopted
+    storeResults = [{ ok: true, value: withXp(7), progressRev: -1 }];
+    let state = withXp(9);
+    await signIn("signup", "Mango", "pw", withXp(9), (u) => {
+      state = typeof u === "function" ? u(withXp(9)) : u;
+    });
+    assert.equal(state.progression.xp.street, 9);
+  });
+
+  test("a failed upload at sign-up still welcomes the new account", async () => {
+    reset();
+    storeResults = [{ ok: false, status: 500, error: "boom" }];
+    let state = withXp(1);
+    await signIn("signup", "Mango", "pw", withXp(1), (u) => {
+      state = typeof u === "function" ? u(withXp(1)) : u;
+    });
+    // the guest's save is renamed for the account, with no wallet claim yet
+    assert.equal(state.name, "Mango");
+    assert.equal(state.hobbyCoins, 0);
+    assert.match(account.get().note, /will save on your next change/);
+    assert.equal(account.get().busy, false);
+  });
+
+  test("logging out uploads first and stops if that fails", async () => {
+    reset();
+    let forked = withXp(0);
+    await signOut(withXp(0), (u) => {
+      forked = typeof u === "function" ? u(withXp(0)) : u;
+    });
+    // nothing uploaded, so the local save only takes the guest's name
+    assert.equal(forked.name, account.get().me?.name);
+    assert.equal(forked.hobbyCoins, undefined);
+    assert.deepEqual(calls, ["signOut"]);
+    assert.equal(account.get().note, "Logged out. Playing as a guest.");
+    assert.equal(account.get().me?.id, "g1");
+
+    reset();
+    account.set({ cloudReady: true });
+    storeResults = [{ ok: false, status: 500, error: "boom" }];
+    await signOut(withXp(0), () => undefined);
+    assert.deepEqual(calls, ["store"]);
+    assert.match(account.get().note, /didn't save/);
+
+    reset();
+    account.set({ cloudReady: true });
+    storeResults = [{ ok: true, value: withXp(0) }];
+    let detached = withXp(0);
+    await signOut(withXp(0), (u) => {
+      detached = typeof u === "function" ? u(withXp(0)) : u;
+    });
+    // the acknowledged upload forks into the guest save under the guest's name
+    assert.equal(detached.name, account.get().me?.name);
+    assert.deepEqual(calls, ["store", "signOut"]);
+  });
+}

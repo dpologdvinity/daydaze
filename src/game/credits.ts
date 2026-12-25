@@ -3348,6 +3348,14 @@ export const CREDITS: readonly {
           "Five hairstyles (long with temple braids, layered flip with curls, braided crown curls, ringlets with side bangs, bubble pigtails): five of its twelve cuts, hair sculpted without a texture, cut out of the scene's merged hair mesh head by head, fitted to our heads by its own crown, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Braided Tied-back Short Hair",
+        author: "createaccess",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/braided-tied-back-short-hair-c63a74cf3b3246d2a56911353a535df8",
+        usedFor:
+          "The Braided tie-back hairstyle: braids sculpted back from the hairline into two short plaited tails, untextured, fitted to our heads by its own crown, lifted off the skin, combed with the strand image and grown from the scalp, the near models at the sculpt's full triangle count (art/doll/blender/refit_hair.py).",
+      },
+      {
         title: "FREE Male Fashion Hair collection 01 lowpoly",
         author: "Vincent Page",
         license: "CC-BY 4.0",

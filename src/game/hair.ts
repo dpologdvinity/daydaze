@@ -109,6 +109,7 @@ const OWN: Record<HairStyle, readonly [Curl, Length, Part, Fringe, Family]> = {
   "jumbo-box": ["4c", "mid-back", "middle", "none", "set"],
   goddess: ["4c", "mid-back", "middle", "none", "set"],
   "braid-pony": ["4c", "mid-back", "none", "none", "set"],
+  "braided-tieback": ["4c", "short", "none", "none", "set"],
   hijab: ["1", "shoulder", "none", "none", "covered"],
   "head-wrap": ["1", "shoulder", "none", "none", "covered"],
   turban: ["1", "shoulder", "none", "none", "covered"],
