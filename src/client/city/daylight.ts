@@ -51,7 +51,7 @@ export function devDaySeconds(): number | null {
     : devHour * 3600 + (Date.now() - devSetAt) / 1000;
 }
 
-const cityDate = () => new Date(wallSeconds() * 1000);
+export const cityDate = () => new Date(wallSeconds() * 1000);
 
 /** The hour now: the dev pin, else `?time=`, else shared city time. */
 export const cityHour = (date?: Date) =>

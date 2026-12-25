@@ -157,6 +157,7 @@ import {
   playSneeze,
   playSneezeBuildUp,
   playSniffle,
+  preloadColdSounds,
 } from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
@@ -865,6 +866,7 @@ export function App() {
     };
   }, []);
   useEffect(() => {
+    preloadColdSounds();
     let prevNow = Date.now();
     let buildUpTimer: number | null = null;
     let doubleCoughTimer: number | null = null;
