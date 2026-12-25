@@ -4,6 +4,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import type { WalkArea } from "../../game/areaTypes.ts";
 import type { SolidVolume } from "../../game/solids.ts";
+import { parkedCarSolids, setPlayerParkedCar } from "../city/carSolidStore.ts";
 import { createNpcBody, type NpcBody } from "../../game/npcBodies.ts";
 import {
   collectNpcBodies,
@@ -301,25 +302,19 @@ test("a distant instance reserves space for actors without burdening the player 
 });
 
 test("a foot patrol cannot spawn or walk into a dynamic parked car", () => {
-  const car: SolidVolume = {
-    id: "parked",
-    shape: { kind: "obb", cx: 0, cz: 0, hx: 1, hz: 0.7, yaw: 0 },
-    baseY: 0,
-    topY: 1.3,
-    role: "solid",
-    climbable: false,
-  };
+  setPlayerParkedCar({ x: 0, z: 0, yaw: 0, body: "sedan" });
   const people: NpcBody[] = [];
-  collectNpcBodies(people, area, [], null, 0.05, [car]);
+  collectNpcBodies(people, area, [], null, 0.05, parkedCarSolids());
   try {
     assert.equal(npcSpawnClear(area, [], [0, 0], 0), false);
     assert.deepEqual(
-      stepNpcActor(null, area, [], [-1.5, 0], [0, 0], 0, 0.3),
-      [-1.5, 0],
+      stepNpcActor(null, area, [], [-2.8, 0], [0, 0], 0, 0.3),
+      [-2.8, 0],
     );
-    car.shape.cx = 2;
+    setPlayerParkedCar({ x: 4, z: 0, yaw: 0, body: "sedan" });
     assert.equal(npcSpawnClear(area, [], [0, 0], 0), true);
   } finally {
+    setPlayerParkedCar(null);
     collectNpcBodies(people, area, [], null, 0.05);
   }
 });
