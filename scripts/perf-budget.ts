@@ -29,6 +29,16 @@ export function initialScripts(html: string): string[] {
   );
 }
 
+/** Cloudflare Workers rejects any static asset of 25 MiB or more. */
+export const MAX_ASSET_BYTES = 25 * 1024 * 1024;
+
+/** Files under `dir` at or over the Workers per-asset limit. */
+export function oversized(dir: string): string[] {
+  return files(dir)
+    .filter((f) => f.size >= MAX_ASSET_BYTES)
+    .map((f) => f.path);
+}
+
 /** Every file under `dir`, recursively, with its size in bytes. */
 function files(dir: string): { path: string; size: number }[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -58,6 +68,11 @@ if (import.meta.main) {
     (sum, s) => sum + gzipSync(readFileSync(join(dist, s))).length,
     0,
   );
+  const tooBig = oversized(dist);
+  if (tooBig.length) {
+    console.error(`Over the 25 MiB Workers asset limit: ${tooBig.join(", ")}`);
+    process.exit(1);
+  }
   const classes = new Map<string, number>();
   for (const f of files(dist)) {
     const c = assetClass(f.path.slice(dist.length + 1));
