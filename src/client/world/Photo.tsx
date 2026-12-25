@@ -13,17 +13,24 @@ import { photoRequest } from "./photoRequest.ts";
  * shortcut: the re-render skips the high tier's post effects (bloom); render
  * through the composer if photos should glow like the live view.
  */
+let capturedRequest = 0;
+
 export function Photo() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
-  const { n, place } = photoRequest.use();
+  const { n, place, complete } = photoRequest.use();
   useEffect(() => {
-    if (n === 0) return;
+    if (n <= capturedRequest) return;
+    capturedRequest = n;
+    if (photoRequest.get().n === n) photoRequest.set({ complete: null });
     gl.render(scene, camera);
     const print = filePhoto(gl.domElement, place, new Date());
-    if (print) downloadPhoto(print);
-  }, [n, place, gl, scene, camera]);
+    if (print) {
+      downloadPhoto(print);
+      complete?.();
+    }
+  }, [n, place, complete, gl, scene, camera]);
   return null;
 }
 

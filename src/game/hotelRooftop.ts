@@ -56,6 +56,10 @@ export const CABANAS: readonly Vec2[] = [
   [8.2, 2.6],
 ];
 
+/** The observing station is on the clear south deck, away from the pool. */
+export const TELESCOPE_SITE: Vec2 = [-4.4, 5.2];
+export const TELESCOPE_STAND: Vec2 = [-3.2, 5.2];
+
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -66,6 +70,7 @@ export const FLOOR: readonly Vec2[] = box(
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(POOL.x0, POOL.z0, POOL.x1, POOL.z1),
   round(TUB, TUB_CORE),
+  round(TELESCOPE_SITE, 0.38),
   ...LOUNGERS.map((x) =>
     box(x - 0.35, LOUNGER_Z - LOUNGER_HALF, x + 0.35, LOUNGER_Z + LOUNGER_HALF),
   ),
