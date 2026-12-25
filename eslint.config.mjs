@@ -96,7 +96,7 @@ export default defineConfig(
   ...(process.env.ESLINT_NO_TYPES === "1" ? [] : [typeAware]),
   {
     // node:test's test() and describe() return promises by design.
-    files: ["**/*.test.ts", "**/*.suite.ts"],
+    files: ["**/*.test.ts"],
     rules: { "@typescript-eslint/no-floating-promises": "off" },
   },
   {

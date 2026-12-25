@@ -444,8 +444,8 @@ test("merging craft saves handles receipt-less, known and duplicate receipts", (
   const run = beginCraft(save, "woven-basket", null, 0, "basket-merge");
   assert.ok(run);
   const done = finishCraft(save, run, 3100);
-  const { history: _h, ...receiptless } = done.crafts;
-  assert.equal(mergeCraftSave(done, receiptless), done);
+  const { history: _h, ...withoutReceipt } = done.crafts;
+  assert.equal(mergeCraftSave(done, withoutReceipt), done);
   assert.equal(
     mergeCraftSave(save, done.crafts, () => true).crafts.sequence,
     0,
