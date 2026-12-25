@@ -19,9 +19,18 @@ export function runOnlineChild(file: string): void {
     const run = spawnSync(
       process.execPath,
       ["--experimental-strip-types", fileURLToPath(file)],
-      { env: { ...env, DD_ONLINE_CHILD: "1" }, encoding: "utf8" },
+      {
+        env: { ...env, DD_ONLINE_CHILD: "1" },
+        encoding: "utf8",
+        // a suite that leaves a timer or socket open must fail, not hang the runner
+        timeout: 60_000,
+      },
     );
-    assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
+    assert.equal(
+      run.status,
+      0,
+      `${run.error?.message ?? ""}\n${run.stdout}\n${run.stderr}`,
+    );
   });
 }
 
