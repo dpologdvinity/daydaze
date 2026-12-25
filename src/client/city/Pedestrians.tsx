@@ -71,6 +71,7 @@ import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { cityHour } from "./daylight.ts";
+import { parkedCarSolids } from "./carSolidStore.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
 import {
   CROWD_PEOPLE,
@@ -769,6 +770,7 @@ export function Pedestrians({ player }: { player: Player }) {
       if (!body.id.startsWith("street-")) grid.add(body);
     }
     const hour = cityHour();
+    const parked = parkedCarSolids();
     // Canonical bodies exist across rendering tiers. Later movers see earlier
     // accepted positions in this same simulation step.
     for (let i = 0; i < PEDESTRIANS.length; i++) {
@@ -795,7 +797,7 @@ export function Pedestrians({ player }: { player: Player }) {
       grid.nearby(own.shape.cx, own.shape.cz, 5, people);
       if (playerBody) people.push(playerBody);
       if (state.ev || state.correctionX || state.correctionZ) {
-        constrainStreetWalker(p, state, now, dt, people, previous, own);
+        constrainStreetWalker(p, state, now, dt, people, previous, own, parked);
       } else {
         // Preserve the previously simulated point through a slow frame.
         state.yieldLag += elapsed - dt;
@@ -808,6 +810,7 @@ export function Pedestrians({ player }: { player: Player }) {
           avoid.speedMult,
           playerBody,
           own,
+          parked,
         );
       }
       const pose = walkerAt(i, now, simulatedPose.current);

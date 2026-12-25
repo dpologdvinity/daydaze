@@ -16,6 +16,7 @@ import {
 } from "../reactions.ts";
 import { yawTowards, type Vec2 } from "../walk.ts";
 import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
+import type { SolidVolume } from "../solids.ts";
 import { isBlocked, stepInArea } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";
@@ -163,7 +164,17 @@ function streetStepClear(
   people: readonly NpcBody[],
   p: Pedestrian,
   own?: NpcBody,
+  dynamics: readonly SolidVolume[] = [],
 ): boolean {
+  // Lanes are reserved clear of static props, so only moved solids (a parked
+  // car) block one; a car parked on top of her still lets her walk out.
+  const r = p.bike ? 0.5 : 0.35;
+  if (
+    dynamics.length > 0 &&
+    solidOnRoute(afterPoint, r, dynamics) &&
+    !solidOnRoute(beforePoint, r, dynamics)
+  )
+    return false;
   return !blocksNpcStep(
     people,
     beforePoint,
@@ -185,6 +196,8 @@ export function yieldStreetWalker(
   hurry = 1,
   player: NpcBody | null = people[0] ?? null,
   own?: NpcBody,
+  /** Solids that move, like the player's parked car. */
+  dynamics: readonly SolidVolume[] = [],
 ): void {
   s.waiting = false;
   s.backward = false;
@@ -217,7 +230,7 @@ export function yieldStreetWalker(
   pedestrianAt(p, time - s.lag - lag, ahead);
   afterPoint[0] = ahead.x;
   afterPoint[1] = ahead.z;
-  if (streetStepClear(people, p, own)) {
+  if (streetStepClear(people, p, own, dynamics)) {
     s.speedScale = 1 + (s.yieldLag - lag) / dt;
     s.yieldLag = lag;
     return;
@@ -226,7 +239,7 @@ export function yieldStreetWalker(
     pedestrianAt(p, before - dt * hurry, ahead);
     afterPoint[0] = ahead.x;
     afterPoint[1] = ahead.z;
-    if (streetStepClear(people, p, own)) {
+    if (streetStepClear(people, p, own, dynamics)) {
       s.yieldLag += dt * (1 + hurry);
       s.backward = true;
       s.speedScale = hurry;
@@ -248,6 +261,8 @@ export function constrainStreetWalker(
   people: readonly NpcBody[],
   previousTime = time - dt,
   own?: NpcBody,
+  /** Solids that move, like the player's parked car. */
+  dynamics: readonly SolidVolume[] = [],
 ): void {
   const old = streetPose(p, s, previousTime, scratch);
   beforePoint[0] = old.x;
@@ -270,7 +285,7 @@ export function constrainStreetWalker(
       Math.min(0.15, (12 * dt) / steps),
     );
     if (
-      solidOnRoute(next, p.bike ? 0.5 : 0.35) ||
+      solidOnRoute(next, p.bike ? 0.5 : 0.35, dynamics) ||
       blocksNpcStep(people, at, next, 0.14, own, p.bike ? 0.5 : 0.35)
     )
       break;

@@ -102,10 +102,16 @@ const nearbySolids: SolidVolume[] = [];
 const solidMtv = { x: 0, z: 0, depth: 0 };
 const noSolids: readonly SolidVolume[] = [];
 
-export function solidOnRoute(point: Vec2, radius = 0.35): boolean {
+/** Whether a body of `radius` at `point` touches a city solid or one of the
+ * `dynamics` (a parked car) at walking height. */
+export function solidOnRoute(
+  point: Vec2,
+  radius = 0.35,
+  dynamics: readonly SolidVolume[] = noSolids,
+): boolean {
   queryNearbySolids(
     CITY_SOLIDS,
-    noSolids,
+    dynamics,
     point[0],
     point[1],
     radius,

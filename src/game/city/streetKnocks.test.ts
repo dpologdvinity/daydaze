@@ -304,6 +304,111 @@ test("a pedestrian waits for the player to clear the lane, then walks on", () =>
   assert.ok(streetPose(walker, state, time, fresh()).x > 3);
 });
 
+test("a pedestrian waits at a car parked across her lane, then walks on", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: 4, cz: 0, hx: 1, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  let time = 0;
+  for (let i = 0; i < 100; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [], 1, null, undefined, [car]);
+    assert.ok(streetPose(walker, state, time, fresh()).x < 3 - 0.35 + 0.16);
+  }
+  assert.equal(state.waiting, true);
+  for (let i = 0; i < 40; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [], 1, null, undefined, []);
+  }
+  assert.equal(state.waiting, false);
+  assert.ok(streetPose(walker, state, time, fresh()).x > 3);
+});
+
+test("a car parked on top of a pedestrian does not trap her", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: 1, cz: 0, hx: 1.5, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  yieldStreetWalker(walker, state, 1.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(state.waiting, false);
+});
+
+test("a cyclist yields to a parked car with her wider clearance", () => {
+  const bike = PEDESTRIANS.find((w) => w.bike);
+  assert.ok(bike);
+  const rider = { ...bike, a: [0, 0] as const, b: [40, 0] as const, start: 0 };
+  delete rider.stop;
+  // her next step ends 0.4 m short of the car: clear for a walker, not a bike
+  const step = rider.speed * 0.05;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: step + 0.4 + 1, cz: 0, hx: 1, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  yieldStreetWalker(rider, state, 0.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(state.waiting, true);
+  const { bike: _bike, ...walker } = rider;
+  const free = newStreet();
+  yieldStreetWalker(walker, free, 0.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(free.waiting, false);
+  // with nothing in her way she rides on
+  const open = newStreet();
+  yieldStreetWalker(rider, open, 0.05, 0.05, []);
+  assert.equal(open.waiting, false);
+  // a thrown cyclist stops short of a car further on
+  const far = { ...car, shape: { ...car.shape, cx: 3 } };
+  knock(open, 0.05, 9, 1, 0);
+  for (let i = 1; i <= 10; i++) {
+    const now = 0.05 + i * 0.05;
+    constrainStreetWalker(rider, open, now, 0.05, [], now - 0.05, undefined, [
+      far,
+    ]);
+    const at = streetPose(rider, open, now, fresh());
+    assert.ok(at.x <= far.shape.cx - far.shape.hx - 0.5 + 1e-6);
+  }
+});
+
+test("a paused frame or a running reaction leaves the lane state alone", () => {
+  const state = newStreet();
+  state.yieldLag = 2;
+  yieldStreetWalker(p, state, 10, 0, []);
+  assert.equal(state.yieldLag, 2);
+  knock(state, 10, 9, 1, 0);
+  yieldStreetWalker(p, state, 10.05, 0.05, []);
+  assert.equal(state.yieldLag, 2);
+  assert.equal(state.waiting, false);
+});
+
 test("a visibly sick player makes a pedestrian retreat along the same clear lane", () => {
   const walker = {
     ...p,
