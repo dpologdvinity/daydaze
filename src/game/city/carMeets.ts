@@ -4,7 +4,13 @@ import type { ParkedCar } from "./drive.ts";
 import type { Vec2 } from "../walk.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import { earn } from "../wallet.ts";
-import { isRecord } from "../typed.ts";
+import type { CarMeetJournal } from "./carMeetJournal.ts";
+
+export {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./carMeetJournal.ts";
 export const MEET_SLOT_MS = 15 * 60 * 1000;
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
 export type CarMeet = {
@@ -14,7 +20,6 @@ export type CarMeet = {
   at: Vec2;
   ends: number;
 };
-export type CarMeetJournal = { slot: number; attended: number };
 
 export function meetAt(now: number): CarMeet {
   const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
@@ -27,23 +32,6 @@ export function meetAt(now: number): CarMeet {
     at: [outX(station, 10), (station.z0 + station.z1) / 2],
     ends: (slot + 1) * MEET_SLOT_MS,
   };
-}
-
-export function cleanCarMeetJournal(
-  value: unknown,
-): CarMeetJournal | undefined {
-  if (
-    !isRecord(value) ||
-    typeof value.slot !== "number" ||
-    !Number.isSafeInteger(value.slot) ||
-    value.slot < 0 ||
-    typeof value.attended !== "number" ||
-    !Number.isSafeInteger(value.attended) ||
-    value.attended < 1 ||
-    value.attended > value.slot + 1
-  )
-    return undefined;
-  return { slot: value.slot, attended: value.attended };
 }
 
 export function canAttendMeet(
@@ -91,18 +79,4 @@ export function recordCarMeet<
     progression: reward.progression,
     coins: earn(save.coins, reward.coins),
   };
-}
-
-/** A stale device cannot erase a previously recorded attendance or reopen its slot. */
-export function mergeCarMeetJournal(
-  current: CarMeetJournal | undefined,
-  incoming: CarMeetJournal | undefined,
-): CarMeetJournal | undefined {
-  if (!current) return incoming;
-  if (!incoming) return current;
-  const slot = Math.max(current.slot, incoming.slot);
-  const attended = Math.max(current.attended, incoming.attended);
-  return slot === current.slot && attended === current.attended
-    ? current
-    : { slot, attended };
 }
