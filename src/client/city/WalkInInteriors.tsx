@@ -42,7 +42,7 @@ import {
 } from "../rooms/shared/interiorFill.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import type { Player } from "../world/PlayerController.tsx";
-import { useQuality } from "../world/quality.ts";
+import { useDetail } from "../world/quality.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
 /** The venues whose rooms have loaded and are drawn right now; WalkInShells
@@ -191,7 +191,7 @@ export function WalkInInteriors({
   player: Player;
   renderRoom: (venue: RoomId) => ReactNode;
 }): JSX.Element {
-  const tier = useQuality();
+  const tier = useDetail();
   const max = NO_INTERIORS ? 0 : tier === "low" ? ROOM_CAP.low : ROOM_CAP.high;
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);

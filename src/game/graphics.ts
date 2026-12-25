@@ -17,6 +17,8 @@ export type FrameCap = 0 | 30 | 60;
 
 /** The advanced switches. A preset is one fixed set of these plus a tier. */
 export type Advanced = {
+  /** Full authored near models, with lighter distant variants. */
+  highDetail: boolean;
   shadows: boolean;
   /** Screen-space ambient occlusion (darkens creases and contact points). */
   ao: boolean;
@@ -81,6 +83,7 @@ export const DRAW_FAR: Record<DrawDistance, number> = {
 const BALANCED: Graphics = {
   preset: "balanced",
   tier: "high",
+  highDetail: true,
   shadows: false,
   ao: true,
   reflections: true,
@@ -102,6 +105,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
     ...BALANCED,
     preset: "performance",
     tier: "low",
+    highDetail: false,
     reflections: false,
     post: false,
     // occlusion is baked into the city instead (contact shadows under cars)
@@ -163,6 +167,23 @@ const TIER_PRESET: Record<QualityTier, Exclude<Preset, "auto">> = {
  */
 export function detailOf(tier: QualityTier): "low" | "high" {
   return tier === "low" ? "low" : "high";
+}
+
+/** Model detail is independent of lighting, post effects and resolution. */
+export function modelDetailOf(graphics: Graphics): "low" | "high" {
+  return graphics.highDetail ? "high" : "low";
+}
+
+/**
+ * The model detail a scene shows: the player's setting when the scene's tier
+ * is the one that setting belongs to, else the tier's own detail (standalone
+ * previews and shots provide only a quality tier).
+ */
+export function resolveModelDetail(
+  graphics: Graphics,
+  tier: QualityTier,
+): "low" | "high" {
+  return graphics.tier === tier ? modelDetailOf(graphics) : detailOf(tier);
 }
 
 /** A fresh copy of a preset's values. */
@@ -258,13 +279,16 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
   const dof = fields.get("dof");
   const motionBlur = fields.get("motionBlur");
   const film = fields.get("film");
-  const tier = fields.get("tier");
+  const storedTier = fields.get("tier");
+  const tier = isTier(storedTier) ? storedTier : BALANCED.tier;
+  const highDetail = fields.get("highDetail");
   const distance = fields.get("distance");
   const scale = fields.get("scale");
   const fpsCap = fields.get("fpsCap");
   return {
     preset: "custom",
-    tier: isTier(tier) ? tier : BALANCED.tier,
+    tier,
+    highDetail: typeof highDetail === "boolean" ? highDetail : tier !== "low",
     shadows: typeof shadows === "boolean" ? shadows : BALANCED.shadows,
     ao: typeof ao === "boolean" ? ao : BALANCED.ao,
     reflections:
