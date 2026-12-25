@@ -1352,6 +1352,75 @@ test("the player drives their car down the avenue and parks it @city", async ({
   expect(errors).toEqual([]);
 });
 
+test("Uptown Park field games launch and score real movement @city", async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const url = `${LOW}&room=city&view=room&at=254,-279&cam=256,9,-265,246,0.16,-275&time=14:00&weather=clear`;
+  await page.goto(url);
+  const view = canvasOf(page);
+  const launcher = page.getByRole("button", { name: "Park field games" });
+  await expect(view).toHaveAttribute("data-frames", "10", { timeout: 180_000 });
+  await launcher.click();
+  await page.getByRole("button", { name: "Petal Hunt" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "hunt");
+  await expect(page.getByRole("list", { name: "Petal clues" })).toContainText(
+    "West of the duck pond",
+  );
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Stoplight Sprint" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "stoplight");
+  await expect(
+    page.getByRole("region", { name: "Stoplight Sprint" }),
+  ).toContainText("Park Avenue path");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Fountain Dash" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "dash");
+  await expect(
+    page.getByRole("region", { name: "Fountain Dash" }),
+  ).toContainText("0/8 checkpoints");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Firefly Chase" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "chase");
+  await expect(
+    page.getByRole("region", { name: "Firefly Chase" }),
+  ).toContainText("0/4 fireflies");
+  await page.getByRole("button", { name: "Quit round" }).click();
+
+  await launcher.click();
+  await page.getByRole("button", { name: "Lantern Memory" }).click();
+  await expect(view).toHaveAttribute("data-field-game", "memory");
+  const memory = page.getByRole("region", { name: "Lantern Memory" });
+  await expect(memory.getByRole("listitem")).toHaveCount(4);
+  await memory.getByRole("button", { name: "Begin memory walk" }).click();
+  await expect(memory.getByRole("list")).toHaveCount(0);
+  // This fixed camera looks at the first lantern's ground ring. A real walk
+  // counts, with no timed deadline on slow software-rendered browsers.
+  await view.click({ position: { x: 640, y: 400 } });
+  await expect(memory).toContainText("1/4 lanterns", { timeout: 90_000 });
+
+  // Same-city fast travel replaces the avatar while this course stays mounted.
+  // Even a warp back into the park ends the current round.
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const places = map.getByRole("region", { name: "Places" });
+  await places.locator("summary", { hasText: "Uptown" }).click();
+  await places.getByRole("button", { name: "Park field games" }).click();
+  await expect(map).toBeHidden();
+  await expect(memory).toContainText("Round ended.", { timeout: 150_000 });
+  await expect(view).toHaveAttribute("data-field-game", "idle");
+
+  await page.reload();
+  await expect(launcher).toBeVisible({ timeout: 180_000 });
+  await expect(memory).toHaveCount(0);
+});
+
 test("courier contact takes one deposit and starts a wanted contract", async ({
   page,
 }) => {
