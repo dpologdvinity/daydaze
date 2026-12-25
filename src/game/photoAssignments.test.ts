@@ -94,3 +94,17 @@ test("guest sets settle once and account uploads remain collectible", () => {
   assert.deepEqual(signedIn.photoAssignments, set);
   assert.equal(signedIn.progression.xp.fame, 0);
 });
+
+test("place-only assignments ignore the hour, and a wrong place never qualifies", () => {
+  const aquarium: PhotoContext = {
+    room: "aquarium",
+    district: "downtown",
+    hour: 3,
+    rain: 0,
+  };
+  assert.deepEqual(recordPhotoAssignment([], aquarium), ["aquarium-blue"]);
+  assert.deepEqual(
+    recordPhotoAssignment([], { ...aquarium, room: "zoo", hour: 12 }),
+    [],
+  );
+});

@@ -256,3 +256,8 @@ test("wall button persists framing and clearing with fresh storage", () => {
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
+
+test("stored snapshots that are not a list are discarded", () => {
+  assert.deepEqual(parseSnaps('{"a":1}'), []);
+  assert.deepEqual(parseSnaps("7"), []);
+});

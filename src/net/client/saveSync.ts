@@ -210,7 +210,13 @@ export function mergePlayerCloudSave(
       ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
     },
-    dirty:
-      merged.dirty || walletDirty || strainsDirty || meetsDirty || photosDirty,
+    // Any flag set means the cloud copy needs this save pushed back.
+    dirty: [
+      merged.dirty,
+      walletDirty,
+      strainsDirty,
+      meetsDirty,
+      photosDirty,
+    ].some(Boolean),
   };
 }

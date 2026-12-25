@@ -354,3 +354,23 @@ test("car meet journals remain monotonic for the same identity and private acros
     cloud.carMeets,
   );
 });
+
+test("a local setting change and a new photo both survive one cloud merge", () => {
+  const base = createDefaultSave("Mango");
+  const cloud = loadSave(
+    JSON.stringify({ ...base, profileId: "same-profile" }),
+    base.name,
+  );
+  const current = loadSave(
+    JSON.stringify({
+      ...cloud,
+      settings: { ...cloud.settings, muted: !cloud.settings.muted },
+      photoAssignments: ["museum-archive"],
+    }),
+    base.name,
+  );
+  const merged = mergePlayerCloudSave(cloud, current, cloud);
+  assert.equal(merged.dirty, true);
+  assert.equal(merged.save.settings.muted, current.settings.muted);
+  assert.deepEqual(merged.save.photoAssignments, ["museum-archive"]);
+});
