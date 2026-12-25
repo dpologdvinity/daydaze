@@ -153,7 +153,46 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.includes("car-wheels"));
   assert.ok(shots.includes("acid-peak"));
   assert.ok(shots.includes("trivia-night-scoreboard"));
+  assert.ok(shots.includes("street-food-icecream-van-high"));
   assert.ok(shots.length > 290);
+});
+
+test("the imported food vendor models select their dedicated street views", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/ny-hotdog-cart-lo.glb"], known),
+    ["street-food-cart", "street-food-cart-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/sketchfab-food-truck-lo.glb"],
+      known,
+    ),
+    ["street-food-truck", "street-food-truck-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-sushi-plates-lo.glb"], known),
+    ["street-food-sushi", "street-food-sushi-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/panipuri-cart.glb"], known),
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/avika-grill.glb"], known),
+    ["street-food-grill", "street-food-grill-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/vendor-vegetable-rack-lo.glb"],
+      known,
+    ),
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-asian-dishes.glb"], known),
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  );
 });
 
 test("the grow station's models select the normal, closer and higher-quality shots", () => {

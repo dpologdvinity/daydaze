@@ -1,4 +1,4 @@
-// Where the Meshy street props stand (public/models/meshy/street/, drawn by
+// Where the city street props stand (public/models/meshy/street/, drawn by
 // src/client/city/MeshyStreet.tsx): cobra-head lights along the avenues,
 // signals, baskets, stands and carts at the crossings, sheds and bags before
 // the tenements, the beach's stands and umbrellas. Pure, so the low-tier
@@ -39,6 +39,8 @@ export type Prop = {
   tint?: { color: string; roughness: number };
   /** Draw only the spots within this many meters of the player (many spots). */
   range?: number;
+  /** Load the close model only when its street spot is within range. */
+  stream?: boolean;
   /** Skip on the low tier (its budget is spent on the walls themselves). */
   highOnly?: boolean;
 };
@@ -57,6 +59,12 @@ const BEACH_RANGE = 48;
 /** The props with a `<file>-lo.glb` twin (art/meshy/street-lo.sh builds one for
  * every model over 700 triangles); a test checks this against the files. */
 export const MESHY_TWINS: ReadonlySet<string> = new Set([
+  "avika-grill",
+  "coffee-cart",
+  "kokorec-cart",
+  "popcorn-vendor",
+  "simit-cart",
+  "vietnam-drinks-cart",
   "basketball-hoop",
   "beach-umbrella",
   "bike-dock",
@@ -69,14 +77,19 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "fire-alarm-box",
   "fire-escape",
   "food-truck",
+  "sketchfab-food-truck",
+  "panipuri-cart",
   "fruit-stand",
   "halal-cart",
   "hotdog-cart",
+  "hotdog-van",
+  "icecream-van",
   "lifeguard-stand",
   "litter-basket",
   "mast-signal",
   "newspaper-boxes",
   "newsstand",
+  "ny-hotdog-cart",
   "pigeon",
   "rooftop-hvac",
   "satellite-dishes",
@@ -86,10 +99,327 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "traffic-drum",
   "trash-bags",
   "usps-mailbox",
+  "vendor-bakery-case",
+  "vendor-bento",
+  "vendor-bread-rack",
+  "vendor-donuts",
+  "vendor-fruit-crate",
+  "vendor-market-scan",
+  "vendor-sushi-plates",
+  "vendor-vegetable-rack",
+  "vendor-cooler",
+  "vendor-stool",
   "vendor-table",
   "water-tank",
   "wifi-kiosk",
 ]);
+
+// Hand-placed replacements of existing decorative vendors. The small
+// offsets from the old generated spots keep the wider models on the paving
+// and clear of the corner poles, with the vans parallel to the curb.
+const foodSpots = (
+  points: readonly (readonly [number, number, number])[],
+): Spot[] => points.map(([x, z, yaw]) => ({ x, y: 0, z, yaw }));
+
+const nyCarts = foodSpots([
+  [-52.8, -264.6, 5.11],
+  [205.2, -264.6, 5.69],
+  [-435.8, -263.1, 0.43],
+  [-436.3, 246.9, 3.31],
+  [74.7, 246.4, 3.29],
+]);
+const grills = foodSpots([
+  [74.6, 12.1, Math.PI / 2],
+  [330.1, 269.1, Math.PI / 2],
+  [-311.9, 205.1, Math.PI / 2],
+]);
+const hotdogVans = foodSpots([
+  [-24.6, -8.7, Math.PI / 2],
+  [-125.6, -263.7, Math.PI / 2],
+  [312.8, -153.6, 0],
+]);
+const newFoodTrucks = foodSpots([[-305.2, -9.6, 0]]);
+const paniPuriCarts = foodSpots([
+  [-98, 9.5, Math.PI],
+  [-300, -263.5, 0],
+]);
+const icecreamVans = foodSpots([
+  [57.3, -183.1, 0],
+  [-247.4, 264.7, -Math.PI / 2],
+  [57.3, 231.4, 0],
+]);
+
+// A few food displays share the same flat 0.85 m market table. The dishes
+// and scan sit on its upper surface, with the player's sidewalk below.
+export const MARKET_TABLE_HEIGHT = 0.85;
+const dishTables = foodSpots([
+  [-17.7, 10.1, 0],
+  [148.2, -10.2, 0],
+  [289, 266.5, 0],
+]);
+const sushiTables = foodSpots([
+  [72.2, 119.7, Math.PI / 2],
+  [100, 10.5, 0],
+]);
+const scanTables = foodSpots([
+  [177.5, 12, 0],
+  [-75, -265, 0],
+  [-183.4, 266, 0],
+]);
+const tableTop = (
+  tables: readonly Spot[],
+  offset: number,
+  yaw: number,
+): Spot[] =>
+  tables.map((s) => ({ ...s, x: s.x + offset, y: MARKET_TABLE_HEIGHT, yaw }));
+
+// Smaller vendors and their pavement menu boards bring more local food
+// variety to the avenues, park edge, nightlife blocks and beach boardwalk.
+const extraFoodProps: readonly Prop[] = [
+  {
+    file: "kokorec-cart",
+    stream: true,
+    height: 2.2,
+    range: 60,
+    spots: foodSpots([
+      [103, 12, Math.PI],
+      [-70, -265, 0],
+      [-180, 267, 0],
+    ]),
+  },
+  {
+    file: "vietnam-drinks-cart",
+    stream: true,
+    height: 2.25,
+    range: 60,
+    spots: foodSpots([
+      [36, -10.5, Math.PI],
+      [261, 275, 0],
+      [145, -11.5, Math.PI],
+    ]),
+  },
+  {
+    file: "simit-cart",
+    stream: true,
+    height: 1.8,
+    range: 50,
+    spots: foodSpots([
+      [-29.5, 10.5, Math.PI / 2],
+      [234, -265.5, Math.PI / 2],
+      [-140, 266.5, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "coffee-cart",
+    stream: true,
+    height: 2.3,
+    range: 60,
+    spots: foodSpots([
+      [-24, 10, Math.PI / 2],
+      [48, -9.5, Math.PI / 2],
+      [0, 266, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "popcorn-vendor",
+    stream: true,
+    height: 1.5,
+    range: 50,
+    spots: foodSpots([
+      [285, 266.5, 0],
+      [143, 270.6, 0],
+      [-15, -8, Math.PI],
+    ]),
+  },
+  {
+    file: "menu-board-1-a",
+    stream: true,
+    height: 1,
+    range: 30,
+    spots: foodSpots([
+      [-26.5, 10.5, 0],
+      [72, -9, Math.PI],
+      [200, -265.5, 0],
+    ]),
+  },
+  {
+    file: "menu-board-1-b",
+    stream: true,
+    height: 1,
+    range: 30,
+    spots: foodSpots([
+      [32, -10.5, Math.PI],
+      [262.5, 275, 0],
+    ]),
+  },
+  {
+    file: "menu-board-2-a",
+    stream: true,
+    height: 1,
+    range: 30,
+    spots: foodSpots([
+      [101, 12, Math.PI],
+      [283.5, 266.5, 0],
+    ]),
+  },
+  {
+    file: "menu-board-2-b",
+    stream: true,
+    height: 1,
+    range: 30,
+    spots: foodSpots([
+      [155.5, -10.5, Math.PI],
+      [143.5, 268, 0],
+    ]),
+  },
+  {
+    file: "vendor-stool",
+    stream: true,
+    height: 0.275,
+    range: 25,
+    spots: foodSpots([
+      [34.5, -10.5, 0],
+      [33.75, -10.5, 0],
+      [259.5, 276.9, 0],
+      [260.25, 276.9, 0],
+      [143.5, -11.5, 0],
+      [143.5, -10.75, 0],
+    ]),
+  },
+  {
+    file: "vendor-cooler",
+    stream: true,
+    height: 0.727,
+    range: 25,
+    spots: foodSpots([
+      [76.5, 12.1, Math.PI / 2],
+      [261.8, 274.1, 0],
+      [37.3, -10.5, Math.PI],
+      [146.9, -11.5, Math.PI],
+    ]),
+  },
+  {
+    file: "vendor-produce-crate",
+    stream: true,
+    height: 0.208,
+    range: 25,
+    spots: foodSpots([
+      [104.5, 12, Math.PI],
+      [-138, 266.5, 0],
+      [282.4, 266.5, 0],
+      [-68.4, -265, 0],
+    ]),
+  },
+  {
+    file: "vendor-shallow-crate",
+    stream: true,
+    height: 0.138,
+    range: 25,
+    spots: foodSpots([
+      [34.5, -9.7, 0],
+      [260.65, 274.1, 0],
+      [104.5, 11.5, Math.PI],
+      [-137.5, 266.5, 0],
+    ]),
+  },
+  {
+    file: "vendor-bread-rack",
+    stream: true,
+    height: 1.1,
+    range: 35,
+    spots: foodSpots([
+      [-32.3, 10, Math.PI / 2],
+      [231.6, -265.5, -Math.PI / 2],
+      [-142.4, 266.5, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-bakery-case",
+    stream: true,
+    height: 0.88,
+    range: 35,
+    spots: foodSpots([
+      [-20.8, 10, Math.PI / 2],
+      [150, -11.5, -Math.PI / 2],
+      [3, 266, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-vegetable-rack",
+    stream: true,
+    height: 1.15,
+    range: 35,
+    spots: foodSpots([
+      [174, 12, Math.PI / 2],
+      [-72.6, -264, -Math.PI / 2],
+      [-185.8, 266, Math.PI / 2],
+    ]),
+  },
+  {
+    file: "vendor-fruit-crate",
+    stream: true,
+    height: 0.32,
+    range: 25,
+    spots: foodSpots([
+      [175.5, 12, 0],
+      [-71.4, -265, 0],
+      [-184.6, 266, 0],
+    ]),
+  },
+  {
+    file: "vendor-market-table",
+    stream: true,
+    height: MARKET_TABLE_HEIGHT,
+    range: 30,
+    spots: [...dishTables, ...scanTables, ...sushiTables],
+  },
+  {
+    file: "vendor-donuts",
+    stream: true,
+    height: 0.09,
+    range: 30,
+    spots: tableTop(dishTables, -0.1, 0),
+  },
+  {
+    file: "vendor-bento",
+    stream: true,
+    height: 0.063,
+    range: 30,
+    spots: tableTop(dishTables, -0.49, 0),
+  },
+  {
+    file: "vendor-asian-dishes",
+    stream: true,
+    height: 0.19,
+    range: 30,
+    spots: tableTop(dishTables, 0.53, 0),
+  },
+  {
+    file: "vendor-sushi-plates",
+    stream: true,
+    height: 0.157,
+    range: 30,
+    spots: sushiTables.map((spot) => ({ ...spot, y: MARKET_TABLE_HEIGHT })),
+  },
+  {
+    file: "vendor-market-scan",
+    stream: true,
+    height: 0.14,
+    range: 30,
+    spots: tableTop(scanTables, 0, Math.PI / 2),
+  },
+];
+
+/** Keep the older props wherever a new street vendor has not taken its spot. */
+const withoutReplacements = (
+  spots: readonly Spot[],
+  replacements: readonly Spot[],
+) =>
+  spots.filter((spot) =>
+    replacements.every(
+      (next) => Math.hypot(spot.x - next.x, spot.z - next.z) > 4,
+    ),
+  );
 
 function props(): Prop[] {
   const xs = crossings();
@@ -376,7 +706,43 @@ function props(): Prop[] {
     { file: "pigeon", height: 0.3, spots: pigeons, highOnly: true },
     { file: "post-mailbox", height: 1.2, spots: postBoxes },
     { file: "basketball-hoop", height: 3.3, spots: hoops },
-    { file: "food-truck", height: 3.2, spots: foodTrucks },
+    {
+      file: "food-truck",
+      height: 3.2,
+      spots: withoutReplacements(foodTrucks, [
+        ...hotdogVans,
+        ...icecreamVans,
+        ...newFoodTrucks,
+      ]),
+    },
+    {
+      file: "sketchfab-food-truck",
+      stream: true,
+      height: 3.4,
+      spots: newFoodTrucks,
+      range: 60,
+    },
+    {
+      file: "panipuri-cart",
+      stream: true,
+      height: 2.25,
+      spots: paniPuriCarts,
+      range: 45,
+    },
+    {
+      file: "hotdog-van",
+      stream: true,
+      height: 3.2,
+      spots: hotdogVans,
+      range: 60,
+    },
+    {
+      file: "icecream-van",
+      stream: true,
+      height: 3.5,
+      spots: icecreamVans,
+      range: 60,
+    },
     { file: "lifeguard-stand", height: 3.0, spots: beach(["lifeguard"]) },
     {
       file: "beach-umbrella",
@@ -391,13 +757,36 @@ function props(): Prop[] {
     { file: "mast-signal", height: 6, spots: signals },
     { file: "litter-basket", height: 1.05, spots: baskets },
     { file: "newsstand", height: 2.6, spots: newsstands },
-    { file: "hotdog-cart", height: 2.3, spots: carts },
+    {
+      file: "hotdog-cart",
+      height: 2.3,
+      spots: withoutReplacements(carts, nyCarts),
+    },
+    {
+      file: "ny-hotdog-cart",
+      stream: true,
+      height: 2.3,
+      spots: nyCarts,
+      range: 60,
+    },
     { file: "bus-shelter", height: 2.7, spots: shelters },
     { file: "sidewalk-shed", height: 4.2, spots: sheds },
     { file: "halal-cart", height: 2.4, spots: halal },
     { file: "fruit-stand", height: 2.3, spots: fruit },
     { file: "newspaper-boxes", height: 1.2, spots: papers },
-    { file: "vendor-table", height: 2.2, spots: tables },
+    {
+      file: "vendor-table",
+      height: 2.2,
+      spots: withoutReplacements(tables, grills),
+    },
+    {
+      file: "avika-grill",
+      stream: true,
+      height: 2.3,
+      spots: grills,
+      range: 60,
+    },
+    ...extraFoodProps,
     { file: "bus-stop-sign", height: 3.2, spots: stopSigns },
     // the side streets' utility poles (poles.ts; Wires.tsx hangs the lines)
     {

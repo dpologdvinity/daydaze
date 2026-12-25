@@ -14,6 +14,7 @@ import {
 } from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
+import { mergeCarMeetJournal, type CarMeetJournal } from "../city/carMeets.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
@@ -26,6 +27,7 @@ import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
 
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
+  carMeets?: CarMeetJournal;
   fishJournal: FishJournal;
   pet: PetSave | null;
   cooking: CookingSave;
@@ -133,12 +135,20 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     crops.strainCollection,
     incoming.strainCollection,
   );
+  const carMeets = mergeCarMeetJournal(crops.carMeets, incoming.carMeets);
   const merged =
+    carMeets === crops.carMeets &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
     strainCollection === crops.strainCollection
       ? crops
-      : { ...crops, fishJournal, pet, strainCollection };
+      : {
+          ...crops,
+          fishJournal,
+          pet,
+          strainCollection,
+          ...(carMeets ? { carMeets } : {}),
+        };
   return mergeCookingSave(
     merged,
     incoming.cooking,
