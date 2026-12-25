@@ -11,12 +11,24 @@ import {
 } from "./soundFiles.ts";
 import { burst, sfx } from "./worldSounds.ts";
 
-const SNEEZE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c", "sneeze-f"] as const;
-const COUGH_MILD_IDS = ["cough-mild", "cough-mild-b"] as const;
-const COUGH_SEVERE_IDS = [
+const SNEEZE_MALE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c"] as const;
+const SNEEZE_FEMALE_IDS = ["sneeze-f", "sneeze-f-b"] as const;
+const SNEEZE_IDS = [...SNEEZE_MALE_IDS, ...SNEEZE_FEMALE_IDS] as const;
+const COUGH_MILD_MALE_IDS = ["cough-mild", "cough-mild-b"] as const;
+const COUGH_MILD_FEMALE_IDS = ["cough-mild-f"] as const;
+const COUGH_SEVERE_MALE_IDS = [
   "cough-severe",
   "cough-severe-b",
   "cough-wet",
+] as const;
+const COUGH_SEVERE_FEMALE_IDS = ["cough-severe-f"] as const;
+const COUGH_MILD_IDS = [
+  ...COUGH_MILD_MALE_IDS,
+  ...COUGH_MILD_FEMALE_IDS,
+] as const;
+const COUGH_SEVERE_IDS = [
+  ...COUGH_SEVERE_MALE_IDS,
+  ...COUGH_SEVERE_FEMALE_IDS,
 ] as const;
 
 /** All recorded cold/flu one-shots to preload ahead of first playback. */
@@ -115,9 +127,9 @@ export function playSneeze(distance = 0, female?: boolean): void {
   if (vol < 0.05) return;
   const pool =
     female === true
-      ? (["sneeze-f"] as const)
+      ? SNEEZE_FEMALE_IDS
       : female === false
-        ? (["sneeze-a", "sneeze-b", "sneeze-c"] as const)
+        ? SNEEZE_MALE_IDS
         : SNEEZE_IDS;
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? "sneeze-a";
   const fallback = () => {
@@ -133,11 +145,25 @@ export function playSneeze(distance = 0, female?: boolean): void {
   fallback();
 }
 
-/** Plays a cough (varied mild or severe recorded clip once decoded, else synthesized). */
-export function playCough(severe = false, distance = 0): void {
+/** Plays a cough (voice-matched mild or severe recorded clip once decoded, else synthesized). */
+export function playCough(
+  severe = false,
+  distance = 0,
+  female?: boolean,
+): void {
   const vol = distanceScale(distance);
   if (vol < 0.05) return;
-  const pool = severe ? COUGH_SEVERE_IDS : COUGH_MILD_IDS;
+  const pool = severe
+    ? female === true
+      ? COUGH_SEVERE_FEMALE_IDS
+      : female === false
+        ? COUGH_SEVERE_MALE_IDS
+        : ([...COUGH_SEVERE_MALE_IDS, ...COUGH_SEVERE_FEMALE_IDS] as const)
+    : female === true
+      ? COUGH_MILD_FEMALE_IDS
+      : female === false
+        ? COUGH_MILD_MALE_IDS
+        : ([...COUGH_MILD_MALE_IDS, ...COUGH_MILD_FEMALE_IDS] as const);
   const id = pool[Math.floor(coldRoll() * pool.length)] ?? pool[0];
   const fallback = () => {
     const audio = sfx();
