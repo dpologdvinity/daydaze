@@ -264,16 +264,17 @@ def build_direct_distance(name):
     export(meshes(), OUTPUT / f"{name}-lo.glb")
 
 
-OUTPUT.mkdir(parents=True, exist_ok=True)
-for name, config in (DIRECT_DISTANCE if "--direct-low" in sys.argv else MODELS).items():
-    if "--only" in sys.argv and name != sys.argv[sys.argv.index("--only") + 1]:
-        continue
-    if "--direct-low" in sys.argv or ("--atlas-only" in sys.argv and name in DIRECT_DISTANCE):
-        build_direct_distance(name)
-        continue
-    if "--atlas-only" in sys.argv:
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        bpy.ops.import_scene.gltf(filepath=str(OUTPUT / f"{name}.glb"))
-        build_distance(name, meshes())
-    else:
-        build(name, *config)
+if __name__ == "__main__":
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    for name, config in (DIRECT_DISTANCE if "--direct-low" in sys.argv else MODELS).items():
+        if "--only" in sys.argv and name != sys.argv[sys.argv.index("--only") + 1]:
+            continue
+        if "--direct-low" in sys.argv or ("--atlas-only" in sys.argv and name in DIRECT_DISTANCE):
+            build_direct_distance(name)
+            continue
+        if "--atlas-only" in sys.argv:
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.gltf(filepath=str(OUTPUT / f"{name}.glb"))
+            build_distance(name, meshes())
+        else:
+            build(name, *config)

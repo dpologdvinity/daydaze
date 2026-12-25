@@ -164,6 +164,21 @@ test("the imported food vendor models select their dedicated street views", () =
     ["street-food-cart", "street-food-cart-high"],
   );
   assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/sketchfab-food-truck-lo.glb"],
+      known,
+    ),
+    ["street-food-truck", "street-food-truck-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-sushi-plates-lo.glb"], known),
+    ["street-food-sushi", "street-food-sushi-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/panipuri-cart.glb"], known),
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  );
+  assert.deepEqual(
     pickShots(["public/models/meshy/street/avika-grill.glb"], known),
     ["street-food-grill", "street-food-grill-high"],
   );

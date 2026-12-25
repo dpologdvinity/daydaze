@@ -77,6 +77,8 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "fire-alarm-box",
   "fire-escape",
   "food-truck",
+  "sketchfab-food-truck",
+  "panipuri-cart",
   "fruit-stand",
   "halal-cart",
   "hotdog-cart",
@@ -103,6 +105,7 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "vendor-donuts",
   "vendor-fruit-crate",
   "vendor-market-scan",
+  "vendor-sushi-plates",
   "vendor-vegetable-rack",
   "vendor-cooler",
   "vendor-stool",
@@ -135,6 +138,11 @@ const hotdogVans = foodSpots([
   [-125.6, -263.7, Math.PI / 2],
   [312.8, -153.6, 0],
 ]);
+const newFoodTrucks = foodSpots([[-305.2, -9.6, 0]]);
+const paniPuriCarts = foodSpots([
+  [-98, 9.5, Math.PI],
+  [-300, -263.5, 0],
+]);
 const icecreamVans = foodSpots([
   [57.3, -183.1, 0],
   [-247.4, 264.7, -Math.PI / 2],
@@ -148,6 +156,10 @@ const dishTables = foodSpots([
   [-17.7, 10.1, 0],
   [148.2, -10.2, 0],
   [289, 266.5, 0],
+]);
+const sushiTables = foodSpots([
+  [72.2, 119.7, Math.PI / 2],
+  [100, 10.5, 0],
 ]);
 const scanTables = foodSpots([
   [177.5, 12, 0],
@@ -359,7 +371,7 @@ const extraFoodProps: readonly Prop[] = [
     stream: true,
     height: MARKET_TABLE_HEIGHT,
     range: 30,
-    spots: [...dishTables, ...scanTables],
+    spots: [...dishTables, ...scanTables, ...sushiTables],
   },
   {
     file: "vendor-donuts",
@@ -381,6 +393,13 @@ const extraFoodProps: readonly Prop[] = [
     height: 0.19,
     range: 30,
     spots: tableTop(dishTables, 0.53, 0),
+  },
+  {
+    file: "vendor-sushi-plates",
+    stream: true,
+    height: 0.157,
+    range: 30,
+    spots: sushiTables.map((spot) => ({ ...spot, y: MARKET_TABLE_HEIGHT })),
   },
   {
     file: "vendor-market-scan",
@@ -690,7 +709,25 @@ function props(): Prop[] {
     {
       file: "food-truck",
       height: 3.2,
-      spots: withoutReplacements(foodTrucks, [...hotdogVans, ...icecreamVans]),
+      spots: withoutReplacements(foodTrucks, [
+        ...hotdogVans,
+        ...icecreamVans,
+        ...newFoodTrucks,
+      ]),
+    },
+    {
+      file: "sketchfab-food-truck",
+      stream: true,
+      height: 3.4,
+      spots: newFoodTrucks,
+      range: 60,
+    },
+    {
+      file: "panipuri-cart",
+      stream: true,
+      height: 2.25,
+      spots: paniPuriCarts,
+      range: 45,
     },
     {
       file: "hotdog-van",

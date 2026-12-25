@@ -206,6 +206,84 @@ export const CREDITS: readonly {
         usedFor: "The photo booth shutter and instant-print mechanism.",
       },
       {
+        title: "Footsteps on Concrete",
+        author: "jpkweli",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jpkweli/sounds/154774/",
+        usedFor: "Recorded pavement steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on tile",
+        author: "theshuggie",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/theshuggie/sounds/371015/",
+        usedFor: "Recorded tile steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Hiking boot footsteps on grass",
+        author: "Fission9",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Fission9/sounds/521587/",
+        usedFor:
+          "Grass and filtered soft-floor steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps rock dry floor walk run",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/770084/",
+        usedFor: "Recorded gravel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps heels on concrete floor walking medium pace",
+        author: "ralph.whitehead",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ralph.whitehead/sounds/565705/",
+        usedFor: "Recorded heel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on different surfaces",
+        author: "congusbongus",
+        license: "CC-BY 3.0",
+        url: "https://opengameart.org/content/footsteps-on-different-surfaces",
+        usedFor: "Wood, metal and water step edits; level adjusted.",
+      },
+      {
+        title: "footstep-wood.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38876/",
+        usedFor: "Original wood recording in the footsteps pack.",
+      },
+      {
+        title: "fboots on aluminum ladder 01",
+        author: "Eelke",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Eelke/sounds/462598/",
+        usedFor: "Original metal recording in the footsteps pack.",
+      },
+      {
+        title: "Water Footsteps",
+        author: "EminYILDIRIM",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/EminYILDIRIM/sounds/608663/",
+        usedFor: "Original water recording in the footsteps pack.",
+      },
+      {
+        title: "footstep-concrete.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38873/",
+        usedFor: "Original concrete recording mixed into the water steps.",
+      },
+      {
+        title: "Fantozzi’s footsteps (grass/sand, stone)",
+        author: "Fantozzi / qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        usedFor: "Recorded sand steps; level adjusted.",
+      },
+      {
         title: "Concrete Footstep 2",
         author: "matth3wc04",
         license: "CC0 1.0",
@@ -687,6 +765,30 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/asian-wet-market-barbecue-street-food-stall-scan-89ba4f01b0e048a7b60282c9c4f5a74a",
         usedFor:
           "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Food Truck",
+        author: "bernardokj",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71",
+        usedFor:
+          "Red open-sided food truck on the city sidewalk, normalized with a lower-detail distance model (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Panipuri Cart (Indian Appetizers)",
+        author: "Bondblender",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+        usedFor:
+          "Pani puri food tricycle on city sidewalks, with the source texture relinked and close and distance meshes optimized (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Sushi & ramen Booth",
+        author: "Y_r9",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sushi-ramen-booth-a5f157162371471b86f6fd5fc64e786c",
+        usedFor:
+          "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
       },
       {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",

@@ -9,6 +9,8 @@ import type { OneShotId } from "./soundFiles.ts";
 test("cooking and concession sounds are audible only around their vendors", () => {
   for (const [file, kind] of [
     ["avika-grill", "grill"],
+    ["sketchfab-food-truck", "grill"],
+    ["panipuri-cart", "pani"],
     ["kokorec-cart", "grill"],
     ["coffee-cart", "steam"],
     ["popcorn-vendor", "popcorn"],
