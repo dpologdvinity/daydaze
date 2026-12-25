@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave } from "../save.ts";
-import { cleanHobbyClaims, earnedHobbyMilestones } from "./hobbyMilestones.ts";
+import {
+  cleanHobbyClaims,
+  earnedHobbyMilestones,
+  freeHobbyPractices,
+  mergeHobbyRecords,
+  rebaseHobbyMaterials,
+} from "./hobbyMilestones.ts";
+import { confirmHistory, historyFull } from "./hobbyHistory.ts";
 import { payHobbyMilestones } from "./activities.ts";
 
 test("a harvest achieves the first crop milestone and never pays twice", () => {
@@ -38,4 +45,63 @@ test("farm and garden milestones use different claims even for the same crop", (
     ]),
     ["farm:tomato:5", "garden:tomato:15"],
   );
+});
+
+test("merging hobby records keeps the furthest car-meet attendance from either side", () => {
+  const base = createDefaultSave("Mango Fan");
+  const ahead = { ...base, carMeets: { slot: 5, attended: 3 } };
+  assert.deepEqual(mergeHobbyRecords(base, ahead).carMeets, {
+    slot: 5,
+    attended: 3,
+  });
+  assert.equal(mergeHobbyRecords(ahead, base), ahead);
+});
+
+test("rebasing onto the journal the cloud just accepted changes nothing", () => {
+  const save = createDefaultSave("Mango Fan");
+  assert.equal(rebaseHobbyMaterials(save, save, save), save);
+});
+
+test("a pending practice meal is not a free practice until the account accepts it", () => {
+  const save = createDefaultSave("Mango Fan");
+  assert.equal(freeHobbyPractices(save).has("home-cooking"), false);
+  const practiced = {
+    ...save,
+    cooking: {
+      ...save.cooking,
+      records: { practice: { completed: 1, best: 100 } },
+      sequence: 1,
+      history: [
+        {
+          id: "p1",
+          recipe: "practice" as const,
+          score: 100,
+          sequence: 1,
+          accountPending: true as const,
+        },
+      ],
+    },
+  };
+  assert.equal(freeHobbyPractices(practiced).has("home-cooking"), true);
+  assert.equal(freeHobbyPractices(practiced, true).has("home-cooking"), false);
+  const confirmed = {
+    ...practiced,
+    cooking: {
+      ...practiced.cooking,
+      history: practiced.cooking.history.map((entry) => ({
+        ...entry,
+        confirmed: true as const,
+      })),
+    },
+  };
+  assert.equal(freeHobbyPractices(confirmed, true).has("home-cooking"), true);
+});
+
+test("receipt history helpers tolerate a missing journal", () => {
+  assert.equal(historyFull(undefined, true), false);
+  assert.equal(confirmHistory(undefined, []), undefined);
+  assert.equal(confirmHistory(undefined), undefined);
+  assert.deepEqual(confirmHistory([]), []);
+  const entry = { id: "a", sequence: 1 };
+  assert.deepEqual(confirmHistory([entry], [entry]), [entry]);
 });

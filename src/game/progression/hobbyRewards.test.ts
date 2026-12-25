@@ -3,7 +3,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave, type SaveV1 } from "../save.ts";
-import { adoptHobbyPrizeState, payHobbyMilestones } from "./hobbyRewards.ts";
+import {
+  adoptHobbyPrizeState,
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "./hobbyRewards.ts";
 
 test("guest milestones pay locally, and account milestones await settlement", () => {
   const before = createDefaultSave("Mango Fan");
@@ -45,4 +49,73 @@ test("guest milestone payment is a no-op without an unclaimed harvest", () => {
   const account = adoptHobbyPrizeState(claimed, { ...claimed, hobbyCoins: 0 });
   assert.equal(account.coins, claimed.coins);
   assert.equal(account.hobbyCoins, 0);
+});
+
+/** A save whose journal holds the given practice receipts. */
+function practiced(ids: readonly string[]): SaveV1 {
+  const save = createDefaultSave("Mango Fan");
+  return {
+    ...save,
+    cooking: {
+      ...save.cooking,
+      records: { practice: { completed: ids.length, best: 100 } },
+      sequence: ids.length,
+      history: ids.map((id, index) => ({
+        id,
+        recipe: "practice" as const,
+        score: 100,
+        sequence: index + 1,
+      })),
+    },
+  };
+}
+
+test("regrading merged receipts is skipped once the base tab has been paid", () => {
+  const merged = practiced(["p1"]);
+  const paidBase = { ...createDefaultSave("Mango Fan"), hobbyCoins: 5 };
+  assert.equal(payMergedHobbyScores(paidBase, merged, 0), merged);
+});
+
+test("only the first new practice meal can pay, and none after a practice already paid", () => {
+  const fresh = createDefaultSave("Mango Fan");
+  const one = payMergedHobbyScores(fresh, practiced(["p1"]), 0);
+  const two = payMergedHobbyScores(fresh, practiced(["p1", "p2"]), 0);
+  assert.equal(two.coins, one.coins);
+  // a base that already practiced pays nothing for later practice receipts
+  const base = practiced(["p0"]);
+  const later = payMergedHobbyScores(base, practiced(["p0", "p3"]), 0);
+  assert.equal(later.coins, base.coins);
+  // receipts the base already holds are never graded again
+  assert.equal(
+    payMergedHobbyScores(base, practiced(["p0"]), 0).coins,
+    base.coins,
+  );
+});
+
+test("adopting account prizes handles missing server bests and a newer or older challenge day", () => {
+  const local: SaveV1 = {
+    ...createDefaultSave("Mango Fan"),
+    hobbyCoins: 10,
+    bests: { "pet-show": 40 },
+    challenges: { day: 3, done: ["pet-show"] },
+  };
+  const server = {
+    hobbyCoins: 10,
+    bests: { "home-cooking": 70 },
+    challenges: { day: 4, done: ["home-cooking"] },
+  };
+  // a newer server day drops yesterday's local claims and keeps the new ones
+  const moved = adoptHobbyPrizeState(local, server);
+  assert.deepEqual(moved.challenges, { day: 4, done: ["home-cooking"] });
+  assert.deepEqual(moved.bests, { "pet-show": 40, "home-cooking": 70 });
+  // authoritative replies also forget a best the account no longer has
+  const exact = adoptHobbyPrizeState(local, server, true);
+  assert.deepEqual(exact.bests, { "home-cooking": 70 });
+  // an older server day keeps today's local claims and ignores the stale ones
+  const stale = adoptHobbyPrizeState(local, {
+    hobbyCoins: 10,
+    bests: { "pet-show": 40 },
+    challenges: { day: 2, done: ["pet-show"] },
+  });
+  assert.equal(stale, local);
 });
