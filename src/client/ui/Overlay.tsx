@@ -83,9 +83,6 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
-const WeeklyBoards = lazy(() =>
-  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
-);
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
     default: m.GasMartPanel,
