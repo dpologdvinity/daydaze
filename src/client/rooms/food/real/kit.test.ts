@@ -115,7 +115,10 @@ test("paragraph wraps on words at the width and returns the next free y", (t) =>
     const end = paragraph(ctx, "alpha beta gamma", 10, 20, 40, 14);
     assert.equal(end, 20 + 14 * 3);
     assert.equal(paragraph(ctx, "", 0, 5, 40, 10), 15);
-    assert.equal(paragraph(ctx, "oneverylongunbreakableword", 0, 0, 10, 8), 8);
+    assert.equal(
+      paragraph(ctx, "unbreakable_word_that_is_long", 0, 0, 10, 8),
+      8,
+    );
   });
   const texts = canvases[0]?.calls
     .filter(([n]) => n === "fillText")
@@ -124,7 +127,7 @@ test("paragraph wraps on words at the width and returns the next free y", (t) =>
     "alpha",
     "beta",
     "gamma",
-    "oneverylongunbreakableword",
+    "unbreakable_word_that_is_long",
   ]);
 });
 

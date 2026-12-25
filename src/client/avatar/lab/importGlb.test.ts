@@ -1,5 +1,6 @@
 // The lab's local GLB import: container checks that refuse external files,
 // loading a real (hand-built) GLB, native fitting and disposal.
+// cspell:words yfov znear
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
@@ -231,15 +232,15 @@ test("nativeFit sizes by width and handles skinned and empty scenes", () => {
   assert.ok(Math.abs(fit.floorOffset - (4 * 0.175) / 2) < 1e-6);
   // every vertex follows the one bone
   const box = new THREE.BoxGeometry(1, 1, 1);
-  const verts = box.getAttribute("position").count;
+  const vertexCount = box.getAttribute("position").count;
   box.setAttribute(
     "skinIndex",
-    new THREE.Uint16BufferAttribute(new Uint16Array(verts * 4), 4),
+    new THREE.Uint16BufferAttribute(new Uint16Array(vertexCount * 4), 4),
   );
   box.setAttribute(
     "skinWeight",
     new THREE.Float32BufferAttribute(
-      Array.from({ length: verts * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)),
+      Array.from({ length: vertexCount * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)),
       4,
     ),
   );

@@ -61,7 +61,7 @@ test("the shared gold and lacquer are metal and sheen as designed", () => {
   assert.notEqual(GOLD, LACQUER);
 });
 
-test("neonMat is unlit, untonemapped and brighter with a higher k", () => {
+test("neonMat is unlit, not tone mapped and brighter with a higher k", () => {
   const dim = neonMat("#ff00aa", 1);
   const bright = neonMat("#ff00aa");
   assert.equal(bright.toneMapped, false);
