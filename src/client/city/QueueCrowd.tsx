@@ -14,7 +14,8 @@ import {
   npcHasCold,
   SNEEZE_MAX_DIST,
 } from "../../game/cold.ts";
-import { coldDesk } from "../world/cold.ts";
+import { coldDesk, isNpcInfected, mountedBystanders } from "../world/cold.ts";
+import { getColdLabelMaterial } from "./Pedestrians.tsx";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
   QUEUE_LOOKS,
@@ -33,7 +34,12 @@ import { cityFurniture } from "./CityFurniture.tsx";
 const GROUND = 0.1;
 
 const url = (look: QueueLook) => crowdUrl(look, "idle", "near");
-const spotsOf = (look: QueueLook) => QUEUE_SPOTS.filter((s) => s.look === look);
+const QUEUE_SPOT_ENTRIES = QUEUE_SPOTS.map((s, i) => ({
+  ...s,
+  id: `queue-${i}`,
+}));
+const spotsOf = (look: QueueLook) =>
+  QUEUE_SPOT_ENTRIES.filter((s) => s.look === look);
 const dummy = new THREE.Object3D();
 
 /** One look: an instanced mesh of the queued people wearing it who are near. */
@@ -49,6 +55,18 @@ function Look({
   const person = usePersonAt(url(look));
   const mine = useMemo(() => spotsOf(look), [look]);
   const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    if (!person) return;
+    const added: string[] = [];
+    for (const s of mine) {
+      if (Math.hypot(s.x - at[0], s.z - at[1]) > near) continue;
+      mountedBystanders.set(s.id, { x: s.x, z: s.z });
+      added.push(s.id);
+    }
+    return () => {
+      for (const id of added) mountedBystanders.delete(id);
+    };
+  }, [person, mine, near, at]);
   useEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -75,49 +93,107 @@ function Look({
   );
 }
 
-/** Ambient sneeze emitter for sick bystanders waiting in club queues. */
-function QueueSneezes(): null {
+/** Ambient sneeze emitter and dev "COLD" labels for bystanders waiting in club queues. */
+function QueueSneezes({
+  near,
+  at,
+}: {
+  near: number;
+  at: readonly [number, number];
+}): JSX.Element {
   const nextCheck = useRef(0);
   const readyTimes = useRef<Map<number, number>>(new Map());
+  const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
+  const labelMat = useMemo(() => getColdLabelMaterial(), []);
+  const labelRefs = useRef<Map<number, THREE.Sprite>>(new Map());
+
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
+    const nowMs = Date.now();
+    const hourBucket = Math.floor(nowMs / 3_600_000);
+    if (coldDesk.showColdLabels) {
+      for (const [i, sprite] of labelRefs.current) {
+        const id = `queue-${i}`;
+        sprite.visible = isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket);
+      }
+    } else {
+      for (const sprite of labelRefs.current.values()) {
+        if (sprite.visible) sprite.visible = false;
+      }
+    }
+    if (coldDesk.forceNearestNpcSickAt !== heardForceSick.current) {
+      heardForceSick.current = coldDesk.forceNearestNpcSickAt;
+      const forcedId = coldDesk.forcedSickNpcId;
+      if (forcedId && forcedId.startsWith("queue-")) {
+        const idx = Number(forcedId.slice("queue-".length));
+        if (Number.isInteger(idx) && idx >= 0 && idx < QUEUE_SPOTS.length) {
+          readyTimes.current.set(idx, t + 0.5);
+          nextCheck.current = Math.min(nextCheck.current, t + 0.5);
+        }
+      }
+    }
     if (t < nextCheck.current) return;
-    nextCheck.current = t + 1;
-    const hourBucket = Math.floor(Date.now() / 3_600_000);
+    nextCheck.current = t + 0.5;
     for (let i = 0; i < QUEUE_SPOTS.length; i++) {
       const s = QUEUE_SPOTS[i];
+      const id = `queue-${i}`;
+      const forced = coldDesk.forcedSickNpcId === id;
       const dist = Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z);
-      if (dist > SNEEZE_MAX_DIST) continue;
-      if (!npcHasCold(`queue-${i}`, hourBucket)) continue;
+      if (!forced && dist > SNEEZE_MAX_DIST) continue;
+      if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
-      playSneeze(dist);
+      if (forced) coldDesk.forcedSickNpcId = null;
+      if (dist <= 10) playSneeze(dist);
       coldDesk.onExpose?.({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
-        sneezerMasked: npcCoversSneeze(coldRoll()),
-        severity: npcColdSeverity(`queue-${i}`, hourBucket),
+        sneezerMasked: false,
+        coverKind: forced
+          ? "none"
+          : npcCoversSneeze(coldRoll())
+            ? "elbow"
+            : "none",
+        severity: npcColdSeverity(id, hourBucket),
+        kind: "sneeze",
+        indoor: false,
       });
       break;
     }
   });
-  return null;
+  return (
+    <>
+      {labelMat &&
+        QUEUE_SPOTS.map((s, i) => {
+          if (Math.hypot(s.x - at[0], s.z - at[1]) > near) return null;
+          return (
+            <sprite
+              key={`queue-cold-${i}`}
+              ref={(node) => {
+                if (node) labelRefs.current.set(i, node);
+                else labelRefs.current.delete(i);
+              }}
+              material={labelMat}
+              position={[s.x, GROUND + 2.05, s.z]}
+              scale={[0.6, 0.18, 1]}
+              visible={false}
+            />
+          );
+        })}
+    </>
+  );
 }
 
 export function QueueCrowd(): JSX.Element {
   const low = useDetail() === "low";
+  const near = low ? QUEUE_NEAR_LOW : QUEUE_NEAR;
   const { at } = cityFurniture.use();
   return (
     <>
-      <QueueSneezes />
+      <QueueSneezes near={near} at={at} />
       {QUEUE_LOOKS.map((look) => (
-        <Look
-          key={look}
-          look={look}
-          near={low ? QUEUE_NEAR_LOW : QUEUE_NEAR}
-          at={at}
-        />
+        <Look key={look} look={look} near={near} at={at} />
       ))}
     </>
   );
