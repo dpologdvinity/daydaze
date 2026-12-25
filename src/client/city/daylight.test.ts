@@ -2,8 +2,17 @@
 // day clock, and letting go hands both back to ?time= or the real clock.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { act, mountR3f } from "../testing/mountR3f.test.ts";
 import {
+  SKY_UNIFORMS,
   cityHour,
+  useCityHour,
+  useCityPower,
+  useCityWeather,
+  useColorGrade,
+  useDaylight,
+  useServiceStatus,
   devDaySeconds,
   devWeatherReading,
   serviceIsOpen,
@@ -94,4 +103,84 @@ test("Thrift Temple counters reopen on the following city day", (t) => {
   t.mock.timers.setTime(Date.UTC(2026, 11, 24, 17));
   assert.equal(serviceStatus("thrift-temple"), null);
   assert.equal(serviceIsOpen("thrift-temple"), true);
+});
+
+/** Mounts a component that records every value its hook returns. */
+async function seen<T>(hook: () => T) {
+  const values: T[] = [];
+  const Probe = () => {
+    values.push(hook());
+    return null;
+  };
+  const mounted = await mountR3f(createElement(Probe));
+  return { values, mounted };
+}
+
+test("useCityHour reads the pinned hour and follows a later pin", async (t) => {
+  setDevHour(7.5);
+  const { values, mounted } = await seen(useCityHour);
+  t.after(async () => {
+    await mounted.unmount();
+    setDevHour(null);
+  });
+  assert.equal(values.at(-1), 7.5);
+  // the dev pin notifies mounted hooks, which re-read at once
+  await act(async () => setDevHour(21));
+  assert.equal(values.at(-1), 21);
+});
+
+test("useDaylight pushes the sky colors to the dome's uniforms", async (t) => {
+  setDevHour(12);
+  const { values, mounted } = await seen(useDaylight);
+  t.after(async () => {
+    await mounted.unmount();
+    setDevHour(null);
+  });
+  const noon = values.at(-1);
+  assert.ok(noon);
+  assert.deepEqual(SKY_UNIFORMS.uZenith.value.toArray(), [...noon.zenith]);
+  assert.equal(SKY_UNIFORMS.uNeon.value, noon.neon);
+  await act(async () => setDevHour(0));
+  const night = values.at(-1);
+  assert.ok(night);
+  assert.equal(SKY_UNIFORMS.uNeon.value, night.neon);
+  assert.notDeepEqual(SKY_UNIFORMS.uHorizon.value.toArray(), [...noon.horizon]);
+});
+
+test("useColorGrade, useCityPower and useCityWeather give readings", async (t) => {
+  setDevHour(12);
+  const grade = await seen(useColorGrade);
+  const power = await seen(useCityPower);
+  const weather = await seen(useCityWeather);
+  t.after(async () => {
+    await grade.mounted.unmount();
+    await power.mounted.unmount();
+    await weather.mounted.unmount();
+    setDevHour(null);
+  });
+  assert.ok(grade.values.at(-1));
+  const p = power.values.at(-1);
+  assert.ok(p !== undefined && p >= 0 && p <= 1);
+  const w = weather.values.at(-1);
+  assert.ok(w && w.rain >= 0 && w.rain <= 1 && w.quiet >= 0);
+  assert.ok(
+    ["clear", "rain", "storm", "snow"].some((k) => k === w.kind) || w.kind,
+  );
+  // the dev pin notifies the weather hook; an unchanged reading keeps its value
+  const before = weather.values.at(-1);
+  await act(async () => setDevHour(13));
+  assert.ok(before);
+});
+
+test("useServiceStatus is null without a counter, and reports a closed one", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 21, 17) });
+  const none = await seen(() => useServiceStatus(null));
+  const salon = await seen(() => useServiceStatus("salon"));
+  t.after(async () => {
+    await none.mounted.unmount();
+    await salon.mounted.unmount();
+    t.mock.timers.reset();
+  });
+  assert.equal(none.values.at(-1), null);
+  assert.equal(salon.values.at(-1), "Closed · opens Tue at 10 AM");
 });

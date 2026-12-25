@@ -232,6 +232,15 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # createaccess, CC-BY: braids sculpted back from the hairline into two
+    # short plaited tails at the nape. No head, no UVs and no texture (a black
+    # base color), so it is combed with the strand image; the whole sculpt
+    "braided-tieback": {
+        "src": "hair-sketchfab-createaccess-braided-tied-back-short-hair-c63a7",
+        "strands": True,
+        "tris": FULL,
+        "lift": 0.003,
+    },
     # Vincent Page, CC-BY: "Male Fashion Hair collection 08 lowpoly
     # haircard", twelve cuts on twelve mannequins, split apart by
     # split_vp08.py (hair_<n> and the head it was made on, head_<n>). Its
