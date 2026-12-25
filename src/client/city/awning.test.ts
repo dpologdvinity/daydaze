@@ -81,6 +81,7 @@ test("the weave bump is a tiling 16 px map where warp and weft differ", () => {
   assert.equal(t.wrapS, THREE.RepeatWrapping);
   assert.deepEqual(t.repeat.toArray(), [25, 25]);
   const data = t.image.data;
+  assert.ok(data);
   assert.equal(data.length, 16 * 16 * 4);
   // every pixel is opaque grey
   for (let i = 0; i < data.length; i += 4) {

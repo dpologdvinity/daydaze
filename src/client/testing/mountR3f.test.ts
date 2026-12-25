@@ -9,13 +9,20 @@ import {
   act,
   createRoot,
   extend,
+  type Catalogue,
+  type ConstructorRepresentation,
   useThree,
   type RootState,
 } from "@react-three/fiber";
 
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 // R3F reads JSX tags from its catalogue; the app code gets this from the lib's entry
-extend(THREE);
+const isConstructor = (v: unknown): v is ConstructorRepresentation =>
+  typeof v === "function";
+const catalogue: Catalogue = {};
+for (const [name, value] of Object.entries(THREE))
+  if (isConstructor(value)) catalogue[name] = value;
+extend(catalogue);
 
 /** The stubs are structural fakes; these guards are where they become the DOM and three.js types. */
 const asCanvas = (_x: object): _x is HTMLCanvasElement => true;
