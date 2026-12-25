@@ -261,3 +261,65 @@ test("an instanced event NPC stops before crossing a stationary player", () => {
     collectNpcBodies(people, area, [], null, 0.05);
   }
 });
+
+test("a distant instance reserves space for actors without burdening the player solver", () => {
+  const wideArea: WalkArea = {
+    surfaces: [
+      [
+        [-30, -30],
+        [30, -30],
+        [30, 30],
+        [-30, 30],
+      ],
+    ],
+    blockers: [],
+    portals: [],
+  };
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(),
+    new THREE.MeshBasicMaterial(),
+    1,
+  );
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(20, 0, 0));
+  const remove = registerNpcInstances(mesh);
+  const people: NpcBody[] = [];
+  try {
+    collectNpcBodies(people, wideArea, [], new THREE.Vector3(), 0.05);
+    assert.equal(people.length, 0);
+    assert.equal(npcSpawnClear(wideArea, [], [20, 0], 0), false);
+    assert.deepEqual(
+      stepNpcActor(null, wideArea, [], [19.2, 0], [20, 0], 0, 0.25),
+      [19.2, 0],
+    );
+  } finally {
+    remove();
+    mesh.geometry.dispose();
+    if (!Array.isArray(mesh.material)) mesh.material.dispose();
+    mesh.dispose();
+    collectNpcBodies(people, wideArea, [], null, 0.05);
+  }
+});
+
+test("a foot patrol cannot spawn or walk into a dynamic parked car", () => {
+  const car: SolidVolume = {
+    id: "parked",
+    shape: { kind: "obb", cx: 0, cz: 0, hx: 1, hz: 0.7, yaw: 0 },
+    baseY: 0,
+    topY: 1.3,
+    role: "solid",
+    climbable: false,
+  };
+  const people: NpcBody[] = [];
+  collectNpcBodies(people, area, [], null, 0.05, [car]);
+  try {
+    assert.equal(npcSpawnClear(area, [], [0, 0], 0), false);
+    assert.deepEqual(
+      stepNpcActor(null, area, [], [-1.5, 0], [0, 0], 0, 0.3),
+      [-1.5, 0],
+    );
+    car.shape.cx = 2;
+    assert.equal(npcSpawnClear(area, [], [0, 0], 0), true);
+  } finally {
+    collectNpcBodies(people, area, [], null, 0.05);
+  }
+});

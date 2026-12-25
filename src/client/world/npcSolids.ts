@@ -58,13 +58,14 @@ const playerBody = createNpcBody("local-player", 0, 0, 0);
 const playerOnly = [playerBody];
 let playerPresent = false;
 let nextId = 0;
-let lastBodies: readonly NpcBody[] = [];
+const actorBodies: NpcBody[] = [];
 let lastArea: WalkArea | null = null;
 let lastStatics: readonly SolidVolume[] = [];
+let lastDynamics: readonly SolidVolume[] = empty;
 
 /** Latest world body snapshot for authoritative movement outside the collector. */
 export function currentNpcBodies(): readonly NpcBody[] {
-  return lastBodies;
+  return actorBodies;
 }
 
 export function registerNpc(
@@ -190,7 +191,7 @@ function blockedBySolid(
   z: number,
   body: NpcBody,
 ): boolean {
-  queryNearbySolids(statics, empty, x, z, body.shape.r, nearby);
+  queryNearbySolids(statics, lastDynamics, x, z, body.shape.r, nearby);
   for (const solid of nearby) {
     if (
       solid.topY > y + 0.03 &&
@@ -211,7 +212,7 @@ export function npcSpawnClear(
 ): boolean {
   return (
     !isBlocked(area, at) &&
-    !npcOccupies(lastBodies, at, y) &&
+    !npcOccupies(actorBodies, at, y) &&
     !(playerPresent && npcOccupies(playerOnly, at, y)) &&
     !blockedBySolid(statics, at[0], y, at[1], playerBody)
   );
@@ -259,7 +260,7 @@ export function stepNpcBody(
 ): Vec2 {
   const next = stepInArea(area, from, to, step);
   if (
-    blocksNpcStep(lastBodies, from, next, y, own) ||
+    blocksNpcStep(actorBodies, from, next, y, own) ||
     blocksNpcStep(additional, from, next, y, own) ||
     (playerPresent && blocksNpcStep(playerOnly, from, next, y)) ||
     blockedBySolid(statics, next[0], y, next[1], own ?? playerBody)
@@ -299,10 +300,13 @@ export function collectNpcBodies(
   statics: readonly SolidVolume[],
   player: THREE.Vector3 | null,
   dt: number,
+  dynamics: readonly SolidVolume[] = empty,
 ): void {
   out.length = 0;
+  actorBodies.length = 0;
   lastArea = area;
   lastStatics = statics;
+  lastDynamics = dynamics;
   playerPresent = player !== null;
   for (const entry of dolls) {
     const { node, body, motion, desired, height } = entry;
@@ -328,7 +332,10 @@ export function collectNpcBodies(
       place(body, desired, height);
       entry.active = true;
     }
-    if (entry.active) out.push(body);
+    if (entry.active) {
+      out.push(body);
+      actorBodies.push(body);
+    }
   }
   for (const { mesh, bodies, height } of batches) {
     if (!visible(mesh)) continue;
@@ -343,16 +350,16 @@ export function collectNpcBodies(
         continue;
       world.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
       const body = bodies[i];
-      if (player && Math.hypot(world.x - player.x, world.z - player.z) > 16)
-        continue;
       place(body, world, height);
-      out.push(body);
+      actorBodies.push(body);
+      if (!player || Math.hypot(world.x - player.x, world.z - player.z) <= 16)
+        out.push(body);
     }
   }
-  const playerIndex = out.length;
+  const playerIndex = actorBodies.length;
   if (player) {
     place(playerBody, player, 1.8);
-    out.push(playerBody);
+    actorBodies.push(playerBody);
   }
   for (const entry of dolls) {
     if (!entry.motion || !entry.ready) continue;
@@ -361,7 +368,7 @@ export function collectNpcBodies(
       to[0] = desired.x;
       to[1] = desired.z;
       const blocked =
-        npcOccupies(out, to, desired.y) ||
+        npcOccupies(actorBodies, to, desired.y) ||
         blockedBySolid(statics, desired.x, desired.y, desired.z, body) ||
         ((desired.y < 1.5 || statics.length === 0) && isBlocked(area, to));
       node.visible = !blocked;
@@ -369,9 +376,9 @@ export function collectNpcBodies(
       place(body, desired, height);
       entry.active = true;
       out.push(body);
+      actorBodies.push(body);
     }
-    moveNpc(entry, area, out, statics, dt);
+    moveNpc(entry, area, actorBodies, statics, dt);
   }
-  if (player) out.splice(playerIndex, 1);
-  lastBodies = out;
+  if (player) actorBodies.splice(playerIndex, 1);
 }

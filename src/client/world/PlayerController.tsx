@@ -128,6 +128,7 @@ import {
   getApartmentStatics,
   getApartmentStep3D,
   getCityGroundHeightAt,
+  getCityParkedSolids,
   getCitySeatById,
   getCityStatics,
   getCityStep3D,
@@ -624,6 +625,7 @@ export function PlayerController({
           : NO_WORLD_SOLIDS,
       hidden ? null : (player.seat?.position ?? player.pos),
       dt,
+      inCity ? getCityParkedSolids() : NO_WORLD_SOLIDS,
     );
     setData(state.gl.domElement.dataset, "npcBodies", String(npcBodies.length));
     if (g.current) g.current.visible = !hidden;
