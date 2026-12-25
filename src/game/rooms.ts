@@ -98,6 +98,7 @@ import { TROPHY_BLOCKER as SPEEDWAY_TROPHY_BLOCKER } from "./speedway/layout.ts"
 import * as GRIDIRON from "./gridiron.ts";
 import * as RANGE from "./drivingRange.ts";
 import * as GYM from "./gym.ts";
+import * as BOXING from "./fight/boxingGym.ts";
 import * as STADIUM from "./stadium.ts";
 import * as MARINA from "./marina.ts";
 import { PARK_DECOR_BLOCKERS } from "./amusementParkDecor.ts";
@@ -1378,6 +1379,23 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
         label: "Board the Starlight 🛳",
         target: "yacht",
         targetSpawn: { position: YACHT.YACHT_SPAWN, yaw: Math.PI },
+      },
+    ],
+  },
+  "boxing-gym": {
+    id: "boxing-gym",
+    name: "Glitter Gloves Boxing",
+    walkable: BOXING.BOXING_FLOOR,
+    blockers: BOXING.BOXING_BLOCKERS,
+    spawn: { position: BOXING.BOXING_SPAWN, yaw: Math.PI },
+    portals: [
+      {
+        id: "boxing-to-city",
+        position: [0, 5.5],
+        radius: 0.65,
+        label: "Out to Nightlife Row",
+        target: "city",
+        targetSpawn: { position: BOXING.BOXING_DOOR, yaw: 0 },
       },
     ],
   },

@@ -8,6 +8,8 @@ import { useEffect, useState, type JSX } from "react";
 import { activeTier } from "../../game/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
+import { askFight } from "../fight/session.ts";
+import { fightPosition } from "../fight/state.ts";
 import { askTogether } from "./together.ts";
 import { askToCook } from "./cookOff.ts";
 import { inviteToParty } from "./party.ts";
@@ -160,6 +162,17 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
+      {fightPosition.venue === "boxing-gym" && !muted && (
+        <button
+          type="button"
+          onClick={() => {
+            askFight(open.id);
+            close();
+          }}
+        >
+          Challenge to a fight
+        </button>
+      )}
       {cookClosed && <p>Kamayan Hall: {cookClosed}</p>}
       <div className="game-row" role="group" aria-label="Do something together">
         {availableTogether(activeTier(), session?.room()?.roomId ?? "city").map(

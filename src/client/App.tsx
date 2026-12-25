@@ -56,9 +56,52 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
+import { type ColdSave } from "../game/cold.ts";
+import type { SneezeArg } from "../game/coldArgs.ts";
+
+const ColdHud = lazy(() =>
+  import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
+);
+const SneezeArgHud = lazy(() =>
+  import("./ui/SneezeArgHud.tsx").then((m) => ({ default: m.SneezeArgHud })),
+);
+import {
+  applyFeverPatch,
+  buyCoughDrops,
+  buyFeverPatches,
+  buyTissues,
+  coughBlockedByDrop,
+  DEFAULT_COLD,
+  coldRoll,
+  coldStage,
+  coughInfectionChance,
+  drinkForCold,
+  exposeToCold,
+  feverLevel,
+  grabTissue,
+  markSneezed,
+  runFluTest,
+  setResting,
+  shouldDoubleCough,
+  shouldReboundAfterMedicine,
+  shouldShiver,
+  shouldSneeze,
+  shouldStumble,
+  sneezeInfectionChance,
+  startColdNow,
+  stepCold,
+  symptomsSuppressed,
+  takeCoughDrop,
+  takeMedicine,
+  tissueReady,
+  toggleMask,
+} from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
+import { coldDesk } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
+import { playerSpot } from "./world/playerSpot.ts";
+import { hitDirection } from "../game/reactions.ts";
+import { react } from "./world/reaction.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
 import { jailAfterArrest } from "../game/police/arrest.ts";
@@ -90,11 +133,9 @@ import {
 } from "../game/save.ts";
 import { spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -104,6 +145,13 @@ import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
 import { LoadingVeil } from "./ui/LoadingVeil.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
+import {
+  playCough,
+  playNoseBlow,
+  playSneeze,
+  playSneezeBuildUp,
+  playSniffle,
+} from "../audio/coldSounds.ts";
 import { playSoundFile } from "../audio/soundFiles.ts";
 import { playFanfare } from "../audio/worldSounds.ts";
 import {
@@ -136,6 +184,8 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { WantedHud } from "./ui/WantedHud.tsx";
@@ -190,6 +240,18 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -265,6 +327,9 @@ const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
+);
+const CarMeetPanel = lazy(() =>
+  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
@@ -419,6 +484,9 @@ export function App() {
       injuryDesk.onImpact = null;
     };
   }, []);
+  useEffect(() => {
+    coldDesk.cold = save.cold;
+  }, [save.cold]);
   const previousCoins = useRef(save.coins);
   const previousCourier = useRef(save.courier.run);
   useEffect(() => {
@@ -512,11 +580,383 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
     const id = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(id);
   }, [notice]);
+  useEffect(() => {
+    coldDesk.onExpose = ({
+      fromPos,
+      fromYaw,
+      sneezerMasked,
+      severity = "mild",
+      kind = "sneeze",
+      coverKind = "none",
+      indoor = false,
+    }) => {
+      const calc =
+        kind === "cough" ? coughInfectionChance : sneezeInfectionChance;
+      const chance = calc({
+        fromPos,
+        fromYaw,
+        toPos: [playerSpot.x, playerSpot.z],
+        targetMasked: coldDesk.cold.masked,
+        sneezerMasked,
+        coverKind,
+        indoor,
+      });
+      if (coldDesk.cold.masked) {
+        const unmaskedChance = calc({
+          fromPos,
+          fromYaw,
+          toPos: [playerSpot.x, playerSpot.z],
+          targetMasked: false,
+          sneezerMasked,
+          coverKind,
+          indoor,
+        });
+        if (unmaskedChance > 0) setNotice("Good thing you had a mask on.");
+        return;
+      }
+      if (chance <= 0) return;
+      // Contaminate nearby/held food when a sick NPC sneezes close by.
+      if (kind === "sneeze") {
+        coldDesk.contaminatedFoodUntil = Date.now() + 30_000;
+        coldDesk.contaminatedSeverity = severity;
+        react("sneezed-on");
+        setNotice("Someone sneezed right next to you!");
+      } else {
+        setNotice("Someone coughed right next to you!");
+      }
+      if (coldRoll() < chance) {
+        setSave((s) => ({
+          ...s,
+          cold: exposeToCold(s.cold, Date.now(), coldRoll(), severity),
+        }));
+      }
+    };
+    coldDesk.onFoodExposed = (severity) => {
+      setNotice("Ugh, someone sneezed on that food...");
+      setSave((s) => {
+        const exposed = exposeToCold(
+          { ...s.cold, masked: false },
+          Date.now(),
+          coldRoll(),
+          severity,
+        );
+        return { ...s, cold: { ...exposed, masked: s.cold.masked } };
+      });
+    };
+    coldDesk.onHitByNpc = (fromPos, hasCold, severity) => {
+      const dir = hitDirection(
+        coldDesk.yaw,
+        [playerSpot.x, playerSpot.z],
+        fromPos,
+      );
+      react(dir);
+      setSave((s) => {
+        let next = { ...s.cold, energy: Math.max(0, s.cold.energy - 8) };
+        if (hasCold) {
+          next = exposeToCold(
+            { ...next, masked: false },
+            Date.now(),
+            coldRoll(),
+            severity,
+          );
+        }
+        return { ...s, cold: { ...next, masked: s.cold.masked } };
+      });
+    };
+    coldDesk.onNotice = (msg) => setNotice(msg);
+    coldDesk.onStartArg = (side, fromPos, npcHasCold, npcSeverity) => {
+      void import("../game/coldArgs.ts").then(({ startSneezeArg }) =>
+        setSneezeArg((cur) =>
+          cur && !cur.done
+            ? cur
+            : startSneezeArg(
+                side,
+                fromPos,
+                npcHasCold,
+                npcSeverity,
+                coldRoll(),
+              ),
+        ),
+      );
+    };
+    coldDesk.onTissue = () =>
+      setSave((s) => {
+        if (Date.now() < coldDesk.sneezeBuildUpUntil) {
+          coldDesk.pendingSneezeCovered = true;
+        }
+        const next = grabTissue(s.cold, Date.now());
+        if (!next) {
+          setNotice(s.cold.tissues < 1 ? "No tissues left." : "Tissue ready.");
+          return s;
+        }
+        playNoseBlow(0);
+        setNotice("You wipe your nose. Your next sneeze is covered.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyTissues = () =>
+      setSave((s) => {
+        const r = buyTissues(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy tissues right now.");
+          return s;
+        }
+        setNotice("You bought a pack of tissues.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
+    coldDesk.onCoughDrop = () =>
+      setSave((s) => {
+        const next = takeCoughDrop(s.cold, Date.now());
+        if (!next) {
+          setNotice(
+            s.cold.coughDrops < 1
+              ? "No cough drops left."
+              : "Your throat is already soothed.",
+          );
+          return s;
+        }
+        setNotice("Cough drop soothes your throat.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyCoughDrops = () =>
+      setSave((s) => {
+        const r = buyCoughDrops(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy cough drops right now.");
+          return s;
+        }
+        setNotice("You bought a pack of cough drops.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
+    coldDesk.onFeverPatch = () =>
+      setSave((s) => {
+        const next = applyFeverPatch(s.cold, Date.now());
+        if (!next) {
+          setNotice(
+            s.cold.feverPatches < 1
+              ? "No fever patches left."
+              : "You already have a fever patch on.",
+          );
+          return s;
+        }
+        setNotice("Cooling fever patch applied — fever easing.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onBuyFeverPatches = () =>
+      setSave((s) => {
+        const r = buyFeverPatches(s.cold, s.coins);
+        if (!r) {
+          setNotice("Can't buy fever patches right now.");
+          return s;
+        }
+        setNotice("You bought a pack of fever patches.");
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
+    coldDesk.onFluTest = () =>
+      setSave((s) => {
+        const r = runFluTest(s.cold, Date.now(), s.coins);
+        if (!r) {
+          setNotice("Not enough coins for a flu test.");
+          return s;
+        }
+        setNotice(
+          r.result === "flu"
+            ? "Flu test positive: it's the flu! Rest up."
+            : r.result === "severe"
+              ? "Result: bad cold (not the flu)."
+              : r.result === "mild"
+                ? "Result: mild cold."
+                : r.result === "incubating"
+                  ? "Result: early exposure (incubating)."
+                  : "Result: healthy!",
+        );
+        return { ...s, cold: r.cold, coins: r.coins };
+      });
+    coldDesk.onDrink = () =>
+      setSave((s) => ({ ...s, cold: drinkForCold(s.cold, Date.now()) }));
+    coldDesk.onSneeze = () => {
+      if (react("sneeze")) {
+        const now = Date.now();
+        coldDesk.lastPlayerSneezeAt = now;
+        coldDesk.lastSneezeCovered = tissueReady(coldDesk.cold, now);
+        playSneeze(0);
+        setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
+      }
+    };
+    coldDesk.onDebugStart = (severity) =>
+      setSave((s) => ({
+        ...s,
+        cold: startColdNow(s.cold, Date.now(), severity),
+      }));
+    coldDesk.onDebugClear = () =>
+      setSave((s) => ({
+        ...s,
+        cold: { ...DEFAULT_COLD, masked: s.cold.masked },
+      }));
+    coldDesk.onDebugSetEnergy = (energy) =>
+      setSave((s) => ({
+        ...s,
+        cold: {
+          ...s.cold,
+          energy: Math.max(0, Math.min(100, energy)),
+          passedOut: energy <= 0 ? s.cold.passedOut : false,
+        },
+      }));
+    coldDesk.onDebugToggleMask = () =>
+      setSave((s) => {
+        const next = toggleMask(s.cold);
+        setNotice(next.masked ? "Mask on." : "Mask off.");
+        return { ...s, cold: next };
+      });
+    coldDesk.onDebugToggleRest = () =>
+      setSave((s) => ({
+        ...s,
+        cold: { ...s.cold, resting: !s.cold.resting, passedOut: false },
+      }));
+    coldDesk.onDebugMedicine = () =>
+      setSave((s) => {
+        const result = takeMedicine(s.cold, Date.now(), Math.max(s.coins, 100));
+        if (!result) return s;
+        setNotice("Medicine eased your symptoms temporarily.");
+        return { ...s, cold: result.cold };
+      });
+    return () => {
+      coldDesk.onExpose = null;
+      coldDesk.onFoodExposed = null;
+      coldDesk.onHitByNpc = null;
+      coldDesk.onNotice = null;
+      coldDesk.onStartArg = null;
+      coldDesk.onTissue = null;
+      coldDesk.onBuyTissues = null;
+      coldDesk.onCoughDrop = null;
+      coldDesk.onBuyCoughDrops = null;
+      coldDesk.onFeverPatch = null;
+      coldDesk.onBuyFeverPatches = null;
+      coldDesk.onFluTest = null;
+      coldDesk.onDrink = null;
+      coldDesk.onSneeze = null;
+      coldDesk.onDebugStart = null;
+      coldDesk.onDebugClear = null;
+      coldDesk.onDebugSetEnergy = null;
+      coldDesk.onDebugToggleMask = null;
+      coldDesk.onDebugToggleRest = null;
+      coldDesk.onDebugMedicine = null;
+    };
+  }, []);
+  useEffect(() => {
+    let prevNow = Date.now();
+    let buildUpTimer: number | null = null;
+    let doubleCoughTimer: number | null = null;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const dt = Math.max(0.1, Math.min(5, (now - prevNow) / 1000));
+      const cur = latest.current.cold;
+      const moving = cur.resting ? false : coldDesk.moving;
+      const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
+      const stepped = stepCold(cur, now, dt, { moving, inBed });
+      let nextCold = stepped.cold;
+      const event = stepped.event;
+      let msg: string | null = null;
+
+      if (event === "passed-out") {
+        react("pass-out");
+        msg = "You ran out of energy and passed out!";
+      } else if (event === "forced-rest") {
+        msg = "This cold wiped you out. Rest until you recover some energy.";
+      } else if (event === "symptoms") {
+        msg = "You feel a cold coming on...";
+      } else if (event === "recovered") {
+        msg = "Your cold cleared up!";
+      } else if (event === "woke-up") {
+        msg = "You caught your breath and can get back up.";
+      }
+
+      if (!nextCold.resting && shouldSneeze(nextCold, now, coldRoll)) {
+        if (coldRoll() < 0.8) {
+          playSneezeBuildUp(0);
+          coldDesk.sneezeBuildUpUntil = now + 1800;
+          coldDesk.pendingSneezeCovered = tissueReady(nextCold, now);
+          msg = "Achoo... cover it!";
+          if (buildUpTimer !== null) window.clearTimeout(buildUpTimer);
+          buildUpTimer = window.setTimeout(() => {
+            buildUpTimer = null;
+            coldDesk.sneezeBuildUpUntil = 0;
+            if (react("sneeze")) {
+              coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
+              coldDesk.pendingSneezeCovered = false;
+              coldDesk.lastPlayerSneezeAt = Date.now();
+              playSneeze(0);
+            }
+          }, 1800);
+          nextCold = markSneezed(nextCold, now);
+        } else if (react("sneeze")) {
+          coldDesk.lastPlayerSneezeAt = now;
+          coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
+          playSneeze(0);
+          nextCold = markSneezed(nextCold, now);
+        }
+      } else {
+        if (shouldStumble(nextCold, now, moving, coldRoll())) {
+          react("stumble");
+        }
+        const stageNow = coldStage(nextCold, now);
+        if (shouldReboundAfterMedicine(nextCold, prevNow, now, coldRoll())) {
+          nextCold = { ...nextCold, energy: Math.max(0, nextCold.energy - 5) };
+          msg = msg ?? "Your medicine wore off — symptoms are rebounding!";
+        }
+        if (
+          (stageNow === "mild" ||
+            stageNow === "severe" ||
+            stageNow === "flu") &&
+          !symptomsSuppressed(nextCold, now)
+        ) {
+          if (nextCold.resting || nextCold.passedOut) {
+            if (
+              !coughBlockedByDrop(nextCold, now, coldRoll()) &&
+              coldRoll() <
+                (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
+            ) {
+              const bad = stageNow === "severe" || stageNow === "flu";
+              playCough(bad, 0);
+              if (shouldDoubleCough(nextCold, now, coldRoll())) {
+                if (doubleCoughTimer !== null)
+                  window.clearTimeout(doubleCoughTimer);
+                doubleCoughTimer = window.setTimeout(() => {
+                  doubleCoughTimer = null;
+                  playCough(bad, 0);
+                }, 650);
+              }
+            }
+          } else {
+            if (
+              coldRoll() <
+              (stageNow === "severe" || stageNow === "flu" ? 0.12 : 0.06)
+            ) {
+              playSniffle(0);
+            }
+            if (shouldShiver(nextCold, now, coldRoll())) {
+              msg = msg ?? "You shiver with fever chills.";
+            }
+          }
+        }
+      }
+      prevNow = now;
+      if (nextCold !== cur) {
+        setSave((s) => (s.cold === cur ? { ...s, cold: nextCold } : s));
+      }
+      if (msg) setNotice(msg);
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      if (buildUpTimer !== null) window.clearTimeout(buildUpTimer);
+      if (doubleCoughTimer !== null) window.clearTimeout(doubleCoughTimer);
+    };
+  }, [here.room]);
   const travel = useCallback(
     (room: RoomId, spawn: Spawn, releasing = false) => {
       if (
@@ -537,10 +977,11 @@ export function App() {
       if (traveling.current) return false;
       traveling.current = true;
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
-      void playSoundFile("door");
+      void playSoundFile("room-door-open", 0.7);
       setFading(true);
       window.setTimeout(() => {
         setHere(visit(room, spawn));
+        void playSoundFile("room-door-close", 0.7);
         setFading(false);
         traveling.current = false;
       }, FADE_MS);
@@ -1096,6 +1537,13 @@ export function App() {
             {notice}
           </p>
         )}
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel room={here.room} venue={venue} />
+          </LazyPanel>
+        )}
         <WantedHud inCity={here.room === "city"} />
         {(here.room === "city" || save.courier.run || save.courier.result) && (
           <LazyPanel>
@@ -1107,22 +1555,126 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && <CityNews />}
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
         {here.room === "city" && (
           <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
+          <LazyPanel>
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
+        <FeverOverlay cold={save.cold} />
+        {sneezeArg && (
+          <Suspense fallback={null}>
+            <SneezeArgHud
+              arg={sneezeArg}
+              onUpdate={(next) => {
+                setSneezeArg(next);
+                if (next.done === "hit") {
+                  coldDesk.onHitByNpc?.(
+                    next.fromPos,
+                    next.npcHasCold,
+                    next.npcSeverity,
+                  );
+                }
+              }}
+              onClose={() => setSneezeArg(null)}
+            />
+          </Suspense>
+        )}
+        <Suspense fallback={null}>
+          <ColdHud
+            cold={save.cold}
+            hospital={here.room === "hospital"}
+            apartment={here.room === "apartment"}
+            coins={save.coins}
+            onMedicine={() => {
+              setSave((s) => {
+                const result = takeMedicine(s.cold, Date.now(), s.coins);
+                if (!result) return s;
+                setNotice("You took cold medicine.");
+                return { ...s, cold: result.cold, coins: result.coins };
+              });
+            }}
+            onDrink={() => {
+              setSave((s) => {
+                setNotice("You drank some water.");
+                return { ...s, cold: drinkForCold(s.cold, Date.now()) };
+              });
+            }}
+            onToggleRest={() => {
+              setSave((s) => {
+                const now = Date.now();
+                if (
+                  !s.cold.resting &&
+                  !coldDesk.onBedOrCouch &&
+                  here.room !== "hospital"
+                ) {
+                  setNotice("Sit or lie on a bed or couch to rest.");
+                  return s;
+                }
+                const next = setResting(s.cold, !s.cold.resting, now);
+                if (next.resting !== s.cold.resting) {
+                  setNotice(
+                    next.resting
+                      ? coldStage(next, now) !== "healthy"
+                        ? "You lie down to rest and cough it out."
+                        : "You take a quick rest."
+                      : "You get back up.",
+                  );
+                }
+                return { ...s, cold: next };
+              });
+            }}
+            onTissue={() => coldDesk.onTissue?.()}
+            onBuyTissues={() => coldDesk.onBuyTissues?.()}
+            onToggleMask={() => {
+              setSave((s) => {
+                const next = toggleMask(s.cold);
+                setNotice(next.masked ? "Mask on." : "Mask off.");
+                return { ...s, cold: next };
+              });
+            }}
+          />
+        </Suspense>
+        {here.room === "city" && (
+          <LazyPanel>
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
+              <CarMeetPanel
+                car={save.car}
+                journal={save.carMeets}
+                guest={me?.isGuest !== false}
+                onJoin={() =>
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
+                  )
+                }
+              />
+            )}
             <CityEventPopup
               inCity
               claimed={save.progression.city}
@@ -1316,7 +1868,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();
@@ -1343,5 +1899,33 @@ export function App() {
         )}
       </main>
     </ReducedMotionContext.Provider>
+  );
+}
+
+/** Subtle fever camera blur/warm vignette driven by its own 1 s clock. */
+function FeverOverlay({ cold }: { cold: ColdSave }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const fever = feverLevel(cold, now);
+  if (fever < 0.2) return null;
+  const blurPx = (0.35 + fever * 2.8).toFixed(2);
+  const edgeAlpha = (fever * 0.3).toFixed(3);
+  const innerStop = Math.round(62 - fever * 24);
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        inset: 0,
+        pointerEvents: "none",
+        zIndex: 5,
+        backdropFilter: `blur(${blurPx}px)`,
+        WebkitBackdropFilter: `blur(${blurPx}px)`,
+        background: `radial-gradient(circle, rgba(255,140,90,0) ${innerStop}%, rgba(255,95,55,${edgeAlpha}) 100%)`,
+      }}
+    />
   );
 }
