@@ -147,14 +147,13 @@ test("writeGlb pads JSON and omits the binary chunk when empty", () => {
 });
 
 test("targets without bounds or a POSITION accessor are handled", () => {
+  const targets: Record<string, number>[] = [{ POSITION: 0 }, { NORMAL: 0 }];
   const json = {
     asset: { version: "2.0" },
     accessors: [{ count: 3, type: "VEC3", componentType: 5126 }],
     meshes: [
       {
-        primitives: [
-          { attributes: {}, targets: [{ POSITION: 0 }, { NORMAL: 0 }] },
-        ],
+        primitives: [{ attributes: {}, targets }],
       },
       { primitives: [{ attributes: {} }] },
     ],
