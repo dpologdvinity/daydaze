@@ -221,13 +221,13 @@ export function useCloudSave(
             ? next
             : { ...next, progression: current.progression };
           const wallet =
-            current.name === loaded.name && current.coins !== base.coins
+            sameSaveIdentity(current, loaded) && current.coins !== base.coins
               ? adoptHobbyPrizeState(
                   { ...withProgress, hobbyCoins: current.hobbyCoins ?? 0 },
                   { ...loaded, hobbyCoins: loaded.hobbyCoins },
                 )
               : withProgress;
-          const samePlayer = current.name === loaded.name;
+          const samePlayer = sameSaveIdentity(current, loaded);
           const localPantry =
             samePlayer &&
             (missingCookingRuns(current.cooking, loaded.cooking) ||
