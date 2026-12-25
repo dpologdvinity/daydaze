@@ -136,7 +136,7 @@ export const npcSneezeCounts = new Map<string, number>();
 /** Live positions of mounted street walkers for dev/testing helpers. */
 export const mountedWalkers = new Map<
   number,
-  { x: number; z: number; yaw?: number }
+  { x: number; z: number; yaw?: number | undefined }
 >();
 
 /** Collects mounted NPCs with live positions, yaw, and sick status. */

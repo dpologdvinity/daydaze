@@ -13,7 +13,7 @@ export type ReachCharacter = {
   id: string;
   x: number;
   z: number;
-  yaw?: number;
+  yaw?: number | undefined;
   sick?: boolean;
 };
 
@@ -28,7 +28,7 @@ export type ReachEntry = {
   id: string;
   x: number;
   z: number;
-  yaw?: number;
+  yaw?: number | undefined;
   sick: boolean;
   dist: number;
   outSneeze: number;
