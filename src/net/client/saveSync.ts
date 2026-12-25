@@ -1,7 +1,8 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 import { mergeStrainCollections } from "../../game/inventory.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;
@@ -102,8 +103,19 @@ export function mergeCloudSave<T extends object>(
   return { save: merged, dirty };
 }
 
-/** Newly collected strains are additive. Retain unconfirmed discoveries for
- * the same player, and only discoveries during the fetch on an account switch. */
+/**
+ * Merges a fetched player cloud save with local edits made while the fetch was
+ * pending. Keeps `coins` and `courier` escrow coherent:
+ * - On an account switch (`current.name !== cloud.name`), `coins` and `courier`
+ *   always come from `cloud` so one account's wallet/contract never leaks into
+ *   another.
+ * - On the same account, divergent active courier runs resolve authoritatively
+ *   to `cloud` for both `coins` and `courier`.
+ * - Otherwise local coin changes apply as a delta onto `cloud.coins` (floored
+ *   at 0) so a remote courier deposit or reward is never overwritten.
+ * Newly collected strains are additive. Retain unconfirmed discoveries for
+ * the same player, and only discoveries during the fetch on an account switch.
+ */
 export function mergePlayerCloudSave(
   base: SaveV1,
   current: SaveV1,
@@ -112,23 +124,82 @@ export function mergePlayerCloudSave(
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
+    "carMeets",
+    "coins",
+    "courier",
   ]);
-  const added =
-    current.name === cloud.name
-      ? current.strainCollection
-      : current.strainCollection.filter(
-          (id) => !base.strainCollection.includes(id),
+  const sameAccount = current.name === cloud.name;
+  let coins = cloud.coins;
+  let courier = cloud.courier;
+  let walletDirty = false;
+
+  if (sameAccount) {
+    const coinsChanged = current.coins !== base.coins;
+    const courierChanged =
+      JSON.stringify(current.courier) !== JSON.stringify(base.courier);
+    const sameCurrentCloudRun =
+      JSON.stringify(current.courier.run) === JSON.stringify(cloud.courier.run);
+    const sameBaseCloudRun =
+      JSON.stringify(base.courier.run) === JSON.stringify(cloud.courier.run);
+    const bothActiveDivergent =
+      current.courier.run !== null &&
+      cloud.courier.run !== null &&
+      !sameCurrentCloudRun;
+    const cloudReplacedLocalRun =
+      cloud.courier.run !== null &&
+      current.courier.run === null &&
+      base.courier.run !== null &&
+      !sameBaseCloudRun;
+
+    if (!bothActiveDivergent && !cloudReplacedLocalRun) {
+      if (coinsChanged) {
+        const reconciled = Math.max(
+          0,
+          cloud.coins + (current.coins - base.coins),
         );
+        if (reconciled !== cloud.coins) {
+          coins = reconciled;
+          walletDirty = true;
+        }
+      }
+      const localFinishedCloudRun =
+        cloud.courier.run !== null &&
+        current.courier.run === null &&
+        sameBaseCloudRun;
+      if (
+        courierChanged &&
+        (cloud.courier.run === null || localFinishedCloudRun)
+      ) {
+        courier = current.courier;
+        if (JSON.stringify(courier) !== JSON.stringify(cloud.courier)) {
+          walletDirty = true;
+        }
+      }
+    }
+  }
+
+  const added = sameAccount
+    ? current.strainCollection
+    : current.strainCollection.filter(
+        (id) => !base.strainCollection.includes(id),
+      );
   const strainCollection = mergeStrainCollections(
     cloud.strainCollection,
     added,
   );
-  if (strainCollection === cloud.strainCollection) return merged;
+  const strainsDirty = strainCollection !== cloud.strainCollection;
+  const carMeets = sameSaveIdentity(current, cloud)
+    ? mergeCarMeetJournal(cloud.carMeets, current.carMeets)
+    : cloud.carMeets;
+  const meetsDirty = carMeets !== cloud.carMeets;
+  if (!walletDirty && !strainsDirty && !meetsDirty) return merged;
   return {
     save: {
       ...merged.save,
-      strainCollection,
+      ...(walletDirty ? { coins, courier } : {}),
+      ...(strainsDirty ? { strainCollection } : {}),
+      ...(carMeets ? { carMeets } : {}),
     },
-    dirty: true,
+    dirty: merged.dirty || walletDirty || strainsDirty || meetsDirty,
   };
 }

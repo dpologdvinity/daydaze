@@ -37,6 +37,8 @@ test("a crash adds heat and leaving the scene adds more", () => {
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, true);
   assert.equal(session.crashHeat, 15);
+  assert.ok(session.trafficCrashSound > 4500);
+  assert.equal(session.parkedCrashSound, 0);
   session.fleet = null;
   for (let i = 0; i < 300 && session.incident; i++) stepSession(session, gas);
   assert.equal(session.incident, null);
@@ -68,6 +70,7 @@ test("a low speed collision does not injure the driver", () => {
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, false);
   assert.equal(session.cargoDamage, 0);
+  assert.ok(session.trafficCrashSound > 500);
 });
 
 test("a high-speed impact with a parked car damages the player and signals the impact", () => {
@@ -89,6 +92,7 @@ test("a high-speed impact with a parked car damages the player and signals the i
   assert.ok(session.damage > 0);
   assert.equal(session.injuryImpact, true);
   assert.ok(session.parkedCrashSound > 0);
+  assert.equal(session.parkedCrashScrape, false);
   assert.ok(session.cargoDamage >= 15 && session.cargoDamage <= 25);
 });
 
@@ -111,6 +115,8 @@ test("a gentle bump against a parked car stops without injury or crash damage", 
   assert.equal(session.injuryImpact, false);
   assert.equal(session.parkedCrashSound, 0);
   assert.equal(session.cargoDamage, 0);
+  for (let i = 0; i < 100; i++) stepSession(session, gas);
+  assert.equal(session.parkedCrashSound, 0);
 });
 
 test("a traffic car separates from a player blocked by a parked car", () => {

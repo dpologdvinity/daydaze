@@ -68,6 +68,7 @@ function toKebab(stem: string): string {
 export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "ActionDock.tsx": ["hud-el-more", "hud-mobile"],
   "ApartmentPanel.tsx": [
+    "apartment-photos",
     "apartment-grow",
     "apartment-grow-close",
     "apartment-grow-high",
@@ -101,8 +102,16 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   ],
   "GraphicsPanel.tsx": ["graphics-menu"],
   "JailHud.tsx": ["jail"],
+  "ColdHud.tsx": ["hospital"],
+  "SneezeArgHud.tsx": ["hospital"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
+  "VenueGames.tsx": [
+    "hud-venue-nav",
+    "minigame-from-world",
+    "photo-booth-exterior",
+  ],
+  "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
     "closet-makeup-find",
@@ -163,6 +172,23 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
+    ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
+  ],
+  [/^public\/models\/hospital\//, "hospital"],
+  [
+    /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
+    ["apartment-photos", "apartment"],
+  ],
+  [
+    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
+    "photo-booth-exterior",
+  ],
+  [
+    /^(src\/client\/net\/photoBooth\.ts|src\/client\/ui\/styles\/photoBooth\.css)$/,
+    "photo-booth-print",
+  ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
     /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
@@ -300,6 +326,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
     ["city-day", "storefront-skylark", "storefront-galleria"],
+  ],
+  [
+    /^(?:src\/client\/city\/(?:FieldGames|fieldGames)|src\/game\/city\/parkGames\.ts$)/,
+    [
+      "park-games-menu",
+      "park-games-memory",
+      "park-games-chase",
+      "park-games-dash",
+      "park-games-hunt",
+      "park-games-stoplight",
+    ],
   ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
@@ -587,7 +624,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^src\/client\/avatar\//, "plaza"],
   // the karaoke songbook's genre shelves
-  [/^src\/game\/karaokeBook\//, "karaoke-songbook-genres"],
+  [/^src\/game\/karaoke\/book\//, "karaoke-songbook-genres"],
   // the game menu's Careers group
   [/^src\/game\/careers/, "careers-menu"],
   // progression rules
@@ -658,7 +695,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // previously uncovered model, texture, room-folder and client visual paths
   [
-    /^public\/models\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
+    /^public\/models\/doll\/textures\/doll-(?:face|skin-detail|skin-surface)(?:-m)?\.png$/,
     ["doll-face", "doll-face-3q", "doll-face-men", "doll-face-deep"],
   ],
   [
@@ -727,6 +764,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/showroom\//,
     ["dealership", "dealership-saloon", "dealership-concept"],
   ],
+  [
+    /^public\/models\/meshy\/street\/fruit-stand(?:-lo)?\.glb$/,
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  ],
   [/^public\/models\/street\/fare-kiosk(?:-lo)?\.glb$/, "transit-kiosk-close"],
   [
     /^public\/models\/street\/ticket-terminal(?:-lo)?\.glb$/,
@@ -735,6 +776,90 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^public\/models\/(?:street|vendors|props|suburbia|yards|city-dream|nature|seasons|shops|food)\//,
     ["city-day", "city-sidewalk", "market", "park-wide"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart-lo\.glb$/,
+    ["street-food-cart", "street-food-cart-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart\.glb$/,
+    ["street-food-hotdog", "street-food-hotdog-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/avika-grill(?:-lo)?\.glb$/,
+    ["street-food-grill", "street-food-grill-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/sketchfab-food-truck(?:-lo)?\.glb$/,
+    ["street-food-truck", "street-food-truck-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-sushi-plates(?:-lo)?\.glb$/,
+    ["street-food-sushi", "street-food-sushi-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/panipuri-cart(?:-lo)?\.glb$/,
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/hotdog-van(?:-lo)?\.glb$/,
+    ["street-food-hotdog-van", "street-food-hotdog-van-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/icecream-van(?:-lo)?\.glb$/,
+    ["street-food-icecream-van", "street-food-icecream-van-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/coffee-cart(?:-lo)?\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/simit-cart(?:-lo)?\.glb$/,
+    ["street-food-simit", "street-food-simit-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/kokorec-cart(?:-lo)?\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vietnam-drinks-cart(?:-lo)?\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:stool|cooler|produce-crate|shallow-crate)(?:-lo)?\.glb$/,
+    ["street-food-vendor-details", "street-food-vendor-details-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:vegetable-rack|fruit-crate|market-scan)(?:-lo)?\.glb$/,
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:market-table|bento|donuts|bakery-case|asian-dishes)(?:-lo)?\.glb$/,
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-bread-rack(?:-lo)?\.glb$/,
+    ["street-food-bread-rack", "street-food-bread-rack-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/popcorn-vendor(?:-lo)?\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-a\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-b\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-a\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-b\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
   ],
   [
     /^public\/models\/meshy\/street\//,
@@ -856,6 +981,7 @@ const SHOT_HELPERS = [
   "trafficClose",
   "walkStrip",
   "wheelSheet",
+  "streetFoodShot",
 ] as const;
 
 /** Shot names defined in scripts/screenshots.ts. */
@@ -989,13 +1115,14 @@ const DOLL_ITEM_FRAMING: Readonly<
   bag: { y: 1.0, dist: 2.3, targetY: 0.95 },
   bottom: { y: 0.65, dist: 2.3, targetY: 0.6 },
   legwear: { y: 0.65, dist: 2.3, targetY: 0.6 },
+  glove: { y: 1.0, dist: 2.1, targetY: 1.0 },
   shoes: { y: 0.45, dist: 1.8, targetY: 0.3 },
   dress: { y: 0.95, dist: 2.8, targetY: 0.9 },
   swim: { y: 0.95, dist: 2.8, targetY: 0.9 },
 };
 
 const DOLL_ITEM_FILE =
-  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|shoes|dress|swim)-([a-z0-9-]+?)(-m)?\.glb$/;
+  /^public\/models\/doll\/(hair|hat|scarf|top|outer|belt|bag|bottom|legwear|glove|shoes|dress|swim)-([a-z0-9-]+?)(-m)?(-hi)?\.glb$/;
 
 /** Build front and back lineup close-up tokens for one specific doll asset GLB. */
 export function dollAssetShots(file: string): string[] | null {
@@ -1012,7 +1139,8 @@ export function dollAssetShots(file: string): string[] | null {
         : "courier-jacket",
     ];
   // Low-detail twins do not yet have a dedicated lineup selector; fall back to AREA_SHOTS.
-  if (file.endsWith("-lo.glb")) return null;
+  if (file.endsWith("-lo.glb") || file.endsWith("/hair-pieces.glb"))
+    return null;
   // Keep dedicated boots-fit regression shots for straight-jeans.
   if (
     /^public\/models\/doll\/bottom-straight-jeans(?:-m)?(?:-lo)?\.glb$/.test(
@@ -1023,23 +1151,20 @@ export function dollAssetShots(file: string): string[] | null {
   }
   const match = DOLL_ITEM_FILE.exec(file);
   if (!match) return null;
-  const [, category = "", id = "", menFlag] = match;
+  const [, category = "", id = "", menFlag, detail] = match;
   const framing = DOLL_ITEM_FRAMING[category];
   if (!framing || !id) return null;
   const men = menFlag === "-m";
   const lift = men ? 0.08 : 0;
   const camY = (framing.y + lift).toFixed(2);
   const tgtY = (framing.targetY + lift).toFixed(2);
-  const suffix = men ? "-m" : "";
+  const suffix = `${men ? "-m" : ""}${detail ?? ""}`;
   const menQuery = men ? "&men=1" : "";
-  const equip =
-    category === "hair"
-      ? `shot=portrait&hair=${id}`
-      : category === "shoes"
-        ? `shot=body&shoes=${id}`
-        : `shot=body&wears=${id}~d8d4e0`;
+  const quality = detail ? "&quality=ultra" : "";
+  // The lab resolves the model to a complete, valid gallery outfit so a
+  // standalone hat or top does not silently fall back to the default doll.
   const make = (side: "front" | "back", z: number) =>
-    `name=item-${category}-${id}${suffix}-${side}&lineup=1&${equip}${menQuery}&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
+    `name=item-${category}-${id}${suffix}-${side}&lineup=1&asset=${category}-${id}${menQuery}${quality}&adult=1&studio=1&cam=0,${camY},${z}&target=0,${tgtY},0`;
   return [make("front", framing.dist), make("back", -framing.dist)];
 }
 
@@ -1126,7 +1251,7 @@ function hairReviewShots(files: readonly string[]): string[] {
     const id = match[1];
     const lod = match[3] ? "far" : "near";
     tokens.add(
-      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=f1d78f&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
+      `name=hair-${id}-${lod}-both-bodies&lineup=1&shot=hairs&styles=${id}&colors=original&review=1&lod=${lod}&studio=1&w=1920&h=1080`,
     );
   }
   return [...tokens];

@@ -14,6 +14,11 @@ import {
   type FishJournal,
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -34,6 +39,7 @@ import {
 import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
+import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
 import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
@@ -64,7 +70,7 @@ import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
 import { cleanWardrobe, unlockedLook } from "./shop.ts";
-import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closet.ts";
+import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closetSave.ts";
 import { isCoins, STARTING_COINS } from "./wallet.ts";
 import {
   cleanProgression,
@@ -102,6 +108,7 @@ export type SaveV1 = {
   stash: Stash;
   jail: JailSave;
   injury: Injury;
+  cold: ColdSave;
   crime: CrimeSave;
   courier: CourierSave;
   /** Each game's personal best. */
@@ -111,6 +118,7 @@ export type SaveV1 = {
   progression: Progression;
   /** Your car where you last parked it; null waits at the home spot. */
   car: ParkedCar | null;
+  carMeets?: CarMeetJournal;
   /** The road cars you own; the starter always. */
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
@@ -154,7 +162,56 @@ export type SaveV1 = {
   shifts: ShiftsSave;
   /** What recurring NPCs remember of you (npcMemory.ts); none before it. */
   npcs: NpcMemories;
+  /** Stable local profile identity across renames and upgrades; never sent over room protocol. */
+  profileId?: string;
 };
+
+const PROFILE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Validates a local profile identity string, returning undefined if absent or invalid. */
+export function cleanProfileId(value: unknown): string | undefined {
+  return typeof value === "string" && PROFILE_ID_RE.test(value)
+    ? value
+    : undefined;
+}
+
+/**
+ * Whether two saves represent the same local player/account for merging
+ * monotonic hobby discoveries. Compares `profileId` whenever either save
+ * carries one so renames stay linked, distinct accounts sharing a display name
+ * stay isolated, and an unidentified save never merges into an identified one;
+ * falls back to `name` only when both are legacy saves without `profileId`.
+ */
+export function sameSaveIdentity(a: SaveV1, b: SaveV1): boolean {
+  if (a.profileId !== undefined || b.profileId !== undefined) {
+    return a.profileId !== undefined && a.profileId === b.profileId;
+  }
+  return a.name === b.name;
+}
+
+function defaultProfileId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return `p_${crypto.randomUUID()}`;
+  }
+  const bytes = new Uint32Array(2);
+  crypto.getRandomValues(bytes);
+  return `p_${bytes[0].toString(36)}_${bytes[1].toString(36)}`;
+}
+
+/**
+ * Ensures `save` carries a valid stable `profileId`, generating one when
+ * absent so fresh and migrated legacy saves remain linked across renames.
+ */
+export function ensureProfileId(
+  save: SaveV1,
+  createId: () => string = defaultProfileId,
+): SaveV1 {
+  if (cleanProfileId(save.profileId) !== undefined) return save;
+  return {
+    ...save,
+    profileId: cleanProfileId(createId()) ?? defaultProfileId(),
+  };
+}
 
 /** The localStorage key the save lives under. */
 export const SAVE_KEY = "daydaze-save-v1";
@@ -185,6 +242,7 @@ export function createDefaultSave(name: string): SaveV1 {
     stash: { ...STARTER_STASH },
     jail: { ...DEFAULT_JAIL },
     injury: { ...DEFAULT_INJURY },
+    cold: { ...DEFAULT_COLD },
     crime: { ...DEFAULT_CRIME, bans: {}, stolen: {} },
     courier: { ...NO_COURIER },
     bests: {},
@@ -241,6 +299,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const swim = save.get("swim");
   const coins = save.get("coins");
   const bouquet = save.get("bouquet");
+  const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -291,12 +350,14 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     stash: validateStash(save.get("stash"), home.furniture),
     jail: validateJail(save.get("jail")),
     injury: validateInjury(save.get("injury")),
+    cold: validateCold(save.get("cold")),
     crime: validateCrime(save.get("crime")),
     courier: cleanCourier(save.get("courier")),
     bests: cleanBests(save.get("bests")),
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
+    ...(carMeets ? { carMeets } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),
@@ -326,6 +387,10 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     streak: cleanStreak(save.get("streak")),
     shifts: cleanShifts(save.get("shifts")),
     npcs: cleanNpcMemories(save.get("npcs")),
+    ...(() => {
+      const profileId = cleanProfileId(save.get("profileId"));
+      return profileId !== undefined ? { profileId } : {};
+    })(),
   };
 }
 
@@ -341,7 +406,8 @@ export function adoptStoredSave(
 ): SaveV1 | null {
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
-  if (stored.name !== current.name) return stored;
+  if (!sameSaveIdentity(stored, current)) return stored;
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
   const fishJournal = mergeFishJournals(
     stored.fishJournal,
     current.fishJournal,
@@ -350,10 +416,16 @@ export function adoptStoredSave(
     stored.strainCollection,
     current.strainCollection,
   );
-  return fishJournal === stored.fishJournal &&
+  return carMeets === stored.carMeets &&
+    fishJournal === stored.fishJournal &&
     strainCollection === stored.strainCollection
     ? stored
-    : { ...stored, fishJournal, strainCollection };
+    : {
+        ...stored,
+        fishJournal,
+        strainCollection,
+        ...(carMeets ? { carMeets } : {}),
+      };
 }
 
 /**

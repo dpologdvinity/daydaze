@@ -51,6 +51,9 @@ import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/reactions.ts";
+import { walkInVenueAt } from "../../game/city/walkIns.ts";
+import { fighting } from "../fight/state.ts";
+import { coldDesk } from "../world/cold.ts";
 import { reactingNow } from "../world/reaction.ts";
 import { trackOrigin } from "../../game/speedway/layout.ts";
 
@@ -153,12 +156,20 @@ function PeerDoll({
     // a peer's jump: the count steps once as they take off
     if (next.jump && !was.next.jump)
       walk.current.jump = (walk.current.jump ?? 0) + 1;
-    // a peer's flinch or trip: each new reaction plays its clip once
-    if (next.react && next.react !== was.next.react)
+    // a peer's flinch, trip, or sneeze: each new reaction plays its clip once
+    if (next.react && next.react !== was.next.react) {
       walk.current.react = {
         id: reactionClip(next.react),
         n: (walk.current.react?.n ?? 0) + 1,
       };
+      if (next.react === "sneeze") {
+        coldDesk.onExpose?.({
+          fromPos: [at.x, at.z],
+          fromYaw: at.yaw,
+          sneezerMasked: false,
+        });
+      }
+    }
     // height comes only with each move: ease it, so rides don't step
     // a piggyback rider sits up on the lead's back
     const y =
@@ -223,6 +234,7 @@ function PeerDoll({
   const car = doing.car ? carById(doing.car.id) : null;
   const buzz = shownBuzz(doing.buzz, activeTier());
   const under = shownUnder(doing.under, activeTier());
+  const peerNext = session.remotePlayers.get(peer.id)?.next;
   return (
     <group
       ref={group}
@@ -251,6 +263,13 @@ function PeerDoll({
           mood={doing.mood}
           hold={doing.seat?.pose === "lie" ? LAY_HOLD : doing.seat?.hold}
           dance={doing.dance}
+          boxing={Boolean(
+            peerNext &&
+            (session.room()?.roomId === "boxing-gym" ||
+              walkInVenueAt(peerNext.x, peerNext.z) === "boxing-gym") &&
+            (doing.dance === "fight-stance" ||
+              doing.react?.startsWith("fight-")),
+          )}
           couple={
             doing.pair && mirrored(doing.pair.emote)
               ? doing.pair.role
@@ -331,6 +350,8 @@ export function OnlinePeers({
   const session = onlineSession();
   const me = useMemo(() => ({ look, body }), [look, body]);
   const [peers, setPeers] = useState<Peer[]>([]);
+  // Publish the actual position after a join, even for a stationary player.
+  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "", room });
   const [said, setSaid] = useState<
     Record<string, { text: string; at: number }>
   >({});
@@ -343,9 +364,25 @@ export function OnlinePeers({
         ),
       );
     const offs = [
-      session.on("profile", refresh),
+      session.on("profile", () => {
+        // A hibernated room restores a player's profile before their position.
+        // Republish the last local pose when another player joins, even if the
+        // render loop is paused, then sample a fresh pose on the next frame.
+        const last = sent.current;
+        if (
+          last.room === room &&
+          session.room()?.roomId === room &&
+          Number.isFinite(last.x)
+        )
+          session.sendMove(last.x, last.z, last.yaw, last.action);
+        sent.current.x = NaN;
+        refresh();
+      }),
       session.on("leave", refresh),
-      session.on("snapshot", refresh),
+      session.on("snapshot", () => {
+        sent.current.x = NaN;
+        refresh();
+      }),
       session.on("chat", ({ id, text }) => {
         // a muted player's chat never shows
         if (peerCard.get().mutes.includes(id)) return;
@@ -357,7 +394,7 @@ export function OnlinePeers({
     ];
     refresh();
     return () => offs.forEach((off) => off());
-  }, [session]);
+  }, [session, room]);
   // bubbles fade on their own
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -373,8 +410,6 @@ export function OnlinePeers({
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
-  // only a changed pose goes out; the session throttles what does
-  const sent = useRef({ x: NaN, z: NaN, yaw: NaN, action: "" });
   // where an emote with someone began: walking off from it ends the emote
   const anchor = useRef({ x: 0, z: 0, set: false });
   const canvas = useThree((st) => st.gl.domElement);
@@ -447,9 +482,10 @@ export function OnlinePeers({
         ? track[1] + kart.state.position[1]
         : at.z;
     const yaw = city?.car.yaw ?? kart?.state.yaw ?? seat?.yaw ?? player.yaw;
+    const inFight = fighting.get().active;
     const action = encodeAction(
-      mood,
-      dance,
+      inFight ? "dance" : mood,
+      inFight ? "fight-stance" : dance,
       seat
         ? {
             pose: seat.lie
@@ -476,7 +512,7 @@ export function OnlinePeers({
       buzzTier(getBuzz()),
       pair?.placed ? { emote: pair.e, role: pair.role } : undefined,
       driving.passenger !== null,
-      jumping(Date.now()),
+      jumping(performance.now()),
       reactingNow() ?? undefined,
       shownUnder(strongest(getMeters()) ?? undefined, activeTier()),
     );
@@ -485,11 +521,12 @@ export function OnlinePeers({
       (Math.abs(x - s.x) < 0.01 &&
         Math.abs(z - s.z) < 0.01 &&
         Math.abs(yaw - s.yaw) < 0.01 &&
-        action === s.action)
+        action === s.action &&
+        room === s.room)
     )
       return;
     if (session.sendMove(x, z, yaw, action)) {
-      sent.current = { x, z, yaw, action };
+      sent.current = { x, z, yaw, action, room };
       // where this player is, for the browser tests (a passenger moves
       // without walking)
       canvas.dataset.spot = `${x.toFixed(1)},${z.toFixed(1)}`;

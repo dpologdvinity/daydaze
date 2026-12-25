@@ -10,7 +10,6 @@ import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { VenueCard } from "./VenueCard.tsx";
-import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
@@ -19,9 +18,8 @@ import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
-import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
-import { collectionsBook } from "./Collections.tsx";
+import { collectionsBook } from "./collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "./GameMenu.tsx";
 import { Button } from "./kit/index.ts";
@@ -47,7 +45,7 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
-import { takePhoto } from "../world/Photo.tsx";
+import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
   CocktailIcon,
@@ -74,7 +72,7 @@ import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
-import { VenueGames } from "./Minigames.tsx";
+import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
 import { ONLINE } from "../net/online.ts";
 
@@ -82,6 +80,12 @@ import { ONLINE } from "../net/online.ts";
 // small; each renders inside a Suspense that shows nothing meanwhile.
 const ShopPanel = lazy(() =>
   import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
 );
 const PouchPanel = lazy(() =>
   import("../inventory/PouchPanel.tsx").then((m) => ({
@@ -108,6 +112,11 @@ const ElPanel = lazy(() =>
 );
 const VolleyStop = lazy(() =>
   import("../city/VolleyStop.tsx").then((m) => ({ default: m.VolleyStop })),
+);
+const FieldGamesPanel = lazy(() =>
+  import("../city/FieldGamesPanel.tsx").then((m) => ({
+    default: m.FieldGamesPanel,
+  })),
 );
 const ParkPanel = lazy(() =>
   import("../city/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
@@ -176,7 +185,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Jade Whisk and Pearl Ledger. Tap the server for a drink and sip it, or work the boba bar yourself.",
   "ube-bakery": "Purple Pandesal. Tap the baker for a treat, then eat it.",
   speedway: "Pit lane. Tap a spot to race or ride the bumper cars.",
-  city: "The city after dark. Tap the street or use WASD, walk into a lit door, or head south to the beach.",
+  city: "The city after dark. Tap the street or use WASD, walk into a lit door, head south to the beach, or visit Uptown Park for field games.",
   apartment:
     "Your flat. Use the decorating panel to place furniture and lock the door. Tap the blue shelf to practice pocketing before you try a real shop.",
   "haunted-house":
@@ -276,6 +285,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
+  "boxing-gym":
+    "Glitter Gloves Boxing. Spar with the trainer or challenge a nearby player.",
   gym: "Flip City Gymnastics. Start the floor routine and press as each ring closes to stick your tumbles for the judges.",
   skatepark:
     "Concrete Wave Skatepark. Drop in on the half-pipe and time your tricks at the lip, or put on skates and roll around.",
@@ -593,6 +604,9 @@ export function Overlay({
             <ParkPanel />
           </LazyPanel>
           <LazyPanel>
+            <FieldGamesPanel />
+          </LazyPanel>
+          <LazyPanel>
             <BandPanel />
           </LazyPanel>
           <LazyPanel>
@@ -880,7 +894,9 @@ export function Overlay({
             }
           >
             <LadderPanel progression={progression} shifts={shifts} />
-            <WeeklyBoards />
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"
@@ -982,7 +998,9 @@ export function Overlay({
             </div>
             <InviteButton />
             {room === "city" && (
-              <CarPicker car={car} garage={garage} onChange={setCar} />
+              <LazyPanel>
+                <CarPicker car={car} garage={garage} onChange={setCar} />
+              </LazyPanel>
             )}
           </GameMenu>
         </div>

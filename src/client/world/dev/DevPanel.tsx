@@ -59,12 +59,43 @@ import {
   setCamOverride,
   subscribeCamOverride,
 } from "../camOverride.ts";
+import {
+  playCough,
+  playNoseBlow,
+  playSneeze,
+  playSneezeBuildUp,
+  playSniffle,
+} from "../../../audio/coldSounds.ts";
+import {
+  coldLabel,
+  coldStage,
+  coughSuppressed,
+  feverLevel,
+  feverPatchActive,
+  feverTempF,
+  isImmune,
+  sickAvoidance,
+  symptomPhase,
+  symptomsSuppressed,
+  tissueReady,
+} from "../../../game/cold.ts";
+import {
+  coldDesk,
+  healNearestNpc,
+  infectNearestNpc,
+  simulateSneezeOnPlayer,
+} from "../cold.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
 import {
+  MAX_WALK_SPEED,
+  MIN_PANEL_HEIGHT,
+  MIN_PANEL_WIDTH,
+  MIN_WALK_SPEED,
+  WALK_SPEED_PRESETS,
   actions,
   canvas,
   devState,
@@ -118,6 +149,299 @@ const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "render", label: "Render" },
   { id: "scene", label: "Scene" },
 ];
+
+/** Live cold controls inside the dev panel (Player tab). */
+function ColdSection() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, []);
+  const cold = coldDesk.cold;
+  const stage = coldStage(cold, now);
+  const phase = symptomPhase(cold, now);
+  const avoid = sickAvoidance(cold, now);
+  const fever = feverLevel(cold, now);
+  const tempF = feverTempF(cold, now);
+  const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
+  return (
+    <Section title="Cold & health">
+      <div className="dp-muted" style={{ marginBottom: 6 }}>
+        {coldLabel(cold, now)} ({stage}
+        {phase !== "none" ? `/${phase}` : ""}) · Energy{" "}
+        {Math.round(cold.energy)}%
+        {cold.exposures > 0 ? ` · Exp ${cold.exposures}` : ""}
+        {cold.masked ? " · Mask" : ""}
+        {tissueReady(cold, now) ? " · Tissue ready" : ""}
+        {symptomsSuppressed(cold, now) ? " · Eased" : ""}
+        {coughSuppressed(cold, now) ? " · Drops" : ""}
+        {feverPatchActive(cold, now) ? " · Patch" : ""}
+        {isImmune(cold, now) ? " · Immune" : ""}
+        {fever >= 0.2
+          ? ` · Fever ${tempF.toFixed(1)}°F (${Math.round(fever * 100)}%)`
+          : ""}
+        {avoid.radius > 0 ? ` · Avoid ${avoid.radius}m` : ""}
+        {left > 0 ? ` · ${Math.ceil(left / 1000)}s left` : ""}
+      </div>
+      <div className="dp-grid-3">
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("mild")}
+        >
+          Mild cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("severe")}
+        >
+          Bad cold
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugStart?.("flu")}
+        >
+          Flu
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugClear?.()}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onSneeze?.()}
+        >
+          Sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false, "mild")}
+        >
+          Sneezed on (mild)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateSneezeOnPlayer(false, "flu")}
+        >
+          Sneezed on (flu)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            playSneezeBuildUp(0);
+            coldDesk.sneezeBuildUpUntil = Date.now() + 1800;
+            coldDesk.pendingSneezeCovered = false;
+            window.setTimeout(() => {
+              coldDesk.sneezeBuildUpUntil = 0;
+              coldDesk.onSneeze?.();
+            }, 1800);
+            setNow(Date.now());
+          }}
+        >
+          Build-up sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.pendingSneezeCovered = true;
+            coldDesk.onNotice?.("Covered pending sneeze!");
+            setNow(Date.now());
+          }}
+        >
+          Cover sneeze
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            coldDesk.onStartArg?.("npc-sneezed", [0, 0], true, "severe")
+          }
+        >
+          Test argue
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => infectNearestNpc()}
+        >
+          Sick nearest NPC
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => healNearestNpc()}
+        >
+          Heal nearest NPC
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.showColdLabels = !coldDesk.showColdLabels;
+            setNow(Date.now());
+          }}
+        >
+          {coldDesk.showColdLabels ? "Hide cold labels" : "Show cold labels"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleMask?.()}
+        >
+          {cold.masked ? "Mask off" : "Mask on"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugToggleRest?.()}
+        >
+          {cold.resting ? "Get up" : "Rest"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(20)}
+        >
+          Energy 20%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(0)}
+        >
+          Pass out (0%)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugSetEnergy?.(100)}
+        >
+          Energy 100%
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDrink?.()}
+        >
+          Drink water
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onDebugMedicine?.()}
+        >
+          Medicine
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onTissue?.()}
+        >
+          Tissue ({cold.tissues})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyTissues?.()}
+        >
+          Buy tissues
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onCoughDrop?.()}
+        >
+          Cough drop ({cold.coughDrops})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyCoughDrops?.()}
+        >
+          Buy drops
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFeverPatch?.()}
+        >
+          Fever patch ({cold.feverPatches})
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onBuyFeverPatches?.()}
+        >
+          Buy patches
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => coldDesk.onFluTest?.()}
+        >
+          Flu test
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.onDebugClear?.();
+            setNow(Date.now());
+          }}
+        >
+          Clear immunity
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSneeze(0)}
+        >
+          Sneeze SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSneezeBuildUp(0)}
+        >
+          Build-up SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() =>
+            playCough(cold.severity === "severe" || cold.severity === "flu", 0)
+          }
+        >
+          Cough SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playSniffle(0)}
+        >
+          Sniffle SFX
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => playNoseBlow(0)}
+        >
+          Nose blow SFX
+        </button>
+      </div>
+    </Section>
+  );
+}
 
 /** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
 function NetLog() {
@@ -352,6 +676,13 @@ function GoSection({
           >
             Teleport to view
           </button>
+          <button
+            type="button"
+            className="dp-btn"
+            onClick={() => actions.teleportToNearestNpc?.()}
+          >
+            Teleport to nearest NPC
+          </button>
           {player && (
             <CopyButton
               label="Copy ?at=&yaw="
@@ -481,6 +812,51 @@ function useDrag(): {
   return { at: dragAt ?? saved, onPointerDown };
 }
 
+/** Panel width/height while dragged from the bottom-right grip; saved on release. */
+function useResize(): {
+  size: readonly [number, number] | null;
+  onPointerDown: (e: ReactPointerEvent) => void;
+} {
+  const saved = useDev().size;
+  const [dragSize, setDragSize] = useState<readonly [number, number] | null>(
+    null,
+  );
+  const from = useRef<{ x: number; y: number; w: number; h: number }>(null);
+  const onPointerDown = (e: ReactPointerEvent) => {
+    e.stopPropagation();
+    const panel = e.currentTarget.closest("[data-dev-panel]");
+    if (!(panel instanceof HTMLElement)) return;
+    const r = panel.getBoundingClientRect();
+    from.current = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    let last: readonly [number, number] = [r.width, r.height];
+    const move = (ev: PointerEvent) => {
+      const f = from.current;
+      if (!f) return;
+      const maxW = Math.max(MIN_PANEL_WIDTH, window.innerWidth - 16);
+      const maxH = Math.max(MIN_PANEL_HEIGHT, window.innerHeight - 16);
+      last = [
+        Math.round(
+          Math.min(maxW, Math.max(MIN_PANEL_WIDTH, f.w + ev.clientX - f.x)),
+        ),
+        Math.round(
+          Math.min(maxH, Math.max(MIN_PANEL_HEIGHT, f.h + ev.clientY - f.y)),
+        ),
+      ];
+      setDragSize(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      from.current = null;
+      setDragSize(null);
+      patch({ size: last });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  return { size: dragSize ?? saved, onPointerDown };
+}
+
 /** Adult-mode only: dose triggers, strain picker, live meters and time skip. */
 function SubstancesSection() {
   const [strain, setStrain] = useState<Strain>("hybrid");
@@ -608,8 +984,35 @@ function PlayerSection({
   save: unknown;
   onCoins: (n: number) => void;
 }) {
+  const { walkSpeed } = useDev();
+  const speedLabel = `${walkSpeed.toFixed(2).replace(/\.?0+$/, "")}×`;
   return (
     <>
+      <Section title="Movement">
+        <SliderRow
+          label="Walk speed"
+          min={MIN_WALK_SPEED}
+          max={MAX_WALK_SPEED}
+          step={0.25}
+          value={walkSpeed}
+          display={speedLabel}
+          onChange={(v) => patch({ walkSpeed: v })}
+        />
+        <div className="dp-row" style={{ gap: 4 }}>
+          {WALK_SPEED_PRESETS.map((speed) => (
+            <button
+              key={speed}
+              type="button"
+              className="dp-btn dp-btn-sm"
+              data-active={walkSpeed === speed}
+              onClick={() => patch({ walkSpeed: speed })}
+            >
+              {speed}×
+            </button>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Coins & save">
         <div className="dp-row" style={{ justifyContent: "space-between" }}>
           <span>
@@ -671,6 +1074,8 @@ function PlayerSection({
           ))}
         </div>
       </Section>
+
+      <ColdSection />
 
       {ADULT_OK && <SubstancesSection />}
 
@@ -788,6 +1193,7 @@ export function DevPanel({
 }) {
   const s = useDev();
   const drag = useDrag();
+  const resize = useResize();
   useSyncExternalStore(subscribeNetLog, netLogVersion);
   const hasNet = netCounts().size > 0;
 
@@ -815,16 +1221,17 @@ export function DevPanel({
   const triStatus = budgetTone(s.triangles, 600_000, false);
   const lightStatus = budgetTone(s.lights, 4, true);
 
+  const panelStyle = {
+    ...(drag.at
+      ? { left: drag.at[0], top: drag.at[1] }
+      : { top: 8, left: "50%", transform: "translateX(-50%)" }),
+    ...(!s.minimized && resize.size
+      ? { width: resize.size[0], height: resize.size[1] }
+      : {}),
+  };
+
   return (
-    <div
-      data-dev-panel
-      data-minimized={s.minimized}
-      style={
-        drag.at
-          ? { left: drag.at[0], top: drag.at[1] }
-          : { top: 8, left: "50%", transform: "translateX(-50%)" }
-      }
-    >
+    <div data-dev-panel data-minimized={s.minimized} style={panelStyle}>
       <div
         className="dp-header"
         onPointerDown={drag.onPointerDown}
@@ -966,6 +1373,14 @@ export function DevPanel({
             )}
             {activeTab === "net" && <NetLog />}
           </div>
+          <div
+            className="dp-resize-handle"
+            role="separator"
+            aria-label="Resize dev panel"
+            title="Drag to resize · double-click to reset size"
+            onPointerDown={resize.onPointerDown}
+            onDoubleClick={() => patch({ size: null })}
+          />
         </>
       )}
     </div>

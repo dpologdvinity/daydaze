@@ -17,6 +17,7 @@ import {
   loadProgress,
   scoreBoard,
   persistAccountSave,
+  persistAccountSaveWithRev,
   updateProgress,
   type Db,
   type Statement,
@@ -931,4 +932,63 @@ test("concurrent account uploads and hobby retries preserve strain discoveries",
     "sunlit-prism",
     "velvet-orbit",
   ]);
+});
+
+test("updateProgress and persistAccountSaveWithRev report committed progress revisions", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_rev", "RevTest");
+  const initial = await loadProgress(db, "u_rev", "RevTest");
+  assert.equal(initial.rev, 0);
+
+  // First visit commits and bumps revision from 0 -> 1.
+  const first = await updateProgress(db, "u_rev", "RevTest", NOW, (state) => {
+    const r = applyVisit(state, "plaza");
+    return { state: r.state, effects: {}, result: { gained: r.xp } };
+  });
+  assert.ok(first && first !== "busy");
+  assert.equal(first.rev, 1);
+
+  // Repeating the same visit is a no-op: revision stays 1.
+  const repeat = await updateProgress(db, "u_rev", "RevTest", NOW, (state) => {
+    const r = applyVisit(state, "plaza");
+    return { state: r.state, effects: {}, result: { gained: r.xp } };
+  });
+  assert.ok(repeat && repeat !== "busy");
+  assert.equal(repeat.rev, 1);
+
+  // Save PUT reports the committed revision (1) matching the progress row.
+  const saved = await persistAccountSaveWithRev(
+    db,
+    "u_rev",
+    "RevTest",
+    createDefaultSave("RevTest"),
+    NOW,
+  );
+  assert.notEqual(saved, "busy");
+  if (saved === "busy") return;
+  assert.equal(saved.rev, 1);
+  assert.equal(saved.save.progression.xp.street, first.state.xp.street);
+});
+
+test("concurrent car meet uploads retain the newest slot and attendance", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_meet", "Meet");
+  const save = createDefaultSave("Meet");
+  await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 20, attended: 5 } },
+    NOW,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u_meet",
+    save.name,
+    { ...save, carMeets: { slot: 19, attended: 4 } },
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.deepEqual(retry.carMeets, { slot: 20, attended: 5 });
 });

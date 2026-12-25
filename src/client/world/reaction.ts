@@ -12,7 +12,10 @@ import {
 } from "../../game/reactions.ts";
 
 /** The play under way, if any. A plain module value, read each frame. */
-export const reaction: { playing: Playing | null } = { playing: null };
+export const reaction: { playing: Playing | null; fight: boolean } = {
+  playing: null,
+  fight: false,
+};
 
 /** The longest a single frame may advance the reaction clock, seconds: the
  * walker's catch-up cap, so a long frame (a cold shader compile on a slow
@@ -34,9 +37,10 @@ export const reactionClock = (): number => clock;
 
 /** Starts a reaction unless one is playing; says whether it began. */
 export function react(id: ReactionId, now = reactionClock()): boolean {
-  const next = startReaction(reaction.playing, id, now);
+  const next = startReaction(reaction.fight ? null : reaction.playing, id, now);
   if (!next) return false;
   reaction.playing = next;
+  reaction.fight = false;
   return true;
 }
 
@@ -44,6 +48,32 @@ export function react(id: ReactionId, now = reactionClock()): boolean {
 export function reactingNow(now = reactionClock()): ReactionId | null {
   const p = reaction.playing;
   return p && now < p.until ? reactionAt(p, now) : null;
+}
+
+/** Fight clips may replace each other, while external reactions take priority. */
+export function reactForFight(id: ReactionId, replace = false): boolean {
+  if (outsideFightReaction()) return false;
+  const next = startReaction(
+    replace ? null : reaction.playing,
+    id,
+    reactionClock(),
+  );
+  if (!next) return false;
+  reaction.playing = next;
+  reaction.fight = true;
+  return true;
+}
+
+/** Leaving a bout cancels its attack clips; a fall and get-up play through. */
+export function endFightReaction(): void {
+  if (reaction.fight && reaction.playing?.id !== "trip-fall") {
+    reaction.playing = null;
+    reaction.fight = false;
+  }
+}
+
+export function outsideFightReaction(): boolean {
+  return !reaction.fight && reactingNow() !== null;
 }
 
 // ?debug=1 puts `daydazeReact("hit-left")` on the page, for screenshots and
