@@ -127,7 +127,7 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
   return true;
 }
 
-/** Looped vehicle files, started and shaped by setLoop. */
+/** Looped world sound files, started and shaped by setLoop. */
 export type LoopId =
   "car-engine" | "tire-hum" | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
@@ -139,7 +139,7 @@ const starting = new Set<LoopId>();
 const wanted = new Map<LoopId, { level: number; rate: number }>();
 
 /**
- * Sets a vehicle loop's `level` (0..1) and playback `rate`; level 0 fades it
+ * Sets a world sound loop's `level` (0..1) and playback `rate`; level 0 fades it
  * out and stops it. The file loads on the first non-zero level.
  */
 export function setLoop(id: LoopId, level: number, rate = 1): void {
@@ -189,25 +189,61 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
-/** One-shot files; `gain` (0..1) turns a far-off sound down. */
+export type SoundPlayback = {
+  setGain: (gain: number) => void;
+  stop: () => void;
+};
+
+/** One-shot files for ordinary game events. */
 export async function playSoundFile(id: OneShotId, gain = 1): Promise<void> {
+  await playControlledSoundFile(id, gain);
+}
+
+/** Spatial emitters can cancel or adjust a recording while it decodes and
+ * control its playback once it has started. */
+export async function playControlledSoundFile(
+  id: OneShotId,
+  gain: number | (() => number) = 1,
+): Promise<SoundPlayback | undefined> {
   const bus = getSharedAudioBus();
   const ctx = bus.getContext();
   const dest = bus.getSfxDestination();
   if (!ctx || !dest || ctx.state !== "running") return;
   try {
     const buffer = await load(id, ctx);
+    const volume = Math.max(
+      0,
+      Math.min(1, typeof gain === "function" ? gain() : gain),
+    );
+    if (ctx.state !== "running" || volume <= 0) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    if (gain >= 1) source.connect(dest);
-    else {
-      const level = ctx.createGain();
-      level.gain.value = Math.max(0, gain);
-      source.connect(level).connect(dest);
-    }
+    const level = ctx.createGain();
+    level.gain.value = volume;
+    source.connect(level).connect(dest);
+    let ended = false;
+    source.onended = () => {
+      ended = true;
+      source.disconnect();
+      level.disconnect();
+    };
     source.start();
+    return {
+      setGain(value) {
+        if (!ended)
+          level.gain.setTargetAtTime(
+            Math.max(0, Math.min(1, value)),
+            ctx.currentTime,
+            0.1,
+          );
+      },
+      stop() {
+        if (!ended) source.stop();
+      },
+    };
   } catch {
     /* Missing audio should never interrupt the game. */
+    return undefined;
   }
 }
 

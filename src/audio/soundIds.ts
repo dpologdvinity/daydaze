@@ -35,6 +35,7 @@ export const STREET_LOOP_IDS = [
   "bus-idle-recording",
   "bus-moving-recording",
   "ice-cream-jingle",
+  "street-grill",
   "night-market-crowd",
   "night-market-sizzle",
 ] as const;
@@ -78,6 +79,13 @@ export type OneShotId =
   | "fish-rare"
   | "bus-door"
   | "bus-brake"
+  | "street-coffee"
+  | "street-popcorn"
+  | "street-chop"
+  | "street-ice"
+  | "street-pour"
+  | "street-bag"
+  | "street-register"
   | "farm-plant"
   | "farm-water"
   | "farm-harvest"
