@@ -2,16 +2,16 @@
 // "high") and the user's distance-detail priority ("performance" | "balanced" |
 // "visuals") into concrete distances and caps for cars, dolls, crowds, street
 // props, furniture and trees. Thresholds are derived from Daydaze's 38 deg
-// vertical FOV (1.68x tighter than a 60 deg lens) and rendered SSIM/IoU
+// vertical FOV (1.68x tighter than a 60 deg lens) and rendered similarity
 // sweeps over the shipped GLBs:
-//   - sedan-lo (10-gon rimless discs) scores SSIM 0.917-0.946 across 8-80 m;
+//   - sedan-lo (10-gon rimless discs) scores 0.917-0.946 across 8-80 m;
 //     ambulance-lo scores 0.744-0.809 even at 120 m. On low tier, dropping the
 //     separate -lo pool and drawing near bodies across the 80 m range actually
 //     saves 2-5 draw calls while staying well inside the 580k-triangle cap.
 //   - doll/body-lo hides eyeballs and flattens the silhouette at 9 m
-//     (296 px tall, 4.2 px eyes at 1080p, SSIM 0.944); 18 m reaches SSIM 0.958,
-//     32 m reaches SSIM 0.967.
-//   - crowd-far (875 tris, 256 px texture, 2-pose flip-book) scores SSIM 0.951
+//     (296 px tall, 4.2 px eyes at 1080p, 0.944); 18 m reaches 0.958,
+//     32 m reaches 0.967.
+//   - crowd-far (875 tris, 256 px texture, 2-pose flip-book) scores 0.951
 //     at 9 m and 0.959 at 15 m, reaching 0.970 around 40 m.
 
 export const LOD_MODES = ["performance", "balanced", "visuals"] as const;

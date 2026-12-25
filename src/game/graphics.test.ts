@@ -156,6 +156,14 @@ test("cleanGraphics keeps valid custom lod mode and falls back by tier", () => {
   assert.equal(cleanGraphics({ ...custom, lod: "extreme" }).lod, "performance");
   assert.equal(
     cleanGraphics({
+      ...presetGraphics("performance"),
+      preset: "custom",
+      lod: undefined,
+    }).lod,
+    "performance",
+  );
+  assert.equal(
+    cleanGraphics({
       ...presetGraphics("balanced"),
       preset: "custom",
       lod: undefined,

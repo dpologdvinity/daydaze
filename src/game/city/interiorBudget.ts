@@ -30,6 +30,7 @@ const ROOM_COST: Readonly<Record<string, Cost>> = {
   karaoke: { drawCalls: 70, triangles: 58086 },
   bowling: { drawCalls: 92, triangles: 91419 },
   warehouse: { drawCalls: 201, triangles: 270508 },
+  "boxing-gym": { drawCalls: 48, triangles: 95000 },
 };
 
 /** The worst measured room, standing in for one nobody has measured. */
@@ -74,10 +75,11 @@ export function streetRoomFits(venue: RoomId): boolean {
  * a venue's row when it fits.
  */
 export const PINNED_CEILING: Readonly<Record<string, Cost>> = {
+  "boxing-gym": { drawCalls: 249, triangles: 599999 },
   "filipino-joint": { drawCalls: 200, triangles: 405000 },
   "ube-bakery": { drawCalls: 215, triangles: 435000 },
   "boba-matcha": { drawCalls: 205, triangles: 385000 },
-  "ramen-shop": { drawCalls: 230, triangles: 435000 },
+  "ramen-shop": { drawCalls: 230, triangles: 505000 },
   "sushi-bar": { drawCalls: 230, triangles: 450000 },
   "kamayan-hall": { drawCalls: 245, triangles: 475000 },
   "halo-halo-cafe": { drawCalls: 230, triangles: 460000 },

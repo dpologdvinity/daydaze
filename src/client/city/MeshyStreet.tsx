@@ -1,4 +1,4 @@
-// Hero street props generated with Meshy for the real city (public/models/
+// Street props generated with Meshy or downloaded from Sketchfab (public/models/
 // meshy/street/, see art/meshy/meshy-tasks.json): cobra-head street lights
 // along the avenues, mast-arm signals and litter baskets at every crossing,
 // newsstands, bus shelters, hot dog carts and sidewalk sheds at a share of
@@ -7,14 +7,16 @@
 // y=0, centered, scaled to its real height) and drawn as instanced parts.
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { partsOf } from "./CityFurniture.tsx";
+import { disposeInstanced } from "./dispose.ts";
 import { useDetail, useGraphics } from "../world/quality.ts";
 import { MESHY_NEAR_FULL } from "../../game/city/lod.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import {
   LOW_RANGE,
+  MARKET_TABLE_HEIGHT,
   MESHY_TWINS,
   STREET_PROPS,
 } from "../../game/city/meshyStreet.ts";
@@ -35,6 +37,34 @@ const PROPS: readonly Prop[] = [...STREET_PROPS, ...facadeStreetProps()];
 const NO_SPOTS: readonly Spot[] = [];
 type Picked = { full: readonly Spot[]; twin: readonly Spot[] };
 const NOTHING: Picked = { full: NO_SPOTS, twin: NO_SPOTS };
+
+/** Keep the food supported while the authored table loads or if it fails. */
+function MarketTableFallback({ spots }: { spots: readonly Spot[] }) {
+  return (
+    <group name="market-table-fallback">
+      {spots.map((spot) => (
+        <group
+          key={`${spot.x},${spot.z}`}
+          position={[spot.x, spot.y + 0.14, spot.z]}
+          rotation-y={spot.yaw}
+        >
+          <mesh position-y={MARKET_TABLE_HEIGHT - 0.0275}>
+            <boxGeometry args={[1.65, 0.055, 0.92]} />
+            <meshStandardMaterial color="#98724e" roughness={0.82} />
+          </mesh>
+          {[-0.71, 0.71].flatMap((x) =>
+            [-0.36, 0.36].map((z) => (
+              <mesh key={`${x},${z}`} position={[x, 0.4, z]}>
+                <boxGeometry args={[0.05, 0.8, 0.05]} />
+                <meshStandardMaterial color="#626a6d" roughness={0.62} />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
 
 /**
  * One prop's spots, split between its full model and its `-lo` twin. The low
@@ -97,24 +127,37 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     : reach !== Infinity
       ? Math.min(RANGE_CAPACITY, Math.max(1, source.length))
       : Math.max(1, source.length);
+  const draw = (file: string, spots: readonly Spot[]) => {
+    if (prop.stream && spots.length === 0) return null;
+    const instances = (
+      <Instances prop={prop} file={file} spots={spots} capacity={capacity} />
+    );
+    if (!prop.stream) return instances;
+    let fallback: ReactNode = null;
+    if (file === "vendor-market-table") {
+      fallback = <MarketTableFallback spots={spots} />;
+    } else if (twinned && file === prop.file) {
+      fallback = (
+        <AssetSlot>
+          <Instances
+            prop={prop}
+            file={`${prop.file}-lo`}
+            spots={spots}
+            capacity={capacity}
+          />
+        </AssetSlot>
+      );
+    }
+    return (
+      <AssetSlot key={file} fallback={fallback}>
+        {instances}
+      </AssetSlot>
+    );
+  };
   return (
     <>
-      {!(low && twinned && !useFullOnLow) && (
-        <Instances
-          prop={prop}
-          file={prop.file}
-          spots={full}
-          capacity={capacity}
-        />
-      )}
-      {twinned && (
-        <Instances
-          prop={prop}
-          file={`${prop.file}-lo`}
-          spots={twin}
-          capacity={capacity}
-        />
-      )}
+      {!(low && twinned && !useFullOnLow) && draw(prop.file, full)}
+      {twinned && draw(`${prop.file}-lo`, twin)}
     </>
   );
 }
@@ -135,7 +178,12 @@ function Instances({
   const gltf = useGLTF(`${prop.dir ?? DIR}/${file}.glb`);
   const meshes = useMemo(() => {
     // normalize: real height, base on the ground, centered on its footprint
-    const box = new THREE.Box3().setFromObject(gltf.scene);
+    // Imported street vendors can retain rotated source nodes. Measure their
+    // actual vertices so their close and distance models keep the same scale.
+    const box = new THREE.Box3().setFromObject(
+      gltf.scene,
+      prop.stream === true,
+    );
     const size = new THREE.Vector3();
     box.getSize(size);
     const k = prop.height / Math.max(1e-3, size.y);
@@ -189,10 +237,8 @@ function Instances({
   useEffect(() => {
     for (const mesh of meshes) scene.add(mesh);
     return () => {
-      for (const mesh of meshes) {
-        scene.remove(mesh);
-        mesh.dispose();
-      }
+      for (const mesh of meshes) scene.remove(mesh);
+      disposeInstanced(meshes, true);
     };
   }, [meshes, scene]);
   return null;
@@ -216,6 +262,7 @@ export function MeshyStreet({ player }: { player: Player }) {
 }
 
 for (const p of PROPS) {
+  if (p.stream) continue;
   useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
   if (MESHY_TWINS.has(p.file)) useGLTF.preload(`${DIR}/${p.file}-lo.glb`);
 }

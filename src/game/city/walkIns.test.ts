@@ -10,6 +10,7 @@ import type { Vec2 } from "../walk.ts";
 import { FOOD_ROOM_EXITS } from "../food/storefronts.ts";
 import { lowTierCost } from "./budget.ts";
 import { onRoad } from "./drive.ts";
+import { onSidewalk } from "./sidewalk.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { VENUE_PLACES } from "./places.ts";
 import {
@@ -134,6 +135,32 @@ test("each shell, walls included, is its storefront's footprint or stands inside
       assert.ok(x0 >= bx0 && z0 >= bz0 && x1 <= bx1 && z1 <= bz1, w.venue);
     }
     assert.ok(w.aperture.width > 2 * 0.35 + 0.6, "room to pass the jambs");
+  }
+});
+
+test("the boxing gym has a continuous paved route from Main Avenue", () => {
+  const gym = walkInFor("boxing-gym");
+  assert.ok(gym);
+  const route: Vec2[] = [
+    [167, -12.5],
+    [167, -65],
+    [156, -65],
+    outFrom(gym, 2.5),
+  ];
+  for (let i = 1; i < route.length; i++) {
+    const start = route[i - 1];
+    const end = route[i];
+    const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    for (let j = 0; j <= Math.ceil(length); j++) {
+      const t = j / Math.ceil(length);
+      assert.ok(
+        onSidewalk(
+          start[0] + (end[0] - start[0]) * t,
+          start[1] + (end[1] - start[1]) * t,
+        ),
+      );
+    }
+    assert.ok(near(walk(start, end, 0.15, Math.ceil(length / 0.15) + 1), end));
   }
 });
 

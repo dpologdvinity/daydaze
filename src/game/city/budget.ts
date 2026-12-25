@@ -80,7 +80,7 @@ import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { PARKED_CARS, parkedRange } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
 import type { Prop } from "./meshyStreet.ts";
-import { NEAR_BODY, carIsFar } from "./carDetail.ts";
+import { carIsFar } from "./carDetail.ts";
 import { TRAFFIC_DRAW_RANGE } from "./lod.ts";
 import { GLOW_DRAWS, GLOW_TRIS_PER_CAR } from "../driving/lamps.ts";
 import {
@@ -133,10 +133,26 @@ export const MODEL_COST: Readonly<
   "street/lamp": { tris: 350, parts: 3 },
   "street/hydrant": { tris: 1492, parts: 1 },
   // the Meshy street props the low tier draws: the -lo twin where there is one
+  "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },
+  "meshy/street/ny-hotdog-cart-lo": { tris: 1384, parts: 2 },
+  "meshy/street/avika-grill-lo": { tris: 1785, parts: 2 },
+  "meshy/street/hotdog-van-lo": { tris: 1758, parts: 2 },
+  "meshy/street/icecream-van-lo": { tris: 2445, parts: 1 },
+  "meshy/street/kokorec-cart-lo": { tris: 3641, parts: 2 },
+  "meshy/street/vietnam-drinks-cart-lo": { tris: 1700, parts: 4 },
+  "meshy/street/simit-cart-lo": { tris: 1318, parts: 1 },
+  "meshy/street/coffee-cart-lo": { tris: 4491, parts: 2 },
+  "meshy/street/popcorn-vendor-lo": { tris: 957, parts: 2 },
+  "meshy/street/menu-board-1-a": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-1-b": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-2-a": { tris: 152, parts: 1 },
+  "meshy/street/menu-board-2-b": { tris: 152, parts: 1 },
   "meshy/street/basketball-hoop-lo": { tris: 350, parts: 1 },
   "meshy/street/beach-umbrella-lo": { tris: 349, parts: 1 },
   "meshy/street/bike-dock-lo": { tris: 579, parts: 1 },
   "meshy/street/box-truck-lo": { tris: 345, parts: 1 },
+  "meshy/street/sketchfab-food-truck-lo": { tris: 83122, parts: 19 },
+  "meshy/street/panipuri-cart-lo": { tris: 9802, parts: 1 },
   "meshy/street/bus-shelter-lo": { tris: 351, parts: 1 },
   "meshy/street/bus-stop-sign": { tris: 411, parts: 1 },
   "meshy/street/cobra-light-lo": { tris: 250, parts: 1 },
@@ -154,6 +170,20 @@ export const MODEL_COST: Readonly<
   "meshy/street/sidewalk-shed-lo": { tris: 803, parts: 1 },
   "meshy/street/steam-stack-lo": { tris: 348, parts: 1 },
   "meshy/street/usps-mailbox-lo": { tris: 350, parts: 1 },
+  "meshy/street/vendor-asian-dishes": { tris: 644, parts: 7 },
+  "meshy/street/vendor-sushi-plates-lo": { tris: 2472, parts: 6 },
+  "meshy/street/vendor-bakery-case-lo": { tris: 5456, parts: 1 },
+  "meshy/street/vendor-bento-lo": { tris: 2854, parts: 1 },
+  "meshy/street/vendor-bread-rack-lo": { tris: 5772, parts: 1 },
+  "meshy/street/vendor-donuts-lo": { tris: 1740, parts: 1 },
+  "meshy/street/vendor-fruit-crate-lo": { tris: 4120, parts: 1 },
+  "meshy/street/vendor-market-table": { tris: 836, parts: 2 },
+  "meshy/street/vendor-market-scan-lo": { tris: 5787, parts: 1 },
+  "meshy/street/vendor-vegetable-rack-lo": { tris: 6847, parts: 1 },
+  "meshy/street/vendor-stool-lo": { tris: 450, parts: 1 },
+  "meshy/street/vendor-cooler-lo": { tris: 832, parts: 1 },
+  "meshy/street/vendor-produce-crate": { tris: 224, parts: 1 },
+  "meshy/street/vendor-shallow-crate": { tris: 176, parts: 1 },
   "meshy/street/vendor-table-lo": { tris: 349, parts: 1 },
   "meshy/street/water-tank-lo": { tris: 346, parts: 1 },
   "meshy/street/wifi-kiosk-lo": { tris: 350, parts: 1 },
@@ -368,10 +398,8 @@ export function trafficCost(at: Vec2): {
   triangles: number;
 } {
   const cars = createTraffic(TRAFFIC_COUNT.low, TRAFFIC_SEED).cars;
-  const allNear = NEAR_BODY.low >= LOW_TRAFFIC_RANGE;
-  const carTris = allNear ? nearCarTris : loCarTris;
-  const fleet = cars.map((c) => (c.body ? carTris(c.body) : JEEPNEY_TRIS));
-  fleet.push(carTris("taxi"));
+  const fleet = cars.map((c) => (c.body ? nearCarTris(c.body) : JEEPNEY_TRIS));
+  fleet.push(nearCarTris("taxi"));
   fleet.sort((a, b) => b - a);
   const lanes = laneMetersWithin(at, LOW_TRAFFIC_RANGE);
   const expected = Math.ceil(
@@ -392,25 +420,8 @@ export function trafficCost(at: Vec2): {
   let triangles =
     drawn.reduce((n, t) => n + t, 0) +
     drawn.length * (GLOW_TRIS_PER_CAR + 164 + PAD_TRIS); // 7 boxes and 4 smoke puffs per damaged car, a contact pad
-  // when NEAR_BODY.low is shorter than LOW_TRAFFIC_RANGE, cars within reach
-  // also pull in a second near-body pool (a draw per body plus near wheels)
-  if (!allNear) {
-    const closeLanes = laneMetersWithin(at, NEAR_BODY.low);
-    const close = Math.min(
-      drawn.length,
-      Math.ceil(
-        (fleet.length * closeLanes * TRAFFIC_MARGIN) / CITY_LANE_METERS,
-      ),
-      Math.ceil(closeLanes / CAR_SLOT),
-    );
-    if (close > 0) {
-      const bodies = [...cars.flatMap((c) => (c.body ? [c.body] : [])), "taxi"];
-      const dearest = Math.max(...bodies.map(nearCarTris));
-      const cheapest = Math.min(...bodies.map(loCarTris));
-      drawCalls += Math.min(close, bodies.length) + 1;
-      triangles += close * (dearest - cheapest);
-    }
-  }
+  // NEAR_BODY.low covers LOW_TRAFFIC_RANGE plus chase-camera margin (lod.test.ts),
+  // so street traffic draws from one full-body pool with no split -lo pool.
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));
     const dearest = own.reduce((a, b) => (b.tris > a.tris ? b : a));
@@ -793,7 +804,12 @@ export function lowTierCost(
   // Worst case: truck in range. Repeated cart instances share one draw.
   add("vendors/truck");
   for (const cart of FOOD_CARTS)
-    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE) add("vendors/cart");
+    if (away(cart.at[0], cart.at[1]) <= FOOD_DRAW_RANGE)
+      add(
+        cart.kind === "hot-dog"
+          ? "meshy/street/ny-hotdog-cart"
+          : "vendors/cart",
+      );
   // In performance and balanced modes, low-tier NPC dolls wear their low twin
   // at any distance (DOLL_LOD lowNpc = [0, 0]), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(
