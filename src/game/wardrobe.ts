@@ -2,8 +2,11 @@
 // the short wear code a look carries. Each garment is its own doll model
 // (`<slot>-<id>.glb`, art/doll/blender/doll_outfits.py); looks from before
 // the wardrobe wear their outfit's garments (OUTFIT_WEAR).
+import { activeTier, allows } from "./age.ts";
 import { isColor } from "./color.ts";
 import { fabric } from "./fabrics.ts";
+
+export const COURIER_OUTFIT = "night-runner";
 
 /** The whole outfits: closet presets and shop items, each a set of
  * garments (OUTFIT_WEAR) in one color. */
@@ -30,6 +33,7 @@ export const OUTFITS = [
   { id: "white-tee", label: "White tee and jeans", thumbnail: false },
   { id: "suit", label: "Suit and tie", thumbnail: false },
   { id: "overalls", label: "Overalls", thumbnail: false },
+  { id: COURIER_OUTFIT, label: "Night runner", thumbnail: false },
 ] as const;
 
 /** One of OUTFITS' ids. */
@@ -47,6 +51,7 @@ export const SLOTS = [
   "bag",
   "belt",
   "scarf",
+  "glove",
 ] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -208,6 +213,1215 @@ export const GARMENTS = [
   },
   { id: "sash-tunic", slot: "top", label: "Sash tunic", from: null },
   { id: "waist-corset", slot: "top", label: "Laced corset", from: null },
+  {
+    id: "frankyaye-mini-skirt-01",
+    slot: "bottom",
+    label: "Mini skirt 01",
+    from: null,
+  },
+  {
+    id: "frankyaye-mini-skirt-02",
+    slot: "bottom",
+    label: "Mini skirt 02",
+    from: null,
+  },
+  {
+    id: "toigo-long-full-skirt",
+    slot: "bottom",
+    label: "Long full skirt",
+    from: null,
+  },
+  {
+    id: "toigo-skirt-with-lace-ruffle",
+    slot: "bottom",
+    label: "Skirt with lace ruffle",
+    from: null,
+  },
+  {
+    id: "toigo-tiered-mini-skirt",
+    slot: "bottom",
+    label: "Tiered mini skirt",
+    from: null,
+  },
+  {
+    id: "toigo-tiered-skirt",
+    slot: "bottom",
+    label: "Tiered skirt (Toigo)",
+    from: null,
+  },
+  {
+    id: "callharvey3d-harvey-pskirt01",
+    slot: "bottom",
+    label: "Harvey pskirt01",
+    from: null,
+  },
+  {
+    id: "elvs-asymmetrical-skirt",
+    slot: "bottom",
+    label: "Asymmetrical skirt (Elvaerwyn)",
+    from: null,
+  },
+  {
+    id: "elvs-disco-mini-skirt",
+    slot: "bottom",
+    label: "Disco mini skirt",
+    from: null,
+  },
+  {
+    id: "elvs-gored-midi-skirt",
+    slot: "bottom",
+    label: "Gored midi skirt",
+    from: null,
+  },
+  {
+    id: "elvs-pencil-skirt",
+    slot: "bottom",
+    label: "Pencil skirt (Elvaerwyn)",
+    from: null,
+  },
+  {
+    id: "elvs-pleated-plaid-mini-skirt",
+    slot: "bottom",
+    label: "Pleated plaid mini skirt",
+    from: null,
+  },
+  {
+    id: "mtknife-low-mini-skirt",
+    slot: "bottom",
+    label: "Low mini skirt (MtKnife)",
+    from: null,
+  },
+  {
+    id: "mtknife-pleated-mini-skirt",
+    slot: "bottom",
+    label: "Pleated mini skirt",
+    from: null,
+  },
+  {
+    id: "punkduck-black-mini-skirt",
+    slot: "bottom",
+    label: "Black mini skirt",
+    from: null,
+  },
+  {
+    id: "punkduck-jeans-skirt",
+    slot: "bottom",
+    label: "Jeans skirt",
+    from: null,
+  },
+  {
+    id: "punkduck-retro-polka-dot-skirt",
+    slot: "bottom",
+    label: "Retro polka dot skirt",
+    from: null,
+  },
+  {
+    id: "punkduck-skirt-native-american-fashion",
+    slot: "bottom",
+    label: "Skirt native american fashion",
+    from: null,
+  },
+  {
+    id: "scsouza-mini-denin-skirt",
+    slot: "bottom",
+    label: "Mini denin skirt",
+    from: null,
+  },
+  {
+    id: "cortu-cargo-pants",
+    slot: "bottom",
+    label: "Cargo pants (Cortu)",
+    from: null,
+  },
+  {
+    id: "cortu-jeans-shorts",
+    slot: "bottom",
+    label: "Jeans shorts",
+    from: null,
+  },
+  {
+    id: "toigo-harem-pants",
+    slot: "bottom",
+    label: "Harem pants (Toigo)",
+    from: null,
+  },
+  {
+    id: "toigo-wool-pants",
+    slot: "bottom",
+    label: "Wool pants (Toigo)",
+    from: null,
+  },
+  {
+    id: "elvs-disco-pants-double-ruffles",
+    slot: "bottom",
+    label: "Disco pants double ruffles",
+    from: null,
+  },
+  {
+    id: "elvs-disco-pants-single-ruffles",
+    slot: "bottom",
+    label: "Disco pants single ruffles",
+    from: null,
+  },
+  {
+    id: "elvs-disco-pants-skinny",
+    slot: "bottom",
+    label: "Disco pants skinny",
+    from: null,
+  },
+  {
+    id: "elvs-gored-elephant-pants",
+    slot: "bottom",
+    label: "Gored elephant pants",
+    from: null,
+  },
+  {
+    id: "elvs-jeans-bootcut",
+    slot: "bottom",
+    label: "Jeans bootcut",
+    from: null,
+  },
+  {
+    id: "elvs-jeans-straight-leg",
+    slot: "bottom",
+    label: "Jeans straight leg",
+    from: null,
+  },
+  {
+    id: "elvs-male-trouser",
+    slot: "bottom",
+    label: "Male trouser",
+    from: null,
+  },
+  {
+    id: "elvs-male-trouser-with-chain",
+    slot: "bottom",
+    label: "Male trouser with chain",
+    from: null,
+  },
+  {
+    id: "mindfront-female-trousers-1",
+    slot: "bottom",
+    label: "Female trousers 1",
+    from: null,
+  },
+  {
+    id: "mindfront-male-trousers-1",
+    slot: "bottom",
+    label: "Male trousers 1",
+    from: null,
+  },
+  {
+    id: "mindfront-male-trousers-2",
+    slot: "bottom",
+    label: "Male trousers 2",
+    from: null,
+  },
+  {
+    id: "punkduck-female-tight-jeans",
+    slot: "bottom",
+    label: "Female tight jeans",
+    from: null,
+  },
+  {
+    id: "punkduck-male-classic-jeans",
+    slot: "bottom",
+    label: "Male classic jeans",
+    from: null,
+  },
+  {
+    id: "elvs-male-swim-shorts1",
+    slot: "bottom",
+    label: "Male swim shorts1",
+    from: null,
+  },
+  {
+    id: "elvs-male-trouser-short-1",
+    slot: "bottom",
+    label: "Male trouser short 1",
+    from: null,
+  },
+  {
+    id: "elvs-male-trouser-short-2",
+    slot: "bottom",
+    label: "Male trouser short 2",
+    from: null,
+  },
+  {
+    id: "elvs-retro-girly-shorts1",
+    slot: "bottom",
+    label: "Retro girly shorts1",
+    from: null,
+  },
+  {
+    id: "mindfront-male-swimming-trunks-01",
+    slot: "bottom",
+    label: "Male swimming trunks 01",
+    from: null,
+  },
+  {
+    id: "mindfront-male-swimming-trunks-02",
+    slot: "bottom",
+    label: "Male swimming trunks 02",
+    from: null,
+  },
+  {
+    id: "mindfront-male-swimming-trunks-03",
+    slot: "bottom",
+    label: "Male swimming trunks 03",
+    from: null,
+  },
+  {
+    id: "punkduck-female-short-jeans",
+    slot: "bottom",
+    label: "Female short jeans",
+    from: null,
+  },
+  {
+    id: "elvs-crude-t-shirt-male",
+    slot: "top",
+    label: "Crude t shirt male",
+    from: null,
+  },
+  {
+    id: "joepal-crude-t-shirt-female",
+    slot: "top",
+    label: "Crude t shirt female",
+    from: null,
+  },
+  {
+    id: "namuhekam-male-polo-shirt",
+    slot: "top",
+    label: "Male polo shirt",
+    from: null,
+  },
+  {
+    id: "skalldyrssuppe-tube-top-funky-colors",
+    slot: "top",
+    label: "Tube top funky colors",
+    from: null,
+  },
+  {
+    id: "toigo-basic-tucked-t-shirt",
+    slot: "top",
+    label: "Basic tucked t shirt",
+    from: null,
+  },
+  {
+    id: "toigo-bodice-style-top",
+    slot: "top",
+    label: "Bodice style top",
+    from: null,
+  },
+  { id: "toigo-camisole-top", slot: "top", label: "Camisole top", from: null },
+  {
+    id: "toigo-fisherman-sweater",
+    slot: "top",
+    label: "Fisherman sweater (Toigo)",
+    from: null,
+  },
+  {
+    id: "toigo-keyhole-tank-top",
+    slot: "top",
+    label: "Keyhole tank top",
+    from: null,
+  },
+  {
+    id: "toigo-turtleneck-halter-top",
+    slot: "top",
+    label: "Turtleneck halter top",
+    from: null,
+  },
+  {
+    id: "elvs-hooded-sweat-jacket1",
+    slot: "outer",
+    label: "Hooded sweat jacket1",
+    from: null,
+  },
+  {
+    id: "elvs-male-boho-top1",
+    slot: "top",
+    label: "Male boho top1",
+    from: null,
+  },
+  {
+    id: "elvs-male-shirt-tie-tucked1",
+    slot: "top",
+    label: "Male shirt tie tucked1",
+    from: null,
+  },
+  {
+    id: "elvs-male-shirt-untucked-bd1",
+    slot: "top",
+    label: "Male shirt untucked bd1",
+    from: null,
+  },
+  {
+    id: "ews-striped-shirt",
+    slot: "top",
+    label: "Stripe-print shirt",
+    from: null,
+  },
+  {
+    id: "janexx-old-female-sweater",
+    slot: "top",
+    label: "Old female sweater",
+    from: null,
+  },
+  {
+    id: "mindfront-cardigan-long-open-front",
+    slot: "outer",
+    label: "Cardigan long open front",
+    from: null,
+  },
+  {
+    id: "mindfront-knitted-sweater-01",
+    slot: "top",
+    label: "Knitted sweater 01",
+    from: null,
+  },
+  {
+    id: "mindfront-knitted-sweater-02",
+    slot: "top",
+    label: "Knitted sweater 02",
+    from: null,
+  },
+  { id: "mindfront-lusekofta", slot: "top", label: "Lusekofta", from: null },
+  {
+    id: "punkduck-lace-up-blouse",
+    slot: "top",
+    label: "Lace up blouse",
+    from: null,
+  },
+  {
+    id: "punkduck-off-shoulder-long-sleeve-top",
+    slot: "top",
+    label: "Off shoulder long sleeve top",
+    from: null,
+  },
+  {
+    id: "drednicolson-asymmetric-tunic-and-sash",
+    slot: "top",
+    label: "Asymmetric tunic and sash",
+    from: null,
+  },
+  {
+    id: "drednicolson-short-tail-camo-tee",
+    slot: "top",
+    label: "Short tail camo tee",
+    from: null,
+  },
+  { id: "elvs-disco-top2", slot: "top", label: "Disco top2", from: null },
+  {
+    id: "elvs-disco-top-1-butterfly",
+    slot: "top",
+    label: "Disco top 1 butterfly",
+    from: null,
+  },
+  { id: "elvs-ladies-tank1", slot: "top", label: "Ladies tank1", from: null },
+  {
+    id: "elvs-male-athletic-tank1",
+    slot: "top",
+    label: "Male athletic tank1",
+    from: null,
+  },
+  {
+    id: "elvs-male-muscle-shirt1",
+    slot: "top",
+    label: "Male muscle shirt1",
+    from: null,
+  },
+  {
+    id: "elvs-male-tankshirt1",
+    slot: "top",
+    label: "Male tankshirt1",
+    from: null,
+  },
+  {
+    id: "elvs-ruffle-sleeve-peasant-blouse-1",
+    slot: "top",
+    label: "Ruffle sleeve peasant blouse 1",
+    from: null,
+  },
+  {
+    id: "mindfront-tank-top-01",
+    slot: "top",
+    label: "Tank top 01",
+    from: null,
+  },
+  {
+    id: "punkduck-high-neck-crop-top",
+    slot: "top",
+    label: "High neck crop top",
+    from: null,
+  },
+  { id: "punkduck-retro-top", slot: "top", label: "Retro top", from: null },
+  {
+    id: "punkduck-sleeveless-crop-top",
+    slot: "top",
+    label: "Sleeveless crop top (Punkduck)",
+    from: null,
+  },
+  {
+    id: "punkduck-sleeveless-shirt",
+    slot: "top",
+    label: "Sleeveless shirt",
+    from: null,
+  },
+  {
+    id: "punkduck-spaghetti-strap-tank-top",
+    slot: "top",
+    label: "Spaghetti strap tank top",
+    from: null,
+  },
+  {
+    id: "punkduck-tube-top",
+    slot: "top",
+    label: "Tube top (Punkduck)",
+    from: null,
+  },
+  { id: "punkduck-v-neck-top", slot: "top", label: "V neck top", from: null },
+  {
+    id: "aethelraed-flapper-dress",
+    slot: "dress",
+    label: "Flapper dress (Aethelraed)",
+    from: null,
+  },
+  { id: "mindfront-kimono", slot: "dress", label: "Kimono", from: null },
+  {
+    id: "toigo-bodice-dress-with-lace-ruffle-skirt",
+    slot: "dress",
+    label: "Bodice dress with lace ruffle skirt",
+    from: null,
+  },
+  {
+    id: "toigo-camisole-dress-with-full-skirt",
+    slot: "dress",
+    label: "Camisole dress with full skirt",
+    from: null,
+  },
+  {
+    id: "toigo-cut-out-dress",
+    slot: "dress",
+    label: "Cut out dress",
+    from: null,
+  },
+  {
+    id: "toigo-dress-with-tiered-skirt",
+    slot: "dress",
+    label: "Dress with tiered skirt",
+    from: null,
+  },
+  {
+    id: "toigo-halter-dress-knee-length",
+    slot: "dress",
+    label: "Halter dress knee length (Toigo)",
+    from: null,
+  },
+  {
+    id: "toigo-halter-dress-midi",
+    slot: "dress",
+    label: "Halter dress midi",
+    from: null,
+  },
+  {
+    id: "toigo-halter-dress-with-fluted-skirt",
+    slot: "dress",
+    label: "Halter dress with fluted skirt",
+    from: null,
+  },
+  {
+    id: "toigo-keyhole-neck-dress",
+    slot: "dress",
+    label: "Keyhole neck dress",
+    from: null,
+  },
+  {
+    id: "toigo-shift-dress",
+    slot: "dress",
+    label: "Shift dress (Toigo)",
+    from: null,
+  },
+  {
+    id: "toigo-strapless-ruffle-top-dress",
+    slot: "dress",
+    label: "Strapless ruffle top dress",
+    from: null,
+  },
+  {
+    id: "wdg-mycenaean-tunic",
+    slot: "dress",
+    label: "Mycenaean tunic",
+    from: null,
+  },
+  {
+    id: "elvs-crochet-baby-doll",
+    slot: "dress",
+    label: "Crochet baby doll",
+    from: null,
+  },
+  {
+    id: "elvs-double-handkerchief-halter-dress",
+    slot: "dress",
+    label: "Double handkerchief halter dress",
+    from: null,
+  },
+  {
+    id: "elvs-fashion-stylized-qipoa",
+    slot: "dress",
+    label: "Fashion stylized qipoa",
+    from: null,
+  },
+  {
+    id: "elvs-frilled-party-dress",
+    slot: "dress",
+    label: "Frilled party dress",
+    from: null,
+  },
+  {
+    id: "elvs-fringe-hippy-dress",
+    slot: "dress",
+    label: "Fringe hippy dress",
+    from: null,
+  },
+  {
+    id: "elvs-fringe-leather-dress",
+    slot: "dress",
+    label: "Fringe leather dress",
+    from: null,
+  },
+  {
+    id: "elvs-fringe-off-shoulder-dress",
+    slot: "dress",
+    label: "Fringe off shoulder dress",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress1",
+    slot: "dress",
+    label: "Goddess dress1",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress2",
+    slot: "dress",
+    label: "Goddess dress2",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress3",
+    slot: "dress",
+    label: "Goddess dress3",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress4",
+    slot: "dress",
+    label: "Goddess dress4",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress5",
+    slot: "dress",
+    label: "Goddess dress5",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress6",
+    slot: "dress",
+    label: "Goddess dress6",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress7",
+    slot: "dress",
+    label: "Goddess dress7",
+    from: null,
+  },
+  {
+    id: "elvs-goddess-dress8",
+    slot: "dress",
+    label: "Goddess dress8",
+    from: null,
+  },
+  {
+    id: "elvs-halter-dress-knee-length",
+    slot: "dress",
+    label: "Halter dress knee length (Elvaerwyn)",
+    from: null,
+  },
+  {
+    id: "elvs-halter-dress-long",
+    slot: "dress",
+    label: "Halter dress long",
+    from: null,
+  },
+  {
+    id: "elvs-halter-dress-mini",
+    slot: "dress",
+    label: "Halter dress mini",
+    from: null,
+  },
+  {
+    id: "elvs-halter-dress-tiered",
+    slot: "dress",
+    label: "Halter dress tiered",
+    from: null,
+  },
+  { id: "elvs-ladies-apron", slot: "outer", label: "Ladies apron", from: null },
+  {
+    id: "elvs-sarong-cover-up",
+    slot: "bottom",
+    label: "Sarong cover up",
+    from: null,
+  },
+  {
+    id: "elvs-simple-60s-dress",
+    slot: "dress",
+    label: "Simple 60s dress",
+    from: null,
+  },
+  {
+    id: "elvs-simple-fashion-dress-1",
+    slot: "dress",
+    label: "Simple fashion dress 1",
+    from: null,
+  },
+  {
+    id: "elvs-simple-fashion-dress-2",
+    slot: "dress",
+    label: "Simple fashion dress 2",
+    from: null,
+  },
+  {
+    id: "mindfront-ballet-dress-the-swan",
+    slot: "dress",
+    label: "Ballet dress the swan",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-01",
+    slot: "dress",
+    label: "F dress 01",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-02",
+    slot: "dress",
+    label: "F dress 02",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-03",
+    slot: "dress",
+    label: "F dress 03",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-04",
+    slot: "dress",
+    label: "F dress 04",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-05",
+    slot: "dress",
+    label: "F dress 05",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-06",
+    slot: "dress",
+    label: "F dress 06",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-07",
+    slot: "dress",
+    label: "F dress 07",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-08",
+    slot: "dress",
+    label: "F dress 08",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-09",
+    slot: "dress",
+    label: "F dress 09",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-10",
+    slot: "dress",
+    label: "F dress 10",
+    from: null,
+  },
+  {
+    id: "mindfront-f-dress-11",
+    slot: "dress",
+    label: "F dress 11",
+    from: null,
+  },
+  {
+    id: "punkduck-black-cocktail-dress",
+    slot: "dress",
+    label: "Black cocktail dress",
+    from: null,
+  },
+  {
+    id: "punkduck-evening-gown",
+    slot: "dress",
+    label: "Evening gown (Punkduck)",
+    from: null,
+  },
+  {
+    id: "punkduck-figure-skating-dress",
+    slot: "dress",
+    label: "Figure skating dress",
+    from: null,
+  },
+  {
+    id: "punkduck-medieval-dress",
+    slot: "dress",
+    label: "Medieval dress",
+    from: null,
+  },
+  {
+    id: "punkduck-middle-length-qipao",
+    slot: "dress",
+    label: "Middle length qipao",
+    from: null,
+  },
+  {
+    id: "punkduck-tube-dress",
+    slot: "dress",
+    label: "Tube dress (Punkduck)",
+    from: null,
+  },
+  {
+    id: "punkduck-winter-coat",
+    slot: "outer",
+    label: "Winter coat",
+    from: null,
+  },
+  {
+    id: "kwnet-at-pantyhose01",
+    slot: "legwear",
+    label: "At pantyhose01",
+    from: null,
+  },
+  {
+    id: "marco-105-armsleeve02",
+    slot: "glove",
+    label: "105 armsleeve02",
+    from: null,
+  },
+  {
+    id: "marco-105-stocking01",
+    slot: "legwear",
+    label: "105 stocking01",
+    from: null,
+  },
+  {
+    id: "marco-105-stocking02",
+    slot: "legwear",
+    label: "105 stocking02",
+    from: null,
+  },
+  {
+    id: "punkduck-strappy-lace-thong",
+    slot: "bottom",
+    label: "Strappy lace thong",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "v0rt3x-armsleeves-black-fishnet-large",
+    slot: "glove",
+    label: "Armsleeves black fishnet large",
+    from: null,
+  },
+  {
+    id: "v0rt3x-armsleeves-black-fishnet-medium",
+    slot: "glove",
+    label: "Armsleeves black fishnet medium",
+    from: null,
+  },
+  {
+    id: "v0rt3x-armsleeves-black-fishnet-small",
+    slot: "glove",
+    label: "Armsleeves black fishnet small",
+    from: null,
+  },
+  {
+    id: "v0rt3x-armsleeves-white-fishnet-large",
+    slot: "glove",
+    label: "Armsleeves white fishnet large",
+    from: null,
+  },
+  {
+    id: "v0rt3x-armsleeves-white-fishnet-medium",
+    slot: "glove",
+    label: "Armsleeves white fishnet medium",
+    from: null,
+  },
+  {
+    id: "v0rt3x-armsleeves-white-fishnet-small",
+    slot: "glove",
+    label: "Armsleeves white fishnet small",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-black-fishnet-large",
+    slot: "legwear",
+    label: "Stockings black fishnet large",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-black-fishnet-medium",
+    slot: "legwear",
+    label: "Stockings black fishnet medium",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-black-fishnet-small",
+    slot: "legwear",
+    label: "Stockings black fishnet small",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-white-fishnet-large",
+    slot: "legwear",
+    label: "Stockings white fishnet large",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-white-fishnet-medium",
+    slot: "legwear",
+    label: "Stockings white fishnet medium",
+    from: null,
+  },
+  {
+    id: "v0rt3x-stockings-white-fishnet-small",
+    slot: "legwear",
+    label: "Stockings white fishnet small",
+    from: null,
+  },
+  {
+    id: "wolgade-female-panties-01",
+    slot: "bottom",
+    label: "Female panties 01",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "wolgade-female-top-01",
+    slot: "top",
+    label: "Female top 01",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-bow-bottom-panty",
+    slot: "bottom",
+    label: "Bow bottom panty",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-bow-front-bra",
+    slot: "top",
+    label: "Bow front bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-crude-bootyshorts",
+    slot: "bottom",
+    label: "Crude bootyshorts",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-lace-panty",
+    slot: "bottom",
+    label: "Lace panty",
+    from: null,
+    adultOnly: true,
+  },
+  { id: "jaldmic-stockings", slot: "legwear", label: "Stockings", from: null },
+  { id: "mindfront-bikini-01", slot: "dress", label: "Bikini 01", from: null },
+  {
+    id: "punkduck-babydoll",
+    slot: "dress",
+    label: "Babydoll",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-bandeau-bikini-bra",
+    slot: "top",
+    label: "Bandeau bikini bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-bandeau-bikini-slip",
+    slot: "bottom",
+    label: "Bandeau bikini slip",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-bandeau-bra",
+    slot: "top",
+    label: "Bandeau bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-bikini02-bra",
+    slot: "top",
+    label: "Bikini02 bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-bikini02-slip",
+    slot: "bottom",
+    label: "Bikini02 slip",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-brazilian-bikini-bra",
+    slot: "top",
+    label: "Brazilian bikini bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-brazilian-bikini-slip",
+    slot: "bottom",
+    label: "Brazilian bikini slip",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-french-lingerie-bra",
+    slot: "top",
+    label: "French lingerie bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-french-lingerie-mini-briefs",
+    slot: "bottom",
+    label: "French lingerie mini briefs",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-french-lingerie-stockings",
+    slot: "legwear",
+    label: "French lingerie stockings",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-french-lingerie-suspender-belt",
+    slot: "legwear",
+    label: "French lingerie suspender belt",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-french-lingerie-thong",
+    slot: "bottom",
+    label: "French lingerie thong",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-frill-bikini-bottom",
+    slot: "bottom",
+    label: "Frill bikini bottom",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-frill-bikini-top",
+    slot: "top",
+    label: "Frill bikini top",
+    from: null,
+    adultOnly: true,
+  },
+  { id: "punkduck-sport-bra", slot: "top", label: "Sport bra", from: null },
+  {
+    id: "punkduck-sport-briefs",
+    slot: "bottom",
+    label: "Sport briefs",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-string-2",
+    slot: "bottom",
+    label: "String 2",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-string-4",
+    slot: "bottom",
+    label: "String 4",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-string-5",
+    slot: "bottom",
+    label: "String 5",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-all-tied-up-bikini",
+    slot: "dress",
+    label: "All tied up bikini",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-bandeau-swimwear-top-1",
+    slot: "top",
+    label: "Bandeau swimwear top 1",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-camisole1",
+    slot: "top",
+    label: "Camisole1",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-swimwear-micro-shorts",
+    slot: "bottom",
+    label: "Swimwear micro shorts",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "elvs-vintage-swimwear1-50s-strapless",
+    slot: "dress",
+    label: "Vintage swimwear1 50s strapless",
+    from: null,
+  },
+  {
+    id: "joepal-plain-bra",
+    slot: "top",
+    label: "Plain bra",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "mindfront-f-one-piece-swimsuit-01",
+    slot: "dress",
+    label: "F one piece swimsuit 01",
+    from: null,
+  },
+  {
+    id: "punkduck-female-strapless-bodysuit",
+    slot: "dress",
+    label: "Female strapless bodysuit",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "punkduck-halterneck-romper",
+    slot: "dress",
+    label: "Halterneck romper",
+    from: null,
+  },
+  {
+    id: "punkduck-one-piece-bikini01",
+    slot: "dress",
+    label: "One piece bikini01",
+    from: null,
+  },
+  {
+    id: "punkduck-shapewear",
+    slot: "dress",
+    label: "Shapewear",
+    from: null,
+    adultOnly: true,
+  },
+  {
+    id: "joepal-crude-high-socks",
+    slot: "legwear",
+    label: "Crude high socks",
+    from: null,
+  },
+  {
+    id: "toigo-lace-frill-socks",
+    slot: "legwear",
+    label: "Lace frill socks",
+    from: null,
+  },
+  {
+    id: "culturalibre-hero-heroine-gloves-1",
+    slot: "glove",
+    label: "Hero heroine gloves 1",
+    from: null,
+  },
+  {
+    id: "culturalibre-hero-heroine-gloves-2",
+    slot: "glove",
+    label: "Hero heroine gloves 2",
+    from: null,
+  },
+  {
+    id: "culturalibre-hero-heroine-gloves-3",
+    slot: "glove",
+    label: "Hero heroine gloves 3",
+    from: null,
+  },
+  {
+    id: "culturalibre-hero-heroine-gloves-4",
+    slot: "glove",
+    label: "Hero heroine gloves 4",
+    from: null,
+  },
+  {
+    id: "culturalibre-hero-heroine-gloves-5",
+    slot: "glove",
+    label: "Hero heroine gloves 5",
+    from: null,
+  },
+  {
+    id: "learning-mma-fighting-gloves",
+    slot: "glove",
+    label: "Mma fighting gloves",
+    from: null,
+  },
+  { id: "toigo-gloves-long", slot: "glove", label: "Gloves long", from: null },
+  {
+    id: "toigo-gloves-medium",
+    slot: "glove",
+    label: "Gloves medium",
+    from: null,
+  },
+  {
+    id: "toigo-gloves-short",
+    slot: "glove",
+    label: "Gloves short",
+    from: null,
+  },
   { id: "flares", slot: "bottom", label: "Flares", from: "flares" },
   { id: "satin-mini", slot: "bottom", label: "Satin mini", from: "mini" },
   { id: "skinny-jeans", slot: "bottom", label: "Skinny jeans", from: "jeans" },
@@ -542,6 +1756,12 @@ export const GARMENTS = [
   { id: "moto-jacket", slot: "outer", label: "Moto jacket", from: null },
   { id: "track-jacket", slot: "outer", label: "Track jacket", from: null },
   { id: "bomber", slot: "outer", label: "Bomber jacket", from: null },
+  {
+    id: "courier-jacket",
+    slot: "outer",
+    label: "Night runner jacket",
+    from: COURIER_OUTFIT,
+  },
   { id: "windbreaker", slot: "outer", label: "Windbreaker", from: null },
   { id: "blazer", slot: "outer", label: "Blazer", from: null },
   {
@@ -596,6 +1816,14 @@ export const GARMENTS = [
   { id: "beret", slot: "hat", label: "Beret", from: null },
   { id: "sun-hat", slot: "hat", label: "Sun hat", from: null },
   { id: "cowboy-hat", slot: "hat", label: "Cowboy hat", from: null },
+  {
+    id: "thorn-crown",
+    slot: "hat",
+    label: "Thorn crown",
+    from: null,
+  },
+  { id: "xmas-cap", slot: "hat", label: "Christmas cap", from: null },
+  { id: "bag-on-head", slot: "hat", label: "Paper bag costume", from: null },
   // bags (MakeHuman's equipment03 pack, fitted by footwear.py)
   { id: "shoulder-bag", slot: "bag", label: "Shoulder bag", from: null },
   { id: "handbag", slot: "bag", label: "Handbag", from: null },
@@ -630,6 +1858,7 @@ export const GARMENTS = [
   slot: Slot;
   label: string;
   from: Outfit | null;
+  adultOnly?: true;
 }[];
 
 export type Garment = (typeof GARMENTS)[number];
@@ -642,6 +1871,7 @@ const SHARED_TUCK: Partial<Record<GarmentId, GarmentId>> = {
   "football-jersey": "boat-neck-tee",
   "track-jacket": "moto-jacket",
   bomber: "moto-jacket",
+  "courier-jacket": "moto-jacket",
   "varsity-jacket": "denim-jacket",
 };
 
@@ -687,11 +1917,16 @@ export type Wear = Partial<Record<Slot, Worn>>;
 
 /** The catalog entry for an id, if it is one. */
 export const garment = (id: unknown): Garment | undefined =>
-  GARMENTS.find((g) => g.id === id);
+  GARMENTS.find((g) => g.id === id && garmentAvailable(g));
+
+/** Whether a garment is available at the active age tier. */
+export function garmentAvailable(g: Garment): boolean {
+  return !("adultOnly" in g) || allows(activeTier(), "adult-clothing");
+}
 
 /** The garments for one slot, in catalog order. */
 export const garmentsIn = (slot: Slot): Garment[] =>
-  GARMENTS.filter((g) => g.slot === slot);
+  GARMENTS.filter((g) => g.slot === slot && garmentAvailable(g));
 
 /** The garments each old outfit was: looks without a wear code wear these,
  * all in the outfit's color. The fur coats were worn over nothing seen, so
@@ -717,6 +1952,7 @@ export const OUTFIT_WEAR: Record<Outfit, readonly GarmentId[]> = {
   "white-tee": ["white-tee", "straight-jeans"],
   suit: ["suit-jacket", "suit-trousers"],
   overalls: ["overalls"],
+  [COURIER_OUTFIT]: ["classic-tee", "cargo-pants", "courier-jacket"],
 };
 
 /** An outfit's garments, all in one color. */
@@ -812,7 +2048,9 @@ export function putOn(
  * taken off. Tops, bottoms and one-pieces are only ever swapped, never left
  * bare. */
 export function takeOff(wear: Wear, slot: Slot): Wear {
-  if (!["outer", "legwear", "hat", "bag", "belt", "scarf"].includes(slot))
+  if (
+    !["outer", "legwear", "hat", "bag", "belt", "scarf", "glove"].includes(slot)
+  )
     return wear;
   const next = { ...wear };
   delete next[slot];

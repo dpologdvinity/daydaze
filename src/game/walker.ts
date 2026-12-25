@@ -1,30 +1,151 @@
 // The player's walking state and its fixed-rate step. The renderer
 // interpolates between steps, so speed is the same at any frame rate.
-import { stepInArea, clampToArea, type WalkArea } from "./area.ts";
+import { clampToArea, stepInArea, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
+import type { SolidVolume } from "./solids.ts";
+const SEAT_EXIT_GRACE = 0.65;
 import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
+import { walkDetour } from "./walkRoute.ts";
 
 /** Seconds per simulation step: walking runs at a fixed rate, whatever the frame rate. */
 export const SIM_STEP = 1 / SIM_HZ;
+/** Initial vertical velocity on a jump (apex ~0.65 m at GRAVITY = 20 m/s²). */
+export const JUMP_VY = 5.1;
+/** Downward acceleration in m/s² for jumping and falling. */
+export const GRAVITY = 20;
+/** Moving support speed (m/s) at or above which a standing walker is knocked off. */
+export const SUPPORT_KNOCKOFF_SPEED = 3;
+/** Minimum upward velocity (m/s) applied when knocked off a fast-moving support. */
+export const SUPPORT_KNOCKOFF_VY = 1.5;
+
+/** Active climb interpolation state between `from` and `to`. */
+export type ClimbState = {
+  from: readonly [number, number, number];
+  to: readonly [number, number, number];
+  t: number;
+  duration: number;
+  solidId: string;
+};
+
+/** Vertical, climbing, and seat-trigger fields carried by a 3D walker. */
+export type Walker3DFields = {
+  y: number;
+  vy: number;
+  grounded: boolean;
+  supportId: string | null;
+  climb: ClimbState | null;
+  lastSeatId: string | null;
+  seatExitCooldown: number;
+};
 
 /** The simulated walking state. The renderer interpolates between steps. */
 export type Walker = {
   pos: Vec2;
   yaw: number;
   target: Vec2 | null;
+  /** The target stays the final click; intermediate legs are internal. */
+  route?: { destination: Vec2; waypoints: Vec2[] };
   /** Set once a portal fires, so it fires once per visit. */
   leaving: boolean;
+} & Walker3DFields;
+
+export type Step3DOptions = {
+  statics: readonly SolidVolume[];
+  dynamics?: readonly SolidVolume[];
+  groundHeightAt?: (x: number, z: number) => number;
+  jumpPressed?: boolean;
+  occupiedSeats?: ReadonlySet<string>;
+};
+
+export type Step3DResult = {
+  moved: boolean;
+  portal: Portal | null;
+  autoSit: string | null;
+  jumped: boolean;
+  climbed: boolean;
+  landed: boolean;
 };
 
 export function createWalker(spawn: Spawn): Walker {
-  return { pos: spawn.position, yaw: spawn.yaw, target: null, leaving: false };
+  return {
+    pos: spawn.position,
+    yaw: spawn.yaw,
+    target: null,
+    leaving: false,
+    y: 0,
+    vy: 0,
+    grounded: true,
+    supportId: null,
+    climb: null,
+    lastSeatId: null,
+    seatExitCooldown: 0,
+  };
+}
+
+/** Records that the walker just stood up from `seatId` so auto-sit waits out the grace window. */
+export function markSeatExit(walker: Walker, seatId: string): void {
+  walker.lastSeatId = seatId;
+  walker.seatExitCooldown = SEAT_EXIT_GRACE;
+}
+
+/**
+ * Zero-allocation variant of {@link applySupportMotion} for per-frame loops.
+ * Below `knockOffSpeed` the walker rides along; at or above it she detaches
+ * with a small upward impulse so she drops off instead of floating in midair.
+ * Only allocates a new `pos` tuple when carrying a nonzero move.
+ * Returns `true` when the walker was knocked off.
+ */
+export function stepSupportMotion(
+  walker: Walker,
+  id: string,
+  dx: number,
+  dz: number,
+  speed: number,
+  knockOffSpeed = SUPPORT_KNOCKOFF_SPEED,
+): boolean {
+  if (!walker.grounded || walker.supportId !== id) {
+    return false;
+  }
+  if (Math.abs(speed) >= knockOffSpeed) {
+    walker.grounded = false;
+    walker.supportId = null;
+    walker.vy = Math.max(walker.vy, SUPPORT_KNOCKOFF_VY);
+    return true;
+  }
+  if (dx !== 0 || dz !== 0) {
+    walker.pos = [walker.pos[0] + dx, walker.pos[1] + dz];
+  }
+  return false;
+}
+
+/**
+ * Applies horizontal motion `(dx, dz)` from a moving support solid identified
+ * by `id` when the walker is grounded on it. Below `knockOffSpeed` the walker
+ * rides along; at or above it she detaches with a small upward impulse so she
+ * drops off instead of floating in midair.
+ */
+export function applySupportMotion(
+  walker: Walker,
+  id: string,
+  dx: number,
+  dz: number,
+  speed: number,
+  knockOffSpeed = SUPPORT_KNOCKOFF_SPEED,
+): { knockedOff: boolean } {
+  return {
+    knockedOff: stepSupportMotion(walker, id, dx, dz, speed, knockOffSpeed),
+  };
 }
 
 /** Sends a click on the floor to the walker as a target. */
 export function setTarget(walker: Walker, area: WalkArea, point: Vec2) {
-  walker.target = clampToArea(area, point);
+  const destination = clampToArea(area, point);
+  walker.target = destination;
+  const waypoints = walkDetour(area, walker.pos, destination);
+  if (waypoints.length) walker.route = { destination, waypoints };
+  else delete walker.route;
 }
 
 /** The shortest signed turn from `from` to `to`, in (-pi, pi]. */
@@ -46,7 +167,10 @@ export function stepWalker(
   speedScale = 1,
 ): { moved: boolean; portal: Portal | null } {
   const from = walker.pos;
-  let goal = walker.target;
+  if (walker.route && (intent || walker.route.destination !== walker.target))
+    delete walker.route;
+  const route = walker.route;
+  let goal = route?.waypoints[0] ?? walker.target;
   if (intent) {
     walker.target = null;
     goal = [from[0] + intent[0], from[1] + intent[1]];
@@ -63,11 +187,17 @@ export function stepWalker(
   walker.pos = next;
   // stop at the target, or when pinned against an edge
   const arrived = next[0] === goal[0] && next[1] === goal[1];
-  if (!moved || arrived) walker.target = null;
+  if (arrived && route?.waypoints.length) {
+    route.waypoints.shift();
+  } else if (!moved || arrived) {
+    walker.target = null;
+    delete walker.route;
+  }
   const portal = portalAt(area, next);
   if (portal) {
     walker.leaving = true;
     walker.target = null;
+    delete walker.route;
   }
   return { moved, portal };
 }

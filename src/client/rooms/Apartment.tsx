@@ -4,6 +4,8 @@
 // floor) plus the furniture, art and pottery they placed, drawn from the home
 // save. The shell's fittings are one merged Kit (./apartmentbuild/build.ts);
 // the furniture, carry and hotspot logic below is unchanged.
+import { ADULT_OK } from "../adult.ts";
+import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
 import { pottery } from "./pottery/session.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
@@ -14,6 +16,11 @@ import {
   printArtwork,
   type Furniture,
 } from "../../game/home/decor.ts";
+import { homeSolids } from "../../game/home/decorSolids.ts";
+import { homeSeats } from "../../game/seats.ts";
+import { seatSolidsOf } from "../../game/seatSolids.ts";
+import { stepWalker3D } from "../../game/walker3d.ts";
+import { setApartmentStaticData } from "../city/cityStaticStore.ts";
 import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -45,6 +52,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
+import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
 // Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
@@ -87,6 +95,18 @@ export function Apartment({
   }, []);
   // leaving the flat turns everything back on
   useEffect(() => resetHome, []);
+  const apartmentPhysics = useMemo(() => {
+    const seats = homeSeats(standing.furniture);
+    return {
+      statics: [...homeSolids(standing.furniture), ...seatSolidsOf(seats)],
+      seatById: new Map(seats.map((s) => [s.id, s])),
+      step3D: stepWalker3D,
+    };
+  }, [standing.furniture]);
+  useEffect(() => {
+    setApartmentStaticData(apartmentPhysics);
+    return () => setApartmentStaticData(null);
+  }, [apartmentPhysics]);
   const { wall, floorGroups } = useMemo(
     () => groupApartmentFurniture(standing.furniture, off),
     [standing.furniture, off],
@@ -118,6 +138,7 @@ export function Apartment({
       <PortalPads room={ROOMS.apartment} color="#ffd166" />
       <Walls />
       <HungPainting />
+      {onHome && <ApartmentPhotos />}
       <PotteryShelf />
       <BouquetVase />
       {wall.map(({ item, lit, key }) => (
@@ -142,6 +163,7 @@ export function Apartment({
         <boxGeometry args={[0.9, 2.2, 0.5]} />
         <meshStandardMaterial color="#8a6a4a" roughness={0.7} />
       </mesh>
+      {ADULT_OK && onHome && <GrowStation />}
       {/* the second window, in the west wall, with an air conditioner on its sill */}
       <mesh position={[-3.945, 1.6, 2]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[1.4, 1.2]} />
@@ -533,8 +555,8 @@ function buildDressing() {
   plant(b, { x: -2.1, y: 1.11, z: -2.85 }, 0.6);
   stringLights(b, [-2.6, 2.6, -2.85], [-0.4, 2.6, -2.85], 9, "#ffd8a0", 0.18);
   poster(b, { x: 1.4, y: 1.8, z: -2.93 }, 1, 0.7, 0.9, GOLD);
-  poster(b, { x: -3.93, y: 1.7, z: -0.6, ry: Math.PI / 2 }, 6, 0.6, 0.8, GOLD);
-  poster(b, { x: -3.93, y: 1.9, z: 0.6, ry: Math.PI / 2 }, 3, 0.5, 0.5, GOLD);
+  poster(b, { x: -3.93, y: 1.7, z: -1.25, ry: Math.PI / 2 }, 6, 0.6, 0.8, GOLD);
+  poster(b, { x: -3.93, y: 1.9, z: 1, ry: Math.PI / 2 }, 3, 0.5, 0.5, GOLD);
   return b.build();
 }
 

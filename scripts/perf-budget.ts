@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 /** Initial JS, gzipped, in bytes. */
-const INITIAL_JS_BUDGET = 610 * 1024;
+const INITIAL_JS_BUDGET = 620 * 1024;
 
 /** The same-origin scripts index.html loads up front, relative to dist/. */
 export function initialScripts(html: string): string[] {

@@ -4,13 +4,12 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { byTier } from "../../game/age.ts";
+import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { VenueCard } from "./VenueCard.tsx";
-import { WeeklyBoards } from "./WeeklyBoards.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import { InviteButton } from "../net/InviteButton.tsx";
@@ -19,39 +18,34 @@ import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
-import { CarPicker } from "../city/CarPicker.tsx";
 import { driving } from "../world/driving.ts";
-import { collectionsBook } from "./Collections.tsx";
+import { collectionsBook } from "./collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "./GameMenu.tsx";
 import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
-import { GasMartPanel } from "../inventory/GasMartPanel.tsx";
-import { PouchPanel } from "../inventory/PouchPanel.tsx";
-import { WeedShopPanel } from "../inventory/WeedShopPanel.tsx";
 import { TaxiPanel } from "../city/TaxiPanel.tsx";
 import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import { FuelStop } from "../city/FuelStop.tsx";
-import { SmokingPrompt } from "../city/SmokingPrompt.tsx";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/body.ts";
 import { type PurchaseResult, type ShopId } from "../../game/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { PRICES } from "../../game/market.ts";
 import { take } from "../effects/high.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
-import { ShopPanel } from "./ShopPanel.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
-import { openShop } from "./shopRequest.ts";
-import { takePhoto } from "../world/Photo.tsx";
+import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
+import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
 import {
   CocktailIcon,
@@ -78,17 +72,51 @@ import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
-import { VenueGames } from "./Minigames.tsx";
+import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
 import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
+const GasMartPanel = lazy(() =>
+  import("../inventory/GasMartPanel.tsx").then((m) => ({
+    default: m.GasMartPanel,
+  })),
+);
+const WeedShopPanel = lazy(() =>
+  import("../inventory/WeedShopPanel.tsx").then((m) => ({
+    default: m.WeedShopPanel,
+  })),
+);
+const SmokingPrompt = lazy(() =>
+  import("../city/SmokingPrompt.tsx").then((m) => ({
+    default: m.SmokingPrompt,
+  })),
+);
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
 const VolleyStop = lazy(() =>
   import("../city/VolleyStop.tsx").then((m) => ({ default: m.VolleyStop })),
+);
+const FieldGamesPanel = lazy(() =>
+  import("../city/FieldGamesPanel.tsx").then((m) => ({
+    default: m.FieldGamesPanel,
+  })),
 );
 const ParkPanel = lazy(() =>
   import("../city/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
@@ -157,7 +185,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Jade Whisk and Pearl Ledger. Tap the server for a drink and sip it, or work the boba bar yourself.",
   "ube-bakery": "Purple Pandesal. Tap the baker for a treat, then eat it.",
   speedway: "Pit lane. Tap a spot to race or ride the bumper cars.",
-  city: "The city after dark. Tap the street or use WASD, walk into a lit door, or head south to the beach.",
+  city: "The city after dark. Tap the street or use WASD, walk into a lit door, head south to the beach, or visit Uptown Park for field games.",
   apartment:
     "Your flat. Use the decorating panel to place furniture and lock the door. Tap the blue shelf to practice pocketing before you try a real shop.",
   "haunted-house":
@@ -257,6 +285,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
     "Starboard Marina. Fish off the end of the long dock: cast out, then strike the moment the bobber dips. Coral pours at the yacht club.",
   yacht:
     "The Starlight. Dance under the string lights, chat with the captain, grab a mocktail from Mia, or relax in the hot tub as the yacht loops the bay.",
+  "boxing-gym":
+    "Glitter Gloves Boxing. Spar with the trainer or challenge a nearby player.",
   gym: "Flip City Gymnastics. Start the floor routine and press as each ring closes to stick your tumbles for the judges.",
   skatepark:
     "Concrete Wave Skatepark. Drop in on the half-pipe and time your tricks at the lip, or put on skates and roll around.",
@@ -415,10 +445,23 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
+  const { open: openShopId } = shopRequest.use();
+  useEffect(() => {
+    if (!openShopId) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeShop();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [openShopId]);
+  const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
+  const shopVenue =
+    venue === "thrift-temple" || venue === "salon" ? venue : null;
+  const shopClosed = useServiceStatus(shopVenue);
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
@@ -536,16 +579,20 @@ export function Overlay({
         )}
       </Dressing>
 
-      <ShopPanel
-        coins={coins}
-        wardrobe={wardrobe}
-        look={look}
-        setLook={setLook}
-        onBuy={onBuy}
-        crime={crime}
-        onSteal={onSteal}
-        onCaught={onCaught}
-      />
+      {openShopId && (
+        <LazyPanel onContinue={closeShop}>
+          <ShopPanel
+            coins={coins}
+            wardrobe={wardrobe}
+            look={look}
+            setLook={setLook}
+            onBuy={onBuy}
+            crime={crime}
+            onSteal={onSteal}
+            onCaught={onCaught}
+          />
+        </LazyPanel>
+      )}
       <RoomPanel room={venue} />
       {room === "city" && <FuelStop coins={coins} onSpend={onSpend} />}
       {room === "city" && (
@@ -555,6 +602,9 @@ export function Overlay({
           </LazyPanel>
           <LazyPanel>
             <ParkPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <FieldGamesPanel />
           </LazyPanel>
           <LazyPanel>
             <BandPanel />
@@ -568,17 +618,31 @@ export function Overlay({
         </>
       )}
       <VendingPanel coins={coins} onSpend={onSpend} />
-      <PouchPanel />
-      <SmokingPrompt room={room} />
-      {room === "city" && <GasMartPanel />}
-      {room === "green-haze" && (
-        <WeedShopPanel shop="dispensary" title="Dispensary" />
+      {allows(activeTier(), "drugs") && (
+        <>
+          <LazyPanel>
+            <PouchPanel />
+          </LazyPanel>
+          <LazyPanel>
+            <SmokingPrompt room={room} />
+          </LazyPanel>
+          {room === "city" && (
+            <LazyPanel>
+              <GasMartPanel />
+            </LazyPanel>
+          )}
+          {room === "green-haze" && (
+            <LazyPanel>
+              <WeedShopPanel shop="dispensary" title="Dispensary" />
+            </LazyPanel>
+          )}
+        </>
       )}
       <Suspense fallback={null}>
         {room === "vinyl-vault" && (
           <RecordsPanel coins={coins} records={records} onBuy={onBuyRecord} />
         )}
-        {room === "dealership" && (
+        {venue === "dealership" && (
           <DealershipPanel
             coins={coins}
             garage={garage}
@@ -678,11 +742,14 @@ export function Overlay({
             )}
             {room === "market" && (
               <>
+                {marketClosed && <span role="status">{marketClosed}</span>}
                 <button
                   type="button"
                   className="drink"
+                  disabled={!!marketClosed}
                   onClick={() => {
-                    if (onSpend(PRICES.snack)) consumeFood("food");
+                    if (serviceIsOpen("market") && onSpend(PRICES.snack))
+                      consumeFood("food");
                   }}
                 >
                   Buy a snack ({PRICES.snack} coins)
@@ -690,8 +757,10 @@ export function Overlay({
                 <button
                   type="button"
                   className="drink"
+                  disabled={!!marketClosed}
                   onClick={() => {
-                    if (onSpend(PRICES.water)) consumeFood("drink");
+                    if (serviceIsOpen("market") && onSpend(PRICES.water))
+                      consumeFood("drink");
                   }}
                 >
                   Buy a water ({PRICES.water} coins)
@@ -764,19 +833,25 @@ export function Overlay({
         {/* the room's games and shops: compact chips at the bottom right */}
         <div className="dock-nav">
           <VenueGames room={venue} onPlay={onPlayGame} />
-          {(room === "thrift-temple" || room === "salon") && (
+          {shopVenue && (
             <nav className="venue-games" aria-label="Shops in this room">
               <button
                 type="button"
                 onClick={() =>
-                  room === "thrift-temple"
-                    ? openShop("thrift", "Thrift Temple")
-                    : openShop("salon", "The Blowout Bar")
+                  shopVenue === "thrift-temple"
+                    ? openShop("thrift", "Thrift Temple", "thrift-temple")
+                    : openShop("salon", "The Blowout Bar", "salon")
                 }
               >
-                {room === "thrift-temple"
+                {shopVenue === "thrift-temple"
                   ? "Shop at Thrift Temple"
                   : "Shop at the Blowout Bar"}
+                {shopClosed && (
+                  <>
+                    <br />
+                    {shopClosed}
+                  </>
+                )}
               </button>
             </nav>
           )}
@@ -788,7 +863,7 @@ export function Overlay({
                     key={store.id}
                     type="button"
                     onClick={() =>
-                      store.shop && openShop(store.shop, store.name)
+                      store.shop && openShop(store.shop, store.name, "galleria")
                     }
                   >
                     Shop at {store.name}
@@ -819,7 +894,9 @@ export function Overlay({
             }
           >
             <LadderPanel progression={progression} shifts={shifts} />
-            <WeeklyBoards />
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"
@@ -921,7 +998,9 @@ export function Overlay({
             </div>
             <InviteButton />
             {room === "city" && (
-              <CarPicker car={car} garage={garage} onChange={setCar} />
+              <LazyPanel>
+                <CarPicker car={car} garage={garage} onChange={setCar} />
+              </LazyPanel>
             )}
           </GameMenu>
         </div>

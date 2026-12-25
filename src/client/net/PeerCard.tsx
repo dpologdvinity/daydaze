@@ -2,11 +2,14 @@
 // to a party, a ride or a race (friends only), a karaoke duet, cards, a dance or a cook-off, mute, block,
 // report and (for admins) ban.
 
+import { useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { activeTier } from "../../game/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
+import { askFight } from "../fight/session.ts";
+import { fightPosition } from "../fight/state.ts";
 import { askTogether } from "./together.ts";
 import { askToCook } from "./cookOff.ts";
 import { inviteToParty } from "./party.ts";
@@ -29,6 +32,7 @@ const REASONS = [
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
+  const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
   const [reporting, setReporting] = useState(false);
   const [banning, setBanning] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -150,6 +154,7 @@ export function PeerCard(): JSX.Element | null {
       </button>
       <button
         type="button"
+        disabled={!!cookClosed}
         onClick={() => {
           askToCook(open.id, open.name);
           close();
@@ -157,6 +162,18 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
+      {fightPosition.venue === "boxing-gym" && !muted && (
+        <button
+          type="button"
+          onClick={() => {
+            askFight(open.id);
+            close();
+          }}
+        >
+          Challenge to a fight
+        </button>
+      )}
+      {cookClosed && <p>Kamayan Hall: {cookClosed}</p>}
       <div className="game-row" role="group" aria-label="Do something together">
         {availableTogether(activeTier(), session?.room()?.roomId ?? "city").map(
           (e) => (

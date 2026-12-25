@@ -13,8 +13,10 @@ import type { PrizeGame } from "../../game/prizes.ts";
 import type { Job } from "../../game/shifts.ts";
 import type { Ladder } from "../../game/progression/progression.ts";
 import {
+  PROGRESS_REV_HEADER,
   parseBoard,
   parseProgress,
+  parseProgressRev,
   parseScoreOutcome,
   parseVisitOutcome,
 } from "../progress.ts";
@@ -30,7 +32,8 @@ export type ApiFailure = { ok: false; status: number; error: string };
  * A call's outcome: the parsed value, or a failure with the HTTP status and the
  * server's short error code.
  */
-export type ApiResult<T> = { ok: true; value: T } | ApiFailure;
+export type ApiResult<T> =
+  { ok: true; value: T; progressRev?: number } | ApiFailure;
 /** One copy (shard) of a room, numbered from 1. */
 export type RoomCopy = {
   roomId: RoomId;
@@ -220,8 +223,13 @@ export function createApi({
       };
     }
     const value = parse(text);
-    return value === null
-      ? { ok: false, status: response.status, error: "invalid-response" }
+    if (value === null)
+      return { ok: false, status: response.status, error: "invalid-response" };
+    const progressRev = parseProgressRev(
+      response.headers.get(PROGRESS_REV_HEADER),
+    );
+    return progressRev !== undefined
+      ? { ok: true, value, progressRev }
       : { ok: true, value };
   }
   const credentials = (username: string, password: string) =>
@@ -241,9 +249,12 @@ export function createApi({
       call("GET", "/api/save", undefined, (text) =>
         loadSave(text, fallbackName),
       ),
-    putSave: (save: SaveV1): Promise<ApiResult<SaveV1>> =>
-      call("PUT", "/api/save", serializeSave(save), (text) =>
-        loadSave(text, save.name),
+    putSave: (save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> =>
+      call(
+        "PUT",
+        hobbiesOnly ? "/api/save?hobbies=1" : "/api/save",
+        serializeSave(save),
+        (text) => loadSave(text, save.name),
       ),
     rooms: (roomId: RoomId) =>
       call("GET", `/api/rooms/${roomId}`, undefined, parseRoomCopies),

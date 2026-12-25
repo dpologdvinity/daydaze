@@ -7,6 +7,8 @@ import {
   type AppearanceCase,
 } from "../src/client/avatar/appearanceCases.ts";
 
+import { setActiveTier } from "../src/game/age.ts";
+
 const TIMEOUT = 90_000;
 
 export function selectCases(
@@ -56,6 +58,8 @@ async function capture(
   try {
     const url = new URL("/src/client/avatar/lineup.html", base);
     url.searchParams.set("appearance", entry.id);
+    url.searchParams.set("adult", "1");
+    url.searchParams.set("quality", "ultra");
     await page.goto(url.href, { timeout: TIMEOUT });
     await page.waitForFunction(
       (id) => document.body.dataset.appearanceReady === id,
@@ -93,6 +97,7 @@ async function capture(
 }
 
 async function main() {
+  setActiveTier("adult");
   const index = Number(process.env.APPEARANCE_SHARD_INDEX ?? 0);
   const count = Number(process.env.APPEARANCE_SHARD_COUNT ?? 1);
   const only = process.env.APPEARANCE_CASES?.split(",");

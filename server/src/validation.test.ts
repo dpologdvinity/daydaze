@@ -43,6 +43,44 @@ test("socket attachments carry identity, look, room and copy", () => {
     assert.equal(parseAttachment(bad), null);
 });
 
+test("socket attachments preserve a valid matching entity and drop invalid or mismatched ones", () => {
+  const entity = {
+    id: identity.id,
+    x: 2.5,
+    z: -1.25,
+    yaw: 0.75,
+    action: "idle",
+    timestamp: 1000,
+  };
+  const attachment = {
+    identity,
+    look: DEFAULT_LOOK,
+    roomId: "plaza",
+    copy: 1,
+    entity,
+  };
+  assert.deepEqual(parseAttachment(attachment), attachment);
+  // Corrupt or mismatched entity is dropped instead of disconnecting a valid socket.
+  const withoutEntity = {
+    identity,
+    look: DEFAULT_LOOK,
+    roomId: "plaza",
+    copy: 1,
+  };
+  for (const badEntity of [
+    null,
+    { ...entity, id: "someone-else" },
+    { ...entity, x: Number.NaN },
+    { ...entity, timestamp: -1 },
+    { ...entity, action: "" },
+  ]) {
+    assert.deepEqual(
+      parseAttachment({ ...attachment, entity: badEntity }),
+      withoutEntity,
+    );
+  }
+});
+
 test("credentials need a clean display name and an 8 to 128 character password", () => {
   assert.deepEqual(
     parseCredentials({ username: "Kai_99", password: "hunter22" }),
@@ -62,6 +100,11 @@ test("credentials need a clean display name and an 8 to 128 character password",
 test("saves are stored only when loadSave keeps every field as sent", () => {
   const save = {
     ...createDefaultSave("Kai"),
+    courier: {
+      run: { drop: 0, endsAt: 100_000, health: 75 },
+      result: null,
+      reputation: 40,
+    },
     settings: {
       graphics: presetGraphics("performance"),
       muted: true,
@@ -98,16 +141,21 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     pots: save.pots,
     consigned: save.consigned,
     contests: save.contests,
+    fishJournal: save.fishJournal,
     bouquet: save.bouquet,
     garden: save.garden,
+    grow: save.grow,
     inventory: save.inventory,
+    strainCollection: save.strainCollection,
     giftDay: save.giftDay,
     streak: save.streak,
     shifts: save.shifts,
     npcs: save.npcs,
     crime: save.crime,
+    courier: save.courier,
     jail: save.jail,
     injury: save.injury,
+    cold: save.cold,
     home: save.home,
     stash: save.stash,
     swim: { color: save.swim.color, style: save.swim.style },
@@ -129,12 +177,22 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     JSON.stringify({ ...save, name: "x" }),
     JSON.stringify({ ...save, version: 2 }),
     JSON.stringify({ ...save, coins: -5 }),
+    JSON.stringify({
+      ...save,
+      courier: { run: { drop: 999 }, result: null, reputation: 0 },
+    }),
     JSON.stringify({ ...save, injury: { endsAt: "later" } }),
     JSON.stringify({ ...save, settings: { quality: "ultra", muted: true } }),
     // Upload from a cached old client missing the new cozy-loop keys is rejected.
     JSON.stringify({ ...save, pots: undefined }),
     JSON.stringify({ ...save, consigned: undefined }),
     JSON.stringify({ ...save, contests: undefined }),
+    // A stale upload must not silently discard a grow station from a new client.
+    JSON.stringify({ ...save, grow: undefined }),
+    JSON.stringify({ ...save, grow: [{ strain: "invalid" }, null] }),
+    // A cached client cannot erase the saved fishing journal by omitting it.
+    JSON.stringify({ ...save, fishJournal: undefined }),
+    JSON.stringify({ ...save, fishJournal: { marina: { Sardine: 99 } } }),
     JSON.stringify({
       ...save,
       settings: { quality: "low", muted: true, effects: "loud" },

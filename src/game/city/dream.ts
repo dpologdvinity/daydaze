@@ -101,7 +101,7 @@ const LANDMARKS: Readonly<Record<string, DreamKind>> = {
   "violet-hour": "conservatory",
   speakeasy: "storybook",
   skylark: "observatory",
-  "glitter-bar": "shell",
+  "boxing-gym": "shell",
   galleria: "palazzo",
   museum: "observatory",
   aquarium: "shell",

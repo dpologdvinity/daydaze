@@ -3,14 +3,18 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
+import { mergeFishJournals } from "../../src/game/fishJournal.ts";
+import { mergeStrainCollections } from "../../src/game/inventory.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
-import { loadSave, type SaveV1 } from "../../src/game/save.ts";
+import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
   importGuestProgress,
   parseProgressRow,
+  progressionOf,
   seedState,
   weekOf,
   weekStartMs,
@@ -242,16 +246,22 @@ export async function updateProgress(
   decide: (
     state: ProgressState,
   ) => { state: ProgressState; effects: WeeklyEffects; result: Outcome } | null,
-): Promise<{ state: ProgressState; result: Outcome } | null | "busy"> {
+): Promise<
+  { state: ProgressState; rev: number; result: Outcome } | null | "busy"
+> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const from = await loadProgress(db, userId, name);
     const decided = decide(from.state);
     if (!decided) return null;
     // nothing changed (a place already visited): no write, no revision bump
     if (decided.state === from.state)
-      return { state: from.state, result: decided.result };
+      return { state: from.state, rev: from.rev, result: decided.result };
     if (await write(db, userId, from, decided.state, decided.effects, now))
-      return { state: decided.state, result: decided.result };
+      return {
+        state: decided.state,
+        rev: from.rev + 1,
+        result: decided.result,
+      };
   }
   return "busy";
 }
@@ -387,4 +397,73 @@ export async function ladderBoard(
     entries: results.flatMap((row, i) => entryFrom(row, i + 1)),
     you: rankOf(mine),
   };
+}
+
+/** Preserve permanent collectibles while a second device uploads a different save,
+ * returning the committed progress revision read with the server-owned totals. */
+export async function persistAccountSaveWithRev(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+  hobbiesOnly = false,
+): Promise<{ save: SaveV1; rev: number } | "busy"> {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const { state, rev } = await loadProgress(db, userId, name);
+    const row = await db
+      .prepare("SELECT data FROM saves WHERE user_id = ?")
+      .bind(userId)
+      .first();
+    const previous = typeof row?.data === "string" ? row.data : null;
+    const stored = previous ? loadSave(previous, name) : null;
+    const fishJournal = stored
+      ? mergeFishJournals(save.fishJournal, stored.fishJournal)
+      : save.fishJournal;
+    const strainCollection = stored
+      ? mergeStrainCollections(save.strainCollection, stored.strainCollection)
+      : save.strainCollection;
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
+    if (hobbiesOnly && !stored) return "busy";
+    const owned = {
+      ...(hobbiesOnly && stored ? stored : save),
+      fishJournal,
+      strainCollection,
+      progression: progressionOf(state),
+      ...(carMeets ? { carMeets } : {}),
+    };
+    const [result] = await db.batch([
+      db
+        .prepare(
+          `INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (user_id) DO UPDATE
+           SET data = excluded.data, updated_at = excluded.updated_at
+           WHERE saves.data = ?`,
+        )
+        .bind(userId, serializeSave(owned), now, previous),
+    ]);
+    if (result?.meta.changes === 1) return { save: owned, rev };
+  }
+  return "busy";
+}
+
+/** Preserve permanent collectibles while a second device uploads a different save.
+ * Compare the previously read JSON in the upsert and retry a lost race. */
+export async function persistAccountSave(
+  db: Db,
+  userId: string,
+  name: string,
+  save: SaveV1,
+  now: number,
+  hobbiesOnly = false,
+): Promise<SaveV1 | "busy"> {
+  const result = await persistAccountSaveWithRev(
+    db,
+    userId,
+    name,
+    save,
+    now,
+    hobbiesOnly,
+  );
+  return result === "busy" ? "busy" : result.save;
 }

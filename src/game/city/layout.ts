@@ -5,7 +5,9 @@
 import { byTier } from "../age.ts";
 import type { WalkArea } from "../areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
-import { WALK_INS, walkInFor } from "./walkIns.ts";
+import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
+import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
+import { TRANSIT_MACHINE_BLOCKERS } from "./transit.ts";
 import { FOOD_BLOCKERS } from "./vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./meshyDecor.ts";
@@ -96,6 +98,7 @@ import { GREEN_HAZE_DOOR, SPAWN as GREEN_HAZE_SPAWN } from "../greenHaze.ts";
 import * as GRIDIRON from "../gridiron.ts";
 import * as RANGE from "../drivingRange.ts";
 import * as GYM from "../gym.ts";
+import * as BOXING from "../fight/boxingGym.ts";
 import * as STADIUM from "../stadium.ts";
 import {
   LA_NOCHE_DOOR,
@@ -137,6 +140,25 @@ export const CITY_BOUNDS: readonly Vec2[] = [
 // SHORE_Z with the two cross streets coming down to it; south of its
 // sidewalk the boardwalk, then the sand, then the water from WATER_Z.
 export const SHORE_Z = 256;
+
+/** Courier contact phones sit on the sidewalk, with their pickup in the lane. */
+export const COURIER_PHONES = [
+  {
+    label: "Gallery Row phone",
+    model: "classic-phone",
+    at: [-110, GALLERY_Z + 8],
+    road: [-110, GALLERY_Z + 3],
+    yaw: Math.PI,
+  },
+  {
+    label: "Marina phone",
+    model: "modern-phone",
+    at: [-120, SHORE_Z - 9],
+    road: [-120, SHORE_Z - 3],
+    yaw: 0,
+  },
+] as const;
+export const COURIER_PHONE_HALF = 0.65;
 // The Fairground, south-east between the avenue's old edge and Shore
 // Boulevard: its gates stand on a forecourt along the boulevard's north side.
 export const FAIR_FORECOURT_Z = 239;
@@ -619,6 +641,10 @@ export const CITY_SURFACES: readonly Surface[] = [
   { kind: "square", polygon: SQUARE },
   { kind: "sidewalk", polygon: FORECOURT_SOUTH },
   { kind: "sidewalk", polygon: FORECOURT_NORTH },
+  // A paved court in front of the boxing gym and the alley connecting it to
+  // the avenue between the speakeasy and Skylark.
+  { kind: "sidewalk", polygon: rect(136, -70, 176, -60) },
+  { kind: "sidewalk", polygon: rect(166, -60, 168, -14) },
   { kind: "sidewalk", polygon: BASSLINE_ALLEY },
   // Palm Court: the lane behind Beachside's beach front, with sidewalks
   ...PALM_COURT_RUNS.flatMap(([x0, x1]): Surface[] => [
@@ -2277,12 +2303,24 @@ export const BASE_BUILDINGS: readonly Building[] = [
     door: SKYLARK_CITY_DOOR,
   },
   {
-    id: "glitter-bar",
+    id: BOXING.BOXING_BUILDING,
     neighborhood: "nightlife-row",
-    footprint: rect(136, -96, 176, -64),
+    footprint: rect(
+      BOXING.BOXING_LOT.x0,
+      BOXING.BOXING_LOT.z0,
+      BOXING.BOXING_LOT.x1,
+      BOXING.BOXING_LOT.z1,
+    ),
     height: 24,
     style: "club",
-    sign: { text: "GLITTER", color: "#ff4fb3" },
+    sign: { text: "GLITTER GLOVES", color: "#ff4fb3" },
+    door: {
+      position: BOXING.BOXING_DOOR,
+      radius: 2,
+      label: "Into Glitter Gloves Boxing",
+      target: "boxing-gym",
+      targetSpawn: { position: BOXING.BOXING_SPAWN, yaw: Math.PI },
+    },
   },
   {
     // The gate to the Amusement Park: walking through its door loads the park.
@@ -2579,8 +2617,17 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
   ...PROPS.map(({ position: [x, z] }) =>
     rect(x - PROP_HALF, z - PROP_HALF, x + PROP_HALF, z + PROP_HALF),
   ),
+  ...COURIER_PHONES.map(({ at: [x, z] }) =>
+    rect(
+      x - COURIER_PHONE_HALF,
+      z - COURIER_PHONE_HALF,
+      x + COURIER_PHONE_HALF,
+      z + COURIER_PHONE_HALF,
+    ),
+  ),
   ...MARKET_BLOCKERS,
   ...FOOD_BLOCKERS,
+  ...TRANSIT_MACHINE_BLOCKERS,
   // Meshy decor with a foot on the ground (the night market's moon gate)
   ...DECOR_BLOCKERS,
   ...PARK_BLOCKERS,
@@ -2611,6 +2658,28 @@ export const CITY_AREA: WalkArea = {
     ...WALK_INS.flatMap((w) => w.surfaces),
   ],
   blockers: CITY_BLOCKERS,
+  routes: WALK_INS.flatMap((w) => {
+    const waypoints = ROOM_WAYPOINTS[w.venue];
+    if (!waypoints) return [];
+    // Include the threshold and the nearby sidewalk so the route can pass
+    // through the actual doorway in either direction.
+    const doorstep = [
+      pointOutFrom(w, 0, -2.5),
+      pointOutFrom(w, 3.5, -2.5),
+      pointOutFrom(w, 3.5, 2.5),
+      pointOutFrom(w, 0, 2.5),
+    ];
+    return [
+      {
+        surfaces: [...w.surfaces, doorstep],
+        waypoints: [
+          ...waypoints.map((p) => cityPoint(w.floor, p)),
+          cityPoint(w.floor, [w.floor.entrance[0], w.floor.entrance[1] - 1.6]),
+          pointOutFrom(w, 0.7),
+        ],
+      },
+    ];
+  }),
   // a walk-in venue's building keeps its door marker (facade, map) but its
   // way in is the open doorway, not a teleport
   portals: BUILDINGS.flatMap((b) =>

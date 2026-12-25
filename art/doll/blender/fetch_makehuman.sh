@@ -3,6 +3,10 @@
 # MakeHuman's assets are CC0 1.0 (see LICENSE.ASSETS.md in their repo); the
 # commit is pinned so the export is reproducible.
 set -euo pipefail
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--base-only" ) ]]; then
+  echo "Usage: $0 [--base-only]" >&2
+  exit 2
+fi
 SHA=a8bc2d54ff0ac92e78ff71431b1023eda42bf482
 BASE="https://raw.githubusercontent.com/makehumancommunity/makehuman/$SHA/makehuman/data"
 OUT="$(dirname "$0")/.cache/mh"
@@ -176,6 +180,9 @@ for f in rig.mixamo.json weights.mixamo.json; do
   curl -fsSL "$MPFB/$f" -o "$OUT/rigs/$f"
 done
 echo "MPFB2 Mixamo rig in $OUT/rigs"
+
+# Hair-only refits need the body and rig, but none of the proxy packs below.
+if [[ "${1:-}" == "--base-only" ]]; then exit 0; fi
 
 # Hair, clothes and shoe proxies from MakeHuman's CC0 system asset pack
 # (280 MB zip; only the folders proxies.py uses are kept).

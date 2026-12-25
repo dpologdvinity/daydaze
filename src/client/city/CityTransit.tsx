@@ -9,6 +9,9 @@ import {
   BUS_STOPS,
   busAt,
   busRiderAt,
+  busRiderScheduled,
+  BUS_CYCLE,
+  busStopPhase,
   canBoard,
   canGetOff,
   nextBusIn,
@@ -19,10 +22,11 @@ import { driving } from "../world/driving.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { useQuality } from "../world/quality.ts";
 import { playSoundFile, setLoop } from "../../audio/soundFiles.ts";
+import { busAudioFrame, type BusAudioState } from "../../audio/streetAudio.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
-import { useDaylight } from "./daylight.ts";
+import { useCityHour, useDaylight } from "./daylight.ts";
 import { busMotion, busRide } from "./busRide.ts";
 import {
   useTransitModels,
@@ -40,22 +44,36 @@ function Rider({
   stop,
   leaving,
   origin,
+  hour,
 }: {
   stop: number;
   leaving: boolean;
   origin: React.RefObject<number | null>;
+  hour: number;
 }) {
   const group = useRef<THREE.Group>(null);
   const pose = useMemo(() => ({ x: 0, z: 0, yaw: 0, stop: -1, next: 0 }), []);
   const walk = useMemo(() => ({ current: { speed: 1.2 } }), []);
+  const scheduled = useRef({ cycle: -Infinity, visible: false });
   useFrame(() => {
     if (!group.current || origin.current === null) return;
-    const visible = busRiderAt(
-      performance.now() / 1000 - origin.current,
-      stop,
-      leaving,
-      pose,
-    );
+    const seconds = performance.now() / 1000 - origin.current;
+    const moving = busRiderAt(seconds, stop, leaving, pose);
+    if (moving) {
+      const phase = busStopPhase(seconds, stop);
+      const arrival = seconds - phase + (phase > BUS_CYCLE - 5 ? BUS_CYCLE : 0);
+      const cycle = Math.round(arrival / BUS_CYCLE);
+      if (scheduled.current.cycle !== cycle) {
+        scheduled.current.cycle = cycle;
+        scheduled.current.visible = busRiderScheduled(
+          cycle,
+          stop,
+          leaving,
+          hour,
+        );
+      }
+    }
+    const visible = moving && scheduled.current.visible;
     group.current.visible = visible;
     if (visible) {
       group.current.position.set(pose.x, 0, pose.z);
@@ -84,6 +102,7 @@ export function CityTransit({ player }: { player: Player }) {
     [shelter],
   );
   const { neon } = useDaylight();
+  const hour = useCityHour();
   useEffect(() => dimMeshes(stopMeshes, 1 - 0.55 * neon), [stopMeshes, neon]);
   useEffect(() => {
     const matrix = new THREE.Matrix4(),
@@ -121,6 +140,36 @@ export function CityTransit({ player }: { player: Player }) {
   const at = useMemo<[number, number]>(() => [0, 0], []);
   const carried = useMemo<[number, number]>(() => [0, 0], []);
   const shown = busRide.use();
+  useEffect(() => {
+    const audio: BusAudioState = { stop: null };
+    const timer = window.setInterval(() => {
+      const pose = busMotion.pose;
+      const distance = Math.hypot(player.pos.x - pose.x, player.pos.z - pose.z);
+      const frame = busAudioFrame(
+        audio,
+        busMotion.active,
+        pose.stop,
+        distance,
+        riding.current,
+      );
+      setLoop("bus-idle-recording", frame.idle);
+      setLoop("bus-moving-recording", frame.moving);
+      if (frame.door > 0) {
+        if (frame.cue === "arrive") {
+          void playSoundFile("transit-air-brake", frame.door * 0.75);
+          void playSoundFile("transit-door-open", frame.door);
+        } else if (frame.cue === "depart") {
+          void playSoundFile("transit-door-close", frame.door);
+        }
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(timer);
+      setLoop("bus-idle-recording", 0);
+      setLoop("bus-moving-recording", 0);
+    };
+  }, [player]);
+
   useEffect(
     () => () => {
       riding.current = false;
@@ -129,7 +178,6 @@ export function CityTransit({ player }: { player: Player }) {
       busMotion.active = false;
       busMotion.request = null;
       busRide.set({ riding: false, near: -1, stop: -1 });
-      setLoop("bus-engine", 0);
     },
     [player, seat],
   );
@@ -215,11 +263,6 @@ export function CityTransit({ player }: { player: Player }) {
     if (near >= 0 && distance > 4 && !riding.current) near = -1;
     const eta = near < 0 ? 0 : Math.ceil(nextBusIn(t, near));
     const state = busRide.get();
-    if (state.riding !== riding.current) {
-      // the doors open as you board or step off; the engine runs while you ride
-      void playSoundFile("bus-door", 0.8);
-      setLoop("bus-engine", riding.current ? 0.16 : 0);
-    }
     if (
       state.riding !== riding.current ||
       state.near !== near ||
@@ -258,10 +301,16 @@ export function CityTransit({ player }: { player: Player }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={i} stop={i} leaving={false} origin={origin} />
+        <Rider key={i} stop={i} leaving={false} origin={origin} hour={hour} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={`leave-${i}`} stop={i} leaving origin={origin} />
+        <Rider
+          key={`leave-${i}`}
+          stop={i}
+          leaving
+          origin={origin}
+          hour={hour}
+        />
       ))}
       <group visible={!HIDE_FOR_SHOT}>
         {all.map((mesh) => (

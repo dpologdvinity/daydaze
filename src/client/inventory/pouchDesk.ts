@@ -1,20 +1,31 @@
-// The pouch's shared state and actions. The save holds the pouch, the gift day
+// The pouch's shared state and actions. The save holds the pouch, collection, gift day
 // and the coins; App mirrors them into `pouchDesk` and installs `commit`, which
 // writes a new set back into the save (the same pattern as the garden desk).
 // Actions read the desk, not a render snapshot, so a fast double click can't
 // spend or use the same thing twice. Everything is 18+ only: at 13+ nothing
 // here does anything.
 
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { activeTier, allows } from "../../game/age.ts";
+import {
+  emptyGrow,
+  growAction,
+  type GrowAction,
+  type GrowSave,
+  type GrowWallet,
+} from "../../game/home/grow.ts";
+import { homeVisit } from "../net/home.ts";
 import { dayOf } from "../../game/challenges.ts";
 import {
   buyItem,
   claimGift,
+  discoverStrain,
   itemOf,
   removeItem,
   type Inventory,
   type ItemId,
   type Shop,
+  type StrainCollection,
 } from "../../game/inventory.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
@@ -22,6 +33,7 @@ import { createStore } from "../rooms/shared/store.ts";
 
 export type PouchSave = {
   inventory: Inventory;
+  strainCollection: StrainCollection;
   giftDay: number;
   coins: number;
 };
@@ -29,14 +41,30 @@ export type PouchSave = {
 const NONE: Inventory = {};
 
 export const pouchDesk = createStore<
-  PouchSave & { note: string; commit: ((next: PouchSave) => void) | null }
+  PouchSave & {
+    grow: GrowSave;
+    atOwnHome: boolean;
+    growPending: boolean;
+    note: string;
+    commit: ((next: PouchSave) => void) | null;
+    commitGrow:
+      | ((
+          change: (current: GrowWallet) => GrowWallet | null,
+        ) => Promise<boolean>)
+      | null;
+  }
 >({
   inventory: NONE,
+  strainCollection: [],
+  grow: emptyGrow(),
+  atOwnHome: false,
+  growPending: false,
   giftDay: 0,
   coins: 0,
   /** What just happened, for the pouch panel's status line. */
   note: "",
   commit: null,
+  commitGrow: null,
 });
 
 const commit = (next: PouchSave, note: string) => {
@@ -44,7 +72,8 @@ const commit = (next: PouchSave, note: string) => {
   pouchDesk.get().commit?.(next);
 };
 
-const open = () => allows(activeTier(), "drugs");
+const open = () =>
+  !pouchDesk.get().growPending && allows(activeTier(), "drugs");
 
 /** Buys `id` at `shop` into the pouch. Returns whether it was bought. */
 export function buy(shop: Shop, id: ItemId): boolean {
@@ -53,10 +82,19 @@ export function buy(shop: Shop, id: ItemId): boolean {
     ? buyItem(shop, d.coins, d.inventory, id, dayOf(Date.now()))
     : null;
   if (!bought) return false;
+  const strainCollection = discoverStrain(d.strainCollection, id);
+  const discovered = strainCollection.length > d.strainCollection.length;
   commit(
-    { inventory: bought.inventory, giftDay: d.giftDay, coins: bought.coins },
-    `Bought a ${itemOf(id)?.name ?? "thing"}`,
+    {
+      inventory: bought.inventory,
+      strainCollection,
+      giftDay: d.giftDay,
+      coins: bought.coins,
+    },
+    `Bought a ${itemOf(id)?.name ?? "thing"}${discovered ? " · New strain discovered" : ""}`,
   );
+  if (discovered) void playSoundFile("strain-discovery", 0.85);
+  else void playSoundFile("strain-purchase", 0.45);
   return true;
 }
 
@@ -70,7 +108,15 @@ export function takeFromPouch(id: ItemId): boolean {
   if (item.dose === "joint" || item.dose === "vape") {
     triggerSmoke(item.dose);
   }
-  commit({ inventory: left, giftDay: d.giftDay, coins: d.coins }, "");
+  commit(
+    {
+      inventory: left,
+      strainCollection: d.strainCollection,
+      giftDay: d.giftDay,
+      coins: d.coins,
+    },
+    `Used ${item.name}`,
+  );
   return true;
 }
 
@@ -89,8 +135,43 @@ export function takeGift(now = Date.now()): ItemId | null {
     return null;
   }
   commit(
-    { inventory: got.inventory, giftDay: got.giftDay, coins: d.coins },
+    {
+      inventory: got.inventory,
+      strainCollection: d.strainCollection,
+      giftDay: got.giftDay,
+      coins: d.coins,
+    },
     `Your friend gave you a ${itemOf(got.item)?.name ?? "gift"}`,
   );
+  void playSoundFile("strain-gift", 0.75);
   return got.item;
+}
+
+/** Applies a home-garden action through the same desk as every pouch change. */
+export async function tendGrow(
+  action: GrowAction,
+  now = Date.now(),
+): Promise<boolean> {
+  const d = pouchDesk.get();
+  if (
+    !d.atOwnHome ||
+    homeVisit.get().owner !== null ||
+    !d.commitGrow ||
+    d.growPending
+  )
+    return false;
+  const tier = activeTier();
+  // Reserve the shared desk until App has committed the action. A simultaneous
+  // pouch action cannot publish a snapshot from before the save update.
+  pouchDesk.set({ growPending: true });
+  try {
+    const ok = await d.commitGrow((current) =>
+      growAction(tier, current, action, now),
+    );
+    if (ok && action.kind === "harvest")
+      pouchDesk.set({ note: "Harvest added to your pouch" });
+    return ok;
+  } finally {
+    pouchDesk.set({ growPending: false });
+  }
 }

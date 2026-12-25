@@ -153,7 +153,79 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.includes("car-wheels"));
   assert.ok(shots.includes("acid-peak"));
   assert.ok(shots.includes("trivia-night-scoreboard"));
+  assert.ok(shots.includes("street-food-icecream-van-high"));
   assert.ok(shots.length > 290);
+});
+
+test("the imported food vendor models select their dedicated street views", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/ny-hotdog-cart-lo.glb"], known),
+    ["street-food-cart", "street-food-cart-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/sketchfab-food-truck-lo.glb"],
+      known,
+    ),
+    ["street-food-truck", "street-food-truck-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-sushi-plates-lo.glb"], known),
+    ["street-food-sushi", "street-food-sushi-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/panipuri-cart.glb"], known),
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/avika-grill.glb"], known),
+    ["street-food-grill", "street-food-grill-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/vendor-vegetable-rack-lo.glb"],
+      known,
+    ),
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-asian-dishes.glb"], known),
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  );
+});
+
+test("the grow station's models select the normal, closer and higher-quality shots", () => {
+  const shots = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const picked = pickShots(
+    [
+      "public/models/home-grow/cannabis-mature-hq.glb",
+      "public/models/home-grow/cannabis-mature.glb",
+      "public/models/home-grow/cannabis-young.glb",
+      "src/client/inventory/pouchDesk.ts",
+      "src/client/rooms/Apartment.tsx",
+      "src/client/rooms/apartmentbuild/GrowStation.tsx",
+      "src/client/rooms/shared/game3d/workClip.ts",
+      "src/client/ui/ApartmentPanel.tsx",
+    ],
+    shots,
+  );
+  for (const shot of [
+    "apartment-grow",
+    "apartment-grow-close",
+    "apartment-grow-high",
+  ]) {
+    assert.ok(shots.includes(shot), shot);
+    assert.ok(picked.includes(shot), shot);
+  }
+});
+
+test("the fruit stand distance model selects a close street view", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  );
 });
 
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
@@ -183,6 +255,16 @@ test("the Green Haze couches map to the seated couch shot", () => {
   );
 });
 
+test("the Green Haze stock assets prioritize the high-quality close-up", () => {
+  assert.deepEqual(
+    pickShots(
+      ["public/models/green-haze/cannabis-plant.glb"],
+      [...KNOWN, "green-haze", "green-haze-stock"],
+    ),
+    ["green-haze-stock", "green-haze"],
+  );
+});
+
 test("the hunger and thirst HUD maps to its own shot", () => {
   assert.deepEqual(
     pickShots(["src/game/food/needs.ts"], [...KNOWN, "hungry-hud"]),
@@ -193,7 +275,7 @@ test("the hunger and thirst HUD maps to its own shot", () => {
 test("the karaoke songbook's genre shelves map to the genres shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/game/karaokeBook/tango.ts"],
+      ["src/game/karaoke/book/tango.ts"],
       [...KNOWN, "karaoke-songbook-genres"],
     ),
     ["karaoke-songbook-genres"],
@@ -255,6 +337,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "city-map",
     "event-calendar",
     "collections",
+    "fish-journal",
     "graphics-menu",
     "streak-panel",
     "closet-mirror",
@@ -295,6 +378,7 @@ test("on-demand UI panels map to their respective shots", () => {
   ]);
   assert.deepEqual(pickShots(["src/client/ui/Collections.tsx"], known), [
     "collections",
+    "fish-journal",
   ]);
   assert.deepEqual(pickShots(["src/client/ui/GraphicsPanel.tsx"], known), [
     "graphics-menu",
@@ -495,16 +579,16 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const hair = pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known);
   assert.deepEqual(hair, [
-    "name=item-hair-bangs-top-knot-front&lineup=1&shot=portrait&hair=bangs-top-knot&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
-    "name=item-hair-bangs-top-knot-back&lineup=1&shot=portrait&hair=bangs-top-knot&studio=1&cam=0,1.50,-1.25&target=0,1.45,0",
+    "name=item-hair-bangs-top-knot-front&lineup=1&asset=hair-bangs-top-knot&adult=1&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
+    "name=item-hair-bangs-top-knot-back&lineup=1&asset=hair-bangs-top-knot&adult=1&studio=1&cam=0,1.50,-1.25&target=0,1.45,0",
   ]);
   const hairM = pickShots(
     ["public/models/doll/hair-bangs-top-knot-m.glb"],
     known,
   );
   assert.deepEqual(hairM, [
-    "name=item-hair-bangs-top-knot-m-front&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&studio=1&cam=0,1.58,1.25&target=0,1.53,0",
-    "name=item-hair-bangs-top-knot-m-back&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&studio=1&cam=0,1.58,-1.25&target=0,1.53,0",
+    "name=item-hair-bangs-top-knot-m-front&lineup=1&asset=hair-bangs-top-knot&men=1&adult=1&studio=1&cam=0,1.58,1.25&target=0,1.53,0",
+    "name=item-hair-bangs-top-knot-m-back&lineup=1&asset=hair-bangs-top-knot&men=1&adult=1&studio=1&cam=0,1.58,-1.25&target=0,1.53,0",
   ]);
   for (const file of [
     "public/models/doll/hat-beanie.glb",
@@ -541,8 +625,8 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
     [
-      "name=item-shoes-knee-high-boots-front&lineup=1&shot=body&shoes=knee-high-boots&studio=1&cam=0,0.45,1.8&target=0,0.30,0",
-      "name=item-shoes-knee-high-boots-back&lineup=1&shot=body&shoes=knee-high-boots&studio=1&cam=0,0.45,-1.8&target=0,0.30,0",
+      "name=item-shoes-knee-high-boots-front&lineup=1&asset=shoes-knee-high-boots&adult=1&studio=1&cam=0,0.45,1.8&target=0,0.30,0",
+      "name=item-shoes-knee-high-boots-back&lineup=1&asset=shoes-knee-high-boots&adult=1&studio=1&cam=0,0.45,-1.8&target=0,0.30,0",
       "doll-footwear-walk",
       "doll-footwear-sit",
     ],
@@ -550,10 +634,15 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-biker-boots-m.glb"], known),
     [
-      "name=item-shoes-biker-boots-m-front&lineup=1&shot=body&shoes=biker-boots&men=1&studio=1&cam=0,0.53,1.8&target=0,0.38,0",
-      "name=item-shoes-biker-boots-m-back&lineup=1&shot=body&shoes=biker-boots&men=1&studio=1&cam=0,0.53,-1.8&target=0,0.38,0",
+      "name=item-shoes-biker-boots-m-front&lineup=1&asset=shoes-biker-boots&men=1&adult=1&studio=1&cam=0,0.53,1.8&target=0,0.38,0",
+      "name=item-shoes-biker-boots-m-back&lineup=1&asset=shoes-biker-boots&men=1&adult=1&studio=1&cam=0,0.53,-1.8&target=0,0.38,0",
       "doll-footwear-men",
     ],
+  );
+  assert.ok(
+    dollAssetShots("public/models/doll/shoes-pirate-boots-m-hi.glb")?.every(
+      (token) => token.includes("asset=shoes-pirate-boots&men=1&quality=ultra"),
+    ),
   );
   // low-detail (-lo) twins do not reuse full-detail close-up tokens
   assert.equal(dollAssetShots("public/models/doll/hair-bob-lo.glb"), null);
@@ -565,6 +654,22 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
     "closet-hair-tiles",
   ]);
+});
+
+test("courier jacket variants select their fitted outfit captures", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(
+      [
+        "public/models/doll/outer-courier-jacket-lo.glb",
+        "public/models/doll/outer-courier-jacket-m-lo.glb",
+        "public/models/doll/outer-courier-jacket.glb",
+        "public/models/doll/outer-courier-jacket-m.glb",
+      ],
+      known,
+    ),
+    ["courier-jacket", "courier-jacket-men"],
+  );
 });
 
 test("single-file room components map to their room shots", () => {
@@ -630,7 +735,7 @@ test("test-only files do not attach screenshots", () => {
 test("model, room and client visual directories are covered by PR screenshots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   for (const [file, expected] of [
-    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/textures/doll-face.png", "doll-face"],
     ["public/models/doll/fishnet-mask.webp", "doll-tights"],
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],

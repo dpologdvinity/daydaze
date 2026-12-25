@@ -22,6 +22,7 @@ import { GARMENTS } from "../src/game/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../src/game/save.ts";
 import { SEATS, homeSeats } from "../src/game/seats.ts";
 import { CHAT_GROUPS } from "../src/game/city/chatGroups.ts";
+import { MESHY_TWINS } from "../src/game/city/meshyStreet.ts";
 import { yawTowards } from "../src/game/walk.ts";
 import {
   FURNITURE_CATALOG,
@@ -66,6 +67,56 @@ const furnitureReady = async (page: Page) => {
     { timeout: 300_000 },
   );
 };
+/** Frame a street vendor after its actual instance is mounted. */
+function streetFoodShot(
+  name: string,
+  quality: "low" | "high",
+  at: string,
+  cam: string,
+  file: string | readonly string[] = "",
+) {
+  const files = typeof file === "string" ? (file ? [file] : []) : file;
+  const models = files.map(
+    (name) =>
+      `meshy ${name}${quality === "low" && MESHY_TWINS.has(name) ? "-lo" : ""}`,
+  );
+  return {
+    name,
+    query: `room=city&quality=${quality}&time=12:00&at=${at}&cam=${cam}`,
+    ...(quality === "high" ? { viewport: { width: 1024, height: 640 } } : {}),
+    act: async (page: Page) => {
+      await furnitureReady(page);
+      await page.waitForFunction(
+        (names) => {
+          if (!names.length)
+            return (
+              document.querySelector("canvas")?.dataset.hotdogModel ===
+              "imported"
+            );
+          const dd: unknown = Reflect.get(window, "__dd");
+          if (!dd || typeof dd !== "object") return false;
+          const scene: unknown = Reflect.get(dd, "scene");
+          if (!scene || typeof scene !== "object") return false;
+          const children: unknown = Reflect.get(scene, "children");
+          return (
+            Array.isArray(children) &&
+            names.every((model) =>
+              children.some(
+                (child: unknown) =>
+                  !!child &&
+                  typeof child === "object" &&
+                  Reflect.get(child, "name") === model &&
+                  Number(Reflect.get(child, "count")) > 0,
+              ),
+            )
+          );
+        },
+        models,
+        { timeout: 300_000 },
+      );
+    },
+  };
+}
 /** Waits for the offshore fleet's models (Fleet sets data-fleet) and the first frames. */
 const fleetReady = async (page: Page) => {
   await page.waitForFunction(
@@ -266,6 +317,94 @@ function inviteShot(
       await expect(page.getByRole("region", { name: panel })).toBeVisible({
         timeout: 60_000,
       });
+    },
+  };
+}
+
+/** Capture a real solo booth print in the current browser context. */
+async function takeBoothPrint(page: Page) {
+  await expect(page.getByRole("img", { name: "3D room view" })).toHaveAttribute(
+    "data-frames",
+    "10",
+    { timeout: 240_000 },
+  );
+  await page
+    .getByRole("button", { name: "Visit photo booth", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Photo booth" });
+  await dialog.getByRole("button", { name: "Take a solo photo" }).click();
+  await dialog
+    .getByRole("button", { name: "Ready for photo" })
+    .click({ timeout: 120_000 });
+  await expect(
+    dialog.getByRole("img", { name: "Your instant print" }),
+  ).toBeVisible({ timeout: 60_000 });
+}
+
+/** The adult grow station has both its mature and young plant visible. */
+function growShot(name: string, quality: "low" | "high", cam: string) {
+  return {
+    name,
+    query: `room=apartment&adult=1&quality=${quality}&cam=${cam}`,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const then = Date.now() - 120_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            grow: [
+              {
+                strain: "hybrid",
+                plantedAt: then,
+                firstWaterAt: then,
+                wateredAt: then,
+              },
+              {
+                strain: "sativa",
+                plantedAt: then,
+                firstWaterAt: null,
+                wateredAt: null,
+              },
+            ],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Grow garden", exact: true })
+        .click();
+      const detailed = quality === "high" || name === "apartment-grow-close";
+      await page.waitForFunction(
+        (expected) => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const name = expected
+            ? "home-grow-mature-high"
+            : "home-grow-mature-low";
+          const plant: unknown = Reflect.apply(getObject, scene, [name]);
+          const model: unknown = Reflect.apply(getObject, scene, [
+            `${name}-model`,
+          ]);
+          const high: unknown = Reflect.apply(getObject, scene, [
+            "home-grow-mature-high",
+          ]);
+          return (
+            typeof plant === "object" &&
+            plant !== null &&
+            typeof model === "object" &&
+            model !== null &&
+            Reflect.get(plant, "visible") === true &&
+            (expected || !high)
+          );
+        },
+        detailed,
+        { timeout: 150_000 },
+      );
     },
   };
 }
@@ -1400,6 +1539,9 @@ const SHOTS: {
       }
     },
   },
+  growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
+  growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
+  growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   homeShot("apartment-furnished", [
     at("plant", 0, 0),
     at("tv", 1, 0),
@@ -1628,7 +1770,7 @@ const SHOTS: {
     },
   },
   {
-    // a tango from the songbook's Tango group (src/game/karaokeBook/tango.ts),
+    // a tango from the songbook's Tango group (src/game/karaoke/book/tango.ts),
     // picked in the Loft's song select: the frame shows the picked song and its
     // credit, not the group name (a closed native select can't show its groups)
     name: "karaoke-songbook-genres",
@@ -1833,7 +1975,10 @@ const SHOTS: {
   { name: "la-noche", query: "room=la-noche" },
   { name: "mini-golf", query: "room=mini-golf" },
   { name: "dome", query: "room=dome" },
-  { name: "kamayan-hall", query: "room=kamayan-hall" },
+  {
+    name: "kamayan-hall",
+    query: "room=kamayan-hall&time=12:00&date=2026-12-23",
+  },
   // indoor windows follow ?time= (issue #110): the same room at noon and at night
   {
     name: "window-sky-apartment-noon",
@@ -1851,7 +1996,7 @@ const SHOTS: {
     name: "window-sky-kamayan-night",
     query: "room=kamayan-hall&time=23:00&cam=0,1.7,1,0,2,-6",
   },
-  { name: "galleria", query: "room=galleria" },
+  { name: "galleria", query: "room=galleria&time=12:00&date=2026-12-23" },
   // the atrium's runway arch and halo pedestals (Meshy), from the concourse
   {
     name: "galleria-arch",
@@ -2004,11 +2149,11 @@ const SHOTS: {
       await page.waitForTimeout(6_000);
     },
   },
-  { name: "skate-diner", query: "room=skate-diner" },
+  { name: "skate-diner", query: "room=skate-diner&time=12:00&date=2026-12-23" },
   { name: "museum", query: "room=museum" },
-  { name: "salon", query: "room=salon" },
+  { name: "salon", query: "room=salon&time=12:00&date=2026-12-23" },
   { name: "laser-tag", query: "room=laser-tag" },
-  { name: "market", query: "room=market" },
+  { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
   {
     name: "vending-menu",
     query: "room=market&at=7,-2.8",
@@ -2055,7 +2200,7 @@ const SHOTS: {
   { name: "forest-top", query: "room=forest&cam=0,26,8,0,0,-4" },
   { name: "forest-creek", query: "room=forest&cam=2,7,-4,1,0,-14" },
   { name: "forest-lookout", query: "room=forest&cam=7,3.4,-34,7,1.6,-46" },
-  { name: "dealership", query: "room=dealership" },
+  { name: "dealership", query: "room=dealership&time=12:00&date=2026-12-23" },
   // the two unbadged showpieces on their plinths, from the aisle
   {
     name: "dealership-saloon",
@@ -2072,7 +2217,7 @@ const SHOTS: {
     name: "jazz-club-seated",
     query: "room=jazz-club&cam=-1,1.5,3,0.5,1.6,-7",
   },
-  { name: "vinyl-vault", query: "room=vinyl-vault" },
+  { name: "vinyl-vault", query: "room=vinyl-vault&time=12:00&date=2026-12-23" },
   // the sound crown (Meshy) arching behind the counter's clerk, from the shop floor
   {
     name: "vinyl-vault-crown",
@@ -2089,13 +2234,19 @@ const SHOTS: {
     query: "room=back-room&cam=-3,3,-3,-6.3,1,5.5",
   },
   { name: "tiki-bar", query: "room=tiki-bar" },
-  { name: "thrift-temple", query: "room=thrift-temple" },
+  {
+    name: "thrift-temple",
+    query: "room=thrift-temple&time=12:00&date=2026-12-23",
+  },
   // the Orchid Rail on the back wall, seen along the aisle between the round rack and the long rails
   {
     name: "thrift-temple-rail",
     query: "room=thrift-temple&quality=low&cam=3.4,1.7,-2.2,3.6,1.0,-7.3",
   },
-  { name: "espresso-lab", query: "room=espresso-lab" },
+  {
+    name: "espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
+  },
   // the Meshy roaster on the back counter, over the bar from the cafe floor
   {
     name: "espresso-lab-roaster",
@@ -2105,7 +2256,7 @@ const SHOTS: {
   // ends after eight and the panel shows the pay slip (game/shifts.ts)
   {
     name: "barista-pay-slip",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       const panel = page.getByRole("region", { name: "Barista station" });
       await panel
@@ -2120,7 +2271,7 @@ const SHOTS: {
   // the slip adds the promotion line (game/careers.ts)
   {
     name: "barista-promotion",
-    query: "room=espresso-lab",
+    query: "room=espresso-lab&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.evaluate(() => {
         const key = "daydaze-save-v1";
@@ -2226,14 +2377,14 @@ const SHOTS: {
     },
   },
   { name: "hotel-rooftop", query: "room=hotel-rooftop" },
-  { name: "bookshop", query: "room=bookshop" },
-  { name: "patisserie", query: "room=patisserie" },
+  { name: "bookshop", query: "room=bookshop&time=12:00&date=2026-12-23" },
+  { name: "patisserie", query: "room=patisserie&time=12:00&date=2026-12-23" },
   {
     name: "patisserie-case",
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
-  { name: "florist", query: "room=florist" },
+  { name: "florist", query: "room=florist&time=12:00&date=2026-12-23" },
   // the Night-Bloom Fan on the counter, seen from where a shopper stands
   {
     name: "florist-fan",
@@ -2335,12 +2486,20 @@ const SHOTS: {
     name: "video-store-moon",
     query: "room=video-store&quality=low&cam=1.6,2.3,5.7,-2.0,0.9,1.9",
   },
-  { name: "green-haze", query: "room=green-haze&adult=1" },
-  { name: "piercing", query: "room=piercing" },
+  {
+    name: "green-haze",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
+  },
+  {
+    name: "green-haze-stock",
+    query:
+      "room=green-haze&adult=1&time=12:00&date=2026-12-23&quality=high&cam=-2.9,2.6,-0.9,-4.8,1.1,-3.8",
+  },
+  { name: "piercing", query: "room=piercing&time=12:00&date=2026-12-23" },
   // the jewelry case tab: a spot picked, the Earlobes' pieces with prices
   {
     name: "jewelry-counter",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page
@@ -2353,12 +2512,54 @@ const SHOTS: {
         .scrollIntoViewIfNeeded();
     },
   },
-  { name: "halo-halo-cafe", query: "room=halo-halo-cafe" },
-  { name: "ramen-shop", query: "room=ramen-shop" },
+  {
+    name: "halo-halo-cafe",
+    query: "room=halo-halo-cafe&time=12:00&date=2026-12-23",
+  },
+  { name: "ramen-shop", query: "room=ramen-shop&time=12:00&date=2026-12-23" },
   { name: "sushi-bar", query: "room=sushi-bar" },
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
   { name: "gym", query: "room=gym" },
+  {
+    name: "boxing-gym",
+    query: "room=city&at=156,-75.9&cam=159,3.4,-71.8,156,1,-77.6&time=12:00",
+    act: async (page) => {
+      // The initial still frames can finish before the lazy gym props load.
+      await page.waitForFunction(
+        () => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const bag: unknown = Reflect.apply(getObject, scene, [
+            "detail-punching-bag",
+          ]);
+          if (typeof bag !== "object" || !bag) return false;
+          const children: unknown = Reflect.get(bag, "children");
+          return Array.isArray(children) && children.length > 0;
+        },
+        null,
+        { timeout: 240_000 },
+      );
+    },
+  },
+  {
+    name: "boxing-gym-door",
+    query: "spot=boxing-gym&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "boxing-sparring",
+    query: "room=city&at=156,-75.9",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Spar with trainer" }).click();
+      await expect(
+        page.getByRole("region", { name: "Sparring" }),
+      ).toBeVisible();
+    },
+  },
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
@@ -2400,6 +2601,29 @@ const SHOTS: {
     viewport: { width: 390, height: 844 },
   },
   { name: "amusement-park-wide", query: "room=amusement-park" },
+  {
+    name: "photo-booth-exterior",
+    query: "room=amusement-park&at=-7.9,-7.4&yaw=1.57&view=full&dist=5",
+  },
+  {
+    name: "photo-booth-print",
+    query: "room=amusement-park&at=-7.9,-7.4",
+    act: takeBoothPrint,
+  },
+  {
+    name: "apartment-photos",
+    query: "room=amusement-park&at=-7.9,-7.4",
+    act: async (page) => {
+      await takeBoothPrint(page);
+      await page.goto(
+        `${BASE}/?room=apartment&quality=low&still=1&cam=1.5,2.15,0,-3.92,1.95,0`,
+        { timeout: 300_000 },
+      );
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-apartment-photos", "1", { timeout: 120_000 });
+    },
+  },
   {
     name: "amusement-park-coaster",
     query: "room=amusement-park&ride=coaster",
@@ -2552,7 +2776,7 @@ const SHOTS: {
   // not seen for twenty days (a returning-greeting bubble, by name)
   {
     name: "npc-returning",
-    query: "room=piercing",
+    query: "room=piercing&time=12:00&date=2026-12-23",
     live: true,
     act: async (page) => {
       // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
@@ -2615,6 +2839,55 @@ const SHOTS: {
     name: "skydeck-roof-dusk",
     query:
       "room=city&view=room&quality=low&time=19:30&at=60,100&cam=64,42,100,32,36,114",
+  },
+  {
+    name: "commute-morning",
+    query:
+      "room=city&quality=low&time=08:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "commute-evening",
+    query:
+      "room=city&quality=low&time=18:00&at=-24,11&cam=-20,2.5,14,-27,1.2,8",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "street-food-closed",
+    query:
+      "room=city&quality=low&time=04:00&weather=clear&at=246,-267.4&cam=246,2.1,-265,246,1.2,-270",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "night-market-closed",
+    query:
+      "room=city&quality=low&time=04:00&at=313,53&cam=318,1.7,53,300,1.9,53",
+  },
+  {
+    name: "boardwalk-overnight",
+    query:
+      "room=city&quality=low&time=04:00&at=40,283&cam=-10,2.2,284,90,1.8,283.5",
+  },
+  {
+    name: "thrift-closed",
+    query: "room=thrift-temple&time=04:00&date=2026-12-23",
+  },
+  {
+    name: "transit-kiosk-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=-29,10.5&cam=-27.5,1.6,8,-27.5,0.95,10.5",
+    live: true,
+    act: furnitureReady,
+  },
+  {
+    name: "transit-terminal-close",
+    query:
+      "room=city&quality=ultra&time=08:00&at=71,-105&cam=69.8,1.6,-103.5,72.5,0.9,-103.5",
+    live: true,
+    act: furnitureReady,
   },
   // the night market's moon gate: from across the street at dusk, and from the
   // cross street's sidewalk looking down the lane through its opening
@@ -2686,6 +2959,24 @@ const SHOTS: {
       "room=city&view=room&quality=low&time=12:00&at=-152,96&cam=-156,1.7,95,-152,7,104",
   },
   { name: "city-street", query: "room=city&view=full&time=12:00&at=45,11" },
+  {
+    name: "courier-gallery-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-114,-249&cam=-114,2.4,-250,-110,1.2,-248",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone",
+    query:
+      "room=city&view=room&quality=low&time=16:00&at=-124,248&cam=-124,2.4,249,-120,1.2,247",
+    act: cityReady,
+  },
+  {
+    name: "courier-marina-phone-ultra",
+    query:
+      "room=city&quality=ultra&view=room&time=16:00&at=-124,248&cam=-122.8,2.2,248.5,-120,1.3,247",
+    act: cityReady,
+  },
   // Fixed, human-scale compositions for the dream-city architecture review.
   ...[
     ["arrival", "12:00", "8,12", "-16,14,43,16,10,-25"],
@@ -2802,6 +3093,18 @@ const SHOTS: {
   {
     name: "city-day",
     query: "room=city&view=full&time=12:00",
+    act: cityReady,
+  },
+  {
+    name: "fruit-stand-detail",
+    query:
+      "room=city&quality=low&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
+    act: cityReady,
+  },
+  {
+    name: "fruit-stand-detail-high",
+    query:
+      "room=city&quality=high&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",
     act: cityReady,
   },
   {
@@ -3082,6 +3385,275 @@ const SHOTS: {
     query: "room=city&view=full&time=12:00&at=-36,9.5",
     act: furnitureReady,
   },
+  // The imported vendor models at sidewalk height, at both graphics tiers.
+  streetFoodShot(
+    "street-food-hotdog",
+    "low",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-high",
+    "high",
+    "-18,15.6",
+    "-14,2.8,18.5,-18,1.3,13",
+  ),
+  streetFoodShot(
+    "street-food-cart",
+    "low",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-cart-high",
+    "high",
+    "-55,-262",
+    "-56.5,2.7,-261.8,-52.8,1.2,-264.6",
+    "ny-hotdog-cart",
+  ),
+  streetFoodShot(
+    "street-food-grill",
+    "low",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-grill-high",
+    "high",
+    "71.5,12",
+    "79.5,2.8,14,74.6,1.2,12.1",
+    "avika-grill",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van",
+    "low",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-hotdog-van-high",
+    "high",
+    "-23,-11",
+    "-20,3,-13,-24.6,1.7,-8.7",
+    "hotdog-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van",
+    "low",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
+  ),
+  streetFoodShot(
+    "street-food-icecream-van-high",
+    "high",
+    "55.5,231.4",
+    "52,3,235,57.3,1.7,231.4",
+    "icecream-van",
+  ),
+  streetFoodShot(
+    "street-food-coffee",
+    "low",
+    "-21.8,8.4",
+    "-20,2.8,14,-24,1.2,10",
+    "coffee-cart",
+  ),
+  streetFoodShot(
+    "street-food-coffee-high",
+    "high",
+    "-21.8,8.4",
+    "-20,2.8,14,-24,1.2,10",
+    "coffee-cart",
+  ),
+  streetFoodShot(
+    "street-food-simit",
+    "low",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
+    "simit-cart",
+  ),
+  streetFoodShot(
+    "street-food-simit-high",
+    "high",
+    "-28.7,9.2",
+    "-32.8,2.6,7.5,-29.5,1,10.5",
+    "simit-cart",
+  ),
+  streetFoodShot(
+    "street-food-kokorec",
+    "low",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
+    "kokorec-cart",
+  ),
+  streetFoodShot(
+    "street-food-kokorec-high",
+    "high",
+    "100.5,10.5",
+    "100,2.8,8.5,103,1.2,12",
+    "kokorec-cart",
+  ),
+  streetFoodShot(
+    "street-food-truck",
+    "low",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-truck-high",
+    "high",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-sushi",
+    "low",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-sushi-high",
+    "high",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-panipuri",
+    "low",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
+  ),
+  streetFoodShot(
+    "street-food-panipuri-high",
+    "high",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
+  ),
+  streetFoodShot(
+    "street-food-vietnam",
+    "low",
+    "261,276.8",
+    "264,2.8,279,261,1.2,275",
+    "vietnam-drinks-cart",
+  ),
+  streetFoodShot(
+    "street-food-vietnam-high",
+    "high",
+    "261,276.8",
+    "264,2.8,279,261,1.2,275",
+    "vietnam-drinks-cart",
+  ),
+  streetFoodShot(
+    "street-food-vendor-details",
+    "low",
+    "39,-9.3",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-vendor-details-high",
+    "high",
+    "39,-9.3",
+    "31.5,1.75,-7.5,35.5,0.8,-10.5",
+    [
+      "vendor-stool",
+      "vendor-cooler",
+      "vendor-shallow-crate",
+      "vietnam-drinks-cart",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-produce-display",
+    "low",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-produce-display-high",
+    "high",
+    "180,11.8",
+    "178.8,2.6,8.5,175.1,0.95,12",
+    [
+      "vendor-vegetable-rack",
+      "vendor-fruit-crate",
+      "vendor-market-table",
+      "vendor-market-scan",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-market-dishes",
+    "low",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-market-dishes-high",
+    "high",
+    "-16,8.5",
+    "-16.8,1.9,7.4,-18.5,0.95,10.1",
+    [
+      "vendor-bento",
+      "vendor-donuts",
+      "vendor-asian-dishes",
+      "vendor-market-table",
+      "vendor-bakery-case",
+    ],
+  ),
+  streetFoodShot(
+    "street-food-bread-rack",
+    "low",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
+    "vendor-bread-rack",
+  ),
+  streetFoodShot(
+    "street-food-bread-rack-high",
+    "high",
+    "-34.8,11.5",
+    "-34.5,2.1,7.4,-31.8,0.8,10.4",
+    "vendor-bread-rack",
+  ),
+  streetFoodShot(
+    "street-food-popcorn",
+    "low",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
+    "popcorn-vendor",
+  ),
+  streetFoodShot(
+    "street-food-popcorn-high",
+    "high",
+    "287.5,264.7",
+    "288,2.5,263,285,0.9,266.5",
+    "popcorn-vendor",
+  ),
   // the parked sports car and cop car from the road, by day and at night:
   // wheels, glass and lamps of the downloaded bodies (trafficBodies.ts)
   ...(
@@ -3140,6 +3712,32 @@ const SHOTS: {
     query: "room=city&view=full&time=14:00&at=254,-280",
     act: cityReady,
   },
+  ...(
+    [
+      ["park-games-menu", "", "idle"],
+      ["park-games-dash", "Fountain Dash", "dash"],
+      ["park-games-memory", "Lantern Memory", "memory"],
+      ["park-games-chase", "Firefly Chase", "chase"],
+      ["park-games-hunt", "Petal Hunt", "hunt"],
+      ["park-games-stoplight", "Stoplight Sprint", "stoplight"],
+    ] as const
+  ).map(([name, game, mode]) => ({
+    name,
+    live: game === "Firefly Chase" || game === "Stoplight Sprint",
+    query:
+      "room=city&view=room&time=14:00&at=254,-279&cam=254,13,-263,255,0.5,-279",
+    act: async (page: Page) => {
+      await cityReady(page);
+      await page.getByRole("button", { name: "Park field games" }).click();
+      if (game) {
+        await page.getByRole("button", { name: game }).click();
+        await expect(page.getByRole("region", { name: game })).toBeVisible();
+      }
+      await expect(
+        page.getByRole("img", { name: "3D room view" }),
+      ).toHaveAttribute("data-field-game", mode);
+    },
+  })),
   // a snack vending machine on the avenue's north pavement, by day and lit at night
   {
     name: "vending-street-day",
@@ -3704,11 +4302,44 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/Collections.tsx').then((m) => m.collectionsBook.set({ open: true }))",
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true }))",
       );
       await expect(
         page.getByRole("dialog", { name: "Collections" }),
       ).toBeVisible({ timeout: 120_000 });
+    },
+  },
+  {
+    name: "fish-journal",
+    query: "room=city",
+    act: async (page) => {
+      await page.evaluate(() => {
+        const key = "daydaze-save-v1";
+        const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
+        const save: Record<string, unknown> =
+          typeof parsed === "object" && parsed !== null
+            ? Object.fromEntries(Object.entries(parsed))
+            : {};
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            ...save,
+            fishJournal: { marina: { Sardine: 0.2, "Sunset marlin": 21.4 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
+        null,
+        { timeout: 300_000 },
+      );
+      await page.evaluate(
+        "import('/src/client/ui/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+      );
+      await expect(
+        page.getByRole("region", { name: "Starboard Marina" }),
+      ).toContainText("Best 21.4 kg", { timeout: 120_000 });
     },
   },
   {
@@ -3863,9 +4494,9 @@ const SHOTS: {
     },
   },
   {
-    // 18+ dev preview: dispensary menu with the pouch opened after a buy
+    // 18+ dev preview: named dispensary menu and the collection after a buy
     name: "weed-shop-panel",
-    query: "room=green-haze&adult=1",
+    query: "room=green-haze&adult=1&time=12:00&date=2026-12-23",
     act: async (page) => {
       await page.waitForFunction(
         () => Number(document.querySelector("canvas")?.dataset.frames) >= 6,
@@ -3873,11 +4504,17 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       const shop = page.getByRole("region", { name: "Dispensary" });
-      await shop.getByRole("button", { name: "Buy Sativa joint" }).click();
+      await shop.getByText("Named strains", { exact: true }).click();
+      await shop
+        .getByRole("button", { name: "Buy Mango Mosaic joint" })
+        .click();
       await page.getByRole("button", { name: "Pouch (1)" }).click();
       await expect(
-        page.getByRole("button", { name: /^Use Sativa joint/ }),
+        page.getByRole("button", { name: /^Use Mango Mosaic joint/ }),
       ).toBeVisible({ timeout: 60_000 });
+      await expect(
+        page.getByRole("region", { name: "Strain collection" }),
+      ).toBeVisible();
     },
   },
   {
@@ -4719,7 +5356,7 @@ const SHOTS: {
   },
   {
     name: "zoom-room",
-    query: "room=salon",
+    query: "room=salon&time=12:00&date=2026-12-23",
     live: true,
     act: async (page: Page) => {
       await page.waitForFunction(
@@ -4837,7 +5474,10 @@ const SHOTS: {
     },
   },
   { name: "point-and-eat-kitchen", query: "room=filipino-joint" },
-  { name: "jade-whisk-boba-matcha", query: "room=boba-matcha" },
+  {
+    name: "jade-whisk-boba-matcha",
+    query: "room=boba-matcha&time=12:00&date=2026-12-23",
+  },
   { name: "purple-pandesal-ube", query: "room=ube-bakery" },
   {
     name: "ube-bakery-counter",
@@ -4936,6 +5576,33 @@ const SHOTS: {
       `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d&${BEHIND}`,
     ),
   ]),
+  // Vincent Page's "FREE Male Fashion Hair collection 01" (refit_hair.py):
+  // the men front and back, the women front
+  ...[
+    "faux-hawk,mop-fringe,wavy-side-part,middle-part-flow,bowl-cut",
+    "center-curtains,slick-half-tail,swept-side-part,fade-crop,undercut-swoop",
+    "fade-quiff,textured-fade,tousled-fringe,curly-top",
+  ].flatMap((styles, i) => {
+    const q = `styles=${styles}&colors=4a2a1c,1b1014,ff8a3d,b77a3e,3a6bff`;
+    return [
+      lineupShot(`hair-vpm-${i + 1}`, `${q}&men=1`),
+      lineupShot(`hair-vpm-${i + 1}-back`, `${q}&men=1&${BEHIND}`),
+      lineupShot(`hair-vpm-${i + 1}-women`, q),
+    ];
+  }),
+  // pocolov's Hair 17 and Hair 16 with their own textures (refit_hair.py):
+  // front, back, on the man, and on the low tier for the cards' alpha sorting
+  ...[
+    ["", ""],
+    ["-back", `&${BEHIND}`],
+    ["-men", "&men=1"],
+    ["-low", "&quality=low"],
+  ].map(([suffix, extra]) =>
+    lineupShot(
+      `hair-pocolov${suffix}`,
+      `styles=mermaid,wispy-layers,mermaid,wispy-layers&colors=4a2a1c,1b1014,ff8a3d,d8c39a${extra}`,
+    ),
+  ),
   // the MakeHuman community styles (doll_hair.py COMMUNITY), front and back
   ...[
     "bob,lob,sidebob,pigtails,messy-bun,waves",
@@ -5128,6 +5795,16 @@ const SHOTS: {
   lineupShot("doll-outer-dance", `wears=${OUTER_WEARS[0] ?? ""}`, "dance"),
   lineupShot("doll-outer-sit", `wears=${OUTER_WEARS[1] ?? ""}`, "sit"),
   lineupShot("doll-outer-men", `men=1&wears=${OUTER_WEARS[2] ?? ""}`, "pose"),
+  lineupShot(
+    "courier-jacket",
+    "wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.15,2.5&target=0,1.1,0",
+    "body",
+  ),
+  lineupShot(
+    "courier-jacket-men",
+    "men=1&wears=classic-tee~141018.cargo-pants~141018.courier-jacket~e8e2ff&studio=1&cam=0,1.23,-2.5&target=0,1.18,0",
+    "men",
+  ),
   lineupShot("doll-tops-men", `men=1&wears=${TOP_WEARS[1] ?? ""}`, "pose"),
   ...BOTTOM_WEARS.map((wears, i) =>
     lineupShot(`doll-bottoms-${i + 1}`, `wears=${wears}`, "body"),
@@ -5507,7 +6184,11 @@ if (process.argv[2] === "--list-spots") {
         // a live frame loop can make the capture wait a long time on SwiftShader
         await page.screenshot({
           path: `docs/screenshots/${shot.name}.png`,
-          timeout: 180_000,
+          timeout:
+            shot.name.startsWith("street-food-") &&
+            shot.query.includes("quality=high")
+              ? 360_000
+              : 180_000,
         });
         const seconds = Math.round((Date.now() - started) / 1000);
         console.log(

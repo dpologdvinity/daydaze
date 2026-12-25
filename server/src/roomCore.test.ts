@@ -960,3 +960,130 @@ test("a restored occupant's venue is unknown until she moves, and the host is to
   assert.deepEqual(room.venues(), { a: "city" });
   assert.equal(room.venueRevision(), before + 1);
 });
+
+test("restore preserves a stationary host's clamped entity across hibernation for late visitors and repeated joins", () => {
+  const hostEntity = entity("host", { x: 1.5, z: -2.5, timestamp: 500 });
+  const firstRoom = new RoomCore({ roomId: "plaza", now: () => 1000 });
+  firstRoom.join(
+    { id: "host", name: "Host", isGuest: false, isAdmin: false, look },
+    () => undefined,
+    () => undefined,
+  );
+  firstRoom.handle("host", update(hostEntity));
+  const saved = firstRoom.entity("host");
+  assert.deepEqual(saved, hostEntity);
+  assert.equal(firstRoom.entity("nobody"), null);
+
+  // Simulate hibernation wake: fresh RoomCore restored from socket attachment.
+  const woken = new RoomCore({ roomId: "plaza", now: () => 2000 });
+  const hostReceived: string[] = [];
+  assert.equal(
+    woken.restore(
+      { id: "host", name: "Host", isGuest: false, isAdmin: false, look },
+      (raw) => hostReceived.push(raw),
+      () => undefined,
+      saved ?? undefined,
+    ),
+    true,
+  );
+  assert.deepEqual(hostReceived, []);
+  assert.deepEqual(woken.entity("host"), hostEntity);
+
+  // First late visitor receives host's position in snapshot without host sending another update.
+  const guest1: string[] = [];
+  assert.deepEqual(
+    woken.join(
+      { id: "g1", name: "GuestOne", isGuest: true, isAdmin: false, look },
+      (raw) => guest1.push(raw),
+      () => undefined,
+    ),
+    { ok: true },
+  );
+  const snap1 = decodeServerMessage(guest1[0]);
+  assert.equal(snap1?.type, "snapshot");
+  assert.deepEqual(snap1?.type === "snapshot" ? snap1.entities : [], [
+    hostEntity,
+  ]);
+
+  // Repeated join while host remains paused still gets the host's restored pose.
+  const guest2: string[] = [];
+  woken.join(
+    { id: "g2", name: "GuestTwo", isGuest: true, isAdmin: false, look },
+    (raw) => guest2.push(raw),
+    () => undefined,
+  );
+  const snap2 = decodeServerMessage(guest2[0]);
+  assert.equal(snap2?.type, "snapshot");
+  assert.deepEqual(snap2?.type === "snapshot" ? snap2.entities : [], [
+    hostEntity,
+  ]);
+
+  // Stale timestamp below restored entity is still rejected.
+  woken.handle("host", update(entity("host", { x: 0, z: 0, timestamp: 499 })));
+  assert.deepEqual(woken.entity("host"), hostEntity);
+});
+
+test("restore clamps out-of-bounds entities, rejects mismatched ids, derives venue, and respects city visibility radius", () => {
+  const room = new RoomCore({ roomId: "city", now: () => 0 });
+  // Mismatched entity id is ignored rather than rejecting the socket.
+  assert.equal(
+    room.restore(
+      {
+        id: "mismatch",
+        name: "Mismatch",
+        isGuest: false,
+        isAdmin: false,
+        look,
+      },
+      () => undefined,
+      () => undefined,
+      entity("other", { x: 5, z: 5, timestamp: 100 }),
+    ),
+    true,
+  );
+  assert.equal(room.entity("mismatch"), null);
+
+  // Far-away player with clamped position.
+  const near = entity("near", { x: 0, z: 0, timestamp: 100 });
+  const far = entity("far", { x: 50000, z: 50000, timestamp: 100 });
+  room.restore(
+    { id: "near", name: "Near", isGuest: false, isAdmin: false, look },
+    () => undefined,
+    () => undefined,
+    near,
+  );
+  room.restore(
+    { id: "far", name: "Far", isGuest: false, isAdmin: false, look },
+    () => undefined,
+    () => undefined,
+    far,
+  );
+  const clampedFar = room.entity("far");
+  assert.ok(clampedFar !== null);
+  assert.ok(
+    clampedFar.x !== 50000 || clampedFar.z !== 50000,
+    "restored entity should be clamped to walkable bounds",
+  );
+
+  // Visitor at (0, 0) sees near, not far (outside 120 m interest radius).
+  const visitor: string[] = [];
+  room.join(
+    { id: "vis", name: "Visitor", isGuest: true, isAdmin: false, look },
+    (raw) => visitor.push(raw),
+    () => undefined,
+  );
+  room.handle("vis", update(entity("vis", { x: 0, z: 0, timestamp: 100 })));
+  const visSnap = decodeServerMessage(visitor[0]);
+  assert.equal(visSnap?.type, "snapshot");
+  if (visSnap?.type === "snapshot") {
+    const ids = visSnap.entities.map((e) => e.id);
+    assert.ok(ids.includes("near"));
+  }
+  const farDist = Math.hypot(clampedFar.x - 0, clampedFar.z - 0);
+  if (farDist > INTEREST_RADIUS) {
+    const leaves = visitor
+      .map((raw) => decodeServerMessage(raw))
+      .filter((m) => m?.type === "entity-leave" && m.id === "far");
+    assert.equal(leaves.length, 1);
+  }
+});

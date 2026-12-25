@@ -27,6 +27,8 @@ import {
 import { CITY_AREA } from "../../game/city/layout.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
+import { playVehicleImpact } from "../../audio/vehicleImpact.ts";
 import { carById, ROAD_CARS } from "../../game/driving/roster.ts";
 import {
   startCity,
@@ -43,9 +45,14 @@ import {
   walkTo,
   type Player,
 } from "../world/PlayerController.tsx";
+import { courierImpact } from "./courierDesk.ts";
 import { crashHeat } from "../world/heat.ts";
 import { setData } from "../world/dataset.ts";
 import { reactingNow } from "../world/reaction.ts";
+import {
+  CHECKPOINT_INTERVAL_MS,
+  shouldSaveCarCheckpoint,
+} from "../../game/city/carCheckpoint.ts";
 import { useCityWeather } from "./daylight.ts";
 import { injuryDesk } from "../world/injury.ts";
 
@@ -63,7 +70,21 @@ function parkedSession(s: CitySession): ParkedCar {
   };
 }
 
-function publishCrashHeat(s: CitySession): void {
+function publishCrashEffects(s: CitySession): void {
+  if (s.cargoDamage > 0) {
+    courierImpact.report?.(s.cargoDamage);
+    s.cargoDamage = 0;
+  }
+  if (s.parkedCrashSound || s.trafficCrashSound) {
+    const parked = s.parkedCrashSound >= s.trafficCrashSound;
+    playVehicleImpact(
+      Math.max(s.parkedCrashSound, s.trafficCrashSound),
+      parked && s.parkedCrashScrape,
+    );
+    s.parkedCrashSound = 0;
+    s.parkedCrashScrape = false;
+    s.trafficCrashSound = 0;
+  }
   if (s.injuryImpact) {
     s.injuryImpact = false;
     injuryDesk.onImpact?.();
@@ -101,19 +122,36 @@ export function PlayerCar({
   const onFootIncident = useRef<CitySession | null>(null);
   const onParkRef = useRef(onPark);
   onParkRef.current = onPark;
+  const lastSaved = useRef<{ car: ParkedCar; at: number } | null>(null);
 
   useEffect(() => {
     live.current = true;
+    const flushCheckpoint = () => {
+      const s = session.current;
+      if (!s) return;
+      const snap = parkedSession(s);
+      lastSaved.current = { car: snap, at: performance.now() };
+      onParkRef.current(snap);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushCheckpoint();
+    };
+    window.addEventListener("pagehide", flushCheckpoint);
+    window.addEventListener("beforeunload", flushCheckpoint);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       live.current = false;
+      window.removeEventListener("pagehide", flushCheckpoint);
+      window.removeEventListener("beforeunload", flushCheckpoint);
+      document.removeEventListener("visibilitychange", onVisibility);
       stopCarApproach();
       approach.current = null;
-      const s = session.current;
-      if (s) onParkRef.current(parkedSession(s));
+      flushCheckpoint();
       if (driving.session?.kind === "city") driving.session = null;
       // a request kept for a knock-down must not outlive the city
       if (driving.request === "city-drive") driving.request = null;
       session.current = null;
+      lastSaved.current = null;
       releaseControls();
     };
   }, []);
@@ -142,19 +180,23 @@ export function PlayerCar({
     onFootIncident.current = null;
     session.current = s;
     driving.session = s;
+    void playSoundFile("car-door-close", 0.75);
+    lastSaved.current = { car: parkedSession(s), at: performance.now() };
     stopCarApproach();
     approach.current = null;
     releaseControls();
   };
 
   const getOut = (s: CitySession) => {
-    publishCrashHeat(s);
+    publishCrashEffects(s);
     driving.session = null;
     session.current = null;
     releaseControls();
     const [x, z] = clampToArea(CITY_AREA, exitPoint(s.car));
     placePlayer(player, x, z);
+    void playSoundFile("car-door-open", 0.75);
     if (s.incident) onFootIncident.current = s;
+    lastSaved.current = null;
     onParkRef.current(parkedSession(s));
   };
 
@@ -191,7 +233,7 @@ export function PlayerCar({
           player.walk.target === null,
         ),
       );
-      publishCrashHeat(stopped);
+      publishCrashEffects(stopped);
       if (!stopped.incident) onFootIncident.current = null;
     }
     const g = group.current;
@@ -268,7 +310,17 @@ export function PlayerCar({
       s.fleet = null;
       alpha = advance(s.clock, dt, () => stepSession(s, driving.input));
     }
-    publishCrashHeat(s);
+    publishCrashEffects(s);
+    const nowMs = performance.now();
+    const prevSaved = lastSaved.current;
+    if (!prevSaved || nowMs - prevSaved.at >= CHECKPOINT_INTERVAL_MS) {
+      const snap = parkedSession(s);
+      const elapsed = prevSaved ? nowMs - prevSaved.at : CHECKPOINT_INTERVAL_MS;
+      if (shouldSaveCarCheckpoint(prevSaved?.car ?? null, snap, elapsed)) {
+        lastSaved.current = { car: snap, at: nowMs };
+        onParkRef.current(snap);
+      }
+    }
     const a = s.prev;
     const b = s.car;
     const x = a.position[0] + (b.position[0] - a.position[0]) * alpha;

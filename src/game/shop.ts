@@ -34,7 +34,13 @@ import {
   type Stone,
 } from "./jewelry.ts";
 import { spend } from "./wallet.ts";
-import { GARMENTS, wearOf, type Garment } from "./wardrobe.ts";
+import {
+  COURIER_OUTFIT,
+  GARMENTS,
+  garmentAvailable,
+  wearOf,
+  type Garment,
+} from "./wardrobe.ts";
 
 /** A store that sells look items. */
 export type ShopId =
@@ -335,7 +341,10 @@ function locked(id: string, wardrobe: readonly string[]): boolean {
   // Character colors are freely selectable; the wardrobe gates items.
   if (isColor(id)) return false;
   if (anyShoe && isShoe(id)) return false;
-  return shopItem(id) !== undefined && !wardrobe.includes(id);
+  return (
+    (id === COURIER_OUTFIT || shopItem(id) !== undefined) &&
+    !wardrobe.includes(id)
+  );
 }
 
 /** Unowned items fall back to defaults; character colors remain available. */
@@ -489,7 +498,7 @@ export function outfitShopItem(id: string): ShopItem | undefined {
 
 /** Whether the wardrobe owns the garment (free ones are always owned). */
 export function ownsGarment(g: Garment, wardrobe: readonly string[]): boolean {
-  return g.from === null || !locked(g.from, wardrobe);
+  return garmentAvailable(g) && (g.from === null || !locked(g.from, wardrobe));
 }
 
 /** A garment's price in coins from its shop outfit, or null if it is free. */
@@ -515,7 +524,8 @@ export function cleanWardrobe(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const ids = new Set<string>();
   for (const id of value) {
-    if (typeof id === "string" && shopItem(id)) ids.add(id);
+    if (typeof id === "string" && (id === COURIER_OUTFIT || shopItem(id)))
+      ids.add(id);
   }
   return [...ids];
 }

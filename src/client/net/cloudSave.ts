@@ -1,12 +1,22 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
 import { useEffect, useMemo, useRef } from "react";
-import type { SaveV1 } from "../../game/save.ts";
+import { mergeFishJournals, type FishJournal } from "../../game/fishJournal.ts";
+import {
+  mergeStrainCollections,
+  type StrainCollection,
+} from "../../game/inventory.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import {
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "../../game/city/carMeets.ts";
 import type { Adopt } from "./progress.ts";
+import { acceptProgressRevision } from "./progressRevision.ts";
 import {
   createSaveSync,
   mayPush,
-  mergeCloudSave,
+  mergePlayerCloudSave,
 } from "../../net/client/saveSync.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
@@ -26,6 +36,14 @@ export function useCloudSave(
   onProgress: Adopt,
 ) {
   const { me, cloudReady, busy } = account.use();
+  const confirmedMeets = useRef<CarMeetJournal | undefined>(undefined);
+  const confirmedJournal = useRef<FishJournal>({});
+  const confirmedStrains = useRef<StrainCollection>([]);
+  useEffect(() => {
+    confirmedMeets.current = undefined;
+    confirmedJournal.current = {};
+    confirmedStrains.current = [];
+  }, [me?.id]);
   const sync = useMemo(
     () =>
       createSaveSync<SaveV1>({
@@ -36,8 +54,55 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok && sent === account.get().me?.id)
-                onProgress(r.value.progression);
+              if (r.ok && sent === account.get().me?.id) {
+                confirmedMeets.current = mergeCarMeetJournal(
+                  confirmedMeets.current,
+                  r.value.carMeets,
+                );
+                confirmedJournal.current = mergeFishJournals(
+                  confirmedJournal.current,
+                  r.value.fishJournal,
+                );
+                confirmedStrains.current = mergeStrainCollections(
+                  confirmedStrains.current,
+                  r.value.strainCollection,
+                );
+                if (
+                  sent !== undefined &&
+                  acceptProgressRevision(sent, r.progressRev)
+                ) {
+                  onProgress(
+                    r.progressRev !== undefined
+                      ? { ...r.value.progression, rev: r.progressRev }
+                      : r.value.progression,
+                  );
+                }
+                onSave((current) => {
+                  if (!sameSaveIdentity(current, r.value)) return current;
+                  const carMeets = mergeCarMeetJournal(
+                    current.carMeets,
+                    r.value.carMeets,
+                  );
+                  const fishJournal = mergeFishJournals(
+                    current.fishJournal,
+                    r.value.fishJournal,
+                  );
+                  const strainCollection = mergeStrainCollections(
+                    current.strainCollection,
+                    r.value.strainCollection,
+                  );
+                  return carMeets === current.carMeets &&
+                    fishJournal === current.fishJournal &&
+                    strainCollection === current.strainCollection
+                    ? current
+                    : {
+                        ...current,
+                        fishJournal,
+                        strainCollection,
+                        ...(carMeets ? { carMeets } : {}),
+                      };
+                });
+              }
             });
         },
         delayMs: 4000,
@@ -46,7 +111,7 @@ export function useCloudSave(
           clear: (id) => window.clearTimeout(id),
         },
       }),
-    [onProgress],
+    [onProgress, onSave],
   );
   const latestSaveRef = useRef(save);
   useEffect(() => {
@@ -67,15 +132,40 @@ export function useCloudSave(
         .catch(() => undefined);
       if (!live) return;
       if (cloud?.ok) {
+        const activeId = account.get().me?.id;
+        const adoptCloudProgress = activeId
+          ? acceptProgressRevision(activeId, cloud.progressRev)
+          : true;
+        confirmedMeets.current = cloud.value.carMeets;
+        confirmedJournal.current = cloud.value.fishJournal;
+        confirmedStrains.current = cloud.value.strainCollection;
         onSave((current) => {
-          const { save: next, dirty } = mergeCloudSave(
+          const { save: next, dirty } = mergePlayerCloudSave(
             base,
             current,
             cloud.value,
-            ["progression"],
           );
-          if (dirty) sync.push(next);
-          return next;
+          const withProgress = adoptCloudProgress
+            ? next
+            : { ...next, progression: current.progression };
+          // Fishing discoveries are monotonic. Keep both local and cloud
+          // records when the save belongs to this same player.
+          const fishJournal =
+            current.name === cloud.value.name
+              ? mergeFishJournals(
+                  mergeFishJournals(
+                    cloud.value.fishJournal,
+                    withProgress.fishJournal,
+                  ),
+                  current.fishJournal,
+                )
+              : withProgress.fishJournal;
+          const merged =
+            fishJournal === withProgress.fishJournal
+              ? withProgress
+              : { ...withProgress, fishJournal };
+          if (dirty || merged !== withProgress) sync.push(merged);
+          return merged;
         });
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
@@ -90,6 +180,54 @@ export function useCloudSave(
   useEffect(() => {
     if (pushing) sync.push(save);
   }, [save, pushing, sync]);
+  useEffect(() => {
+    if (!pushing) return;
+    const timer = window.setInterval(() => {
+      const local = latestSaveRef.current;
+      if (
+        mergeCarMeetJournal(confirmedMeets.current, local.carMeets) !==
+          confirmedMeets.current ||
+        mergeFishJournals(confirmedJournal.current, local.fishJournal) !==
+          confirmedJournal.current ||
+        mergeStrainCollections(
+          confirmedStrains.current,
+          local.strainCollection,
+        ) !== confirmedStrains.current
+      ) {
+        const sent = account.get().me?.id;
+        void onlineSession()
+          ?.storeSave(local, true)
+          .then((r) => {
+            if (r.ok && sent === account.get().me?.id) {
+              confirmedMeets.current = mergeCarMeetJournal(
+                confirmedMeets.current,
+                r.value.carMeets,
+              );
+              onSave((current) => {
+                if (!sameSaveIdentity(current, r.value)) return current;
+                const carMeets = mergeCarMeetJournal(
+                  current.carMeets,
+                  r.value.carMeets,
+                );
+                return carMeets && carMeets !== current.carMeets
+                  ? { ...current, carMeets }
+                  : current;
+              });
+              confirmedJournal.current = mergeFishJournals(
+                confirmedJournal.current,
+                r.value.fishJournal,
+              );
+              confirmedStrains.current = mergeStrainCollections(
+                confirmedStrains.current,
+                r.value.strainCollection,
+              );
+            }
+          })
+          .catch(() => undefined);
+      }
+    }, RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [pushing, onSave]);
   useEffect(() => {
     if (!pushing) return sync.cancel();
     const hide = () => sync.flush();

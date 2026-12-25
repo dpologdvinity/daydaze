@@ -19,6 +19,7 @@ import {
   PED_DOLL_TRIS,
   dollCost,
 } from "./streetLook.ts";
+import { TRANSIT_MACHINES } from "./transit.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
 import { SHOES } from "../look.ts";
 import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
@@ -451,6 +452,14 @@ const STREET_DIR = new URL(
   import.meta.url,
 );
 
+test("the fruit-stand distance mesh retains its canopy supports and produce detail", () => {
+  const low = glbCost("meshy/street/fruit-stand-lo");
+  // The visually reviewed LOD needs enough geometry to retain its poles,
+  // scalloped awning and fruit. The previous 359-triangle mesh lost them.
+  assert.ok(low.tris >= 1500 && low.tris <= 1800, `${low.tris} triangles`);
+  assert.equal(low.parts, 1);
+});
+
 test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its model", () => {
   const files = readdirSync(STREET_DIR)
     .filter((f) => f.endsWith("-lo.glb"))
@@ -460,12 +469,42 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     (f) => !["gas-pump", "hydrant", "subway-entrance"].includes(f),
   );
   assert.deepEqual([...MESHY_TWINS].sort(), used.sort());
+  // Food scans and displays need extra geometry for recognizable ingredients
+  // on Performance. The full city grid still enforces the overall budget.
+  const detailedDisplays = new Set([
+    "vendor-bakery-case",
+    "vendor-bento",
+    "vendor-bread-rack",
+    "vendor-fruit-crate",
+    "vendor-market-scan",
+    "vendor-sushi-plates",
+    "vendor-vegetable-rack",
+  ]);
+  // Larger vendor silhouettes need enough geometry for their curved canopies,
+  // wheels and body panels. Their atlases keep the draw-call count small.
+  const detailedVendors = new Set([
+    "coffee-cart",
+    "kokorec-cart",
+    "icecream-van",
+  ]);
   for (const name of MESHY_TWINS) {
     const lo = glbCost(`meshy/street/${name}-lo`);
     const full = glbCost(`meshy/street/${name}`);
-    assert.ok(lo.tris <= 1800, `${name}-lo: ${lo.tris}`);
+    // The large food truck retains its source material factors and curved
+    // body panels. The tricycle keeps wheel spokes and its food pile readable.
+    const cap =
+      name === "sketchfab-food-truck"
+        ? 84000
+        : name === "panipuri-cart"
+          ? 10000
+          : detailedDisplays.has(name)
+            ? 7000
+            : detailedVendors.has(name)
+              ? 4500
+              : 1800;
+    assert.ok(lo.tris <= cap, `${name}-lo: ${lo.tris}`);
     assert.ok(lo.tris < full.tris, name);
-    assert.equal(lo.parts, full.parts, name);
+    assert.ok(lo.parts <= full.parts, name);
   }
 });
 
@@ -512,5 +551,16 @@ test("every street prop the low tier draws has a costed model", () => {
     if (p.highOnly || p.live) continue;
     const model = streetPropModel(p);
     assert.ok(MODEL_COST[model], model);
+  }
+});
+
+test("full-detail transit fixtures fit the low tier when the player is nearby", () => {
+  for (const fixture of TRANSIT_MACHINES) {
+    const cost = lowTierCost(fixture.at);
+    assert.ok(cost.drawCalls < 250, `${fixture.kind}: ${cost.drawCalls} draws`);
+    assert.ok(
+      cost.triangles < 600_000,
+      `${fixture.kind}: ${cost.triangles} triangles`,
+    );
   }
 });

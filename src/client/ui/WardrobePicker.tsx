@@ -26,6 +26,7 @@ import {
   shopName,
 } from "../../game/shop.ts";
 import {
+  COURIER_OUTFIT,
   GARMENTS,
   encodeWear,
   garment,
@@ -53,6 +54,7 @@ const ROWS: readonly { slot: Slot; label: string; optional: boolean }[] = [
   { slot: "hat", label: "Hat", optional: true },
   { slot: "belt", label: "Belt", optional: true },
   { slot: "scarf", label: "Scarf", optional: true },
+  { slot: "glove", label: "Gloves", optional: true },
   { slot: "bag", label: "Bag", optional: true },
 ];
 
@@ -76,7 +78,9 @@ export function WardrobePicker({
   const [note, setNote] = useState("");
   const wear = wearOf(look);
   const shown = filterGarments(
-    GARMENTS,
+    GARMENTS.filter(
+      (g) => g.from !== COURIER_OUTFIT || ownsGarment(g, wardrobe),
+    ),
     {
       query,
       style: style === "all" ? undefined : style,

@@ -74,6 +74,18 @@ test("only the nearest few are drawn, nearest first", () => {
   assert.ok(d.every((v) => v <= 60));
 });
 
+test("held pedestrians are selected from their actual positions even off the scripted path", () => {
+  const i = PEDESTRIANS.findIndex((p) => !p.bike);
+  const at = [9999, 9999] as const;
+  assert.deepEqual(nearestPedestrians(at, 30, 1, 2), []);
+  assert.deepEqual(
+    nearestPedestrians(at, 30, 1, 2, 0, false, (index) =>
+      index === i ? { x: at[0], z: at[1], held: true } : undefined,
+    ),
+    [i],
+  );
+});
+
 test("men walk the city too, in menswear with short cuts", () => {
   const men = PEDESTRIANS.filter((p) => p.look.body === "masculine");
   const share = men.length / PEDESTRIANS.length;
@@ -107,8 +119,12 @@ test("every pedestrian is dressed from the wardrobe: a valid wear code, a few la
       assert.equal(garment(worn.id)?.slot, slot);
     // meshes drawn: her garments and her shoes
     assert.ok(Object.keys(wear).length + 1 <= 6, `${p.look.wear}`);
-    // no hats or bags: they cost a draw call each and the street does without
-    assert.ok(!wear.hat && !wear.bag && !wear.belt && !wear.scarf);
+    // A commuter can carry a briefcase if it fits the doll budget.
+    assert.ok(!wear.hat && !wear.belt && !wear.scarf);
+    if (wear.bag) {
+      assert.equal(p.schedule, "commuter");
+      assert.equal(wear.bag.id, "briefcase");
+    }
   }
 });
 
@@ -259,4 +275,37 @@ test("street hair is a natural shade, with a few dyed heads", () => {
   }
   assert.ok(dyed <= PEDESTRIANS.length / 10, `${dyed} dyed`);
   assert.ok(shades.size >= 6, `${shades.size} shades`);
+});
+
+test("the street roster favors daytime recreation and late-night social walkers", async () => {
+  const { pedestrianOut } = await import("./pedestrians.ts");
+  const recreation = PEDESTRIANS.filter(
+    (p) => p.dog || p.bike || p.look.gait === "jog",
+  );
+  assert.ok(recreation.every((p) => pedestrianOut(p, 14)));
+  assert.equal(recreation.filter((p) => pedestrianOut(p, 23)).length, 0);
+  const night = PEDESTRIANS.filter((p) => pedestrianOut(p, 23));
+  const overnight = PEDESTRIANS.filter((p) => pedestrianOut(p, 4));
+  assert.ok(night.length > overnight.length && overnight.length > 0);
+  assert.ok(night.some((p) => p.schedule === "nightlife"));
+  assert.ok(PEDESTRIANS.filter((p) => p.schedule === "commuter").length > 0);
+  assert.ok(
+    PEDESTRIANS.filter((p) => p.schedule === "commuter" && pedestrianOut(p, 8))
+      .length >
+      PEDESTRIANS.filter(
+        (p) => p.schedule === "commuter" && pedestrianOut(p, 23),
+      ).length,
+  );
+});
+
+test("rush-hour commuters outnumber midday commuters and some carry work bags", async () => {
+  const { pedestrianOut } = await import("./pedestrians.ts");
+  const commuters = PEDESTRIANS.filter((p) => p.schedule === "commuter");
+  const count = (hour: number) =>
+    commuters.filter((p) => pedestrianOut(p, hour)).length;
+  assert.ok(count(8) > count(14));
+  assert.ok(count(18) > count(14));
+  assert.ok(
+    commuters.some((p) => decodeWear(p.look.wear)?.bag?.id === "briefcase"),
+  );
 });

@@ -232,6 +232,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 10px;
 }
 
@@ -239,6 +240,40 @@
   margin: 0;
   font-family: var(--display);
   font-size: 26px;
+}
+
+.city-map-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.city-map-mode {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgb(255 207 106 / 0.35);
+  border-radius: 999px;
+  background: rgb(16 19 28 / 0.72);
+}
+
+.city-map-mode button {
+  padding: 5px 12px;
+  border: 0;
+  background: transparent;
+  color: rgb(255 244 214 / 0.78);
+  font: 600 12px/1 var(--sans);
+  cursor: pointer;
+}
+
+.city-map-mode button[aria-pressed="true"] {
+  background: var(--fuchsia);
+  color: #fff;
+}
+
+.city-map-hint {
+  font-size: 12px;
+  opacity: 0.7;
 }
 
 .city-map-close {
@@ -251,22 +286,185 @@
   cursor: pointer;
 }
 
+.city-map-hoods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
 .city-map-canvas {
   position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+  background: #1b1f2b;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.city-map-canvas[data-zoomed="true"] {
+  touch-action: none;
+  cursor: grab;
+}
+
+.city-map-canvas[data-zoomed="true"]:active {
+  cursor: grabbing;
 }
 
 .city-map-canvas svg {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px;
+}
+
+.city-map-district-labels text {
+  fill: rgb(255 244 214 / 0.88);
+  font: 800 13.5px/1 var(--sans);
+  letter-spacing: 0.14em;
+  paint-order: stroke;
+  stroke: rgb(12 16 24 / 0.85);
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+}
+
+.city-map-street-labels text {
+  fill: #eef4ff;
+  font: 700 8px/1 var(--sans);
+  letter-spacing: 0.1em;
+  paint-order: stroke;
+  stroke: rgb(12 16 24 / 0.9);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+}
+
+.city-map-pin,
+.city-map-bus {
+  cursor: pointer;
+}
+
+.city-map-pin-label {
+  fill: #fff4d6;
+  font: 700 8.5px/1 var(--sans);
+  paint-order: stroke;
+  stroke: #10131c;
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.city-map-compass {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 50%;
+  background: rgb(16 19 28 / 0.82);
+  color: #ffcf6a;
+  font: 700 11px/1 var(--sans);
+  pointer-events: none;
+}
+
+.city-map-scale {
+  position: absolute;
+  right: 52px;
+  bottom: 14px;
+  min-width: 44px;
+  padding-bottom: 3px;
+  border-right: 1.5px solid #fff4d6;
+  border-bottom: 1.5px solid #fff4d6;
+  border-left: 1.5px solid #fff4d6;
+  color: #fff4d6;
+  font: 600 10px/1 var(--sans);
+  text-align: center;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+  pointer-events: none;
+}
+
+.city-map-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.city-map-zoom button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 8px;
+  background: rgb(16 19 28 / 0.88);
+  color: var(--champagne);
+  font: 600 16px/1 var(--sans);
+  cursor: pointer;
+}
+
+.city-map-zoom button:hover:not(:disabled) {
+  border-color: var(--fuchsia);
+  background: rgb(32 6 34 / 0.95);
+}
+
+.city-map-zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.city-map-legend {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 8px;
+  background: rgb(16 19 28 / 0.82);
+  color: rgb(255 244 214 / 0.85);
+  font: 500 11px/1 var(--sans);
+  pointer-events: none;
+}
+
+.city-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.city-map-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+}
+
+.city-map-legend .leg-venue {
+  border: 1px solid #fff4d6;
+  border-radius: 50%;
+  background: #ff2f9a;
+}
+
+.city-map-legend .leg-bus {
+  border: 1px solid #e8f3ff;
+  border-radius: 2px;
+  background: #1d74d4;
+}
+
+.city-map-legend .leg-park {
+  border-radius: 2px;
+  background: #1f3b2e;
 }
 
 .city-map-place {
-  position: absolute;
-  transform: translate(-50%, -50%);
   padding: 4px 10px;
-  border: 1px solid rgb(255 207 106 / 0.6);
+  border: 1px solid rgb(255 207 106 / 0.45);
   border-radius: 999px;
   background: rgb(32 6 34 / 0.85);
   color: var(--champagne);
@@ -331,6 +529,7 @@
 
 .collections-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 6px 0 10px;
 }

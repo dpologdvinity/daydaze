@@ -24,7 +24,7 @@ Packs are separate GLBs, loaded on demand (src/client/avatar/human/anims.ts):
   moves   start, stop and turn transitions (not wired into play yet)
 """
 
-PACK_ORDER = ("core", "social", "seated", "dance2", "dance3", "ual", "moves")
+PACK_ORDER = ("core", "social", "seated", "dance2", "dance3", "ual", "moves", "fight")
 
 # --------------------------------------------------------------------- core
 # The first block is the original set (untouched, in this order: the first
@@ -415,6 +415,20 @@ MOVES = {
     "react-trip-fall": ("reactions/Tripping_Walk-To-Tripping-And-Falling", "trans", "Trip and fall"),
     "react-get-up": ("standing-up/Standing-Up_Standing-Up-From-A-Soccer-Fall", "trans", "Get up"),
     "react-hard-landing": ("reactions/Hard-Landing_Mid-Air-Falling-To-A-Hard-Landing", "trans", "Hard landing"),
+    # colds (game/cold.ts): sneezing, reacting to a sneeze, laying down coughing
+    "react-sneeze": ("local:local-assets/animations/idle-sneeze.zip", "trans", "Sneeze"),
+    "react-sneezed-on": ("reactions/Spit-Reaction", "trans", "Sneezed on"),
+    "lay-cough-mild": ("coughing/Laying-Mild-Cough", "emote", "Coughing (mild)"),
+    "lay-cough-severe": ("coughing/Laying-Severe-Cough", "emote", "Coughing (severe)"),
+}
+
+FIGHT = {
+    "fight-jab": ("combat/punching/Lead-Jab_Short-Head-Jab", "trans", "Jab"),
+    "fight-guard": ("sports/Center-Block_High-Center-Block", "trans", "Guard"),
+    "fight-dodge": ("combat/punching/Short-Right-Side-Step_Short-Right-Boxing-Side-Step", "trans", "Dodge"),
+    "fight-shove": ("sports/Center-Block_Low-Center-Block", "trans", "Shove"),
+    "fight-hit": ("combat/punching/Head-Hit_Receiving-A-Light-Hit-To-The-Head-From-A-Straight-Punch", "trans", "Boxing hit reaction"),
+    "fight-stance": ("combat/punching/Idle_Bouncing-Boxing-Idle", "emote", "Boxing stance"),
 }
 
 PACKS = {
@@ -425,4 +439,5 @@ PACKS = {
     "dance3": DANCE3,
     "ual": UAL,
     "moves": MOVES,
+    "fight": FIGHT,
 }

@@ -27,6 +27,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from carried import BAGS as CARRIED  # noqa: E402
+from thumbnail_hair import original, root_colour  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
@@ -132,9 +133,16 @@ def load(*parts):
         if name.startswith("Hair"):
             # each slot keeps its strand image under the tint, and the cards
             # their cut-out alpha, so the tile shows strands, not solid sheets
+            roots_colour = root_colour(
+                [(slot.material.name, slot.material.get("hair_source_color"))
+                 for slot in ob.material_slots if slot.material], HAIR_COLOUR
+            )
             for slot in ob.material_slots:
                 old = slot.material
-                mat = paint(ob, HAIR_COLOUR, 0.75)
+                if old and original(old.name):
+                    continue
+                tint = roots_colour if old and re.search(r"_roots_cap(?:\.\d+)?$", old.name) else HAIR_COLOUR
+                mat = paint(ob, tint, 0.75)
                 # the tile's sun turns glossy strands grey at grazing angles
                 spec = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
                 spec.inputs["Specular IOR Level"].default_value = 0.2
@@ -149,7 +157,7 @@ def load(*parts):
                     mix.data_type = "RGBA"
                     mix.blend_type = "MULTIPLY"
                     mix.inputs["Factor"].default_value = 1.0
-                    mix.inputs["A"].default_value = HAIR_COLOUR
+                    mix.inputs["A"].default_value = tint
                     nt.links.new(tex.outputs["Color"], mix.inputs["B"])
                     nt.links.new(mix.outputs["Result"], bsdf.inputs["Base Color"])
                     if any(l.to_socket.name == "Alpha" for l in old.node_tree.links):
@@ -238,18 +246,19 @@ def garment_tile_finish(garment_id):
                 tree.links.new(texture.outputs["Color"], surface.inputs["Alpha"])
 
 
-def garment_tiles():
-    """Frame each standalone garment in its rest pose with its own material."""
+def garment_tiles(group="garment"):
+    """Frame each standalone wardrobe item in its rest pose with its own material."""
     models = Path(DEST).parent / "models" / "doll"
+    slots = ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf", "glove") if group == "garment" else (group,)
     sources = {
-        path.stem.split("-", 1)[1]: path
-        for slot in ("top", "bottom", "dress", "outer", "legwear", "hat", "bag", "belt", "scarf")
+        path.stem.split("-", 1)[1].removesuffix("-l") if group == "jewelry" else path.stem.split("-", 1)[1]: path
+        for slot in slots
         for path in models.glob(f"{slot}-*.glb")
-        if not path.stem.endswith(("-m", "-lo"))
+        if not path.stem.endswith(("-m", "-lo", "-hi")) and (group != "jewelry" or not path.stem.endswith("-r"))
     }
-    if "sheer-tights" in sources:
+    if group == "garment" and "sheer-tights" in sources:
         sources["fishnet-tights"] = sources["sheer-tights"]
-    if (models / "hair-hijab.glb").is_file():
+    if group == "garment" and (models / "hair-hijab.glb").is_file():
         sources["hijab-wrap"] = models / "hair-hijab.glb"
     if not sources:
         raise RuntimeError(f"No garment models in {models}")
@@ -293,7 +302,7 @@ def garment_tiles():
         scene.render.image_settings.file_format = "WEBP"
         scene.render.image_settings.color_mode = "RGBA"
         scene.render.image_settings.quality = 84
-        scene.render.filepath = os.path.join(DEST, f"garment-{garment_id}.webp")
+        scene.render.filepath = os.path.join(DEST, f"{group}-{garment_id}.webp")
         bpy.ops.render.render(write_still=True)
 
 
@@ -303,6 +312,12 @@ def main():
     only = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if "garments" in only:
         garment_tiles()
+    if "shoes" in only:
+        garment_tiles("shoes")
+    if "jewelry" in only:
+        garment_tiles("jewelry")
+    if "glasses" in only:
+        garment_tiles("glasses")
     if not only or "outfits" in only:
         global CLOTH
         for oid, (garments, shoes, colour) in OUTFITS.items():

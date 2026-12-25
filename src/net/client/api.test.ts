@@ -232,3 +232,19 @@ test("progress routes use the right method, path and body, and validate replies"
   assert.equal(score.ok, false, "a score reply without its grade is refused");
   assert.equal(calls[8]?.init.body, '{"game":"bowling","score":150}');
 });
+
+test("journal retries request the journal-only save mode and keep progress revision header", async () => {
+  const save = createDefaultSave("Kai");
+  const { fetch, calls } = fakeFetch(
+    () =>
+      new Response(serializeSave(save), {
+        headers: { "X-Daydaze-Progress-Rev": "12" },
+      }),
+  );
+  const api = createApi({ fetch, baseUrl: "http://game" });
+  const res = await api.putSave(save, true);
+  assert.ok(res.ok);
+  assert.equal(res.progressRev, 12);
+  assert.equal(calls[0]?.url, "http://game/api/save?hobbies=1");
+  assert.equal(calls[0]?.init.method, "PUT");
+});

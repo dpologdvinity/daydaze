@@ -41,6 +41,7 @@ import {
   GLOSSES,
   HAIR_COLORS,
   CLOSET_HAIR_STYLES,
+  hairModelOf,
   HEARING_AIDS,
   HIGHLIGHTERS,
   LENSES,
@@ -77,11 +78,14 @@ import {
   encodeMakeup,
   encodePiercings,
   type Look,
+  type Body,
   type Makeup,
   type SwimLook,
 } from "../../game/look.ts";
 import {
   GARMENTS,
+  garmentAvailable,
+  garmentAsset,
   SLOTS,
   encodeWear,
   outfitWear,
@@ -323,6 +327,8 @@ export function appearanceCases(): AppearanceCase[] {
       crown: "hair-front",
       hairBack: "back",
       hairSide: "ear",
+      forehead: "face",
+      septum: "face",
     };
     for (const group of JEWELRY_GROUPS) {
       const pieces = piecesFor(group.id);
@@ -406,7 +412,7 @@ export function appearanceCases(): AppearanceCase[] {
             ? "feet"
             : "body",
     });
-    for (const g of GARMENTS)
+    for (const g of GARMENTS.filter(garmentAvailable))
       add(
         `Garment · ${g.slot}`,
         `garment-${g.id}`,
@@ -414,7 +420,9 @@ export function appearanceCases(): AppearanceCase[] {
         garment(g, "#736280"),
       );
     for (const slot of SLOTS) {
-      const sample = GARMENTS.find((g) => g.slot === slot);
+      const sample = GARMENTS.find(
+        (g) => g.slot === slot && garmentAvailable(g),
+      );
       if (sample)
         options(
           `Garment color · ${slot}`,
@@ -432,6 +440,22 @@ export function appearanceCases(): AppearanceCase[] {
       look: { shoes },
       framing: "feet",
     }));
+    // The imported boots have shoe-specific garment morphs. Capture their
+    // fit with existing jeans as well as the standalone shoe appearance.
+    options(
+      "Boot fit",
+      "boot-fit",
+      SHOES.filter(({ id }) =>
+        /^(hero(?:ine)?-boots-|male-boots$|pirate-boots$)/.test(id),
+      ),
+      (shoes) => ({
+        look: {
+          shoes,
+          wear: encodeWear(putOn(wear, "skinny-jeans", "#736280")),
+        },
+        framing: "body",
+      }),
+    );
     options("Swimwear", "swim", SWIMSUITS, (style) => ({
       swim: { ...REVEALING, style },
       framing: "body",
@@ -442,4 +466,36 @@ export function appearanceCases(): AppearanceCase[] {
     }));
     return cases;
   });
+}
+
+/** The same complete look used by the gallery, selected from a fitted model name. */
+export function appearanceCaseForModel(
+  model: string,
+  body: Body,
+): AppearanceCase | undefined {
+  const split = model.indexOf("-");
+  if (split < 0) return undefined;
+  const category = model.slice(0, split);
+  const id = model.slice(split + 1);
+  const garment =
+    GARMENTS.find(
+      (g) => g.id === id && garmentAsset(g.slot, g.id).model === model,
+    ) ?? GARMENTS.find((g) => garmentAsset(g.slot, g.id).model === model);
+  const hair =
+    category === "hair"
+      ? (CLOSET_HAIR_STYLES.find((style) => style.id === id) ??
+        CLOSET_HAIR_STYLES.find((style) => hairModelOf(style.id) === id))
+      : undefined;
+  const key = hair
+    ? `hair-${hair.id}`
+    : garment
+      ? `garment-${garment.id}`
+      : category === "shoes" && SHOES.some((shoe) => shoe.id === id)
+        ? `shoe-${id}`
+        : category === "swim" && SWIMSUITS.some((swim) => swim.id === id)
+          ? `swim-${id}`
+          : undefined;
+  return key
+    ? appearanceCases().find((entry) => entry.id === `${body}-${key}`)
+    : undefined;
 }

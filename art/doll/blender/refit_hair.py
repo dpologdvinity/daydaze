@@ -58,8 +58,12 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           radial push misses a brow the hair hangs in front of)
 #   boxes:  ((min x, y, z), (max x, y, z)) corners in the imported scene: keep
 #           only the loose islands whose middle lies in one of them, to cut
-#           one head of hair out of a mesh that merged several (filters kept
-#           pieces only, not head/ref meshes used for fitting)
+#           one head of hair out of a mesh that merged several
+#   skull:  vertex count: loose islands with more vertices than this are the
+#           model's own head (and eyes) sculpted into the hair's mesh, fitted
+#           by and dropped like a `head` mesh
+#   file:   the model's path inside its folder (default extracted/scene.gltf;
+#           a .fbx is imported as FBX)
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
@@ -111,6 +115,17 @@ def v09(x, back=False):
         return [((x - 0.15, 0.2, 0.0), (x + 0.15, 1.0, 3.0)), ((x - 0.15, -1.0, 1.69), (x + 0.15, 1.0, 3.0))]
     return [((x - 0.15, -1.0, 0.0), (x + 0.15, 0.2, 1.69))]
 
+VPM = "hair-free-male-fashion-hair-collection-01-lowpoly"
+FBX01 = os.path.join("source", "male Fashion Hair 01_sketchfab.fbx")
+
+
+def vpm(col, row):
+    """Male Fashion Hair collection 01 is one mesh of fourteen heads with
+    their hair, in two rows of seven 0.2 m apart along x (front row at
+    y -0.554, back row at y -0.054): the box around the head at `col`, `row`."""
+    x, y = -0.2 * col, -0.554 + 0.5 * row
+    return [((x - 0.1, y - 0.25, 0.0), (x + 0.1, y + 0.25, 3.0))]
+
 
 VPM2 = "hair-sketchfab-vincentfreelance-free-male-fashion-hair-collect-bd74c"
 
@@ -157,8 +172,11 @@ STYLES: dict[str, dict] = {
     },
     # continuumreed, CC-BY: shoulder-length spiral curls, fitted by their cap
     "mid-curly": {"src": "hair-sketchfab-continuumreed-curly-hair-1-beatrice-characte-89ed2", "ref": ["HairCap"]},
-    # pocolov, CC-BY: long waves with a fringe
-    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_"},
+    # pocolov, CC-BY: hair cards on a mannequin head (fitted by it, dropped)
+    # over an opaque scalp, with their own base color, alpha and normal map;
+    # Hair 17, long waves with a fringe, and Hair 16, long wispy layers
+    "mermaid": {"src": "hair-sketchfab-pocolov-pocolov-hair-17-605ea", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12},
+    "wispy-layers": {"src": "hair-sketchfab-pocolov-pocolov-hair-16-9d4f1", "head": "Head_", "cap": ["Hair_Base"], "textures": True, "original_maps": True, "lift": 0.003, "crown_ease": 0.12, "smooth_body": True},
     # Vincent Page (VincentFreelance), CC-BY: three cuts from two of his
     # untextured collections (one scene of many heads of hair each), combed
     # with the strand image. A short shaggy wolf cut and a low bun (women's
@@ -186,20 +204,20 @@ STYLES: dict[str, dict] = {
     # -lo twin optimize-doll.sh makes stays cheap). Each keeps one mesh by
     # its glTF object name; ff7_ZBrushPolyMesh3D (a base-head mesh) and the
     # basemesh heads are left out
-    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, -0.05)},
+    "tousled-pony": {"src": VP21, "keep": ["hair01_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
     "choppy-half-bun": {"src": VP21, "keep": ["Hair02_Hair18"], "strands": True, "tris": FULL},
-    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "strands": True, "tris": FULL, "swing": (0.0, 0.07, 0.0)},
-    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "strands": True, "tris": FULL},
+    "pony-bangs": {"src": VP21, "keep": ["Hair03_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003, "swing": (0.0, 0.07, 0.0)},
+    "bangs-bob": {"src": VP21, "keep": ["Hair05_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "braid-tail": {"src": VP21, "keep": ["Hair06_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003, "swing": (0.0, 0.07, -0.05)},
-    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "strands": True, "tris": FULL},
-    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "strands": True, "tris": FULL},
-    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "strands": True, "tris": FULL},
+    "layered-bangs": {"src": VP21, "keep": ["Hair07_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "rolled-updo": {"src": VP21, "keep": ["Hair09_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "wavy-bob": {"src": VP21, "keep": ["Hair10_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "bangs-top-knot": {"src": VP21, "keep": ["Hair11_Hair18"], "head": "Model_Basemesh21", "row": True, "strands": True, "tris": FULL, "lift": 0.003},
-    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "strands": True, "tris": FULL},
+    "choppy-crop": {"src": VP21, "keep": ["Hair12_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     "swept-curls": {"src": VP21, "keep": ["Hair13_Hair18"], "strands": True, "tris": FULL},
-    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "strands": True, "tris": FULL},
-    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "strands": True, "tris": FULL},
-    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "strands": True, "tris": FULL},
+    "side-tail": {"src": VP21, "keep": ["Hair14_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "center-waves": {"src": VP21, "keep": ["Hair15_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
+    "curled-ends": {"src": VP21, "keep": ["hair20_Hair18"], "head": "Model_Basemesh21", "row": True, "textures": True, "original_maps": True, "tris": math.inf, "lift": 0.003},
     # Vincent Page, CC-BY: five of the dense sculpts in "12 Real-time woman
     # Hairstyles collection 09", same recipe (whole sculpt, strand image),
     # its fringes lifted 3 mm off our brow (`lift`).
@@ -210,6 +228,25 @@ STYLES: dict[str, dict] = {
     "crown-braid-curls": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.6), "strands": True, "tris": FULL, "lift": 0.003},
     "ringlets": {"src": V09, "keep": ["hair13"], "boxes": v09(-0.3), "strands": True, "tris": FULL, "lift": 0.003},
     "bubble-pigtails": {"src": V09, "keep": ["hair13"], "boxes": v09(0.0, back=True), "strands": True, "tris": FULL, "lift": 0.003},
+    # Vincent Page, CC-BY: all fourteen cuts of "FREE Male Fashion Hair
+    # collection 01 lowpoly", from its FBX (the glTF copy splits the mesh in
+    # 64k-vertex chunks across islands). Its untextured source material is retained; each head of hair cut out with `boxes`, its sculpted head and
+    # eyes (8,845- and 2,946-vertex islands) fitted by and dropped (`skull`),
+    # and the whole sculpt kept (5k to 39k triangles)
+    "faux-hawk": {"src": VPM, "file": FBX01, "boxes": vpm(0, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "mop-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(1, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "wavy-side-part": {"src": VPM, "file": FBX01, "boxes": vpm(2, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "middle-part-flow": {"src": VPM, "file": FBX01, "boxes": vpm(3, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "bowl-cut": {"src": VPM, "file": FBX01, "boxes": vpm(4, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "center-curtains": {"src": VPM, "file": FBX01, "boxes": vpm(5, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "slick-half-tail": {"src": VPM, "file": FBX01, "boxes": vpm(6, 0), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "swept-side-part": {"src": VPM, "file": FBX01, "boxes": vpm(0, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "fade-crop": {"src": VPM, "file": FBX01, "boxes": vpm(1, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "undercut-swoop": {"src": VPM, "file": FBX01, "boxes": vpm(2, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "fade-quiff": {"src": VPM, "file": FBX01, "boxes": vpm(3, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "textured-fade": {"src": VPM, "file": FBX01, "boxes": vpm(4, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "tousled-fringe": {"src": VPM, "file": FBX01, "boxes": vpm(5, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
+    "curly-top": {"src": VPM, "file": FBX01, "boxes": vpm(6, 1), "skull": 2000, "textures": True, "original_maps": True, "tris": FULL, "lift": 0.003},
     "textured-crop": vpm2("hair03_", -0.4, 0.0),
     "slick-side-part": vpm2("hair06_", -0.8, -0.5),
     "swoop-fringe": vpm2("hair07_", -0.4, -0.5),
@@ -225,13 +262,13 @@ STYLES: dict[str, dict] = {
     # straight bangs keep the whole sculpt and its texture (`textures`),
     # lifted off our brow (`lift`)
     "wavy-fringe": {"src": MICCALL, "keep": ["Object_10"]},
-    "swept-waves": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
-    "face-frame": {"src": MICCALL, "keep": ["Object_14"], "grow": 1.22},
-    "curl-updo": {"src": MICCALL, "textures": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
-    "side-pony": {"src": MICCALL, "textures": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
-    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "lift": 0.003},
-    "high-bun-pony": {"src": MICCALL, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
-    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "lift": 0.003},
+    "swept-waves": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_12"], "grow": 1.0, "crown_ease": 0.12, "fringe": 0.045},
+    "face-frame": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_14"], "grow": 1.22},
+    "curl-updo": {"src": MICCALL, "textures": True, "original_maps": True, "lift": 0.003, "keep": ["Object_18"], "grow": 1.0, "crown_ease": 0.12, "offset": (0.0, 0.0, 0.015), "eyes": 0.06},
+    "side-pony": {"src": MICCALL, "textures": True, "original_maps": True, "grow": 1.0, "crown_ease": 0.12, "lift": 0.003, "keep": ["Object_20"]},
+    "hime-cut": {"src": MICCALL, "keep": ["Object_4"], "textures": True, "original_maps": True, "lift": 0.003},
+    "high-bun-pony": {"src": MICCALL, "textures": True, "original_maps": True, "keep": ["Object_6"], "swing": (0.0, 0.07, 0.07)},
+    "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
@@ -531,7 +568,10 @@ def load(src, opts):
     again afterwards."""
     path = os.path.join(DOWNLOADS, src, opts.get("file", os.path.join("extracted", "scene.gltf")))
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
+    if path.lower().endswith(".fbx"):
+        bpy.ops.import_scene.fbx(filepath=path)
+    else:
+        bpy.ops.import_scene.gltf(filepath=path)
     added = [o for o in bpy.data.objects if o not in before]
     rot = Euler((math.radians(opts.get("tilt", 0.0)), 0, math.radians(opts.get("turn", 0.0)))).to_matrix()
     head_frag = opts.get("head")
@@ -571,10 +611,14 @@ def load(src, opts):
                 if not polys:
                     continue
                 # only this head's vertices, or the other heads would set the fit
-                used = np.unique(np.concatenate([p.vertices[:] for p in polys]))
-                index = {int(v): n for n, v in enumerate(used)}
-                faces = [[index[v] for v in p.vertices] for p in polys]
-                piece_co = co[used]
+                faces, piece_co = subset(co, polys)
+            if "skull" in opts:
+                kept, skull = big_islands(faces, opts["skull"])
+                head.append(piece_co[skull])
+                polys = [polys[n] for n in kept]
+                if not polys:
+                    continue
+                faces, piece_co = subset(co, polys)
             loops = None if uvs is None else np.concatenate([uvs[p.loop_start : p.loop_start + p.loop_total] for p in polys])
             is_ref = _matches(ob.name, opts.get("ref", ()))
             img, nrm, cut = (None, None, True) if opts.get("flat") or opts.get("strands") else _maps(mat)
@@ -623,7 +667,7 @@ def fit(ctx, co, ref, opts):
     # a first guess from overall width sets how deep a band to compare
     k = np.ptp(ours[:, 0]) / max(np.ptp(ref[:, 0]), 1e-9)
     c1, h1, top1 = crown(ref, CROWN / k)
-    grow = opts.get("grow", 1.0 if opts.get("head") or opts.get("ref") else 1.12)
+    grow = opts.get("grow", 1.0 if opts.get("head") or opts.get("ref") or opts.get("skull") else 1.12)
     k = float(np.mean(h0[:2] / h1[:2])) * grow * opts.get("scale", 1.0)
     out = (co - np.array([c1[0], c1[1], top1])) * k + np.array([c0[0], c0[1], top0])
     if grow != 1.0:
@@ -693,6 +737,27 @@ def thin(faces, keep_share, seed):
     return [n for n, r in enumerate(roots) if r in kept]
 
 
+def subset(co, polys):
+    """The faces of `polys` renumbered onto their own vertices, and those
+    vertices' positions out of `co`."""
+    used = np.unique(np.concatenate([p.vertices[:] for p in polys]))
+    index = {int(v): n for n, v in enumerate(used)}
+    return [[index[v] for v in p.vertices] for p in polys], co[used]
+
+
+def big_islands(faces, size):
+    """Splits faces by loose island: the indices of the faces on islands of
+    at most `size` vertices (strands), and the vertices of the bigger ones
+    (a head and eyes sculpted into the same mesh as the hair)."""
+    roots = ribbons.islands(faces)
+    owner = {v: r for f, r in zip(faces, roots) for v in f}
+    count = {}
+    for r in owner.values():
+        count[r] = count.get(r, 0) + 1
+    kept = [n for n, r in enumerate(roots) if count[r] <= size]
+    return kept, np.array(sorted(v for v, r in owner.items() if count[r] > size), np.int64)
+
+
 def in_boxes(co, faces, boxes):
     """Indices of the faces whose island's middle (the mean of its face
     corners) lies inside any of `boxes`, each a (min, max) corner pair."""
@@ -732,6 +797,12 @@ def build_style(ctx, sid, opts):
                 m.name = f"hair_original_{sid}_{len(materials)}" + ("_cap" if cap else "")
                 if px is not None:
                     set_source_luminance(m, px)
+                elif m.node_tree:
+                    bsdf = m.node_tree.nodes.get("Principled BSDF")
+                    if bsdf is not None:
+                        rgb = np.array(bsdf.inputs["Base Color"].default_value[:3])
+                        srgb = np.where(rgb <= 0.0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - 0.055)
+                        m["hair_source_color"] = "#" + "".join(f"{v:02x}" for v in np.rint(255 * np.clip(srgb, 0, 1)).astype(int))
                 if m.node_tree:
                     for node in m.node_tree.nodes:
                         if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
@@ -784,7 +855,8 @@ def build_style(ctx, sid, opts):
     # lengths don't clip the neck, shoulders, or back.
     if "crown_ease" not in opts:
         co = clear_of_skin(ctx, co)
-    co = clear_of_body(ctx, co)
+    if not opts.get("smooth_body"):
+        co = clear_of_body(ctx, co)
     if "lift" in opts:
         co = lift_off_skin(ctx, co, faces, opts["lift"])
     ob = ctx.new_object(f"Hair_{sid}", co, faces)

@@ -1,5 +1,6 @@
 // The closet's scaling tools: style tags, name search, favorites and saved
 // outfits, and the cleaning that keeps old or tampered saves loading.
+import { setActiveTier } from "./age.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +35,8 @@ import {
   PIERCING_STYLES,
   SHOES,
 } from "./look.ts";
-import { GARMENTS, encodeWear, outfitWear } from "./wardrobe.ts";
+import { ownsGarment } from "./shop.ts";
+import { GARMENTS, encodeWear, outfitWear, putOn } from "./wardrobe.ts";
 
 const jeansWear = encodeWear(outfitWear("jeans", "#3fe0d0"));
 
@@ -62,7 +64,7 @@ test("filterGarments searches names, case-insensitively and by word", () => {
   assert.equal(filterGarments(GARMENTS, { query: "zzzz" }, []).length, 0);
   assert.equal(
     filterGarments(GARMENTS, { query: "" }, []).length,
-    GARMENTS.length,
+    GARMENTS.filter((g) => !("adultOnly" in g)).length,
   );
 });
 
@@ -94,8 +96,13 @@ test("toggleFavorite adds and removes, ignoring unknown ids", () => {
 test("saveOutfit stores a valid wear under a trimmed name, replacing a repeat", () => {
   const a = saveOutfit(NO_CLOSET, "  Brunch ", jeansWear);
   assert.deepEqual(a.outfits, [{ name: "Brunch", wear: jeansWear }]);
-  const b = saveOutfit(a, "brunch", jeansWear);
-  assert.equal(b.outfits.length, 1);
+  const other = saveOutfit(a, "Evening", jeansWear);
+  const updatedWear = encodeWear(outfitWear("jeans", "#123456"));
+  const b = saveOutfit(other, "brunch", updatedWear);
+  assert.deepEqual(b.outfits, [
+    { name: "brunch", wear: updatedWear },
+    { name: "Evening", wear: jeansWear },
+  ]);
   assert.equal(saveOutfit(NO_CLOSET, "", jeansWear), NO_CLOSET);
   assert.equal(saveOutfit(NO_CLOSET, "x".repeat(25), jeansWear), NO_CLOSET);
   assert.equal(saveOutfit(NO_CLOSET, "Bad", "nonsense#fff"), NO_CLOSET);
@@ -124,6 +131,7 @@ test("cleanCloset keeps what validates: old saves have none", () => {
       { name: "Bad wear", wear: "tee#ff0000" },
       { name: "", wear: jeansWear },
       { name: "Ok", wear: jeansWear },
+      { name: "Wrong type", wear: 4 },
       null,
     ],
   });
@@ -203,6 +211,29 @@ test("the color filter reads eyeshadow hex ids and skips colorless catalogs", ()
     filterClosetItems("shoe", SHOES, { color: "blue" }, []).length,
     SHOES.length,
   );
+});
+
+test("the footwear style filter groups new boots with winter shoes", () => {
+  const winter = filterClosetItems("shoe", SHOES, { style: "winter" }, []);
+  assert.ok(winter.some(({ id }) => id === "hero-boots-1"));
+  assert.ok(winter.some(({ id }) => id === "pirate-boots"));
+  assert.ok(winter.every(({ id }) => id.includes("boot")));
+  for (const [style, id] of [
+    ["formal", "slingback-heels"],
+    ["summer", "gladiator-sandals"],
+    ["sporty", "sneakers"],
+  ] as const) {
+    assert.ok(
+      filterClosetItems("shoe", SHOES, { style }, []).some(
+        (shoe) => shoe.id === id,
+      ),
+      id,
+    );
+  }
+});
+
+test("lip colors remain available under the glam style filter", () => {
+  assert.deepEqual(filterClosetItems("lip", LIPS, { style: "glam" }, []), LIPS);
 });
 
 test("jewelry is searchable and filterable by style, and every piece is tagged", () => {
@@ -339,4 +370,38 @@ test("saved looks survive serialization and clean corrupt records without losing
   assert.deepEqual(cleaned.looks?.[0], valid);
   assert.deepEqual(cleaned.looks?.[1]?.body, DEFAULT_BODY);
   assert.deepEqual(cleanCloset({ ...saved, looks: "bad" }).looks, undefined);
+});
+
+test("saved outfits, looks, and favorites respect the active clothing tier when reloaded", () => {
+  const id = "punkduck-babydoll";
+  const garment = GARMENTS.find((g) => g.id === id);
+  assert.ok(garment);
+  setActiveTier("adult");
+  try {
+    const wear = encodeWear(
+      putOn(outfitWear("jeans", "#3fe0d0"), id, "#123456"),
+    );
+    const base = saveOutfit(NO_CLOSET, "Day", jeansWear);
+    const adult = saveLook(
+      saveOutfit(toggleFavorite(base, id), "Evening", wear),
+      "Evening",
+      { ...DEFAULT_LOOK, wear },
+      DEFAULT_BODY,
+      DEFAULT_SWIM,
+    );
+    assert.deepEqual(cleanCloset(adult), adult);
+    assert.ok(ownsGarment(garment, []));
+    assert.ok(filterGarments(GARMENTS, {}, []).some((g) => g.id === id));
+
+    setActiveTier("teen");
+    assert.deepEqual(cleanCloset(adult), base);
+    assert.equal(ownsGarment(garment, []), false);
+    assert.equal(
+      filterGarments(GARMENTS, {}, []).some((g) => g.id === id),
+      false,
+    );
+    assert.equal(toggleFavorite(base, id), base);
+  } finally {
+    setActiveTier("teen");
+  }
 });

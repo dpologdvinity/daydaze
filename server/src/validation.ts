@@ -16,7 +16,11 @@ import {
   type SaveV1,
 } from "../../src/game/save.ts";
 import { parseIdentity, type Identity } from "../../src/net/identity.ts";
-import { isNetworkId } from "../../src/net/networkProtocol.ts";
+import {
+  decodeEntityDelta,
+  isNetworkId,
+  type EntityDelta,
+} from "../../src/net/networkProtocol.ts";
 import { isAllowedUsername } from "./chatFilter.ts";
 import { isValidPassword } from "./passwords.ts";
 import { parseCopy } from "./routes.ts";
@@ -31,9 +35,14 @@ export type RoomCopy = {
   owner?: string;
 };
 /**
- * What a hibernating room socket keeps: where it is, who it is and their look.
+ * What a hibernating room socket keeps: where it is, who it is, their look,
+ * and (when known and within attachment size limits) their last accepted pose.
  */
-export type Attachment = RoomCopy & { identity: Identity; look: Look };
+export type Attachment = RoomCopy & {
+  identity: Identity;
+  look: Look;
+  entity?: EntityDelta;
+};
 
 /** Largest save upload accepted, in UTF-8 bytes (64 KiB). */
 export const MAX_SAVE_BYTES = 65_536;
@@ -64,7 +73,12 @@ export function parseAttachment(value: unknown): Attachment | null {
   const look = f.get("look");
   const room = parseRoomCopy(f);
   if (!identity || !validateLook(look) || !room) return null;
-  return { ...room, identity, look: { ...look } };
+  const rawEntity = f.get("entity");
+  const entity = rawEntity === undefined ? null : decodeEntityDelta(rawEntity);
+  const matched = entity && entity.id === identity.id ? entity : null;
+  return matched
+    ? { ...room, identity, look: { ...look }, entity: matched }
+    : { ...room, identity, look: { ...look } };
 }
 
 /**

@@ -3,10 +3,16 @@
 // by stepSession, and each keeps the previous tick so the renderer can
 // interpolate. hudOf turns any session into what the HUD shows.
 
+import { cargoDamage } from "../city/courier.ts";
 import type { CarMods } from "../city/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
-import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
-import { collisionMoveFits, stepCityCar } from "../city/drive.ts";
+import type { CarImpact, CarInput, CarSpec, CarState } from "../driving/car.ts";
+import {
+  collisionMoveFits,
+  parkedMoveFits,
+  stepCityCar,
+  type ParkedImpact,
+} from "../city/drive.ts";
 import { BODY_MASS, bodyOfCar } from "../driving/bodies.ts";
 import { impactDamage, type CrashBody } from "../driving/crash.ts";
 import {
@@ -65,9 +71,17 @@ export type CitySession = {
   pedals: CarInput;
   contact: CrashBody;
   report: CrashReport;
+  parkedImpact: ParkedImpact;
+  /** Strongest parked-car impact in joules since the client played its sound. */
+  parkedCrashSound: number;
+  parkedCrashScrape: boolean;
+  /** Strongest moving-vehicle impact since the previous rendered frame. */
+  trafficCrashSound: number;
   slideX: number;
   slideZ: number;
   crashHeat: number;
+  cargoDamage: number;
+  roadImpact: CarImpact;
   injuryImpact: boolean;
   incident: {
     x: number;
@@ -129,10 +143,16 @@ export function startCity(
       halfWidth: spec.width / 2,
       halfLength: spec.length / 2,
     },
-    report: { energy: 0, faultEnergy: 0, witnesses: 0 },
+    report: { energy: 0, faultEnergy: 0, witnesses: 0, cargoDamage: 0 },
+    parkedImpact: { x: 0, z: 0, speed: 0 },
+    parkedCrashSound: 0,
+    parkedCrashScrape: false,
+    trafficCrashSound: 0,
     slideX: 0,
     slideZ: 0,
     crashHeat: 0,
+    cargoDamage: 0,
+    roadImpact: { deltaV: 0 },
     injuryImpact: false,
     incident: null,
     incidentBuffer: { x: 0, z: 0, safeTicks: 0, witnesses: 0 },
@@ -192,6 +212,37 @@ export function startBumpers(): BumperSession {
   };
 }
 
+function playerSeparationFits(
+  fromX: number,
+  fromZ: number,
+  body: CrashBody,
+): boolean {
+  const position: Vec2 = [body.x, body.z];
+  return (
+    collisionMoveFits(position, body.halfWidth) &&
+    parkedMoveFits(
+      { width: body.halfWidth * 2, length: body.halfLength * 2 },
+      { position: [fromX, fromZ], yaw: body.yaw, speed: 0 },
+      { position, yaw: body.yaw, speed: 0 },
+    )
+  );
+}
+
+function recordParkedImpact(
+  s: CitySession,
+  speed: number,
+  scrape = false,
+): void {
+  const energy = 0.5 * s.contact.mass * speed * speed;
+  s.cargoDamage += cargoDamage(speed);
+  s.damage = impactDamage(s.damage, energy);
+  if (energy >= 4500) s.injuryImpact = true;
+  if (energy > Math.max(500, s.parkedCrashSound)) {
+    s.parkedCrashSound = energy;
+    s.parkedCrashScrape = scrape;
+  }
+}
+
 function stepCityCollision(s: CitySession, input: CarInput): void {
   const heavy = s.damage >= 0.65 ? s.damage : 0;
   s.roadSpec.topSpeed = s.spec.topSpeed * (1 - 0.42 * heavy);
@@ -203,7 +254,16 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
   s.pedals.throttle = s.fuel > 0 ? input.throttle : 0;
   s.pedals.brake = input.brake;
   s.pedals.steer = input.steer + 0.14 * heavy;
-  s.car = stepCityCar(s.roadSpec, s.car, s.pedals, s.traffic);
+  s.car = stepCityCar(
+    s.roadSpec,
+    s.car,
+    s.pedals,
+    s.traffic,
+    s.parkedImpact,
+    s.roadImpact,
+  );
+  s.cargoDamage += cargoDamage(s.roadImpact.deltaV);
+  recordParkedImpact(s, s.parkedImpact.speed);
   const car = s.car;
   const fleet = s.fleet;
   if (fleet) {
@@ -214,27 +274,45 @@ function stepCityCollision(s: CitySession, input: CarInput): void {
       s.prev.position === s.positions[0] ? s.positions[1] : s.positions[0];
     position[0] = car.position[0] + s.slideX / TICK_HZ;
     position[1] = car.position[1] + s.slideZ / TICK_HZ;
-    if (
-      (s.slideX !== 0 || s.slideZ !== 0) &&
-      !collisionMoveFits(position, body.halfWidth)
-    ) {
-      position[0] = car.position[0];
-      position[1] = car.position[1];
-      s.slideX = s.slideZ = 0;
+    if (s.slideX !== 0 || s.slideZ !== 0) {
+      const parkedFits = parkedMoveFits(
+        s.spec,
+        car,
+        { ...car, position },
+        s.parkedImpact,
+      );
+      if (!parkedFits) {
+        recordParkedImpact(
+          s,
+          Math.max(
+            0,
+            s.slideX * s.parkedImpact.x + s.slideZ * s.parkedImpact.z,
+          ),
+          true,
+        );
+      }
+      if (!parkedFits || !collisionMoveFits(position, body.halfWidth)) {
+        position[0] = car.position[0];
+        position[1] = car.position[1];
+        s.slideX = s.slideZ = 0;
+      }
     }
     body.x = position[0];
     body.z = position[1];
     body.yaw = car.yaw;
     body.vx = car.speed * fx + s.slideX;
     body.vz = car.speed * fz + s.slideZ;
-    crashWithTraffic(fleet, body, s.report);
+    crashWithTraffic(fleet, body, s.report, playerSeparationFits);
     position[0] = body.x;
     position[1] = body.z;
-    if (collisionMoveFits(position, body.halfWidth)) car.position = position;
+    car.position = position;
     car.speed = body.vx * fx + body.vz * fz;
     s.slideX = (body.vx - car.speed * fx) * 0.94;
     s.slideZ = (body.vz - car.speed * fz) * 0.94;
     const { energy, faultEnergy, witnesses } = s.report;
+    if (energy > 500)
+      s.trafficCrashSound = Math.max(s.trafficCrashSound, energy);
+    s.cargoDamage += s.report.cargoDamage;
     s.damage = impactDamage(s.damage, energy);
     if (energy >= 4500) s.injuryImpact = true;
     if (faultEnergy >= 4500) {

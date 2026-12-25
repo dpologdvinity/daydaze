@@ -4,11 +4,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { CarInput, CarState } from "../driving/car.ts";
 import { carById } from "../driving/roster.ts";
+import { carObb } from "./carSolids.ts";
+import { PARKED_CARS } from "./dressing.ts";
+import { circleVsSolidMtv, type SolidVolume } from "../solids.ts";
 import {
   cleanParkedCar,
   exitPoint,
   HOME_PARKING,
   onRoad,
+  parkedMoveFits,
   stepCityCar,
 } from "./drive.ts";
 import {
@@ -19,7 +23,10 @@ import {
   pumpBays,
   stationAt,
 } from "./gasStations.ts";
+import { BODY_LENGTH } from "../driving/bodies.ts";
+import { BODY_WHEELS } from "../driving/wheels.ts";
 import { startCity, stepSession } from "../speedway/session.ts";
+import { createTraffic } from "./traffic.ts";
 
 const sedan = carById("quill-lite");
 if (!sedan) throw new Error("starter sedan missing");
@@ -38,12 +45,9 @@ test("the home parking spot is on the avenue", () => {
 });
 
 test("driving down the avenue moves the car east", () => {
-  const s = run(
-    { position: HOME_PARKING.at, yaw: Math.PI / 2, speed: 0 },
-    GAS,
-    100,
-  );
-  assert.ok(s.position[0] > HOME_PARKING.at[0] + 5);
+  const start: [number, number] = [HOME_PARKING.at[0], 2];
+  const s = run({ position: start, yaw: Math.PI / 2, speed: 0 }, GAS, 100);
+  assert.ok(s.position[0] > start[0] + 5);
   assert.ok(onRoad(s.position, half));
 });
 
@@ -72,6 +76,163 @@ test("traffic is solid: hitting a car bounces you back", () => {
   assert.ok(s.speed <= 0);
   assert.ok(
     Math.hypot(s.position[0] - 22, s.position[1] - 3) >= 2.2 + half - 1e-6,
+  );
+});
+
+test("the starter parking space is clear of scenery cars", () => {
+  assert.ok(
+    PARKED_CARS.every(
+      (car) =>
+        Math.hypot(car.x - HOME_PARKING.at[0], car.z - HOME_PARKING.at[1]) >
+        4.5,
+    ),
+  );
+});
+
+test("the player can pull forward from the starter spot", () => {
+  const s = run(
+    { position: HOME_PARKING.at, yaw: HOME_PARKING.yaw, speed: 0 },
+    GAS,
+    100,
+  );
+  assert.ok(s.position[0] > HOME_PARKING.at[0] + 1);
+});
+
+test("the city session stops at a parked car's bumper and can reverse away", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const contactX = car.x - (BODY_LENGTH[car.body] + spec.length) / 2;
+  const session = startCity(
+    spec,
+    "#ffffff",
+    [contactX - 2, car.z],
+    Math.PI / 2,
+  );
+  for (let i = 0; i < 250; i++) stepSession(session, GAS);
+  assert.ok(session.car.position[0] <= contactX + 1e-6);
+  assert.ok(session.car.position[0] > contactX - 0.5);
+  assert.equal(session.car.speed, 0);
+  for (let i = 0; i < 50; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(session.car.position[0] < contactX - 0.5);
+});
+
+test("the side of a parked car blocks a car turning toward the curb", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 29.2) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const s = run({ position: [car.x, 0], yaw: 0, speed: 20 }, GAS, 150);
+  assert.ok(s.position[1] < car.z - spec.length / 2);
+  assert.equal(s.speed, 0);
+});
+
+test("a sideways crash slide cannot carry the player into a parked car", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 29.2) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x, car.z - 2], Math.PI / 2);
+  session.fleet = createTraffic(0);
+  session.slideZ = 25;
+  stepSession(session, { throttle: 0, brake: 0, steer: 0 });
+  assert.deepEqual(session.car.position, [car.x, car.z - 2]);
+  assert.equal(session.slideZ, 0);
+  assert.ok(session.damage > 0);
+  assert.ok(session.parkedCrashSound > 0);
+  assert.equal(session.parkedCrashScrape, true);
+});
+
+test("a large crash slide cannot jump through a parked car in one tick", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x - 3.6, car.z], 0);
+  session.fleet = createTraffic(0);
+  session.slideX = 360; // 7.2 meters at 50 Hz, with both endpoints clear
+  stepSession(session, { throttle: 0, brake: 0, steer: 0 });
+  assert.deepEqual(session.car.position, [car.x - 3.6, car.z]);
+  assert.equal(session.slideX, 0);
+});
+
+test("continuous sweep blocks a shallow diagonal corner graze between old substeps", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const parkedHalfW =
+    Math.max(BODY_WHEELS[car.body].frontX, BODY_WHEELS[car.body].rearX) + 0.17;
+  const parkedHalfL = BODY_LENGTH[car.body] / 2;
+  // Pass diagonally over the northwest corner of the parked car: both start
+  // and end are disjoint from the parked box, clipping the corner at mid-step.
+  const cornerX = car.x - parkedHalfL;
+  const cornerZ = car.z - parkedHalfW;
+  const halfW = spec.width / 2;
+  const halfL = spec.length / 2;
+  const normal = { x: 0, z: 0 };
+  const hit = parkedMoveFits(
+    spec,
+    {
+      position: [cornerX - halfL - 0.15, cornerZ - halfW + 0.08],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    {
+      position: [cornerX + halfL + 0.15, cornerZ - halfW - 0.08],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    normal,
+  );
+  assert.equal(hit, false, "diagonal corner graze must be detected");
+  assert.ok(Math.hypot(normal.x, normal.z) > 0.99);
+
+  // Clean near miss passing 2 cm clear of the same corner stays allowed.
+  const miss = parkedMoveFits(
+    spec,
+    {
+      position: [cornerX - halfL - 0.15, cornerZ - halfW - 0.02],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+    {
+      position: [cornerX + halfL + 0.15, cornerZ - halfW - 0.02],
+      yaw: Math.PI / 2,
+      speed: 0,
+    },
+  );
+  assert.equal(miss, true, "near miss 2 cm clear must pass");
+});
+
+test("a car saved overlapping a parked car can reverse out", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const session = startCity(spec, "#ffffff", [car.x - 3, car.z], Math.PI / 2);
+  for (let i = 0; i < 100; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(
+    session.car.position[0] < car.x - (BODY_LENGTH[car.body] + spec.length) / 2,
+  );
+});
+
+test("a legacy side overlap allows escape but not forward traversal through the parked car", () => {
+  const car = PARKED_CARS.find(
+    (car) => Math.abs(car.x - 22) < 0.01 && car.z > 5 && car.z < 6,
+  );
+  assert.ok(car);
+  const position: [number, number] = [car.x - 1, car.z - 1.5];
+  const session = startCity(spec, "#ffffff", position, Math.PI / 2);
+  for (let i = 0; i < 150; i++) stepSession(session, GAS);
+  assert.deepEqual(session.car.position, position);
+  for (let i = 0; i < 100; i++)
+    stepSession(session, { throttle: 0, brake: 1, steer: 0 });
+  assert.ok(
+    session.car.position[0] < car.x - (BODY_LENGTH[car.body] + spec.length) / 2,
   );
 });
 
@@ -115,13 +276,27 @@ test("a saved parked car is checked before use", () => {
   assert.equal(cleanParkedCar("car", known), null);
 });
 
+test("parked cars leave the station entrances clear", () => {
+  for (const station of GAS_STATIONS) {
+    for (const car of PARKED_CARS) {
+      if (Math.abs(car.x - station.street) >= 2) continue;
+      const halfLength = BODY_LENGTH[car.body] / 2;
+      assert.ok(
+        car.z + halfLength <= station.z0 || car.z - halfLength >= station.z1,
+        `car at ${car.x},${car.z} blocks ${station.id}`,
+      );
+    }
+  }
+});
+
 test("a car drives off the street onto a gas station's forecourt", () => {
   const glow = GAS_STATIONS[0];
-  // southbound on Cross Street A, a right turn west, then straight in
-  let s: CarState = { position: [-63, -125], yaw: 0, speed: 0 };
+  // southbound on Cross Street A, turning west into the open gap north of the curb hatch
+  let s: CarState = { position: [-63, -130], yaw: 0, speed: 0 };
   s = run(s, GAS, 40);
-  while (s.yaw > -Math.PI / 2)
+  for (let i = 0; i < 150 && s.yaw > -Math.PI / 2; i++)
     s = stepCityCar(spec, s, { throttle: 0.5, brake: 0, steer: -1 });
+  assert.ok(s.yaw <= -Math.PI / 2, "could not turn into the station");
   s = run(s, GAS, 100);
   assert.ok(
     s.position[0] < glow.street,
@@ -198,4 +373,57 @@ test("rain reduces steering authority at speed", () => {
   stepSession(dry, turn);
   stepSession(wet, turn);
   assert.ok(wet.car.yaw < dry.car.yaw);
+});
+
+test("driving into a parked car stops or deflects instead of passing through", () => {
+  // Find an east-west curb car on the avenue with clear approach room west of it.
+  const target = PARKED_CARS.find(
+    (c) => Math.abs(c.z - 5.8) < 0.01 && c.x > 25 && c.x < 40,
+  );
+  assert.ok(target, "expected an avenue curb parked car between x=25 and x=40");
+  const obb = carObb(target.x, target.z, target.yaw, target.body);
+  const solid: SolidVolume = {
+    id: "target-parked",
+    shape: obb,
+    baseY: 0,
+    topY: 2,
+    role: "solid",
+    climbable: false,
+  };
+  const startX = target.x - 6;
+  const mtv = { x: 0, z: 0, depth: 0 };
+  assert.equal(
+    circleVsSolidMtv(startX, target.z, half, solid, mtv),
+    false,
+    "start position should be clear of the parked car",
+  );
+  let s: CarState = {
+    position: [startX, target.z],
+    yaw: Math.PI / 2,
+    speed: 0,
+  };
+  for (let i = 0; i < 180; i++) {
+    s = stepCityCar(spec, s, GAS);
+    assert.ok(onRoad(s.position, half), `pushed off road at ${s.position}`);
+    assert.equal(
+      circleVsSolidMtv(s.position[0], s.position[1], half, solid, mtv),
+      false,
+      `penetrated parked car at tick ${i}: (${s.position[0]}, ${s.position[1]})`,
+    );
+  }
+  assert.ok(
+    s.position[0] < target.x,
+    `passed through parked car to ${s.position[0]} (target x=${target.x})`,
+  );
+});
+
+test("a car starting overlapped with a parked car can escape outward", () => {
+  // HOME_PARKING overlaps curb hatch at [14.8, 5.8]; driving east exits it cleanly.
+  const s = run(
+    { position: HOME_PARKING.at, yaw: Math.PI / 2, speed: 0 },
+    GAS,
+    70,
+  );
+  assert.ok(s.position[0] > HOME_PARKING.at[0] + 3);
+  assert.ok(onRoad(s.position, half));
 });

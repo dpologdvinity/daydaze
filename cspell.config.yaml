@@ -5,6 +5,7 @@ version: "0.2"
 language: en-US
 dictionaries:
   - project-words
+  - street-food-words
   - typescript
   - node
   - npm
@@ -14,6 +15,8 @@ dictionaryDefinitions:
   - name: project-words
     path: ./cspell-words.txt
     addWords: true
+  - name: street-food-words
+    path: ./cspell-street-food-words.txt
 useGitignore: true
 files:
   - "src/**/*.{ts,tsx}"
