@@ -30,7 +30,7 @@ export function initialScripts(html: string): string[] {
 }
 
 /** Every file under `dir`, recursively, with its size in bytes. */
-function files(dir: string): { path: string; size: number }[] {
+export function files(dir: string): { path: string; size: number }[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     return entry.isDirectory()
@@ -40,14 +40,14 @@ function files(dir: string): { path: string; size: number }[] {
 }
 
 /** The class a dist/ file counts under: its top folder, or its extension in assets/. */
-function assetClass(path: string): string {
+export function assetClass(path: string): string {
   const [top, ...rest] = path.split("/");
   if (!rest.length) return "root";
   if (top !== "assets") return top ?? "root";
   return path.slice(path.lastIndexOf(".") + 1);
 }
 
-const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
+export const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
 if (import.meta.main) {
   const dist = "dist";
