@@ -2,7 +2,10 @@
 // guest XP and account XP; neither can select a reward amount from saved data.
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
-import { mergeCarMeetJournal, type CarMeetJournal } from "../city/carMeets.ts";
+import {
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "../city/carMeetJournal.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
