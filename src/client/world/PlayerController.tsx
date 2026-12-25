@@ -3,6 +3,7 @@
 import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
 import { isInjured, limpAngle } from "../../game/injury.ts";
 import { coldDesk } from "./cold.ts";
+import { getDevWalkSpeed } from "./dev/store.ts";
 import { injuryDesk } from "./injury.ts";
 import { useFrame } from "@react-three/fiber";
 import { playerSpot } from "./playerSpot.ts";
@@ -787,7 +788,8 @@ export function PlayerController({
             : groundSpeed(pace.current.pace, quick, !!carried) / WALK_SPEED) *
           paceIn(stateIn(water, player.walk.pos)) *
           (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
-          coldPaceMultiplier(coldDesk.cold, Date.now());
+          coldPaceMultiplier(coldDesk.cold, Date.now()) *
+          getDevWalkSpeed();
         let movedStep: boolean;
         let portal: Portal | null;
         const step3D = inCity
@@ -964,7 +966,8 @@ export function PlayerController({
           ? WALK_SPEED * 0.3
           : groundSpeed(pace.current.pace, quick, !!carried) *
             (isInjured(injuryDesk.injury, Date.now()) ? 0.65 : 1) *
-            coldPaceMultiplier(coldDesk.cold, Date.now())
+            coldPaceMultiplier(coldDesk.cold, Date.now()) *
+            getDevWalkSpeed()
         : 0,
       18,
       dt,
