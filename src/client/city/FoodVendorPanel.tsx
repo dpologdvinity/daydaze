@@ -8,6 +8,7 @@ import {
 } from "../../game/city/vendors.ts";
 import { foodCounterOpen, foodVendors } from "./foodVendors.ts";
 import { consumeFood } from "../food/store.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import {
   loadDialogue,
   pickLine,
@@ -79,6 +80,9 @@ export function FoodVendorPanel({
               pending.current = true;
               if (onSpend(item.price)) {
                 consumeFood("food");
+                void playSoundFile("street-register", 0.65);
+                if (near !== "ice-cream")
+                  void playSoundFile("street-bag", 0.45);
                 setReceipt(`${item.name} purchased`);
               } else {
                 pending.current = false;

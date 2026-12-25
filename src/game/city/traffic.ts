@@ -221,7 +221,13 @@ function crashState(body: BodyKey | null): TrafficCrash {
 
 /** `alarms` counts the hard stops for a person in the road (the client
  * screeches the tires and honks on each new one). */
-export type Traffic = { cars: TrafficCar[]; time: number; alarms: number };
+export type Traffic = {
+  cars: TrafficCar[];
+  time: number;
+  alarms: number;
+  /** Peak ambient vehicle contact since the previous rendered frame. */
+  crashSound: { energy: number; x: number; z: number };
+};
 
 /** A car hitting the player on foot: which, how fast at contact (m/s), and
  * where it was and which way it faced. */
@@ -353,7 +359,7 @@ export function createTraffic(count: number, seed = 1): Traffic {
       crash: crashState(body),
     });
   }
-  return { cars, time: 0, alarms: 0 };
+  return { cars, time: 0, alarms: 0, crashSound: { energy: 0, x: 0, z: 0 } };
 }
 
 function chooseNext(car: TrafficCar): Lane {
@@ -559,6 +565,11 @@ function crashBetweenDrivers(t: Traffic, observer: Vec2 | null): void {
       const audible =
         !observer ||
         (ax - observer[0]) ** 2 + (az - observer[1]) ** 2 < 45 ** 2;
+      if (audible && energy > Math.max(500, t.crashSound.energy)) {
+        t.crashSound.energy = energy;
+        t.crashSound.x = (ax + bx) / 2;
+        t.crashSound.z = (az + bz) / 2;
+      }
       applyCrash(t, first, a, ax, az, energy, audible);
       applyCrash(t, second, b, bx, bz, energy, audible);
     }

@@ -13,7 +13,8 @@ import { onRoad } from "../../game/city/drive.ts";
 import { curbPoint } from "../../game/city/taxi.ts";
 import { cabAtCurb, cabToward, carPose } from "../../game/city/traffic.ts";
 import type { Vec2 } from "../../game/walk.ts";
-import { playDoorThunk, startEngineHum } from "../../audio/worldSounds.ts";
+import { startEngineHum } from "../../audio/worldSounds.ts";
+import { playSoundFile } from "../../audio/soundFiles.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { cameraHold } from "../world/cameraHold.ts";
 import { driving } from "../world/driving.ts";
@@ -111,12 +112,12 @@ export function TaxiRide({ player }: { player: Player }) {
         player.seat = seat;
         cameraHold.by = "city-taxi";
         taxiRide.set({ phase: "choosing" });
-        void playDoorThunk();
+        void playSoundFile("car-door-close", 0.75);
         driverSays("tapped");
       }
     } else if (phase === "choosing") {
       if (request === "cancel" || player.seat !== seat) {
-        if (player.seat === seat) void playDoorThunk();
+        if (player.seat === seat) void playSoundFile("car-door-open", 0.75);
         leave(player, seat, boarded.current);
         sendOff();
         taxiRide.set({ phase: "idle" });
@@ -136,8 +137,8 @@ export function TaxiRide({ player }: { player: Player }) {
         driverSays("idle");
       }
       if (request === "skip" || cab.trip?.arrived || player.seat !== seat) {
+        if (player.seat === seat) void playSoundFile("car-door-open", 0.75);
         leave(player, seat, destination.current);
-        void playDoorThunk();
         sendOff();
         taxiRide.set({ phase: "idle" });
         driverSays("goodbye");

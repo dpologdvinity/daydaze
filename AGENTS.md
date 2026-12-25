@@ -91,6 +91,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `as const` works. Validate anything from the network or `localStorage`.
 - Every file starts with a header comment like its neighbors. American spelling.
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
+- Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
   behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/age.ts`) until
   the age check and 18+ servers ship. No real alcohol or tobacco brands.
@@ -103,9 +104,6 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   or CC-BY recordings, using the tools in `docs/agents/TOOLS.md`.
 - Record every downloaded 3D model, texture, animation or sound in
   `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
-- Retain the highest available authored detail for close-range models in
-  High-quality models mode; use lighter far variants for performance. Supply
-  screenshots covering each model added or modified in its PR.
 - Clothes fit the body, never the other way around: no garment may move,
   shrink or reshape the doll's skin, and nothing may hide skin a garment does
   not cover. Fit the garment to the body in Blender (ease, weights) and hide
@@ -398,9 +396,6 @@ first. Formatting and lint are CI's job; don't comment on them.
   files, before conversion or optimization. Record its source, creator, license,
   and SHA-256 checksum in the archive. For assets with redistribution restrictions,
   retain the original locally and archive the permitted version instead.
-- Keep authored near models at full detail whenever possible, and use lighter
-  geometry and textures for distant variants. Include source and fitted model
-  views in the PR review shots.
 - glTF: `npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt --texture-compress webp`
   (on demand, not a dependency). Add
   `--flatten false --palette false --prune-attributes false` when node names,

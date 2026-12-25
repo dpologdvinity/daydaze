@@ -63,6 +63,167 @@ export function overlapDepth(
 }
 
 const contactNormal = { x: 0, z: 0 };
+const _ax = new Float64Array(4);
+const _az = new Float64Array(4);
+const _bx = new Float64Array(4);
+const _bz = new Float64Array(4);
+const _sep = { x: 0, z: 0 };
+const _probe: CarFootprint = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  halfWidth: 0,
+  halfLength: 0,
+};
+
+const CONTACT_EPS = 1e-4;
+const MAX_SWEEP_ITERS = 32;
+
+function writeCorners(
+  box: CarFootprint,
+  xs: Float64Array,
+  zs: Float64Array,
+): void {
+  const fx = Math.sin(box.yaw);
+  const fz = Math.cos(box.yaw);
+  const rx = fz;
+  const rz = -fx;
+  const lx = fx * box.halfLength;
+  const lz = fz * box.halfLength;
+  const wx = rx * box.halfWidth;
+  const wz = rz * box.halfWidth;
+  xs[0] = box.x + lx + wx;
+  zs[0] = box.z + lz + wz;
+  xs[1] = box.x + lx - wx;
+  zs[1] = box.z + lz - wz;
+  xs[2] = box.x - lx - wx;
+  zs[2] = box.z - lz - wz;
+  xs[3] = box.x - lx + wx;
+  zs[3] = box.z - lz + wz;
+}
+
+/**
+ * Exact Euclidean distance between two oriented vehicle footprints, or zero
+ * when overlapping. When supplied, `normal` points from `a` toward `b`.
+ */
+export function boxDistance(
+  a: CarFootprint,
+  b: CarFootprint,
+  normal?: { x: number; z: number },
+): number {
+  if (overlapDepth(a, b, normal) > 0) return 0;
+  writeCorners(a, _ax, _az);
+  writeCorners(b, _bx, _bz);
+
+  let bestSq = Infinity;
+  let bestDx = 0;
+  let bestDz = 0;
+
+  // Corners of A against edges of B (closest - corner points from A to B).
+  for (let i = 0; i < 4; i++) {
+    const px = _ax[i];
+    const pz = _az[i];
+    for (let j = 0; j < 4; j++) {
+      const k = (j + 1) & 3;
+      const sx = _bx[j];
+      const sz = _bz[j];
+      const ex = _bx[k] - sx;
+      const ez = _bz[k] - sz;
+      const lenSq = ex * ex + ez * ez;
+      const t =
+        lenSq > 0
+          ? Math.max(0, Math.min(1, ((px - sx) * ex + (pz - sz) * ez) / lenSq))
+          : 0;
+      const dx = sx + ex * t - px;
+      const dz = sz + ez * t - pz;
+      const dSq = dx * dx + dz * dz;
+      if (dSq < bestSq) {
+        bestSq = dSq;
+        bestDx = dx;
+        bestDz = dz;
+      }
+    }
+  }
+
+  // Corners of B against edges of A (corner - closest points from A to B).
+  for (let i = 0; i < 4; i++) {
+    const px = _bx[i];
+    const pz = _bz[i];
+    for (let j = 0; j < 4; j++) {
+      const k = (j + 1) & 3;
+      const sx = _ax[j];
+      const sz = _az[j];
+      const ex = _ax[k] - sx;
+      const ez = _az[k] - sz;
+      const lenSq = ex * ex + ez * ez;
+      const t =
+        lenSq > 0
+          ? Math.max(0, Math.min(1, ((px - sx) * ex + (pz - sz) * ez) / lenSq))
+          : 0;
+      const dx = px - (sx + ex * t);
+      const dz = pz - (sz + ez * t);
+      const dSq = dx * dx + dz * dz;
+      if (dSq < bestSq) {
+        bestSq = dSq;
+        bestDx = dx;
+        bestDz = dz;
+      }
+    }
+  }
+
+  const dist = Math.sqrt(bestSq);
+  if (normal && dist > 0) {
+    normal.x = bestDx / dist;
+    normal.z = bestDz / dist;
+  }
+  return dist;
+}
+
+/**
+ * Continuous swept collision test (conservative advancement) for a disjoint
+ * footprint moving by `(dx, dz)` and rotating by `yawDelta` against static
+ * `obstacle`. Zero allocations; writes outward normal from moving box toward
+ * `obstacle` on contact.
+ */
+export function sweepBoxHits(
+  from: CarFootprint,
+  dx: number,
+  dz: number,
+  yawDelta: number,
+  obstacle: CarFootprint,
+  normal?: { x: number; z: number },
+): boolean {
+  const radius = Math.hypot(from.halfWidth, from.halfLength);
+  const maxRotSpeed = radius * Math.abs(yawDelta);
+  _probe.halfWidth = from.halfWidth;
+  _probe.halfLength = from.halfLength;
+
+  let t = 0;
+  for (let iter = 0; iter < MAX_SWEEP_ITERS; iter++) {
+    _probe.x = from.x + dx * t;
+    _probe.z = from.z + dz * t;
+    _probe.yaw = from.yaw + yawDelta * t;
+    const dist = boxDistance(_probe, obstacle, _sep);
+    const closing = Math.max(0, dx * _sep.x + dz * _sep.z) + maxRotSpeed;
+    if (closing <= 1e-12) return false;
+    if (dist <= CONTACT_EPS) {
+      if (normal) {
+        normal.x = _sep.x;
+        normal.z = _sep.z;
+      }
+      return true;
+    }
+    const dt = dist / closing;
+    if (t + dt > 1) return false;
+    t += dt;
+  }
+
+  // Fallback check at the endpoint if asymptotic grazing exhausts iterations.
+  _probe.x = from.x + dx;
+  _probe.z = from.z + dz;
+  _probe.yaw = from.yaw + yawDelta;
+  return boxDistance(_probe, obstacle, normal) <= CONTACT_EPS;
+}
 
 /** Separates overlapping boxes by inverse mass and returns impact energy in joules.
  * The impulse acts along the minimum translation axis and preserves linear momentum. */

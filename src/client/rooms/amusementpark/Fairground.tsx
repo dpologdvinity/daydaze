@@ -107,7 +107,8 @@ const BALLOON_STRINGS: readonly Segment[] = CARTS.flatMap((cart) =>
 
 // Lamp posts along the midway's side edges, just outside the walkable floor.
 const LAMPS: readonly [number, number][] = [
-  [-9.4, -6.5],
+  // Beside the photo booth, clear of its front opening.
+  [-9.4, -9.2],
   [-9.4, -1],
   [-9.4, 4.5],
   [9.4, -6.5],

@@ -245,11 +245,49 @@
 
 /* Body & sections */
 [data-dev-panel] .dp-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 9px 10px 10px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+[data-dev-panel] .dp-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    rgba(255, 255, 255, 0.22) 45%,
+    rgba(255, 255, 255, 0.22) 55%,
+    transparent 55%,
+    transparent 70%,
+    rgba(255, 255, 255, 0.22) 70%,
+    rgba(255, 255, 255, 0.22) 80%,
+    transparent 80%
+  );
+  border-bottom-right-radius: 9px;
+}
+
+[data-dev-panel] .dp-resize-handle:hover {
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--dp-accent) 45%,
+    var(--dp-accent) 55%,
+    transparent 55%,
+    transparent 70%,
+    var(--dp-accent) 70%,
+    var(--dp-accent) 80%,
+    transparent 80%
+  );
 }
 
 [data-dev-panel] .dp-body::-webkit-scrollbar,

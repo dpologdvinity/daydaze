@@ -22,6 +22,7 @@ import { driving } from "../world/driving.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { useDetail } from "../world/quality.ts";
 import { playSoundFile, setLoop } from "../../audio/soundFiles.ts";
+import { busAudioFrame, type BusAudioState } from "../../audio/streetAudio.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import { partsOf, dimMeshes } from "./CityFurniture.tsx";
@@ -140,27 +141,33 @@ export function CityTransit({ player }: { player: Player }) {
   const carried = useMemo<[number, number]>(() => [0, 0], []);
   const shown = busRide.use();
   useEffect(() => {
-    const stop = BUS_STOPS[shown.stop];
-    if (!stop) return;
-    const distance = Math.hypot(
-      player.pos.x - stop.road[0],
-      player.pos.z - stop.road[1],
-    );
-    if (distance < 22)
-      void playSoundFile("bus-door", 0.45 * (1 - distance / 22));
-  }, [shown.stop, player]);
-  useEffect(() => {
+    const audio: BusAudioState = { stop: null };
     const timer = window.setInterval(() => {
       const pose = busMotion.pose;
       const distance = Math.hypot(player.pos.x - pose.x, player.pos.z - pose.z);
-      const level = busMotion.active
-        ? riding.current
-          ? 0.16
-          : 0.12 * Math.max(0, 1 - distance / 25)
-        : 0;
-      setLoop("bus-engine", level, pose.stop >= 0 ? 0.8 : 1);
+      const frame = busAudioFrame(
+        audio,
+        busMotion.active,
+        pose.stop,
+        distance,
+        riding.current,
+      );
+      setLoop("bus-idle-recording", frame.idle);
+      setLoop("bus-moving-recording", frame.moving);
+      if (frame.door > 0) {
+        if (frame.cue === "arrive") {
+          void playSoundFile("transit-air-brake", frame.door * 0.75);
+          void playSoundFile("transit-door-open", frame.door);
+        } else if (frame.cue === "depart") {
+          void playSoundFile("transit-door-close", frame.door);
+        }
+      }
     }, 250);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      setLoop("bus-idle-recording", 0);
+      setLoop("bus-moving-recording", 0);
+    };
   }, [player]);
 
   useEffect(
@@ -171,7 +178,6 @@ export function CityTransit({ player }: { player: Player }) {
       busMotion.active = false;
       busMotion.request = null;
       busRide.set({ riding: false, near: -1, stop: -1 });
-      setLoop("bus-engine", 0);
     },
     [player, seat],
   );
@@ -257,10 +263,6 @@ export function CityTransit({ player }: { player: Player }) {
     if (near >= 0 && distance > 4 && !riding.current) near = -1;
     const eta = near < 0 ? 0 : Math.ceil(nextBusIn(t, near));
     const state = busRide.get();
-    if (state.riding !== riding.current) {
-      // The doors open as you board or step off.
-      void playSoundFile("bus-door", 0.8);
-    }
     if (
       state.riding !== riding.current ||
       state.near !== near ||

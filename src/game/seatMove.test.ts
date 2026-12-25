@@ -87,3 +87,23 @@ test("a lying seat has no reach: she lowers straight onto it", () => {
   const p = seatPose(m, pose());
   assert.ok(Math.abs(p.z - 0.5) < 1e-9);
 });
+
+test("fromY = 0.14 starts at 0.14 and never drops below 0.14 while sitting or standing", () => {
+  const m = startSit({ ...spec, fromY: 0.14, rootY: 0.16 });
+  const start = seatPose(m, pose());
+  assert.equal(start.y, 0.14);
+  let minY = start.y;
+  while (stepSeatMove(m, 1 / 60)) {
+    const p = seatPose(m, pose());
+    if (p.y < minY) minY = p.y;
+  }
+  assert.ok(minY >= 0.14 - 1e-12, `dropped to ${minY}`);
+  assert.equal(seatPose(m, pose()).y, 0.16);
+  riseFrom(m, 1);
+  while (stepSeatMove(m, 1 / 60)) {
+    const p = seatPose(m, pose());
+    if (p.y < minY) minY = p.y;
+  }
+  assert.ok(minY >= 0.14 - 1e-12, `dropped while standing to ${minY}`);
+  assert.equal(seatPose(m, pose()).y, 0.14);
+});

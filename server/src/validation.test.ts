@@ -43,6 +43,44 @@ test("socket attachments carry identity, look, room and copy", () => {
     assert.equal(parseAttachment(bad), null);
 });
 
+test("socket attachments preserve a valid matching entity and drop invalid or mismatched ones", () => {
+  const entity = {
+    id: identity.id,
+    x: 2.5,
+    z: -1.25,
+    yaw: 0.75,
+    action: "idle",
+    timestamp: 1000,
+  };
+  const attachment = {
+    identity,
+    look: DEFAULT_LOOK,
+    roomId: "plaza",
+    copy: 1,
+    entity,
+  };
+  assert.deepEqual(parseAttachment(attachment), attachment);
+  // Corrupt or mismatched entity is dropped instead of disconnecting a valid socket.
+  const withoutEntity = {
+    identity,
+    look: DEFAULT_LOOK,
+    roomId: "plaza",
+    copy: 1,
+  };
+  for (const badEntity of [
+    null,
+    { ...entity, id: "someone-else" },
+    { ...entity, x: Number.NaN },
+    { ...entity, timestamp: -1 },
+    { ...entity, action: "" },
+  ]) {
+    assert.deepEqual(
+      parseAttachment({ ...attachment, entity: badEntity }),
+      withoutEntity,
+    );
+  }
+});
+
 test("credentials need a clean display name and an 8 to 128 character password", () => {
   assert.deepEqual(
     parseCredentials({ username: "Kai_99", password: "hunter22" }),
@@ -108,6 +146,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     garden: save.garden,
     grow: save.grow,
     inventory: save.inventory,
+    strainCollection: save.strainCollection,
     giftDay: save.giftDay,
     streak: save.streak,
     shifts: save.shifts,
@@ -116,6 +155,7 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     courier: save.courier,
     jail: save.jail,
     injury: save.injury,
+    cold: save.cold,
     home: save.home,
     stash: save.stash,
     swim: { color: save.swim.color, style: save.swim.style },

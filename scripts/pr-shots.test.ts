@@ -153,7 +153,46 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
   assert.ok(shots.includes("car-wheels"));
   assert.ok(shots.includes("acid-peak"));
   assert.ok(shots.includes("trivia-night-scoreboard"));
+  assert.ok(shots.includes("street-food-icecream-van-high"));
   assert.ok(shots.length > 290);
+});
+
+test("the imported food vendor models select their dedicated street views", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/ny-hotdog-cart-lo.glb"], known),
+    ["street-food-cart", "street-food-cart-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/sketchfab-food-truck-lo.glb"],
+      known,
+    ),
+    ["street-food-truck", "street-food-truck-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-sushi-plates-lo.glb"], known),
+    ["street-food-sushi", "street-food-sushi-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/panipuri-cart.glb"], known),
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/avika-grill.glb"], known),
+    ["street-food-grill", "street-food-grill-high"],
+  );
+  assert.deepEqual(
+    pickShots(
+      ["public/models/meshy/street/vendor-vegetable-rack-lo.glb"],
+      known,
+    ),
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  );
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/vendor-asian-dishes.glb"], known),
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  );
 });
 
 test("the grow station's models select the normal, closer and higher-quality shots", () => {
@@ -179,6 +218,14 @@ test("the grow station's models select the normal, closer and higher-quality sho
     assert.ok(shots.includes(shot), shot);
     assert.ok(picked.includes(shot), shot);
   }
+});
+
+test("the fruit stand distance model selects a close street view", () => {
+  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  assert.deepEqual(
+    pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
+    ["fruit-stand-detail", "fruit-stand-detail-high"],
+  );
 });
 
 test("the shared order panel and the shift rules map to the pay-slip shot", () => {
@@ -208,6 +255,16 @@ test("the Green Haze couches map to the seated couch shot", () => {
   );
 });
 
+test("the Green Haze stock assets prioritize the high-quality close-up", () => {
+  assert.deepEqual(
+    pickShots(
+      ["public/models/green-haze/cannabis-plant.glb"],
+      [...KNOWN, "green-haze", "green-haze-stock"],
+    ),
+    ["green-haze-stock", "green-haze"],
+  );
+});
+
 test("the hunger and thirst HUD maps to its own shot", () => {
   assert.deepEqual(
     pickShots(["src/game/food/needs.ts"], [...KNOWN, "hungry-hud"]),
@@ -218,7 +275,7 @@ test("the hunger and thirst HUD maps to its own shot", () => {
 test("the karaoke songbook's genre shelves map to the genres shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/game/karaokeBook/tango.ts"],
+      ["src/game/karaoke/book/tango.ts"],
       [...KNOWN, "karaoke-songbook-genres"],
     ),
     ["karaoke-songbook-genres"],
@@ -449,11 +506,7 @@ test("doll body GLBs and build scripts pick shots matching their asset category"
     "public/models/doll/body-m-lo.glb",
     "art/doll/blender/build_doll.py",
   ]) {
-    assert.deepEqual(
-      pickShots([file], known).filter((shot) => !shot.includes("&asset=")),
-      bodyExpected,
-      file,
-    );
+    assert.deepEqual(pickShots([file], known), bodyExpected, file);
   }
   assert.deepEqual(pickShots(["art/doll/blender/refit_hair.py"], known), [
     "hair-women-1",
@@ -526,16 +579,16 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   const hair = pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known);
   assert.deepEqual(hair, [
-    "name=item-hair-bangs-top-knot-front&lineup=1&shot=portrait&hair=bangs-top-knot&lod=near&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
-    "name=item-hair-bangs-top-knot-back&lineup=1&shot=portrait&hair=bangs-top-knot&lod=near&studio=1&cam=0,1.50,-1.25&target=0,1.45,0",
+    "name=item-hair-bangs-top-knot-front&lineup=1&asset=hair-bangs-top-knot&adult=1&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
+    "name=item-hair-bangs-top-knot-back&lineup=1&asset=hair-bangs-top-knot&adult=1&studio=1&cam=0,1.50,-1.25&target=0,1.45,0",
   ]);
   const hairM = pickShots(
     ["public/models/doll/hair-bangs-top-knot-m.glb"],
     known,
   );
   assert.deepEqual(hairM, [
-    "name=item-hair-bangs-top-knot-m-front&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&lod=near&studio=1&cam=0,1.58,1.25&target=0,1.53,0",
-    "name=item-hair-bangs-top-knot-m-back&lineup=1&shot=portrait&hair=bangs-top-knot&men=1&lod=near&studio=1&cam=0,1.58,-1.25&target=0,1.53,0",
+    "name=item-hair-bangs-top-knot-m-front&lineup=1&asset=hair-bangs-top-knot&men=1&adult=1&studio=1&cam=0,1.58,1.25&target=0,1.53,0",
+    "name=item-hair-bangs-top-knot-m-back&lineup=1&asset=hair-bangs-top-knot&men=1&adult=1&studio=1&cam=0,1.58,-1.25&target=0,1.53,0",
   ]);
   for (const file of [
     "public/models/doll/hat-beanie.glb",
@@ -554,30 +607,26 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
     );
   }
   // jewelry, glasses and straight-jeans keep their dedicated category/regression shots
+  assert.deepEqual(pickShots(["public/models/doll/jewelry-hoops.glb"], known), [
+    "jewelry-sets",
+    "jewelry-ears",
+    "jewelry-necks",
+  ]);
+  assert.deepEqual(pickShots(["public/models/doll/glasses-round.glb"], known), [
+    "glasses-1",
+    "glasses-2",
+    "closet-glasses",
+  ]);
   assert.deepEqual(
-    pickShots(["public/models/doll/jewelry-hoops.glb"], known).filter(
-      (shot) => !shot.includes("&asset="),
-    ),
-    ["jewelry-sets", "jewelry-ears", "jewelry-necks"],
-  );
-  assert.deepEqual(
-    pickShots(["public/models/doll/glasses-round.glb"], known).filter(
-      (shot) => !shot.includes("&asset="),
-    ),
-    ["glasses-1", "glasses-2", "closet-glasses"],
-  );
-  assert.deepEqual(
-    pickShots(["public/models/doll/bottom-straight-jeans.glb"], known).filter(
-      (shot) => !shot.includes("&asset="),
-    ),
+    pickShots(["public/models/doll/bottom-straight-jeans.glb"], known),
     ["doll-straight-jeans-boots", "doll-straight-jeans-boots-pose"],
   );
   // shoe GLBs keep their pose-specific clipping shots alongside front/back views
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-knee-high-boots.glb"], known),
     [
-      "name=item-shoes-knee-high-boots-front&lineup=1&shot=body&shoes=knee-high-boots&lod=near&studio=1&cam=0,0.45,1.8&target=0,0.30,0",
-      "name=item-shoes-knee-high-boots-back&lineup=1&shot=body&shoes=knee-high-boots&lod=near&studio=1&cam=0,0.45,-1.8&target=0,0.30,0",
+      "name=item-shoes-knee-high-boots-front&lineup=1&asset=shoes-knee-high-boots&adult=1&studio=1&cam=0,0.45,1.8&target=0,0.30,0",
+      "name=item-shoes-knee-high-boots-back&lineup=1&asset=shoes-knee-high-boots&adult=1&studio=1&cam=0,0.45,-1.8&target=0,0.30,0",
       "doll-footwear-walk",
       "doll-footwear-sit",
     ],
@@ -585,18 +634,23 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
   assert.deepEqual(
     pickShots(["public/models/doll/shoes-biker-boots-m.glb"], known),
     [
-      "name=item-shoes-biker-boots-m-front&lineup=1&shot=body&shoes=biker-boots&men=1&lod=near&studio=1&cam=0,0.53,1.8&target=0,0.38,0",
-      "name=item-shoes-biker-boots-m-back&lineup=1&shot=body&shoes=biker-boots&men=1&lod=near&studio=1&cam=0,0.53,-1.8&target=0,0.38,0",
+      "name=item-shoes-biker-boots-m-front&lineup=1&asset=shoes-biker-boots&men=1&adult=1&studio=1&cam=0,0.53,1.8&target=0,0.38,0",
+      "name=item-shoes-biker-boots-m-back&lineup=1&asset=shoes-biker-boots&men=1&adult=1&studio=1&cam=0,0.53,-1.8&target=0,0.38,0",
       "doll-footwear-men",
     ],
   );
-  // A distant twin is explicitly requested rather than showing the near mesh.
-  const far = dollAssetShots("public/models/doll/hair-bob-lo.glb");
-  assert.ok(far?.every((shot) => shot.includes("lod=far")));
-  assert.deepEqual(
-    pickShots(["public/models/doll/hair-bob-lo.glb"], known),
-    far,
+  assert.ok(
+    dollAssetShots("public/models/doll/shoes-pirate-boots-m-hi.glb")?.every(
+      (token) => token.includes("asset=shoes-pirate-boots&men=1&quality=ultra"),
+    ),
   );
+  // low-detail (-lo) twins do not reuse full-detail close-up tokens
+  assert.equal(dollAssetShots("public/models/doll/hair-bob-lo.glb"), null);
+  assert.deepEqual(pickShots(["public/models/doll/hair-bob-lo.glb"], known), [
+    "hair-women-1",
+    "hair-women-1-back",
+    "hair-close-women-back",
+  ]);
   assert.deepEqual(pickShots(["public/closet/hair-bob.webp"], known), [
     "closet-hair-tiles",
   ]);
@@ -681,7 +735,7 @@ test("test-only files do not attach screenshots", () => {
 test("model, room and client visual directories are covered by PR screenshots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   for (const [file, expected] of [
-    ["public/models/doll-face.png", "doll-face"],
+    ["public/models/doll/textures/doll-face.png", "doll-face"],
     ["public/models/doll/fishnet-mask.webp", "doll-tights"],
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],
@@ -756,78 +810,24 @@ test("diff-aware selection puts changed city spots first and falls back without 
   assert.deepEqual(withSpot.slice(1), base.slice(0, 5));
 });
 
-test("bulk hair review shots cover each changed body and distance variant", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  const styles = [
-    "bob",
-    "lob",
-    "waves",
-    "puffs",
-    "top-knot",
-    "slick-back",
-    "crop",
-  ];
-  const files = styles.flatMap((style) =>
+test("PR captures every changed hairstyle including its far twin on both bodies", () => {
+  const styles = ["bob", "waves", "crop", "puffs", "lob", "fringe", "top-knot"];
+  const files = styles.flatMap((id) =>
     ["", "-m", "-lo", "-m-lo"].map(
-      (suffix) => `public/models/doll/hair-${style}${suffix}.glb`,
+      (suffix) => `public/models/doll/hair-${id}${suffix}.glb`,
     ),
   );
-  const shots = pickShots(files, known).map(
-    (token) => new URLSearchParams(token),
-  );
-  for (const id of styles) {
-    for (const male of [false, true]) {
-      for (const far of [false, true]) {
-        assert.ok(
-          shots.some(
-            (shot) =>
-              shot.get("styles")?.split(",").includes(id) &&
-              shot.get("review") === "1" &&
-              (shot.get("lod") === "far") === far,
-          ),
-          `${id} male=${male} far=${far}`,
-        );
-      }
+  const planned = shotsForInput(files.join("\0"))
+    .map((shot) => new URLSearchParams(shot))
+    .filter((shot) => shot.get("review") === "1");
+  assert.equal(planned.length, styles.length * 2);
+  for (const id of styles)
+    for (const lod of ["near", "far"]) {
+      assert.ok(
+        planned.some(
+          (shot) => shot.get("styles") === id && shot.get("lod") === lod,
+        ),
+        `${id} ${lod}`,
+      );
     }
-  }
-});
-
-test("every changed GLB receives an individual model view beyond the scene limit", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
-  const files = [
-    "cars/sedan.glb",
-    "food/CashRegister_01.glb",
-    "animals/deer.glb",
-    "meshy/street/lamp.glb",
-    "props/chair.glb",
-    "doll/jewelry-hoops.glb",
-    "doll/body-lo.glb",
-    "nightlife/Ukulele_01.glb",
-  ];
-  const picked = pickShots(
-    files.map((file) => `public/models/${file}`),
-    known,
-  );
-  const models = picked
-    .map((token) => new URLSearchParams(token).get("asset"))
-    .filter((asset): asset is string => asset !== null)
-    .map((asset) => Buffer.from(asset, "hex").toString("utf8"));
-  assert.deepEqual(new Set(models), new Set(files));
-  const expanded = expandShots(picked, (name) => known.includes(name));
-  assert.equal(
-    expanded.filter((shot) => shot.query?.includes("asset=")).length,
-    files.length,
-  );
-});
-
-test("deleted models are excluded from required screenshot coverage", () => {
-  const removed = "public/models/doll/hair-bob.glb";
-  const added = "public/models/doll/hair-waves.glb";
-  const picked = shotsForInput(
-    `${removed}\0${added}\0`,
-    undefined,
-    `${removed}\0`,
-  );
-  assert.ok(picked.every((shot) => !shot.includes("hair=bob")));
-  assert.ok(picked.some((shot) => shot.includes("hair=waves")));
 });

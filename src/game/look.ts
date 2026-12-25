@@ -79,8 +79,13 @@ export const HAIR_STYLES = [
   { id: "mid-wavy", label: "Shoulder waves" },
   { id: "mid-curly", label: "Shoulder curls" },
   { id: "pixie", label: "Pixie" },
-  { id: "mermaid", label: "Mermaid waves" },
-  { id: "shag", label: "Shaggy bob" },
+  { id: "mermaid", sourceColor: true, label: "Mermaid waves" },
+  {
+    id: "wispy-layers",
+    sourceColor: true,
+    label: "Long layers with wispy bangs",
+  },
+  { id: "shag", sourceColor: true, label: "Shaggy bob" },
   { id: "coils", label: "Loose curls" },
   { id: "low-pony", label: "Twisted tie-back" },
   { id: "pigtails", label: "Twin braids" },
@@ -119,17 +124,17 @@ export const HAIR_STYLES = [
   { id: "fishtail", label: "French braid" },
   { id: "messy-french-braid", label: "Messy French braid" },
   { id: "spiky-pony", label: "Spiky high pony" },
-  { id: "layered-long", label: "Layered waves" },
+  { id: "layered-long", sourceColor: true, label: "Layered waves" },
   { id: "sleek-side", label: "Side-swept long" },
   { id: "high-pony", label: "High ponytail" },
   { id: "twin-tails", label: "Twin tails" },
   { id: "lob", label: "Curled-under bob" },
   { id: "blunt-bob", label: "Blunt bob" },
   { id: "sidebob", label: "Inverted bob" },
-  { id: "side-fringe", label: "Fringed bob" },
+  { id: "side-fringe", sourceColor: true, label: "Fringed bob" },
   { id: "messy-bun", label: "Sleek bun" },
   // and the short cuts and a mohawk
-  { id: "quiff", label: "Quiff" },
+  { id: "quiff", sourceColor: true, label: "Quiff" },
   { id: "side-part", label: "Messy curly crop" },
   { id: "tousled", label: "Tousled" },
   { id: "messy-curls", label: "Messy shag" },
@@ -141,44 +146,44 @@ export const HAIR_STYLES = [
   { id: "spiky-crop", label: "Spiky twin tufts" },
   // the cuts people ask for now (art/doll/blender/doll_hair.py COMMUNITY
   // and refit_hair.py): bobs, layers and updos
-  { id: "italian-bob", label: "Italian bob" },
-  { id: "french-bob", label: "French bob" },
+  { id: "italian-bob", sourceColor: true, label: "Italian bob" },
+  { id: "french-bob", sourceColor: true, label: "French bob" },
   { id: "butterfly", label: "Butterfly cut" },
   { id: "wolf-cut", label: "Micro-bang crop" },
   { id: "bixie", label: "Bixie" },
-  { id: "collarbone-lob", label: "Collarbone lob" },
-  { id: "claw-clip", label: "Claw-clip updo" },
-  { id: "messy-top-bun", label: "Messy top bun" },
+  { id: "collarbone-lob", sourceColor: true, label: "Collarbone lob" },
+  { id: "claw-clip", sourceColor: true, label: "Claw-clip updo" },
+  { id: "messy-top-bun", sourceColor: true, label: "Messy top bun" },
   { id: "low-bun", label: "Low bun" },
   { id: "slick-pony", label: "Slick-back pony" },
-  { id: "half-up-pony", label: "Half-up pony" },
+  { id: "half-up-pony", sourceColor: true, label: "Half-up pony" },
   { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },
   // miccall's "Female hairs" (refit_hair.py): hair-card styles
   { id: "wavy-fringe", label: "Wavy fringe long" },
-  { id: "swept-waves", label: "Swept short waves" },
-  { id: "face-frame", label: "Face-framing long" },
-  { id: "curl-updo", label: "Curled half updo" },
-  { id: "side-pony", label: "Swept-back waves" },
-  { id: "hime-cut", label: "Hime cut" },
-  { id: "high-bun-pony", label: "High bun and tail" },
-  { id: "straight-bangs", label: "Straight with bangs" },
+  { id: "swept-waves", sourceColor: true, label: "Swept short waves" },
+  { id: "face-frame", sourceColor: true, label: "Face-framing long" },
+  { id: "curl-updo", sourceColor: true, label: "Curled half updo" },
+  { id: "side-pony", sourceColor: true, label: "Swept-back waves" },
+  { id: "hime-cut", sourceColor: true, label: "Hime cut" },
+  { id: "high-bun-pony", sourceColor: true, label: "High bun and tail" },
+  { id: "straight-bangs", sourceColor: true, label: "Straight with bangs" },
   // Vincent Page's "FREE 21 Realtime man Hairstyles collection" (women's
   // cuts; refit_hair.py)
-  { id: "tousled-pony", label: "Tousled low ponytail" },
+  { id: "tousled-pony", sourceColor: true, label: "Tousled low ponytail" },
   { id: "choppy-half-bun", label: "Choppy half-up bun" },
-  { id: "pony-bangs", label: "Long ponytail with bangs" },
-  { id: "bangs-bob", label: "Bob with blunt bangs" },
+  { id: "pony-bangs", sourceColor: true, label: "Long ponytail with bangs" },
+  { id: "bangs-bob", sourceColor: true, label: "Bob with blunt bangs" },
   { id: "braid-tail", label: "Curled high pony" },
-  { id: "layered-bangs", label: "Long layers with bangs" },
-  { id: "rolled-updo", label: "Rolled low updo" },
-  { id: "wavy-bob", label: "Half-up knot bob" },
+  { id: "layered-bangs", sourceColor: true, label: "Long layers with bangs" },
+  { id: "rolled-updo", sourceColor: true, label: "Rolled low updo" },
+  { id: "wavy-bob", sourceColor: true, label: "Half-up knot bob" },
   { id: "bangs-top-knot", label: "Bangs and top knot" },
-  { id: "choppy-crop", label: "Choppy crop" },
+  { id: "choppy-crop", sourceColor: true, label: "Choppy crop" },
   { id: "swept-curls", label: "Long side-swept layers" },
-  { id: "side-tail", label: "Low side tail" },
-  { id: "center-waves", label: "Center-part waves" },
-  { id: "curled-ends", label: "Long with curled ends" },
+  { id: "side-tail", sourceColor: true, label: "Low side tail" },
+  { id: "center-waves", sourceColor: true, label: "Center-part waves" },
+  { id: "curled-ends", sourceColor: true, label: "Long with curled ends" },
   // five sculpts from his "12 Real-time woman Hairstyles collection 09"
   { id: "temple-braids", label: "Long with temple braids" },
   { id: "curl-locks", label: "Layered flip with curls" },
@@ -187,10 +192,25 @@ export const HAIR_STYLES = [
   { id: "bubble-pigtails", label: "Bubble pigtails" },
   // and short cuts, locs and a man bun
   { id: "curtains", label: "Curtain bangs" },
-  { id: "messy-fringe", label: "Messy fringe" },
+  { id: "messy-fringe", sourceColor: true, label: "Messy fringe" },
   { id: "ivy-league", label: "Ivy League" },
   { id: "short-locs", label: "Short locs, taper" },
   { id: "man-bun", label: "Man bun" },
+  // fourteen men's cuts from his "FREE Male Fashion Hair collection 01"
+  { id: "faux-hawk", sourceColor: true, label: "Faux hawk" },
+  { id: "mop-fringe", sourceColor: true, label: "Shaggy mop" },
+  { id: "wavy-side-part", sourceColor: true, label: "Wavy side part" },
+  { id: "middle-part-flow", sourceColor: true, label: "Middle-part flow" },
+  { id: "bowl-cut", sourceColor: true, label: "Bowl cut" },
+  { id: "center-curtains", sourceColor: true, label: "Center-part curtains" },
+  { id: "slick-half-tail", sourceColor: true, label: "Slicked-back half tail" },
+  { id: "swept-side-part", sourceColor: true, label: "Swept side part" },
+  { id: "fade-crop", sourceColor: true, label: "Skin fade crop" },
+  { id: "undercut-swoop", sourceColor: true, label: "Undercut swoop" },
+  { id: "fade-quiff", sourceColor: true, label: "Quiff with fade" },
+  { id: "textured-fade", sourceColor: true, label: "Textured crop fade" },
+  { id: "tousled-fringe", sourceColor: true, label: "Tousled fringe" },
+  { id: "curly-top", sourceColor: true, label: "Curly top" },
   { id: "textured-crop", label: "Textured crop" },
   { id: "slick-side-part", label: "Slick side part" },
   { id: "swoop-fringe", label: "Side-swept fringe" },
@@ -362,6 +382,20 @@ export const HAIR_MODEL: Partial<Record<HairStyle, HairStyle>> = {
 export const hairModelOf = (style: HairStyle): HairStyle =>
   HAIR_MODEL[style] ?? style;
 
+/** Original-color selection follows the actual source-backed model, including aliases. */
+export function hasOriginalHairColor(style: HairStyle): boolean {
+  return HAIR_STYLES.some(
+    (entry) => entry.id === hairModelOf(style) && "sourceColor" in entry,
+  );
+}
+
+/** A saved original-color selection has a dye fallback on a model without it. */
+export function hairColorForStyle(style: HairStyle, color: string): string {
+  return color === "original" && !hasOriginalHairColor(style)
+    ? "#1b1014"
+    : color;
+}
+
 /** Shoes: sneakers for everyone, the rest from Platform Palace. */
 export const SHOES = [
   { id: "sneakers", label: "Sneakers" },
@@ -394,6 +428,18 @@ export const SHOES = [
   { id: "knee-high-boots", label: "Knee-high boots" },
   { id: "gladiator-sandals", label: "Gladiator sandals" },
   { id: "flip-flops", label: "Flip-flops" },
+  { id: "hero-boots-1", label: "Hero boots 1" },
+  { id: "hero-boots-2", label: "Hero boots 2" },
+  { id: "hero-boots-3", label: "Hero boots 3" },
+  { id: "hero-boots-4", label: "Hero boots 4" },
+  { id: "hero-boots-5", label: "Hero boots 5" },
+  { id: "heroine-boots-1", label: "Heroine boots 1" },
+  { id: "heroine-boots-2", label: "Heroine boots 2" },
+  { id: "heroine-boots-3", label: "Heroine boots 3" },
+  { id: "heroine-boots-4", label: "Heroine boots 4" },
+  { id: "male-boots", label: "Male boots" },
+  { id: "pirate-boots", label: "Pirate boots" },
+  { id: "toigo-flats", label: "Toigo flats" },
 ] as const;
 /** One of SHOES' ids. */
 export type Shoe = IdOf<typeof SHOES>;
@@ -1622,6 +1668,7 @@ export function validateLook(value: unknown): value is Look {
       ([key, catalog]) =>
         (["hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
           isColor(fields.get(key))) ||
+        (key === "hairColor" && fields.get(key) === "original") ||
         isId(catalog, fields.get(key)),
     )
   );

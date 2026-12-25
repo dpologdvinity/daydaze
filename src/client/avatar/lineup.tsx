@@ -59,14 +59,25 @@ import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
 import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
-import { appearanceCases, type Framing } from "./appearanceCases.ts";
+import {
+  appearanceCases,
+  appearanceCaseForModel,
+  type Framing,
+} from "./appearanceCases.ts";
 
-const appearanceId = new URLSearchParams(location.search).get("appearance");
+const query = new URLSearchParams(location.search);
+const appearanceId = query.get("appearance");
+const asset = query.get("asset");
 const appearance = appearanceId
   ? appearanceCases().find((entry) => entry.id === appearanceId)
-  : undefined;
-if (appearanceId && !appearance)
-  throw new Error(`Unknown appearance case: ${appearanceId}`);
+  : asset
+    ? appearanceCaseForModel(
+        asset,
+        query.get("men") === "1" ? "masculine" : "feminine",
+      )
+    : undefined;
+if ((appearanceId || asset) && !appearance)
+  throw new Error(`Unknown appearance case or asset: ${appearanceId ?? asset}`);
 
 const FRAMING = {
   face: { cam: [0.08, 1.57, 0.95], target: [0, 1.55, 0], fov: 30 },
@@ -106,11 +117,10 @@ const human =
 const shot = appearance
   ? "appearance"
   : (new URLSearchParams(location.search).get("shot") ?? "lineup");
-const requestedLod = new URLSearchParams(location.search).get("lod");
-const captureLod =
-  requestedLod === "far" || requestedLod === "near" ? requestedLod : undefined;
 const hairReviewPair =
   new URLSearchParams(location.search).get("review") === "1";
+const reviewFar =
+  hairReviewPair && new URLSearchParams(location.search).get("lod") === "far";
 const portraitLift =
   new URLSearchParams(location.search).get("men") === "1" ? 0.08 : 0;
 // shots whose dolls walk in place, side on
@@ -603,6 +613,7 @@ const suited = (look: Look): Look => {
 
 /** A `colors=` entry as a palette hair color; unknown ones throw, so a shot never silently shows another. */
 function hairColorParam(hex: string): Look["hairColor"] {
+  if (hex === "original") return hex;
   const found = HAIR_COLORS.find((c) => c.id === `#${hex}`);
   if (!found) throw new Error(`hairs shot: #${hex} is not a HAIR_COLORS entry`);
   return found.id;
@@ -611,8 +622,7 @@ function hairColorParam(hex: string): Look["hairColor"] {
 /**
  * `?shot=hairs&styles=a,b,c&colors=1b1014,f1d78f&men=1`: one head-and-shoulders
  * doll per style, wearing the matching color (the last one repeats), for
- * judging hair. `?cam=0,1.52,-2.4` looks from behind. `lod=far` selects
- * the distant models at the same framing.
+ * judging hair. `?cam=0,1.52,-2.4` looks from behind.
  */
 function hairsLooks(): Look[] {
   const q = new URLSearchParams(location.search);
@@ -628,16 +638,12 @@ function hairsLooks(): Look[] {
       beard: "none",
     }));
   }
-  return (q.get("styles") ?? "waves").split(",").map((id, i) => {
-    const style = HAIR_STYLES.find((h) => h.id === id);
-    if (!style) throw new Error(`hairs shot: unknown hairstyle ${id}`);
-    return {
-      ...base,
-      hairStyle: style.id,
-      hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
-      ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
-    };
-  });
+  return (q.get("styles") ?? "waves").split(",").map((id, i) => ({
+    ...base,
+    hairStyle: HAIR_STYLES.find((h) => h.id === id)?.id ?? "waves",
+    hairColor: hairColorParam(colors[Math.min(i, colors.length - 1)]),
+    ...(q.get("men") === "1" ? { beard: "none" as const } : {}),
+  }));
 }
 
 /**
@@ -668,7 +674,7 @@ const SHOTS = {
       return hairsOnce();
     },
     x: (i: number) =>
-      (i - (hairsOnce().length - 1) / 2) * (hairReviewPair ? 0.48 : 0.42),
+      (i - (hairsOnce().length - 1) / 2) * (hairReviewPair ? 0.48 : 0.36),
     cam: [0, 1.52, 2.4] as const,
     target: [0, 1.4, 0] as const,
     fov: 40,
@@ -1111,14 +1117,6 @@ const plan = appearance
     ? SHOTS[shot]
     : SHOTS.lineup;
 const looks = SHOE_PICK ? plan.looks.map(shod) : plan.looks;
-const captureHairUrls =
-  captureLod && (shot === "hairs" || shot === "portrait")
-    ? looks.map((look) =>
-        look.hairStyle === "bald"
-          ? undefined
-          : `/models/doll/hair-${hairModelOf(look.hairStyle)}${modelSuffix(look)}${captureLod === "far" ? "-lo" : ""}.glb`,
-      )
-    : [];
 // `?cam=x,y,z` moves the shot's camera, to look at a pose from another side
 // and `?target=x,y,z` the point it looks at, for a close-up of one doll
 const vecParam = (name: string) => {
@@ -1131,29 +1129,25 @@ const vecParam = (name: string) => {
     : null;
 };
 const cam = hairReviewPair
-  ? ([0, 1.52, 1.9] as const)
+  ? ([0, 1.52, reviewFar ? 10.2 : 1.9] as const)
   : (vecParam("cam") ?? plan.cam);
 const target = hairReviewPair
   ? ([0, 1.46, 0] as const)
   : (vecParam("target") ?? plan.target);
-
-function isShown(object: THREE.Object3D) {
-  for (
-    let parent: THREE.Object3D | null = object;
-    parent;
-    parent = parent.parent
-  ) {
-    if (!parent.visible) return false;
-  }
-  return true;
-}
+const expectedReviewHair = hairReviewPair
+  ? looks.map(
+      (look) =>
+        `/models/doll/hair-${hairModelOf(look.hairStyle)}${modelSuffix(look)}${reviewFar ? "-lo" : ""}.glb`,
+    )
+  : [];
 
 function measure(root: THREE.Object3D) {
   let calls = 0;
   let tris = 0;
   root.traverse((o) => {
     if (!isMesh(o)) return;
-    if (!isShown(o)) return;
+    for (let p: THREE.Object3D | null = o; p; p = p.parent)
+      if (!p.visible) return;
     const g = o.geometry;
     const n = g.index ? g.index.count : g.attributes.position.count;
     calls += Array.isArray(o.material) ? o.material.length : 1;
@@ -1207,37 +1201,6 @@ function NeutralPreview() {
   return null;
 }
 
-/** Wait for the actual requested meshes and any paint/pose assets. */
-function dollReady(
-  doll: THREE.Object3D | undefined,
-  hairUrl: string | undefined,
-) {
-  if (!doll) return false;
-  if (
-    appearance &&
-    doll.getObjectByName("appearance-doll")?.userData.captureReady !== true
-  )
-    return false;
-  if (
-    captureLod &&
-    !doll.children.some((child) => child.userData.modelLod === captureLod)
-  )
-    return false;
-  let ready = true;
-  let visible = false;
-  let hairVisible = !hairUrl;
-  doll.traverse((o) => {
-    if (o.userData.nearPending === true || o.name === "appearance-pending")
-      ready = false;
-    if (!isShown(o)) return;
-    if (captureLod && o.userData.modelLod && o.userData.modelLod !== captureLod)
-      ready = false;
-    if (hairUrl && o.userData.modelUrl === hairUrl) hairVisible = true;
-    if (isMesh(o)) visible = true;
-  });
-  return ready && visible && hairVisible;
-}
-
 function Probe({
   count,
   selection,
@@ -1254,16 +1217,36 @@ function Probe({
       frames.current += 1;
       let ready = true;
       for (let i = 0; i < count; i++) {
-        ready =
-          dollReady(scene.getObjectByName(`doll-${i}`), captureHairUrls[i]) &&
-          ready;
+        const doll = scene.getObjectByName(`doll-${i}`);
+        let visible = false;
+        const expectedHair = expectedReviewHair[i];
+        let hairVisible = !expectedHair;
+        if (
+          appearance &&
+          doll?.getObjectByName("appearance-doll")?.userData.captureReady !==
+            true
+        )
+          ready = false;
+        doll?.traverse((o) => {
+          // a near doll still in its far twin (HumanDoll's Part, Garments)
+          if (
+            o.userData.nearPending === true ||
+            o.name === "appearance-pending"
+          )
+            ready = false;
+          let shown = true;
+          for (let p: THREE.Object3D | null = o; p; p = p.parent)
+            if (!p.visible) shown = false;
+          if (shown && o.userData.reviewModelUrl === expectedHair)
+            hairVisible = true;
+          if (shown && isMesh(o)) visible = true;
+        });
+        if (!visible || !hairVisible) ready = false;
       }
       settled.current = ready ? settled.current + 1 : 0;
       if (still && settled.current < 12) invalidate();
       document.body.dataset.frames = String(frames.current);
       document.body.dataset.ready = settled.current >= 10 ? "true" : "false";
-      if (captureLod && settled.current >= 10)
-        document.body.dataset.modelLod = captureLod;
       if (settled.current >= 10)
         document.body.dataset.previewFace = selection ?? "";
       if (appearance && settled.current >= 12)
@@ -1283,7 +1266,6 @@ function Probe({
 
 function Lab() {
   const [previewFace, setPreviewFace] = useState<string | null>(null);
-  const hairReview = shot === "hairs" || shot === "portrait";
   useEffect(() => {
     if (shot !== "eyetile" && shot !== "lipTile") return;
     // Reuse one WebGL context while the capture script changes native presets.
@@ -1302,7 +1284,7 @@ function Lab() {
       gl={{ antialias: true, preserveDrawingBuffer: true }}
       camera={{
         position: [...cam],
-        fov: hairReviewPair ? 36 : plan.fov,
+        fov: hairReviewPair ? (reviewFar ? 9 : 36) : plan.fov,
         near: 0.05,
         far: 200,
       }}
@@ -1369,7 +1351,6 @@ function Lab() {
                 look={previewFace ? { ...look, face: previewFace } : look}
                 name={appearance ? "appearance-doll" : ""}
                 capture={Boolean(appearance)}
-                captureLod={captureLod}
                 swim={appearance?.swim}
                 joins={!appearance}
                 mood={
@@ -1408,7 +1389,7 @@ function Lab() {
                       })
                     : undefined
                 }
-                seed={shot === "builds" || hairReview ? 0 : i}
+                seed={shot === "builds" || hairReviewPair ? 0 : i}
                 body={
                   appearance
                     ? appearance.body
@@ -1421,7 +1402,7 @@ function Lab() {
                 // the face shot is a portrait of your own doll: she looks
                 // into the camera, as in the game's close zoom
                 own={shot === "face"}
-                still={hairReview}
+                still={hairReviewPair}
                 walk={
                   appearanceWalk ??
                   (walksInPlace ? WALKING[i % WALKING.length] : undefined)
@@ -1450,71 +1431,6 @@ function Lab() {
   );
 }
 
-/** Inspect the exact shipped GLB, including models without a fitted lineup. */
-function AssetModel({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-  const framing = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(scene);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-    return { scale: 2.5 / Math.max(size.x, size.y, size.z, 0.001), center };
-  }, [scene]);
-  return (
-    <group name="doll-0" scale={framing.scale}>
-      <group
-        position={[-framing.center.x, -framing.center.y, -framing.center.z]}
-      >
-        <primitive object={scene} />
-      </group>
-    </group>
-  );
-}
-
-function AssetPreview({ url }: { url: string }) {
-  return (
-    <Canvas
-      frameloop="demand"
-      dpr={1}
-      camera={{ position: [3.8, 2.4, 3.8], fov: 35 }}
-      onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-    >
-      <color attach="background" args={["#24232a"]} />
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[3, 5, 4]} intensity={2} />
-      <directionalLight position={[-3, 2, -4]} intensity={1} />
-      <Suspense fallback={null}>
-        <Environment resolution={64}>
-          <Lightformer intensity={3} position={[0, 4, 2]} scale={5} />
-        </Environment>
-        <AssetModel url={url} />
-      </Suspense>
-      <Probe count={1} selection={null} />
-    </Canvas>
-  );
-}
-
-const asset = new URLSearchParams(location.search).get("asset");
-let assetUrl: string | undefined;
-if (asset) {
-  if (!/^(?:[0-9a-f]{2})+$/.test(asset)) throw new Error("Invalid model path");
-  const path = new TextDecoder().decode(
-    Uint8Array.from(asset.match(/../g) ?? [], (byte) =>
-      Number.parseInt(byte, 16),
-    ),
-  );
-  if (
-    !path.endsWith(".glb") ||
-    path
-      .split("/")
-      .some(
-        (part) =>
-          !/^[a-z0-9_.-]+$/i.test(part) || part === "." || part === "..",
-      )
-  )
-    throw new Error("Invalid model path");
-  assetUrl = `/models/${path}`;
-}
-
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
 createRoot(root).render(
@@ -1525,6 +1441,6 @@ createRoot(root).render(
         : "high"
     }
   >
-    {assetUrl ? <AssetPreview url={assetUrl} /> : <Lab />}
+    <Lab />
   </QualityContext.Provider>,
 );
