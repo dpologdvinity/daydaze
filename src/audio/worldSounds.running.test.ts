@@ -5,82 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
+import { withRunningAudio } from "./recordingContext.ts";
 import * as world from "./worldSounds.ts";
-
-type Rec = { started: number; stopped: number; created: string[] };
-
-/** A context whose nodes accept any param and count start/stop calls. */
-function makeRecordingContext(rec: Rec): AudioContext {
-  const param = (v = 1) => ({
-    value: v,
-    setValueAtTime: () => {},
-    linearRampToValueAtTime: () => {},
-    exponentialRampToValueAtTime: () => {},
-    setTargetAtTime: () => {},
-    cancelScheduledValues: () => {},
-  });
-  const node = (kind: string) => {
-    rec.created.push(kind);
-    const n = {
-      type: "",
-      loop: false,
-      buffer: null,
-      gain: param(),
-      frequency: param(440),
-      Q: param(),
-      detune: param(0),
-      pan: param(0),
-      connect: (target: unknown) => target ?? n,
-      disconnect: () => {},
-      start: () => {
-        rec.started++;
-      },
-      stop: () => {
-        rec.stopped++;
-      },
-    };
-    return n;
-  };
-  return toAudioContext({
-    currentTime: 0,
-    sampleRate: 8000,
-    state: "running",
-    destination: {},
-    createGain: () => node("gain"),
-    createBufferSource: () => node("buffer"),
-    createBiquadFilter: () => node("filter"),
-    createOscillator: () => node("osc"),
-    createStereoPanner: () => node("pan"),
-    createDynamicsCompressor: () => node("comp"),
-    createWaveShaper: () => node("shaper"),
-    createBuffer: (_c: number, len: number) => ({
-      getChannelData: () => new Float32Array(len),
-    }),
-    resume: () => Promise.resolve(),
-    close: () => Promise.resolve(),
-  });
-}
-
-function withRunningAudio(fn: (rec: Rec) => void): void {
-  const prev = Reflect.get(globalThis, "AudioContext");
-  const rec: Rec = { started: 0, stopped: 0, created: [] };
-  try {
-    Reflect.set(
-      globalThis,
-      "AudioContext",
-      class {
-        constructor() {
-          return makeRecordingContext(rec);
-        }
-      },
-    );
-    resetSharedAudioBusForTests();
-    fn(rec);
-  } finally {
-    Reflect.set(globalThis, "AudioContext", prev);
-    resetSharedAudioBusForTests();
-  }
-}
 
 test("every one-shot effect plays and schedules sources", () => {
   withRunningAudio((rec) => {

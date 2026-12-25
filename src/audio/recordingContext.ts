@@ -1,0 +1,87 @@
+// Test support: a running fake AudioContext whose nodes accept any param and
+// count start/stop calls, so audio code can be driven end to end in Node.
+import { resetSharedAudioBusForTests } from "./audioBus.ts";
+import { toAudioContext } from "./fakeAudioContext.ts";
+
+export type Rec = {
+  started: number;
+  stopped: number;
+  created: string[];
+  /** Every node made, so a test can fire its onended by hand. */
+  nodes: { onended: (() => void) | null }[];
+};
+
+/** A context whose nodes accept any param and count start/stop calls. */
+export function makeRecordingContext(rec: Rec): AudioContext {
+  const param = (v = 1) => ({
+    value: v,
+    setValueAtTime: () => {},
+    linearRampToValueAtTime: () => {},
+    exponentialRampToValueAtTime: () => {},
+    setTargetAtTime: () => {},
+    cancelScheduledValues: () => {},
+  });
+  const node = (kind: string) => {
+    rec.created.push(kind);
+    const n = {
+      type: "",
+      loop: false,
+      buffer: null,
+      gain: param(),
+      frequency: param(440),
+      Q: param(),
+      detune: param(0),
+      pan: param(0),
+      connect: (target: unknown) => target ?? n,
+      disconnect: () => {},
+      start: () => {
+        rec.started++;
+      },
+      onended: null as (() => void) | null,
+      stop: () => {
+        rec.stopped++;
+      },
+    };
+    rec.nodes.push(n);
+    return n;
+  };
+  return toAudioContext({
+    currentTime: 0,
+    sampleRate: 8000,
+    state: "running",
+    destination: {},
+    createGain: () => node("gain"),
+    createBufferSource: () => node("buffer"),
+    createBiquadFilter: () => node("filter"),
+    createOscillator: () => node("osc"),
+    createStereoPanner: () => node("pan"),
+    createDynamicsCompressor: () => node("comp"),
+    createWaveShaper: () => node("shaper"),
+    createBuffer: (_c: number, len: number) => ({
+      getChannelData: () => new Float32Array(len),
+    }),
+    resume: () => Promise.resolve(),
+    close: () => Promise.resolve(),
+  });
+}
+
+export function withRunningAudio(fn: (rec: Rec) => void): void {
+  const prev = Reflect.get(globalThis, "AudioContext");
+  const rec: Rec = { started: 0, stopped: 0, created: [], nodes: [] };
+  try {
+    Reflect.set(
+      globalThis,
+      "AudioContext",
+      class {
+        constructor() {
+          return makeRecordingContext(rec);
+        }
+      },
+    );
+    resetSharedAudioBusForTests();
+    fn(rec);
+  } finally {
+    Reflect.set(globalThis, "AudioContext", prev);
+    resetSharedAudioBusForTests();
+  }
+}
