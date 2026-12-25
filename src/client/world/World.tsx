@@ -310,6 +310,9 @@ const DrivingRange = lazy(() =>
     default: m.DrivingRange,
   })),
 );
+const BoxingGym = lazy(() =>
+  import("../rooms/BoxingGym.tsx").then((m) => ({ default: m.BoxingGym })),
+);
 const Gym = lazy(() =>
   import("../rooms/Gym.tsx").then((m) => ({ default: m.Gym })),
 );
@@ -746,6 +749,7 @@ const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {
   lune: Lune,
   bistro: Bistro,
   gym: Gym,
+  "boxing-gym": BoxingGym,
   stadium: Stadium,
   "haunted-house": HauntedHouse,
   "filipino-joint": FilipinoJoint,

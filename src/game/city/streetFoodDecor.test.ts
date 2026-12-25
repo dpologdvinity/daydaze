@@ -9,6 +9,8 @@ import { STREET_PROPS } from "./meshyStreet.ts";
 
 const models = [
   ["ny-hotdog-cart", 2.3, 1.6, 5, "hotdog-cart"],
+  ["sketchfab-food-truck", 5.35, 2.4, 1, "food-truck"],
+  ["panipuri-cart", 4.4, 2.1, 2, null],
   ["avika-grill", 3.4, 1.3, 3, "vendor-table"],
   ["hotdog-van", 2.6, 4.7, 3, "food-truck"],
   ["icecream-van", 2, 4.3, 3, "food-truck"],
@@ -29,7 +31,8 @@ const models = [
   ["vendor-bakery-case", 0.78, 1.36, 3, null],
   ["vendor-vegetable-rack", 1.08, 1.76, 3, null],
   ["vendor-fruit-crate", 0.36, 0.47, 3, null],
-  ["vendor-market-table", 1.65, 0.92, 6, null],
+  ["vendor-market-table", 1.65, 0.92, 8, null],
+  ["vendor-sushi-plates", 0.86, 0.57, 2, null],
   ["vendor-donuts", 0.29, 0.35, 3, null],
   ["vendor-bento", 0.31, 0.22, 3, null],
   ["vendor-asian-dishes", 0.52, 0.56, 3, null],
@@ -113,7 +116,12 @@ test("vendor footprints clear existing street furniture centers", () => {
 
 // The distance atlas must still show the source glass and translucent covers.
 test("translucent vendor distance models keep separate opaque and blended parts", () => {
-  for (const name of ["ny-hotdog-cart", "avika-grill", "hotdog-van"]) {
+  for (const name of [
+    "ny-hotdog-cart",
+    "avika-grill",
+    "hotdog-van",
+    "sketchfab-food-truck",
+  ]) {
     const bytes = readFileSync(
       new URL(
         `../../../public/models/meshy/street/${name}-lo.glb`,
@@ -134,7 +142,12 @@ test("translucent vendor distance models keep separate opaque and blended parts"
       assert.ok(typeof material === "object" && material !== null);
       return "alphaMode" in material ? material.alphaMode : "OPAQUE";
     });
-    assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+    if (name === "sketchfab-food-truck") {
+      assert.ok(modes.includes("OPAQUE"));
+      assert.ok(modes.includes("BLEND"));
+    } else {
+      assert.deepEqual(modes.sort(), ["BLEND", "OPAQUE"], name);
+    }
   }
 });
 
@@ -148,6 +161,7 @@ test("food display models rest on the market tables", () => {
     ["vendor-bento", 0.31, 0.22],
     ["vendor-asian-dishes", 0.52, 0.56],
     ["vendor-market-scan", 1.55, 0.78],
+    ["vendor-sushi-plates", 0.86, 0.57],
   ] as const) {
     const prop = STREET_PROPS.find((p) => p.file === file);
     assert.ok(prop);

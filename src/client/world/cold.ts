@@ -28,6 +28,8 @@ export const coldDesk: {
   yaw: number;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
+  /** ID of the NPC explicitly infected by the dev button (guaranteed sneeze). */
+  forcedSickNpcId: string | null;
   /** True while the player is sitting/lying on a bed or couch (required to rest). */
   onBedOrCouch: boolean;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
@@ -75,6 +77,7 @@ export const coldDesk: {
   yaw: 0,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
+  forcedSickNpcId: null,
   onBedOrCouch: false,
   showColdLabels: false,
   lastSneezeCovered: false,
@@ -107,8 +110,12 @@ export const coldDesk: {
 /** NPCs the player has sneezed on this session (npcId -> infected timestamp). */
 export const infectedNpcs = new Map<string, number>();
 
+/** NPCs explicitly healed this session (overrides natural hourly colds). */
+export const healedNpcs = new Set<string>();
+
 /** True while an NPC's recorded infection has not yet expired. */
 export function isNpcInfected(npcId: string, now = Date.now()): boolean {
+  if (healedNpcs.has(npcId)) return false;
   const at = infectedNpcs.get(npcId);
   if (at === undefined) return false;
   if (now - at >= MILD_COLD_MS) {
@@ -124,8 +131,10 @@ export const npcSneezeCounts = new Map<string, number>();
 /** Live positions of mounted street walkers for dev/testing helpers. */
 export const mountedWalkers = new Map<number, { x: number; z: number }>();
 
-/** Infects the nearest mounted walker so they sneeze shortly. Returns their index, or null. */
-export function infectNearestNpc(): number | null {
+/** Live positions of nearby standing queue/bystander NPCs (id -> position). */
+export const mountedBystanders = new Map<string, { x: number; z: number }>();
+
+function nearestWalkerIndex(): number | null {
   let bestIndex: number | null = null;
   let bestDist = Infinity;
   for (const [idx, pos] of mountedWalkers) {
@@ -135,9 +144,52 @@ export function infectNearestNpc(): number | null {
       bestIndex = idx;
     }
   }
+  return bestIndex;
+}
+
+/**
+ * Infects the nearest mounted NPC (street walker OR standing bystander) so they
+ * sneeze shortly. Returns the walker index, bystander id, or null if none.
+ */
+export function infectNearestNpc(): number | string | null {
+  let bestResult: number | string | null = null;
+  let bestId: string | null = null;
+  let bestDist = Infinity;
+  for (const [idx, pos] of mountedWalkers) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = `ped-${idx}`;
+      bestResult = idx;
+    }
+  }
+  for (const [id, pos] of mountedBystanders) {
+    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
+    if (d < bestDist) {
+      bestDist = d;
+      bestId = id;
+      bestResult = id;
+    }
+  }
+  if (bestId === null) return null;
+  const now = Date.now();
+  healedNpcs.delete(bestId);
+  infectedNpcs.set(bestId, now);
+  coldDesk.forcedSickNpcId = bestId;
+  coldDesk.forceNearestNpcSickAt = Math.max(
+    coldDesk.forceNearestNpcSickAt + 1,
+    now,
+  );
+  return bestResult;
+}
+
+/** Heals the nearest mounted walker (clearing both caught and natural colds). */
+export function healNearestNpc(): number | null {
+  const bestIndex = nearestWalkerIndex();
   if (bestIndex === null) return null;
-  infectedNpcs.set(`ped-${bestIndex}`, Date.now());
-  coldDesk.forceNearestNpcSickAt = Date.now();
+  const npcId = `ped-${bestIndex}`;
+  infectedNpcs.delete(npcId);
+  healedNpcs.add(npcId);
   return bestIndex;
 }
 

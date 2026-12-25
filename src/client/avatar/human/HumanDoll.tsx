@@ -73,6 +73,7 @@ import {
   type SwimLook,
 } from "../../../game/look.ts";
 import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+import { BoxingGloves } from "./BoxingGloves.tsx";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
@@ -330,6 +331,7 @@ type Props = {
   partnerFace?: number | undefined;
   /** A held motion-capture pose (STILL_CLIPS id) for the pose and sit moods. */
   hold?: string | undefined;
+  boxing?: boolean | undefined;
   buzzed?: boolean | undefined;
   /** A peer's felt substance, from their move action (the player's own
    * doll reads the live meters instead). */
@@ -540,6 +542,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       restInverse.set(name, bone.matrixWorld.clone().invert());
     // the fingers' bend round a carried bag, read from the same rest pose
     const grip = new HandGrip(bones);
+    const leftGrip = new HandGrip(bones, "Left");
     // where her head points, in the head bone's own frame: at rest she
     // faces +z (each skeleton's bones rest on different axes)
     const headFront = new THREE.Vector3(0, 0, 1);
@@ -739,6 +742,7 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       head,
       headFront,
       grip,
+      leftGrip,
       marks: readMarks(meta),
       anchors: readAnchors(meta),
       restInverse,
@@ -1708,6 +1712,7 @@ export function HumanDoll({
   couple,
   partnerFace,
   hold: picked,
+  boxing = false,
   buzzed = false,
   under,
   walk,
@@ -2382,6 +2387,7 @@ export function HumanDoll({
     gaze.on = false;
     body.built.restore();
     body.grip.release();
+    body.leftGrip.release();
     if (a.action) {
       a.mixer.update(animDt);
       if (capture && walk && clip && a.playing === clip.name) {
@@ -2396,7 +2402,10 @@ export function HumanDoll({
 
   function updateHeldPartAndHair(a: Anim, t: number, moving: boolean) {
     // a carried bag closes her hand over the clip's (or the built) pose
-    if (held) body.grip.hold(held);
+    if (boxing) {
+      body.grip.hold("handle");
+      body.leftGrip.hold("handle");
+    } else if (held) body.grip.hold(held);
     // a ponytail sways with the step, or idly; the clips leave it be
     if (body.pony && a.built < 0.5) {
       const ph =
@@ -2685,6 +2694,13 @@ export function HumanDoll({
   return (
     <group {...rest} ref={root} scale={[1, heightScale, 1]}>
       <primitive object={body.scene} />
+      {boxing && (
+        <BoxingGloves
+          bones={body.bones}
+          restInverse={body.restInverse}
+          far={farParts}
+        />
+      )}
       <Jewelry
         piercings={piercings}
         anchors={body.anchors}

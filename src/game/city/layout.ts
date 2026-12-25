@@ -98,6 +98,7 @@ import { GREEN_HAZE_DOOR, SPAWN as GREEN_HAZE_SPAWN } from "../greenHaze.ts";
 import * as GRIDIRON from "../gridiron.ts";
 import * as RANGE from "../drivingRange.ts";
 import * as GYM from "../gym.ts";
+import * as BOXING from "../fight/boxingGym.ts";
 import * as STADIUM from "../stadium.ts";
 import {
   LA_NOCHE_DOOR,
@@ -641,6 +642,10 @@ export const CITY_SURFACES: readonly Surface[] = [
   { kind: "square", polygon: SQUARE },
   { kind: "sidewalk", polygon: FORECOURT_SOUTH },
   { kind: "sidewalk", polygon: FORECOURT_NORTH },
+  // A paved court in front of the boxing gym and the alley connecting it to
+  // the avenue between the speakeasy and Skylark.
+  { kind: "sidewalk", polygon: rect(136, -70, 176, -60) },
+  { kind: "sidewalk", polygon: rect(166, -60, 168, -14) },
   { kind: "sidewalk", polygon: BASSLINE_ALLEY },
   // Palm Court: the lane behind Beachside's beach front, with sidewalks
   ...PALM_COURT_RUNS.flatMap(([x0, x1]): Surface[] => [
@@ -2299,12 +2304,24 @@ export const BASE_BUILDINGS: readonly Building[] = [
     door: SKYLARK_CITY_DOOR,
   },
   {
-    id: "glitter-bar",
+    id: BOXING.BOXING_BUILDING,
     neighborhood: "nightlife-row",
-    footprint: rect(136, -96, 176, -64),
+    footprint: rect(
+      BOXING.BOXING_LOT.x0,
+      BOXING.BOXING_LOT.z0,
+      BOXING.BOXING_LOT.x1,
+      BOXING.BOXING_LOT.z1,
+    ),
     height: 24,
     style: "club",
-    sign: { text: "GLITTER", color: "#ff4fb3" },
+    sign: { text: "GLITTER GLOVES", color: "#ff4fb3" },
+    door: {
+      position: BOXING.BOXING_DOOR,
+      radius: 2,
+      label: "Into Glitter Gloves Boxing",
+      target: "boxing-gym",
+      targetSpawn: { position: BOXING.BOXING_SPAWN, yaw: Math.PI },
+    },
   },
   {
     // The gate to the Amusement Park: walking through its door loads the park.

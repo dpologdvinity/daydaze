@@ -5,6 +5,7 @@
 
 import { mergeFishJournals } from "../../src/game/fishJournal.ts";
 import { mergeStrainCollections } from "../../src/game/inventory.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
 import type { Ladder } from "../../src/game/progression/progression.ts";
@@ -422,12 +423,14 @@ export async function persistAccountSaveWithRev(
     const strainCollection = stored
       ? mergeStrainCollections(save.strainCollection, stored.strainCollection)
       : save.strainCollection;
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
     if (hobbiesOnly && !stored) return "busy";
     const owned = {
       ...(hobbiesOnly && stored ? stored : save),
       fishJournal,
       strainCollection,
       progression: progressionOf(state),
+      ...(carMeets ? { carMeets } : {}),
     };
     const [result] = await db.batch([
       db

@@ -10,8 +10,11 @@ import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
+import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
   COURIER_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   STREET_LOOP_IDS,
   VEHICLE_IMPACT_IDS,
@@ -6504,9 +6507,9 @@ test("city audio files load only after a gesture", async ({ page }) => {
   await page.keyboard.press("Shift");
   const citySounds = [
     "city-day",
-    "step-pavement",
-    "step-wood",
-    "step-sand",
+    ...FOOTSTEP_SOUND_IDS,
+    ...ROOM_DOOR_SOUND_IDS,
+    ...CAR_DOOR_SOUND_IDS,
     ...TRANSIT_SOUND_IDS,
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,
@@ -7799,6 +7802,110 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
   ).toContainText("Street XP");
 });
 
+test("boxing trainer sparring starts and ends without street heat or injury", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=city&at=156,-75.9&debug=1`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  const bout = page.getByRole("region", { name: "Sparring" });
+  await expect(bout).toBeVisible();
+  await bout.getByRole("button", { name: "2 Jab" }).click();
+  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
+    "data-fight-contacts",
+    "0",
+    { timeout: 60_000 },
+  );
+  await expect(
+    bout.getByRole("button", { name: "Walk away", exact: true }),
+  ).toBeVisible();
+  await bout.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(bout).toHaveCount(0);
+  await expect(canvasOf(page)).toHaveAttribute("data-heat", "0");
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+    .toBeNull();
+});
+
+test("standalone boxing gym trainer uses local coordinates", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  await page.goto(`${LOW}&room=boxing-gym&at=0,0&debug=1`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 240_000,
+  });
+  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  const bout = page.getByRole("region", { name: "Sparring" });
+  await expect(bout).toBeVisible();
+  await bout.getByRole("button", { name: "2 Jab" }).click();
+  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
+    "data-fight-contacts",
+    "0",
+    { timeout: 60_000 },
+  );
+  await bout.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(bout).toHaveCount(0);
+});
+
+test("boxing gym loads detailed models and falls back when downloads fail", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  const loaded = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname);
+  });
+  const waitForGlovesAndBags = async (glove: string) => {
+    await page.waitForFunction(
+      (name) => {
+        const probe: unknown = Reflect.get(window, "__dd");
+        if (typeof probe !== "object" || !probe) return false;
+        const scene: unknown = Reflect.get(probe, "scene");
+        if (typeof scene !== "object" || !scene) return false;
+        const find: unknown = Reflect.get(scene, "getObjectByName");
+        if (typeof find !== "function") return false;
+        const hand: unknown = Reflect.apply(find, scene, [name]);
+        const bag: unknown = Reflect.apply(find, scene, [
+          "detail-punching-bag",
+        ]);
+        if (typeof bag !== "object" || !bag) return false;
+        const parts: unknown = Reflect.get(bag, "children");
+        return (
+          typeof hand === "object" &&
+          hand !== null &&
+          Array.isArray(parts) &&
+          parts.length > 0
+        );
+      },
+      glove,
+      { timeout: 180_000 },
+    );
+  };
+  await page.goto("/?quality=high&room=boxing-gym&at=0,0&debug=1");
+  await waitForGlovesAndBags("boxing-gloves-hi-Left");
+  await expect
+    .poll(() => loaded.has("/models/boxing/punching-bag-hi.glb"))
+    .toBe(true);
+  const failed = new Set<string>();
+  await page.route("**/models/boxing/*-hi.glb", async (route) => {
+    failed.add(new URL(route.request().url()).pathname);
+    await route.abort();
+  });
+  loaded.clear();
+  await page.reload();
+  await waitForGlovesAndBags("boxing-gloves-Left");
+  await expect.poll(() => failed.size).toBe(2);
+  await expect
+    .poll(() => loaded.has("/models/boxing/punching-bag.glb"))
+    .toBe(true);
+  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  await expect(page.getByRole("region", { name: "Sparring" })).toBeVisible();
+});
+
 test("physical shops stay accessible while counters close after hours", async ({
   page,
 }) => {
@@ -7921,4 +8028,50 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   await expect(
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
+});
+
+test("city car meet checks in a nearby parked car once", async ({ page }) => {
+  test.setTimeout(330_000);
+  const now = new Date("2026-12-24T12:05:00Z");
+  await page.clock.setFixedTime(now);
+  const { meetAt } = await import("../src/game/city/carMeets.ts");
+  const meet = meetAt(now.getTime());
+  await seedSave(page, {
+    car: { id: "quill-lite", color: "#ff4fb3", at: meet.at, yaw: 0, fuel: 1 },
+  });
+  await page.goto(
+    `/?room=city&quality=low&still=1&at=${meet.at[0] + 3},${meet.at[1]}`,
+  );
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await page.getByRole("button", { name: "Car meets", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Show your car", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Checked in", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText("Meets attended: 1", { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), SAVE))
+    .toContain(
+      `"carMeets":${JSON.stringify({ slot: meet.slot, attended: 1 })}`,
+    );
+  await (await fromMenu(page, "City map")).click();
+  const map = page.getByRole("dialog", { name: "City map" });
+  const first = map.locator(
+    `g[aria-label="Car meet: ${meet.theme} at ${meet.station.name}"]`,
+  );
+  await expect(first).toHaveCount(1);
+  const next = meetAt(meet.ends);
+  await page.clock.setFixedTime(new Date(meet.ends));
+  await expect(
+    map.locator(
+      `g[aria-label="Car meet: ${next.theme} at ${next.station.name}"]`,
+    ),
+  ).toHaveCount(1);
+  await expect(first).toHaveCount(0);
 });

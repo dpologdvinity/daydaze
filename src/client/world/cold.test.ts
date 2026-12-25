@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   coldDesk,
+  healNearestNpc,
+  healedNpcs,
   infectNearestNpc,
   infectedNpcs,
   isNpcInfected,
+  mountedBystanders,
   mountedWalkers,
   simulateSneezeOnPlayer,
   type ColdSneezeEvent,
@@ -61,8 +64,10 @@ test("consumeFood('drink') triggers coldDesk.onDrink when registered", () => {
 test("infectNearestNpc picks the closest mounted walker and returns null when empty", () => {
   const prevSpot = { x: playerSpot.x, z: playerSpot.z };
   const prevForce = coldDesk.forceNearestNpcSickAt;
+  const prevForcedId = coldDesk.forcedSickNpcId;
   try {
     mountedWalkers.clear();
+    mountedBystanders.clear();
     infectedNpcs.clear();
     assert.equal(infectNearestNpc(), null);
     playerSpot.x = 0;
@@ -71,14 +76,25 @@ test("infectNearestNpc picks the closest mounted walker and returns null when em
     mountedWalkers.set(7, { x: 1.5, z: 0.5 });
     const picked = infectNearestNpc();
     assert.equal(picked, 7);
+    assert.equal(coldDesk.forcedSickNpcId, "ped-7");
     assert.ok(infectedNpcs.has("ped-7"));
-    assert.ok(coldDesk.forceNearestNpcSickAt > 0);
+    const firstTs = coldDesk.forceNearestNpcSickAt;
+    assert.ok(firstTs > 0);
+    // Standing bystander closer than any walker gets picked and bumps timestamp monotonically.
+    mountedBystanders.set("queue-4", { x: 0.4, z: 0.3 });
+    const pickedBystander = infectNearestNpc();
+    assert.equal(pickedBystander, "queue-4");
+    assert.equal(coldDesk.forcedSickNpcId, "queue-4");
+    assert.ok(infectedNpcs.has("queue-4"));
+    assert.ok(coldDesk.forceNearestNpcSickAt > firstTs);
   } finally {
     mountedWalkers.clear();
+    mountedBystanders.clear();
     infectedNpcs.clear();
     playerSpot.x = prevSpot.x;
     playerSpot.z = prevSpot.z;
     coldDesk.forceNearestNpcSickAt = prevForce;
+    coldDesk.forcedSickNpcId = prevForcedId;
   }
 });
 
@@ -100,6 +116,35 @@ test("consumeFood('food') triggers coldDesk.onFoodExposed when food is contamina
     coldDesk.onFoodExposed = prev;
     coldDesk.contaminatedFoodUntil = prevUntil;
     coldDesk.contaminatedSeverity = prevSev;
+  }
+});
+
+test("healNearestNpc clears infection and overrides natural colds", () => {
+  const prevSpot = { x: playerSpot.x, z: playerSpot.z };
+  try {
+    mountedWalkers.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    assert.equal(healNearestNpc(), null);
+    playerSpot.x = 0;
+    playerSpot.z = 0;
+    mountedWalkers.set(3, { x: 12, z: 0 });
+    mountedWalkers.set(5, { x: 1, z: 1 });
+    infectedNpcs.set("ped-5", Date.now());
+    assert.equal(isNpcInfected("ped-5"), true);
+    assert.equal(healNearestNpc(), 5);
+    assert.equal(infectedNpcs.has("ped-5"), false);
+    assert.equal(healedNpcs.has("ped-5"), true);
+    assert.equal(isNpcInfected("ped-5"), false);
+    assert.equal(infectNearestNpc(), 5);
+    assert.equal(healedNpcs.has("ped-5"), false);
+    assert.equal(infectedNpcs.has("ped-5"), true);
+  } finally {
+    mountedWalkers.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    playerSpot.x = prevSpot.x;
+    playerSpot.z = prevSpot.z;
   }
 });
 

@@ -2,7 +2,7 @@
 // where a car has put her: knocked down, dodging, staring; streetHits.ts),
 // and only the ones nearest the player are full dolls or creatures.
 import { useFrame } from "@react-three/fiber";
-import { useGLTF } from "@react-three/drei";
+import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
@@ -19,11 +19,14 @@ import {
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
 import {
+  heldForFight,
   streetPose,
   constrainStreetWalker,
   yieldStreetWalker,
   type StreetPose,
 } from "../../game/city/streetKnocks.ts";
+import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
+import { npcFightReaction } from "../fight/npcPose.ts";
 import { bodyScales, DEFAULT_BODY } from "../../game/body.ts";
 import { bodyOf } from "../../game/look.ts";
 import { turnToward } from "../../game/creature.ts";
@@ -55,6 +58,7 @@ import {
 } from "../../audio/coldSounds.ts";
 import {
   coldDesk,
+  healedNpcs,
   infectedNpcs,
   isNpcInfected,
   mountedWalkers,
@@ -80,7 +84,12 @@ import {
   registerNpc,
   useNpcInstances,
 } from "../world/npcSolids.ts";
-import { streetHits, streetSeconds, walkerState } from "./streetHits.ts";
+import {
+  liveStreetPose,
+  streetHits,
+  streetSeconds,
+  walkerState,
+} from "./streetHits.ts";
 
 /** Walker `i` at `time`: on her path, or where a car has put her. */
 function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
@@ -100,10 +109,6 @@ const standing = (): StreetPose => ({
   reaction: null,
 });
 
-const selectionPose = standing();
-const selectedPoseAt = (index: number, time: number) =>
-  walkerAt(index, time, selectionPose);
-
 /** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
 /** How often a sick pedestrian sneezes (seconds). */
@@ -115,7 +120,7 @@ const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
 /** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
 let coldLabelMaterial: THREE.SpriteMaterial | null = null;
-function getColdLabelMaterial(): THREE.SpriteMaterial | null {
+export function getColdLabelMaterial(): THREE.SpriteMaterial | null {
   if (coldLabelMaterial) return coldLabelMaterial;
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");
@@ -175,7 +180,9 @@ function Walker({
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
+  const walkerPos = useRef({ x: 0, z: 0 });
   const p = PEDESTRIANS[index];
+  const fighting = fightStatus.use().npc === index;
   const reduced = useReducedMotion();
   const [activity, setActivity] = useState<PedestrianPose["activity"]>();
   const greeted = useRef(false);
@@ -184,14 +191,14 @@ function Walker({
     [p],
   );
   const npcId = `ped-${index}`;
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedWalkers.set(index, walkerPos.current);
+    return () => {
       mountedWalkers.delete(index);
       const state = streetHits.walkers.get(index);
       if (state) state.coldHold = false;
-    },
-    [index],
-  );
+    };
+  }, [index]);
   // her own pace over the ground, so her legs keep up with it
   const walking = useMemo<{ current: WalkState }>(
     () => ({ current: { speed: p.speed, react: { id: "", n: 0 } } }),
@@ -200,14 +207,21 @@ function Walker({
   useFrame(({ clock }, dt) => {
     if (!g.current) return;
     const t = clock.elapsedTime;
-    const holding = t < holdUntil.current;
     const street = walkerState(index);
+    // the fight's opponent and its watchers stand where the fight put them
+    const fightHeld = fighting || heldForFight(street, frameTime.current);
+    if (fightHeld) {
+      holdUntil.current = 0;
+      pendingSneeze.current = 0;
+    }
+    const holding = t < holdUntil.current;
     street.coldHold = holding;
     const now = walkerAt(index, frameTime.current, pose.current);
-    mountedWalkers.set(index, { x: now.x, z: now.z });
+    walkerPos.current.x = now.x;
+    walkerPos.current.z = now.z;
     if (
       coldDesk.forceNearestNpcSickAt !== heardForceSick.current &&
-      infectedNpcs.has(npcId)
+      coldDesk.forcedSickNpcId === npcId
     ) {
       heardForceSick.current = coldDesk.forceNearestNpcSickAt;
       nextSneeze.current = t + 0.5;
@@ -218,6 +232,7 @@ function Walker({
     const fleeing =
       avoid.radius > 0 &&
       !holding &&
+      !fightHeld &&
       Math.abs((player.seat?.position ?? player.pos).y - 0.14) < 1.25 &&
       Math.hypot(outX - playerSpot.x, outZ - playerSpot.z) < avoid.radius;
     if (
@@ -241,6 +256,7 @@ function Walker({
       facing &&
       !fleeing &&
       !holding &&
+      !fightHeld &&
       (now.activity || street.waiting) &&
       now.activity !== "phone" &&
       index % 3 !== 0;
@@ -251,12 +267,14 @@ function Walker({
       ? turnToward(g.current.rotation.y, yaw, dt * 5)
       : yaw;
     g.current.visible = true;
-    const nextActivity = reduced || holding ? undefined : now.activity;
+    const nextActivity =
+      reduced || holding || fightHeld ? undefined : now.activity;
     if (activity !== nextActivity) setActivity(nextActivity);
     const nowMs = Date.now();
     const hourBucket = Math.floor(nowMs / 3_600_000);
     const isSickNpc =
-      isNpcInfected(npcId, nowMs) || npcHasCold(npcId, hourBucket);
+      !healedNpcs.has(npcId) &&
+      (isNpcInfected(npcId, nowMs) || npcHasCold(npcId, hourBucket));
     const sev = npcColdSeverity(npcId, hourBucket);
     // player sneezed: check if this walker was in the spray cone
     if (coldDesk.lastPlayerSneezeAt !== heardSneeze.current) {
@@ -270,7 +288,12 @@ function Walker({
         indoor: false,
       });
       if (chance > 0) {
-        if (coldRoll() < chance) infectedNpcs.set(npcId, Date.now());
+        if (coldRoll() < chance) {
+          healedNpcs.delete(npcId);
+          infectedNpcs.set(npcId, Date.now());
+        }
+      }
+      if (chance > 0 && !fightHeld) {
         if (!now.reaction) {
           walking.current.react = {
             id: reactionClip("sneezed-on"),
@@ -300,7 +323,7 @@ function Walker({
       labelRef.current.visible = coldDesk.showColdLabels && isSickNpc;
     }
     // if player stands right in front of a sick walker, trigger a sneeze sooner
-    if (isSickNpc && !now.held && !now.reaction && !holding) {
+    if (isSickNpc && !fightHeld && !now.held && !now.reaction && !holding) {
       const dist = Math.hypot(playerSpot.x - now.x, playerSpot.z - now.z);
       if (dist <= SNEEZE_MAX_DIST * 0.85) {
         const blocking =
@@ -317,12 +340,18 @@ function Walker({
     }
     if (nextSneeze.current === 0) {
       nextSneeze.current = t + 8 + ((index * 13) % 22);
-    } else if (t >= nextSneeze.current && !now.held && !now.reaction) {
+    } else if (
+      t >= nextSneeze.current &&
+      !fightHeld &&
+      !now.held &&
+      !now.reaction
+    ) {
       nextSneeze.current =
         t + NPC_SNEEZE_MIN_S + ((index * 7) % NPC_SNEEZE_SPAN_S);
       if (isSickNpc) {
-        // Sick walkers sometimes cough instead of sneezing (also spreads germs nearby).
-        if (coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
+        const forced = coldDesk.forcedSickNpcId === npcId;
+        // Sick walkers sometimes cough instead of sneezing (skip for dev-forced sneeze).
+        if (!forced && coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
           const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
           if (dist <= 10) playCough(sev !== "mild", dist);
           const covered = npcCoversSneeze(coldRoll());
@@ -362,7 +391,9 @@ function Walker({
         }
       }
     }
-    if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
+    if (!isSickNpc) {
+      pendingSneeze.current = 0;
+    } else if (pendingSneeze.current > 0 && t >= pendingSneeze.current) {
       pendingSneeze.current = 0;
       walking.current.react = {
         id: reactionClip("sneeze"),
@@ -370,8 +401,10 @@ function Walker({
       };
       const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
       if (dist <= 10) playSneeze(dist);
-      const covered = npcCoversSneeze(coldRoll());
-      const npcMasked = npcWearsMask(npcId, hourBucket);
+      const forced = coldDesk.forcedSickNpcId === npcId;
+      if (forced) coldDesk.forcedSickNpcId = null;
+      const covered = forced ? false : npcCoversSneeze(coldRoll());
+      const npcMasked = forced ? false : npcWearsMask(npcId, hourBucket);
       if (!npcMasked) {
         coldDesk.onExpose?.({
           fromPos: [outX, outZ],
@@ -400,11 +433,13 @@ function Walker({
     }
     street.coldHold = t < holdUntil.current;
     walking.current.speed =
-      now.held || now.activity || street.coldHold
+      fightHeld || now.held || now.activity || street.coldHold
         ? 0
         : p.speed * street.speedScale;
-    const streetReaction = now.reaction !== shown.current ? now.reaction : null;
-    shown.current = now.reaction;
+    // a fight's reactions (blocks, hits, falls) win over the street's
+    const reaction = npcFightReaction(index) ?? now.reaction;
+    const streetReaction = reaction !== shown.current ? reaction : null;
+    shown.current = reaction;
     if (streetReaction || (greeting && !greeted.current && !street.coldHold)) {
       walking.current.react = {
         id: streetReaction ? reactionClip(streetReaction) : "wave",
@@ -431,8 +466,9 @@ function Walker({
           body={body}
           scriptedNpcMotion
           npcGroup="street"
-          mood={activity === "phone" ? "pose" : "idle"}
-          hold={activity === "phone" ? "pose-phone" : undefined}
+          mood={fighting ? "dance" : activity === "phone" ? "pose" : "idle"}
+          dance={fighting ? "fight-stance" : undefined}
+          hold={!fighting && activity === "phone" ? "pose-phone" : undefined}
           walk={walking}
           seed={100 + index}
         />
@@ -619,7 +655,7 @@ function CrowdFigures({
         CROWD_RADIUS[tier],
         cityHour(),
         true,
-        selectedPoseAt,
+        (i) => liveStreetPose(i, t),
       );
       picked.current = all.filter((i) => !PEDESTRIANS[i].bike);
       bikers.current = all.filter((i) => PEDESTRIANS[i].bike);
@@ -685,6 +721,8 @@ function CrowdFigures({
  * she comes back into range.
  */
 export function Pedestrians({ player }: { player: Player }) {
+  const { bubble } = fightWitness.use();
+  const { npc } = fightStatus.use();
   const tier = useDetail();
   const drawn = PEDESTRIAN_DOLLS[tier];
   const radius = PEDESTRIAN_DOLL_RADIUS[tier];
@@ -735,7 +773,12 @@ export function Pedestrians({ player }: { player: Player }) {
     // accepted positions in this same simulation step.
     for (let i = 0; i < PEDESTRIANS.length; i++) {
       active.current[i] = Number(pedestrianOut(PEDESTRIANS[i], hour));
-      if (!active.current[i]) continue;
+      if (!active.current[i]) {
+        // a stale yield wait would keep her selectable after her hours
+        const idle = streetHits.walkers.get(i);
+        if (idle) idle.waiting = false;
+        continue;
+      }
       const pose = walkerAt(i, previous, simulatedPose.current);
       const own = simulation[i];
       own.shape.cx = pose.x;
@@ -771,20 +814,29 @@ export function Pedestrians({ player }: { player: Player }) {
       grid.move(own, pose.x, pose.z);
     }
   }, -1);
+  // the fight's opponent is always a full doll, whatever else is near
+  const selected = useMemo(
+    () =>
+      npc !== null && npc >= 0
+        ? [npc, ...shown.filter((i) => i !== npc).slice(0, drawn - 1)]
+        : shown,
+    [npc, shown, drawn],
+  );
   useLayoutEffect(() => {
-    dolls.current = shown;
-  }, [shown]);
+    dolls.current = selected;
+  }, [selected]);
   useFrame(({ clock }) => {
     if (clock.elapsedTime - last.current < REPICK) return;
     last.current = clock.elapsedTime;
+    const t = frameTime.current;
     const next = nearestPedestrians(
       [player.pos.x, player.pos.z],
-      frameTime.current,
+      t,
       drawn,
       radius,
       cityHour(),
       false,
-      selectedPoseAt,
+      (i) => liveStreetPose(i, t),
     );
     // only re-render when the set changes, not when the order does
     const same =
@@ -793,10 +845,17 @@ export function Pedestrians({ player }: { player: Player }) {
   });
   return (
     <>
-      {shown.map((i) => (
+      {selected.map((i) => (
         <Walker key={i} index={i} player={player} frameTime={frameTime} />
       ))}
       <CrowdFigures player={player} dolls={dolls} frameTime={frameTime} />
+      {bubble && (
+        <Html position={[bubble.x, 2.4, bubble.z]} center>
+          <p className="bubble" style={{ width: "max-content" }}>
+            {bubble.text}
+          </p>
+        </Html>
+      )}
     </>
   );
 }

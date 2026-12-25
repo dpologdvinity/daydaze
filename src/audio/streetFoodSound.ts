@@ -10,10 +10,12 @@ import {
   type SoundPlayback,
 } from "./soundFiles.ts";
 
-type VendorSound = "grill" | "steam" | "popcorn" | "drinks";
+type VendorSound = "grill" | "steam" | "popcorn" | "drinks" | "pani";
 const SOUND_RANGE = 8;
 const VENDOR_SOUNDS: Readonly<Record<string, VendorSound>> = {
   "avika-grill": "grill",
+  "sketchfab-food-truck": "grill",
+  "panipuri-cart": "pani",
   "kokorec-cart": "grill",
   "coffee-cart": "steam",
   "popcorn-vendor": "popcorn",
@@ -26,6 +28,7 @@ const VENDOR_PULSES: Readonly<
   steam: ["street-coffee"],
   popcorn: ["street-popcorn"],
   drinks: ["street-ice", "street-pour"],
+  pani: ["street-pour"],
 };
 
 const emitters: readonly {

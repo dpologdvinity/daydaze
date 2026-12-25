@@ -402,18 +402,28 @@ export function nearestPedestrians(
   hour?: number,
   /** Whether cyclists count: the dolls skip them, the far crowd draws them. */
   bikes = false,
-  poseAt?: (index: number, time: number) => Pick<PedestrianPose, "x" | "z">,
+  /** A live pose for pedestrians whose path has been interrupted or
+   * displaced; `held` keeps her selectable outside her hours. */
+  position?: (
+    index: number,
+  ) => { x: number; z: number; held?: boolean } | undefined,
 ): number[] {
   const near: { i: number; d: number }[] = [];
   PEDESTRIANS.forEach((p, i) => {
-    if (hour !== undefined && !pedestrianOut(p, hour)) return;
     if (p.bike && !bikes) return;
+    const actual = position?.(i);
+    if (!actual?.held && hour !== undefined && !pedestrianOut(p, hour)) return;
+    if (actual) {
+      const d = Math.hypot(actual.x - at[0], actual.z - at[1]);
+      if (d <= radius) near.push({ i, d });
+      return;
+    }
     // cheap reject: her whole strip is out of range
     const cx = (p.a[0] + p.b[0]) / 2;
     const cz = (p.a[1] + p.b[1]) / 2;
     const half = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) / 2;
-    if (!poseAt && Math.hypot(cx - at[0], cz - at[1]) - half > radius) return;
-    const pose = poseAt ? poseAt(i, time) : pedestrianAt(p, time, scratch);
+    if (Math.hypot(cx - at[0], cz - at[1]) - half > radius) return;
+    const pose = pedestrianAt(p, time, scratch);
     const d = Math.hypot(pose.x - at[0], pose.z - at[1]);
     if (d <= radius) near.push({ i, d });
   });

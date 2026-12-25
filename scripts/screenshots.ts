@@ -2521,6 +2521,45 @@ const SHOTS: {
   { name: "lune", query: "room=lune" },
   { name: "bistro", query: "room=bistro" },
   { name: "gym", query: "room=gym" },
+  {
+    name: "boxing-gym",
+    query: "room=city&at=156,-75.9&cam=159,3.4,-71.8,156,1,-77.6&time=12:00",
+    act: async (page) => {
+      // The initial still frames can finish before the lazy gym props load.
+      await page.waitForFunction(
+        () => {
+          const probe: unknown = Reflect.get(window, "__dd");
+          if (typeof probe !== "object" || !probe) return false;
+          const scene: unknown = Reflect.get(probe, "scene");
+          if (typeof scene !== "object" || !scene) return false;
+          const getObject: unknown = Reflect.get(scene, "getObjectByName");
+          if (typeof getObject !== "function") return false;
+          const bag: unknown = Reflect.apply(getObject, scene, [
+            "detail-punching-bag",
+          ]);
+          if (typeof bag !== "object" || !bag) return false;
+          const children: unknown = Reflect.get(bag, "children");
+          return Array.isArray(children) && children.length > 0;
+        },
+        null,
+        { timeout: 240_000 },
+      );
+    },
+  },
+  {
+    name: "boxing-gym-door",
+    query: "spot=boxing-gym&view=full&dist=12&pitch=10",
+  },
+  {
+    name: "boxing-sparring",
+    query: "room=city&at=156,-75.9",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Spar with trainer" }).click();
+      await expect(
+        page.getByRole("region", { name: "Sparring" }),
+      ).toBeVisible();
+    },
+  },
   { name: "stadium", query: "room=stadium" },
   { name: "velvet-room-full-look", query: "room=velvet-room&view=full" },
   { name: "velvet-room-detail", query: "room=velvet-room&view=detail" },
@@ -3462,6 +3501,48 @@ const SHOTS: {
     "100.5,10.5",
     "100,2.8,8.5,103,1.2,12",
     "kokorec-cart",
+  ),
+  streetFoodShot(
+    "street-food-truck",
+    "low",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-truck-high",
+    "high",
+    "-305.2,-7.7",
+    "-301.1,3.1,-4.9,-305.2,1.6,-9.6",
+    "sketchfab-food-truck",
+  ),
+  streetFoodShot(
+    "street-food-sushi",
+    "low",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-sushi-high",
+    "high",
+    "98,10.8",
+    "100,2.3,8.8,100,0.98,10.5",
+    "vendor-sushi-plates",
+  ),
+  streetFoodShot(
+    "street-food-panipuri",
+    "low",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
+  ),
+  streetFoodShot(
+    "street-food-panipuri-high",
+    "high",
+    "-98,7.7",
+    "-94.5,2.6,6,-98,1.1,9.5",
+    "panipuri-cart",
   ),
   streetFoodShot(
     "street-food-vietnam",

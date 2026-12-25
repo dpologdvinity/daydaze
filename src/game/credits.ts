@@ -74,6 +74,56 @@ export const CREDITS: readonly {
         adultOnly: true,
       },
       {
+        title: "PUNCH-BOXING-02.wav",
+        author: "newagesoup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/newagesoup/sounds/348243/",
+        usedFor: "Boxing and street fight punch impact.",
+      },
+      {
+        title: "Falling body hits the floor",
+        author: "courtneyeck",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
+        usedFor: "Fight knockdown.",
+      },
+      {
+        title: "Jacket/Cloth Rustle 3",
+        author: "brandondelehoy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
+        usedFor: "Fight moves and dodges.",
+      },
+      {
+        title: "FabricImpact",
+        author: "AquaAsh",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
+        usedFor: "Fight guard impact.",
+      },
+      {
+        title:
+          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+        author: "ShangusBurger",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
+        usedFor: "Fight bystanders gasp.",
+      },
+      {
+        title: "Boxing Bell/Trip Gong",
+        author: "friendlyjoe",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
+        usedFor: "Sparring start and finish bell.",
+      },
+      {
+        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
+        author: "Nox_Sound",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
+        usedFor: "Fight bystanders cheer.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -154,6 +204,84 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://freesound.org/people/Soundholder/sounds/425517/",
         usedFor: "The photo booth shutter and instant-print mechanism.",
+      },
+      {
+        title: "Footsteps on Concrete",
+        author: "jpkweli",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jpkweli/sounds/154774/",
+        usedFor: "Recorded pavement steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on tile",
+        author: "theshuggie",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/theshuggie/sounds/371015/",
+        usedFor: "Recorded tile steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Hiking boot footsteps on grass",
+        author: "Fission9",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Fission9/sounds/521587/",
+        usedFor:
+          "Grass and filtered soft-floor steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps rock dry floor walk run",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/770084/",
+        usedFor: "Recorded gravel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps heels on concrete floor walking medium pace",
+        author: "ralph.whitehead",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ralph.whitehead/sounds/565705/",
+        usedFor: "Recorded heel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on different surfaces",
+        author: "congusbongus",
+        license: "CC-BY 3.0",
+        url: "https://opengameart.org/content/footsteps-on-different-surfaces",
+        usedFor: "Wood, metal and water step edits; level adjusted.",
+      },
+      {
+        title: "footstep-wood.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38876/",
+        usedFor: "Original wood recording in the footsteps pack.",
+      },
+      {
+        title: "fboots on aluminum ladder 01",
+        author: "Eelke",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Eelke/sounds/462598/",
+        usedFor: "Original metal recording in the footsteps pack.",
+      },
+      {
+        title: "Water Footsteps",
+        author: "EminYILDIRIM",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/EminYILDIRIM/sounds/608663/",
+        usedFor: "Original water recording in the footsteps pack.",
+      },
+      {
+        title: "footstep-concrete.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38873/",
+        usedFor: "Original concrete recording mixed into the water steps.",
+      },
+      {
+        title: "Fantozzi’s footsteps (grass/sand, stone)",
+        author: "Fantozzi / qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        usedFor: "Recorded sand steps; level adjusted.",
       },
       {
         title: "Concrete Footstep 2",
@@ -426,6 +554,22 @@ export const CREDITS: readonly {
         usedFor: "Forest Trail creek loop (mono, recompressed).",
       },
       {
+        title: "Door closing and opening",
+        author: "shaunhillyard",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        usedFor:
+          "Room travel open and close cues; trimmed, faded and level adjusted.",
+      },
+      {
+        title: "Car door",
+        author: "Ultra-Edward",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
+        usedFor:
+          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
+      },
+      {
         title: "Pay Phone",
         author: "iainmccurdy",
         license: "CC BY 4.0",
@@ -623,6 +767,30 @@ export const CREDITS: readonly {
           "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
       },
       {
+        title: "Food Truck",
+        author: "bernardokj",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71",
+        usedFor:
+          "Red open-sided food truck on the city sidewalk, normalized with a lower-detail distance model (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Panipuri Cart (Indian Appetizers)",
+        author: "Bondblender",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+        usedFor:
+          "Pani puri food tricycle on city sidewalks, with the source texture relinked and close and distance meshes optimized (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Sushi & ramen Booth",
+        author: "Y_r9",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sushi-ramen-booth-a5f157162371471b86f6fd5fc64e786c",
+        usedFor:
+          "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
+      },
+      {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",
         author: "Saigon Sidewalk Assets",
         license: "CC-BY 4.0",
@@ -783,6 +951,41 @@ export const CREDITS: readonly {
         usedFor:
           "Private apartment grow station mature plant, optimized and full-detail variants.",
         adultOnly: true,
+      },
+      {
+        title: "Prescription Pill Bottle",
+        author: "3Dexter (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a",
+        usedFor: "Daydaze Hospital prescription bottles.",
+      },
+      {
+        title: "Boxing Ring",
+        author: "Metoru (Poly Pizza)",
+        license: "CC-BY 3.0",
+        url: "https://poly.pizza/m/vcROuZCYwB",
+        usedFor: "Glitter Gloves Boxing ring, normalized and compressed.",
+      },
+      {
+        title: "Boxing Gloves",
+        author: "Ginny Sutton (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a595b88ddbd346d9b646a10c59a1212c",
+        usedFor: "Glitter Gloves Boxing gloves.",
+      },
+      {
+        title: "Boxing Sparring Punching Bag (Low Poly)",
+        author: "ARTEL_3D_STUDIO (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2b6abd078fb34603bff4e276fec0ac40",
+        usedFor: "Glitter Gloves Boxing heavy bags.",
+      },
+      {
+        title: "Hospital Bed, Stylized low poly Bed",
+        author: "Poras_Gamer (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7b620df120d34bc0b9f4772d5b9c8b3d",
+        usedFor: "Daydaze Hospital ward bed.",
       },
       {
         title: "Wisteria Flowers",
@@ -3099,6 +3302,14 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/bd74c3f6166c41778474cbe0485dda1d",
         usedFor:
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
+      },
+      {
+        title: "Male Fashion Hair collection 08 lowpoly haircard",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
+        usedFor:
+          "Three hairstyles (long half up, Viking undercut and slicked flow) from the untextured hair-card collection, split from their mannequins and fitted to both dolls. A generated strand image adds tintable detail and soft edges (art/doll/blender/split_vp08.py and refit_hair.py).",
       },
       {
         title: "12 Real-time woman Hairstyles collection 09",
@@ -8398,7 +8609,7 @@ export const CREDITS: readonly {
         license: "Mixamo terms",
         url: "https://www.mixamo.com/",
         usedFor:
-          "Retargeted character walks, idles, dances, gestures, talking and sitting; the crowd people's baked poses.",
+          "Retargeted character walks, idles, dances, gestures, talking, sitting and unarmed boxing; the crowd people's baked poses.",
       },
       {
         title: "Universal Animation Library 1 and 2 (Standard)",

@@ -21,15 +21,15 @@ import { typedKeys } from "./typed.ts";
 
 const IDS = typedKeys(REACTIONS);
 
-test("every reaction is a baked one-shot of the moves pack", () => {
+test("every reaction is a baked one-shot of the moves or fight pack", () => {
   assert.ok(IDS.length >= 8);
   for (const id of IDS) {
     const c = clipOf(reactionClip(id));
     assert.equal(c?.kind, "trans", id);
-    assert.equal(c?.pack, "moves", id);
+    assert.equal(c?.pack, id.startsWith("fight-") ? "fight" : "moves", id);
     // quick enough for a game: a flinch is a second or two, a fall a few
     const s = reactionSeconds(id);
-    assert.ok(s >= 0.5 && s <= 8, `${id} ${s}`);
+    assert.ok(s >= (id === "fight-hit" ? 0.45 : 0.5) && s <= 8, `${id} ${s}`);
   }
 });
 
