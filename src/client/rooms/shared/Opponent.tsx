@@ -29,7 +29,7 @@ import {
   type ClipPlan,
   type OpponentSense,
 } from "../../../game/opponents.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useDetail } from "../../world/quality.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
 const DIR = "/models/opponents";
@@ -196,7 +196,7 @@ export function Opponent({
   /** Rides along with her (a tap target). */
   children?: ReactNode;
 }): JSX.Element {
-  const tier = useQuality();
+  const tier = useDetail();
   const gltf = useGLTF(
     `${DIR}/opponent-${look.sex}${tier === "low" ? "-lo" : ""}.glb`,
   );

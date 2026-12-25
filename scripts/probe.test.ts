@@ -63,6 +63,39 @@ describe("probe arg parsing", () => {
   });
 });
 
+describe("probe arg errors", () => {
+  it("requires a value after each value flag", () => {
+    assert.throws(() => parseProbeArgs(["q", "--port"]), /--port requires/);
+    assert.throws(
+      () => parseProbeArgs(["q", "--compare"]),
+      /--compare requires/,
+    );
+    assert.throws(
+      () => parseProbeArgs(["q", "--seconds"]),
+      /--seconds requires/,
+    );
+  });
+  it("rejects bad flags, extra arguments, help and a missing query", () => {
+    assert.throws(() => parseProbeArgs(["q", "--bogus"]), /Unknown flag/);
+    assert.throws(() => parseProbeArgs(["a", "b"]), /Unexpected extra/);
+    assert.throws(() => parseProbeArgs(["--help"]), /Usage|usage/i);
+    assert.throws(() => parseProbeArgs(["-h"]), /Usage|usage/i);
+    assert.throws(() => parseProbeArgs(["--"]), /Missing <query>/);
+  });
+  it("skips a bare -- and reads --compare and --seconds", () => {
+    const o = parseProbeArgs([
+      "--",
+      "q",
+      "--compare",
+      "6000",
+      "--seconds",
+      "5",
+    ]);
+    assert.equal(o.comparePort, 6000);
+    assert.equal(o.seconds, 5);
+  });
+});
+
 describe("probe formatting", () => {
   const sample = (
     port: number,
@@ -98,5 +131,23 @@ describe("probe formatting", () => {
     assert.match(out, /:5195\s+:5196\s+Delta/);
     assert.match(out, /\+3\.92/);
     assert.match(out, /-2834000/);
+  });
+});
+
+describe("probe formatting of empty lists", () => {
+  it("prints (none) when there are no instanced meshes or groups", () => {
+    const out = formatReport({
+      port: 5195,
+      query: "room=pulse",
+      fps: 60,
+      calls: 1,
+      triangles: 2,
+      programs: 3,
+      geometries: 4,
+      textures: 5,
+      instanced: [],
+      groups: [],
+    });
+    assert.equal(out.match(/\(none\)/g)?.length, 2);
   });
 });
