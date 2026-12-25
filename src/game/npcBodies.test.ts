@@ -8,7 +8,13 @@ import {
   NpcBodyGrid,
   type NpcBody,
 } from "./npcBodies.ts";
-import { createWalker, setTarget, SIM_STEP, stepWalker } from "./walker.ts";
+import {
+  createWalker,
+  setTarget,
+  SIM_STEP,
+  stepAroundPeople,
+  stepWalker,
+} from "./walker.ts";
 import { stepWalker3D } from "./walker3d.ts";
 import type { WalkArea } from "./areaTypes.ts";
 
@@ -109,4 +115,112 @@ test("street broad phase updates bodies across cells without leaving duplicates"
   grid.add(person);
   grid.nearby(9, 0, 1, nearby);
   assert.deepEqual(nearby, [person]);
+});
+
+const crate = {
+  id: "crate",
+  shape: { kind: "obb", cx: 0, cz: 1, hx: 0.8, hz: 0.6, yaw: 0 },
+  baseY: 0,
+  topY: 1,
+  role: "solid",
+  climbable: true,
+} as const;
+const open: WalkArea = {
+  surfaces: [
+    [
+      [-50, -50],
+      [50, -50],
+      [50, 50],
+      [-50, 50],
+    ],
+  ],
+  blockers: [],
+  portals: [],
+};
+
+/** A walker stopped at the crate's face, ready to climb it. */
+function atCrate() {
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  for (let i = 0; i < 40; i++)
+    stepWalker3D(w, open, [0, 1], SIM_STEP, 1, { statics: [crate] });
+  return w;
+}
+
+test("a 3D walker climbs past a distant person but stops when someone steps into her way", () => {
+  const w = atCrate();
+  const person = createNpcBody("person", 5, 0, 5);
+  const climb = stepWalker3D(w, open, null, SIM_STEP, 1, {
+    statics: [crate],
+    people: [person],
+    jumpPressed: true,
+  });
+  assert.equal(climb.climbed, true);
+  // someone steps into her way up
+  person.shape.cx = 0;
+  person.shape.cz = 0.6;
+  const step = stepWalker3D(w, open, null, SIM_STEP, 1, {
+    statics: [crate],
+    people: [person],
+  });
+  assert.equal(step.climbed, false);
+  assert.equal(w.climb, null);
+  assert.equal(w.supportId, null);
+});
+
+test("a 3D walker does not climb onto a person standing on the landing", () => {
+  const w = atCrate();
+  const person = createNpcBody("person", 0, 1, 1);
+  const result = stepWalker3D(w, open, null, SIM_STEP, 1, {
+    statics: [crate],
+    people: [person],
+    jumpPressed: true,
+  });
+  assert.equal(result.climbed, false);
+  assert.equal(w.climb, null);
+});
+
+test("a solid cannot shove a 3D walker into a person beside her", () => {
+  const wall = {
+    id: "wall",
+    shape: { kind: "obb", cx: 0.6, cz: 0, hx: 0.5, hz: 2, yaw: 0 },
+    baseY: 0,
+    topY: 3,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const person = createNpcBody("person", -0.8, 0, 0);
+  const w = createWalker({ position: [0, 0], yaw: 0 });
+  stepWalker3D(w, open, [0, 1], SIM_STEP, 1, {
+    statics: [wall],
+    people: [person],
+  });
+  assert.ok(Math.hypot(w.pos[0] + 0.8, w.pos[1]) >= 0.7 - 1e-6);
+});
+
+test("a person slide that arrives keeps its own point", () => {
+  const person = createNpcBody("person", 0, 0, 0.73);
+  const first = stepAroundPeople(area, [0, 0], [0.04, 0.04], 0.1, 0, [person]);
+  assert.deepEqual(first, [0.04, 0]);
+  stepAroundPeople(area, [0, 0], [-0.03, 0.04], 0.1, 0, [person]);
+  assert.deepEqual(first, [0.04, 0]);
+});
+
+test("a 3D walker abandons a climb while someone still overlaps her", () => {
+  const w = atCrate();
+  const person = createNpcBody("person", 5, 0, 5);
+  stepWalker3D(w, open, null, SIM_STEP, 1, {
+    statics: [crate],
+    people: [person],
+    jumpPressed: true,
+  });
+  assert.ok(w.climb);
+  // pressed up against her back: the climb moves apart but cannot clear her
+  person.shape.cx = w.pos[0];
+  person.shape.cz = w.pos[1] - 0.3;
+  const result = stepWalker3D(w, open, null, SIM_STEP, 1, {
+    statics: [crate],
+    people: [person],
+  });
+  assert.equal(result.climbed, false);
+  assert.equal(w.climb, null);
 });
