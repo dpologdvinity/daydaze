@@ -16,6 +16,10 @@ import {
   type ComponentProps,
   type SetStateAction,
 } from "react";
+import {
+  recordPhotoAssignment,
+  withPhotoAssignments,
+} from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
 import { meet } from "../game/npcMemory.ts";
@@ -129,6 +133,7 @@ import {
   ensureProfileId,
   loadSave,
   planPersist,
+  sameSaveIdentity,
   SAVE_KEY,
   serializeSave,
   type SaveV1,
@@ -138,7 +143,8 @@ import { buyItem } from "../game/shop.ts";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { useVenue } from "./city/here.ts";
+import { cityHour, readWeather } from "./city/daylight.ts";
+import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
@@ -450,6 +456,7 @@ export function App() {
       stored,
       lastKnownRaw,
       latest.current.name,
+      account.get().me?.isGuest !== false,
     );
     if (!("adopt" in step)) return false;
     lastKnownRaw = stored;
@@ -568,6 +575,9 @@ export function App() {
   // Discovery and real event visits commit their saved claim with the XP. They
   // key off the venue she stands in, so walking into a city venue counts (#668).
   const venue = useVenue(here.room);
+  const photoDistrict = useNeighborhood();
+  const captureLocation = useRef({ venue, district: photoDistrict });
+  captureLocation.current = { venue, district: photoDistrict };
   useEffect(() => {
     const check = () => {
       const now = Date.now();
@@ -1488,6 +1498,8 @@ export function App() {
           farm={save.farm}
           garden={save.garden}
           fishJournal={save.fishJournal}
+          photoAssignments={save.photoAssignments ?? []}
+          guestPhotoRewards={me?.isGuest !== false}
           onClaim={(id) =>
             setSave((s) => {
               const claim = claimSet(s, id);
@@ -1759,6 +1771,36 @@ export function App() {
           </LazyPanel>
         )}
         <Overlay
+          onPhotoCapture={(shot) =>
+            setSave((current) => {
+              const identity = account.get();
+              if (
+                identity.me?.id !== me?.id ||
+                (identity.me?.isGuest === false && !identity.cloudReady) ||
+                !sameSaveIdentity(current, save)
+              )
+                return current;
+              const location = captureLocation.current;
+              if (
+                location.venue !== shot.room ||
+                (shot.room === "city" && location.district !== shot.district)
+              )
+                return current;
+              const weather = readWeather();
+              const actual = {
+                ...shot,
+                hour: cityHour(),
+                rain: weather.kind === "snow" ? 0 : weather.rain,
+              };
+              const before = current.photoAssignments ?? [];
+              const photoAssignments = recordPhotoAssignment(before, actual);
+              return withPhotoAssignments(
+                current,
+                photoAssignments,
+                account.get().me?.isGuest !== false,
+              );
+            })
+          }
           dollFrozen={dollFrozen}
           setDollFrozen={setDollFrozen}
           room={here.room}

@@ -13,7 +13,8 @@ import { mergeStrainCollections } from "../../game/inventory.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -65,22 +66,32 @@ export function useCloudSave(
         )
       )
         notifyScoreLanded();
-      confirmed.current = confirmed.current
-        ? {
-            ...value,
-            strainCollection: mergeStrainCollections(
-              value.strainCollection,
-              confirmed.current.strainCollection,
-            ),
-          }
-        : value;
+      const knownPhotos = confirmed.current?.photoAssignments ?? [];
+      const confirmedPhotos = mergePhotoAssignments(
+        knownPhotos,
+        value.photoAssignments ?? [],
+      );
+      confirmed.current = {
+        ...(confirmed.current
+          ? {
+              ...value,
+              strainCollection: mergeStrainCollections(
+                value.strainCollection,
+                confirmed.current.strainCollection,
+              ),
+            }
+          : value),
+        ...(confirmedPhotos.length
+          ? { photoAssignments: confirmedPhotos }
+          : {}),
+      };
       const fresh = sent !== undefined && acceptProgressRevision(sent, rev);
       if (fresh)
         onProgress(
           rev === undefined ? value.progression : { ...value.progression, rev },
         );
       onSave((current) => {
-        if (current.name !== value.name) return current;
+        if (!sameSaveIdentity(current, value)) return current;
         // Apply the accepted pantry and replay only post-upload edits.
         const changed =
           JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
@@ -89,7 +100,12 @@ export function useCloudSave(
           fresh && changed
             ? rebaseHobbyMaterials(uploaded, current, value)
             : current;
-        return mergeHobbyRecords(
+        const beforePhotos = current.photoAssignments ?? [];
+        const photoAssignments = mergePhotoAssignments(
+          beforePhotos,
+          value.photoAssignments ?? [],
+        );
+        const merged = mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
             : adoptHobbyPrizeState(base, {
@@ -98,6 +114,9 @@ export function useCloudSave(
               }),
           value,
         );
+        return photoAssignments === beforePhotos
+          ? merged
+          : { ...merged, photoAssignments };
       });
     },
     [onProgress, onSave],
@@ -237,6 +256,10 @@ export function useCloudSave(
         needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
+        mergePhotoAssignments(
+          confirmed.current.photoAssignments ?? [],
+          current.photoAssignments ?? [],
+        ).length > (confirmed.current.photoAssignments ?? []).length ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
