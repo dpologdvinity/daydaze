@@ -3,13 +3,14 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
+import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
 import { earn } from "../../src/game/wallet.ts";
 import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
-import type { Ladder } from "../../src/game/progression/progression.ts";
+import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import {
   earnedHobbyScores,
@@ -561,6 +562,11 @@ export async function persistAccountSaveWithRev(
     );
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
+    // Client-created photo journals are collectibles, not authoritative XP events.
+    const photoAssignments = mergePhotoAssignments(
+      stored?.photoAssignments ?? [],
+      save.photoAssignments ?? [],
+    );
     const owned = {
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
@@ -572,6 +578,7 @@ export async function persistAccountSaveWithRev(
           true,
         ),
       ),
+      ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
     };
     const hobbyXp = {

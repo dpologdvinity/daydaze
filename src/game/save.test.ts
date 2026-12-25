@@ -1539,3 +1539,50 @@ test("stable profileId keeps hobby records merged across renames and isolated ac
   ).profileId;
   assert.equal(cleanProfileId(autoId), autoId);
 });
+
+test("photo assignments survive a reload and merge across tabs for the same profile", () => {
+  const save = createDefaultSave("Guest");
+  const photo = { ...save, photoAssignments: ["marina-sunrise"] as const };
+  const stored = loadSave(JSON.stringify(photo), save.name);
+  assert.deepEqual(stored.photoAssignments, ["marina-sunrise"]);
+  assert.equal(save.photoAssignments, undefined);
+  const local = loadSave(
+    JSON.stringify({ ...save, photoAssignments: ["museum-archive", "fake"] }),
+    save.name,
+  );
+  assert.deepEqual(
+    adoptStoredSave(local, serializeSave(stored), save.name)?.photoAssignments,
+    ["marina-sunrise", "museum-archive"],
+  );
+});
+
+test("a guest photo set completed across tabs pays Fame exactly once", () => {
+  const base = createDefaultSave("Mango");
+  const local = loadSave(
+    JSON.stringify({
+      ...base,
+      photoAssignments: ["marina-sunrise", "beachside-sunset"],
+    }),
+    base.name,
+  );
+  const stored = loadSave(
+    JSON.stringify({
+      ...base,
+      photoAssignments: ["aquarium-blue", "fairground-over-water"],
+    }),
+    base.name,
+  );
+  const merged = adoptStoredSave(local, serializeSave(stored), base.name, true);
+  assert.ok(merged);
+  assert.equal(merged.progression.xp.fame, 40);
+  assert.equal(
+    adoptStoredSave(local, serializeSave(merged), base.name, true)?.progression
+      .xp.fame,
+    40,
+  );
+  assert.equal(
+    adoptStoredSave(local, serializeSave(stored), base.name, false)?.progression
+      .xp.fame,
+    0,
+  );
+});
