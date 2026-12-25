@@ -1815,3 +1815,17 @@ test("concurrent car meet uploads retain the newest slot and attendance", async 
   assert.ok(retry !== "busy");
   assert.deepEqual(retry.carMeets, { slot: 20, attended: 5 });
 });
+
+test("a hobbies-only upload without a stored save is refused as busy", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_busy", "Busy");
+  const result = await persistAccountSaveWithRev(
+    db,
+    "u_busy",
+    "Busy",
+    createDefaultSave("Busy"),
+    NOW,
+    true,
+  );
+  assert.equal(result, "busy");
+});
