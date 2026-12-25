@@ -6,7 +6,8 @@ import {
   mergeHobbyRecords,
 } from "../../game/progression/hobbyMilestones.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -43,23 +44,38 @@ export function useCloudSave(
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
-      confirmed.current = confirmed.current
-        ? mergeHobbyRecords(confirmed.current, value)
-        : value;
+      const known = confirmed.current;
+      const knownPhotos = known?.photoAssignments ?? [];
+      const photos = mergePhotoAssignments(
+        knownPhotos,
+        value.photoAssignments ?? [],
+      );
+      const hobbies = known ? mergeHobbyRecords(known, value) : value;
+      confirmed.current =
+        photos === knownPhotos || !photos.length
+          ? hobbies
+          : { ...hobbies, photoAssignments: photos };
       if (sent !== undefined && acceptProgressRevision(sent, rev))
         onProgress(
           rev === undefined ? value.progression : { ...value.progression, rev },
         );
-      onSave((current) =>
-        current.name === value.name
-          ? mergeHobbyRecords(
-              adoptHobbyPrizeState(current, {
-                hobbyCoins: value.hobbyCoins ?? 0,
-              }),
-              value,
-            )
-          : current,
-      );
+      onSave((current) => {
+        if (!sameSaveIdentity(current, value)) return current;
+        const before = current.photoAssignments ?? [];
+        const photoAssignments = mergePhotoAssignments(
+          before,
+          value.photoAssignments ?? [],
+        );
+        const merged = mergeHobbyRecords(
+          adoptHobbyPrizeState(current, {
+            hobbyCoins: value.hobbyCoins ?? 0,
+          }),
+          value,
+        );
+        return photoAssignments === before
+          ? merged
+          : { ...merged, photoAssignments };
+      });
     },
     [onProgress, onSave],
   );
@@ -166,6 +182,10 @@ export function useCloudSave(
       if (
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
+        mergePhotoAssignments(
+          confirmed.current.photoAssignments ?? [],
+          current.photoAssignments ?? [],
+        ).length > (confirmed.current.photoAssignments ?? []).length ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
