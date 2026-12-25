@@ -117,7 +117,7 @@ test("cellQuad maps cell i of the atlas, top-left first, left to right", () => {
   const sized = cellQuad(4, 2, 0, 2, 3);
   assert.deepEqual(
     new THREE.Box3()
-      .setFromBufferAttribute(sized.getAttribute("position"))
+      .setFromObject(new THREE.Mesh(sized))
       .getSize(new THREE.Vector3())
       .toArray(),
     [2, 3, 0],

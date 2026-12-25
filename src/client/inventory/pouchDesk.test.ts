@@ -6,7 +6,12 @@ import { clearDoses, dosesOnboard } from "../effects/high.ts";
 import { smokeStore } from "../effects/smokeEffect.ts";
 import { dayOf } from "../../game/challenges.ts";
 import { emptyGrow, type GrowWallet } from "../../game/home/grow.ts";
-import { MAX_TOTAL, dealerStock, giftFor } from "../../game/inventory.ts";
+import {
+  MAX_TOTAL,
+  MENUS,
+  dealerStock,
+  giftFor,
+} from "../../game/inventory.ts";
 import { endVisit, visitFriend } from "../net/home.ts";
 import {
   buy,
@@ -130,13 +135,9 @@ test("buying fails when it is off the menu, too dear, closed or full", () => {
   const today = dealerStock(dayOf(Date.now()))[0];
   assert.ok(today);
   const stock = new Set(dealerStock(dayOf(Date.now())).map((m) => m.id));
-  const off = [
-    "joint-hybrid",
-    "joint-sativa",
-    "vape-indica",
-    "edible-indica",
-  ].find((id) => !stock.has(id));
-  if (off) assert.equal(buy("street", off), false);
+  const off = MENUS.street.find((m) => !stock.has(m.id));
+  assert.ok(off);
+  assert.equal(buy("street", off.id), false);
   assert.equal(buy("street", today.id), true);
   setActiveTier("teen");
   assert.equal(buy("gas", "joint-hemp"), false, "13+ never buys");

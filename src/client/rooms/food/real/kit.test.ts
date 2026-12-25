@@ -43,9 +43,8 @@ function summarize(group: THREE.Group) {
 
 test("the unit geometries are unit sized and face the way their names say", () => {
   const size = new THREE.Vector3();
-  new THREE.Box3()
-    .setFromBufferAttribute(BOX.getAttribute("position"))
-    .getSize(size);
+  BOX.computeBoundingBox();
+  BOX.boundingBox?.getSize(size);
   assert.deepEqual(size.toArray(), [1, 1, 1]);
   const normalY = (g: THREE.BufferGeometry) => g.getAttribute("normal").getY(0);
   assert.ok(normalY(UP) > 0.99);
