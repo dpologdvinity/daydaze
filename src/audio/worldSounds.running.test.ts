@@ -43,11 +43,16 @@ test("every one-shot effect plays and schedules sources", () => {
       ["can", () => world.playCanDrop()],
     ];
     for (const [name, play] of shots) {
-      const before = rec.started;
+      const started = rec.started;
+      const stopped = rec.stopped;
       assert.equal(play(), true, name);
-      assert.ok(rec.started > before, `${name} started a source`);
+      assert.ok(rec.started > started, `${name} started a source`);
+      assert.equal(
+        rec.stopped - stopped,
+        rec.started - started,
+        `${name} stops every source it starts`,
+      );
     }
-    assert.ok(rec.stopped > 0);
   });
 });
 

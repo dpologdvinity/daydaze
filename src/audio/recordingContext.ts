@@ -8,24 +8,34 @@ export type Rec = {
   stopped: number;
   created: string[];
   /** Every node made, so a test can fire its onended by hand. */
-  nodes: { onended: (() => void) | null }[];
+  nodes: {
+    onended: (() => void) | null;
+    frequency: { target: number };
+  }[];
 };
 
-/** A context whose nodes accept any param and count start/stop calls. */
 /** A fresh, empty recorder. */
 export function newRec(): Rec {
   return { started: 0, stopped: 0, created: [], nodes: [] };
 }
 
+/** A context whose nodes accept any param and count start/stop calls. */
 export function makeRecordingContext(rec: Rec): AudioContext {
-  const param = (v = 1) => ({
-    value: v,
-    setValueAtTime: () => {},
-    linearRampToValueAtTime: () => {},
-    exponentialRampToValueAtTime: () => {},
-    setTargetAtTime: () => {},
-    cancelScheduledValues: () => {},
-  });
+  const param = (v = 1) => {
+    const p = {
+      value: v,
+      /** The last setTargetAtTime goal, so tests can see a live change. */
+      target: v,
+      setValueAtTime: () => {},
+      linearRampToValueAtTime: () => {},
+      exponentialRampToValueAtTime: () => {},
+      setTargetAtTime: (v: number) => {
+        p.target = v;
+      },
+      cancelScheduledValues: () => {},
+    };
+    return p;
+  };
   const noEnd: (() => void) | null = null;
   const node = (kind: string) => {
     rec.created.push(kind);

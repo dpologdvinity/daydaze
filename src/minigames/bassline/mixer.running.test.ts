@@ -40,19 +40,25 @@ function setup() {
 describe("Bassline mixer groove", () => {
   it("start plays step 0 at once: kick, bass and arp, no hat", () => {
     const { mixer, oscs } = setup();
-    mixer.start();
-    assert.equal(mixer.getState().isPlaying, true);
-    assert.equal(oscs(), 3);
-    mixer.stop();
+    try {
+      mixer.start();
+      assert.equal(mixer.getState().isPlaying, true);
+      assert.equal(oscs(), 3);
+    } finally {
+      mixer.stop();
+    }
   });
 
   it("start while playing does nothing", () => {
     const { mixer, oscs } = setup();
-    mixer.start();
-    const n = oscs();
-    mixer.start();
-    assert.equal(oscs(), n);
-    mixer.stop();
+    try {
+      mixer.start();
+      const n = oscs();
+      mixer.start();
+      assert.equal(oscs(), n);
+    } finally {
+      mixer.stop();
+    }
   });
 
   it("ticks every 16th note and loops after 16 steps", () => {
@@ -81,9 +87,12 @@ describe("Bassline mixer groove", () => {
     mixer.toggleMute("bass");
     mixer.toggleMute("drums");
     mixer.toggleMute("lead");
-    mixer.start();
-    assert.equal(oscs(), 0);
-    mixer.stop();
+    try {
+      mixer.start();
+      assert.equal(oscs(), 0);
+    } finally {
+      mixer.stop();
+    }
   });
 
   it("a BPM change while playing restarts the timer at the new tempo", () => {
@@ -102,9 +111,11 @@ describe("Bassline mixer groove", () => {
   });
 
   it("filter cutoff reaches the live filter node", () => {
-    const { mixer } = setup();
-    assert.doesNotThrow(() => mixer.setFilterCutoff(900));
+    const { mixer, rec } = setup();
+    mixer.setFilterCutoff(900);
     assert.equal(mixer.getState().filterCutoff, 900);
+    const filter = rec.nodes[rec.created.indexOf("filter")];
+    assert.equal(filter.frequency.target, 900);
   });
 
   it("airhorn plays a three-note brass chord", () => {
