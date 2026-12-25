@@ -7,7 +7,6 @@ import {
   playCachedSound,
   playControlledSoundFile,
   playSoundFile,
-  playStepFile,
   preloadSounds,
   setFileAmbience,
   setLoop,
@@ -227,17 +226,17 @@ test("world loops use the latest level and rate and stop even while suspended", 
 
 test("preloads feed immediate playback and a cold step allows its fallback", async (t) => {
   const { sources, requests, setState } = useAudio(t);
-  preloadSounds(["step-wood"]);
+  preloadSounds(["footstep-wood"]);
   assert.equal(requests.length, 0);
-  assert.equal(playCachedSound("step-pavement"), false);
+  assert.equal(playCachedSound("footstep-pavement"), false);
   setState("running");
 
-  assert.equal(playStepFile("grass"), false);
-  assert.equal(playStepFile("pavement"), false);
-  preloadSounds(["step-wood"]);
+  assert.equal(playCachedSound("footstep-grass"), false);
+  assert.equal(playCachedSound("footstep-pavement"), false);
+  preloadSounds(["footstep-wood"]);
   await setImmediate();
-  assert.equal(playStepFile("pavement"), true);
-  assert.equal(playCachedSound("step-wood", 2, 0.9), true);
+  assert.equal(playCachedSound("footstep-pavement"), true);
+  assert.equal(playCachedSound("footstep-wood", 2, 0.9), true);
   assert.equal(sources[1]?.playbackRate.value, 0.9);
   const gain = sources[1]?.target;
   assert.ok(gain instanceof FakeGain);
