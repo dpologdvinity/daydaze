@@ -91,6 +91,8 @@ FLINCHES = "reactions/Standing-React-Large-From-"
 
 def banned(rel):
     """The banned words in a clip's path, minus the flinch takes' own name."""
+    if rel in {spec[0] for spec in mocap_clips.FIGHT.values()}:
+        return []
     low = rel.lower()
     if rel.startswith(FLINCHES):
         low = low.replace("hit-reaction", "")
@@ -559,6 +561,10 @@ def bake(rig, tgt_rest, cid, rel, kind):
         for p in pos:
             p.z += lift
     loc = [hip_rest.inverted() @ (p - hip_t) for p in pos]
+    # The fight engine uses short move windows. Uniformly retime the imported
+    # takes to the corresponding recovery durations.
+    duration = {"fight-jab": 0.65, "fight-shove": 0.65, "fight-guard": 0.55, "fight-dodge": 0.65, "fight-hit": 0.45}.get(cid)
+    frame_scale = duration * FPS / max(1, n - 1) if duration else 1
     for name, qs in rows.items():
         # fingers are 30 of the 55 bones but barely read at play distance:
         # only held poses (two keys each) keep them; loops leave the hands
@@ -569,20 +575,20 @@ def bake(rig, tgt_rest, cid, rel, kind):
         for c in range(4):
             fc = action.fcurve_ensure_for_datablock(rig, dp, index=c)
             fc.keyframe_points.add(n)
-            fc.keyframe_points.foreach_set("co", [v for i, q in enumerate(qs) for v in (i, q[c])])
+            fc.keyframe_points.foreach_set("co", [v for i, q in enumerate(qs) for v in (i * frame_scale, q[c])])
             for kp in fc.keyframe_points:
                 kp.interpolation = "LINEAR"
     dp = f'pose.bones["{hip_bone.name}"].location'
     for c in range(3):
         fc = action.fcurve_ensure_for_datablock(rig, dp, index=c)
         fc.keyframe_points.add(n)
-        fc.keyframe_points.foreach_set("co", [v for i, p in enumerate(loc) for v in (i, p[c])])
+        fc.keyframe_points.foreach_set("co", [v for i, p in enumerate(loc) for v in (i * frame_scale, p[c])])
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
     action.use_fake_user = True
     rig.animation_data.action = None
     cleanup()
-    period = round((n - 1) / FPS, 4) if not held else 0
+    period = round((n - 1) * frame_scale / FPS, 4) if not held else 0
     meta = {
         "id": cid,
         "kind": kind,

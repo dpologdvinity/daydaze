@@ -31,6 +31,7 @@ import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail, useGraphics } from "../world/quality.ts";
 import { DRAW_FAR } from "../../game/graphics.ts";
+import { CityFinds } from "./CityFinds.tsx";
 import { StreetFood } from "./StreetFood.tsx";
 import { StreetDealer } from "./StreetDealer.tsx";
 import { CitySky } from "./CitySky.tsx";
@@ -87,6 +88,7 @@ import { SeasonalDressing } from "./SeasonalDressing.tsx";
 import { CityFurniture, cityFurniture } from "./CityFurniture.tsx";
 import { BoardwalkFerris } from "./BoardwalkFerris.tsx";
 import { CityPark } from "./CityPark.tsx";
+import { FieldGamesCourse } from "./FieldGamesCourse.tsx";
 import { ParkWildlife } from "./ParkWildlife.tsx";
 import { ParkButterflies } from "./ParkButterflies.tsx";
 import { DogPark } from "./DogPark.tsx";
@@ -819,6 +821,7 @@ export function CityScene({
         <PlayerCar player={player} parked={car} onPark={onPark} />
       </Suspense>
       <GasStations player={player} />
+      <CityFinds player={player} />
       <Pedestrians player={player} />
       <ChatGroups player={player} />
       <SidewalkTrips player={player} />
@@ -840,6 +843,7 @@ export function CityScene({
         </ElLineBoundary>
       </Suspense>
       <ParkWildlife player={player} />
+      <FieldGamesCourse player={player} />
       <RealBuildings />
       <WalkInShells />
       <WalkInInteriors player={player} renderRoom={renderRoom} />

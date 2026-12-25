@@ -16,7 +16,15 @@ import {
   PET_LABEL,
   type PetKind,
 } from "../../../game/pet.ts";
-import { petDesk } from "./petDesk.ts";
+import {
+  canPractice,
+  practiceTrick,
+  TRICKS,
+  TRICK_LABEL,
+  type Trick,
+} from "../../../game/petTraining.ts";
+import { PetTrainingRecord } from "../../ui/PetTrainingRecord.tsx";
+import { cuePet, petDesk } from "./petDesk.ts";
 
 /** Adopt a pet, then look after it. */
 export function PetPanel(): JSX.Element {
@@ -74,6 +82,15 @@ export function PetPanel(): JSX.Element {
         </p>
       </Panel>
     );
+  const practice = (trick: Trick) => {
+    const at = Date.now();
+    if (!act || !canPractice(pet.training, at)) return;
+    act((p) =>
+      p ? { ...p, training: practiceTrick(p.training, trick, at) } : p,
+    );
+    cuePet(trick);
+    setNow(at);
+  };
   return (
     <Panel title="Your pet" className="game-panel" aria-label="Your pet">
       <p className="game-score" aria-label="Pet">
@@ -93,6 +110,19 @@ export function PetPanel(): JSX.Element {
         >
           Give a treat
         </button>
+      </div>
+      <PetTrainingRecord pet={pet} />
+      <div className="game-row" role="group" aria-label="Practice tricks">
+        {TRICKS.map((trick) => (
+          <button
+            key={trick}
+            type="button"
+            disabled={!canPractice(pet.training, now) || !act}
+            onClick={() => practice(trick)}
+          >
+            Practice {TRICK_LABEL[trick]}
+          </button>
+        ))}
       </div>
       <label>
         New name

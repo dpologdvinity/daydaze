@@ -41,7 +41,11 @@ import { listenForRaces } from "./net/raceFriend.ts";
 import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
-import { account } from "./net/account.ts";
+import { account, accountHobby } from "./net/account.ts";
+import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
+import { useCityFinds } from "./city/useCityFinds.ts";
+import { useCrafting } from "./rooms/crafting/useCrafting.ts";
+import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushScores,
@@ -58,7 +62,6 @@ import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
 import { type ColdSave } from "../game/cold.ts";
 import type { SneezeArg } from "../game/coldArgs.ts";
-import { InjuryHud } from "./ui/InjuryHud.tsx";
 
 const ColdHud = lazy(() =>
   import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
@@ -134,11 +137,9 @@ import {
 } from "../game/save.ts";
 import { earn, spend, type PayGrade } from "../game/wallet.ts";
 import { buyItem } from "../game/shop.ts";
-import { CityJoystick } from "./city/CityJoystick.tsx";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
-import { CityNews } from "./city/CityNews.tsx";
 import { useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -174,23 +175,23 @@ import {
   selectTitle,
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/Progression.tsx";
-import { PrizeCard } from "./ui/PrizeCard.tsx";
-import { UpdatePrompt } from "./ui/UpdatePrompt.tsx";
 import { collectionsBook } from "./ui/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
+import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
-import { WantedHud } from "./ui/WantedHud.tsx";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
@@ -242,6 +243,27 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const CityNews = lazy(() =>
+  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+);
+const InjuryHud = lazy(() =>
+  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const CityJoystick = lazy(() =>
+  import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
+);
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const FightPanel = lazy(() =>
+  import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
+);
 const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
@@ -317,6 +339,9 @@ const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
+);
+const CarMeetPanel = lazy(() =>
+  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/ApartmentPanel.tsx").then((m) => ({
@@ -518,9 +543,26 @@ export function App() {
   // card invites from the first frame, not once the lazy DuelPanel loads
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
   // an account's progress is the server's: its replies replace the local XP
+  const confirmedProgress = useRef<{
+    id: string;
+    xp: SaveV1["progression"]["xp"];
+  } | null>(null);
   const adoptProgress = useCallback(
-    (server: Parameters<typeof adoptServerProgress>[1]) =>
-      setSave((s) => adoptServerProgress(s, server)),
+    (server: Parameters<typeof adoptServerProgress>[1]) => {
+      const id = account.get().me?.id;
+      if (!id) return;
+      const previous =
+        confirmedProgress.current?.id === id
+          ? confirmedProgress.current.xp
+          : server.xp;
+      const xp = {
+        street: Math.max(previous.street, server.xp.street),
+        fame: Math.max(previous.fame, server.xp.fame),
+        hustle: Math.max(previous.hustle, server.xp.hustle),
+      };
+      confirmedProgress.current = { id, xp };
+      setSave((s) => adoptServerProgress(s, { ...server, xp }));
+    },
     [],
   );
   const { me, cloudReady } = account.use();
@@ -567,6 +609,8 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  useCityFinds(save, latest, setSave, setNotice);
+  useMuseumDonations(save, latest, setSave);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -964,10 +1008,11 @@ export function App() {
       if (traveling.current) return false;
       traveling.current = true;
       if (here.room === "city") setSave((s) => failCourier(s, "abandoned"));
-      void playSoundFile("door");
+      void playSoundFile("room-door-open", 0.7);
       setFading(true);
       window.setTimeout(() => {
         setHere(visit(room, spawn));
+        void playSoundFile("room-door-close", 0.7);
         setFading(false);
         traveling.current = false;
       }, FADE_MS);
@@ -1071,6 +1116,8 @@ export function App() {
     [],
   );
   useCloudSave(save, restoreSave, adoptProgress);
+  const onCook = useCooking(save, latest, setSave);
+  useCrafting(save, latest, setSave);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, strictChat } }));
@@ -1099,7 +1146,17 @@ export function App() {
     return () => fishJournalDesk.set({ record: null });
   }, []);
   // the Zoo's adoption panel reads the saved pet and changes it through `act`
-  useEffect(() => petDesk.set({ pet: save.pet }), [save.pet]);
+  const petAccountBound = accountHobby(save);
+  useEffect(
+    () =>
+      petDesk.set({
+        pet: save.pet,
+        name: save.name,
+        accountBound: petAccountBound,
+      }),
+    [save.pet, save.name, petAccountBound],
+  );
+  usePetShowCompletion(save, latest, setSave);
   useEffect(
     () =>
       petDesk.set({
@@ -1323,7 +1380,7 @@ export function App() {
     if (grade && game) setSave((s) => rewardLegacy(s, game, grade));
   };
   // a finished sports game pays its grade, and a bonus for a personal best
-  const { pending } = prizeDesk.use();
+  const { pending, shown } = prizeDesk.use();
   useEffect(() => prizeDesk.set({ bests: save.bests }), [save.bests]);
   useEffect(() => {
     if (!pending) return;
@@ -1415,22 +1472,33 @@ export function App() {
       <main className="app">
         <LoadingVeil />
         <div className="status-cards">
-          <PrizeCard />
+          {shown && (
+            <LazyPanel>
+              <PrizeCard />
+            </LazyPanel>
+          )}
           <RankMoment
             key={restores}
             progression={save.progression}
             muted={save.settings.muted}
           />
-          <UpdatePrompt />
+          <LazyPanel>
+            <UpdatePrompt />
+          </LazyPanel>
         </div>
         <LazyPanel>
           <StreakPanel streak={save.streak} />
         </LazyPanel>
         <CollectionsHost
           visited={save.visited}
+          finds={save.finds}
+          donations={save.donations}
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          crafts={save.crafts}
+          cooking={save.cooking}
+          pet={save.pet}
           farm={save.farm}
           garden={save.garden}
           fishJournal={save.fishJournal}
@@ -1552,7 +1620,16 @@ export function App() {
             {notice}
           </p>
         )}
-        <WantedHud inCity={here.room === "city"} />
+        {(venue === "city" ||
+          venue === "boxing-gym" ||
+          venue === "la-noche") && (
+          <LazyPanel>
+            <FightPanel room={here.room} venue={venue} />
+          </LazyPanel>
+        )}
+        <LazyPanel>
+          <WantedHud inCity={here.room === "city"} />
+        </LazyPanel>
         {(here.room === "city" || save.courier.run || save.courier.result) && (
           <LazyPanel>
             <CourierHud
@@ -1563,21 +1640,29 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && <CityNews />}
+        {here.room === "city" && (
+          <LazyPanel>
+            <CityNews />
+          </LazyPanel>
+        )}
+        {(here.room === "hospital" || save.injury.endsAt !== null) && (
+          <LazyPanel>
+            <InjuryHud
+              injury={save.injury}
+              hospital={here.room === "hospital"}
+              coins={save.coins}
+              onTreat={() => {
+                setSave((s) => {
+                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  return result
+                    ? { ...s, injury: result.injury, coins: result.coins }
+                    : s;
+                });
+              }}
+            />
+          </LazyPanel>
+        )}
         <FeverOverlay cold={save.cold} />
-        <InjuryHud
-          injury={save.injury}
-          hospital={here.room === "hospital"}
-          coins={save.coins}
-          onTreat={() => {
-            setSave((s) => {
-              const result = treatInjury(s.injury, Date.now(), s.coins);
-              return result
-                ? { ...s, injury: result.injury, coins: result.coins }
-                : s;
-            });
-          }}
-        />
         {sneezeArg && (
           <Suspense fallback={null}>
             <SneezeArgHud
@@ -1653,6 +1738,28 @@ export function App() {
         </Suspense>
         {here.room === "city" && (
           <LazyPanel>
+            {venue === "city" && (me?.isGuest !== false || cloudReady) && (
+              <CarMeetPanel
+                car={save.car}
+                journal={save.carMeets}
+                guest={me?.isGuest !== false}
+                onJoin={() =>
+                  setSave((s) =>
+                    account.get().me?.id !== me?.id ||
+                    (account.get().me?.isGuest === false &&
+                      !account.get().cloudReady)
+                      ? s
+                      : (recordCarMeet(
+                          s,
+                          meetAt(wallSeconds() * 1000),
+                          [playerSpot.x, playerSpot.z],
+                          !!driving.session || !!driving.passenger,
+                          account.get().me?.isGuest !== false,
+                        ) ?? s),
+                  )
+                }
+              />
+            )}
             <CityEventPopup
               inCity
               claimed={save.progression.city}
@@ -1812,6 +1919,8 @@ export function App() {
               stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
+              save={save}
+              onCook={onCook}
             />
           </LazyPanel>
         )}
@@ -1846,7 +1955,11 @@ export function App() {
             <ArrestSequence onDone={finishArrest} />
           </LazyPanel>
         )}
-        {here.room === "city" && touch && <CityJoystick />}
+        {here.room === "city" && touch && (
+          <LazyPanel>
+            <CityJoystick />
+          </LazyPanel>
+        )}
         <ChatBar
           onSay={(text) => {
             const at = Date.now();

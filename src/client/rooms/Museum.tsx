@@ -40,6 +40,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { disposeGroup } from "./food/real/kit.ts";
+import { DonationDisplay } from "./museum/DonationDisplay.tsx";
 import { buildMuseumShop, caseItems } from "./museum/shop.ts";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
@@ -470,6 +471,7 @@ export function Museum({
       ))}
       <primitive object={dressing} />
       <primitive object={fitout} />
+      <DonationDisplay />
       {/* the objects in the wall cases */}
       <ShopSet
         model="sungka_board"

@@ -74,12 +74,153 @@ export const CREDITS: readonly {
         adultOnly: true,
       },
       {
+        title: "PUNCH-BOXING-02.wav",
+        author: "newagesoup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/newagesoup/sounds/348243/",
+        usedFor: "Boxing and street fight punch impact.",
+      },
+      {
+        title: "Falling body hits the floor",
+        author: "courtneyeck",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/courtneyeck/sounds/673424/",
+        usedFor: "Fight knockdown.",
+      },
+      {
+        title: "Jacket/Cloth Rustle 3",
+        author: "brandondelehoy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/brandondelehoy/sounds/494789/",
+        usedFor: "Fight moves and dodges.",
+      },
+      {
+        title: "FabricImpact",
+        author: "AquaAsh",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/AquaAsh/sounds/777621/",
+        usedFor: "Fight guard impact.",
+      },
+      {
+        title:
+          "CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav",
+        author: "ShangusBurger",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ShangusBurger/sounds/763988/",
+        usedFor: "Fight bystanders gasp.",
+      },
+      {
+        title: "Boxing Bell/Trip Gong",
+        author: "friendlyjoe",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/friendlyjoe/sounds/871008/",
+        usedFor: "Sparring start and finish bell.",
+      },
+      {
+        title: "Voice_Crowd_Small_Expression_Cheer_Stereo",
+        author: "Nox_Sound",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
+        usedFor: "Fight bystanders cheer.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
         url: "https://elevenlabs.io/terms-of-use",
         usedFor:
           "Generated for Daydaze: ambience, sound effects and two music beds.",
+      },
+      {
+        title: "Picking up a small item",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/822565/",
+        usedFor: "Picking up a permanent city collectible.",
+      },
+      {
+        title: "Item Pickup V1",
+        author: "DeltaCode",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/DeltaCode/sounds/678384/",
+        usedFor: "Confirming a city collectible discovery.",
+      },
+      {
+        title: "XP Gain",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878620/",
+        usedFor: "Museum donation reward.",
+      },
+      {
+        title: "Paper Folding 01",
+        author: "Anthousai",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Anthousai/sounds/398896/",
+        usedFor: "Folding paper crafts.",
+      },
+      {
+        title: "Plants or Straw, Hay, Dried Cereals",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/734643/",
+        usedFor: "Assembling straw and flower crafts.",
+      },
+      {
+        title: "Tea Pot Set Down",
+        author: "TheHiraHira",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/TheHiraHira/sounds/460243/",
+        usedFor: "Setting down a finished ceramic keepsake.",
+      },
+      {
+        title: "Tap Water 1",
+        author: "OwlStorm",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/OwlStorm/sounds/212177/",
+        usedFor: "Washing ingredients.",
+      },
+      {
+        title: "Beginner Chopping Vegetables on a Cutting Board",
+        author: "megahope",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/megahope/sounds/829282/",
+        usedFor: "Chopping ingredients.",
+      },
+      {
+        title: "Mixing",
+        author: "artur_mb",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/artur_mb/sounds/671469/",
+        usedFor: "Mixing ingredients.",
+      },
+      {
+        title: "Sizzling",
+        author: "eqavox",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/eqavox/sounds/683522/",
+        usedFor: "Heating food in a pan.",
+      },
+      {
+        title: "Plates Set Down",
+        author: "davjanus",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/davjanus/sounds/420440/",
+        usedFor: "Plating a meal.",
+      },
+      {
+        title: "Clicker Training",
+        author: "EricsSoundschmiede",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/EricsSoundschmiede/sounds/513862/",
+        usedFor: "Pet training and show cues.",
+      },
+      {
+        title: "small Applause",
+        author: "kywr",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kywr/sounds/241985/",
+        usedFor: "Audience applause at the end of a pet show.",
       },
       {
         title: "Water falling on grass.WAV",
@@ -108,7 +249,8 @@ export const CREDITS: readonly {
         author: "moma18",
         license: "CC0 1.0",
         url: "https://freesound.org/people/moma18/sounds/540008/",
-        usedFor: "Watering at the apartment grow station; trimmed and faded.",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
       },
       {
         title: "cut topiary.wav",
@@ -116,7 +258,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/zepurple/sounds/540265/",
         usedFor:
-          "Harvesting at the apartment grow station; trimmed and level adjusted.",
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
       },
       {
         title: "Item Get",
@@ -174,6 +316,84 @@ export const CREDITS: readonly {
         license: "CC-BY 3.0",
         url: "https://freesound.org/people/Soundholder/sounds/425517/",
         usedFor: "The photo booth shutter and instant-print mechanism.",
+      },
+      {
+        title: "Footsteps on Concrete",
+        author: "jpkweli",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jpkweli/sounds/154774/",
+        usedFor: "Recorded pavement steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on tile",
+        author: "theshuggie",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/theshuggie/sounds/371015/",
+        usedFor: "Recorded tile steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Hiking boot footsteps on grass",
+        author: "Fission9",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Fission9/sounds/521587/",
+        usedFor:
+          "Grass and filtered soft-floor steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps rock dry floor walk run",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/770084/",
+        usedFor: "Recorded gravel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps heels on concrete floor walking medium pace",
+        author: "ralph.whitehead",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/ralph.whitehead/sounds/565705/",
+        usedFor: "Recorded heel steps; trimmed and level adjusted.",
+      },
+      {
+        title: "Footsteps on different surfaces",
+        author: "congusbongus",
+        license: "CC-BY 3.0",
+        url: "https://opengameart.org/content/footsteps-on-different-surfaces",
+        usedFor: "Wood, metal and water step edits; level adjusted.",
+      },
+      {
+        title: "footstep-wood.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38876/",
+        usedFor: "Original wood recording in the footsteps pack.",
+      },
+      {
+        title: "fboots on aluminum ladder 01",
+        author: "Eelke",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/Eelke/sounds/462598/",
+        usedFor: "Original metal recording in the footsteps pack.",
+      },
+      {
+        title: "Water Footsteps",
+        author: "EminYILDIRIM",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/EminYILDIRIM/sounds/608663/",
+        usedFor: "Original water recording in the footsteps pack.",
+      },
+      {
+        title: "footstep-concrete.wav",
+        author: "swuing",
+        license: "CC-BY 3.0",
+        url: "https://freesound.org/people/swuing/sounds/38873/",
+        usedFor: "Original concrete recording mixed into the water steps.",
+      },
+      {
+        title: "Fantozzi’s footsteps (grass/sand, stone)",
+        author: "Fantozzi / qubodup",
+        license: "CC0 1.0",
+        url: "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+        usedFor: "Recorded sand steps; level adjusted.",
       },
       {
         title: "Concrete Footstep 2",
@@ -253,11 +473,140 @@ export const CREDITS: readonly {
         usedFor: "City bus doors.",
       },
       {
+        title: "27 puertas bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446458/",
+        usedFor: "City bus door opening.",
+      },
+      {
+        title: "30 cierra puerta bus",
+        author: "UsuarioLeal",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/UsuarioLeal/sounds/446523/",
+        usedFor: "City bus door closing.",
+      },
+      {
+        title: "Bus Air Brake A",
+        author: "InspectorJ",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/InspectorJ/sounds/361546/",
+        usedFor: "City bus air brake on arrival.",
+      },
+      {
+        title: "busmid.wav",
+        author: "Mihacappy",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Mihacappy/sounds/803761/",
+        usedFor: "City bus moving engine loop.",
+      },
+      {
+        title: "Stationary Bus Idling",
+        author: "hoshisato",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/hoshisato/sounds/885090/",
+        usedFor: "City bus idle engine loop.",
+      },
+      {
+        title: "Ice Cream Truck - The Entertainer",
+        author: "sndadv",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sndadv/sounds/128573/",
+        usedFor:
+          "Alternate ice cream truck recording from the public-domain Joplin composition, archived on original-assets.",
+      },
+      {
+        title: "urbanmarket2",
+        author: "kayaker25",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kayaker25/sounds/849935/",
+        usedFor: "Indistinct night market crowd ambience.",
+      },
+      {
+        title: "Frying Pan Sizzle",
+        author: "BenjaminNelan",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BenjaminNelan/sounds/353124/",
+        usedFor: "Night market food stall sizzle loop.",
+      },
+      {
         title: "R01-23-Beach Scene",
         author: "craigsmith",
         license: "CC0 1.0",
         url: "https://freesound.org/people/craigsmith/sounds/479528/",
         usedFor: "Boardwalk crowd and gulls.",
+      },
+      {
+        title: "FOODCook_Meat Sizzle High 01_KVV AUDIO_FREE",
+        author: "KVV_Audio",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/KVV_Audio/sounds/792921/",
+        usedFor:
+          "Localized street-food grill ambience. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Steaming Milk (Medium)",
+        author: "sokworks",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/sokworks/sounds/868480/",
+        usedFor:
+          "Occasional espresso steam at the street coffee carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "popcorn_popping_sfx.mp3",
+        author: "Jkkarr2020",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Jkkarr2020/sounds/652638/",
+        usedFor:
+          "Occasional popping corn at the street popcorn carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "icecreamtruck.mp3",
+        author: "morgantj",
+        license: "CC-BY 4.0",
+        url: "https://freesound.org/people/morgantj/sounds/60608/",
+        usedFor:
+          "The moving ice cream truck's distance-faded jingle. Level-matched and encoded for playback.",
+      },
+      {
+        title: "paperbag.wav",
+        author: "runaste",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/runaste/sounds/680067/",
+        usedFor:
+          "Paper packaging after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Chopping Lettuce on a Cutting Board",
+        author: "Colonnades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Colonnades/sounds/760374/",
+        usedFor:
+          "Occasional preparation sounds by street grills. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "Ice in the Glass.wav",
+        author: "KenRT",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/KenRT/sounds/319992/",
+        usedFor:
+          "Occasional ice clinks at the street drinks carts. Level-matched and encoded for playback.",
+      },
+      {
+        title: "Pouring water fast into a glass.wav",
+        author: "PlayPauseAndRewind",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/PlayPauseAndRewind/sounds/120527/",
+        usedFor:
+          "Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.",
+      },
+      {
+        title: "cash register.wav",
+        author: "cognito perceptu",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/cognito%20perceptu/sounds/83915/",
+        usedFor:
+          "Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.",
       },
       {
         title: "Zebras - Grant's Zebra Braying",
@@ -315,6 +664,22 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/gis_sweden/sounds/425141/",
         usedFor: "Forest Trail creek loop (mono, recompressed).",
+      },
+      {
+        title: "Door closing and opening",
+        author: "shaunhillyard",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/shaunhillyard/sounds/830497/",
+        usedFor:
+          "Room travel open and close cues; trimmed, faded and level adjusted.",
+      },
+      {
+        title: "Car door",
+        author: "Ultra-Edward",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Ultra-Edward/sounds/819669/",
+        usedFor:
+          "Taxi and player-owned vehicle doors; trimmed, faded and level adjusted.",
       },
       {
         title: "Pay Phone",
@@ -450,6 +815,206 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "(PSX) - Asian Street Food Pack",
+        author: "Kasugay𓅂",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/psx-asian-street-food-pack-99abdbe53083457e833c6ebd7b78d847",
+        usedFor:
+          "Four small food bowls on sidewalk vendor display tables, preserving the full source geometry and textures (art/street/pack_asian_dishes.py).",
+      },
+      {
+        title: "FREE Japanese Bento Box – 3D Food Model",
+        author: "Halabalo067",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-japanese-bento-box-3d-food-model-519e3aeef157483bb9c4cc1652d6b70d",
+        usedFor:
+          "Bento boxes on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Assorted Glazed Donuts for Sweet Cravings",
+        author: "Iffah Kashif",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/assorted-glazed-donuts-for-sweet-cravings-8f6352039db84440901ee36014e29cf4",
+        usedFor:
+          "Plates of donuts on sidewalk vendor display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Bakery Display Case 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bakery-display-case-3d-model-99c1599a256a4c31b71b32acfc7947e0",
+        usedFor:
+          "Bakery display cases beside city coffee vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Rustic Vegetable Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/rustic-vegetable-display-rack-3d-model-3518e5fe4c4f4edc9bb6d87dae9a7be1",
+        usedFor:
+          "Fresh produce displays beside city food vendors, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Cute Bakery Bread Display Rack 3D Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cute-bakery-bread-display-rack-3d-model-688b4a928379458499460f6e7c62af8b",
+        usedFor:
+          "Bread racks beside city bread carts, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "3D Wooden Fruit Crate [Rapid Assets]",
+        author: "RapidAssets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3d-wooden-fruit-crate-rapid-assets-f75a686caf7540a6a41f6067404ce695",
+        usedFor:
+          "Fruit-filled crates beside produce racks, simplified from the 1.47M-triangle original, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Asian Wet Market barbecue street food stall scan",
+        author: "Alben Tan",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/asian-wet-market-barbecue-street-food-stall-scan-89ba4f01b0e048a7b60282c9c4f5a74a",
+        usedFor:
+          "Scanned food spread mounted on sidewalk market display tables, with low distance models (art/street/pack_vendor_market.py).",
+      },
+      {
+        title: "Food Truck",
+        author: "bernardokj",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/food-truck-0983ab77ff334b5986ada335507e1f71",
+        usedFor:
+          "Red open-sided food truck on the city sidewalk, normalized with a lower-detail distance model (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Panipuri Cart (Indian Appetizers)",
+        author: "Bondblender",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/panipuri-cart-indian-appetizers-b037fdaefe0546f6b485c16253e9429a",
+        usedFor:
+          "Pani puri food tricycle on city sidewalks, with the source texture relinked and close and distance meshes optimized (art/street/import_food_trucks.py).",
+      },
+      {
+        title: "Sushi & ramen Booth",
+        author: "Y_r9",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/sushi-ramen-booth-a5f157162371471b86f6fd5fc64e786c",
+        usedFor:
+          "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
+      },
+      {
+        title: "Vietnamese Red Plastic Stool - Game Ready PBR",
+        author: "Saigon Sidewalk Assets",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/vietnamese-red-plastic-stool-game-ready-pbr-f07bfecbffa648c3b61227760901942b",
+        usedFor:
+          "Red plastic seating beside drinks carts, optimized with full close geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Cooler Box",
+        author: "Guy in a Poncho",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cooler-box-2d02192c6be8434f9bb74de4e8a67ca4",
+        usedFor:
+          "Open ice coolers beside food vendors, converted with PBR textures and distance geometry (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Wooden Vegetable Crate",
+        author: "Aurel3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/wooden-vegetable-crate-3cd5e9c8e7e4438db89169445afd7ccd",
+        usedFor:
+          "Deep and shallow wooden crates beside vendors, separated and converted with source textures (art/street/import_vendor_details.py).",
+      },
+      {
+        title: "Street Food Vendor Challenge - Kokorec",
+        author: "Berk Gedik",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/street-food-vendor-challenge-kokorec-141db37d07fc4ccba84ab5f38a8181b5",
+        usedFor:
+          "Turkish grill carts beside city sidewalks. Original close geometry retained and distance model simplified (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "STREET SOFT DRINK VIETNAM - xe bán nước Việt Nam",
+        author: "minchou19",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bb36c67963b340168f8d4ab9c194ed5e",
+        usedFor:
+          "Vietnamese drinks carts along city streets and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Simitçi - Street Vendor Car",
+        author: "paraverun",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/simitci-street-vendor-car-f1c3d0d283aa4472b411853bab7d8a78",
+        usedFor:
+          "Small bread carts along city sidewalks and the boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Coffee Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/coffee-cart-1a97f872c1ac4a83a0132cd749d0b2a8",
+        usedFor:
+          "Coffee vendor carts with street seating, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Popcorn Cart_T_1",
+        author: "Rosie Vo (rosieov)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/popcorn-cart-t-1-60f3f55a1d214770a1e5a94a2d07936c",
+        usedFor:
+          "Popcorn carts along the city streets and beach boardwalk, optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V1",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v1-d989e2cf9a0744cb8bcb90c2560bb409",
+        usedFor:
+          "Two individual wooden menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "Chalkboard_sign_V2",
+        author: "clon6767",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/chalkboard-sign-v2-cfb2f8f5d5a44ba5897302acf142ebf4",
+        usedFor:
+          "Two individual menu boards from the source set, split and optimized (art/street/pack_street_food_extras.py).",
+      },
+      {
+        title: "New York Hot Dog Cart",
+        author: "Outlier Spa",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/new-york-hot-dog-cart-d363905ab6db442789acf06e031e2b21",
+        usedFor:
+          "City street carts and the orderable hot dog vendor. Rescaled, simplified, soda meshes removed and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Avika Street Food Cart",
+        author: "AVIKA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/avika-street-food-cart-d54005c378fa45c3a06090d65a53fb23",
+        usedFor:
+          "Striped grill carts on city sidewalks and the boardwalk. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Hotdog",
+        author: "snakadaktal",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/hotdog-21330fcaf3e446118397aadced6fa218",
+        usedFor:
+          "Parked hot dog vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
+        title: "Ice Cream Truck",
+        author: "Pooi Woon Hoh",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ice-cream-truck-57ba94f1def5409d8588a15d497e1368",
+        usedFor:
+          "Parked ice cream vans on city streets. Rescaled, simplified and optimized (art/street/import_street_food.py).",
+      },
+      {
         title: "low poly phone booth",
         author: "creosine",
         license: "CC-BY 4.0",
@@ -498,6 +1063,41 @@ export const CREDITS: readonly {
         usedFor:
           "Private apartment grow station mature plant, optimized and full-detail variants.",
         adultOnly: true,
+      },
+      {
+        title: "Prescription Pill Bottle",
+        author: "3Dexter (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b06f10f8b7b64973ba8ecca08e28ee8a",
+        usedFor: "Daydaze Hospital prescription bottles.",
+      },
+      {
+        title: "Boxing Ring",
+        author: "Metoru (Poly Pizza)",
+        license: "CC-BY 3.0",
+        url: "https://poly.pizza/m/vcROuZCYwB",
+        usedFor: "Glitter Gloves Boxing ring, normalized and compressed.",
+      },
+      {
+        title: "Boxing Gloves",
+        author: "Ginny Sutton (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a595b88ddbd346d9b646a10c59a1212c",
+        usedFor: "Glitter Gloves Boxing gloves.",
+      },
+      {
+        title: "Boxing Sparring Punching Bag (Low Poly)",
+        author: "ARTEL_3D_STUDIO (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2b6abd078fb34603bff4e276fec0ac40",
+        usedFor: "Glitter Gloves Boxing heavy bags.",
+      },
+      {
+        title: "Hospital Bed, Stylized low poly Bed",
+        author: "Poras_Gamer (Sketchfab)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7b620df120d34bc0b9f4772d5b9c8b3d",
+        usedFor: "Daydaze Hospital ward bed.",
       },
       {
         title: "Wisteria Flowers",
@@ -2702,6 +3302,126 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://poly.pizza/m/iclPBR6SBZ",
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
+      },
+      {
+        title: "Wicker Basket",
+        author: "Dudzy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/8f1a56956f5d454fa67c637a707fc9b0",
+        usedFor: "Craft studio shelf (three detail levels).",
+      },
+      {
+        title: "Fishing Bobber Red & White",
+        author: "cody977",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bf30a035c30340c3a0e3db1c7788a3a5",
+        usedFor: "Animated fishing float (three detail levels).",
+      },
+      {
+        title: "Simple Button",
+        author: "Blender3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c43d7365730c4d15ad20181b31d4d363",
+        usedFor:
+          "City button keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Ensign Midget (model 55) — a miniature camera",
+        author: "Virtual Museums of Małopolska",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/6b166fb7157f4416b4bd509484c98696",
+        usedFor:
+          "City miniature keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "I Heart Lightning Charm",
+        author: "vivaciousdark",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b32a5eb14d304a1b9b02eedadbfa49d7",
+        usedFor:
+          "City charm keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Wooden cutting board",
+        author: "Enkarra",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90ca8b84767543f8aee1427954df4323",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Fossil - photogrammetry",
+        author: "scotdiver",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/4690d103c9ac40dbab64cd4a096e135c",
+        usedFor:
+          "City fossil keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Waw-7bcca5 Roman Enamelled Disc Brooch",
+        author: "WestMidlandsFLA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/28ac69c31023476cb568d68b24a35d27",
+        usedFor:
+          "City pin keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Papers & Envelopes",
+        author: "Michael V",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/303f54d7a6e84aad9af3f341c2fa4ad7",
+        usedFor:
+          "City postcard keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Kitchen Cooking Pot",
+        author: "Replexx",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c2acd4b4956c4a04a7bd7402bf918743",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Old fishing reel",
+        author: "radioape",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ac429a9eefc84591bcd1ed0fed1b07fd",
+        usedFor: "Fishing rod reel (three detail levels).",
+      },
+      {
+        title: "Roll of Stamps",
+        author: "josephcan232",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cfdbc2a701d1456faad2fa2f42617ffa",
+        usedFor:
+          "City stamp keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Old Tea Cup",
+        author: "Saba.Lanchava",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/eec2cfa2536d42239b3b3c1ca2021c51",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Brass Coins",
+        author: "kirubis",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3f9bc2a0d4c04b548799c5a10ac08be3",
+        usedFor:
+          "City token keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Heirloom Tomato",
+        author: "Abby Crawford",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/heirloom-tomato-72f284b2cbfd4a2192e35764195b4ae7",
+        usedFor: "Home cooking ingredient display (three detail levels).",
+      },
+      {
+        title: "Gold Trophy",
+        author: "Juliana Mills",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/gold-trophy-a0dfdd95d7bf4de0903df5737c85b392",
+        usedFor: "Zoo pet show trophy display (three detail levels).",
       },
       {
         title: "Giraffe",
@@ -8153,7 +8873,7 @@ export const CREDITS: readonly {
         license: "Mixamo terms",
         url: "https://www.mixamo.com/",
         usedFor:
-          "Retargeted character walks, idles, dances, gestures, talking and sitting; the crowd people's baked poses.",
+          "Retargeted character walks, idles, dances, gestures, talking, sitting and unarmed boxing; the crowd people's baked poses.",
       },
       {
         title: "Universal Animation Library 1 and 2 (Standard)",

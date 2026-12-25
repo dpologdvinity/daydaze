@@ -3,10 +3,19 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
+  earnedHobbyScores,
   mergeHobbyRecords,
+  mergeHobbyUpload,
+  rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
+import { missingCraftRuns } from "../../game/crafting.ts";
+import { mergeStrainCollections } from "../../game/inventory.ts";
+import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import { prizeDesk } from "../ui/prizeDesk.ts";
+import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
+import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -39,27 +48,86 @@ export function useCloudSave(
     confirmedHobbies.current = new Set();
   }, [me?.id]);
   const accept = useCallback(
-    (value: SaveV1, sent: string | undefined, rev?: number) => {
+    (
+      value: SaveV1,
+      sent: string | undefined,
+      uploaded: SaveV1,
+      rev?: number,
+    ) => {
       if (sent !== account.get().me?.id) return;
       for (const id of value.progression.hobbies)
         confirmedHobbies.current.add(id);
+      if (
+        earnedHobbyScores(value).some(
+          (entry) =>
+            !confirmed.current ||
+            !earnedHobbyScores(confirmed.current).some(
+              (prior) => prior.game === entry.game && prior.id === entry.id,
+            ),
+        )
+      )
+        notifyScoreLanded();
+      const meets = mergeCarMeetJournal(
+        confirmed.current?.carMeets,
+        value.carMeets,
+      );
       confirmed.current = confirmed.current
-        ? mergeHobbyRecords(confirmed.current, value)
+        ? {
+            ...value,
+            ...(meets ? { carMeets: meets } : {}),
+            strainCollection: mergeStrainCollections(
+              value.strainCollection,
+              confirmed.current.strainCollection,
+            ),
+          }
         : value;
-      if (sent !== undefined && acceptProgressRevision(sent, rev))
+      const card = prizeDesk.get();
+      if (card.hobbyReceiptId && card.shown) {
+        const matches = (entry: { game: string; id: string }) =>
+          entry.id === card.hobbyReceiptId && entry.game === card.shown?.game;
+        if (earnedHobbyScores(value).some(matches))
+          prizeDesk.set({
+            hobbyReceiptId: null,
+            note: "Saved to your account.",
+          });
+        else if (earnedHobbyScores(uploaded).some(matches))
+          prizeDesk.set({
+            hobbyReceiptId: null,
+            shown: { ...card.shown, coins: 0, best: false },
+            challenge: 0,
+            xp: 0,
+            note: "This completion could not be saved after your account changed elsewhere.",
+          });
+      }
+      const fresh = sent !== undefined && acceptProgressRevision(sent, rev);
+      if (fresh)
         onProgress(
           rev === undefined ? value.progression : { ...value.progression, rev },
         );
-      onSave((current) =>
-        current.name === value.name
-          ? mergeHobbyRecords(
-              adoptHobbyPrizeState(current, {
-                hobbyCoins: value.hobbyCoins ?? 0,
+      onSave((current) => {
+        if (!sameSaveIdentity(current, value)) return current;
+        // Apply the accepted pantry and replay only post-upload edits.
+        const changed =
+          JSON.stringify(uploaded.cooking) !== JSON.stringify(value.cooking) ||
+          JSON.stringify(uploaded.crafts) !== JSON.stringify(value.crafts);
+        const base =
+          fresh && changed
+            ? rebaseHobbyMaterials(uploaded, current, value)
+            : current;
+        const merged = mergeHobbyRecords(
+          value.hobbyCoins === undefined
+            ? base
+            : adoptHobbyPrizeState(base, {
+                ...value,
+                hobbyCoins: value.hobbyCoins,
               }),
-              value,
-            )
-          : current,
-      );
+          value,
+        );
+        const carMeets = mergeCarMeetJournal(merged.carMeets, value.carMeets);
+        return carMeets && carMeets !== merged.carMeets
+          ? { ...merged, carMeets }
+          : merged;
+      });
     },
     [onProgress, onSave],
   );
@@ -81,7 +149,7 @@ export function useCloudSave(
           void onlineSession()
             ?.storeSave(value)
             .then((r) => {
-              if (r.ok) accept(r.value, sent, r.progressRev);
+              if (r.ok) accept(r.value, sent, value, r.progressRev);
             });
         },
         delayMs: 4000,
@@ -115,35 +183,62 @@ export function useCloudSave(
         const adoptCloudProgress = activeId
           ? acceptProgressRevision(activeId, cloud.progressRev)
           : true;
-        confirmedHobbies.current = new Set(cloud.value.progression.hobbies);
-        confirmed.current = cloud.value;
+        const loaded = {
+          ...cloud.value,
+          hobbyCoins: cloud.value.hobbyCoins ?? 0,
+        };
+        confirmedHobbies.current = new Set(loaded.progression.hobbies);
+        confirmed.current = loaded;
         onSave((current) => {
           const { save: next, dirty } = mergePlayerCloudSave(
             base,
             current,
-            cloud.value,
+            loaded,
             ["progression", "hobbyCoins"],
           );
           const withProgress = adoptCloudProgress
             ? next
             : { ...next, progression: current.progression };
           const wallet =
-            current.name === cloud.value.name && current.coins !== base.coins
+            current.name === loaded.name && current.coins !== base.coins
               ? adoptHobbyPrizeState(
                   { ...withProgress, hobbyCoins: current.hobbyCoins ?? 0 },
-                  { hobbyCoins: cloud.value.hobbyCoins ?? 0 },
+                  { ...loaded, hobbyCoins: loaded.hobbyCoins },
                 )
               : withProgress;
-          const merged =
-            current.name === cloud.value.name
-              ? mergeHobbyRecords(
-                  mergeHobbyRecords(wallet, cloud.value),
-                  current,
-                )
-              : wallet;
+          const samePlayer = current.name === loaded.name;
+          const localPantry =
+            samePlayer &&
+            (missingCookingRuns(current.cooking, loaded.cooking) ||
+              missingCraftRuns(current.crafts, loaded.crafts))
+              ? mergeHobbyUpload(loaded, current, false)
+              : null;
+          const restored = localPantry
+            ? {
+                ...wallet,
+                cooking: localPantry.cooking,
+                crafts: localPantry.crafts,
+                pots: localPantry.pots,
+                pottery: localPantry.pottery,
+                farm: { ...wallet.farm, groceries: localPantry.farm.groceries },
+                garden: {
+                  ...wallet.garden,
+                  produce: localPantry.garden.produce,
+                },
+              }
+            : wallet;
+          const merged = samePlayer
+            ? mergeHobbyRecords(mergeHobbyRecords(restored, loaded), current)
+            : restored;
           if (dirty || merged !== withProgress) sync.push(merged);
           return merged;
         });
+        if (adoptCloudProgress)
+          onProgress(
+            cloud.progressRev === undefined
+              ? loaded.progression
+              : { ...loaded.progression, rev: cloud.progressRev },
+          );
         account.set({ cloudReady: true });
       } else timer = window.setTimeout(() => void load(), RETRY_MS);
     };
@@ -152,7 +247,7 @@ export function useCloudSave(
       live = false;
       window.clearTimeout(timer);
     };
-  }, [loadAs, onSave, sync]);
+  }, [loadAs, onSave, onProgress, sync]);
   const pushing = mayPush(me, cloudReady) && !busy && save.name === me?.name;
   useEffect(() => {
     if (pushing) sync.push(save);
@@ -163,9 +258,16 @@ export function useCloudSave(
     if (!pushing) return;
     const timer = window.setInterval(() => {
       const current = latestSaveRef.current;
+      const needsPantry =
+        !!confirmed.current &&
+        (missingCookingRuns(current.cooking, confirmed.current.cooking) ||
+          missingCraftRuns(current.crafts, confirmed.current.crafts));
       if (
+        needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
+        mergeCarMeetJournal(confirmed.current.carMeets, current.carMeets) !==
+          confirmed.current.carMeets ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )
@@ -174,9 +276,9 @@ export function useCloudSave(
         const sent = owner.me?.id;
         if (!sent || owner.busy || owner.me?.name !== current.name) return;
         void onlineSession()
-          ?.storeSave(current, confirmed.current !== null)
+          ?.storeSave(current, confirmed.current !== null && !needsPantry)
           .then((r) => {
-            if (r.ok) accept(r.value, sent, r.progressRev);
+            if (r.ok) accept(r.value, sent, current, r.progressRev);
           })
           .catch(() => undefined);
       }
