@@ -10,6 +10,7 @@ import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
 import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -112,6 +113,7 @@ export type SaveV1 = {
   progression: Progression;
   /** Your car where you last parked it; null waits at the home spot. */
   car: ParkedCar | null;
+  carMeets?: CarMeetJournal;
   /** The road cars you own; the starter always. */
   garage: string[];
   /** Damage retained when changing which garage car is parked outside. */
@@ -293,6 +295,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const coins = save.get("coins");
   const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
+  const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
   const home = validateHome(save.get("home"));
@@ -355,6 +358,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     challenges: cleanChallenges(save.get("challenges")),
     progression: cleanProgression(save.get("progression")),
     car: cleanParkedCar(save.get("car"), (id) => garage.includes(id)),
+    ...(carMeets ? { carMeets } : {}),
     garage,
     ...(Object.keys(garageDamage).length > 0 ? { garageDamage } : {}),
     records: cleanRecords(save.get("records")),

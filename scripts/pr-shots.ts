@@ -107,7 +107,11 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "SneezeArgHud.tsx": ["hospital"],
   "InjuryHud.tsx": ["hospital"],
   "Minigames.tsx": ["minigame-from-world"],
-  "VenueGames.tsx": ["minigame-from-world", "photo-booth-exterior"],
+  "VenueGames.tsx": [
+    "hud-venue-nav",
+    "minigame-from-world",
+    "photo-booth-exterior",
+  ],
   "PhotoBoothPanel.tsx": ["photo-booth-print"],
   "MirrorPanel.tsx": [
     "closet-mirror",
@@ -169,6 +173,11 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
+  [
+    /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
+    ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
+  ],
+  [/^public\/models\/hospital\//, "hospital"],
   [
     /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
     ["apartment-photos", "apartment"],
@@ -318,6 +327,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
     /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
     ["city-day", "storefront-skylark", "storefront-galleria"],
+  ],
+  [
+    /^(?:src\/client\/city\/(?:FieldGames|fieldGames)|src\/game\/city\/parkGames\.ts$)/,
+    [
+      "park-games-menu",
+      "park-games-memory",
+      "park-games-chase",
+      "park-games-dash",
+      "park-games-hunt",
+      "park-games-stoplight",
+    ],
   ],
   [/^src\/(client|game)\/(city|world)\//, "city-day"],
   // the closet's wardrobe pickers and the rules behind them
@@ -763,6 +783,90 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-day", "city-sidewalk", "market", "park-wide"],
   ],
   [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart-lo\.glb$/,
+    ["street-food-cart", "street-food-cart-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/ny-hotdog-cart\.glb$/,
+    ["street-food-hotdog", "street-food-hotdog-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/avika-grill(?:-lo)?\.glb$/,
+    ["street-food-grill", "street-food-grill-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/sketchfab-food-truck(?:-lo)?\.glb$/,
+    ["street-food-truck", "street-food-truck-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-sushi-plates(?:-lo)?\.glb$/,
+    ["street-food-sushi", "street-food-sushi-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/panipuri-cart(?:-lo)?\.glb$/,
+    ["street-food-panipuri", "street-food-panipuri-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/hotdog-van(?:-lo)?\.glb$/,
+    ["street-food-hotdog-van", "street-food-hotdog-van-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/icecream-van(?:-lo)?\.glb$/,
+    ["street-food-icecream-van", "street-food-icecream-van-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/coffee-cart(?:-lo)?\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/simit-cart(?:-lo)?\.glb$/,
+    ["street-food-simit", "street-food-simit-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/kokorec-cart(?:-lo)?\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vietnam-drinks-cart(?:-lo)?\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:stool|cooler|produce-crate|shallow-crate)(?:-lo)?\.glb$/,
+    ["street-food-vendor-details", "street-food-vendor-details-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:vegetable-rack|fruit-crate|market-scan)(?:-lo)?\.glb$/,
+    ["street-food-produce-display", "street-food-produce-display-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-(?:market-table|bento|donuts|bakery-case|asian-dishes)(?:-lo)?\.glb$/,
+    ["street-food-market-dishes", "street-food-market-dishes-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/vendor-bread-rack(?:-lo)?\.glb$/,
+    ["street-food-bread-rack", "street-food-bread-rack-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/popcorn-vendor(?:-lo)?\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-a\.glb$/,
+    ["street-food-coffee", "street-food-coffee-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-1-b\.glb$/,
+    ["street-food-vietnam", "street-food-vietnam-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-a\.glb$/,
+    ["street-food-kokorec", "street-food-kokorec-high"],
+  ],
+  [
+    /^public\/models\/meshy\/street\/menu-board-2-b\.glb$/,
+    ["street-food-popcorn", "street-food-popcorn-high"],
+  ],
+  [
     /^public\/models\/meshy\/street\//,
     ["little-manila-market-street", "city-sidewalk", "city-day"],
   ],
@@ -882,6 +986,7 @@ const SHOT_HELPERS = [
   "trafficClose",
   "walkStrip",
   "wheelSheet",
+  "streetFoodShot",
 ] as const;
 
 /** Shot names defined in scripts/screenshots.ts. */

@@ -246,6 +246,7 @@ type DollProps = {
   /** A held motion-capture pose (STILL_CLIPS id) for the pose and sit moods. */
   hold?: string | undefined;
   /** Wobbles with the local player's buzz. */
+  boxing?: boolean | undefined;
   buzzed?: boolean | undefined;
   /** A peer's felt substance (the 3D doll's alone). */
   under?: Substance | undefined;
@@ -270,6 +271,7 @@ export function ToonDoll({
   hold: _hold, // the 3D doll's alone
   joins: _joins, // the 3D doll's alone
   under: _under, // the 3D doll's alone
+  boxing: _boxing,
   buzzed = false,
   walk,
   seed = 0,

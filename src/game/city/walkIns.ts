@@ -12,6 +12,7 @@
 // and the threshold strip joined to the sidewalk, the camera's wall volumes
 // and the venue a standing point is inside. Pure; imports the storefront
 // lots but not layout.ts, so layout.ts can import this without a cycle.
+import * as BOXING from "../fight/boxingGym.ts";
 import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { FOOD_VENUES } from "../food/venues.ts";
 import type { RoomId, Spawn } from "../roomTypes.ts";
@@ -110,6 +111,12 @@ export function cityDirection(f: FloorPlacement, [x, z]: Vec2): Vec2 {
  * still match; this module cannot import layout.ts, which imports it).
  */
 export const CLUB_LOTS: readonly (Omit<Lot, "fill"> & { venue: RoomId })[] = [
+  {
+    venue: "boxing-gym",
+    building: BOXING.BOXING_BUILDING,
+    rect: BOXING.BOXING_LOT,
+    door: BOXING.BOXING_DOOR,
+  },
   {
     venue: "velvet-room",
     building: "velvet-room",
