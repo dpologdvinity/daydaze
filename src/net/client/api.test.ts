@@ -248,3 +248,32 @@ test("journal retries request the journal-only save mode and keep progress revis
   assert.equal(calls[0]?.url, "http://game/api/save?hobbies=1");
   assert.equal(calls[0]?.init.method, "PUT");
 });
+
+test("friend routes post the target, and the friends list is validated", async () => {
+  const { fetch, calls } = fakeFetch(({ url }) =>
+    url.endsWith("/api/friends")
+      ? json({ friends: [], incoming: [], sent: [] })
+      : url.endsWith("/api/progress/city-event")
+        ? json({ nope: true })
+        : new Response(null, { status: 204 }),
+  );
+  const api = createApi({ fetch });
+  assert.equal((await api.friend("u_a")).ok, true);
+  assert.equal((await api.unfriend("u_a")).ok, true);
+  assert.deepEqual(await api.friends(), {
+    ok: true,
+    value: { friends: [], incoming: [], sent: [] },
+  });
+  assert.equal((await api.joinCityEvent("flashmob", 3)).ok, false, "no ladder");
+  assert.deepEqual(
+    calls.map(({ url, init }) => [init.method, url, init.body]),
+    [
+      ["POST", "/api/friend", '{"targetId":"u_a"}'],
+      ["POST", "/api/unfriend", '{"targetId":"u_a"}'],
+      ["GET", "/api/friends", undefined],
+      ["POST", "/api/progress/city-event", '{"kind":"flashmob","slot":3}'],
+    ],
+  );
+  const bad = createApi({ fetch: fakeFetch(() => json({ friends: 7 })).fetch });
+  assert.equal((await bad.friends()).ok, false);
+});
