@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import {
+  COLD_SOUND_IDS,
   playCough,
   playNoseBlow,
   playSneeze,
   playSneezeBuildUp,
   playSniffle,
+  preloadColdSounds,
 } from "./coldSounds.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
 import { unlockAudio } from "./worldSounds.ts";
@@ -63,6 +65,8 @@ test("cold sounds stay silent and do not throw when audio is unavailable", () =>
   assert.doesNotThrow(() => playCough(true));
   assert.doesNotThrow(() => playSniffle());
   assert.doesNotThrow(() => playNoseBlow());
+  assert.equal(COLD_SOUND_IDS.length, 12);
+  assert.doesNotThrow(() => preloadColdSounds());
 });
 
 test("cold sounds emit noise bursts scaled by distance and skip far sources", () => {
