@@ -18,7 +18,6 @@ import {
   PEDESTRIAN_DOLLS,
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
-import { bodyOf } from "../../game/look.ts";
 import {
   heldForFight,
   streetPose,
