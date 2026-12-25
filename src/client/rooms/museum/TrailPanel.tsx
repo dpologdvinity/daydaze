@@ -1,7 +1,7 @@
 // The museum field notebook shows the next clue and collected evidence.
 import { useState } from "react";
 import "./trailPanel.css";
-import { Panel } from "../../ui/kit/index.ts";
+import { Button, Panel } from "../../ui/kit/index.ts";
 import {
   MUSEUM_TRAILS,
   TRAIL_IDS,
@@ -30,13 +30,9 @@ export function TrailPanel({
   if (venue !== "museum" && !trail) return null;
   if (!expanded)
     return (
-      <button
-        className="trail-launcher"
-        type="button"
-        onClick={() => setExpanded(true)}
-      >
+      <Button className="trail-launcher" onClick={() => setExpanded(true)}>
         Open field notebook
-      </button>
+      </Button>
     );
   return (
     <Panel
@@ -44,9 +40,7 @@ export function TrailPanel({
       className="trail-notebook"
       aria-label="Museum field trails"
     >
-      <button type="button" onClick={() => setExpanded(false)}>
-        Hide field notebook
-      </button>
+      <Button onClick={() => setExpanded(false)}>Hide field notebook</Button>
       {trail && stop && (
         <>
           <strong>
@@ -54,13 +48,9 @@ export function TrailPanel({
           </strong>
           <p>{stop.clue}</p>
           <small>Destination: {ROOMS[stop.venue].name}</small>
-          <button
-            type="button"
-            disabled={venue !== stop.venue}
-            onClick={onInspect}
-          >
+          <Button disabled={venue !== stop.venue} onClick={onInspect}>
             Collect field note
-          </button>
+          </Button>
           <ol>
             {trail.stops.slice(0, count).map((entry) => (
               <li key={entry.venue}>{entry.evidence}</li>
@@ -84,13 +74,9 @@ export function TrailPanel({
                   </ol>
                 </section>
               ) : (
-                <button
-                  type="button"
-                  disabled={key === id}
-                  onClick={() => onStart(key)}
-                >
+                <Button disabled={key === id} onClick={() => onStart(key)}>
                   {journal?.steps[key] ? "Resume" : "Start"} {route.title}
-                </button>
+                </Button>
               )}
             </div>
           );

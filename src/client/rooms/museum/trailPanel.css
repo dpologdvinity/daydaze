@@ -11,3 +11,8 @@
   max-height: 42vh;
   overflow: auto;
 }
+.trail-notebook {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
