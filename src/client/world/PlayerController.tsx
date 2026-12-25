@@ -34,6 +34,7 @@ import {
 const LAY_HOLD = stillClipsOf("lay")[0]?.id ?? "built";
 import {
   modelSuffix,
+  shoesOf,
   type Look,
   type Mood,
   type SwimLook,
@@ -113,7 +114,7 @@ import type { WalkState } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { driving } from "./driving.ts";
 import { ignoresKeys } from "./keyTargets.ts";
-import { playGlide, playStep, type Surface } from "../../audio/worldSounds.ts";
+import { playGlide, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
 import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
@@ -129,7 +130,9 @@ import {
 } from "../city/cityStaticStore.ts";
 import { roomSurface } from "../../game/surface.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
-import { playStepFile } from "../../audio/soundFiles.ts";
+import { playCachedSound } from "../../audio/soundFiles.ts";
+import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
+import { useVenue } from "../city/here.ts";
 import { submergedView } from "./submerged.ts";
 import { stick } from "./joystick.ts";
 import { getMeters } from "../effects/high.ts";
@@ -347,10 +350,6 @@ const HIP = 0.95;
 
 /** One footstep: the recording for pavement, planks or sand once it has
  * loaded; otherwise the synthesized step for the material underfoot. */
-function stepOn(surface: Surface): void {
-  if (playStepFile(surface)) return;
-  playStep(surface);
-}
 
 /** How the sea holds her at a point: dry, wading or afloat (always, diving). */
 function stateIn(water: Water | null, at: Vec2): WaterState {
@@ -492,6 +491,7 @@ export function PlayerController({
   // her walking speed, m/s: a stroll at her style's pace, a hurry on long trips
   // carrying apartment furniture: both hands full, so the carry walk
   const { key: carried } = carrying.use();
+  const venue = useVenue(room ?? "city");
   const worn = useMemo(
     () => (carried ? { ...look, gait: "carrying" } : look),
     [look, carried],
@@ -518,6 +518,7 @@ export function PlayerController({
     y: number;
   }>({ el: null, shown: false, x: NaN, y: NaN });
   const stepDist = useRef(0);
+  const alternateStep = useRef(false);
   const swimY = useRef(0);
   const stepOffsetRef = useRef(0);
   const jumpPressed = useRef(false);
@@ -687,6 +688,8 @@ export function PlayerController({
     // and snap directly to the destination ground height in 3D scenes.
     if (player.placeSeq !== seenPlaceSeq.current) {
       seenPlaceSeq.current = player.placeSeq;
+      stepDist.current = 0;
+      lastPos.current.copy(player.pos);
       stepOffsetRef.current = 0;
       jumpPressed.current = false;
       if (uses3D) {
@@ -926,7 +929,11 @@ export function PlayerController({
       state.gl.domElement.dataset.runMode = runMode;
 
     // footsteps: one every stride's half, softer on sand and grass
-    if (moving) {
+    const footContact = footstepContact(
+      wet,
+      !uses3D || (player.walk.grounded && !justJumped && !player.walk.climb),
+    );
+    if (moving && footContact) {
       stepDist.current += Math.hypot(
         player.pos.x - lastPos.current.x,
         player.pos.z - lastPos.current.z,
@@ -940,13 +947,25 @@ export function PlayerController({
           const underfoot: Surface =
             wet === "wade"
               ? "puddle"
-              : room && room !== "city"
-                ? roomSurface(room)
+              : venue !== "city"
+                ? roomSurface(venue)
                 : groundAt(player.pos.x, player.pos.z);
-          stepOn(underfoot);
+          const shoe = shoesOf(worn);
+          const alternate = alternateStep.current;
+          const rate = alternate ? 1.04 : 0.96;
+          alternateStep.current = !alternate;
+          if (
+            !playCachedSound(footstepId(underfoot, shoe, alternate), 0.65, rate)
+          )
+            playCachedSound(
+              footstepId(underfoot, shoe, !alternate),
+              0.65,
+              rate,
+            );
         }
       }
     }
+    if (!footContact) stepDist.current = 0;
     lastPos.current.copy(player.pos);
     coldDesk.moving = moving;
     coldDesk.yaw = player.yaw;

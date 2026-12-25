@@ -1191,6 +1191,22 @@ The Freesound recordings are fetched with `scripts/freesound.mjs` and cut into `
 
 The original courier recordings are archived in `original-assets/freesound/`. Rebuild their trimmed Opus and MP3 one-shots with `scripts/imports/import-courier-sounds.sh`.
 
+### Recorded footsteps
+
+| Title                                                 | Author             | License   | URL                                                                 | Used for                                                         |
+| ----------------------------------------------------- | ------------------ | --------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Footsteps on Concrete                                 | jpkweli            | CC0 1.0   | https://freesound.org/people/jpkweli/sounds/154774/                 | Recorded pavement steps; trimmed and level adjusted.             |
+| Footsteps on tile                                     | theshuggie         | CC0 1.0   | https://freesound.org/people/theshuggie/sounds/371015/              | Recorded tile steps; trimmed and level adjusted.                 |
+| Hiking boot footsteps on grass                        | Fission9           | CC0 1.0   | https://freesound.org/people/Fission9/sounds/521587/                | Grass and filtered soft-floor steps; trimmed and level adjusted. |
+| Footsteps rock dry floor walk run                     | Vrymaa             | CC0 1.0   | https://freesound.org/people/Vrymaa/sounds/770084/                  | Recorded gravel steps; trimmed and level adjusted.               |
+| Footsteps heels on concrete floor walking medium pace | ralph.whitehead    | CC0 1.0   | https://freesound.org/people/ralph.whitehead/sounds/565705/         | Recorded heel steps; trimmed and level adjusted.                 |
+| Footsteps on different surfaces                       | congusbongus       | CC-BY 3.0 | https://opengameart.org/content/footsteps-on-different-surfaces     | Wood, metal and water step edits; level adjusted.                |
+| footstep-wood.wav                                     | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38876/                   | Original wood recording in the footsteps pack.                   |
+| fboots on aluminum ladder 01                          | Eelke              | CC-BY 3.0 | https://freesound.org/people/Eelke/sounds/462598/                   | Original metal recording in the footsteps pack.                  |
+| Water Footsteps                                       | EminYILDIRIM       | CC-BY 3.0 | https://freesound.org/people/EminYILDIRIM/sounds/608663/            | Original water recording in the footsteps pack.                  |
+| footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
+| Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
+
 ### Street-food recordings
 
 | Title                                       | Author             | License   | URL                                                            | Used for                                                                                                 |

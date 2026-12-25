@@ -34,8 +34,12 @@ Demes
 Dimaculangan
 Dumont
 Dyipni
+Eelke
 Eliseevsky
+Emin
 Fabi
+Fantozzi
+Fantozzi’s
 Ferreira
 Garip
 Garreth
@@ -140,6 +144,7 @@ Ulan
 Usuario
 Villanueva
 Voss
+Vrymaa
 Walang
 Warriorcats
 Weimer
@@ -147,6 +152,7 @@ Wikociewie
 Wilcon
 Wojack
 Woodside
+YILDIRIM
 Yann
 Zakharov
 Zbrojmistrz
@@ -449,6 +455,7 @@ comeup
 comf
 comfdespl
 commontree
+congusbongus
 continuumreed
 cookoff
 coppa
@@ -598,6 +605,7 @@ faststart
 fattoush
 fawcett
 faydaen
+fboots
 feely
 fergie
 feuille
@@ -820,6 +828,7 @@ joshwoodward
 josé
 joão
 jpgs
+jpkweli
 jpop
 jpujolar
 junglebook
@@ -1478,6 +1487,7 @@ supergrip
 suya
 swifterik
 swiftshader
+swuing
 sychra
 syrsly
 tableditabc
@@ -1509,6 +1519,7 @@ teng
 teodoro
 terno
 texels
+theshuggie
 theys
 thingiverse
 thisoldtractor

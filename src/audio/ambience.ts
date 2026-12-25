@@ -10,6 +10,7 @@ import {
   WEED_SOUND_IDS,
   type OneShotId,
 } from "./soundIds.ts";
+import { footstepsFor } from "./footstepIds.ts";
 import { allows, type ContentTier } from "../game/age.ts";
 import { daylightAt } from "../game/city/daylight.ts";
 
@@ -118,7 +119,7 @@ export function soundsFor(
   room: RoomId,
   tier: ContentTier = "teen",
 ): readonly OneShotId[] {
-  const sounds: OneShotId[] = [...ROOM_DOOR_SOUND_IDS];
+  const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
   if (
     room === "garden" ||
@@ -128,9 +129,6 @@ export function soundsFor(
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "city")
     sounds.push(
-      "step-pavement",
-      "step-wood",
-      "step-sand",
       ...CAR_DOOR_SOUND_IDS,
       ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
