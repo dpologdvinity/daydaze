@@ -3639,6 +3639,14 @@ export const CREDITS: readonly {
           "The Man bun, Brushed-up crop, Textured crop, Slick side part, Side-swept fringe, Messy crop and Long slicked back hairstyles: hair sculpted without a texture and combed with the strand image. The Man bun is fitted by its own crown and grown from the scalp. The Brushed-up crop is fitted by its source reference cap (art/doll/blender/refit_hair.py).",
       },
       {
+        title: "Male Fashion Hair collection 08 lowpoly haircard",
+        author: "Vincent Page",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/a60076ccce524d30867ac88fe994870c",
+        usedFor:
+          "Three hairstyles (long half up, Viking undercut and slicked flow) from the untextured hair-card collection, split from their mannequins and fitted to both dolls. A generated strand image adds tintable detail and soft edges (art/doll/blender/split_vp08.py and refit_hair.py).",
+      },
+      {
         title: "12 Real-time woman Hairstyles collection 09",
         author: "Vincent Page",
         license: "CC-BY 4.0",
