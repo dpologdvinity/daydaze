@@ -114,6 +114,7 @@ import {
   type Look,
   type Mood,
   type SwimLook,
+  bodyOf,
 } from "../game/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
@@ -801,7 +802,7 @@ export function App() {
         const now = Date.now();
         coldDesk.lastPlayerSneezeAt = now;
         coldDesk.lastSneezeCovered = tissueReady(coldDesk.cold, now);
-        playSneeze(0);
+        playSneeze(0, bodyOf(latest.current.look) !== "masculine");
         setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
     };
@@ -874,6 +875,8 @@ export function App() {
       const now = Date.now();
       const dt = Math.max(0.1, Math.min(5, (now - prevNow) / 1000));
       const cur = latest.current.cold;
+      const isFemale = bodyOf(latest.current.look) !== "masculine";
+      coldDesk.isFemale = isFemale;
       const moving = cur.resting ? false : coldDesk.moving;
       const inBed = coldDesk.onBedOrCouch || here.room === "hospital";
       const stepped = stepCold(cur, now, dt, { moving, inBed });
@@ -908,14 +911,14 @@ export function App() {
               coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
               coldDesk.pendingSneezeCovered = false;
               coldDesk.lastPlayerSneezeAt = Date.now();
-              playSneeze(0);
+              playSneeze(0, isFemale);
             }
           }, 1800);
           nextCold = markSneezed(nextCold, now);
         } else if (react("sneeze")) {
           coldDesk.lastPlayerSneezeAt = now;
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
-          playSneeze(0);
+          playSneeze(0, isFemale);
           nextCold = markSneezed(nextCold, now);
         }
       } else {
@@ -940,13 +943,13 @@ export function App() {
                 (stageNow === "severe" || stageNow === "flu" ? 0.35 : 0.18)
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
-              playCough(bad, 0);
+              playCough(bad, 0, isFemale);
               if (shouldDoubleCough(nextCold, now, coldRoll())) {
                 if (doubleCoughTimer !== null)
                   window.clearTimeout(doubleCoughTimer);
                 doubleCoughTimer = window.setTimeout(() => {
                   doubleCoughTimer = null;
-                  playCough(bad, 0);
+                  playCough(bad, 0, isFemale);
                 }, 650);
               }
             }
