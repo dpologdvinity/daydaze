@@ -117,8 +117,9 @@ const MartWatch = lazy(() =>
   import("../inventory/MartWatch.tsx").then((m) => ({ default: m.MartWatch })),
 );
 
-// Enough for the environment map, face textures and reflector to settle.
-const STILL_FRAMES = 4;
+// Enough for the environment map, face textures and reflector to settle, and
+// the 10 that `data-frames` counts up to, which tests and screenshots wait on.
+const STILL_FRAMES = 10;
 
 // The Speedway and the park are big and rarely visited, so their code loads on first arrival.
 const Speedway = lazy(() =>
