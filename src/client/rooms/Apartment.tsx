@@ -53,6 +53,7 @@ import { CookingDisplay } from "./homeCooking/CookingDisplay.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
+import { StarChart } from "./stargazing/StarChart.tsx";
 import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
@@ -140,6 +141,7 @@ export function Apartment({
       <Walls />
       <HungPainting />
       {onHome && <ApartmentPhotos />}
+      {onHome && <StarChart />}
       <PotteryShelf />
       <BouquetVase />
       {wall.map(({ item, lit, key }) => (
