@@ -697,11 +697,40 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/sandyrb/sounds/41385/",
         usedFor: "Cold wet/severe cough (`cough-wet.ogg`).",
       },
+      {
+        title: "sneeze",
+        author: "jes5ika",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/jes5ika/sounds/370761/",
+        usedFor: "Cold female sneeze one-shot (`sneeze-f-b.ogg`).",
+      },
+      {
+        title: "Girl Cough",
+        author: "thatkellytrna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/thatkellytrna/sounds/425777/",
+        usedFor: "Cold female mild cough (`cough-mild-f.ogg`, trimmed).",
+      },
+      {
+        title: "girl_coughing",
+        author: "JollySea",
+        license: "CC BY 4.0",
+        url: "https://freesound.org/people/JollySea/sounds/30830/",
+        usedFor: "Cold female severe cough (`cough-severe-f.ogg`).",
+      },
     ],
   },
   {
     title: "3D models",
     entries: [
+      {
+        title: "Free Vintage Instant Film Camera 3d Model",
+        author: "mah.in",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/free-vintage-instant-film-camera-3d-model-5de7f395a4d244c4ab20038d7824574d",
+        usedFor:
+          "Vintage instant camera on the apartment photo shelf, with three detail levels.",
+      },
       {
         title: "Telescope",
         author: "Deadfish Entertainment",
