@@ -1055,13 +1055,17 @@ test("a second tab's write is adopted, so the first tab never overwrites it", ()
 
 test("adopting another tab's save keeps the furthest car meet journal", () => {
   const mine = createDefaultSave("Mine");
+  const withMeets = (save: SaveV1, carMeets: SaveV1["carMeets"]): SaveV1 => ({
+    ...save,
+    ...(carMeets ? { carMeets } : {}),
+  });
   const adopt = (
     stored: SaveV1["carMeets"],
     current: SaveV1["carMeets"],
   ): SaveV1["carMeets"] =>
     adoptStoredSave(
-      { ...mine, carMeets: current },
-      serializeSave({ ...mine, coins: mine.coins + 1, carMeets: stored }),
+      withMeets(mine, current),
+      serializeSave(withMeets({ ...mine, coins: mine.coins + 1 }, stored)),
       "Guest",
     )?.carMeets;
   // each journal field keeps its own maximum
