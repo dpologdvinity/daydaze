@@ -11,6 +11,7 @@ import {
   arrest,
   captureTime,
   commitCrime,
+  fledFightIntervention,
   payBail,
   responseFor,
   starsOf,
@@ -27,6 +28,15 @@ const hidden = { inSight: false, hiding: true };
 
 test("a clean record has no stars", () => {
   assert.equal(starsOf(NOT_WANTED), 0);
+});
+
+test("fleeing a police intervention requires running away from the officer", () => {
+  const player = [0, 0] as const;
+  const officer = [-3, 0] as const;
+  assert.equal(fledFightIntervention(player, officer, player, true), false);
+  assert.equal(fledFightIntervention(player, officer, [3, 0], false), false);
+  assert.equal(fledFightIntervention(player, officer, [-2, 0], true), false);
+  assert.equal(fledFightIntervention(player, officer, [2, 0], true), true);
 });
 
 test("crimes raise stars: shoplifting a little, a heist a lot", () => {

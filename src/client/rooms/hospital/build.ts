@@ -136,60 +136,6 @@ const NAME = textSign("hospital-name", 256, 44, "#ffffff", "#17506a", [
 ]);
 const AED = textSign("hospital-aed", 64, 64, "#2f8f4e", "#ffffff", ["AED"]);
 
-/** One caster-wheeled ward bed with the head raised, a blanket and rails. */
-function wardBed(kit: Kit) {
-  const { x, z0, z1 } = BED;
-  const zc = (z0 + z1) / 2;
-  const len = z1 - z0;
-  // frame and casters
-  kit.box("metal", STEEL, [x, 0.4, zc], [0.86, 0.08, len - 0.1]);
-  for (const sx of [-0.36, 0.36])
-    for (const sz of [z0 + 0.15, z1 - 0.15]) {
-      kit.cyl("matte", "#2a2d30", [x + sx, 0.07, sz], 0.12, 0.05, [
-        0,
-        0,
-        Math.PI / 2,
-      ]);
-      kit.cyl("metal", STEEL, [x + sx, 0.22, sz], 0.035, 0.28);
-    }
-  // mattress: flat foot section, head section raised
-  kit.box("matte", "#e9eef0", [x, 0.52, zc + 0.3], [0.84, 0.16, 1.15]);
-  kit.box(
-    "matte",
-    "#e9eef0",
-    [x, 0.72, z0 + 0.46],
-    [0.84, 0.14, 0.78],
-    [0.5, 0, 0],
-  );
-  // blanket over the legs, folded back at the top
-  kit.box("matte", "#8fc0d0", [x, 0.64, zc + 0.35], [0.88, 0.1, 0.95]);
-  kit.box("matte", "#f4f6f6", [x, 0.7, zc - 0.12], [0.88, 0.04, 0.2]);
-  kit.box(
-    "matte",
-    "#f7f9f9",
-    [x, 0.92, z0 + 0.34],
-    [0.5, 0.1, 0.3],
-    [0.5, 0, 0],
-  );
-  // headboard and footboard panels, pale laminate
-  kit.box("matte", "#cdb48f", [x, 0.78, z0 - 0.03], [0.9, 0.7, 0.05]);
-  kit.box("matte", "#cdb48f", [x, 0.62, z1 + 0.03], [0.9, 0.42, 0.05]);
-  // half rails with a call-button grip
-  for (const sx of [-0.45, 0.45]) {
-    kit.box("metal", STEEL, [x + sx, 0.84, z0 + 0.8], [0.03, 0.04, 0.9]);
-    kit.box("metal", STEEL, [x + sx, 0.7, z0 + 0.8], [0.03, 0.03, 0.9]);
-    for (const dz of [0.4, 1.2])
-      kit.box("metal", STEEL, [x + sx, 0.74, z0 + dz], [0.03, 0.2, 0.03]);
-  }
-  kit.box("gloss", "#e6e8ea", [x + 0.47, 0.8, z0 + 1.35], [0.04, 0.05, 0.1]);
-  kit.sphere(
-    "glow",
-    "#ff5b4a",
-    [x + 0.495, 0.8, z0 + 1.35],
-    [0.03, 0.03, 0.03],
-  );
-}
-
 /** The IV pole with a hanging bag and a drip line to the bed. */
 function ivPole(kit: Kit, x: number, z: number) {
   kit.cyl("metal", STEEL, [x, 0.95, z], 0.03, 1.9);
@@ -446,7 +392,6 @@ export function buildHospital(kit: Kit) {
   for (const x of [-4, 0, 4])
     for (const z of [-2.6, 0.2, 2.8])
       troffer(kit, [x, HEIGHT, z], [1.2, 0.6], COLD);
-  wardBed(kit);
   ivPole(kit, -2.2, -2.55);
   bedHead(kit);
   cabinet(kit, -4.5, -3.55);

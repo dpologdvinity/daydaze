@@ -4,11 +4,18 @@
 // walkers, and Pedestrians.tsx draws each walker where her street state
 // (game/city/streetKnocks.ts) puts her. Plain module values, read each frame.
 
-import { newStreet, type StreetState } from "../../game/city/streetKnocks.ts";
+import {
+  newStreet,
+  streetPose,
+  type StreetPose,
+  type StreetState,
+} from "../../game/city/streetKnocks.ts";
+import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import type { TrafficHit } from "../../game/city/traffic.ts";
 import type { HeistFrame } from "../../game/city/heist.ts";
 import type { ChaseFrame } from "../../game/city/chase.ts";
 import { wallSeconds } from "../../game/clock.ts";
+import { mountedWalkers } from "../world/cold.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 
 export const streetHits: {
@@ -21,6 +28,30 @@ export const streetHits: {
   heist: HeistFrame | null;
   chase: ChaseFrame | null;
 } = { walkers: new Map(), hit: null, alarms: 0, heist: null, chase: null };
+
+const livePose: StreetPose = {
+  x: 0,
+  z: 0,
+  yaw: 0,
+  held: false,
+  reaction: null,
+};
+
+/** A changed walker position, consumed immediately by a nearest-person scan. */
+export function liveStreetPose(
+  index: number,
+  time: number,
+): StreetPose | undefined {
+  const state = streetHits.walkers.get(index);
+  return state && streetPose(PEDESTRIANS[index], state, time, livePose);
+}
+
+/** Use the displayed position, including cold-related avoidance and pauses. */
+export function encounterPose(index: number, time: number) {
+  const live = liveStreetPose(index, time);
+  const displayed = mountedWalkers.get(index);
+  return displayed ? { ...displayed, held: live?.held ?? false } : live;
+}
 
 /** Walker `i`'s street state, made the first time a car comes near her. */
 export function walkerState(i: number): StreetState {
