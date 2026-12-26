@@ -197,6 +197,7 @@ import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
+import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/florist.ts";
 import {
   arrangeGardenBouquet,
@@ -358,6 +359,11 @@ const FurnitureShelf = lazy(() =>
 const TrailPanel = lazy(() =>
   import("./rooms/museum/TrailPanel.tsx").then((m) => ({
     default: m.TrailPanel,
+  })),
+);
+const AquascapePanel = lazy(() =>
+  import("./rooms/aquascape/AquascapePanel.tsx").then((m) => ({
+    default: m.AquascapePanel,
   })),
 );
 const GardenBouquetPanel = lazy(() =>
@@ -2075,7 +2081,27 @@ export function App() {
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}
-            />
+            >
+              {save.home.furniture.some(
+                (item) => item.id === "aquarium-tank",
+              ) && (
+                <AquascapePanel
+                  config={save.home.aquascape}
+                  discovered={save.visited.includes("aquarium")}
+                  onChange={(draft) =>
+                    setSave((s) => {
+                      const aquascape = changeAquascape(
+                        draft,
+                        s.visited.includes("aquarium"),
+                      );
+                      return aquascape
+                        ? { ...s, home: { ...s.home, aquascape } }
+                        : s;
+                    })
+                  }
+                />
+              )}
+            </ApartmentPanel>
           </LazyPanel>
         )}
         {here.room === "jail" && (

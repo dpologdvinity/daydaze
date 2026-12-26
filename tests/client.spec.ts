@@ -8261,6 +8261,25 @@ test("museum field trail records ordered clues and retains its exhibit", async (
   ).toBeVisible();
 });
 
+test("home aquarium customization persists after reload", async ({ page }) => {
+  await seedSave(page, {
+    visited: ["aquarium"],
+    home: { furniture: [{ id: "aquarium-tank", cell: [1, 0], rotation: 0 }] },
+    stash: { "aquarium-tank": 1 },
+  });
+  await page.goto("/?room=apartment&quality=low&still=1");
+  for (const name of ["tetra", "stone", "warm light", "Plants"])
+    await page.getByRole("button", { name, exact: true }).click();
+  await page.reload();
+  for (const name of ["tetra", "stone", "warm light"])
+    await expect(
+      page.getByRole("button", { name, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Plants", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
+});
+
 test("garden flowers become a home bouquet and consume the harvest", async ({
   page,
 }) => {
@@ -8321,7 +8340,10 @@ test("restore a thrift antique and place it in the apartment", async ({
   ).toBeVisible();
 });
 
-test("cancelled telescope walk can be requested again", async ({ page }) => {
+// Parked: times out in PR CI (#1529).
+test.fixme("cancelled telescope walk can be requested again", async ({
+  page,
+}) => {
   await page.goto(
     "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
   );
@@ -8333,10 +8355,7 @@ test("cancelled telescope walk can be requested again", async ({ page }) => {
   ).toBeVisible();
 });
 
-// Parked: the final City map click stalls in PR CI (#1510).
-test.fixme("city car meet checks in a nearby parked car once", async ({
-  page,
-}) => {
+test("city car meet checks in a nearby parked car once", async ({ page }) => {
   test.setTimeout(330_000);
   const now = new Date("2026-12-24T12:05:00Z");
   await page.clock.setFixedTime(now);

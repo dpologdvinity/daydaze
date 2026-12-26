@@ -18,10 +18,10 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { TREE_VARIANTS, type TreeSpot } from "../../game/city/plan.ts";
-import { TREE_LOW_FAR } from "../../game/city/tuning.ts";
 import { leafTint } from "../../game/city/treeLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { useDetail } from "../world/quality.ts";
+import { useGraphics, useDetail } from "../world/quality.ts";
+import { TREE_LOW_RANGE, TREE_NEAR_RANGE } from "../../game/city/lod.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
@@ -29,8 +29,6 @@ import { disposeInstanced } from "./dispose.ts";
 import { isMesh } from "../world/guards.ts";
 
 const MODELS = "/models/nature";
-/** Trees nearer than this (meters, from where the plan was cut) get full detail. */
-const NEAR = 45;
 /** The most trees of one model at one detail level. */
 const CAPACITY = 160;
 /** The models stand 7.5-12 m already; each spot's own scale varies them. */
@@ -134,12 +132,14 @@ function place(
   at: readonly [number, number],
   allFar: boolean,
   autumn: boolean,
+  nearRange: number,
+  lowFar: number,
 ) {
   const counts = new Map<THREE.InstancedMesh, number>();
   for (const t of spots) {
     const d = Math.hypot(t.x - at[0], t.z - at[1]);
-    if (allFar && d > TREE_LOW_FAR) continue;
-    const near = !allFar && d < NEAR;
+    if (allFar && d > lowFar) continue;
+    const near = !allFar && d < nearRange;
     const parts = (near ? levels.near : levels.far)[t.variant] ?? [];
     q.setFromAxisAngle(up, t.yaw);
     p.set(t.x, 0, t.z);
@@ -166,14 +166,17 @@ function place(
 
 export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
   const low = useDetail() === "low";
+  const { lod } = useGraphics();
+  const nearRange = TREE_NEAR_RANGE[lod];
+  const lowFar = TREE_LOW_RANGE[lod];
   const far = useLevel(true);
   // the low tier draws every tree far off, so its near level is the cached
   // far models (never filled): the full-detail files are never fetched
   const near = useLevel(low);
   const { spots, at } = cityTrees.use();
   useEffect(() => {
-    place({ near, far }, spots, at, low, autumn);
-  }, [near, far, spots, at, low, autumn]);
+    place({ near, far }, spots, at, low, autumn, nearRange, lowFar);
+  }, [near, far, spots, at, low, autumn, nearRange, lowFar]);
   const all = useMemo(() => [...near.flat(), ...far.flat()], [near, far]);
   // dim with the night like the rest of the city (dimForDay in meshes.ts)
   const { neon } = useDaylight();
