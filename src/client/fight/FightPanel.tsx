@@ -17,6 +17,7 @@ import {
 import type { RoomId } from "../../game/roomTypes.ts";
 import { Button, Panel } from "../ui/kit/index.ts";
 import { playerSpot } from "../world/playerSpot.ts";
+import { driving } from "../world/driving.ts";
 import {
   encounterPose,
   streetSeconds,
@@ -80,7 +81,12 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
       tickFight();
       if (fightHud.get().bout) return;
       if (!fightPosition.eligible) {
-        if (fightHud.get().near !== null) fightHud.set({ near: null });
+        // in a car the encounter panel would sit over the car's controls, and
+        // a note from the sidewalk ("They walk away.") no longer applies
+        const inCar = !!driving.session || !!driving.passenger;
+        const { near, note } = fightHud.get();
+        if (near !== null || (inCar && note))
+          fightHud.set(inCar ? { near: null, note: "" } : { near: null });
         return;
       }
       const street = venue === "city";

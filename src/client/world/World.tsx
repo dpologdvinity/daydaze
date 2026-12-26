@@ -122,8 +122,9 @@ const MartWatch = lazy(() =>
   import("../inventory/MartWatch.tsx").then((m) => ({ default: m.MartWatch })),
 );
 
-// Enough for the environment map, face textures and reflector to settle.
-const STILL_FRAMES = 4;
+// Enough for the environment map, face textures and reflector to settle, and
+// the 10 that `data-frames` counts up to, which tests and screenshots wait on.
+const STILL_FRAMES = 10;
 
 // The Speedway and the park are big and rarely visited, so their code loads on first arrival.
 const Speedway = lazy(() =>
@@ -401,7 +402,8 @@ function FrameCount({ still }: { still: boolean }) {
   const later = useRef(0);
   useFrame(({ gl }) => {
     if (count.current >= 10) {
-      if (++later.current % 30 === 0) {
+      // a still scene draws only on demand, so it records every frame it draws
+      if (++later.current % 30 === 0 || still) {
         gl.domElement.dataset.calls = String(gl.info.render.calls);
         gl.domElement.dataset.triangles = String(gl.info.render.triangles);
         gl.domElement.dataset.programs = String(gl.info.programs?.length ?? 0);
