@@ -18,6 +18,7 @@ import {
   findPursuitSpawn,
   OFFICER_STOP_DISTANCE,
 } from "../../game/wanted/pursuitSpawn.ts";
+import { isStalled, stallTime } from "../../game/wanted/stall.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { npcSpawnClear, stepNpcActor } from "../world/npcSolids.ts";
 import { getCityStatics } from "./cityStaticStore.ts";
@@ -53,6 +54,7 @@ export function PlayerPursuit({ player }: { player: Player }) {
     let captureMs = 0;
     let respondingInCar = false;
     let nextDispatch = 0;
+    let stalledMs = 0;
     let intervention: { start: Vec2; officer: Vec2; until: number } | null =
       null;
     let previous = performance.now();
@@ -152,6 +154,16 @@ export function PlayerPursuit({ player }: { player: Player }) {
           const moved = Math.hypot(next[0] - unit[0], next[1] - unit[1]);
           unit[0] = next[0];
           unit[1] = next[1];
+          if (!respondingInCar) {
+            stalledMs = stallTime(stalledMs, dt, step, moved, sees);
+            // Pinned by a prop: drop the unit so dispatch finds a clear approach.
+            if (isStalled(stalledMs)) {
+              unit = null;
+              stalledMs = 0;
+              nextDispatch = now;
+              return;
+            }
+          }
           distance = Math.hypot(target[0] - unit[0], target[1] - unit[1]);
           walk.current.speed = dt > 0 ? (moved * 1000) / dt : 0;
         }
