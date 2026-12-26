@@ -14,12 +14,14 @@ export function CityHobbyProp({
   depth,
   height,
   fallback = null,
+  shade,
 }: {
   model: string;
   width: number;
   depth: number;
   height: number;
   fallback?: ReactNode;
+  shade?: string | undefined;
 }) {
   const quality = useQuality();
   const anchor = useRef<Group>(null);
@@ -49,6 +51,7 @@ export function CityHobbyProp({
       width={width}
       depth={depth}
       height={height}
+      shade={shade}
     />
   );
   return (
