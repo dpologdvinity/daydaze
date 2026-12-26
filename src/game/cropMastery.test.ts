@@ -18,7 +18,11 @@ import {
   cleanGarden,
 } from "./garden.ts";
 import { must } from "./typed.ts";
-import { mergeCropMastery } from "./cropMastery.ts";
+import {
+  cleanCropMastery,
+  mergeCropMastery,
+  recordHarvest,
+} from "./cropMastery.ts";
 
 test("a farm harvest updates mastery once, while an unripe or empty plot does not", () => {
   const start = 1_000_000;
@@ -144,4 +148,33 @@ test("merging a newly discovered crop retains both existing and incoming records
   assert.equal(local.carrot, undefined);
   assert.equal(mergeCropMastery(merged, remote, ids), merged);
   assert.equal(mergeCropMastery(merged, local, ids), merged);
+});
+
+test("legacy records without plots or a rare count still clean, count and merge", () => {
+  const ids = ["carrot"] as const;
+  assert.deepEqual(
+    cleanCropMastery({ carrot: { harvests: 2, rare: "x" } }, ids),
+    { carrot: { harvests: 2, rare: 0 } },
+  );
+  assert.deepEqual(cleanCropMastery("nope", ids), {});
+  const legacy = { carrot: { harvests: 2, rare: 0 } };
+  assert.deepEqual(recordHarvest(legacy, "carrot", false, 3).carrot, {
+    harvests: 3,
+    rare: 0,
+    plots: { 3: { harvests: 1, rare: 0 } },
+  });
+  const twice = recordHarvest(
+    recordHarvest({}, "carrot", true, 1),
+    "carrot",
+    false,
+    1,
+  );
+  assert.deepEqual(twice.carrot?.plots, { 1: { harvests: 2, rare: 1 } });
+  const capped = { carrot: { harvests: 100_000, rare: 0 } };
+  assert.equal(recordHarvest(capped, "carrot", true, 0), capped);
+  // neither side has plot data: the larger legacy total simply wins
+  assert.deepEqual(
+    mergeCropMastery(legacy, { carrot: { harvests: 5, rare: 1 } }, ids),
+    { carrot: { harvests: 5, rare: 1 } },
+  );
 });
