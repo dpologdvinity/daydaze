@@ -132,6 +132,111 @@ export const CREDITS: readonly {
           "Generated for Daydaze: ambience, sound effects and two music beds.",
       },
       {
+        title: "Picking up a small item",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/822565/",
+        usedFor: "Picking up a permanent city collectible.",
+      },
+      {
+        title: "Item Pickup V1",
+        author: "DeltaCode",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/DeltaCode/sounds/678384/",
+        usedFor: "Confirming a city collectible discovery.",
+      },
+      {
+        title: "XP Gain",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878620/",
+        usedFor: "Museum donation reward.",
+      },
+      {
+        title: "Paper Folding 01",
+        author: "Anthousai",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Anthousai/sounds/398896/",
+        usedFor: "Folding paper crafts.",
+      },
+      {
+        title: "Plants or Straw, Hay, Dried Cereals",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/734643/",
+        usedFor: "Assembling straw and flower crafts.",
+      },
+      {
+        title: "Tea Pot Set Down",
+        author: "TheHiraHira",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/TheHiraHira/sounds/460243/",
+        usedFor: "Setting down a finished ceramic keepsake.",
+      },
+      {
+        title: "Tap Water 1",
+        author: "OwlStorm",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/OwlStorm/sounds/212177/",
+        usedFor: "Washing ingredients.",
+      },
+      {
+        title: "Beginner Chopping Vegetables on a Cutting Board",
+        author: "megahope",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/megahope/sounds/829282/",
+        usedFor: "Chopping ingredients.",
+      },
+      {
+        title: "Mixing",
+        author: "artur_mb",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/artur_mb/sounds/671469/",
+        usedFor: "Mixing ingredients.",
+      },
+      {
+        title: "Sizzling",
+        author: "eqavox",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/eqavox/sounds/683522/",
+        usedFor: "Heating food in a pan.",
+      },
+      {
+        title: "Plates Set Down",
+        author: "davjanus",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/davjanus/sounds/420440/",
+        usedFor: "Plating a meal.",
+      },
+      {
+        title: "Clicker Training",
+        author: "EricsSoundschmiede",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/EricsSoundschmiede/sounds/513862/",
+        usedFor: "Pet training and show cues.",
+      },
+      {
+        title: "small Applause",
+        author: "kywr",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kywr/sounds/241985/",
+        usedFor: "Audience applause at the end of a pet show.",
+      },
+      {
+        title: "Water falling on grass.WAV",
+        author: "14G_Panska_SosnaM",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/14G_Panska_SosnaM/sounds/419407/",
+        usedFor: "Watering crops at the farm and community garden.",
+      },
+      {
+        title: "The Rustle of a Bush",
+        author: "Montacue",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Montacue/sounds/178615/",
+        usedFor: "Picking ripe crops at the farm and community garden.",
+      },
+      {
         title: "dig.wav",
         author: "zepurple",
         license: "CC0 1.0",
@@ -154,6 +259,13 @@ export const CREDITS: readonly {
         url: "https://freesound.org/people/zepurple/sounds/540265/",
         usedFor:
           "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
+      },
+      {
+        title: "Item Get",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878616/",
+        usedFor: "Rare harvest reward.",
       },
       {
         title: "Fishing Rod Cast - Swoosh",
@@ -3244,6 +3356,126 @@ export const CREDITS: readonly {
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
       },
       {
+        title: "Wicker Basket",
+        author: "Dudzy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/8f1a56956f5d454fa67c637a707fc9b0",
+        usedFor: "Craft studio shelf (three detail levels).",
+      },
+      {
+        title: "Fishing Bobber Red & White",
+        author: "cody977",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bf30a035c30340c3a0e3db1c7788a3a5",
+        usedFor: "Animated fishing float (three detail levels).",
+      },
+      {
+        title: "Simple Button",
+        author: "Blender3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c43d7365730c4d15ad20181b31d4d363",
+        usedFor:
+          "City button keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Ensign Midget (model 55) — a miniature camera",
+        author: "Virtual Museums of Małopolska",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/6b166fb7157f4416b4bd509484c98696",
+        usedFor:
+          "City miniature keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "I Heart Lightning Charm",
+        author: "vivaciousdark",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b32a5eb14d304a1b9b02eedadbfa49d7",
+        usedFor:
+          "City charm keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Wooden cutting board",
+        author: "Enkarra",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90ca8b84767543f8aee1427954df4323",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Fossil - photogrammetry",
+        author: "scotdiver",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/4690d103c9ac40dbab64cd4a096e135c",
+        usedFor:
+          "City fossil keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Waw-7bcca5 Roman Enamelled Disc Brooch",
+        author: "WestMidlandsFLA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/28ac69c31023476cb568d68b24a35d27",
+        usedFor:
+          "City pin keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Papers & Envelopes",
+        author: "Michael V",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/303f54d7a6e84aad9af3f341c2fa4ad7",
+        usedFor:
+          "City postcard keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Kitchen Cooking Pot",
+        author: "Replexx",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c2acd4b4956c4a04a7bd7402bf918743",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Old fishing reel",
+        author: "radioape",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ac429a9eefc84591bcd1ed0fed1b07fd",
+        usedFor: "Fishing rod reel (three detail levels).",
+      },
+      {
+        title: "Roll of Stamps",
+        author: "josephcan232",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cfdbc2a701d1456faad2fa2f42617ffa",
+        usedFor:
+          "City stamp keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Old Tea Cup",
+        author: "Saba.Lanchava",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/eec2cfa2536d42239b3b3c1ca2021c51",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Brass Coins",
+        author: "kirubis",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3f9bc2a0d4c04b548799c5a10ac08be3",
+        usedFor:
+          "City token keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Heirloom Tomato",
+        author: "Abby Crawford",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/heirloom-tomato-72f284b2cbfd4a2192e35764195b4ae7",
+        usedFor: "Home cooking ingredient display (three detail levels).",
+      },
+      {
+        title: "Gold Trophy",
+        author: "Juliana Mills",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/gold-trophy-a0dfdd95d7bf4de0903df5737c85b392",
+        usedFor: "Zoo pet show trophy display (three detail levels).",
+      },
+      {
         title: "Giraffe",
         author: "BlueMesh",
         license: "CC-BY 4.0",
@@ -4614,6 +4846,46 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/chicken-rigged-6e3b93c078114c52bfe4cfa08b9843eb",
         usedFor:
           "Sunny Acres Farm chickens, with idle, walk, peck and sit clips.",
+      },
+      {
+        title: "Seth Becker Foliage - Carrot",
+        author: "sbecker2048",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/70ce290a382f413fbc60ceb3fb4ffce2",
+        usedFor:
+          "Mature carrot plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Tomato Plant",
+        author: "zvanstone",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e0b559690e384fc0a9f3a05913f609c4",
+        usedFor:
+          "Mature tomato plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Maize Corn Plant",
+        author: "gilles.schaeck",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5fd3b104d8104519b061469c365d4974",
+        usedFor:
+          "Mature corn plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Wheat",
+        author: "DittyDos",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/16dfae0b9c3d46f5a0c33a8bf4831248",
+        usedFor:
+          "Mature wheat plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Fruit and vegetable basket",
+        author: "Katydid",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/fruit-and-vegetable-basket-426cae0261f14f518210bd9253d48f80",
+        usedFor:
+          "Harvest basket by Sunny Acres Farm's produce stand, decimated and textures reduced.",
       },
       {
         title: "Farm Buildings Pack",

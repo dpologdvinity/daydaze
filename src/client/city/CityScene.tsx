@@ -31,6 +31,7 @@ import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail, useGraphics } from "../world/quality.ts";
 import { DRAW_FAR } from "../../game/graphics.ts";
+import { CityFinds } from "./CityFinds.tsx";
 import { StreetFood } from "./StreetFood.tsx";
 import { StreetDealer } from "./StreetDealer.tsx";
 import { CitySky } from "./CitySky.tsx";
@@ -820,6 +821,7 @@ export function CityScene({
         <PlayerCar player={player} parked={car} onPark={onPark} />
       </Suspense>
       <GasStations player={player} />
+      <CityFinds player={player} />
       <Pedestrians player={player} />
       <ChatGroups player={player} />
       <SidewalkTrips player={player} />

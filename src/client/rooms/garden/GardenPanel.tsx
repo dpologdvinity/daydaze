@@ -3,6 +3,7 @@
 // and neighbor gardener interactions.
 
 import { Panel } from "../../ui/kit/index.ts";
+import { CropMasteryList } from "../../ui/CropMasteryList.tsx";
 import { useState, type JSX } from "react";
 import {
   GARDEN_CROP_IDS,
@@ -18,7 +19,9 @@ const DEBUG = readFlags().debug;
 export function GardenPanel(): JSX.Element {
   const { garden, coins, claim, plant, water, harvest, skipTime } =
     useGardenState();
-  const [activeTab, setActiveTab] = useState<"beds" | "storage">("beds");
+  const [activeTab, setActiveTab] = useState<"beds" | "storage" | "mastery">(
+    "beds",
+  );
   const [selectedCrop, setSelectedCrop] = useState<GardenCropId>("tomato");
   const [message, setMessage] = useState<string>("");
 
@@ -56,7 +59,7 @@ export function GardenPanel(): JSX.Element {
     const res = harvest(plotIndex);
     if (res) {
       setMessage(
-        `Harvested ${res.yieldCount} ${GARDEN_CROPS[res.crop].name} (+${res.coins} coins)! Added to produce storage.`,
+        `Harvested ${res.yieldCount} ${GARDEN_CROPS[res.crop].name} (+${res.coins} coins)! Added to produce storage.${res.rare ? ` Rare find: ${GARDEN_CROPS[res.crop].rareName}!` : ""}`,
       );
     }
   };
@@ -84,6 +87,13 @@ export function GardenPanel(): JSX.Element {
         >
           Produce Shed
         </button>
+        <button
+          type="button"
+          aria-pressed={activeTab === "mastery"}
+          onClick={() => setActiveTab("mastery")}
+        >
+          Mastery
+        </button>
       </div>
 
       {message && (
@@ -96,6 +106,13 @@ export function GardenPanel(): JSX.Element {
         </p>
       )}
 
+      {activeTab === "mastery" && (
+        <CropMasteryList
+          ids={GARDEN_CROP_IDS}
+          crops={GARDEN_CROPS}
+          mastery={garden.mastery}
+        />
+      )}
       {activeTab === "beds" && (
         <div className="garden-beds-section">
           <div

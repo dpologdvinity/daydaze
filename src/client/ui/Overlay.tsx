@@ -8,11 +8,16 @@ import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
-import { LadderPanel, TitlePicker } from "./Progression.tsx";
-import { VenueCard } from "./VenueCard.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
@@ -68,7 +73,6 @@ import type { MirrorTab } from "./MirrorPanel.tsx";
 import { seatsIn } from "../../game/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
-import { FoodHud } from "./phone/FoodHud.tsx";
 import { Segmented } from "./controls.tsx";
 import { VenueGames } from "./VenueGames.tsx";
 import { friends } from "../net/friends.ts";
@@ -76,19 +80,11 @@ import { ONLINE } from "../net/online.ts";
 
 // Panels only some rooms show, loaded with first use so the first load stays
 // small; each renders inside a Suspense that shows nothing meanwhile.
-const ShopPanel = lazy(() =>
-  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+const FoodHud = lazy(() =>
+  import("./phone/FoodHud.tsx").then((m) => ({ default: m.FoodHud })),
 );
-const WeeklyBoards = lazy(() =>
-  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
-);
-const CarPicker = lazy(() =>
-  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
-);
-const PouchPanel = lazy(() =>
-  import("../inventory/PouchPanel.tsx").then((m) => ({
-    default: m.PouchPanel,
-  })),
+const VenueCard = lazy(() =>
+  import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
 const TaxiPanel = lazy(() =>
   import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
@@ -113,6 +109,11 @@ const GasMartPanel = lazy(() =>
     default: m.GasMartPanel,
   })),
 );
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
 const WeedShopPanel = lazy(() =>
   import("../inventory/WeedShopPanel.tsx").then((m) => ({
     default: m.WeedShopPanel,
@@ -123,6 +124,44 @@ const SmokingPrompt = lazy(() =>
     default: m.SmokingPrompt,
   })),
 );
+const CityFindAction = lazy(() =>
+  import("../city/CityFindAction.tsx").then((m) => ({
+    default: m.CityFindAction,
+  })),
+);
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
+const LadderPanel = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
+);
+const TitlePicker = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.TitlePicker })),
+);
+const ShopPanel = lazy(() =>
+  import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+
+function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
+  const { open } = shopRequest.use();
+  useEffect(() => {
+    if (!open) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeShop();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+  return open ? (
+    <LazyPanel onContinue={closeShop}>
+      <ShopPanel {...props} />
+    </LazyPanel>
+  ) : null;
+}
+
 const ElPanel = lazy(() =>
   import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
@@ -463,15 +502,6 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
-  const { open: openShopId } = shopRequest.use();
-  useEffect(() => {
-    if (!openShopId) return;
-    const key = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeShop();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [openShopId]);
   const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
@@ -526,13 +556,15 @@ export function Overlay({
   }, [panelOpen, tab, setView]);
   return (
     <>
-      <VenueCard
-        room={room}
-        name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
-        hint={ROOM_HINTS[room]}
-        coins={coins}
-        progression={progression}
-      />
+      <LazyPanel>
+        <VenueCard
+          room={room}
+          name={room === "city" ? NEIGHBORHOOD_NAMES[neighborhood] : roomName}
+          hint={ROOM_HINTS[room]}
+          coins={coins}
+          progression={progression}
+        />
+      </LazyPanel>
       <div
         className="hud-cluster"
         role="group"
@@ -564,7 +596,9 @@ export function Overlay({
           <DeliveryApp onClose={() => setPhone(false)} />
         </LazyPanel>
       )}
-      <FoodHud />
+      <LazyPanel>
+        <FoodHud />
+      </LazyPanel>
 
       <LazyPanel>
         <Dressing
@@ -599,20 +633,16 @@ export function Overlay({
         </Dressing>
       </LazyPanel>
 
-      {openShopId && (
-        <LazyPanel onContinue={closeShop}>
-          <ShopPanel
-            coins={coins}
-            wardrobe={wardrobe}
-            look={look}
-            setLook={setLook}
-            onBuy={onBuy}
-            crime={crime}
-            onSteal={onSteal}
-            onCaught={onCaught}
-          />
-        </LazyPanel>
-      )}
+      <ShopPanelGate
+        coins={coins}
+        wardrobe={wardrobe}
+        look={look}
+        setLook={setLook}
+        onBuy={onBuy}
+        crime={crime}
+        onSteal={onSteal}
+        onCaught={onCaught}
+      />
       <RoomPanel room={venue} />
       {room === "city" && (
         <LazyPanel>
@@ -723,6 +753,11 @@ export function Overlay({
             {room === "city" && (
               <Suspense fallback={null}>
                 <TaxiPanel />
+              </Suspense>
+            )}
+            {room === "city" && (
+              <Suspense fallback={null}>
+                <CityFindAction />
               </Suspense>
             )}
             {room === "city" && !inCab && (
@@ -913,7 +948,9 @@ export function Overlay({
             setGraphics={setGraphics}
             settings={
               <>
-                <TitlePicker progression={progression} onTitle={onTitle} />
+                <LazyPanel>
+                  <TitlePicker progression={progression} onTitle={onTitle} />
+                </LazyPanel>
                 <div className="title-picker">
                   Camera
                   <Segmented
@@ -927,7 +964,9 @@ export function Overlay({
               </>
             }
           >
-            <LadderPanel progression={progression} shifts={shifts} />
+            <LazyPanel>
+              <LadderPanel progression={progression} shifts={shifts} />
+            </LazyPanel>
             <LazyPanel>
               <WeeklyBoards />
             </LazyPanel>

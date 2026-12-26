@@ -4,6 +4,9 @@
 // null when a piece does not fit.
 
 import { Panel } from "./kit/index.ts";
+import { CookingPanel } from "../rooms/homeCooking/CookingPanel.tsx";
+import type { CookingRun } from "../../game/cooking.ts";
+import type { SaveV1 } from "../../game/save.ts";
 import { collectionsBook } from "./collectionsBook.ts";
 import { ADULT_OK } from "../adult.ts";
 import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
@@ -44,13 +47,18 @@ export function ApartmentPanel({
   onChange,
   onShelf,
   children,
+  save,
+  onCook,
 }: {
   home: HomeSave;
   stash: Stash;
   onChange: (home: HomeSave) => void;
   onShelf: () => void;
   children?: ReactNode;
+  save: SaveV1;
+  onCook: (run: CookingRun) => void;
 }) {
+  const [cooking, setCooking] = useState(false);
   const [growing, setGrowing] = useState(false);
   const [choice, setChoice] = useState<FurnitureId | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
@@ -131,6 +139,14 @@ export function ApartmentPanel({
   // a group with nothing in the stash is left off the list
   const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
+  if (cooking)
+    return (
+      <CookingPanel
+        save={save}
+        onCook={onCook}
+        onClose={() => setCooking(false)}
+      />
+    );
   if (ADULT_OK && growing)
     return <GrowPanel onClose={() => setGrowing(false)} />;
 
@@ -156,6 +172,9 @@ export function ApartmentPanel({
       </button>
       <button type="button" onClick={onShelf}>
         Practice at the shelf
+      </button>
+      <button type="button" onClick={() => setCooking(true)}>
+        Home cooking
       </button>
       <button
         type="button"
