@@ -1522,6 +1522,11 @@ test("a saved courier contract resumes in the city on reload", async ({
   await expect(contract).toContainText("Courier · Uptown");
   await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
   await expect(contract).toContainText("Get back in your car");
+  // the city's first load holds the main thread for tens of seconds on CI,
+  // long enough that the lazy map would not render inside the expect below
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await (await fromMenu(page, "City map")).click();
   const map = page.getByRole("dialog", { name: "City map" });
   await expect(map.getByText("Drop", { exact: true })).toHaveAttribute(
