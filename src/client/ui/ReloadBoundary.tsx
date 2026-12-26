@@ -27,6 +27,12 @@ export class ReloadBoundary extends Component<
         title="Unable to load"
         className="update-prompt reload-prompt"
         role="alert"
+        {...(this.props.onContinue
+          ? {
+              onClose: this.props.onContinue,
+              closeLabel: "Close error message",
+            }
+          : {})}
       >
         <span>Part of Daydaze didn&apos;t load.</span>
         <Button type="button" onClick={() => location.reload()}>

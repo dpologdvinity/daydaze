@@ -1568,6 +1568,43 @@ const SHOTS: {
       ).toContainText("tomato: 2 / 2");
     },
   })),
+  ...(["low", "ultra"] as const).map((quality) => ({
+    name: `apartment-plated-${quality}`,
+    query: `room=apartment&quality=${quality}&cam=0.55,1.25,0.35,0,0.8,-0.5`,
+    live: true,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            home: { furniture: [{ id: "table", cell: [3, 2], rotation: 0 }] },
+            farm: { groceries: { tomato: 1 } },
+            garden: { produce: { tomato: 1, herb: 1 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Home cooking", exact: true })
+        .click({ timeout: 150_000 });
+      const panel = page.getByRole("region", { name: "Home cooking" });
+      await panel
+        .getByRole("button", { name: "Heirloom tomato salad" })
+        .click();
+      await panel.getByRole("button", { name: "Start cooking" }).click();
+      for (const action of ["Wash", "Chop", "Mix", "Plate"]) {
+        await panel.getByRole("button", { name: action, exact: true }).click();
+      }
+      await expect(panel.getByRole("status")).toContainText("Quality 100%");
+      const detail = quality === "ultra" ? "high" : "medium";
+      await expect(page.locator("canvas")).toHaveAttribute(
+        `data-plated-recipe-tomato-salad-${detail}`,
+        "true",
+        { timeout: 150_000 },
+      );
+    },
+  })),
   growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
   growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
@@ -3307,6 +3344,12 @@ const SHOTS: {
   {
     name: "city-day",
     query: "room=city&view=full&time=12:00",
+    act: cityReady,
+  },
+  {
+    name: "city-plaza-npc-bench",
+    query:
+      "room=city&view=room&time=13:00&at=8,20&cam=1,1.8,26.8,3.4,1.05,23.1",
     act: cityReady,
   },
   {

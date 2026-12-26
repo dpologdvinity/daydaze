@@ -166,7 +166,7 @@
   margin: 0 0 6px;
 }
 
-.band-card button {
+.band-card button:not(.popup-close) {
   padding: 10px 20px;
   border: 0;
   border-radius: 999px;
@@ -175,6 +175,12 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.band-card-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 
 .race-hud .fuel {
@@ -1026,7 +1032,7 @@
   display: none;
 }
 
-.city-event button {
+.city-event button:not(.popup-close) {
   padding: 4px 14px;
   border: 0;
   border-radius: 999px;
@@ -1035,7 +1041,7 @@
   font-weight: 700;
 }
 
-.city-event button:not(:first-child) {
+.city-event button:not(:first-child):not(.popup-close) {
   background: transparent;
   box-shadow: 0 0 0 1px rgb(255 207 106 / 0.5);
   color: var(--champagne);

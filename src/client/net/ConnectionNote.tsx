@@ -2,19 +2,25 @@
 // the online session's status and close code.
 import { useEffect, useState, type JSX } from "react";
 import { connectionNote } from "../../net/client/connectionNote.ts";
+import { CloseIcon } from "../ui/icons.tsx";
 import { onlineSession } from "./online.ts";
 
 /** A HUD line while the connection is down, refused or offline. */
 export function ConnectionNote(): JSX.Element | null {
   const session = onlineSession();
   const [note, setNote] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
   useEffect(() => {
     if (!session) {
       setNote(connectionNote("offline", null));
       return;
     }
     let code: number | null = null;
-    const show = () => setNote(connectionNote(session.status(), code));
+    const show = () => {
+      const next = connectionNote(session.status(), code);
+      setNote(next);
+      if (next === null) setDismissed(null);
+    };
     const offs = [
       session.on("status", show),
       session.on("closeCode", (c) => {
@@ -25,9 +31,17 @@ export function ConnectionNote(): JSX.Element | null {
     show();
     return () => offs.forEach((off) => off());
   }, [session]);
-  return note ? (
+  return note && dismissed !== note ? (
     <p className="notice connection-note" role="status" aria-label="Connection">
-      {note}
+      <span>{note}</span>
+      <button
+        type="button"
+        className="popup-close"
+        aria-label="Close connection note"
+        onClick={() => setDismissed(note)}
+      >
+        <CloseIcon />
+      </button>
     </p>
   ) : null;
 }

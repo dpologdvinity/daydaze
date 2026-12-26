@@ -3,7 +3,7 @@
 // Only the queues near the player are placed, when the plan reloads; nothing
 // runs per frame.
 
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { playSneeze } from "../../audio/coldSounds.ts";
@@ -27,6 +27,7 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { crowdUrl } from "../../game/crowd.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
+import { useNpcInstances } from "../world/npcSolids.ts";
 import { useDetail } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
 
@@ -67,7 +68,7 @@ function Look({
       for (const id of added) mountedBystanders.delete(id);
     };
   }, [person, mine, near, at]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     let n = 0;
@@ -83,6 +84,7 @@ function Look({
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   }, [person, mine, near, at]);
+  useNpcInstances(ref, person);
   if (!person || mine.length === 0) return null;
   return (
     <instancedMesh
@@ -143,6 +145,7 @@ function QueueSneezes({
       if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
+      const covered = forced ? false : npcCoversSneeze(coldRoll());
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
       if (forced) coldDesk.forcedSickNpcId = null;
       if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));
@@ -150,11 +153,7 @@ function QueueSneezes({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
         sneezerMasked: false,
-        coverKind: forced
-          ? "none"
-          : npcCoversSneeze(coldRoll())
-            ? "elbow"
-            : "none",
+        coverKind: covered ? "elbow" : "none",
         severity: npcColdSeverity(id, hourBucket),
         kind: "sneeze",
         indoor: false,

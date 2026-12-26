@@ -10,8 +10,21 @@
 // emissive). Schedules: game/city/flashMob.ts and celebrity.ts.
 
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import * as THREE from "three";
+import {
+  npcSpawnClear,
+  registerNpcInstances,
+  stepNpcBody,
+  stepNpcActor,
+} from "../world/npcSolids.ts";
 import {
   CELEBRITY_FANS,
   CELEBRITY_LENGTH,
@@ -27,6 +40,13 @@ import {
   flashMobInto,
   flashMobSpot,
 } from "../../game/city/flashMob.ts";
+import { CITY_AREA } from "../../game/city/layout.ts";
+import {
+  createNpcBody,
+  npcOccupies,
+  type NpcBody,
+} from "../../game/npcBodies.ts";
+import { getCityStatics } from "./cityStaticStore.ts";
 import { hash } from "../../game/city/hash.ts";
 import type { Look } from "../../game/look.ts";
 import { Doll } from "../avatar/Doll.tsx";
@@ -61,6 +81,8 @@ const scratch = {
 scratch.pivot.add(scratch.arm);
 
 /** Arm angle hanging at the side, and raised up and out, radians. */
+const eventFrom: [number, number] = [0, 0];
+const eventGoal: [number, number] = [0, 0];
 const ARM_DOWN = 0.15;
 const ARM_UP = 2.5;
 
@@ -72,7 +94,7 @@ const ramp = (k: number): number => {
 
 /** A crowd of `count` figures: bodies and heads as two instanced meshes that
  * share one transform per figure (the head's geometry sits at head height). */
-function useCrowd(count: number) {
+function useCrowd(count: number, kind: "flashmob" | "celebrity") {
   const crowd = useMemo(() => {
     const body = new THREE.CapsuleGeometry(0.22, 0.7, 4, 8);
     body.translate(0, 0.7, 0);
@@ -103,8 +125,18 @@ function useCrowd(count: number) {
       m.visible = false;
       m.frustumCulled = false;
     }
-    return { bodies, heads, arms };
-  }, [count]);
+    const people: NpcBody[] = [];
+    return {
+      bodies,
+      heads,
+      arms,
+      physical: Array.from({ length: count }, (_, i) =>
+        createNpcBody(`${kind}-${i}`, 0, 0, 0),
+      ),
+      active: new Uint8Array(count),
+      people,
+    };
+  }, [count, kind]);
   useEffect(
     () => () => {
       for (const m of [crowd.bodies, crowd.heads, crowd.arms]) {
@@ -113,6 +145,10 @@ function useCrowd(count: number) {
         if (!Array.isArray(m.material)) m.material.dispose();
       }
     },
+    [crowd],
+  );
+  useLayoutEffect(
+    () => registerNpcInstances(crowd.bodies, 1.8, "event", crowd.physical),
     [crowd],
   );
   return crowd;
@@ -131,7 +167,44 @@ function place(
   size: number,
   left: number,
   right: number,
+  dt: number,
 ): void {
+  const body = crowd.physical[i];
+  if (size > 0) {
+    eventGoal[0] = x;
+    eventGoal[1] = z;
+    const statics = getCityStatics();
+    if (!crowd.active[i]) {
+      if (
+        npcSpawnClear(CITY_AREA, statics, eventGoal, y) &&
+        !npcOccupies(crowd.people, eventGoal, y)
+      ) {
+        crowd.active[i] = 1;
+        body.shape.cx = x;
+        body.shape.cz = z;
+        crowd.people.push(body);
+      } else size = 0;
+    } else {
+      eventFrom[0] = body.shape.cx;
+      eventFrom[1] = body.shape.cz;
+      const next = stepNpcBody(
+        body,
+        CITY_AREA,
+        statics,
+        eventFrom,
+        eventGoal,
+        y,
+        Math.min(0.25, 3.5 * dt),
+        crowd.people,
+      );
+      x = next[0];
+      z = next[1];
+    }
+  } else if (crowd.active[i]) {
+    crowd.active[i] = 0;
+    const index = crowd.people.indexOf(body);
+    if (index >= 0) crowd.people.splice(index, 1);
+  }
   const { o, pivot, arm } = scratch;
   o.position.set(x, y, z);
   o.rotation.set(0, yaw, roll);
@@ -156,7 +229,11 @@ function commit(crowd: ReturnType<typeof useCrowd>, on: boolean): void {
   crowd.bodies.visible = on;
   crowd.heads.visible = on;
   crowd.arms.visible = on;
-  if (!on) return;
+  if (!on) {
+    crowd.active.fill(0);
+    crowd.people.length = 0;
+    return;
+  }
   crowd.bodies.instanceMatrix.needsUpdate = true;
   crowd.heads.instanceMatrix.needsUpdate = true;
   crowd.arms.instanceMatrix.needsUpdate = true;
@@ -176,7 +253,7 @@ const BEAT = 2;
 /** The flash mob: sixteen dancers in a 4x4 block on a glowing floor. */
 function FlashMob() {
   const calm = useReducedMotion();
-  const crowd = useCrowd(FLASHMOB_DANCERS);
+  const crowd = useCrowd(FLASHMOB_DANCERS, "flashmob");
   const floor = useRef<THREE.Mesh>(null);
   // each dancer's way in from the edge, worked out once per occurrence
   const edge = useMemo(
@@ -187,7 +264,7 @@ function FlashMob() {
     }),
     [],
   );
-  useFrame(() => {
+  useFrame((_, dt) => {
     const t = flashMobClock();
     const into = flashMobInto(t);
     if (into === null) {
@@ -234,6 +311,7 @@ function FlashMob() {
         Math.min(1, 0.4 + form * 2),
         dancing ? swing : 0,
         dancing ? 1 - swing : 0,
+        dt,
       );
     }
     commit(crowd, true);
@@ -288,10 +366,15 @@ const STAR_LOOK: Look = {
  * the time. */
 function Celebrity() {
   const calm = useReducedMotion();
-  const crowd = useCrowd(CELEBRITY_FANS);
+  const crowd = useCrowd(CELEBRITY_FANS, "celebrity");
   const star = useRef<THREE.Group>(null);
   const walking = useMemo(() => ({ current: { speed: 0 } }), []);
   const [on, setOn] = useState(false);
+  const physical = useRef<{
+    slot: number;
+    active: boolean;
+    at: [number, number];
+  }>({ slot: -1, active: false, at: [0, 0] });
   // each fan's place in the ring, worked out once per occurrence
   const ring = useMemo(
     () => ({
@@ -301,23 +384,55 @@ function Celebrity() {
     }),
     [],
   );
-  useFrame(() => {
+  useFrame((_, dt) => {
     const t = celebrityClock();
     const into = celebrityInto(t);
     if ((into !== null) !== on) setOn(into !== null);
     const g = star.current;
     if (into === null) {
+      physical.current.active = false;
+      if (g) g.visible = false;
       commit(crowd, false);
       return;
     }
     const slot = Math.floor(t / CELEBRITY_SLOT);
-    const [cx, cz] = celebrityWhere(slot, into, starAt);
+    celebrityWhere(slot, into, starAt);
+    const body = physical.current;
+    const statics = getCityStatics();
+    if (body.slot !== slot) {
+      body.slot = slot;
+      body.active = false;
+    }
+    if (!body.active) {
+      body.active = npcSpawnClear(CITY_AREA, statics, starAt, 0);
+      if (!body.active) {
+        if (g) g.visible = false;
+        commit(crowd, false);
+        return;
+      }
+      body.at[0] = starAt[0];
+      body.at[1] = starAt[1];
+    }
+    const next = stepNpcActor(
+      g,
+      CITY_AREA,
+      statics,
+      body.at,
+      starAt,
+      0,
+      Math.min(0.25, 1.2 * dt),
+    );
+    walking.current.speed =
+      dt > 0 ? Math.hypot(next[0] - body.at[0], next[1] - body.at[1]) / dt : 0;
+    body.at[0] = next[0];
+    body.at[1] = next[1];
+    const [cx, cz] = body.at;
     // she faces the way she walks, and keeps that heading when she stops
     celebrityWhere(slot, CELEBRITY_WALK, routeEnd);
     const heading = Math.atan2(routeEnd[0] - cx, routeEnd[1] - cz);
     const strolling = into < CELEBRITY_WALK;
-    walking.current.speed = strolling ? 1.2 : 0;
     if (g) {
+      g.visible = true;
       g.position.set(cx, 0, cz);
       // once stopped she turns to face the crowd's front
       g.rotation.y = strolling ? heading : heading + Math.PI / 2;
@@ -353,6 +468,7 @@ function Celebrity() {
         arrive > 0.01 ? 1 : 0,
         0,
         phone,
+        dt,
       );
     }
     commit(crowd, true);
@@ -364,7 +480,15 @@ function Celebrity() {
       <primitive object={crowd.arms} />
       <group ref={star} visible={on}>
         <Suspense fallback={null}>
-          {on && <Doll look={STAR_LOOK} mood="idle" walk={walking} seed={3} />}
+          {on && (
+            <Doll
+              look={STAR_LOOK}
+              mood="idle"
+              walk={walking}
+              seed={3}
+              scriptedNpcMotion
+            />
+          )}
         </Suspense>
         {/* the beam: an open cone of light over her, glowing not lit */}
         <mesh position={[0, 4, 0]}>

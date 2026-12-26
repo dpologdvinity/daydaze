@@ -6,7 +6,9 @@ import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
 import type { SolidVolume } from "./solids.ts";
 const SEAT_EXIT_GRACE = 0.65;
+const NO_NPCS: readonly NpcBody[] = [];
 import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
+import { blocksNpcStep, type NpcBody } from "./npcBodies.ts";
 import { walkDetour } from "./walkRoute.ts";
 
 /** Seconds per simulation step: walking runs at a fixed rate, whatever the frame rate. */
@@ -54,6 +56,7 @@ export type Walker = {
 export type Step3DOptions = {
   statics: readonly SolidVolume[];
   dynamics?: readonly SolidVolume[];
+  people?: readonly NpcBody[];
   groundHeightAt?: (x: number, z: number) => number;
   jumpPressed?: boolean;
   occupiedSeats?: ReadonlySet<string>;
@@ -153,6 +156,39 @@ export function turnBetween(from: number, to: number): number {
   return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }
 
+const personSlidePoint: [number, number] = [0, 0];
+
+/** Apply the same solid-person wall slide in rooms and 3D spaces. */
+export function stepAroundPeople(
+  area: WalkArea,
+  from: Vec2,
+  goal: Vec2,
+  step: number,
+  y: number,
+  people: readonly NpcBody[] = NO_NPCS,
+): Vec2 {
+  const aim = stepInArea(area, from, goal, step);
+  let next = aim;
+  if (blocksNpcStep(people, from, aim, y)) {
+    next = from;
+    // Slide along the open component of a diagonal move.
+    for (let axis = 0; axis < 2; axis++) {
+      personSlidePoint[0] = axis === 0 ? aim[0] : from[0];
+      personSlidePoint[1] = axis === 1 ? aim[1] : from[1];
+      const slide = stepInArea(area, from, personSlidePoint, step);
+      if (
+        !blocksNpcStep(people, from, slide, y) &&
+        Math.hypot(slide[0] - from[0], slide[1] - from[1]) >
+          Math.hypot(next[0] - from[0], next[1] - from[1])
+      )
+        // stepInArea can return its goal object on arrival. The walker must
+        // own the returned position before the scratch vector is overwritten.
+        next = slide === personSlidePoint ? [slide[0], slide[1]] : slide;
+    }
+  }
+  return next;
+}
+
 /**
  * One simulation step. `intent` is a unit move direction in the world (or
  * null to follow the target); `dt` is the step length. Moves the walker,
@@ -165,6 +201,7 @@ export function stepWalker(
   dt: number,
   /** Faster than walking (on skates), slower, or 1. */
   speedScale = 1,
+  people: readonly NpcBody[] = NO_NPCS,
 ): { moved: boolean; portal: Portal | null } {
   const from = walker.pos;
   if (walker.route && (intent || walker.route.destination !== walker.target))
@@ -181,7 +218,7 @@ export function stepWalker(
   walker.yaw += diff * Math.min(1, dt * 16);
   // pivot first on sharp turns, then stride
   const step = WALK_SPEED * speedScale * dt * (Math.abs(diff) < 1.2 ? 1 : 0.5);
-  const next = stepInArea(area, from, goal, step);
+  const next = stepAroundPeople(area, from, goal, step, walker.y, people);
   const progress = Math.hypot(next[0] - from[0], next[1] - from[1]);
   const moved = progress > 1e-4;
   walker.pos = next;

@@ -1,15 +1,9 @@
 // Source-detail hobby models with distance-based quality and a loading fallback.
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import * as THREE from "three";
-import {
-  staticAssetDetail,
-  type StaticAssetDetail,
-} from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import type { ReactNode } from "react";
+import type { StaticAssetDetail } from "../../../game/graphics.ts";
 import { AssetSlot } from "./AssetBoundary.tsx";
 import { Prop, PropSet } from "./Prop.tsx";
-
+import { useStaticAssetDetail } from "./useStaticAssetDetail.ts";
 import { HOBBY_MODEL_SIZE, type HobbyModel } from "./hobbyModels.ts";
 
 function fit(model: HobbyModel, size = HOBBY_MODEL_SIZE[model]) {
@@ -29,22 +23,7 @@ export function HobbyProp({
   size?: number;
   fallback?: ReactNode;
 }) {
-  const group = useRef<THREE.Group>(null);
-  const center = useMemo(() => new THREE.Vector3(), []);
-  const quality = useQuality();
-  const [detail, setDetail] = useState<StaticAssetDetail>("low");
-  const active = useRef<StaticAssetDetail>("low");
-  useFrame(({ camera }) => {
-    if (!group.current) return;
-    group.current.getWorldPosition(center);
-    const next = staticAssetDetail(
-      quality,
-      camera.position.distanceToSquared(center),
-    );
-    if (next === active.current) return;
-    active.current = next;
-    setDetail(next);
-  });
+  const { group, detail } = useStaticAssetDetail();
   const low = (
     <Prop
       model={`${model}-low`}

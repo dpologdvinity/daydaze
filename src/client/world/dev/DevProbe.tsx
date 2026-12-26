@@ -2,7 +2,7 @@
 // applies the view switches (wireframe, grid, half res, pause, free cam),
 // handles shift+click picking (the inspector's selection, outlined in
 // yellow), the teleport and "look at", and exposes `__dd` to the console. Development only; see DevTools.tsx.
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, TransformControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -15,6 +15,8 @@ import {
   getCamOverride,
   setCamOverride,
 } from "../camOverride.ts";
+import { pushSample } from "./format.ts";
+import { diffLedger } from "./inspectorUtil.ts";
 import {
   applyWireframe,
   countLights,
@@ -23,8 +25,11 @@ import {
   objectPath,
 } from "./sceneUtil.ts";
 import { cameraHold } from "../cameraHold.ts";
+import { computeCameraPreset, stepTurntableOrbit } from "./cameraPresets.ts";
 import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
+import { DebugOverlays } from "./DebugOverlays.tsx";
 import { mountedWalkers } from "../cold.ts";
+import { readTransform, transformJsx } from "./transform.ts";
 import {
   actions,
   canvas,
@@ -41,8 +46,22 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
   const setFrameloop = useThree((s) => s.setFrameloop);
-  const { wireframe, helpers, halfRes, paused, selection } = useDev();
+  const {
+    wireframe,
+    helpers,
+    halfRes,
+    dprOverride,
+    paused,
+    selection,
+    gizmoMode,
+  } = useDev();
   const tick = useRef({ frames: 0, since: performance.now() });
+  const presetAnim = useRef<{
+    eye: THREE.Vector3;
+    look: THREE.Vector3;
+    left: number;
+  } | null>(null);
+  const scratchEye = useMemo(() => new THREE.Vector3(), []);
   // the selection's outline, kept on it every frame so it follows a moving
   // doll or an edit from the inspector
   const box = useMemo(() => {
@@ -59,23 +78,63 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [scene, box, selection]);
   useEffect(() => () => box.dispose(), [box]);
-  useFrame(({ camera }) => {
-    const sel = devState().selection;
+  useFrame(({ camera, controls }, delta) => {
+    const cur = devState();
+    const sel = cur.selection;
     if (sel) objectBox(sel.object, sel.instanceId, box.box);
+    if (cur.freeCam && controls instanceof OrbitControlsImpl) {
+      const anim = presetAnim.current;
+      if (anim) {
+        const dt = Math.min(delta, 0.1);
+        const alpha = dt >= anim.left ? 1 : Math.min(1, dt * 8);
+        camera.position.lerp(anim.eye, alpha);
+        controls.target.lerp(anim.look, alpha);
+        controls.update();
+        anim.left -= dt;
+        if (anim.left <= 0) {
+          camera.position.copy(anim.eye);
+          controls.target.copy(anim.look);
+          controls.update();
+          presetAnim.current = null;
+        }
+      } else if (cur.turntable) {
+        const next = stepTurntableOrbit(
+          [camera.position.x, camera.position.y, camera.position.z],
+          [controls.target.x, controls.target.y, controls.target.z],
+          Math.min(delta, 0.1),
+          cur.turntableSpeed,
+        );
+        scratchEye.set(next[0], next[1], next[2]);
+        camera.position.copy(scratchEye);
+        controls.update();
+      }
+    } else if (presetAnim.current) {
+      presetAnim.current = null;
+    }
     const t = tick.current;
     t.frames++;
     const now = performance.now();
-    if (now - t.since < 500) return;
+    const elapsed = now - t.since;
+    if (elapsed < 500) return;
+    const fps = Math.round((t.frames * 1000) / elapsed);
+    const ms = Number((elapsed / t.frames).toFixed(1));
+    const geometries = gl.info.memory.geometries;
+    const textures = gl.info.memory.textures;
     patch({
-      fps: Math.round((t.frames * 1000) / (now - t.since)),
+      fps,
       camera: camera.position
         .toArray()
         .map((n) => n.toFixed(1))
         .join(", "),
       calls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
-      geometries: gl.info.memory.geometries,
-      textures: gl.info.memory.textures,
+      geometries,
+      textures,
+      programs: gl.info.programs?.length ?? 0,
+      geoBaseline: cur.geoBaseline ?? geometries,
+      texBaseline: cur.texBaseline ?? textures,
+      fpsHistory: pushSample(cur.fpsHistory, fps, 60),
+      msHistory: pushSample(cur.msHistory, ms, 60),
       lights: countLights(scene),
       objects: countObjects(scene),
       player: `${player.pos.x.toFixed(2)}, ${player.pos.z.toFixed(2)}`,
@@ -104,20 +163,30 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [scene, helpers]);
   useEffect(() => {
-    if (!halfRes) return;
-    const before = window.devicePixelRatio;
-    setDpr(0.5);
-    return () => setDpr(Math.min(before, 1.5));
-  }, [halfRes, setDpr]);
+    patch({ geoBaseline: null, texBaseline: null });
+  }, [scene]);
+  useEffect(() => {
+    if (dprOverride === null && !halfRes) return;
+    const before = get().viewport.dpr;
+    setDpr(dprOverride !== null ? dprOverride : 0.5);
+    return () => setDpr(before);
+  }, [dprOverride, halfRes, get, setDpr]);
   // "never" also stops this probe's frames, so only the panel can resume.
   // Resuming restores the loop the scene chose: forcing "always" here would
   // keep a ?still=1 scene (and the frame cap's "demand") drawing nonstop in
   // every dev and Playwright run, starving the page on software WebGL.
   useEffect(() => {
+    const statsTick = tick.current;
+    statsTick.frames = 0;
+    statsTick.since = performance.now();
     if (!paused) return;
     const before = get().frameloop;
     setFrameloop("never");
-    return () => setFrameloop(before);
+    return () => {
+      statsTick.frames = 0;
+      statsTick.since = performance.now();
+      setFrameloop(before);
+    };
   }, [paused, get, setFrameloop]);
   // console handles, and the hook the Three.js Developer Tools extension
   // listens for, so it can see this R3F scene and renderer
@@ -252,6 +321,29 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       actions.teleportToNearestNpc = null;
     };
   }, [player, area, get]);
+  useEffect(() => {
+    actions.stepFrame = () => {
+      if (devState().paused) {
+        setFrameloop("demand");
+        get().invalidate();
+        requestAnimationFrame(() => {
+          if (devState().paused) setFrameloop("never");
+        });
+        return;
+      }
+      gl.render(scene, get().camera);
+    };
+    actions.resetMemoryBaseline = () => {
+      patch({
+        geoBaseline: gl.info.memory.geometries,
+        texBaseline: gl.info.memory.textures,
+      });
+    };
+    return () => {
+      actions.stepFrame = null;
+      actions.resetMemoryBaseline = null;
+    };
+  }, [scene, gl, get, setFrameloop]);
   // look at: free cam on, orbiting the selection from a little way off
   useEffect(() => {
     actions.focus = () => {
@@ -278,15 +370,67 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       };
       aim();
     };
+    actions.applyPreset = (preset) => {
+      const sel = devState().selection;
+      const target = sel
+        ? (() => {
+            const b = objectBox(sel.object, sel.instanceId, new THREE.Box3());
+            const center = b.getCenter(new THREE.Vector3());
+            return { x: center.x, y: b.min.y, z: center.z, yaw: player.yaw };
+          })()
+        : { x: player.pos.x, y: 0, z: player.pos.z, yaw: player.yaw };
+      const shot = computeCameraPreset(preset, target);
+      const rigControls = devState().freeCam ? null : get().controls;
+      patch({ freeCam: true, turntable: false });
+      let tries = 30;
+      const start = () => {
+        const { controls } = get();
+        if (controls instanceof OrbitControlsImpl && controls !== rigControls) {
+          presetAnim.current = {
+            eye: new THREE.Vector3(...shot.eye),
+            look: new THREE.Vector3(...shot.look),
+            left: 0.35,
+          };
+        } else if (tries-- > 0) {
+          requestAnimationFrame(start);
+        }
+      };
+      start();
+    };
     return () => {
       actions.focus = null;
+      actions.applyPreset = null;
     };
-  }, [get]);
+  }, [get, player]);
   const freeCam = useFreeCam();
   return (
     <>
       <ColdReachOverlay player={player} />
+      <DebugOverlays area={area} />
       {freeCam ? <OrbitControls makeDefault /> : null}
+      {selection && selection.instanceId === null && gizmoMode !== "off" ? (
+        <TransformControls
+          object={selection.object}
+          mode={gizmoMode}
+          onMouseDown={() => {
+            const controls = get().controls;
+            if (controls instanceof OrbitControlsImpl) controls.enabled = false;
+          }}
+          onMouseUp={() => {
+            const controls = get().controls;
+            if (controls instanceof OrbitControlsImpl) controls.enabled = true;
+            const sel = devState().selection;
+            if (sel && sel.instanceId === null) {
+              diffLedger.record({
+                uuid: sel.object.uuid,
+                path: objectPath(sel.object),
+                jsx: transformJsx(readTransform(sel)),
+              });
+              patch({});
+            }
+          }}
+        />
+      ) : null}
     </>
   );
 }

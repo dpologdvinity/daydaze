@@ -11,3 +11,27 @@ const flag = Number(
 
 /** The factor game time runs at, 0.02 to 1. */
 export const TIME_SCALE = flag >= 0.02 && flag <= 1 ? flag : 1;
+
+let devScale: number | null = null;
+const scaleListeners = new Set<() => void>();
+
+/** Active time scale: dev override in development, else URL flag (1 default). */
+export function getTimeScale(): number {
+  return import.meta.env?.DEV && devScale !== null ? devScale : TIME_SCALE;
+}
+
+/** Dev panel: override the time scale (0.1 to 10), or null to reset. */
+export function setDevTimeScale(value: number | null): void {
+  if (!import.meta.env?.DEV) return;
+  devScale =
+    value !== null && Number.isFinite(value)
+      ? Math.min(10, Math.max(0.1, value))
+      : null;
+  for (const fn of scaleListeners) fn();
+}
+
+/** Subscribes to dev time scale changes. */
+export function subscribeTimeScale(fn: () => void): () => void {
+  scaleListeners.add(fn);
+  return () => scaleListeners.delete(fn);
+}

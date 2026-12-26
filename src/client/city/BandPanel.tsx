@@ -12,6 +12,7 @@ import {
 import type { DialogueSituation } from "../../game/dialogue/types.ts";
 import { bandDesk } from "./bandDesk.ts";
 import { cityHour } from "./daylight.ts";
+import { CloseIcon } from "../ui/icons.tsx";
 
 /** Whether the bandleader has already greeted you this session. */
 let met = false;
@@ -25,6 +26,7 @@ function chatSituation(): DialogueSituation {
 export function BandPanel(): JSX.Element | null {
   const desk = bandDesk.use();
   const [line, setLine] = useState("");
+  const [hidden, setHidden] = useState(false);
   const recent = useRef<RecentLines>([]);
   const say = (situation: DialogueSituation) => {
     // the line banks load lazily; a failed load says nothing and retries on the next line
@@ -46,15 +48,24 @@ export function BandPanel(): JSX.Element | null {
   useEffect(() => {
     if (!desk.near) {
       setLine("");
+      setHidden(false);
       return;
     }
     say(met ? "greeting-regular" : "greeting-first");
     met = true;
     // greet once per visit to the shell
   }, [desk.near]);
-  if (!desk.near) return null;
+  if (!desk.near || hidden) return null;
   return (
     <section className="band-card" aria-label="Park band">
+      <button
+        type="button"
+        className="popup-close band-card-close"
+        aria-label="Close park band"
+        onClick={() => setHidden(true)}
+      >
+        <CloseIcon />
+      </button>
       <h3>The Park Band</h3>
       <p className="band-hint">{desk.hint}</p>
       {line && (

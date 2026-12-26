@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import * as THREE from "three";
@@ -33,7 +34,6 @@ import {
 } from "../../effects/high.ts";
 import {
   netCounts,
-  netFrames,
   netLogVersion,
   subscribeNetLog,
 } from "../../net/devNetLog.ts";
@@ -68,18 +68,23 @@ import {
 } from "../../../audio/coldSounds.ts";
 import {
   COUGH_MAX_DIST,
+  ELBOW_RANGE_MULT,
   SNEEZE_MAX_DIST,
+  TISSUE_RANGE_MULT,
   coldLabel,
   coldStage,
   coughSuppressed,
   feverLevel,
   feverPatchActive,
   feverTempF,
+  germCloudChance,
   isImmune,
+  pruneGermClouds,
   sickAvoidance,
   symptomPhase,
   symptomsSuppressed,
   tissueReady,
+  type CoverKind,
 } from "../../../game/cold.ts";
 import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
 import {
@@ -88,16 +93,31 @@ import {
   healNearestNpc,
   infectNearestNpc,
   simulateSneezeOnPlayer,
+  spawnGermCloud,
 } from "../cold.ts";
 import { playerSpot } from "../playerSpot.ts";
 import { react } from "../reaction.ts";
+import { AudioTab } from "./AudioTab.tsx";
+import { CommandPalette } from "./CommandPalette.tsx";
 import { isEditableTarget } from "./format.ts";
+import { GoExtras } from "./GoExtras.tsx";
+import {
+  loadRecentJumps,
+  recordRecentJump,
+  saveRecentJumps,
+  type RecentJump,
+} from "./goHistory.ts";
 import { Inspector } from "./Inspector.tsx";
+import { NetLog } from "./NetExtras.tsx";
+import { PlayerExtras } from "./PlayerExtras.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
+import { captureScreenshot, ViewExtras } from "./ViewExtras.tsx";
 import {
+  MAX_PANEL_OPACITY,
   MAX_WALK_SPEED,
   MIN_PANEL_HEIGHT,
+  MIN_PANEL_OPACITY,
   MIN_PANEL_WIDTH,
   MIN_WALK_SPEED,
   WALK_SPEED_PRESETS,
@@ -120,9 +140,6 @@ import {
   fpsTone,
 } from "./widgets.tsx";
 import "./devPanel.css";
-
-/** The movement stream (12 Hz out, constant in); hidden unless requested. */
-const NOISY = new Set(["update", "delta"]);
 
 const HOUR_PRESETS = [
   { label: "Dawn", hour: 6 },
@@ -153,6 +170,7 @@ const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "player", label: "Player" },
   { id: "render", label: "Render" },
   { id: "scene", label: "Scene" },
+  { id: "audio", label: "Audio" },
 ];
 
 /** Live cold controls inside the dev panel (Player tab). */
@@ -181,6 +199,36 @@ function ColdSection() {
         { limit: 5, avoidRadius: avoid.radius },
       )
     : [];
+  const activeClouds = coldDesk.showInfectionRange
+    ? pruneGermClouds(coldDesk.germClouds, now)
+    : [];
+  const simulateCoveredSneeze = (coverKind: CoverKind) => {
+    const sin = Math.sin(coldDesk.yaw);
+    const cos = Math.cos(coldDesk.yaw);
+    coldDesk.onExpose?.({
+      fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
+      fromYaw: coldDesk.yaw + Math.PI,
+      sneezerMasked: false,
+      severity: "mild",
+      kind: "sneeze",
+      coverKind,
+    });
+  };
+  const spawnTestCloud = (source: "sneeze" | "cough") => {
+    const ts = Date.now();
+    spawnGermCloud({
+      fromPos: [playerSpot.x, playerSpot.z],
+      fromYaw: coldDesk.yaw,
+      now: ts,
+      severity: "mild",
+      source,
+      indoor: coldDesk.onBedOrCouch,
+      sneezerMasked: false,
+      coverKind: "none",
+      fromId: "npc",
+    });
+    setNow(ts);
+  };
   const playerIsSick =
     stage === "mild" || stage === "severe" || stage === "flu";
   return (
@@ -251,6 +299,44 @@ function ColdSection() {
           onClick={() => simulateSneezeOnPlayer(false, "flu")}
         >
           Sneezed on (flu)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateCoveredSneeze("elbow")}
+        >
+          Sneezed on (elbow)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateCoveredSneeze("tissue")}
+        >
+          Sneezed on (tissue)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => spawnTestCloud("sneeze")}
+        >
+          Spawn cloud (sneeze)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => spawnTestCloud("cough")}
+        >
+          Spawn cloud (cough)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.germClouds = [];
+            setNow(Date.now());
+          }}
+        >
+          Clear clouds
         </button>
         <button
           type="button"
@@ -489,6 +575,12 @@ function ColdSection() {
             {cold.masked ? " · masked (0%)" : ""}
             {!playerIsSick ? " · you healthy" : ""}
           </div>
+          <div className="dp-muted">
+            Cover: elbow {(SNEEZE_MAX_DIST * ELBOW_RANGE_MULT).toFixed(2)}m/
+            {(COUGH_MAX_DIST * ELBOW_RANGE_MULT).toFixed(2)}m · tissue{" "}
+            {(SNEEZE_MAX_DIST * TISSUE_RANGE_MULT).toFixed(2)}m/
+            {(COUGH_MAX_DIST * TISSUE_RANGE_MULT).toFixed(2)}m
+          </div>
           {reachRows.length === 0 ? (
             <div className="dp-muted">No mounted NPCs within 12m.</div>
           ) : (
@@ -516,85 +608,49 @@ function ColdSection() {
               </div>
             ))
           )}
-        </div>
-      )}
-    </Section>
-  );
-}
-
-/** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
-function NetLog() {
-  useSyncExternalStore(subscribeNetLog, netLogVersion);
-  const [showNoisy, setShowNoisy] = useState(false);
-  const counts = [...netCounts()];
-  const all = netFrames();
-  const recent = (showNoisy ? all : all.filter((f) => !NOISY.has(f.type)))
-    .slice(-16)
-    .reverse();
-
-  return (
-    <Section
-      title="Network traffic"
-      count={all.length}
-      right={
-        <CopyButton
-          label="Copy log"
-          getText={() => JSON.stringify(recent, null, 2)}
-        />
-      }
-    >
-      {counts.length === 0 ? (
-        <div className="dp-muted">
-          No online frames yet. Load with <code>?online=1</code> to capture.
-        </div>
-      ) : (
-        <>
-          <div className="dp-row" style={{ gap: 4 }}>
-            {counts.map(([k, n]) => (
-              <span
-                key={k}
-                className="dp-mono"
+          <div
+            className="dp-muted"
+            style={{
+              marginTop: 4,
+              borderTop: "1px solid rgba(255,255,255,0.08)",
+              paddingTop: 4,
+            }}
+          >
+            Germ clouds: {activeClouds.length}
+          </div>
+          {activeClouds.map((c, idx) => {
+            const d = Math.hypot(
+              playerSpot.x - c.pos[0],
+              playerSpot.z - c.pos[1],
+            );
+            const leftS = Math.max(0, Math.ceil((c.expiresAt - now) / 1000));
+            const chance = germCloudChance(
+              c,
+              [playerSpot.x, playerSpot.z],
+              now,
+              cold.masked,
+              "player",
+            );
+            return (
+              <div
+                key={`${c.createdAt}-${idx}`}
                 style={{
-                  padding: "2px 6px",
-                  borderRadius: 5,
-                  background: "var(--dp-surface)",
-                  border: "1px solid var(--dp-border-soft)",
-                  fontSize: 10.5,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 6,
                 }}
               >
-                {k} <span className="dp-muted">{n}</span>
-              </span>
-            ))}
-          </div>
-          <label className="dp-chip" data-checked={showNoisy}>
-            <input
-              type="checkbox"
-              checked={showNoisy}
-              onChange={(e) => setShowNoisy(e.target.checked)}
-            />
-            <span>Include update / delta stream</span>
-          </label>
-          <div className="dp-net-list">
-            {recent.map((f) => (
-              <div
-                key={`${f.at}-${f.dir}-${f.text.length}-${f.type}`}
-                className="dp-net-row"
-                title={f.text}
-              >
-                <span
-                  style={{
-                    color:
-                      f.dir === "in" ? "var(--dp-accent)" : "var(--dp-warn)",
-                    marginRight: 4,
-                  }}
-                >
-                  {f.dir === "in" ? "←" : "→"}
+                <span>
+                  {c.source} ({c.severity}, {c.indoor ? "in" : "out"}
+                  {c.fromId ? `, ${c.fromId}` : ""})
                 </span>
-                {f.text}
+                <span>{d.toFixed(2)}m</span>
+                <span>{leftS}s</span>
+                <span>{formatReachPct(chance)}</span>
               </div>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
     </Section>
   );
@@ -612,6 +668,18 @@ function GoSection({
   const [roomQuery, setRoomQuery] = useState("");
   const [tpX, setTpX] = useState("0");
   const [tpZ, setTpZ] = useState("0");
+  const [recentJumps, setRecentJumps] = useState<RecentJump[]>(loadRecentJumps);
+  const pushJump = (entry: Omit<RecentJump, "at">) => {
+    setRecentJumps((prev) => {
+      const next = recordRecentJump(prev, entry);
+      saveRecentJumps(next);
+      return next;
+    });
+  };
+  const jumpRoom = (id: RoomId) => {
+    pushJump({ label: id, room: id });
+    onGo(id);
+  };
   const roomIds = useMemo(() => {
     const all = Object.keys(ROOMS);
     const q = roomQuery.trim().toLowerCase();
@@ -639,7 +707,7 @@ function GoSection({
                   key={id}
                   type="button"
                   className="dp-btn dp-btn-sm"
-                  onClick={() => isRoomId(id) && onGo(id)}
+                  onClick={() => isRoomId(id) && jumpRoom(id)}
                 >
                   {id}
                 </button>
@@ -651,7 +719,7 @@ function GoSection({
           <Pick
             label="room"
             options={roomIds}
-            onPick={(v) => isRoomId(v) && onGo(v)}
+            onPick={(v) => isRoomId(v) && jumpRoom(v)}
           />
           <Pick
             label="game"
@@ -820,6 +888,13 @@ function GoSection({
           onPick={(id) => {
             const spot = spotFor(id);
             if (spot) {
+              pushJump({
+                label: id,
+                room: "city",
+                x: spot.position[0],
+                z: spot.position[1],
+                yaw: spot.yaw,
+              });
               actions.teleportTo?.(
                 spot.position[0],
                 spot.position[1],
@@ -829,28 +904,20 @@ function GoSection({
           }}
         />
       </Section>
+
+      <GoExtras
+        onGo={onGo}
+        recentJumps={recentJumps}
+        onJumpRecent={(jump) => {
+          pushJump(jump);
+          if (isRoomId(jump.room)) onGo(jump.room);
+          if (jump.x !== undefined && jump.z !== undefined) {
+            actions.teleportTo?.(jump.x, jump.z, jump.yaw);
+          }
+        }}
+      />
     </>
   );
-}
-
-/**
- * Saves the canvas as a PNG. The buffer is cleared after each frame, so this
- * draws one more frame and reads it straight back; that frame skips the high
- * tier's bloom pass (a plain render), so glow looks flatter than on screen.
- */
-function screenshot(): void {
-  const { scene, gl } = canvas;
-  const camera = canvas.camera();
-  if (!scene || !gl || !camera) return;
-  gl.render(scene, camera);
-  gl.domElement.toBlob((blob) => {
-    if (!blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `daydaze-${new Date().toISOString().replace(/[:.]/g, "-")}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }, "image/png");
 }
 
 /** Where the panel sits while dragged; saved once on release. */
@@ -1063,7 +1130,7 @@ function PlayerSection({
   save: unknown;
   onCoins: (n: number) => void;
 }) {
-  const { walkSpeed } = useDev();
+  const { walkSpeed, opacity } = useDev();
   const speedLabel = `${walkSpeed.toFixed(2).replace(/\.?0+$/, "")}×`;
   return (
     <>
@@ -1158,7 +1225,18 @@ function PlayerSection({
 
       {ADULT_OK && <SubstancesSection />}
 
+      <PlayerExtras coins={coins} onCoins={onCoins} />
+
       <Section title="Panel">
+        <SliderRow
+          label="Opacity"
+          min={MIN_PANEL_OPACITY}
+          max={MAX_PANEL_OPACITY}
+          step={0.05}
+          value={opacity}
+          display={`${Math.round(opacity * 100)}%`}
+          onChange={(v) => patch({ opacity: v })}
+        />
         <div className="dp-row">
           <button
             type="button"
@@ -1273,8 +1351,21 @@ export function DevPanel({
   const s = useDev();
   const drag = useDrag();
   const resize = useResize();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   useSyncExternalStore(subscribeNetLog, netLogVersion);
   const hasNet = netCounts().size > 0;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (s.hideHud) {
+      root.dataset.devHideHud = "true";
+    } else {
+      delete root.dataset.devHideHud;
+    }
+    return () => {
+      delete root.dataset.devHideHud;
+    };
+  }, [s.hideHud]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1283,6 +1374,13 @@ export function DevPanel({
         !isEditableTarget(e.target instanceof HTMLElement ? e.target : null)
       ) {
         patch({ open: !devState().open });
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        devState().open
+      ) {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1300,13 +1398,14 @@ export function DevPanel({
   const triStatus = budgetTone(s.triangles, 600_000, false);
   const lightStatus = budgetTone(s.lights, 4, true);
 
-  const panelStyle = {
+  const panelStyle: CSSProperties & { "--dp-opacity": string } = {
     ...(drag.at
       ? { left: drag.at[0], top: drag.at[1] }
       : { top: 8, left: "50%", transform: "translateX(-50%)" }),
     ...(!s.minimized && resize.size
       ? { width: resize.size[0], height: resize.size[1] }
       : {}),
+    "--dp-opacity": String(s.opacity),
   };
 
   return (
@@ -1329,6 +1428,15 @@ export function DevPanel({
           className="dp-header-actions"
           onPointerDown={(e) => e.stopPropagation()}
         >
+          <button
+            type="button"
+            className="dp-icon-btn"
+            aria-label="Open command palette"
+            title="Command palette (Ctrl+K)"
+            onClick={() => setPaletteOpen(true)}
+          >
+            ⌕
+          </button>
           {drag.at && (
             <button
               type="button"
@@ -1424,17 +1532,8 @@ export function DevPanel({
                     <Toggle name="halfRes" label="Half res" />
                     <Toggle name="paused" label="Pause" />
                   </div>
-                  <div className="dp-row">
-                    <button
-                      type="button"
-                      className="dp-btn dp-btn-accent"
-                      onClick={screenshot}
-                    >
-                      Screenshot PNG
-                    </button>
-                    <CopyButton label="Copy cam pos" getText={() => s.camera} />
-                  </div>
                 </Section>
+                <ViewExtras />
                 <Section title="Camera framing">
                   <CamOverrideControl />
                 </Section>
@@ -1450,8 +1549,16 @@ export function DevPanel({
                 <Inspector />
               </>
             )}
+            {activeTab === "audio" && <AudioTab />}
             {activeTab === "net" && <NetLog />}
           </div>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onGo={onGo}
+            onGame={onGame}
+            onScreenshot={() => captureScreenshot("viewport")}
+          />
           <div
             className="dp-resize-handle"
             role="separator"

@@ -383,13 +383,18 @@ header.venue {
   gap: 2px;
   justify-items: center;
   margin: 0;
-  padding: 6px 12px;
+  padding: 6px 34px 6px 12px;
   border-radius: 12px;
   translate: -50% 0;
   background: rgb(20 10 40 / 0.85);
   color: var(--champagne);
   font-size: 12px;
-  pointer-events: none;
+}
+
+.wanted-hud-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
 }
 
 .wanted-hud strong {
@@ -429,14 +434,16 @@ header.venue {
   bottom: 5rem;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
   max-width: min(28rem, 85vw);
-  padding: 0.35rem 0.8rem;
+  padding: 0.35rem 0.45rem 0.35rem 0.8rem;
   border-radius: 1rem;
   background: rgb(20 12 31 / 85%);
   color: white;
   font-size: 0.8rem;
   text-align: center;
-  pointer-events: none;
 }
 
 @media (max-width: 720px) {
@@ -454,7 +461,7 @@ header.venue {
   max-width: min(220px, 43vw);
   display: grid;
   gap: 5px;
-  padding: 9px 12px;
+  padding: 9px 30px 9px 12px;
   border: 1px solid var(--hairline);
   border-radius: 12px;
   background: rgb(20 10 40 / 0.9);
@@ -463,12 +470,18 @@ header.venue {
   font-variant-numeric: tabular-nums;
 }
 
+.courier-hud-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
 .courier-hud progress {
   width: 100%;
   accent-color: #64ffe0;
 }
 
-.courier-hud button {
+.courier-hud button:not(.popup-close) {
   padding: 5px 9px;
   color: var(--champagne);
   background: #382952;

@@ -16,6 +16,7 @@ import {
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import { cleanTrailJournal, type TrailJournal } from "./museumTrails.ts";
 import { cleanRestoration, type Restoration } from "./restoration.ts";
 import {
   cleanCarMeetJournal,
@@ -182,6 +183,7 @@ export type SaveV1 = {
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
   bouquet: Bouquet | null;
+  museumTrails?: TrailJournal;
   restoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
@@ -341,6 +343,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const coins = save.get("coins");
   const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
+  const museumTrails = cleanTrailJournal(save.get("museumTrails"));
   const restoration = cleanRestoration(save.get("restoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
@@ -433,6 +436,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     contests: cleanContests(save.get("contests")),
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
+    ...(museumTrails ? { museumTrails } : {}),
     ...(restoration ? { restoration } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),

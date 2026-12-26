@@ -31,6 +31,8 @@ export function FoodHud() {
   // the high meter publishes nothing as it fades, so the timer samples it
   const [weedy, setWeedy] = useState(weedFelt);
   const [dismissed, setDismissed] = useState(false);
+  const [hideStamina, setHideStamina] = useState(false);
+  const [hideHeld, setHideHeld] = useState(false);
 
   // Couriers land while the phone is closed too, so the clock runs here.
   useEffect(() => {
@@ -55,18 +57,50 @@ export function FoodHud() {
     return () => window.clearTimeout(id);
   }, [food.toast, food.toastId]);
 
+  useEffect(() => {
+    setHideHeld(false);
+  }, [food.held]);
+
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
   const staminaHud = staminaHudView(stamina, food.needs);
+  useEffect(() => {
+    if (!staminaHud.visible) setHideStamina(false);
+  }, [staminaHud.visible]);
   // Once needs clear, let the next round of hunger or thirst announce itself.
   if (heading === null && dismissed) setDismissed(false);
   return (
     <div className="food-tray">
       <p className="food-toast" role="status" aria-live="polite">
-        {food.toast ?? ""}
+        {food.toast ? (
+          <>
+            <span>{food.toast}</span>
+            <button
+              type="button"
+              className="food-needs-close"
+              aria-label="Close toast"
+              onClick={clearToast}
+            >
+              <CloseIcon />
+            </button>
+          </>
+        ) : (
+          ""
+        )}
       </p>
-      {staminaHud.visible && (
+      {staminaHud.visible && !hideStamina && (
         <section className="food-needs" aria-label="Stamina and energy">
+          <div className="food-needs-head">
+            <span>{staminaHud.label}</span>
+            <button
+              type="button"
+              className="food-needs-close"
+              aria-label="Hide stamina and energy"
+              onClick={() => setHideStamina(true)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
           <label>
             {staminaHud.label}{" "}
             <meter
@@ -133,11 +167,31 @@ export function FoodHud() {
           <p>Grab a snack and a soft drink, or order Plate Rush from Menu.</p>
         </section>
       )}
-      {held && (
+      {held && hideHeld && (
+        <button
+          type="button"
+          className="hud-restore-chip food-held-chip"
+          aria-label={`Show held ${held.name}`}
+          onClick={() => setHideHeld(false)}
+        >
+          {held.name}
+        </button>
+      )}
+      {held && !hideHeld && (
         <section className="food-held" aria-label="Held food">
-          <p>
-            Holding <strong>{held.name}</strong>
-          </p>
+          <div className="food-needs-head">
+            <p>
+              Holding <strong>{held.name}</strong>
+            </p>
+            <button
+              type="button"
+              className="food-needs-close"
+              aria-label="Hide held food"
+              onClick={() => setHideHeld(true)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
           <button type="button" onClick={eatHeld}>
             {held.kind === "food" ? "Eat it" : "Sip it"}
           </button>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { boardHeadline } from "../../game/city/news.ts";
 import { onlineSession } from "../net/online.ts";
 import { startSession } from "../net/session.ts";
+import { CloseIcon } from "../ui/icons.tsx";
 
 const BOARDS = [
   { game: "speedway", label: "Speedway" },
@@ -13,6 +14,7 @@ const BOARDS = [
 export function CityNews() {
   const [headlines, setHeadlines] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     const session = onlineSession();
     if (!session) return;
@@ -40,9 +42,17 @@ export function CityNews() {
     };
   }, []);
   const headline = headlines[index % headlines.length];
-  return headline ? (
+  return headline && !dismissed ? (
     <div className="city-news" role="note" aria-label="City news">
-      {headline}
+      <span>{headline}</span>
+      <button
+        type="button"
+        className="popup-close"
+        aria-label="Hide city news"
+        onClick={() => setDismissed(true)}
+      >
+        <CloseIcon />
+      </button>
     </div>
   ) : null;
 }

@@ -86,8 +86,10 @@ import {
   drinkForCold,
   exposeToCold,
   feverLevel,
+  germCloudChance,
   grabTissue,
   markSneezed,
+  pruneGermClouds,
   runFluTest,
   setResting,
   shouldDoubleCough,
@@ -105,7 +107,7 @@ import {
   toggleMask,
 } from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
-import { coldDesk } from "./world/cold.ts";
+import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
 import { hitDirection } from "../game/reactions.ts";
@@ -151,6 +153,7 @@ import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
+import { CloseIcon } from "./ui/icons.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
@@ -196,6 +199,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/florist.ts";
 import {
@@ -353,6 +357,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const TrailPanel = lazy(() =>
+  import("./rooms/museum/TrailPanel.tsx").then((m) => ({
+    default: m.TrailPanel,
   })),
 );
 const AquascapePanel = lazy(() =>
@@ -595,6 +604,10 @@ export function App() {
   useOnlineRoom(here.room, onlineLook, save.home);
   // visiting a friend's place: theirs is the home you see, read-only
   const visiting = homeVisit.use();
+  const [visitHidden, setVisitHidden] = useState(false);
+  useEffect(() => {
+    setVisitHidden(false);
+  }, [visiting.owner?.id]);
   useEffect(() => (ONLINE ? listenForHomes() : undefined), []);
   // card invites from the first frame, not once the lazy DuelPanel loads
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
@@ -686,6 +699,17 @@ export function App() {
       coverKind = "none",
       indoor = false,
     }) => {
+      spawnGermCloud({
+        fromPos,
+        fromYaw,
+        now: Date.now(),
+        severity,
+        source: kind,
+        indoor,
+        sneezerMasked,
+        coverKind,
+        fromId: "npc",
+      });
       const calc =
         kind === "cough" ? coughInfectionChance : sneezeInfectionChance;
       const chance = calc({
@@ -982,7 +1006,19 @@ export function App() {
             if (react("sneeze")) {
               coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
               coldDesk.pendingSneezeCovered = false;
-              coldDesk.lastPlayerSneezeAt = Date.now();
+              const sneezeNow = Date.now();
+              coldDesk.lastPlayerSneezeAt = sneezeNow;
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now: sneezeNow,
+                severity: coldDesk.cold.severity ?? "mild",
+                source: "sneeze",
+                indoor: false,
+                sneezerMasked: coldDesk.cold.masked,
+                coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+                fromId: "player",
+              });
               playSneeze(0, isFemale);
             }
           }, 1800);
@@ -990,6 +1026,17 @@ export function App() {
         } else if (react("sneeze")) {
           coldDesk.lastPlayerSneezeAt = now;
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
+          spawnGermCloud({
+            fromPos: [playerSpot.x, playerSpot.z],
+            fromYaw: coldDesk.yaw,
+            now,
+            severity: nextCold.severity ?? "mild",
+            source: "sneeze",
+            indoor: false,
+            sneezerMasked: nextCold.masked,
+            coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+            fromId: "player",
+          });
           playSneeze(0, isFemale);
           nextCold = markSneezed(nextCold, now);
         }
@@ -1016,6 +1063,17 @@ export function App() {
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
               playCough(bad, 0, isFemale);
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now,
+                severity: stageNow,
+                source: "cough",
+                indoor: coldDesk.onBedOrCouch || here.room === "hospital",
+                sneezerMasked: nextCold.masked,
+                coverKind: tissueReady(nextCold, now) ? "tissue" : "none",
+                fromId: "player",
+              });
               if (shouldDoubleCough(nextCold, now, coldRoll())) {
                 if (doubleCoughTimer !== null)
                   window.clearTimeout(doubleCoughTimer);
@@ -1034,6 +1092,31 @@ export function App() {
             }
             if (shouldShiver(nextCold, now, coldRoll())) {
               msg = msg ?? "You shiver with fever chills.";
+            }
+          }
+        }
+      }
+      if (coldDesk.germClouds.length > 0) {
+        const activeClouds = pruneGermClouds(coldDesk.germClouds, now);
+        coldDesk.germClouds = activeClouds;
+        if (!nextCold.masked) {
+          for (const cloud of activeClouds) {
+            const chance = germCloudChance(
+              cloud,
+              [playerSpot.x, playerSpot.z],
+              now,
+              nextCold.masked,
+              "player",
+            );
+            if (chance > 0 && coldRoll() < chance) {
+              nextCold = exposeToCold(
+                nextCold,
+                now,
+                coldRoll(),
+                cloud.severity,
+              );
+              msg = msg ?? "You walked through lingering germs!";
+              break;
             }
           }
         }
@@ -1691,7 +1774,15 @@ export function App() {
         <div className="fade" data-on={fading} aria-hidden="true" />
         {notice && (
           <p className="notice" role="status">
-            {notice}
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="popup-close"
+              aria-label="Close notice"
+              onClick={() => setNotice(null)}
+            >
+              <CloseIcon />
+            </button>
           </p>
         )}
         {(venue === "city" ||
@@ -1998,13 +2089,44 @@ export function App() {
             return true;
           }}
         />
-        {here.room === "apartment" && visiting.owner && (
+        {here.room === "apartment" && visiting.owner && !visitHidden && (
           <p className="notice" role="status">
-            You&apos;re at {visiting.owner.name}&apos;s place.
+            <span>You&apos;re at {visiting.owner.name}&apos;s place.</span>
+            <button
+              type="button"
+              className="popup-close"
+              aria-label="Close visit notice"
+              onClick={() => setVisitHidden(true)}
+            >
+              <CloseIcon />
+            </button>
           </p>
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {(venue === "museum" || save.museumTrails?.active) && (
+          <LazyPanel>
+            <TrailPanel
+              venue={venue}
+              journal={save.museumTrails}
+              onStart={(id) =>
+                setSave((s) => {
+                  const museumTrails = startTrail(s.museumTrails, id, venue);
+                  return museumTrails ? { ...s, museumTrails } : s;
+                })
+              }
+              onInspect={() =>
+                setSave((s) =>
+                  advanceTrailSave(
+                    s,
+                    venue,
+                    account.get().me?.isGuest !== false,
+                  ),
+                )
+              }
+            />
+          </LazyPanel>
+        )}
         {here.room === "thrift-temple" && (
           <LazyPanel>
             <RestorationPanel

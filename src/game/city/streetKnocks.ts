@@ -15,11 +15,18 @@ import {
   type ReactionId,
 } from "../reactions.ts";
 import { yawTowards, type Vec2 } from "../walk.ts";
-import { isBlocked } from "../area.ts";
+import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
+import type { SolidVolume } from "../solids.ts";
+import { isBlocked, stepInArea } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";
 import { hash } from "./hash.ts";
-import { pedestrianAt, type Pedestrian } from "./pedestrians.ts";
+import {
+  pedestrianAt,
+  solidOnRoute,
+  type Pedestrian,
+  type PedestrianPose,
+} from "./pedestrians.ts";
 
 /** Seconds she takes, after a fall or a dodge, to drift back onto her line. */
 export const RETURN_SECONDS = 2.5;
@@ -74,20 +81,31 @@ export type StreetState = {
   lag: number;
   ev: StreetEvent | null;
   noticed: number;
+  yieldLag: number;
+  waiting: boolean;
+  coldHold: boolean;
+  speedScale: number;
+  backward: boolean;
+  correctionX: number;
+  correctionZ: number;
 };
 
 export const newStreet = (): StreetState => ({
   lag: 0,
   ev: null,
   noticed: Number.NaN,
+  yieldLag: 0,
+  waiting: false,
+  coldHold: false,
+  speedScale: 1,
+  backward: false,
+  correctionX: 0,
+  correctionZ: 0,
 });
 
 /** Where she is and what she is doing: `held` while she stands (fallen,
  * frozen, staring), `reaction` while a clip plays. */
-export type StreetPose = {
-  x: number;
-  z: number;
-  yaw: number;
+export type StreetPose = PedestrianPose & {
   held: boolean;
   reaction: ReactionId | null;
 };
@@ -115,16 +133,166 @@ export function streetPose(
   out: StreetPose,
 ): StreetPose {
   const ev = s.ev;
-  pedestrianAt(p, time - s.lag - (ev ? heldFor(ev, time) : 0), out);
-  out.held = false;
+  pedestrianAt(
+    p,
+    time - s.lag - s.yieldLag - (ev ? heldFor(ev, time) : 0),
+    out,
+  );
+  out.x += s.correctionX;
+  out.z += s.correctionZ;
+  out.held = s.waiting || s.coldHold;
   out.reaction = null;
-  if (!ev) return out;
+  if (!ev) {
+    if (s.backward && !out.activity) out.yaw += Math.PI;
+    return out;
+  }
   out.x += offsetAxis(ev, time, 0);
   out.z += offsetAxis(ev, time, 1);
   out.held = time - ev.at < ev.hold;
+  if (out.held) out.activity = undefined;
   if (out.held && ev.yaw !== null) out.yaw = ev.yaw;
   if (ev.play && time < ev.play.until) out.reaction = reactionAt(ev.play, time);
   return out;
+}
+
+const previous: PedestrianPose = { x: 0, z: 0, yaw: 0 };
+const ahead: PedestrianPose = { x: 0, z: 0, yaw: 0 };
+const beforePoint: [number, number] = [0, 0];
+const afterPoint: [number, number] = [0, 0];
+
+function streetStepClear(
+  people: readonly NpcBody[],
+  p: Pedestrian,
+  own?: NpcBody,
+  dynamics: readonly SolidVolume[] = [],
+): boolean {
+  // Lanes are reserved clear of static props, so only moved solids (a parked
+  // car) block one; a car parked on top of her still lets her walk out.
+  const r = p.bike ? 0.5 : 0.35;
+  if (
+    dynamics.length > 0 &&
+    solidOnRoute(afterPoint, r, dynamics) &&
+    !solidOnRoute(beforePoint, r, dynamics)
+  )
+    return false;
+  return !blocksNpcStep(
+    people,
+    beforePoint,
+    afterPoint,
+    0.14,
+    own,
+    p.bike ? 0.5 : 0.35,
+  );
+}
+
+/** Yield to someone in the walking lane without stepping through them.
+ * The locally delayed walker eases back onto the shared clock when clear. */
+export function yieldStreetWalker(
+  p: Pedestrian,
+  s: StreetState,
+  time: number,
+  dt: number,
+  people: readonly NpcBody[],
+  hurry = 1,
+  player: NpcBody | null = people[0] ?? null,
+  own?: NpcBody,
+  /** Solids that move, like the player's parked car. */
+  dynamics: readonly SolidVolume[] = [],
+): void {
+  s.waiting = false;
+  s.backward = false;
+  s.speedScale = 1;
+  if (dt <= 0 || s.ev) return;
+  if (s.coldHold) {
+    s.yieldLag += dt;
+    s.waiting = true;
+    s.speedScale = 0;
+    return;
+  }
+  const before = time - dt - s.lag - s.yieldLag;
+  pedestrianAt(p, before, previous);
+  beforePoint[0] = previous.x;
+  beforePoint[1] = previous.z;
+  const obstacle = player?.shape;
+  const fleeing =
+    hurry > 1 &&
+    player &&
+    obstacle &&
+    player.baseY < 1.84 &&
+    player.topY > 0.14 &&
+    Math.hypot(previous.x - obstacle.cx, previous.z - obstacle.cz) <
+      obstacle.r + 0.35;
+  // A sick player increases personal space. Walk away along the reserved
+  // corridor, reversing on it if necessary, instead of cutting across props.
+  const catchUp =
+    Math.sign(s.yieldLag) * Math.min(Math.abs(s.yieldLag), dt * 0.25);
+  const lag = s.yieldLag - (fleeing ? dt * (hurry - 1) : catchUp);
+  pedestrianAt(p, time - s.lag - lag, ahead);
+  afterPoint[0] = ahead.x;
+  afterPoint[1] = ahead.z;
+  if (streetStepClear(people, p, own, dynamics)) {
+    s.speedScale = 1 + (s.yieldLag - lag) / dt;
+    s.yieldLag = lag;
+    return;
+  }
+  if (fleeing) {
+    pedestrianAt(p, before - dt * hurry, ahead);
+    afterPoint[0] = ahead.x;
+    afterPoint[1] = ahead.z;
+    if (streetStepClear(people, p, own, dynamics)) {
+      s.yieldLag += dt * (1 + hurry);
+      s.backward = true;
+      s.speedScale = hurry;
+      return;
+    }
+  }
+  s.yieldLag += dt;
+  s.waiting = true;
+  s.speedScale = 0;
+}
+
+/** A dodge or throw can leave a reserved lane. Sweep its actual displacement
+ * against the street and nearby bodies, then recover smoothly to the lane. */
+export function constrainStreetWalker(
+  p: Pedestrian,
+  s: StreetState,
+  time: number,
+  dt: number,
+  people: readonly NpcBody[],
+  previousTime = time - dt,
+  own?: NpcBody,
+  /** Solids that move, like the player's parked car. */
+  dynamics: readonly SolidVolume[] = [],
+): void {
+  const old = streetPose(p, s, previousTime, scratch);
+  beforePoint[0] = old.x;
+  beforePoint[1] = old.z;
+  const from: Vec2 = beforePoint;
+  s.correctionX = 0;
+  s.correctionZ = 0;
+  const aim = streetPose(p, s, time, scratch);
+  afterPoint[0] = aim.x;
+  afterPoint[1] = aim.z;
+  const target: Vec2 = afterPoint;
+  const distance = Math.hypot(target[0] - from[0], target[1] - from[1]);
+  const steps = Math.max(1, Math.ceil(Math.min(distance, 12 * dt) / 0.15));
+  let at = from;
+  for (let i = 0; i < steps; i++) {
+    const next = stepInArea(
+      CITY_AREA,
+      at,
+      target,
+      Math.min(0.15, (12 * dt) / steps),
+    );
+    if (
+      solidOnRoute(next, p.bike ? 0.5 : 0.35, dynamics) ||
+      blocksNpcStep(people, at, next, 0.14, own, p.bike ? 0.5 : 0.35)
+    )
+      break;
+    at = next;
+  }
+  s.correctionX = at[0] - target[0];
+  s.correctionZ = at[1] - target[1];
 }
 
 /** Drops an event that is fully over, folding its stop into her lag. */

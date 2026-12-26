@@ -14,7 +14,7 @@ import { CLUTTER } from "./clutter.ts";
 import { FURNITURE } from "./dressing.ts";
 import type { FurnitureSpot } from "./furniture.ts";
 import { groundHeightAt } from "./ground.ts";
-import { CITY_AREA } from "./layout.ts";
+import { CITY_AREA, SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./layout.ts";
 import { FURNITURE_SOLIDS } from "./solidDimensions.ts";
 import { STREET_FURNITURE } from "./vegetation.ts";
 import { WALK_INS } from "./walkIns.ts";
@@ -153,6 +153,42 @@ function buildCitySolids(): readonly SolidVolume[] {
       role: "solid",
       climbable: false,
     });
+  }
+
+  // The square's own bench meshes are separate from the furniture batches.
+  for (const [
+    i,
+    {
+      at: [x, z],
+      yaw,
+    },
+  ] of SQUARE_BENCHES.entries()) {
+    const baseY = groundHeightAt(x, z);
+    out.push(
+      {
+        id: `square-bench-plank-${i}`,
+        shape: { kind: "obb", cx: x, cz: z, hx: 0.9, hz: 0.225, yaw },
+        baseY,
+        topY: baseY + SQUARE_BENCH_HEIGHT,
+        role: "solid",
+        climbable: false,
+      },
+      {
+        id: `square-bench-back-${i}`,
+        shape: {
+          kind: "obb",
+          cx: x - Math.sin(yaw) * 0.22,
+          cz: z - Math.cos(yaw) * 0.22,
+          hx: 0.9,
+          hz: 0.03,
+          yaw,
+        },
+        baseY: baseY + SQUARE_BENCH_HEIGHT,
+        topY: baseY + 0.92,
+        role: "solid",
+        climbable: false,
+      },
+    );
   }
 
   appendSpotSolids(out, FURNITURE, "furn", false);

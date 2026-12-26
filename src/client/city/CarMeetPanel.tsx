@@ -56,6 +56,8 @@ export function CarMeetPanel({
       title="City car meets"
       className="car-meet-board"
       aria-label="City car meets"
+      onClose={() => setOpen(false)}
+      closeLabel="Hide city car meets"
     >
       <button type="button" onClick={() => setOpen(false)}>
         Hide meet board

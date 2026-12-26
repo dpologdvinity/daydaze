@@ -58,6 +58,14 @@ export function subscribeNetLog(fn: () => void): () => void {
 export const netFrames = (): readonly NetFrame[] => frames;
 export const netCounts = (): ReadonlyMap<string, number> => counts;
 
+/** Clears all captured frames and per-type counts and notifies subscribers. */
+export function clearNetLog(): void {
+  frames.length = 0;
+  counts.clear();
+  version++;
+  for (const fn of listeners) fn();
+}
+
 let logged: typeof WebSocket | null = null;
 
 /** A WebSocket that logs its frames, made on first use (browsers only). */
