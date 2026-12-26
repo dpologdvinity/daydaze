@@ -114,11 +114,16 @@ export type TriangleOffender = {
 };
 
 function geometryTriangles(geometry: THREE.BufferGeometry): number {
-  if (geometry.index) {
-    return Math.floor(geometry.index.count / 3);
-  }
-  const pos = geometry.getAttribute("position");
-  return pos ? Math.floor(pos.count / 3) : 0;
+  const totalCount = geometry.index
+    ? geometry.index.count
+    : (geometry.getAttribute("position")?.count ?? 0);
+  if (totalCount <= 0) return 0;
+  const start = Math.max(0, Math.min(totalCount, geometry.drawRange.start));
+  const rawCount = geometry.drawRange.count;
+  const count = Number.isFinite(rawCount)
+    ? Math.max(0, Math.min(totalCount - start, rawCount))
+    : totalCount - start;
+  return Math.floor(count / 3);
 }
 
 function isEffectivelyVisible(o: THREE.Object3D): boolean {

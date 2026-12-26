@@ -121,19 +121,26 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   }, [scene]);
   useEffect(() => {
     if (dprOverride === null && !halfRes) return;
-    const before = window.devicePixelRatio;
+    const before = get().viewport.dpr;
     setDpr(dprOverride !== null ? dprOverride : 0.5);
-    return () => setDpr(Math.min(before, 1.5));
-  }, [dprOverride, halfRes, setDpr]);
+    return () => setDpr(before);
+  }, [dprOverride, halfRes, get, setDpr]);
   // "never" also stops this probe's frames, so only the panel can resume.
   // Resuming restores the loop the scene chose: forcing "always" here would
   // keep a ?still=1 scene (and the frame cap's "demand") drawing nonstop in
   // every dev and Playwright run, starving the page on software WebGL.
   useEffect(() => {
+    const statsTick = tick.current;
+    statsTick.frames = 0;
+    statsTick.since = performance.now();
     if (!paused) return;
     const before = get().frameloop;
     setFrameloop("never");
-    return () => setFrameloop(before);
+    return () => {
+      statsTick.frames = 0;
+      statsTick.since = performance.now();
+      setFrameloop(before);
+    };
   }, [paused, get, setFrameloop]);
   // console handles, and the hook the Three.js Developer Tools extension
   // listens for, so it can see this R3F scene and renderer
@@ -270,6 +277,14 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   }, [player, area, get]);
   useEffect(() => {
     actions.stepFrame = () => {
+      if (devState().paused) {
+        setFrameloop("demand");
+        get().invalidate();
+        requestAnimationFrame(() => {
+          if (devState().paused) setFrameloop("never");
+        });
+        return;
+      }
       gl.render(scene, get().camera);
     };
     actions.resetMemoryBaseline = () => {
@@ -282,7 +297,7 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       actions.stepFrame = null;
       actions.resetMemoryBaseline = null;
     };
-  }, [scene, gl, get]);
+  }, [scene, gl, get, setFrameloop]);
   // look at: free cam on, orbiting the selection from a little way off
   useEffect(() => {
     actions.focus = () => {

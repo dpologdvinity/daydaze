@@ -188,3 +188,30 @@ test("topTriangleOffenders sorts indexed, non-indexed, and instanced meshes by t
   assert.deepEqual(topTriangleOffenders(scene, 0), []);
   assert.deepEqual(topTriangleOffenders(new THREE.Scene(), 10), []);
 });
+
+test("topTriangleOffenders respects geometry.drawRange and empty geometries", () => {
+  const scene = new THREE.Scene();
+
+  const partialGeo = new THREE.BoxGeometry(1, 1, 1);
+  partialGeo.setDrawRange(6, 12);
+  const partial = new THREE.Mesh(partialGeo, new THREE.MeshBasicMaterial());
+  partial.name = "partial";
+  scene.add(partial);
+
+  const zeroRangeGeo = new THREE.BoxGeometry(1, 1, 1);
+  zeroRangeGeo.setDrawRange(0, 0);
+  scene.add(new THREE.Mesh(zeroRangeGeo, new THREE.MeshBasicMaterial()));
+
+  const clampedGeo = new THREE.BoxGeometry(1, 1, 1);
+  clampedGeo.setDrawRange(100, 50);
+  scene.add(new THREE.Mesh(clampedGeo, new THREE.MeshBasicMaterial()));
+
+  const emptyGeo = new THREE.BufferGeometry();
+  scene.add(new THREE.Mesh(emptyGeo, new THREE.MeshBasicMaterial()));
+
+  const top = topTriangleOffenders(scene, 10);
+  assert.equal(top.length, 1);
+  assert.equal(top[0].name, "partial");
+  assert.equal(top[0].triangles, 4);
+  assert.equal(top[0].share, 1);
+});
