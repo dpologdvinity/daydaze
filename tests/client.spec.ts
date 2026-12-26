@@ -8399,14 +8399,15 @@ test("restore a thrift antique and place it in the apartment", async ({
   ).toBeVisible();
 });
 
-// Parked: times out in PR CI (#1529).
-test.fixme("cancelled telescope walk can be requested again", async ({
-  page,
-}) => {
+test("cancelled telescope walk can be requested again", async ({ page }) => {
+  // The rooftop scene loads slowly on CI's software renderer (#1529).
+  test.setTimeout(420_000);
   await page.goto(
-    "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
+    `${STILL}&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear`,
   );
-  await page.getByRole("button", { name: "Use telescope" }).click();
+  await page
+    .getByRole("button", { name: "Use telescope" })
+    .click({ timeout: 150_000 });
   await page.getByRole("button", { name: "Cancel walk to telescope" }).click();
   await page.getByRole("button", { name: "Use telescope" }).click();
   await expect(
