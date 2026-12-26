@@ -3,6 +3,7 @@
 // color, FOV, step-frame when paused, fog, shadow map controls, and lights.
 // Edits only touch the running scene and are lost on a room change or reload.
 // Development only.
+// cspell:ignore sparkline Reinhard Cineon
 import { useState } from "react";
 import * as THREE from "three";
 import { sampleStats } from "./format.ts";
