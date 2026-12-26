@@ -2,12 +2,22 @@
 // and account progress use the same allowlisted claims and reward amounts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave } from "../save.ts";
+import { createDefaultSave, type SaveV1 } from "../save.ts";
 import {
   cleanHobbyClaims,
+  confirmHobbyScores,
   earnedHobbyMilestones,
-  mergeHobbyRecords,
+  freeHobbyPractices,
+  mergeHobbyUpload,
+  rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
+import { beginCraft, finishCraft } from "../crafting.ts";
+import {
+  RECIPES,
+  answerRecipe,
+  beginRecipe,
+  finishRecipe,
+} from "../cooking.ts";
 import { payHobbyMilestones } from "./activities.ts";
 
 test("a harvest achieves the first crop milestone and never pays twice", () => {
@@ -44,12 +54,138 @@ test("farm and garden milestones use different claims even for the same crop", (
   );
 });
 
-test("merging hobby records keeps the furthest car meet attendance and the same object when nothing changes", () => {
-  const base = createDefaultSave("Mia");
-  const ahead = { ...base, carMeets: { slot: 9, attended: 3 } };
-  const behind = { ...base, carMeets: { slot: 4, attended: 1 } };
-  assert.deepEqual(mergeHobbyRecords(base, ahead).carMeets, ahead.carMeets);
-  assert.deepEqual(mergeHobbyRecords(behind, ahead).carMeets, ahead.carMeets);
-  assert.equal(mergeHobbyRecords(ahead, behind), ahead);
-  assert.equal(mergeHobbyRecords(base, base), base);
+function craftMany(save: SaveV1, count: number, prefix: string): SaveV1 {
+  let next = save;
+  for (let i = 1; i <= count; i++) {
+    const run = beginCraft(next, "paper-star", null, 0, `${prefix}-${i}`);
+    assert.ok(run);
+    next = finishCraft(next, run, 4000);
+  }
+  return next;
+}
+
+function cookPractice(save: SaveV1, id: string, pending = false): SaveV1 {
+  let run = beginRecipe(save.cooking, "practice", id);
+  for (const step of RECIPES.practice.steps) run = answerRecipe(run, step);
+  return finishRecipe(save, pending ? { ...run, accountPending: true } : run);
+}
+
+test("free practices ignore receipts still waiting on an account", () => {
+  const base = createDefaultSave("Guest");
+  const cooked = cookPractice(base, "pending-soup", true);
+  const run = beginCraft(cooked, "paper-star", null, 0, "pending-star");
+  assert.ok(run);
+  const crafted = finishCraft(cooked, { ...run, accountPending: true }, 4000);
+  assert.equal(freeHobbyPractices(base, true).size, 0);
+  assert.equal(freeHobbyPractices(crafted, true).size, 0);
+  assert.equal(freeHobbyPractices(crafted, false).size, 2);
+  const settled = cookPractice(crafted, "free-soup");
+  assert.equal(freeHobbyPractices(settled, true).has("home-cooking"), true);
+  const star = beginCraft(settled, "paper-star", null, 0, "free-star");
+  assert.ok(star);
+  assert.equal(
+    freeHobbyPractices(finishCraft(settled, star, 4000), true).has("crafting"),
+    true,
+  );
+});
+
+test("confirming hobby scores marks every pending receipt and is idempotent", () => {
+  const base = createDefaultSave("Guest");
+  const cooked = cookPractice(base, "confirm-soup", true);
+  const run = beginCraft(cooked, "paper-star", null, 0, "confirm-star");
+  assert.ok(run);
+  const crafted = finishCraft(cooked, { ...run, accountPending: true }, 4000);
+  const confirmed = confirmHobbyScores(crafted);
+  assert.equal(confirmed.cooking.history?.[0]?.confirmed, true);
+  assert.equal(confirmed.crafts.history?.[0]?.confirmed, true);
+  assert.equal(confirmHobbyScores(confirmed), confirmed);
+  assert.equal(confirmHobbyScores(base), base);
+});
+
+test("rebasing hobby materials keeps retained pots and skips expired receipts", () => {
+  const base = createDefaultSave("Guest");
+  assert.equal(rebaseHobbyMaterials(base, base, base), base);
+  const uploaded = craftMany(base, 130, "up");
+  const current = craftMany(uploaded, 1, "cur");
+  const rebased = rebaseHobbyMaterials(base, current, uploaded);
+  assert.equal(rebased.crafts.records["paper-star"]?.crafted, 131);
+  const pot = {
+    target: "vase" as const,
+    glaze: "#ffffff",
+    score: 50,
+    clay: { height: 1, left: [1], right: [1] },
+  };
+  const shelf = Array.from({ length: 10 }, (_, i) => ({
+    ...pot,
+    clay: { ...pot.clay, height: 1 + i },
+  }));
+  const potted = rebaseHobbyMaterials(
+    base,
+    { ...current, pots: shelf, pottery: shelf[9] ?? null },
+    { ...uploaded, pots: shelf, pottery: shelf[9] ?? null },
+  );
+  assert.equal(potted.pots.length, 8);
+});
+
+test("uploads merge with and without known receipts, windows and shelf caps", () => {
+  const base = createDefaultSave("Guest");
+  const stored = cookPractice(craftMany(base, 130, "s"), "s-soup");
+  const incoming = craftMany(base, 2, "i");
+  const known = () => false;
+  for (const only of [true, false])
+    for (const k of [undefined, known])
+      assert.ok(mergeHobbyUpload(stored, incoming, only, k));
+  const cooked = cookPractice(cookPractice(base, "i-soup-1"), "i-soup-2");
+  const bigStore = cookPractice(
+    cookPractice(craftMany(base, 130, "t"), "t-soup"),
+    "t-soup-2",
+  );
+  const noCrafts = mergeHobbyUpload(bigStore, cooked, false, known);
+  assert.ok(noCrafts.cooking.sequence >= 2);
+  const old = mergeHobbyUpload(stored, incoming, false, () => true);
+  assert.equal(old.crafts.records["paper-star"]?.crafted, 130);
+});
+
+test("uploads that miss ingredient spending replay them and cap the shelf", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.wheat = 2;
+  const pot = {
+    target: "vase" as const,
+    glaze: "#ffffff",
+    score: 50,
+    clay: { height: 1, left: [1], right: [1] },
+  };
+  const shelf = Array.from({ length: 10 }, (_, i) => ({
+    ...pot,
+    clay: { ...pot.clay, height: 1 + i },
+  }));
+  const craft = (id: string) => {
+    const run = beginCraft(base, "straw-charm", null, 0, id);
+    assert.ok(run);
+    return { ...finishCraft(base, run, 4000), pots: shelf, pottery: pot };
+  };
+  const merged = mergeHobbyUpload(craft("x"), craft("y"), false);
+  assert.ok((merged.crafts.records["straw-charm"]?.crafted ?? 0) >= 1);
+  assert.ok(merged.pots.length <= 8);
+  const same = mergeHobbyUpload(craft("x"), craft("y"), false, () => false);
+  assert.ok((same.crafts.records["straw-charm"]?.crafted ?? 0) >= 1);
+});
+
+test("uploads from older cooking and crafting windows replay unknown receipts", () => {
+  const base = createDefaultSave("Guest");
+  let stored = base;
+  for (let i = 1; i <= 130; i++) stored = cookPractice(stored, `sc-${i}`);
+  let incoming = base;
+  for (let i = 1; i <= 2; i++) incoming = cookPractice(incoming, `ic-${i}`);
+  const merged = mergeHobbyUpload(stored, incoming, false, () => false);
+  assert.ok(merged.cooking.sequence >= 130);
+  const craftStored = craftMany(base, 130, "sx");
+  const craftIncoming = craftMany(base, 2, "ix");
+  const replayed = mergeHobbyUpload(
+    craftStored,
+    craftIncoming,
+    false,
+    () => false,
+  );
+  assert.ok(replayed.crafts.sequence >= 130);
 });

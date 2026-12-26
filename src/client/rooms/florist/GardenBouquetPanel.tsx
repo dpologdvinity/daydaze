@@ -1,0 +1,124 @@
+// Arrange harvested flowers in the player's own apartment.
+import { useState } from "react";
+import { Panel } from "../../ui/kit/index.ts";
+import {
+  addStem,
+  emptyBouquet,
+  MAX_STEMS,
+  STEMS,
+  removeLastStem,
+  harmonyLabel,
+  type Bouquet,
+} from "../../../game/florist.ts";
+import {
+  arrangeGardenBouquet,
+  GARDEN_STEMS,
+  type GardenStem,
+  type ArrangementOutcome,
+} from "../../../game/gardenBouquets.ts";
+import type { GardenSave } from "../../../game/garden.ts";
+
+const stems = Object.keys(GARDEN_STEMS).filter((stem): stem is GardenStem =>
+  Object.hasOwn(GARDEN_STEMS, stem),
+);
+
+export function GardenBouquetPanel({
+  garden,
+  onArrange,
+}: {
+  garden: GardenSave;
+  onArrange: (draft: Bouquet) => Promise<ArrangementOutcome>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(emptyBouquet);
+  const [note, setNote] = useState("");
+  const [pending, setPending] = useState(false);
+  const canArrange =
+    arrangeGardenBouquet<{ garden: GardenSave; bouquet: Bouquet | null }>(
+      { garden, bouquet: null },
+      draft,
+    ) !== null;
+  if (!open)
+    return (
+      <Panel title="Flower arranging" className="room-game-panel">
+        <button type="button" onClick={() => setOpen(true)}>
+          Arrange garden flowers
+        </button>
+      </Panel>
+    );
+  return (
+    <Panel
+      title="Garden bouquet"
+      className="game-panel"
+      aria-label="Garden bouquet"
+    >
+      <button type="button" onClick={() => setOpen(false)}>
+        Close bouquet builder
+      </button>
+      <p>
+        {draft.stems.length} stems · {harmonyLabel(draft)}
+      </p>
+      <div className="game-row" role="group" aria-label="Harvested stems">
+        {stems.map((stem) => {
+          const remaining =
+            garden.produce[GARDEN_STEMS[stem]] -
+            draft.stems.filter((item) => item === stem).length;
+          return (
+            <button
+              key={stem}
+              type="button"
+              disabled={remaining <= 0 || draft.stems.length >= MAX_STEMS}
+              onClick={() => setDraft((current) => addStem(current, stem))}
+            >
+              {STEMS[stem].name} ({Math.max(0, remaining)})
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        disabled={!draft.stems.length}
+        onClick={() => setDraft(removeLastStem)}
+      >
+        Undo stem
+      </button>
+      <div className="game-row" role="group" aria-label="Vase">
+        {(["glass", "ceramic"] as const).map((vaseStyle) => (
+          <button
+            key={vaseStyle}
+            type="button"
+            aria-pressed={(draft.vaseStyle ?? "glass") === vaseStyle}
+            onClick={() => setDraft((current) => ({ ...current, vaseStyle }))}
+          >
+            {vaseStyle} vase
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        disabled={!canArrange || pending}
+        onClick={() => {
+          setPending(true);
+          void onArrange(draft).then((result) => {
+            setPending(false);
+            if (result === "rejected") {
+              setNote("Your harvest changed. Choose your stems again.");
+              return;
+            }
+            setDraft(emptyBouquet());
+            setNote(
+              result === "saved"
+                ? "Your garden bouquet is in your apartment vase."
+                : "Your bouquet is displayed for this visit, but storage could not save it.",
+            );
+          });
+        }}
+      >
+        Arrange bouquet
+      </button>
+      <p role="status">
+        {note || "Harvest at least three stems at the community garden."}
+      </p>
+    </Panel>
+  );
+}
