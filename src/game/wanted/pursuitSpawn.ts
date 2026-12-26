@@ -47,3 +47,19 @@ export function findPursuitSpawn(
   }
   return null;
 }
+
+/** A foot officer that sees the player but makes almost no progress this long
+ * is stuck on a prop, so the unit is re-dispatched from a clear approach. */
+export const STALL_REDISPATCH_MS = 2000;
+
+/** Stall time after one tick: grows while the officer wanted to move `step`
+ * but moved under a quarter of it, resets when it makes progress or has
+ * nothing to do (`step` 0, e.g. arrived or lost sight). */
+export function stallMs(
+  stalled: number,
+  step: number,
+  moved: number,
+  dt: number,
+): number {
+  return step > 0 && moved < step * 0.25 ? stalled + dt : 0;
+}
