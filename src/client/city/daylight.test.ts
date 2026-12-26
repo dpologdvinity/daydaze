@@ -18,7 +18,6 @@ import {
   devWeatherReading,
   serviceIsOpen,
   serviceStatus,
-  setDevBuild,
   setDevHour,
   setDevWeather,
   readWeather,
@@ -48,17 +47,7 @@ test("a dev hour pins the city hour and runs the day clock on from it", () => {
   assert.ok(hour >= 0 && hour <= 24);
 });
 
-test("setDevWeather is a safe no-op outside dev builds", () => {
-  assert.doesNotThrow(() => {
-    setDevWeather("rain");
-    setDevWeather("storm");
-    setDevWeather("clear");
-    setDevWeather(null);
-  });
-});
-
-test("in a dev build a pinned weather overrides the clock until released", () => {
-  setDevBuild(true);
+test("a pinned weather overrides the clock until released", () => {
   try {
     setDevWeather("storm");
     const pinned = readWeather();
@@ -70,7 +59,6 @@ test("in a dev build a pinned weather overrides the clock until released", () =>
     assert.ok(readWeather().rain >= 0 && readWeather().rain <= 1);
   } finally {
     setDevWeather(null);
-    setDevBuild(false);
   }
 });
 
@@ -91,11 +79,9 @@ test("a live storm event forces storm weather unless ?weather= pins it", (t) => 
 });
 
 test("dev weather pins reach mounted weather listeners", async (t) => {
-  setDevBuild(true);
   const { values, mounted } = await seen(useCityWeather);
   t.after(async () => {
     setDevWeather(null);
-    setDevBuild(false);
     await mounted.unmount();
   });
   await act(async () => setDevWeather("rain"));
