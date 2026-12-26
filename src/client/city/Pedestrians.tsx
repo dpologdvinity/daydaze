@@ -181,7 +181,7 @@ function Walker({
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
-  const walkerPos = useRef({ x: 0, z: 0 });
+  const walkerPos = useRef({ x: 0, z: 0, yaw: 0 });
   const p = PEDESTRIANS[index];
   const fighting = fightStatus.use().npc === index;
   const reduced = useReducedMotion();
@@ -248,6 +248,7 @@ function Walker({
         ];
       if (line) coldDesk.onNotice?.(line);
     }
+    walkerPos.current.yaw = now.yaw;
     const nearby = !reduced && playerNearby(player, outX, outZ, 0.14);
     const dx = player.pos.x - outX;
     const dz = player.pos.z - outZ;
