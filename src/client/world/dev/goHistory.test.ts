@@ -159,6 +159,43 @@ test("parseBookmarks, addBookmark, and removeBookmark manage bookmarks safely", 
   });
   assert.equal(added.length, 2);
   assert.equal(added[0]?.id, "b2");
+
+  const generated = addBookmark([], {
+    name: "   ",
+    room: "city",
+    x: 10.4,
+    z: -2.6,
+    yaw: 0,
+    hour: Number.NaN,
+    weather: null,
+    cam: "",
+  });
+  assert.match(generated[0]?.id ?? "", /^bm-/);
+  assert.equal(generated[0]?.name, "city (10, -3)");
+  assert.equal(generated[0]?.hour, null);
+
+  assert.deepEqual(parseBookmarks("[]"), []);
+  assert.deepEqual(parseBookmarks("{}"), []);
+  assert.deepEqual(
+    parseBookmarks(
+      JSON.stringify([
+        { id: "c1", name: "NoOpt", room: "cafe", x: 1, z: 2, yaw: 0 },
+      ]),
+    ),
+    [
+      {
+        id: "c1",
+        name: "NoOpt",
+        room: "cafe",
+        x: 1,
+        z: 2,
+        yaw: 0,
+        hour: null,
+        weather: null,
+        cam: "",
+      },
+    ],
+  );
   assert.deepEqual(
     removeBookmark(added, "b1").map((b) => b.id),
     ["b2"],
@@ -187,6 +224,30 @@ test("load/save helpers persist to localStorage and ignore failures", () => {
     assert.ok(saved.has(BOOKMARKS_KEY));
     assert.equal(loadBookmarks()[0]?.name, "Roof");
   });
+
+  const prev = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("quota");
+      },
+    },
+  });
+  try {
+    assert.deepEqual(loadRecentJumps(), []);
+    assert.deepEqual(loadBookmarks(), []);
+    assert.doesNotThrow(() =>
+      saveRecentJumps([{ label: "a", room: "city", at: 1 }]),
+    );
+    assert.doesNotThrow(() => saveBookmarks([]));
+  } finally {
+    if (prev) Object.defineProperty(globalThis, "localStorage", prev);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
 });
 
 test("buildShareUrl assembles query params and skips defaults", () => {
@@ -210,6 +271,10 @@ test("buildShareUrl assembles query params and skips defaults", () => {
   assert.equal(
     buildShareUrl({ room: "cafe", timescale: 1, date: "bad" }),
     "?room=cafe",
+  );
+  assert.equal(
+    buildShareUrl({}, "http://localhost:5173/"),
+    "http://localhost:5173/",
   );
   assert.equal(buildShareUrl({}), "");
 });
