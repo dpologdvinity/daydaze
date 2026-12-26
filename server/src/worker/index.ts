@@ -555,10 +555,13 @@ async function handle(
         const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
           session.id,
         ]);
-        const position =
+        const seen =
           at?.roomId === "city"
             ? await roomStub(env, at.roomId, at.copy).positionOf(session.id)
             : null;
+        const position: [number, number] | null = seen
+          ? [seen.x, seen.z]
+          : null;
         if (!cityEventReachable(cityEvent.kind, cityEvent.slot, now, position))
           return error(409, "not-at-event");
       }

@@ -207,9 +207,9 @@ export class RoomInstance extends DurableObject<Env> {
   }
 
   /** RPC from the Worker: the player's last accepted position here, or null. */
-  async positionOf(id: string): Promise<[number, number] | null> {
+  async positionOf(id: string): Promise<{ x: number; z: number } | null> {
     const entity = this.core?.entity(id);
-    return entity ? [entity.x, entity.z] : null;
+    return entity ? { x: entity.x, z: entity.z } : null;
   }
 
   private coreFor(room: Attachment): RoomCore {

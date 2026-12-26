@@ -300,7 +300,7 @@ export const CITY_EVENT_SLACK = 20;
 /**
  * Whether a player at `at` (the server's accepted city position, null when it
  * has none) is close enough to claim the occurrence: within the join radius
- * plus slack of where that event is now or was within the join grace.
+ * plus slack of where that event is now or was at any point in the join grace.
  */
 export function cityEventReachable(
   kind: CityEventKind,
@@ -309,14 +309,17 @@ export function cityEventReachable(
   at: readonly [number, number] | null,
 ): boolean {
   if (!at) return false;
-  return [0, CITY_JOIN_GRACE].some((back) => {
+  // sample the whole grace window (every 5 s), since a chase moves
+  for (let back = 0; back <= CITY_JOIN_GRACE; back += 5) {
     const event = cityEventAt(kind, now / 1000 - back);
-    return (
+    if (
       event?.slot === slot &&
       Math.hypot(at[0] - event.where[0], at[1] - event.where[1]) <=
         JOIN_RADIUS + CITY_EVENT_SLACK
-    );
-  });
+    )
+      return true;
+  }
+  return false;
 }
 
 /**
