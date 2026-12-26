@@ -186,3 +186,34 @@ test("collectReachCharacters includes mounted walkers with yaw and sick status",
     infectedNpcs.clear();
   }
 });
+
+test("collectReachCharacters and healNearestNpc include room and queue NPCs", () => {
+  const prevSpot = { x: playerSpot.x, z: playerSpot.z };
+  try {
+    mountedWalkers.clear();
+    mountedBystanders.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    playerSpot.x = 0;
+    playerSpot.z = 0;
+    mountedWalkers.set(2, { x: 9, z: 0 });
+    mountedBystanders.set("npc-Ate Rosa", { x: 0.5, z: 0.2, yaw: 0.25 });
+    infectedNpcs.set("npc-Ate Rosa", 50_000);
+    const out = collectReachCharacters(55_000);
+    assert.deepEqual(
+      out.find((c) => c.id === "npc-Ate Rosa"),
+      { id: "npc-Ate Rosa", x: 0.5, z: 0.2, yaw: 0.25, sick: true },
+    );
+    assert.equal(out.length, 2);
+    assert.equal(healNearestNpc(), "npc-Ate Rosa");
+    assert.equal(healedNpcs.has("npc-Ate Rosa"), true);
+    assert.equal(isNpcInfected("npc-Ate Rosa", 55_000), false);
+  } finally {
+    mountedWalkers.clear();
+    mountedBystanders.clear();
+    infectedNpcs.clear();
+    healedNpcs.clear();
+    playerSpot.x = prevSpot.x;
+    playerSpot.z = prevSpot.z;
+  }
+});

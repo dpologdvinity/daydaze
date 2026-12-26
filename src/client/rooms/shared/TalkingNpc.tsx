@@ -19,7 +19,8 @@ import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { isDanceMoveId, type DanceMoveId } from "../../../game/dance/moves.ts";
-import type { Look, Mood } from "../../../game/look.ts";
+import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
+import { ColdNpc } from "../../world/ColdNpc.tsx";
 import {
   loadDialogue,
   pickLine,
@@ -167,8 +168,14 @@ function Npc({
           hold={hold}
           floor={floor}
           seed={seed}
+          cold={false}
         />
       )}
+      <ColdNpc
+        id={`npc-${name}`}
+        female={bodyOf(look) !== "masculine"}
+        seed={seed}
+      />
       {/* a see-through tap target around the doll */}
       <mesh position={[0, 0.95, 0]} onClick={tap}>
         <cylinderGeometry args={[0.5, 0.5, 1.9, 12]} />

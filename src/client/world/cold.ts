@@ -143,10 +143,10 @@ export function isNpcInfected(npcId: string, now = Date.now()): boolean {
 export const npcSneezeCounts = new Map<string, number>();
 
 /** Live positions of mounted street walkers for dev/testing helpers. */
-export const mountedWalkers = new Map<
-  number,
-  { x: number; z: number; yaw?: number | undefined }
->();
+/** A mounted NPC's live ground position and facing. */
+export type NpcSpot = { x: number; z: number; yaw?: number | undefined };
+
+export const mountedWalkers = new Map<number, NpcSpot>();
 
 /** Collects mounted NPCs with live positions, yaw, and sick status. */
 export function collectReachCharacters(
@@ -155,8 +155,7 @@ export function collectReachCharacters(
 ): ReachCharacter[] {
   out.length = 0;
   const hourBucket = Math.floor(now / 3_600_000);
-  for (const [idx, pos] of mountedWalkers) {
-    const id = `ped-${idx}`;
+  const push = (id: string, pos: NpcSpot): void => {
     out.push({
       id,
       x: pos.x,
@@ -166,51 +165,48 @@ export function collectReachCharacters(
         !healedNpcs.has(id) &&
         (isNpcInfected(id, now) || npcHasCold(id, hourBucket)),
     });
-  }
+  };
+  for (const [idx, pos] of mountedWalkers) push(`ped-${idx}`, pos);
+  for (const [id, pos] of mountedBystanders) push(id, pos);
   return out;
 }
 
-/** Live positions of nearby standing queue/bystander NPCs (id -> position). */
-export const mountedBystanders = new Map<string, { x: number; z: number }>();
-
-function nearestWalkerIndex(): number | null {
-  let bestIndex: number | null = null;
-  let bestDist = Infinity;
-  for (const [idx, pos] of mountedWalkers) {
-    const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
-    if (d < bestDist) {
-      bestDist = d;
-      bestIndex = idx;
-    }
-  }
-  return bestIndex;
-}
-
 /**
- * Infects the nearest mounted NPC (street walker OR standing bystander) so they
- * sneeze shortly. Returns the walker index, bystander id, or null if none.
+ * Live world positions of every other mounted NPC that joins the cold sim:
+ * club-queue bystanders, venue staff and room crowds (id -> position). Ids are
+ * the same ids used by `infectedNpcs` and `npcHasCold`.
  */
-export function infectNearestNpc(): number | string | null {
-  let bestResult: number | string | null = null;
-  let bestId: string | null = null;
+export const mountedBystanders = new Map<string, NpcSpot>();
+
+/** The mounted NPC nearest the player: its cold id and its walker index or id. */
+function nearestNpc(): { id: string; key: number | string } | null {
+  let best: { id: string; key: number | string } | null = null;
   let bestDist = Infinity;
   for (const [idx, pos] of mountedWalkers) {
     const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
     if (d < bestDist) {
       bestDist = d;
-      bestId = `ped-${idx}`;
-      bestResult = idx;
+      best = { id: `ped-${idx}`, key: idx };
     }
   }
   for (const [id, pos] of mountedBystanders) {
     const d = Math.hypot(pos.x - playerSpot.x, pos.z - playerSpot.z);
     if (d < bestDist) {
       bestDist = d;
-      bestId = id;
-      bestResult = id;
+      best = { id, key: id };
     }
   }
-  if (bestId === null) return null;
+  return best;
+}
+
+/**
+ * Infects the nearest mounted NPC (street walker, bystander, staff or crowd) so they
+ * sneeze shortly. Returns the walker index, bystander id, or null if none.
+ */
+export function infectNearestNpc(): number | string | null {
+  const best = nearestNpc();
+  if (best === null) return null;
+  const bestId = best.id;
   const now = Date.now();
   healedNpcs.delete(bestId);
   infectedNpcs.set(bestId, now);
@@ -219,17 +215,19 @@ export function infectNearestNpc(): number | string | null {
     coldDesk.forceNearestNpcSickAt + 1,
     now,
   );
-  return bestResult;
+  return best.key;
 }
 
-/** Heals the nearest mounted walker (clearing both caught and natural colds). */
-export function healNearestNpc(): number | null {
-  const bestIndex = nearestWalkerIndex();
-  if (bestIndex === null) return null;
-  const npcId = `ped-${bestIndex}`;
-  infectedNpcs.delete(npcId);
-  healedNpcs.add(npcId);
-  return bestIndex;
+/**
+ * Heals the nearest mounted NPC, walker or not (clearing both caught and
+ * natural colds). Returns the walker index, the NPC id, or null if none.
+ */
+export function healNearestNpc(): number | string | null {
+  const best = nearestNpc();
+  if (best === null) return null;
+  infectedNpcs.delete(best.id);
+  healedNpcs.add(best.id);
+  return best.key;
 }
 
 const MAX_GERM_CLOUDS = 24;

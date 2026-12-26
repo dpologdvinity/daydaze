@@ -86,6 +86,63 @@ export const FLU_SHARE_OF_SICK = 0.18;
 
 /** Realistic droplet reach for a sneeze in meters. */
 export const SNEEZE_MAX_DIST = 2.6;
+/**
+ * Whether a mounted NPC sneezes now. She must be sick and past her cooldown; a
+ * dev-forced sneeze reaches from any distance, otherwise only within reach of
+ * the player (an NPC farther away would sneeze unseen and unheard). Scalar
+ * arguments, so the per-frame caller allocates nothing.
+ */
+export function npcSneezeDue(
+  forced: boolean,
+  sick: boolean,
+  dist: number,
+  now: number,
+  readyAt: number,
+): boolean {
+  if (!sick || now < readyAt) return false;
+  return forced || dist <= SNEEZE_MAX_DIST;
+}
+
+/** Height gap, in meters, past which an NPC is on another floor than the player. */
+export const NPC_FLOOR_GAP = 1.5;
+
+/**
+ * Ground distance from an NPC to the player, or Infinity when they stand on
+ * different floors (a sneeze doesn't carry through a ceiling).
+ */
+export function npcReachDist(dx: number, dy: number, dz: number): number {
+  return Math.abs(dy) > NPC_FLOOR_GAP ? Infinity : Math.hypot(dx, dz);
+}
+
+/**
+ * A stable cold id for a room-crowd figure, from her room, seed and look, so
+ * her infection and healing survive the room unmounting and mounting again.
+ */
+export function crowdColdId(
+  room: string,
+  seed: number,
+  lookParts: readonly string[],
+): string {
+  let h = 5381;
+  for (const part of lookParts)
+    for (let i = 0; i < part.length; i++)
+      h = ((h << 5) + h + part.charCodeAt(i)) | 0;
+  return `crowd-${room}-${seed}-${(h >>> 0).toString(36)}`;
+}
+
+/** Whether a sick NPC coughs instead of sneezing: ~30% of the time, ~45% with the flu. */
+export function npcCoughsInstead(
+  severity: ColdSeverity,
+  roll: number,
+): boolean {
+  return roll < (severity === "flu" ? 0.45 : 0.3);
+}
+
+/** Seconds before an NPC may sneeze again: 25-44 s, spread by her seed. */
+export function npcSneezeCooldown(seed: number): number {
+  return 25 + (Math.abs(seed * 11) % 20);
+}
+
 /** Shorter droplet reach for an uncovered cough in meters. */
 export const COUGH_MAX_DIST = 1.8;
 /** Half-angle of the forward sneeze spray cone (35 deg each side = 70 deg cone). */

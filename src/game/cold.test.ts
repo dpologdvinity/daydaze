@@ -26,6 +26,12 @@ import {
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  NPC_FLOOR_GAP,
+  crowdColdId,
+  npcCoughsInstead,
+  npcReachDist,
+  npcSneezeCooldown,
+  npcSneezeDue,
   NPC_COVER_CHANCE,
   TISSUE_MAX,
   TISSUE_READY_MS,
@@ -904,4 +910,54 @@ test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () =
     energy: 10,
   };
   assert.equal(setResting(tiredSevere, false, t0).resting, false);
+});
+
+test("npcSneezeDue needs a sick NPC within reach once her cooldown has passed", () => {
+  assert.equal(npcSneezeDue(false, true, 1, 10, 5), true);
+  assert.equal(npcSneezeDue(false, false, 1, 10, 5), false);
+  assert.equal(npcSneezeDue(false, true, SNEEZE_MAX_DIST + 0.01, 10, 5), false);
+  assert.equal(npcSneezeDue(false, true, SNEEZE_MAX_DIST, 10, 5), true);
+  assert.equal(npcSneezeDue(false, true, 1, 4, 5), false);
+});
+
+test("npcSneezeDue lets a forced sneeze reach any distance but not skip the cold", () => {
+  assert.equal(npcSneezeDue(true, true, 40, 10, 9.5), true);
+  assert.equal(npcSneezeDue(true, false, 40, 10, 9.5), false);
+  assert.equal(npcSneezeDue(true, true, 40, 9, 9.5), false);
+  assert.equal(npcSneezeDue(true, true, Infinity, 10, 9.5), true);
+});
+
+test("npcReachDist ignores NPCs on another floor", () => {
+  assert.equal(npcReachDist(3, 0, 4), 5);
+  assert.equal(npcReachDist(3, NPC_FLOOR_GAP, 4), 5);
+  assert.equal(npcReachDist(0.1, NPC_FLOOR_GAP + 0.01, 0), Infinity);
+  assert.equal(npcReachDist(0.1, -3, 0), Infinity);
+});
+
+test("crowdColdId is stable per room, seed and look, and distinguishes them", () => {
+  const a = crowdColdId("club", 3, ["#94603f", "low-pony", "blouse"]);
+  assert.equal(a, crowdColdId("club", 3, ["#94603f", "low-pony", "blouse"]));
+  assert.match(a, /^crowd-club-3-[0-9a-z]+$/);
+  assert.notEqual(a, crowdColdId("club", 4, ["#94603f", "low-pony", "blouse"]));
+  assert.notEqual(a, crowdColdId("bar", 3, ["#94603f", "low-pony", "blouse"]));
+  assert.notEqual(a, crowdColdId("club", 3, ["#94603f", "bob", "blouse"]));
+  assert.match(crowdColdId("x", 0, []), /^crowd-x-0-/);
+});
+
+test("npcSneezeCooldown spreads NPCs over 25-44 s", () => {
+  const seen = new Set<number>();
+  for (let seed = -50; seed < 50; seed++) {
+    const s = npcSneezeCooldown(seed);
+    assert.ok(s >= 25 && s < 45, `seed ${seed} -> ${s}`);
+    seen.add(s);
+  }
+  assert.ok(seen.size > 10);
+});
+
+test("npcCoughsInstead: sick NPCs cough ~30% of the time, flu ~45%", () => {
+  assert.equal(npcCoughsInstead("mild", 0.29), true);
+  assert.equal(npcCoughsInstead("mild", 0.3), false);
+  assert.equal(npcCoughsInstead("severe", 0.29), true);
+  assert.equal(npcCoughsInstead("flu", 0.44), true);
+  assert.equal(npcCoughsInstead("flu", 0.45), false);
 });
