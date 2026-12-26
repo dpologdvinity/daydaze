@@ -117,3 +117,19 @@ test("the CLI prints the request from PR_BODY and reports rejected tokens", () =
     "\n",
   );
 });
+
+test("an unclosed comment or fence hides everything after it", () => {
+  assert.deepEqual(parseShotRequest("<!-- note\nShots: tour"), {
+    mode: "none",
+    rejected: [],
+  });
+  assert.deepEqual(parseShotRequest("```\nShots: tour"), {
+    mode: "none",
+    rejected: [],
+  });
+  assert.deepEqual(parseShotRequest("Shots: city-day\n<!-- trailing"), {
+    mode: "list",
+    shots: ["city-day"],
+    rejected: [],
+  });
+});

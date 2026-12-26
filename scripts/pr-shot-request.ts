@@ -20,9 +20,37 @@ export type ShotRequest =
   | { mode: "auto"; rejected: string[] }
   | { mode: "list"; shots: string[]; rejected: string[] };
 
-/** Drops fenced code blocks and HTML comments, where a Shots line is only an example. */
+/** Hidden spans: a Shots line in a code fence or HTML comment is only an example. */
+const HIDDEN: readonly (readonly [string, string])[] = [
+  ["```", "```"],
+  ["<!--", "-->"],
+];
+
+/**
+ * The text outside fenced code and HTML comments. Scans for the markers
+ * instead of a regex, so an unclosed fence or comment hides everything after
+ * it rather than leaving its opener behind.
+ */
 function visibleText(body: string): string {
-  return body.replace(/```[\s\S]*?```/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  let out = "";
+  let i = 0;
+  for (;;) {
+    let next = -1;
+    let close = "";
+    for (const [open, end] of HIDDEN) {
+      const at = body.indexOf(open, i);
+      if (at !== -1 && (next === -1 || at < next)) {
+        next = at;
+        close = end;
+      }
+    }
+    if (next === -1) return out + body.slice(i);
+    out += body.slice(i, next);
+    const opener = body.startsWith("```", next) ? 3 : 4;
+    const end = body.indexOf(close, next + opener);
+    if (end === -1) return out;
+    i = end + close.length;
+  }
 }
 
 export function parseShotRequest(body: string): ShotRequest {
