@@ -1087,3 +1087,41 @@ test("restore clamps out-of-bounds entities, rejects mismatched ids, derives ven
     assert.equal(leaves.length, 1);
   }
 });
+
+test("an owner can update the aquarium that visitors see, but visitors cannot change it", () => {
+  const { room, join } = homeSetup();
+  join("owner");
+  const home = {
+    locked: false,
+    guests: "use",
+    furniture: [{ id: "aquarium-tank", cell: [0, 1], rotation: 0 }],
+    aquascape: {
+      fish: "tetra",
+      plants: false,
+      lighting: "warm",
+      hardscape: "stone",
+    },
+  } as const;
+  const first = {
+    ...home,
+    furniture: [{ id: "aquarium-tank", cell: [0, 1], rotation: 0 }],
+  };
+  room.handle("owner", JSON.stringify({ type: "home", home: first }));
+  const friend = join("friend");
+  assert.deepEqual(
+    ofType(friend.received, "home").at(-1)?.home.aquascape,
+    home.aquascape,
+  );
+  const next = { ...first, aquascape: { ...home.aquascape, fish: "betta" } };
+  room.handle("owner", JSON.stringify({ type: "home", home: next }));
+  assert.deepEqual(
+    ofType(friend.received, "home").at(-1)?.home.aquascape,
+    next.aquascape,
+  );
+  room.handle("friend", JSON.stringify({ type: "home", home: first }));
+  const visitor = join("another");
+  assert.deepEqual(
+    ofType(visitor.received, "home").at(-1)?.home.aquascape,
+    next.aquascape,
+  );
+});

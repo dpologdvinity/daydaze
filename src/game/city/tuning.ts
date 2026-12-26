@@ -1,5 +1,13 @@
 // Values to tune by ear and by profile. Components and pure modules read
 // these; nothing else hardcodes them.
+import {
+  CHAT_DOLL_COUNT,
+  CHAT_DOLL_RADIUS,
+  CROWD_DRAW_RADIUS,
+  PED_DOLL_COUNT,
+  PED_DOLL_RADIUS,
+  TREE_LOW_RANGE,
+} from "./lod.ts";
 
 /** Side of a streaming cell, in meters. */
 export const CELL_SIZE = 64;
@@ -15,19 +23,18 @@ export const LIGHT_DISTANCE = 34;
 export const SIM_HZ = 50;
 /** New York bays are drawn on buildings this near the player, per tier. */
 export const BAY_RANGE = { low: 50, high: 90 } as const;
-/** On the low tier, street trees past this many meters are left out. */
-export const TREE_LOW_FAR = 50;
-/** At most this many walkers are drawn as dolls (Pedestrians.tsx), per tier;
- * the low tier leaves the rest to the instanced crowd, a doll being 13k
- * triangles to a crowd figure's 880. */
-export const PEDESTRIAN_DOLLS = { low: 1, high: 4 } as const;
+/** On the low tier, street trees past this many meters are left out (balanced). */
+export const TREE_LOW_FAR = TREE_LOW_RANGE.balanced;
+/** At most this many walkers are drawn as dolls (Pedestrians.tsx), per tier
+ * (performance defaults); balanced/visuals widen these via lod.ts. */
+export const PEDESTRIAN_DOLLS = PED_DOLL_COUNT.performance;
 /** How far (m) from the player the walkers' dolls are picked, per tier. */
-export const PEDESTRIAN_DOLL_RADIUS = { low: 40, high: 55 } as const;
-/** People in sidewalk conversations drawn as dolls (game/city/chatGroups.ts), per tier,
- * and how far (m) from the player a group is picked. */
-export const CHAT_DOLLS = { low: 2, high: 5 } as const;
-export const CHAT_RADIUS = { low: 25, high: 45 } as const;
+export const PEDESTRIAN_DOLL_RADIUS = PED_DOLL_RADIUS.performance;
+/** People in sidewalk conversations drawn as dolls (game/city/chatGroups.ts),
+ * per tier (performance defaults), and pick radius (m). */
+export const CHAT_DOLLS = CHAT_DOLL_COUNT.performance;
+export const CHAT_RADIUS = CHAT_DOLL_RADIUS.performance;
 /** Beyond the dolls: the rest of the crowd within this far, as small people. */
-export const CROWD_RADIUS = { low: 50, high: 110 } as const;
+export const CROWD_RADIUS = CROWD_DRAW_RADIUS.balanced;
 /** The crowd's cap per look (four looks), so at most four times this many. */
 export const CROWD_CAP = 24;

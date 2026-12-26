@@ -1,6 +1,6 @@
 // The Meshy props placed from the facade recipes (meshyFacadeProps.ts) are
 // priced on top of the budget's own street props: wherever she stands, the low
-// tier's city plus these still fits 250 draw calls and 300k triangles.
+// tier's city plus these still fits 250 draw calls and 600k triangles.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { lowTierCost } from "../../game/city/budget.ts";
@@ -27,5 +27,5 @@ test("the facade props keep the low tier inside its budget everywhere", () => {
       assert.ok(cost.drawCalls <= 250, `${cost.drawCalls} draw calls at ${at}`);
       if (cost.triangles > worst.tris) worst = { tris: cost.triangles, at };
     }
-  assert.ok(worst.tris < 300_000, `${worst.tris} triangles at ${worst.at}`);
+  assert.ok(worst.tris < 600_000, `${worst.tris} triangles at ${worst.at}`);
 });

@@ -36,6 +36,7 @@ import { machineColor } from "../../game/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useDetail } from "../world/quality.ts";
+import { FURNITURE_LOD_SCALE } from "../../game/city/lod.ts";
 import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
@@ -193,6 +194,7 @@ function place(
   low: boolean,
   summer: boolean,
   overview: boolean,
+  lodScale: number,
 ) {
   const byKey = new Map<MeshKey, FurnitureSpot[]>();
   const drawn: Partial<Record<FurnitureKind, number>> = {};
@@ -204,6 +206,7 @@ function place(
       Math.hypot(f.x - at[0], f.z - at[1]),
       low,
       overview,
+      lodScale,
     );
     if (!detail) continue;
     const key = meshKey(f.kind, detail);
@@ -334,7 +337,8 @@ const MESHY_KINDS = new Set([
 
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useDetail() === "low";
-  const { ao } = useGraphics();
+  const { ao, lod } = useGraphics();
+  const lodScale = FURNITURE_LOD_SCALE[lod];
   const { spots: allSpots, at, overview } = cityFurniture.use();
   // the Meshy props (MeshyStreet.tsx) replace the kit's traffic lights,
   // lifeguard stands and beach umbrellas with their chairs
@@ -378,6 +382,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
         Math.hypot(f.x - at[0], f.z - at[1]),
         low,
         overview,
+        lodScale,
       );
       if (detail) {
         const key = meshKey(f.kind, detail);
@@ -385,7 +390,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
       }
     }
     return map;
-  }, [spots, at, summer, low, overview]);
+  }, [spots, at, summer, low, overview, lodScale]);
   const seen = useRef(
     new Map<MeshKey, { kind: FurnitureKind; detail: FurnitureDetail }>(),
   );
@@ -405,13 +410,34 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   }, [meshes, neon, power]);
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
-    const drawn = place(meshes, pads.mesh, spots, at, low, summer, overview);
+    const drawn = place(
+      meshes,
+      pads.mesh,
+      spots,
+      at,
+      low,
+      summer,
+      overview,
+      lodScale,
+    );
     pads.mesh.visible = !ao && pads.mesh.count > 0;
     // read by the screenshot script and tests: the models are in and placed
     if (DEBUG) canvas.dataset.furnitureKinds = JSON.stringify(drawn);
     if (spots.length > 0 && [...wanted.keys()].every((key) => meshes.has(key)))
       canvas.dataset.furniture = "ready";
-  }, [meshes, pads, ao, wanted, spots, at, low, summer, overview, canvas]);
+  }, [
+    meshes,
+    pads,
+    ao,
+    wanted,
+    spots,
+    at,
+    low,
+    summer,
+    overview,
+    lodScale,
+    canvas,
+  ]);
   return (
     <>
       <primitive object={pads.mesh} />

@@ -12,12 +12,12 @@ import {
   pedestrianAt,
   type PedestrianPose,
 } from "../../game/city/pedestrians.ts";
+import { CROWD_CAP } from "../../game/city/tuning.ts";
 import {
-  CROWD_CAP,
-  CROWD_RADIUS,
-  PEDESTRIAN_DOLLS,
-  PEDESTRIAN_DOLL_RADIUS,
-} from "../../game/city/tuning.ts";
+  CROWD_DRAW_RADIUS,
+  PED_DOLL_COUNT,
+  PED_DOLL_RADIUS,
+} from "../../game/city/lod.ts";
 import { bodyOf } from "../../game/look.ts";
 import {
   heldForFight,
@@ -34,6 +34,7 @@ import {
 import {
   coldRoll,
   coughInfectionChance,
+  germCloudChance,
   npcAngerReaction,
   npcColdSeverity,
   npcCoversSneeze,
@@ -59,7 +60,7 @@ import {
   npcSneezeCounts,
 } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
@@ -136,6 +137,7 @@ function Walker({ index }: { index: number }) {
   const avoidX = useRef(0);
   const avoidZ = useRef(0);
   const lastSickLine = useRef(0);
+  const nextCloudCheck = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const walkerPos = useRef({ x: 0, z: 0, yaw: 0 });
@@ -237,7 +239,8 @@ function Walker({ index }: { index: number }) {
         fromYaw: coldDesk.yaw,
         toPos: [now.x, now.z],
         targetMasked: false,
-        sneezerMasked: coldDesk.cold.masked || coldDesk.lastSneezeCovered,
+        sneezerMasked: coldDesk.cold.masked,
+        coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
         indoor: false,
       });
       if (chance > 0) {
@@ -268,6 +271,23 @@ function Walker({ index }: { index: number }) {
             isSickNpc,
             sev,
           );
+        }
+      }
+    }
+    // healthy pedestrians walking through lingering uncovered germ clouds can catch it
+    if (
+      !isSickNpc &&
+      coldDesk.germClouds.length > 0 &&
+      t >= nextCloudCheck.current
+    ) {
+      nextCloudCheck.current = t + 1;
+      for (let i = 0; i < coldDesk.germClouds.length; i++) {
+        const c = coldDesk.germClouds[i];
+        const chance = germCloudChance(c, [now.x, now.z], nowMs, false, npcId);
+        if (chance > 0 && coldRoll() < chance) {
+          healedNpcs.delete(npcId);
+          infectedNpcs.set(npcId, nowMs);
+          break;
         }
       }
     }
@@ -545,11 +565,15 @@ function CrowdFigures({
   dolls: React.RefObject<readonly number[]>;
 }) {
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
   const bikers = useRef<readonly number[]>([]);
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const picked = useRef<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const pose = useRef<StreetPose>(standing());
   const counts = useRef<number[]>(
@@ -564,7 +588,7 @@ function CrowdFigures({
         [player.pos.x, player.pos.z],
         t,
         CROWD_CAP * LOOKS.length + drawn,
-        CROWD_RADIUS[tier],
+        CROWD_DRAW_RADIUS[lod][tier],
         cityHour(),
         true,
         (i) => liveStreetPose(i, t),
@@ -628,10 +652,14 @@ export function Pedestrians({ player }: { player: Player }) {
   const { bubble } = fightWitness.use();
   const { npc } = fightStatus.use();
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
-  const radius = PEDESTRIAN_DOLL_RADIUS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
+  const radius = PED_DOLL_RADIUS[lod][tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dolls = useRef<readonly number[]>([]);
   const selected =
     npc !== null && npc >= 0

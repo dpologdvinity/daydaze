@@ -214,15 +214,18 @@ export function furnitureDetail(
   distance: number,
   low: boolean,
   overview = false,
+  lodScale = 1,
 ): FurnitureDetail | null {
   if (!furnitureVisible(kind, distance, low, overview)) return null;
   const near = FURNITURE_LOD[kind];
   if (near === undefined) return "near";
   if (low) {
     const tinyMachine = kind === "fare-kiosk" || kind === "ticket-terminal";
-    return tinyMachine && !overview && distance <= 8 ? "near" : "far";
+    return tinyMachine && !overview && distance <= 8 * lodScale
+      ? "near"
+      : "far";
   }
-  return distance <= near * (overview ? OVERVIEW_RANGE_SCALE : 1)
+  return distance <= near * lodScale * (overview ? OVERVIEW_RANGE_SCALE : 1)
     ? "near"
     : "far";
 }

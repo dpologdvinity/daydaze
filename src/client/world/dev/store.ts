@@ -56,6 +56,9 @@ export type DevPrefs = {
   size: readonly [number, number] | null;
 };
 
+/** Active transform gizmo mode for the selected scene object. */
+export type GizmoMode = "off" | "translate" | "rotate" | "scale";
+
 /** What the inspector shows: an object, or one instance of an instanced mesh. */
 export type Selection = {
   object: THREE.Object3D;
@@ -106,6 +109,7 @@ export type DevState = DevStats &
   DevPrefs & {
     paused: boolean;
     selection: Selection | null;
+    gizmoMode: GizmoMode;
     /** Active city clock override in hours, or null for the real clock. */
     devHour: number | null;
     /** Active city weather override, or null for auto/URL flag. */
@@ -205,6 +209,7 @@ const initialState = (): DevState => ({
   ...loadPrefs(),
   paused: false,
   selection: null,
+  gizmoMode: "off",
   devHour: null,
   devWeather: null,
   walkSpeed: 1,
@@ -284,6 +289,7 @@ export function resetPrefs(): void {
     paused: false,
     walkSpeed: 1,
     dprOverride: null,
+    gizmoMode: "off",
   });
 }
 

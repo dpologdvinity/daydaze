@@ -86,8 +86,10 @@ import {
   drinkForCold,
   exposeToCold,
   feverLevel,
+  germCloudChance,
   grabTissue,
   markSneezed,
+  pruneGermClouds,
   runFluTest,
   setResting,
   shouldDoubleCough,
@@ -105,7 +107,7 @@ import {
   toggleMask,
 } from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
-import { coldDesk } from "./world/cold.ts";
+import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
 import { hitDirection } from "../game/reactions.ts";
@@ -196,6 +198,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/florist.ts";
 import {
   arrangeGardenBouquet,
@@ -352,6 +355,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const AquascapePanel = lazy(() =>
+  import("./rooms/aquascape/AquascapePanel.tsx").then((m) => ({
+    default: m.AquascapePanel,
   })),
 );
 const GardenBouquetPanel = lazy(() =>
@@ -680,6 +688,17 @@ export function App() {
       coverKind = "none",
       indoor = false,
     }) => {
+      spawnGermCloud({
+        fromPos,
+        fromYaw,
+        now: Date.now(),
+        severity,
+        source: kind,
+        indoor,
+        sneezerMasked,
+        coverKind,
+        fromId: "npc",
+      });
       const calc =
         kind === "cough" ? coughInfectionChance : sneezeInfectionChance;
       const chance = calc({
@@ -976,7 +995,19 @@ export function App() {
             if (react("sneeze")) {
               coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
               coldDesk.pendingSneezeCovered = false;
-              coldDesk.lastPlayerSneezeAt = Date.now();
+              const sneezeNow = Date.now();
+              coldDesk.lastPlayerSneezeAt = sneezeNow;
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now: sneezeNow,
+                severity: coldDesk.cold.severity ?? "mild",
+                source: "sneeze",
+                indoor: false,
+                sneezerMasked: coldDesk.cold.masked,
+                coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+                fromId: "player",
+              });
               playSneeze(0, isFemale);
             }
           }, 1800);
@@ -984,6 +1015,17 @@ export function App() {
         } else if (react("sneeze")) {
           coldDesk.lastPlayerSneezeAt = now;
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
+          spawnGermCloud({
+            fromPos: [playerSpot.x, playerSpot.z],
+            fromYaw: coldDesk.yaw,
+            now,
+            severity: nextCold.severity ?? "mild",
+            source: "sneeze",
+            indoor: false,
+            sneezerMasked: nextCold.masked,
+            coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+            fromId: "player",
+          });
           playSneeze(0, isFemale);
           nextCold = markSneezed(nextCold, now);
         }
@@ -1010,6 +1052,17 @@ export function App() {
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
               playCough(bad, 0, isFemale);
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now,
+                severity: stageNow,
+                source: "cough",
+                indoor: coldDesk.onBedOrCouch || here.room === "hospital",
+                sneezerMasked: nextCold.masked,
+                coverKind: tissueReady(nextCold, now) ? "tissue" : "none",
+                fromId: "player",
+              });
               if (shouldDoubleCough(nextCold, now, coldRoll())) {
                 if (doubleCoughTimer !== null)
                   window.clearTimeout(doubleCoughTimer);
@@ -1028,6 +1081,31 @@ export function App() {
             }
             if (shouldShiver(nextCold, now, coldRoll())) {
               msg = msg ?? "You shiver with fever chills.";
+            }
+          }
+        }
+      }
+      if (coldDesk.germClouds.length > 0) {
+        const activeClouds = pruneGermClouds(coldDesk.germClouds, now);
+        coldDesk.germClouds = activeClouds;
+        if (!nextCold.masked) {
+          for (const cloud of activeClouds) {
+            const chance = germCloudChance(
+              cloud,
+              [playerSpot.x, playerSpot.z],
+              now,
+              nextCold.masked,
+              "player",
+            );
+            if (chance > 0 && coldRoll() < chance) {
+              nextCold = exposeToCold(
+                nextCold,
+                now,
+                coldRoll(),
+                cloud.severity,
+              );
+              msg = msg ?? "You walked through lingering germs!";
+              break;
             }
           }
         }
@@ -2046,7 +2124,27 @@ export function App() {
               onShelf={() => setShopping(true)}
               save={save}
               onCook={onCook}
-            />
+            >
+              {save.home.furniture.some(
+                (item) => item.id === "aquarium-tank",
+              ) && (
+                <AquascapePanel
+                  config={save.home.aquascape}
+                  discovered={save.visited.includes("aquarium")}
+                  onChange={(draft) =>
+                    setSave((s) => {
+                      const aquascape = changeAquascape(
+                        draft,
+                        s.visited.includes("aquarium"),
+                      );
+                      return aquascape
+                        ? { ...s, home: { ...s.home, aquascape } }
+                        : s;
+                    })
+                  }
+                />
+              )}
+            </ApartmentPanel>
           </LazyPanel>
         )}
         {here.room === "jail" && (
