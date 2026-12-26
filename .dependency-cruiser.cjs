@@ -59,9 +59,13 @@ module.exports = {
     },
     {
       name: "no-dev-deps-in-prod",
-      comment: "Production source may only import devDependencies as types.",
+      comment:
+        "Production source may only import devDependencies as types (tests and the test-dom helper excepted).",
       severity: "error",
-      from: { path: "^(src|server/src)/", pathNot: "\\.test\\.tsx?$" },
+      from: {
+        path: "^(src|server/src)/",
+        pathNot: "(\\.test\\.tsx?|/test-dom\\.ts)$",
+      },
       to: { dependencyTypes: ["npm-dev"], dependencyTypesNot: ["type-only"] },
     },
   ],
