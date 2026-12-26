@@ -1,5 +1,5 @@
 // Optional 3D debug overlays rendered inside the Canvas by DevProbe:
-// walkable area polygon/blocker wireframes, shadow camera frustum helpers,
+// walkable area polygon/blocker wireframe outlines, shadow camera frustum helpers,
 // and vertex normals on the selected mesh. Development only.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -29,11 +29,11 @@ function buildLineSegments(
   color: number,
   y: number,
 ): THREE.LineSegments | null {
-  const verts: number[] = [];
-  for (const poly of polygons) pushPolygonEdges(verts, poly, y);
-  if (verts.length === 0) return null;
+  const vertices: number[] = [];
+  for (const poly of polygons) pushPolygonEdges(vertices, poly, y);
+  if (vertices.length === 0) return null;
   const geom = new THREE.BufferGeometry();
-  geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
   const mat = new THREE.LineBasicMaterial({ color, depthTest: false });
   const lines = new THREE.LineSegments(geom, mat);
   lines.renderOrder = 998;
