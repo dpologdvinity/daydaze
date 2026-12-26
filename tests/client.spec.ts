@@ -7267,10 +7267,11 @@ test("the streak milestone card keeps focus on its button until it is dismissed"
   });
   await page.goto(VELVET);
   const card = page.getByRole("dialog", { name: "Streak milestone" });
+  const close = card.getByRole("button", { name: "Close streak milestone" });
   const done = card.getByRole("button", { name: "Keep it burning" });
   await expect(done).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(done).toBeFocused();
+  await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(done).toBeFocused();
   await page.keyboard.press("Escape");
@@ -7569,7 +7570,9 @@ test("hospital treatment charges once and recovery survives reload", async ({
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 240_000,
   });
-  await expect(page.getByLabel("Recovery")).toContainText("Recovering");
+  await expect(page.getByRole("region", { name: "Recovery" })).toContainText(
+    "Recovering",
+  );
   await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
   await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
   await expect.poll(async () => (await readSave(page)).coins).toBe(80);
