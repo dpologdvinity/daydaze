@@ -95,6 +95,7 @@ import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
+import { ViewExtras } from "./ViewExtras.tsx";
 import {
   MAX_WALK_SPEED,
   MIN_PANEL_HEIGHT,
@@ -833,26 +834,6 @@ function GoSection({
   );
 }
 
-/**
- * Saves the canvas as a PNG. The buffer is cleared after each frame, so this
- * draws one more frame and reads it straight back; that frame skips the high
- * tier's bloom pass (a plain render), so glow looks flatter than on screen.
- */
-function screenshot(): void {
-  const { scene, gl } = canvas;
-  const camera = canvas.camera();
-  if (!scene || !gl || !camera) return;
-  gl.render(scene, camera);
-  gl.domElement.toBlob((blob) => {
-    if (!blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `daydaze-${new Date().toISOString().replace(/[:.]/g, "-")}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }, "image/png");
-}
-
 /** Where the panel sits while dragged; saved once on release. */
 function useDrag(): {
   at: readonly [number, number] | null;
@@ -1277,6 +1258,18 @@ export function DevPanel({
   const hasNet = netCounts().size > 0;
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (s.hideHud) {
+      root.dataset.devHideHud = "true";
+    } else {
+      delete root.dataset.devHideHud;
+    }
+    return () => {
+      delete root.dataset.devHideHud;
+    };
+  }, [s.hideHud]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
         e.code === "Backquote" &&
@@ -1424,17 +1417,8 @@ export function DevPanel({
                     <Toggle name="halfRes" label="Half res" />
                     <Toggle name="paused" label="Pause" />
                   </div>
-                  <div className="dp-row">
-                    <button
-                      type="button"
-                      className="dp-btn dp-btn-accent"
-                      onClick={screenshot}
-                    >
-                      Screenshot PNG
-                    </button>
-                    <CopyButton label="Copy cam pos" getText={() => s.camera} />
-                  </div>
                 </Section>
+                <ViewExtras />
                 <Section title="Camera framing">
                   <CamOverrideControl />
                 </Section>

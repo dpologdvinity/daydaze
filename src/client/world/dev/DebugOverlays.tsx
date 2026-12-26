@@ -1,0 +1,120 @@
+// Optional 3D debug overlays rendered inside the Canvas by DevProbe:
+// walkable area polygon/blocker wireframes, shadow camera frustum helpers,
+// and vertex normals on the selected mesh. Development only.
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { VertexNormalsHelper } from "three-stdlib";
+import type { WalkArea } from "../../../game/area.ts";
+import type { Vec2 } from "../../../game/walk.ts";
+import { isMesh } from "../guards.ts";
+import { useDev } from "./store.ts";
+
+function pushPolygonEdges(
+  out: number[],
+  polygon: readonly Vec2[],
+  y: number,
+): void {
+  const n = polygon.length;
+  if (n < 2) return;
+  for (let i = 0; i < n; i++) {
+    const a = polygon[i];
+    const b = polygon[(i + 1) % n];
+    out.push(a[0], y, a[1], b[0], y, b[1]);
+  }
+}
+
+function buildLineSegments(
+  polygons: readonly (readonly Vec2[])[],
+  color: number,
+  y: number,
+): THREE.LineSegments | null {
+  const verts: number[] = [];
+  for (const poly of polygons) pushPolygonEdges(verts, poly, y);
+  if (verts.length === 0) return null;
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+  const mat = new THREE.LineBasicMaterial({ color, depthTest: false });
+  const lines = new THREE.LineSegments(geom, mat);
+  lines.renderOrder = 998;
+  return lines;
+}
+
+export function DebugOverlays({ area }: { area: WalkArea }) {
+  const scene = useThree((s) => s.scene);
+  const { showWalkArea, showShadowFrustums, showNormals, selection } = useDev();
+  const frustumHelpers = useRef<THREE.CameraHelper[]>([]);
+  const normalsHelper = useRef<VertexNormalsHelper | null>(null);
+
+  // Walkable area surfaces (cyan) and blockers (amber) at y = 0.05.
+  useEffect(() => {
+    if (!showWalkArea) return;
+    const surfaces = buildLineSegments(area.surfaces, 0x22d3ee, 0.05);
+    const blockers = buildLineSegments(area.blockers, 0xf59e0b, 0.05);
+    if (surfaces) scene.add(surfaces);
+    if (blockers) scene.add(blockers);
+    return () => {
+      if (surfaces) {
+        surfaces.removeFromParent();
+        surfaces.geometry.dispose();
+        if (surfaces.material instanceof THREE.Material) {
+          surfaces.material.dispose();
+        }
+      }
+      if (blockers) {
+        blockers.removeFromParent();
+        blockers.geometry.dispose();
+        if (blockers.material instanceof THREE.Material) {
+          blockers.material.dispose();
+        }
+      }
+    };
+  }, [scene, area, showWalkArea]);
+
+  // Directional light shadow camera frustum helpers.
+  useEffect(() => {
+    if (!showShadowFrustums) return;
+    const helpers: THREE.CameraHelper[] = [];
+    scene.traverse((obj) => {
+      if (
+        obj instanceof THREE.DirectionalLight &&
+        obj.castShadow &&
+        obj.shadow.camera
+      ) {
+        const helper = new THREE.CameraHelper(obj.shadow.camera);
+        helper.renderOrder = 997;
+        helpers.push(helper);
+        scene.add(helper);
+      }
+    });
+    frustumHelpers.current = helpers;
+    return () => {
+      for (const h of helpers) {
+        h.removeFromParent();
+        h.dispose();
+      }
+      frustumHelpers.current = [];
+    };
+  }, [scene, showShadowFrustums]);
+
+  // Vertex normals helper on the currently selected mesh.
+  useEffect(() => {
+    if (!showNormals || !selection || !isMesh(selection.object)) return;
+    const helper = new VertexNormalsHelper(selection.object, 0.15, 0x38bdf8);
+    helper.renderOrder = 999;
+    scene.add(helper);
+    normalsHelper.current = helper;
+    return () => {
+      helper.removeFromParent();
+      helper.dispose();
+      normalsHelper.current = null;
+    };
+  }, [scene, showNormals, selection]);
+
+  useFrame(() => {
+    for (const h of frustumHelpers.current) h.update();
+    normalsHelper.current?.update();
+  });
+
+  return null;
+}

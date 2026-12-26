@@ -23,7 +23,9 @@ import {
   objectPath,
 } from "./sceneUtil.ts";
 import { cameraHold } from "../cameraHold.ts";
+import { computeCameraPreset, stepTurntableOrbit } from "./cameraPresets.ts";
 import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
+import { DebugOverlays } from "./DebugOverlays.tsx";
 import { mountedWalkers } from "../cold.ts";
 import {
   actions,
@@ -43,6 +45,12 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   const setFrameloop = useThree((s) => s.setFrameloop);
   const { wireframe, helpers, halfRes, paused, selection } = useDev();
   const tick = useRef({ frames: 0, since: performance.now() });
+  const presetAnim = useRef<{
+    eye: THREE.Vector3;
+    look: THREE.Vector3;
+    left: number;
+  } | null>(null);
+  const scratchEye = useMemo(() => new THREE.Vector3(), []);
   // the selection's outline, kept on it every frame so it follows a moving
   // doll or an edit from the inspector
   const box = useMemo(() => {
@@ -59,9 +67,39 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [scene, box, selection]);
   useEffect(() => () => box.dispose(), [box]);
-  useFrame(({ camera }) => {
-    const sel = devState().selection;
+  useFrame(({ camera, controls }, delta) => {
+    const cur = devState();
+    const sel = cur.selection;
     if (sel) objectBox(sel.object, sel.instanceId, box.box);
+    if (cur.freeCam && controls instanceof OrbitControlsImpl) {
+      const anim = presetAnim.current;
+      if (anim) {
+        const dt = Math.min(delta, 0.1);
+        const alpha = dt >= anim.left ? 1 : Math.min(1, dt * 8);
+        camera.position.lerp(anim.eye, alpha);
+        controls.target.lerp(anim.look, alpha);
+        controls.update();
+        anim.left -= dt;
+        if (anim.left <= 0) {
+          camera.position.copy(anim.eye);
+          controls.target.copy(anim.look);
+          controls.update();
+          presetAnim.current = null;
+        }
+      } else if (cur.turntable) {
+        const next = stepTurntableOrbit(
+          [camera.position.x, camera.position.y, camera.position.z],
+          [controls.target.x, controls.target.y, controls.target.z],
+          Math.min(delta, 0.1),
+          cur.turntableSpeed,
+        );
+        scratchEye.set(next[0], next[1], next[2]);
+        camera.position.copy(scratchEye);
+        controls.update();
+      }
+    } else if (presetAnim.current) {
+      presetAnim.current = null;
+    }
     const t = tick.current;
     t.frames++;
     const now = performance.now();
@@ -278,14 +316,43 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       };
       aim();
     };
+    actions.applyPreset = (preset) => {
+      const sel = devState().selection;
+      const target = sel
+        ? (() => {
+            const b = objectBox(sel.object, sel.instanceId, new THREE.Box3());
+            const center = b.getCenter(new THREE.Vector3());
+            return { x: center.x, y: b.min.y, z: center.z, yaw: player.yaw };
+          })()
+        : { x: player.pos.x, y: 0, z: player.pos.z, yaw: player.yaw };
+      const shot = computeCameraPreset(preset, target);
+      const rigControls = devState().freeCam ? null : get().controls;
+      patch({ freeCam: true, turntable: false });
+      let tries = 30;
+      const start = () => {
+        const { controls } = get();
+        if (controls instanceof OrbitControlsImpl && controls !== rigControls) {
+          presetAnim.current = {
+            eye: new THREE.Vector3(...shot.eye),
+            look: new THREE.Vector3(...shot.look),
+            left: 0.35,
+          };
+        } else if (tries-- > 0) {
+          requestAnimationFrame(start);
+        }
+      };
+      start();
+    };
     return () => {
       actions.focus = null;
+      actions.applyPreset = null;
     };
-  }, [get]);
+  }, [get, player]);
   const freeCam = useFreeCam();
   return (
     <>
       <ColdReachOverlay player={player} />
+      <DebugOverlays area={area} />
       {freeCam ? <OrbitControls makeDefault /> : null}
     </>
   );

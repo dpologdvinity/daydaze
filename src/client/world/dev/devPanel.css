@@ -699,3 +699,9 @@
   color: var(--dp-muted);
   white-space: nowrap;
 }
+
+/* Hide game HUD/UI elements while keeping the WebGL canvas (.world) and dev panel visible. */
+html[data-dev-hide-hud="true"] .app > :not(.world):not([data-dev-panel]) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
