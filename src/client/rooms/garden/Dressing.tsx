@@ -31,6 +31,8 @@ import { isMesh } from "../../world/guards.ts";
 /** How big each crop model stands in a bed (shared with the player's own crops). */
 export const CROP_SCALE = {
   sunflower: 0.95,
+  rose: 0.62,
+  daisy: 0.42,
   tomato: 0.88,
   pepper: 0.82,
   strawberry: 0.76,

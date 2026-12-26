@@ -23,6 +23,7 @@ import {
   objectPath,
 } from "./sceneUtil.ts";
 import { cameraHold } from "../cameraHold.ts";
+import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
 import { mountedWalkers } from "../cold.ts";
 import {
   actions,
@@ -108,10 +109,16 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     setDpr(0.5);
     return () => setDpr(Math.min(before, 1.5));
   }, [halfRes, setDpr]);
-  // "never" also stops this probe's frames, so only the panel can resume
+  // "never" also stops this probe's frames, so only the panel can resume.
+  // Resuming restores the loop the scene chose: forcing "always" here would
+  // keep a ?still=1 scene (and the frame cap's "demand") drawing nonstop in
+  // every dev and Playwright run, starving the page on software WebGL.
   useEffect(() => {
-    setFrameloop(paused ? "never" : "always");
-  }, [paused, setFrameloop]);
+    if (!paused) return;
+    const before = get().frameloop;
+    setFrameloop("never");
+    return () => setFrameloop(before);
+  }, [paused, get, setFrameloop]);
   // console handles, and the hook the Three.js Developer Tools extension
   // listens for, so it can see this R3F scene and renderer
   useEffect(() => {
@@ -276,5 +283,10 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [get]);
   const freeCam = useFreeCam();
-  return freeCam ? <OrbitControls makeDefault /> : null;
+  return (
+    <>
+      <ColdReachOverlay player={player} />
+      {freeCam ? <OrbitControls makeDefault /> : null}
+    </>
+  );
 }

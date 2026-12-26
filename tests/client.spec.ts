@@ -1529,6 +1529,11 @@ test("a saved courier contract resumes in the city on reload", async ({
   await expect(contract).toContainText("Courier · Uptown");
   await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
   await expect(contract).toContainText("Get back in your car");
+  // the city's first load holds the main thread for tens of seconds on CI,
+  // long enough that the lazy map would not render inside the expect below
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
   await (await fromMenu(page, "City map")).click();
   const map = page.getByRole("dialog", { name: "City map" });
   await expect(map.getByText("Drop", { exact: true })).toHaveAttribute(
@@ -8005,24 +8010,30 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
   page,
 }) => {
   test.setTimeout(330_000);
+  await page.clock.install();
   await page.goto(`${LOW}&room=city&at=156,-75.9&debug=1`);
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 240_000,
   });
-  await page.getByRole("button", { name: "Spar with trainer" }).click();
+  const spar = page.getByRole("button", { name: "Spar with trainer" });
+  await expect(spar).toBeVisible();
+  // The trainer punches on the wall clock. On software WebGL a click can take
+  // tens of seconds to land, long enough for the trainer to win the bout and
+  // close it first, so hold time and step it by hand.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await spar.click();
   const bout = page.getByRole("region", { name: "Sparring" });
   await expect(bout).toBeVisible();
   await bout.getByRole("button", { name: "2 Jab" }).click();
+  // past the jab's wind-up; a jump fires each timer once, not a frame per 16 ms
+  await page.clock.fastForward(500);
   await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
     "data-fight-contacts",
     "0",
-    { timeout: 60_000 },
   );
-  await expect(
-    bout.getByRole("button", { name: "Walk away", exact: true }),
-  ).toBeVisible();
   await bout.getByRole("button", { name: "Walk away", exact: true }).click();
   await expect(bout).toHaveCount(0);
+  await page.clock.resume();
   await expect(canvasOf(page)).toHaveAttribute("data-heat", "0");
   await expect
     .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
@@ -8248,6 +8259,39 @@ test("museum field trail records ordered clues and retains its exhibit", async (
   await expect(
     page.getByText("Clay, color and second chances · Exhibit complete"),
   ).toBeVisible();
+});
+
+test("garden flowers become a home bouquet and consume the harvest", async ({
+  page,
+}) => {
+  await seedSave(page, {
+    garden: { produce: { sunflower: 2, rose: 1, daisy: 1, herb: 1 } },
+  });
+  await page.goto("/?room=apartment&quality=low&still=1");
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-frames",
+    /^(1[0-9]|[2-9][0-9]|[0-9]{3,})$/,
+  );
+  await page.getByRole("button", { name: "Arrange garden flowers" }).click();
+  await page.getByRole("button", { name: "Rose (1)", exact: true }).click();
+  await page.getByRole("button", { name: "Daisy (1)", exact: true }).click();
+  await page.getByRole("button", { name: "Basil (1)", exact: true }).click();
+  await page.getByRole("button", { name: "ceramic vase", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Arrange bouquet", exact: true })
+    .click();
+  await expect(
+    page.getByText("Your garden bouquet is in your apartment vase."),
+  ).toBeVisible();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-bouquet-vase",
+    "3",
+  );
+  await page.reload();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-bouquet-vase",
+    "3",
+  );
 });
 
 test("restore a thrift antique and place it in the apartment", async ({
