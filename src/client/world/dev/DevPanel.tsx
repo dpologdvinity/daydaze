@@ -84,6 +84,7 @@ import {
   symptomPhase,
   symptomsSuppressed,
   tissueReady,
+  type CoverKind,
 } from "../../../game/cold.ts";
 import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
 import {
@@ -189,6 +190,33 @@ function ColdSection() {
   const activeClouds = coldDesk.showInfectionRange
     ? pruneGermClouds(coldDesk.germClouds, now)
     : [];
+  const simulateCoveredSneeze = (coverKind: CoverKind) => {
+    const sin = Math.sin(coldDesk.yaw);
+    const cos = Math.cos(coldDesk.yaw);
+    coldDesk.onExpose?.({
+      fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
+      fromYaw: coldDesk.yaw + Math.PI,
+      sneezerMasked: false,
+      severity: "mild",
+      kind: "sneeze",
+      coverKind,
+    });
+  };
+  const spawnTestCloud = (source: "sneeze" | "cough") => {
+    const ts = Date.now();
+    spawnGermCloud({
+      fromPos: [playerSpot.x, playerSpot.z],
+      fromYaw: coldDesk.yaw,
+      now: ts,
+      severity: "mild",
+      source,
+      indoor: coldDesk.onBedOrCouch,
+      sneezerMasked: false,
+      coverKind: "none",
+      fromId: "npc",
+    });
+    setNow(ts);
+  };
   const playerIsSick =
     stage === "mild" || stage === "severe" || stage === "flu";
   return (
@@ -263,76 +291,28 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => {
-            const sin = Math.sin(coldDesk.yaw);
-            const cos = Math.cos(coldDesk.yaw);
-            coldDesk.onExpose?.({
-              fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
-              fromYaw: coldDesk.yaw + Math.PI,
-              sneezerMasked: false,
-              severity: "mild",
-              kind: "sneeze",
-              coverKind: "elbow",
-            });
-          }}
+          onClick={() => simulateCoveredSneeze("elbow")}
         >
           Sneezed on (elbow)
         </button>
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => {
-            const sin = Math.sin(coldDesk.yaw);
-            const cos = Math.cos(coldDesk.yaw);
-            coldDesk.onExpose?.({
-              fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
-              fromYaw: coldDesk.yaw + Math.PI,
-              sneezerMasked: false,
-              severity: "mild",
-              kind: "sneeze",
-              coverKind: "tissue",
-            });
-          }}
+          onClick={() => simulateCoveredSneeze("tissue")}
         >
           Sneezed on (tissue)
         </button>
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => {
-            spawnGermCloud({
-              fromPos: [playerSpot.x, playerSpot.z],
-              fromYaw: coldDesk.yaw,
-              now: Date.now(),
-              severity: "mild",
-              source: "sneeze",
-              indoor: false,
-              sneezerMasked: false,
-              coverKind: "none",
-              fromId: "npc",
-            });
-            setNow(Date.now());
-          }}
+          onClick={() => spawnTestCloud("sneeze")}
         >
           Spawn cloud (sneeze)
         </button>
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => {
-            spawnGermCloud({
-              fromPos: [playerSpot.x, playerSpot.z],
-              fromYaw: coldDesk.yaw,
-              now: Date.now(),
-              severity: "mild",
-              source: "cough",
-              indoor: false,
-              sneezerMasked: false,
-              coverKind: "none",
-              fromId: "npc",
-            });
-            setNow(Date.now());
-          }}
+          onClick={() => spawnTestCloud("cough")}
         >
           Spawn cloud (cough)
         </button>
