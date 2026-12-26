@@ -60,10 +60,17 @@ export const cityHour = (date?: Date) =>
 /** Live weather override from the dev panel (development only); null is auto. */
 export type DevWeather = "clear" | WeatherKind | null;
 let devWeather: DevWeather = null;
+/** Vite sets `import.meta.env.DEV`; Node (the unit tests) has none. */
+let devBuild = Boolean(import.meta.env?.DEV);
+
+/** Tests only: pretend to be a dev (or production) build. */
+export function setDevBuild(on: boolean): void {
+  devBuild = on;
+}
 
 /** Dev panel: pin the weather live, or null to follow the clock / URL flag. */
 export function setDevWeather(weather: DevWeather): void {
-  if (!import.meta.env?.DEV) return;
+  if (!devBuild) return;
   devWeather = weather;
   for (const fn of devListeners) fn();
 }
@@ -85,7 +92,7 @@ export function devWeatherReading(
 export function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
-  if (import.meta.env?.DEV && devWeather !== null) {
+  if (devBuild && devWeather !== null) {
     return devWeatherReading(
       devWeather,
       hour,

@@ -51,6 +51,12 @@ test("the unit geometries are unit sized and face the way their names say", () =
   assert.ok(Math.abs(CYL.parameters.radiusTop - 0.5) < 1e-9);
 });
 
+test("a piece may use geometry that is already non-indexed", () => {
+  const kit = new Kit();
+  kit.piece("matte", BOX.toNonIndexed(), "#ff0000", [0, 0, 0], [1, 1, 1]);
+  assert.equal(summarize(kit.build())[0]?.tris, 12);
+});
+
 test("pieces of one finish merge into one mesh, in their own colors and places", () => {
   const kit = new Kit();
   kit

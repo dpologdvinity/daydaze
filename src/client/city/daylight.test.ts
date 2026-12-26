@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
+import { devStartEvent } from "./eventClocks.ts";
 import { act, mountR3f } from "../testing/mountR3f.test.ts";
 import {
   SKY_UNIFORMS,
@@ -17,9 +18,22 @@ import {
   devWeatherReading,
   serviceIsOpen,
   serviceStatus,
+  setDevBuild,
   setDevHour,
   setDevWeather,
+  readWeather,
 } from "./daylight.ts";
+
+/** Mounts a component that records every value its hook returns. */
+async function seen<T>(hook: () => T) {
+  const values: T[] = [];
+  const Probe = () => {
+    values.push(hook());
+    return null;
+  };
+  const mounted = await mountR3f(createElement(Probe));
+  return { values, mounted };
+}
 
 test("a dev hour pins the city hour and runs the day clock on from it", () => {
   setDevHour(21.5);
@@ -41,6 +55,51 @@ test("setDevWeather is a safe no-op outside dev builds", () => {
     setDevWeather("clear");
     setDevWeather(null);
   });
+});
+
+test("in a dev build a pinned weather overrides the clock until released", () => {
+  setDevBuild(true);
+  try {
+    setDevWeather("storm");
+    const pinned = readWeather();
+    assert.equal(pinned.kind, "storm");
+    assert.equal(pinned.storm, 1);
+    setDevWeather("clear");
+    assert.equal(readWeather().rain, 0);
+    setDevWeather(null);
+    assert.ok(readWeather().rain >= 0 && readWeather().rain <= 1);
+  } finally {
+    setDevWeather(null);
+    setDevBuild(false);
+  }
+});
+
+test("a live storm event forces storm weather unless ?weather= pins it", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 26, 12) });
+  const g: { location?: { search: string } } = globalThis;
+  t.after(() => {
+    delete g.location;
+    t.mock.timers.reset();
+  });
+  devStartEvent("storm");
+  t.mock.timers.tick(60_000);
+  const stormy = readWeather();
+  assert.equal(stormy.kind, "storm");
+  assert.ok(stormy.storm > 0);
+  g.location = { search: "?weather=rain" };
+  assert.equal(readWeather().storm, 0);
+});
+
+test("dev weather pins reach mounted weather listeners", async (t) => {
+  setDevBuild(true);
+  const { values, mounted } = await seen(useCityWeather);
+  t.after(async () => {
+    setDevWeather(null);
+    setDevBuild(false);
+    await mounted.unmount();
+  });
+  await act(async () => setDevWeather("rain"));
+  assert.equal(values.at(-1)?.rain, 1);
 });
 
 test("devWeatherReading maps clear, rain, storm, and snow overrides", () => {
@@ -104,17 +163,6 @@ test("Thrift Temple counters reopen on the following city day", (t) => {
   assert.equal(serviceStatus("thrift-temple"), null);
   assert.equal(serviceIsOpen("thrift-temple"), true);
 });
-
-/** Mounts a component that records every value its hook returns. */
-async function seen<T>(hook: () => T) {
-  const values: T[] = [];
-  const Probe = () => {
-    values.push(hook());
-    return null;
-  };
-  const mounted = await mountR3f(createElement(Probe));
-  return { values, mounted };
-}
 
 test("useCityHour reads the pinned hour and follows a later pin", async (t) => {
   setDevHour(7.5);
