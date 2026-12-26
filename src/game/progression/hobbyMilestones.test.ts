@@ -8,8 +8,8 @@ import {
   confirmHobbyScores,
   earnedHobbyMilestones,
   freeHobbyPractices,
-  mergeHobbyRecords,
   mergeHobbyUpload,
+  mergeHobbyRecords,
   rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
 import { beginCraft, finishCraft } from "../crafting.ts";
