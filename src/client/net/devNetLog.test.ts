@@ -95,3 +95,32 @@ test("the log keeps only the newest frames", async (t) => {
   assert.equal(netFrames().at(-1)?.type, "t399");
   assert.equal(FakeSocket.sent.length, 400);
 });
+
+test("clearNetLog empties frames, counts, and notifies subscribers", async (t) => {
+  fakeBrowser(t);
+  const {
+    clearNetLog,
+    loggedWebSocket,
+    netCounts,
+    netFrames,
+    netLogVersion,
+    subscribeNetLog,
+  } = await import("./devNetLog.ts");
+  const socket = new (loggedWebSocket())("ws://x");
+  socket.send('{"type":"ping"}');
+  assert.ok(netFrames().length > 0);
+  assert.ok(netCounts().size > 0);
+
+  const before = netLogVersion();
+  let heard = 0;
+  const off = subscribeNetLog(() => heard++);
+  try {
+    clearNetLog();
+    assert.equal(netFrames().length, 0);
+    assert.equal(netCounts().size, 0);
+    assert.equal(netLogVersion(), before + 1);
+    assert.equal(heard, 1);
+  } finally {
+    off();
+  }
+});
