@@ -61,7 +61,7 @@ export const cityHour = (date?: Date) =>
 export type DevWeather = "clear" | WeatherKind | null;
 let devWeather: DevWeather = null;
 /** Vite sets `import.meta.env.DEV`; Node (the unit tests) has none. */
-let devBuild = Boolean(import.meta.env?.DEV);
+let devBuild = import.meta.env?.DEV === true;
 
 /** Tests only: pretend to be a dev (or production) build. */
 export function setDevBuild(on: boolean): void {
