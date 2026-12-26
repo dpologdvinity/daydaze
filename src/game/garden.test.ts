@@ -41,12 +41,14 @@ test("creates a fresh community garden with plot 0 claimed and 7 unclaimed plots
     tomato: 0,
     strawberry: 0,
     sunflower: 0,
+    rose: 0,
+    daisy: 0,
     pepper: 0,
     herb: 0,
   });
 });
 
-test("isGardenCropId recognizes all 5 community garden crops", () => {
+test("isGardenCropId recognizes all seven community garden crops", () => {
   for (const id of GARDEN_CROP_IDS) {
     assert.equal(isGardenCropId(id), true);
   }

@@ -14,6 +14,7 @@ export const STEMS = {
     color: "white",
     hex: "#f4f0ff",
   },
+  basil: { name: "Basil", price: 4, color: "green", hex: "#4f8e52" },
   eucalyptus: { name: "Eucalyptus", price: 4, color: "green", hex: "#8fb8a0" },
 } as const;
 export const MIN_STEMS = 3;
@@ -36,6 +37,7 @@ export type Bouquet = {
   stems: Stem[];
   wrap: (typeof WRAPS)[number];
   ribbon: (typeof RIBBONS)[number];
+  vaseStyle?: "glass" | "ceramic";
 };
 
 function isStem(value: unknown): value is Stem {
@@ -52,7 +54,10 @@ export function validateBouquet(value: unknown): value is Bouquet {
     stems.length <= MAX_STEMS &&
     Array.from(stems).every(isStem) &&
     WRAPS.some((v) => v === fields.get("wrap")) &&
-    RIBBONS.some((v) => v === fields.get("ribbon"))
+    RIBBONS.some((v) => v === fields.get("ribbon")) &&
+    (!fields.has("vaseStyle") ||
+      fields.get("vaseStyle") === "glass" ||
+      fields.get("vaseStyle") === "ceramic")
   );
 }
 
