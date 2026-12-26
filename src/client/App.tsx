@@ -191,6 +191,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { restoreFurniture } from "../game/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
 import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
@@ -341,6 +342,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const RestorationPanel = lazy(() =>
+  import("./ui/RestorationPanel.tsx").then((m) => ({
+    default: m.RestorationPanel,
   })),
 );
 const CarMeetPanel = lazy(() =>
@@ -1897,6 +1903,14 @@ export function App() {
             and an arrest still ends with its penalty saved */}
         {here.room === "thrift-temple" && (
           <LazyPanel>
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
+              }
+            />
             <FurnitureShelf
               coins={save.coins}
               stash={save.stash}
@@ -1908,6 +1922,14 @@ export function App() {
         )}
         {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop={false}
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
+              }
+            />
             <ApartmentPanel
               home={save.home}
               stash={save.stash}
