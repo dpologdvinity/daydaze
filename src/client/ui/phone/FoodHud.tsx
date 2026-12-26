@@ -64,9 +64,11 @@ export function FoodHud() {
   const held = food.held;
   const heading = needLabel(food.needs, weedy);
   const staminaHud = staminaHudView(stamina, food.needs);
+  useEffect(() => {
+    if (!staminaHud.visible) setHideStamina(false);
+  }, [staminaHud.visible]);
   // Once needs clear, let the next round of hunger or thirst announce itself.
   if (heading === null && dismissed) setDismissed(false);
-  if (!staminaHud.visible && hideStamina) setHideStamina(false);
   return (
     <div className="food-tray">
       <p className="food-toast" role="status" aria-live="polite">
@@ -164,6 +166,16 @@ export function FoodHud() {
           </label>
           <p>Grab a snack and a soft drink, or order Plate Rush from Menu.</p>
         </section>
+      )}
+      {held && hideHeld && (
+        <button
+          type="button"
+          className="hud-restore-chip food-held-chip"
+          aria-label={`Show held ${held.name}`}
+          onClick={() => setHideHeld(false)}
+        >
+          {held.name}
+        </button>
       )}
       {held && !hideHeld && (
         <section className="food-held" aria-label="Held food">

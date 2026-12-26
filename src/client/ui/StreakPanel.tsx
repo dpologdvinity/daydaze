@@ -89,6 +89,7 @@ const REWARD_TITLES: Record<number, string> = {
 /** The big card for a milestone: the burst, the flame, the haul. */
 function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
   const reduced = usePrefersReducedMotion();
+  const closeBtn = useRef<HTMLButtonElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   // the card takes focus and gives it back when it goes; if Escape closed the
   // calendar under it too, what it took focus from is gone, so use the Menu
@@ -106,10 +107,17 @@ function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") endCelebration();
-      // the button is the card's only control: Tab must not reach the game behind
+      // cycle between close and done so Tab/Shift+Tab stay inside the card
       else if (e.key === "Tab") {
+        const first = closeBtn.current;
+        const last = done.current;
+        if (!first || !last) return;
         e.preventDefault();
-        done.current?.focus();
+        if (e.shiftKey) {
+          (document.activeElement === first ? last : first).focus();
+        } else {
+          (document.activeElement === last ? first : last).focus();
+        }
       }
     };
     window.addEventListener("keydown", key);
@@ -126,6 +134,7 @@ function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
       >
         <button
           type="button"
+          ref={closeBtn}
           className="popup-close streak-card-close"
           aria-label="Close streak milestone"
           onClick={endCelebration}

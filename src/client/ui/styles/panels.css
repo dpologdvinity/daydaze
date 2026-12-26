@@ -327,6 +327,16 @@
   translate: -50% 0;
 }
 
+.restoration-chip {
+  top: 96px;
+  right: calc(var(--gutter) + env(safe-area-inset-right));
+}
+
+.food-held-chip {
+  left: calc(var(--gutter) + env(safe-area-inset-left));
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
 .loading-veil {
   position: fixed;
   inset: 0;

@@ -1,13 +1,16 @@
 // A small card when a new version of the game is installed and waiting: the
 // player picks when to reload into it, so nothing restarts mid-game.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, Button } from "./kit/index.ts";
 import { applyUpdate, update } from "../serviceWorker.ts";
 
 export function UpdatePrompt() {
   const { waiting } = update.use();
   const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    if (!waiting) setDismissed(false);
+  }, [waiting]);
   if (!waiting || dismissed) return null;
   return (
     <Card

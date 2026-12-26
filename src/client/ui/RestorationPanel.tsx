@@ -22,7 +22,18 @@ export function RestorationPanel({
   const [hidden, setHidden] = useState(false);
   const closed = useServiceStatus("thrift-temple");
   if (atShop) {
-    if (hidden) return null;
+    if (hidden) {
+      return (
+        <button
+          type="button"
+          className="hud-restore-chip restoration-chip"
+          aria-label="Show flea market find"
+          onClick={() => setHidden(false)}
+        >
+          Flea market find
+        </button>
+      );
+    }
     return (
       <Panel
         title="Flea market find"
@@ -50,7 +61,19 @@ export function RestorationPanel({
       </Panel>
     );
   }
-  if (!project || hidden) return null;
+  if (!project) return null;
+  if (hidden) {
+    return (
+      <button
+        type="button"
+        className="hud-restore-chip restoration-chip"
+        aria-label="Show restoration workbench"
+        onClick={() => setHidden(false)}
+      >
+        Restoration
+      </button>
+    );
+  }
   return (
     <Panel
       title="Antique restoration"

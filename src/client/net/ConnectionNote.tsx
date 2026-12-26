@@ -16,7 +16,11 @@ export function ConnectionNote(): JSX.Element | null {
       return;
     }
     let code: number | null = null;
-    const show = () => setNote(connectionNote(session.status(), code));
+    const show = () => {
+      const next = connectionNote(session.status(), code);
+      setNote(next);
+      if (next === null) setDismissed(null);
+    };
     const offs = [
       session.on("status", show),
       session.on("closeCode", (c) => {
