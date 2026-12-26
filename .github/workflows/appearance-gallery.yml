@@ -1,8 +1,9 @@
-# Character gallery captures run with read-only permissions on every relevant PR.
+# Character gallery captures, on demand only: the owner runs it from the Actions tab
+# (or `gh workflow run appearance-gallery.yml --ref <branch>`) after a change to how
+# characters look. It never runs on pull requests.
 name: Character appearance gallery
 on:
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 env:
@@ -10,7 +11,7 @@ env:
   APPEARANCE_SHARD_COUNT: 24
   APPEARANCE_LANE_COUNT: 8
 concurrency:
-  group: character-appearance-${{ github.event.pull_request.number }}
+  group: character-appearance-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -20,29 +21,19 @@ jobs:
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-          sparse-checkout: scripts
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
       - name: Select gallery shards
         id: pick
         shell: bash
         run: |
-          selection=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node scripts/appearance-paths.ts)
-          if [[ "$selection" == true ]]; then
-            matrix=$(jq -cn --argjson shards "$APPEARANCE_SHARD_COUNT" \
-              --argjson lanes "$APPEARANCE_LANE_COUNT" \
-              '{include: [range($shards) | {shard: ., lane: (. % $lanes)}]}')
-            printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
-          fi
+          # a dispatch always captures the whole catalog
+          matrix=$(jq -cn --argjson shards "$APPEARANCE_SHARD_COUNT" \
+            --argjson lanes "$APPEARANCE_LANE_COUNT" \
+            '{include: [range($shards) | {shard: ., lane: (. % $lanes)}]}')
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   capture:
     name: Capture shard ${{ matrix.shard }}
-    # A lane is shared by every PR. Queue captures without replacing other PRs.
+    # Lanes are shared across dispatches: queue captures instead of replacing them.
     concurrency:
       group: character-appearance-lane-${{ matrix.lane }}
       queue: max
@@ -57,7 +48,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -93,7 +83,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

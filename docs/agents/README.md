@@ -65,9 +65,14 @@ Right after a PR opens, in this order:
 
 ## Screenshot review
 
-The required `screenshot-review` check runs on every PR to `main`. A PR with
-no mapped shots passes after selection. A visual PR waits for its own
-successful capture and a reviewer approval. Auto-merge and `land.sh` can be
+The required `screenshot-review` check runs on every PR to `main`. Captures
+are opt-in: the PR description's `Shots:` line picks them (`Shots: none` or no
+line: nothing; `Shots: auto`: the file-based pick in `scripts/pr-shots.ts`;
+otherwise the listed registry names or raw queries, at most eight, parsed by
+`scripts/pr-shot-request.ts`). Editing the description re-runs the workflow.
+A PR with no requested shots passes after selection; attach your own
+screenshots to the PR if they show the change better. A PR that requested
+shots waits for its own successful capture and a reviewer approval. Auto-merge and `land.sh` can be
 armed while the check is pending. A new head needs a new capture and
 approval, except a catch-up merge from `main` that leaves the PR's own diff
 unchanged and brings in no file that maps to one of the PR's shots: that head

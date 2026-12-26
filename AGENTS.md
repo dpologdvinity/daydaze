@@ -160,9 +160,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - If Sourcery, Codacy or CodeRabbit opens a review thread, consider each
     suggestion: fix it (or reply explaining why not, e.g. missing-`node_modules`
     analyzer false positives) and resolve the thread.
-  - Inspect every screenshot for the current head. For automatic PR shots,
-    approve the `screenshot-review` environment on that run only after reviewing
-    the artifact. GitHub requires that check again after each branch update.
+  - PR screenshots are opt-in: add a `Shots:` line to the PR description
+    (`Shots: city-day room=city&at=10,5`, or `Shots: auto` for the file-based
+    pick) only when the change is visual and the shots would show it; or attach
+    your own screenshots to the PR. No line means no capture. Inspect every
+    screenshot you requested for the current head and approve the
+    `screenshot-review` environment on that run only after reviewing the
+    artifact. GitHub requires that check again after each branch update.
     If a visual decision needs extra shots, keep the PR draft while you
     capture and review them. See [screenshot review](docs/agents/README.md#screenshot-review).
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
@@ -206,8 +210,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
-    Same-repository PRs that change room, city, avatar or HUD code get the matching shots
-    automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`): a
+    Same-repository PRs that ask for shots with a `Shots:` line in the
+    description (`pr-screenshots.yml`, read by `scripts/pr-shot-request.ts`;
+    `Shots: auto` uses `scripts/pr-shots.ts`) get a
     comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
     artifact (kept 7 days) and the permanent copy linked. When a PR merges,
