@@ -231,7 +231,7 @@ export function addBookmark(
 ): DevBookmark[] {
   const id =
     entry.id?.trim() ||
-    `bm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    `bm-${Date.now().toString(36)}-${globalThis.crypto.randomUUID().slice(0, 8)}`;
   const name =
     entry.name.trim() ||
     `${entry.room} (${Math.round(entry.x)}, ${Math.round(entry.z)})`;

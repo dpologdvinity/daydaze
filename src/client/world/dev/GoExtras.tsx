@@ -69,8 +69,7 @@ function buildCurrentShareUrl(
   return buildShareUrl(
     {
       room: currentRoomParam(),
-      x: parsedPos?.x,
-      z: parsedPos?.z,
+      ...(parsedPos ? { x: parsedPos.x, z: parsedPos.z } : {}),
       yaw: live?.yaw ?? playerYaw,
       hour: devHour ?? cityHour(),
       weather: devWeather,
