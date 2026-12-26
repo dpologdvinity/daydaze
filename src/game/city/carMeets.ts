@@ -5,10 +5,6 @@ import type { Vec2 } from "../walk.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import { earn } from "../wallet.ts";
 import { isRecord } from "../typed.ts";
-import type { CarMeetJournal } from "./carMeetJournal.ts";
-
-export { mergeCarMeetJournal } from "./carMeetJournal.ts";
-export type { CarMeetJournal };
 export const MEET_SLOT_MS = 15 * 60 * 1000;
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
 export type CarMeet = {
@@ -18,6 +14,7 @@ export type CarMeet = {
   at: Vec2;
   ends: number;
 };
+export type CarMeetJournal = { slot: number; attended: number };
 
 export function meetAt(now: number): CarMeet {
   const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
@@ -94,4 +91,18 @@ export function recordCarMeet<
     progression: reward.progression,
     coins: earn(save.coins, reward.coins),
   };
+}
+
+/** A stale device cannot erase a previously recorded attendance or reopen its slot. */
+export function mergeCarMeetJournal(
+  current: CarMeetJournal | undefined,
+  incoming: CarMeetJournal | undefined,
+): CarMeetJournal | undefined {
+  if (!current) return incoming;
+  if (!incoming) return current;
+  const slot = Math.max(current.slot, incoming.slot);
+  const attended = Math.max(current.attended, incoming.attended);
+  return slot === current.slot && attended === current.attended
+    ? current
+    : { slot, attended };
 }

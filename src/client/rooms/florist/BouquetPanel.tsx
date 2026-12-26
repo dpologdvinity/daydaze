@@ -53,7 +53,7 @@ export function BouquetPanel(): JSX.Element {
               : `${draft.stems.length} stems · ${price} coins · ${harmonyLabel(draft)}`}
       </p>
       <div className="florist-stems" role="group" aria-label="Stems">
-        {STEM_IDS.map((id) => (
+        {STEM_IDS.filter((id) => id !== "basil").map((id) => (
           <button
             key={id}
             type="button"
