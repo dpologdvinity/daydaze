@@ -55,6 +55,8 @@ interface SavedGame {
   npcs?: Record<string, unknown>;
   garage?: string[];
   records?: string[];
+  finds?: string[];
+  donations?: string[];
   bouquet?: unknown;
   car?: { id: string; rims: string; glow: string; wrap: string; at: number[] };
   look?: Partial<
@@ -71,7 +73,12 @@ interface SavedGame {
       string
     >
   >;
-  farm?: { groceries: Record<string, number> };
+  farm?: {
+    groceries: Record<string, number>;
+    mastery?: Record<string, { harvests: number; rare: number }>;
+  };
+  garden?: { mastery?: Record<string, { harvests: number; rare: number }> };
+  progression?: { xp?: { hustle: number }; hobbies?: string[] };
   grow?: ({
     strain: string;
     plantedAt: number;
@@ -2088,6 +2095,41 @@ test("adopt a pet at the zoo: it comes along to the next room", async ({
   expect(errors).toEqual([]);
 });
 
+test("zoo pet show: practice a trick, perform five cues and earn a ribbon", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    pet: { kind: "cat", name: "Mochi", adoptedAt: 1, fedAt: 1 },
+  });
+  await page.goto(`${STILL}&room=zoo&debug=1`);
+  const games = page.getByRole("group", { name: "Games here" });
+  await games
+    .getByRole("button", { name: "Adopt a pet" })
+    .click({ timeout: 150_000 });
+  const pet = page.getByRole("region", { name: "Your pet" });
+  await pet.getByRole("button", { name: "Practice Sit" }).click();
+  await expect(pet.getByRole("list", { name: "Trick mastery" })).toContainText(
+    "Sit 1 / 10",
+  );
+  await games.getByRole("button", { name: "Pet show" }).click();
+  const show = page.getByRole("region", { name: "Pet show" });
+  await show.getByRole("button", { name: "Enter free show" }).click();
+  for (let i = 0; i < 5; i++) {
+    const cue = await show.getByText(/Judge's cue:/).textContent();
+    const trick = cue?.split(": ")[1];
+    expect(trick).toMatch(/^(Sit|Stay|Come)$/);
+    if (!trick) throw new Error("Missing pet show cue");
+    await show.getByRole("button", { name: trick, exact: true }).click();
+  }
+  await expect(show.getByRole("status")).toContainText("Bronze ribbon");
+  await expect(page.getByRole("status", { name: "Prize" })).toContainText(
+    "Pet show",
+  );
+  await expect(show).toContainText("Shows completed: 1");
+  expect(errors).toEqual([]);
+});
+
 test("your pet sleeps at your apartment", async ({ page }) => {
   const errors = collectErrors(page);
   await seedSave(page, {
@@ -2140,6 +2182,14 @@ test("the farm gate leads in, and crops can be planted, watered, grown, harveste
   const harvestBtn = page.getByRole("button", { name: "Harvest plot 0" });
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
+
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Carrot" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("farm:carrot:1");
 
   // Sell at farm stand
   await page.getByRole("button", { name: "Farm Stand" }).click();
@@ -2372,6 +2422,14 @@ test("community garden: plant, water and harvest", async ({ page }) => {
   const harvestBtn = page.getByRole("button", { name: "Harvest bed 1" });
   await expect(harvestBtn).toBeVisible({ timeout: 20_000 });
   await harvestBtn.click();
+
+  await page.getByRole("button", { name: "Mastery", exact: true }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Heirloom Tomato" }),
+  ).toContainText("1 harvest");
+  await expect
+    .poll(async () => (await readSave(page)).progression?.hobbies)
+    .toContain("garden:tomato:1");
 
   // Verify produce stored in shed
   await page.getByRole("button", { name: "Produce Shed" }).click();
@@ -5383,6 +5441,42 @@ test("the player takes a seat at the Velvet Room bar and stands to walk", async 
   await page.keyboard.up("KeyS");
 });
 
+test("apartment home cooking: complete a recipe from the farm and garden", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await seedSave(page, {
+    farm: { groceries: { tomato: 1 } },
+    garden: { produce: { tomato: 1, herb: 1 } },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  await page
+    .getByRole("button", { name: "Home cooking", exact: true })
+    .click({ timeout: 150_000 });
+  const panel = page.getByRole("region", { name: "Home cooking" });
+  await panel.getByRole("button", { name: "Heirloom tomato salad" }).click();
+  await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
+    "tomato: 2 / 2",
+  );
+  await panel.getByRole("button", { name: "Start cooking" }).click();
+  for (const action of ["Wash", "Chop", "Mix", "Plate"])
+    await panel.getByRole("button", { name: action, exact: true }).click();
+  await expect(panel.getByRole("status")).toContainText("Quality 100%");
+  await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
+    "tomato: 0 / 2",
+  );
+  await expect(
+    panel.getByRole("list", { name: "Recipe mastery" }),
+  ).toContainText("1 cooked");
+  await expect(
+    panel.getByRole("button", { name: "Start cooking" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("status", { name: "Prize" })).toContainText(
+    "Home cooking",
+  );
+  expect(errors).toEqual([]);
+});
+
 test("apartment: place, rotate and remove furniture, lock the door, and it persists", async ({
   page,
 }) => {
@@ -7865,6 +7959,98 @@ test("precinct: a patrol shift shows four actions and completing it pays Street 
   ).toContainText("Street XP");
 });
 
+test("city finds: pick up a sidewalk discovery and retain it after reload", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto(`${STILL}&room=city&at=-71,-42&time=12:00`, {
+    timeout: 150_000,
+  });
+  const pickup = page.getByRole("button", { name: "Pick up collectible" });
+  await expect(pickup).toBeVisible({ timeout: 150_000 });
+  await pickup.click();
+  await expect
+    .poll(() => readSave(page).then((save) => save.finds))
+    .toContain("downtown-1");
+  await expect(pickup).toHaveCount(0);
+  await page.reload();
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
+    timeout: 150_000,
+  });
+  await expect(pickup).toHaveCount(0);
+  await (await fromMenu(page, "Collections")).click();
+  const journal = page.getByRole("dialog", { name: "Collections" });
+  await journal.getByRole("button", { name: "City finds" }).click();
+  await expect(journal).toContainText("City finds · 1 / 216");
+  await expect(
+    journal.getByRole("list", { name: "Downtown discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+});
+
+test("museum donations preserve the city find and pay once", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await seedSave(page, { finds: ["downtown-1"] });
+  await page.goto(`${STILL}&room=museum`, { timeout: 150_000 });
+  await expect(roomTitle(page)).toHaveText("Museo ng Little Manila", {
+    timeout: 150_000,
+  });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  const panel = page.getByRole("region", { name: "Museum donations" });
+  const donate = panel.getByRole("button", {
+    name: "Donate Downtown Sunburst pin",
+  });
+  await donate.click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+  await expect(donate).toHaveCount(0);
+  await expect
+    .poll(() => readSave(page).then((save) => save.donations))
+    .toEqual(["city:downtown-1"]);
+  expect((await readSave(page)).finds).toEqual(["downtown-1"]);
+  await page.reload();
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+});
+
+test("Clay Day keeps a crafted basket and spends the selected materials", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await seedSave(page, {
+    farm: { groceries: { wheat: 3 } },
+    garden: { produce: { sunflower: 1 } },
+  });
+  await page.goto(`${STILL}&room=pottery`, { timeout: 150_000 });
+  await expect(roomTitle(page)).toHaveText("Clay Day", { timeout: 150_000 });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Craft workshop" })
+    .click();
+  const panel = page.getByRole("region", { name: "Craft workshop" });
+  await panel.getByRole("button", { name: "Woven keepsake basket" }).click();
+  await panel.getByRole("button", { name: "Begin assembly" }).click();
+  const keep = panel.getByRole("button", { name: "Keep craft" });
+  await expect(keep).toBeEnabled();
+  await keep.click();
+  await expect(
+    panel.getByRole("list", { name: "Craft mastery" }),
+  ).toContainText("1 kept");
+  await expect(
+    panel.getByRole("list", { name: "Craft materials" }),
+  ).toContainText("wheat: 0 / 3");
+});
+
 test("boxing trainer sparring starts and ends without street heat or injury", async ({
   page,
 }) => {
@@ -8093,6 +8279,33 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   ).toBeDisabled();
 });
 
+test("restore a thrift antique and place it in the apartment", async ({
+  page,
+}) => {
+  await seedSave(page, { coins: 100 });
+  await page.goto("/?room=thrift-temple&quality=low&still=1&time=12:00");
+  await page.getByRole("button", { name: "Buy worn table · 25 coins" }).click();
+  await expect(
+    page.getByText("Project acquired. Continue in your apartment."),
+  ).toBeVisible();
+  await page.goto("/?room=apartment&quality=low&still=1");
+  for (const name of ["Clean the table", "Sand the wood", "Dark walnut finish"])
+    await page.getByRole("button", { name, exact: true }).click();
+  await page
+    .getByRole("button", { name: "Restored antique · walnut (1 left)" })
+    .click();
+  await page
+    .getByRole("button", { name: "Empty cell 1, 1", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Restored antique · walnut at 1, 1" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Restored antique · walnut at 1, 1" }),
+  ).toBeVisible();
+});
+
 test("cancelled telescope walk can be requested again", async ({ page }) => {
   await page.goto(
     "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
@@ -8105,7 +8318,7 @@ test("cancelled telescope walk can be requested again", async ({ page }) => {
   ).toBeVisible();
 });
 
-// Parked: the City map click stalls on SwiftShader CI (#1510).
+// Parked: the final City map click stalls in PR CI (#1510).
 test.fixme("city car meet checks in a nearby parked car once", async ({
   page,
 }) => {

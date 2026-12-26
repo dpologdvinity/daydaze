@@ -44,8 +44,8 @@ export type Attachment = RoomCopy & {
   entity?: EntityDelta;
 };
 
-/** Largest save upload accepted, in UTF-8 bytes (64 KiB). */
-export const MAX_SAVE_BYTES = 65_536;
+/** Largest save upload accepted, in UTF-8 bytes (512 KiB). */
+export const MAX_SAVE_BYTES = 524_288;
 const MAX_REASON_LENGTH = 200;
 
 function fields(value: unknown): Map<string, unknown> {

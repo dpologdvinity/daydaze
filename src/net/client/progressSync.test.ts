@@ -247,6 +247,69 @@ test("a walk-in venue's queued visit waits for her to be inside and never blocks
   assert.deepEqual(visitsToSend([], venue), []);
 });
 
+test("account progress adopts durable hobby claims and keeps them across older reply shapes", () => {
+  const save = createDefaultSave("Mango Fan");
+  const next = adoptServerProgress(save, {
+    xp: { street: 0, fame: 0, hustle: 20 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  assert.deepEqual(next.progression.hobbies, ["farm:carrot:1"]);
+  const updated = adoptServerProgress(next, {
+    xp: { street: 0, fame: 0, hustle: 40 },
+    title: null,
+  });
+  assert.deepEqual(updated.progression.hobbies, ["farm:carrot:1"]);
+});
+
+test("an older hobby progress reply cannot remove XP for a confirmed claim", () => {
+  const saved = adoptServerProgress(createDefaultSave("Mango Fan"), {
+    xp: { street: 0, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1", "farm:carrot:rare"],
+  });
+  assert.equal(
+    adoptServerProgress(saved, {
+      xp: { street: 0, fame: 0, hustle: 20 },
+      title: null,
+      hobbies: ["farm:carrot:1"],
+    }),
+    saved,
+  );
+});
+
+test("a legacy progress reply cannot erase a confirmed crop reward", () => {
+  const save = createDefaultSave("Mango Fan");
+  const paid = adoptServerProgress(save, {
+    xp: { street: 0, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1", "farm:carrot:rare"],
+  });
+  assert.equal(
+    adoptServerProgress(paid, {
+      xp: { street: 0, fame: 0, hustle: 0 },
+      title: null,
+    }),
+    paid,
+  );
+});
+
+test("out-of-order account replies with identical claims preserve newer XP", () => {
+  const save = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
+  const current = adoptServerProgress(save, {
+    xp: { street: 30, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  const newer = adoptServerProgress(current, {
+    xp: { street: 15, fame: 20, hustle: 25 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  assert.deepEqual(newer.progression.xp, { street: 30, fame: 20, hustle: 70 });
+  assert.deepEqual(newer.progression.hobbies, ["farm:carrot:1"]);
+});
+
 test("progress revision gate adopts only newest server revision and resets on account switch", () => {
   const gate = createProgressRevisionGate();
   // Unversioned reply works before any server revision is observed.
