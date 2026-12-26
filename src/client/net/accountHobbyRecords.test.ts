@@ -34,7 +34,7 @@ test("logout preserves later local harvests and pays only unacknowledged guest m
     "Guest Friend",
     100,
   );
-  assert.equal(guest.name, "Guest Friend", 100);
+  assert.equal(guest.name, "Guest Friend");
   assert.equal(guest.hobbyCoins, undefined);
   assert.equal(guest.coins, 190);
   assert.deepEqual(guest.strainCollection, ["mango-mosaic", "velvet-orbit"]);
@@ -73,7 +73,7 @@ test("logout with no newer edits adopts the acknowledged wallet exactly once", (
 });
 
 test("signup acknowledges rank rewards while preserving edits made during upload", () => {
-  const uploaded = createDefaultSave("Guest Friend", 100);
+  const uploaded = createDefaultSave("Guest Friend");
   uploaded.progression.xp.hustle = 230;
   const accepted = {
     ...uploaded,
