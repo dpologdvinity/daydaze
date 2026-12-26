@@ -51,10 +51,25 @@ test("a list of registry names and raw queries is kept in order", () => {
   );
 });
 
-test("only the first Shots line counts, and duplicates collapse", () => {
-  assert.deepEqual(parseShotRequest("Shots: tour tour\nShots: city-day"), {
+test("the last Shots line wins, so an added request beats the template's none", () => {
+  assert.deepEqual(
+    parseShotRequest("Shots: none\n\nShots: city-day city-day"),
+    {
+      mode: "list",
+      shots: ["city-day"],
+      rejected: [],
+    },
+  );
+  assert.deepEqual(parseShotRequest("Shots: tour\nShots: none"), {
+    mode: "none",
+    rejected: [],
+  });
+});
+
+test("URL-encoded raw queries are allowed", () => {
+  assert.deepEqual(parseShotRequest("Shots: room=city&name=Ate%20Rosa+x"), {
     mode: "list",
-    shots: ["tour"],
+    shots: ["room=city&name=Ate%20Rosa+x"],
     rejected: [],
   });
 });
@@ -105,9 +120,12 @@ test("the CLI prints the request from PR_BODY and reports rejected tokens", () =
   assert.equal(run("Shots: auto").stdout, "auto\n");
   assert.equal(run("Shots: city-day tour").stdout, "city-day tour\n");
   assert.equal(run("no line").stdout, "\n");
+  // a rejected token fails the selection, so the author sees it on the PR
   const bad = run("Shots: city-day a;b");
-  assert.equal(bad.stdout, "city-day\n");
-  assert.match(bad.stderr, /Ignored unsafe or extra shots: a;b/);
+  assert.equal(bad.status, 1);
+  assert.equal(bad.stdout, "");
+  assert.match(bad.stderr, /Rejected unsafe or extra shots: a;b/);
+  assert.equal(run("Shots: city-day").status, 0);
   assert.equal(
     spawnSync(
       process.execPath,

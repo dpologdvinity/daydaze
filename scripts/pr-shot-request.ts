@@ -6,14 +6,15 @@
 //   Shots: city-day room=city&at=10,5&turn=4   exactly these shots
 //
 // The description is untrusted text, so only tokens made of safe characters
-// are passed on; the rest are reported as rejected. The CLI reads the body
-// from PR_BODY and prints `auto`, nothing, or the space-separated shots.
+// are passed on. The last Shots line wins. The CLI reads the body from
+// PR_BODY and prints `auto`, nothing, or the space-separated shots; any
+// rejected token fails it, so the PR shows the mistake.
 
 /** Most shots one PR may request: each costs minutes on the CPU renderer. */
 export const MAX_REQUESTED_SHOTS = 8;
 
 /** A registry name or raw query: starts alphanumeric, URL-ish characters only. */
-const SAFE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9=&,._:/-]{0,119}$/;
+const SAFE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9=&,._:/%+-]{0,119}$/;
 
 export type ShotRequest =
   | { mode: "none"; rejected: string[] }
@@ -54,8 +55,9 @@ function visibleText(body: string): string {
 }
 
 export function parseShotRequest(body: string): ShotRequest {
-  const line = /^[ \t]*shots:[ \t]*(.*)$/im.exec(visibleText(body));
-  const value = line?.[1]?.trim() ?? "";
+  // the last Shots line wins: an author's added line beats the template's "none"
+  const lines = [...visibleText(body).matchAll(/^[ \t]*shots:[ \t]*(.*)$/gim)];
+  const value = lines.at(-1)?.[1]?.trim() ?? "";
   const lower = value.toLowerCase();
   if (lower === "" || lower === "none") return { mode: "none", rejected: [] };
   if (lower === "auto") return { mode: "auto", rejected: [] };
@@ -74,15 +76,20 @@ export function parseShotRequest(body: string): ShotRequest {
 
 if (import.meta.main) {
   const request = parseShotRequest(process.env.PR_BODY ?? "");
-  if (request.rejected.length > 0)
+  if (request.rejected.length > 0) {
+    // fail the selection, so a mistyped or unsafe request shows on the PR
+    // instead of passing quietly with fewer (or no) captures
     console.error(
-      `Ignored unsafe or extra shots: ${request.rejected.join(" ")}`,
+      `Rejected unsafe or extra shots: ${request.rejected.join(" ")}. Fix the Shots: line in the PR description.`,
     );
-  console.log(
-    request.mode === "auto"
-      ? "auto"
-      : request.mode === "list"
-        ? request.shots.join(" ")
-        : "",
-  );
+    process.exitCode = 1;
+  } else {
+    console.log(
+      request.mode === "auto"
+        ? "auto"
+        : request.mode === "list"
+          ? request.shots.join(" ")
+          : "",
+    );
+  }
 }

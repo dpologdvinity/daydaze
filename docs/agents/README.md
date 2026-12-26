@@ -69,7 +69,9 @@ The required `screenshot-review` check runs on every PR to `main`. Captures
 are opt-in: the PR description's `Shots:` line picks them (`Shots: none` or no
 line: nothing; `Shots: auto`: the file-based pick in `scripts/pr-shots.ts`;
 otherwise the listed registry names or raw queries, at most eight, parsed by
-`scripts/pr-shot-request.ts`). Editing the description re-runs the workflow.
+`scripts/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
+extra token fails selection so the mistake shows on the PR). Editing the
+description re-runs the workflow.
 A PR with no requested shots passes after selection; attach your own
 screenshots to the PR if they show the change better. A PR that requested
 shots waits for its own successful capture and a reviewer approval. Auto-merge and `land.sh` can be
