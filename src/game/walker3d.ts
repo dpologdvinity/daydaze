@@ -1,7 +1,8 @@
 // 3D walking step with gravity, knee-high step-up, climbing, solid MTV
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
-import { BODY_RADIUS, clampToArea, stepInArea, type WalkArea } from "./area.ts";
+import { BODY_RADIUS, clampToArea, isBlocked, type WalkArea } from "./area.ts";
+import { blocksNpcStep, npcOccupies } from "./npcBodies.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal } from "./rooms.ts";
 import {
@@ -23,6 +24,7 @@ import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
 import {
   GRAVITY,
   JUMP_VY,
+  stepAroundPeople,
   turnBetween,
   type Step3DOptions,
   type Step3DResult,
@@ -38,6 +40,8 @@ const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 
 // Module-private scratch buffers to avoid per-step allocations.
 const _nearbySolids: SolidVolume[] = [];
+const _fromStep: [number, number] = [0, 0];
+const _toStep: [number, number] = [0, 0];
 const _mtv: MtvResult = { x: 0, z: 0, depth: 0 };
 const _supportOut: SupportResult = { y: 0, id: null };
 const _unstickOut: { x: number; z: number } = { x: 0, z: 0 };
@@ -125,14 +129,32 @@ export function stepWalker3D(
       walker.grounded = false;
       walker.supportId = null;
     } else {
-      c.t = Math.min(1, c.t + dt / c.duration);
-      const t = c.t;
+      const t = Math.min(1, c.t + dt / c.duration);
       const easeY = 1 - (1 - t) * (1 - t);
-      walker.pos = [
+      const next: Vec2 = [
         c.from[0] + (c.to[0] - c.from[0]) * t,
         c.from[2] + (c.to[2] - c.from[2]) * t,
       ];
-      walker.y = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+      const nextY = c.from[1] + (c.to[1] - c.from[1]) * easeY;
+      if (
+        options.people &&
+        (blocksNpcStep(
+          options.people,
+          walker.pos,
+          next,
+          Math.min(walker.y, nextY),
+        ) ||
+          npcOccupies(options.people, next, nextY))
+      ) {
+        walker.climb = null;
+        walker.grounded = false;
+        walker.supportId = null;
+        walker.vy = 0;
+        return setStepResult(false, null, null, false, false, false);
+      }
+      c.t = t;
+      walker.pos = next;
+      walker.y = nextY;
       walker.vy = 0;
       if (t >= 1) {
         walker.y = c.to[1];
@@ -156,7 +178,13 @@ export function stepWalker3D(
       _unstickOut,
     )
   ) {
-    walker.pos = [_unstickOut.x, _unstickOut.z];
+    const recovered: Vec2 = [_unstickOut.x, _unstickOut.z];
+    if (
+      !isBlocked(area, recovered) &&
+      (!options.people ||
+        !blocksNpcStep(options.people, walker.pos, recovered, walker.y))
+    )
+      walker.pos = recovered;
   }
 
   let jumped = false;
@@ -181,7 +209,15 @@ export function stepWalker3D(
       walker.y,
       BODY_RADIUS,
     );
-    if (candidate) {
+    if (
+      candidate &&
+      (!options.people ||
+        !npcOccupies(
+          options.people,
+          [candidate.landing[0], candidate.landing[2]],
+          candidate.landing[1],
+        ))
+    ) {
       const rise = Math.max(0, candidate.landing[1] - walker.y);
       const frac =
         (rise - KNEE_HEIGHT) / Math.max(1e-6, CLIMB_MAX_HEIGHT - KNEE_HEIGHT);
@@ -234,7 +270,16 @@ export function stepWalker3D(
       const bandMax = walker.y + BODY_HEIGHT;
 
       for (let i = 0; i < steps; i++) {
-        const areaNext = stepInArea(area, [px, pz], goal, subStep);
+        _fromStep[0] = px;
+        _fromStep[1] = pz;
+        const areaNext = stepAroundPeople(
+          area,
+          _fromStep,
+          goal,
+          subStep,
+          walker.y,
+          options.people,
+        );
         let cx = areaNext[0];
         let cz = areaNext[1];
 
@@ -285,6 +330,13 @@ export function stepWalker3D(
           cz = clamped[1];
         }
 
+        _toStep[0] = cx;
+        _toStep[1] = cz;
+        if (
+          options.people &&
+          blocksNpcStep(options.people, _fromStep, _toStep, walker.y)
+        )
+          break;
         if (Math.hypot(cx - px, cz - pz) <= 1e-6) break;
         px = cx;
         pz = cz;

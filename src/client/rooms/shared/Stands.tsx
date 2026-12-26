@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useNpcInstances } from "../../world/npcSolids.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { FAN_MODELS, usePersonAt } from "../speedway/peopleModel.ts";
@@ -72,10 +73,15 @@ function FanMesh({
   mesh: (m: THREE.InstancedMesh | null) => void;
 }) {
   const person = usePersonAt(url);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useNpcInstances(ref, person);
   if (!person || capacity === 0) return null;
   return (
     <instancedMesh
-      ref={mesh}
+      ref={(m) => {
+        ref.current = m;
+        mesh(m);
+      }}
       args={[person.geometry, person.material, capacity]}
       frustumCulled={false}
     />

@@ -8,6 +8,7 @@
 // against the shipped files by budget.test.ts): a look over the cap in
 // PED_DOLL_TRIS or PED_DOLL_CALLS is drawn again, so the low tier's budget
 // holds for any walker.
+import { mix } from "../dance/idlePlan.ts";
 import {
   BEARDS,
   DEFAULT_LOOK,
@@ -964,4 +965,12 @@ export function streetLook(
       beard: pickOf(BEARDS, rand(i, 10)).id,
     }),
   };
+}
+
+/** A background person's own look, stable even when the sidewalk roster
+ * changes size or a route is moved. A group member gets a separate seed. */
+export function ambientLook(seed: number, member = 0): Look {
+  const i = mix(seed, 40 + member);
+  const man = rand(i, 9) < 0.4;
+  return streetLook(i, { man, jogs: false, gait: man ? "stride" : "natural" });
 }

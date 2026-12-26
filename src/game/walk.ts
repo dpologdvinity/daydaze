@@ -17,7 +17,7 @@ function isFiniteVec(p: Vec2): boolean {
   return Number.isFinite(p[0]) && Number.isFinite(p[1]);
 }
 
-function closestOnSegment(a: Vec2, b: Vec2, p: Vec2): Vec2 {
+export function closestOnSegment(a: Vec2, b: Vec2, p: Vec2): Vec2 {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const lengthSq = dx * dx + dz * dz;

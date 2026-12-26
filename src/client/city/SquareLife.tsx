@@ -3,16 +3,21 @@
 // the full map on click.
 
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   CITY_BOUNDS,
   CITY_SURFACES,
   FOUNTAIN,
   SQUARE_BENCHES,
+  SQUARE_BENCH_HEIGHT,
   SQUARE_BUS_STOP,
   WATER_Z,
 } from "../../game/city/layout.ts";
+import { SIDEWALK_HEIGHT } from "../../game/city/ground.ts";
+import { squareFolkNear } from "../../game/venueFolk.ts";
+import { VenueFolk } from "../rooms/shared/VenueFolk.tsx";
+import type { Player } from "../world/PlayerController.tsx";
 import { canvasTex, hdr } from "../rooms/shared/materials.ts";
 import { useReducedMotion } from "../motion.ts";
 import { requestCityMap } from "../ui/cityMapRequest.ts";
@@ -157,7 +162,7 @@ function Fountain() {
 function Benches() {
   const seats = useMemo(() => {
     const geo = new THREE.BoxGeometry(1.8, 0.08, 0.45);
-    geo.translate(0, 0.45, 0);
+    geo.translate(0, SQUARE_BENCH_HEIGHT - 0.04, 0);
     const back = new THREE.BoxGeometry(1.8, 0.4, 0.06);
     back.translate(0, 0.72, -0.22);
     const legs = [-0.8, 0.8].map((dx) => {
@@ -177,7 +182,7 @@ function Benches() {
             if (!m) return;
             const { o } = scratch;
             SQUARE_BENCHES.forEach(({ at: [x, z], yaw }, i) => {
-              o.position.set(x, 0, z);
+              o.position.set(x, SIDEWALK_HEIGHT, z);
               o.rotation.set(0, yaw, 0);
               o.scale.setScalar(1);
               o.updateMatrix();
@@ -260,11 +265,19 @@ function BusStop() {
  * Downtown Plaza's square: the fountain in the middle, benches facing it,
  * and the bus stop on the avenue side whose board is the city map.
  */
-export function SquareLife() {
+export function SquareLife({ player }: { player: Player }) {
+  const [near, setNear] = useState(() =>
+    squareFolkNear(player.pos.x, player.pos.z),
+  );
+  useFrame(() => {
+    const next = squareFolkNear(player.pos.x, player.pos.z);
+    if (next !== near) setNear(next);
+  });
   return (
     <>
       <Fountain />
       <Benches />
+      {near && <VenueFolk room="city" />}
       <BusStop />
     </>
   );

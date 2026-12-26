@@ -47,6 +47,11 @@ export function setPlayerParkedCar(car: DynamicCarSolidInput | null): void {
   );
 }
 
+/** The current player-parked vehicle is a solid for pedestrian movement. */
+export function parkedCarSolids(): readonly SolidVolume[] {
+  return _playerCarSolids;
+}
+
 /** Clears all dynamic traffic car solids without shrinking the backing buffer. */
 export function clearTrafficSolids(): void {
   _trafficSolids.length = 0;

@@ -168,6 +168,7 @@ export const WATER_Z = 340;
  * tiered fountain in the middle, benches round it facing in, and a bus
  * stop on the avenue side whose board is the city map. */
 export const FOUNTAIN = { x: 0, z: 29, r: 3.6 } as const;
+export const SQUARE_BENCH_HEIGHT = 0.49;
 export const SQUARE_BENCHES: readonly { at: Vec2; yaw: number }[] = [
   0, 1, 2, 3, 4, 5,
 ].map((i) => {

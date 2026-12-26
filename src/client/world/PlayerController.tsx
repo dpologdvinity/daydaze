@@ -63,6 +63,12 @@ import {
   type Step3DOptions,
   type Walker,
 } from "../../game/walker.ts";
+import { collectNpcBodies, syncNpcPlayerPosition } from "./npcSolids.ts";
+import {
+  blocksNpcStep,
+  npcOccupies,
+  type NpcBody,
+} from "../../game/npcBodies.ts";
 import type { SolidVolume } from "../../game/solids.ts";
 
 const KNEE_STEP_HEIGHT = 0.5;
@@ -129,6 +135,7 @@ import {
   getApartmentStatics,
   getApartmentStep3D,
   getCityGroundHeightAt,
+  getCityParkedSolids,
   getCitySeatById,
   getCityStatics,
   getCityStep3D,
@@ -155,14 +162,19 @@ const Doll = lazy(() =>
 const MAX_CATCH_UP = 0.25;
 
 const dynamicCitySolids: SolidVolume[] = [];
+const npcBodies: NpcBody[] = [];
+const NO_WORLD_SOLIDS: readonly SolidVolume[] = [];
 const cityStepOptions: Step3DOptions = {
   statics: [],
   dynamics: dynamicCitySolids,
+  people: npcBodies,
   groundHeightAt: () => 0,
   jumpPressed: false,
 };
 const apartmentStepOptions: Step3DOptions = {
   statics: [],
+  dynamics: npcBodies,
+  people: npcBodies,
   jumpPressed: false,
 };
 
@@ -263,6 +275,8 @@ const SIT_FALLBACK_SECONDS = 1;
 // the sit pose puts the underside of the thighs this far above the feet
 const THIGH_HEIGHT = 0.48;
 const rootPose: RootPose = { x: 0, y: 0, z: 0, yaw: 0 };
+const seatFrom: [number, number] = [0, 0];
+const seatTo: [number, number] = [0, 0];
 
 /** Shared sit-down transition used by click/nearest seating and front-side auto-sit. */
 export function sitInSeat(
@@ -272,6 +286,11 @@ export function sitInSeat(
   baseY = 0,
 ): void {
   player.walk.target = null;
+  if (
+    npcOccupies(npcBodies, seat.at, baseY) ||
+    blocksNpcStep(npcBodies, player.walk.pos, seat.at, baseY)
+  )
+    return;
   const down = pickTransition("stand", "sit", 0);
   const move = startSit({
     // where she actually stopped, within a step of the approach point
@@ -616,6 +635,19 @@ export function PlayerController({
     const inCar =
       driving.session?.kind === "city" || driving.passenger !== null;
     const hidden = inCar || player.seat?.inside === true;
+    collectNpcBodies(
+      npcBodies,
+      area,
+      inCity
+        ? getCityStatics()
+        : inApartment
+          ? getApartmentStatics()
+          : NO_WORLD_SOLIDS,
+      hidden ? null : (player.seat?.position ?? player.pos),
+      dt,
+      inCity ? getCityParkedSolids() : NO_WORLD_SOLIDS,
+    );
+    setData(state.gl.domElement.dataset, "npcBodies", String(npcBodies.length));
     if (g.current) g.current.visible = !hidden;
     if (hidden && tag.current && tagAt.current.shown) {
       tagAt.current.shown = false;
@@ -651,11 +683,21 @@ export function PlayerController({
     // sitting down or standing up: draw her where the move has got to
     const sm = player.seatMove;
     if (sm && player.seat === sm.seat) {
+      const progress = sm.move.p;
       const going = stepSeatMove(sm.move, dt);
       const root = seatPose(sm.move, rootPose);
-      sm.seat.position.set(root.x, root.y, root.z);
-      sm.seat.yaw = root.yaw;
-      if (!going && sm.move.dir === -1) {
+      const pos = sm.seat.position;
+      seatFrom[0] = pos.x;
+      seatFrom[1] = pos.z;
+      seatTo[0] = root.x;
+      seatTo[1] = root.z;
+      const blocked = blocksNpcStep(npcBodies, seatFrom, seatTo, root.y);
+      if (blocked) sm.move.p = progress;
+      else {
+        pos.set(root.x, root.y, root.z);
+        sm.seat.yaw = root.yaw;
+      }
+      if (!blocked && !going && sm.move.dir === -1) {
         player.seat = null;
         player.seatMove = null;
       }
@@ -797,6 +839,7 @@ export function PlayerController({
         cityStepOptions.statics = getCityStatics();
         cityStepOptions.groundHeightAt = getCityGroundHeightAt();
         collectCityDynamicSolids(dynamicCitySolids);
+        for (const body of npcBodies) dynamicCitySolids.push(body);
       } else if (inApartment) {
         apartmentStepOptions.statics = getApartmentStatics();
       }
@@ -897,6 +940,7 @@ export function PlayerController({
             intent,
             SIM_STEP,
             speedScale,
+            npcBodies,
           );
           movedStep = step.moved;
           portal = step.portal;
@@ -1020,6 +1064,12 @@ export function PlayerController({
     // read by tests: how many times she has jumped, and vertical/solid state
     const dom = state.gl.domElement.dataset;
     setData(dom, "jumps", String(gait.current.jump ?? 0));
+    // CityScene reports the car position while driving. Other rooms report
+    // the player's position here so their movement is observable in tests.
+    if (room !== "city") {
+      setData(dom, "playerX", player.pos.x.toFixed(2));
+      setData(dom, "playerZ", player.pos.z.toFixed(2));
+    }
     setData(dom, "playerY", player.pos.y.toFixed(2));
     setData(dom, "grounded", String(player.walk.grounded));
     setData(dom, "support", player.walk.supportId ?? "");
@@ -1035,6 +1085,7 @@ export function PlayerController({
     gait.current.hurry = pace.current.hurry;
     // a seated or sliding doll is drawn on the seat or the slide, feet and all
     const drawnPos = player.seat?.position ?? player.pos;
+    syncNpcPlayerPosition(drawnPos);
     const cityLift =
       room === "city" && !player.seat && !player.ride
         ? surfaceHeightAt(player.pos.x, player.pos.z)
