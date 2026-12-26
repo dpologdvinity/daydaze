@@ -156,7 +156,17 @@ test("every catalog piece has a model file and a sane footprint", async () => {
     const { width, depth, height } = FURNITURE_CATALOG[id];
     // wall prints, lights and the neon sign are drawn in code, not modeled
     const drawn = ["wall-art", "wall-art-wide", "wall-lights", "wall-neon"];
-    if (id === "restored-natural-table" || id === "restored-walnut-table") {
+    if (id === "aquarium-tank") {
+      for (const tier of ["low", "medium", "high"])
+        assert.ok(
+          existsSync(
+            `public/models/city-hobbies/aquarium-driftwood-${tier}.glb`,
+          ),
+        );
+    } else if (
+      id === "restored-natural-table" ||
+      id === "restored-walnut-table"
+    ) {
       for (const tier of ["low", "medium", "high"])
         assert.ok(
           existsSync(`public/models/city-hobbies/antique-table-${tier}.glb`),

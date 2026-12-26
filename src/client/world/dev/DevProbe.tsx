@@ -2,7 +2,7 @@
 // applies the view switches (wireframe, grid, half res, pause, free cam),
 // handles shift+click picking (the inspector's selection, outlined in
 // yellow), the teleport and "look at", and exposes `__dd` to the console. Development only; see DevTools.tsx.
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, TransformControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -15,6 +15,7 @@ import {
   getCamOverride,
   setCamOverride,
 } from "../camOverride.ts";
+import { diffLedger } from "./inspectorUtil.ts";
 import {
   applyWireframe,
   countLights,
@@ -25,6 +26,7 @@ import {
 import { cameraHold } from "../cameraHold.ts";
 import { ColdReachOverlay } from "./ColdReachOverlay.tsx";
 import { mountedWalkers } from "../cold.ts";
+import { readTransform, transformJsx } from "./transform.ts";
 import {
   actions,
   canvas,
@@ -41,7 +43,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
   const setFrameloop = useThree((s) => s.setFrameloop);
-  const { wireframe, helpers, halfRes, paused, selection } = useDev();
+  const { wireframe, helpers, halfRes, paused, selection, gizmoMode } =
+    useDev();
   const tick = useRef({ frames: 0, since: performance.now() });
   // the selection's outline, kept on it every frame so it follows a moving
   // doll or an edit from the inspector
@@ -287,6 +290,29 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     <>
       <ColdReachOverlay player={player} />
       {freeCam ? <OrbitControls makeDefault /> : null}
+      {selection && selection.instanceId === null && gizmoMode !== "off" ? (
+        <TransformControls
+          object={selection.object}
+          mode={gizmoMode}
+          onMouseDown={() => {
+            const controls = get().controls;
+            if (controls instanceof OrbitControlsImpl) controls.enabled = false;
+          }}
+          onMouseUp={() => {
+            const controls = get().controls;
+            if (controls instanceof OrbitControlsImpl) controls.enabled = true;
+            const sel = devState().selection;
+            if (sel && sel.instanceId === null) {
+              diffLedger.record({
+                uuid: sel.object.uuid,
+                path: objectPath(sel.object),
+                jsx: transformJsx(readTransform(sel)),
+              });
+              patch({});
+            }
+          }}
+        />
+      ) : null}
     </>
   );
 }

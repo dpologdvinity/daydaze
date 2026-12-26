@@ -10,7 +10,7 @@ import type { SaveV1 } from "../../game/save.ts";
 import { collectionsBook } from "./collectionsBook.ts";
 import { ADULT_OK } from "../adult.ts";
 import { GrowPanel } from "../rooms/apartmentbuild/GrowPanel.tsx";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   FURNITURE_CATALOG,
   FURNITURE_GROUPS,
@@ -46,6 +46,7 @@ export function ApartmentPanel({
   stash,
   onChange,
   onShelf,
+  children,
   save,
   onCook,
 }: {
@@ -53,6 +54,7 @@ export function ApartmentPanel({
   stash: Stash;
   onChange: (home: HomeSave) => void;
   onShelf: () => void;
+  children?: ReactNode;
   save: SaveV1;
   onCook: (run: CookingRun) => void;
 }) {
@@ -185,6 +187,7 @@ export function ApartmentPanel({
           Grow garden
         </button>
       )}
+      {children}
       <fieldset>
         <legend>Furniture</legend>
         <p>Buy more at the Thrift Temple.</p>

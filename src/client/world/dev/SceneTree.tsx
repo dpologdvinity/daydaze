@@ -3,6 +3,11 @@
 // inspector (and outlines it). Development only.
 import { useState } from "react";
 import type * as THREE from "three";
+import {
+  TYPE_FILTERS,
+  objectMatchesTypeFilter,
+  type TypeFilter,
+} from "./inspectorUtil.ts";
 import { searchScene } from "./sceneUtil.ts";
 import { canvas, patch, useDev } from "./store.ts";
 import { Section } from "./widgets.tsx";
@@ -120,6 +125,7 @@ export function SceneTree() {
   // re-reads the live scene on every stats tick
   useDev();
   const [query, setQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
     setExpanded((now) => {
@@ -128,12 +134,14 @@ export function SceneTree() {
       return next;
     });
   const scene = canvas.scene;
+  const trimmed = query.trim();
+  const isFlat = trimmed.length > 0 || typeFilter !== "all";
 
   return (
     <Section
       title="Scene graph"
       right={
-        expanded.size > 0 ? (
+        expanded.size > 0 && !isFlat ? (
           <button
             type="button"
             className="dp-btn dp-btn-sm"
@@ -152,13 +160,26 @@ export function SceneTree() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      <div className="dp-row" style={{ gap: 4 }}>
+        {TYPE_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="dp-btn dp-btn-sm"
+            data-active={typeFilter === f.id}
+            onClick={() => setTypeFilter(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
       <div className="dp-tree">
         {!scene ? (
           <div className="dp-muted" style={{ padding: 6 }}>
             Scene not ready.
           </div>
-        ) : query.trim() ? (
-          <SearchHits scene={scene} query={query.trim()} />
+        ) : isFlat ? (
+          <SearchHits scene={scene} query={trimmed} typeFilter={typeFilter} />
         ) : (
           scene.children.map((k) => (
             <Branch
@@ -175,8 +196,33 @@ export function SceneTree() {
   );
 }
 
-function SearchHits({ scene, query }: { scene: THREE.Scene; query: string }) {
-  const { hits, total } = searchScene(scene, query, ROW_LIMIT);
+function SearchHits({
+  scene,
+  query,
+  typeFilter,
+}: {
+  scene: THREE.Scene;
+  query: string;
+  typeFilter: TypeFilter;
+}) {
+  let hits: THREE.Object3D[];
+  let total: number;
+  if (typeFilter === "all") {
+    const res = searchScene(scene, query, ROW_LIMIT);
+    hits = res.hits;
+    total = res.total;
+  } else {
+    const q = query.toLowerCase();
+    hits = [];
+    total = 0;
+    scene.traverse((o) => {
+      if (o === scene) return;
+      if (!objectMatchesTypeFilter(o, typeFilter)) return;
+      if (q && !`${o.name} ${o.type}`.toLowerCase().includes(q)) return;
+      total++;
+      if (hits.length < ROW_LIMIT) hits.push(o);
+    });
+  }
   return (
     <>
       {hits.map((o) => (

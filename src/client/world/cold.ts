@@ -4,10 +4,13 @@
 import {
   DEFAULT_COLD,
   MILD_COLD_MS,
+  createGermCloud,
   npcHasCold,
+  pruneGermClouds,
   type ColdSave,
   type ColdSeverity,
   type CoverKind,
+  type GermCloud,
 } from "../../game/cold.ts";
 import type { ReachCharacter } from "../../game/coldReach.ts";
 import type { ArgSide } from "../../game/coldArgs.ts";
@@ -49,6 +52,8 @@ export const coldDesk: {
   /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
   contaminatedFoodUntil: number;
   contaminatedSeverity: ColdSeverity;
+  /** Active lingering aerosol clouds left by uncovered sneezes and coughs. */
+  germClouds: GermCloud[];
   onExpose: ((event: ColdSneezeEvent) => void) | null;
   onFoodExposed: ((severity: ColdSeverity) => void) | null;
   onHitByNpc:
@@ -93,6 +98,7 @@ export const coldDesk: {
   pendingSneezeCovered: false,
   contaminatedFoodUntil: 0,
   contaminatedSeverity: "mild",
+  germClouds: [],
   onExpose: null,
   onFoodExposed: null,
   onHitByNpc: null,
@@ -222,6 +228,23 @@ export function healNearestNpc(): number | string | null {
   infectedNpcs.delete(best.id);
   healedNpcs.add(best.id);
   return best.key;
+}
+
+const MAX_GERM_CLOUDS = 24;
+
+/** Spawns a lingering aerosol cloud if the sneeze/cough is uncovered and unmasked. */
+export function spawnGermCloud(
+  params: Parameters<typeof createGermCloud>[0],
+): void {
+  const cloud = createGermCloud(params);
+  const pruned = pruneGermClouds(coldDesk.germClouds, params.now);
+  if (cloud) {
+    pruned.push(cloud);
+    if (pruned.length > MAX_GERM_CLOUDS) {
+      pruned.splice(0, pruned.length - MAX_GERM_CLOUDS);
+    }
+  }
+  coldDesk.germClouds = pruned;
 }
 
 /** Simulates an unmasked sneeze 0.8 m directly in front of the player. */

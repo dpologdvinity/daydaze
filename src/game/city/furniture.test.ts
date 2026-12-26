@@ -70,3 +70,14 @@ test("small transit machines use the full model when close even on low", () => {
     assert.equal(furnitureDetail(kind, 40, false), "far");
   }
 });
+
+test("lodScale extends near-detail thresholds without ignoring overview or visibility", () => {
+  // bicycle near range is 22 m (max visibility 50 m on high)
+  assert.equal(furnitureDetail("bicycle", 30, false, false, 1), "far");
+  assert.equal(furnitureDetail("bicycle", 30, false, false, 1.5), "near");
+  assert.equal(furnitureDetail("bicycle", 60, false, false, 2.4), null);
+  // low-tier small transit machines scale past 8 m when lodScale > 1, but stay far in overview
+  assert.equal(furnitureDetail("fare-kiosk", 15, true, false, 1), "far");
+  assert.equal(furnitureDetail("fare-kiosk", 15, true, false, 2.4), "near");
+  assert.equal(furnitureDetail("fare-kiosk", 12, true, true, 2.4), "far");
+});
