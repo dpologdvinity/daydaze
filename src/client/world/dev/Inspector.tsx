@@ -3,8 +3,21 @@
 // Edits only touch the running scene; "Copy JSX" hands a transform back for
 // the source. Development only.
 import * as THREE from "three";
-import { objectPath } from "./sceneUtil.ts";
-import { actions, patch, useDev, type Selection } from "./store.ts";
+import {
+  countMaterialUsers,
+  diffLedger,
+  geometryStats,
+  materialTextures,
+} from "./inspectorUtil.ts";
+import { objectBox, objectPath } from "./sceneUtil.ts";
+import {
+  actions,
+  canvas,
+  patch,
+  useDev,
+  type GizmoMode,
+  type Selection,
+} from "./store.ts";
 import {
   readTransform,
   transformJsx,
@@ -16,6 +29,54 @@ import { CopyButton, Section, SliderRow } from "./widgets.tsx";
 const PARTS: readonly TransformPart[] = ["position", "rotation", "scale"];
 const AXES = [0, 1, 2] as const;
 const AXIS_LABELS = ["X", "Y", "Z"] as const;
+const GIZMO_MODES: readonly { id: GizmoMode; label: string }[] = [
+  { id: "off", label: "Off" },
+  { id: "translate", label: "Translate" },
+  { id: "rotate", label: "Rotate" },
+  { id: "scale", label: "Scale" },
+];
+
+// Stashed visibility flags for direct scene children while soloing a node.
+const soloStash = new Map<THREE.Object3D, boolean>();
+let soloTarget: THREE.Object3D | null = null;
+
+function restoreSolo(): void {
+  for (const [obj, wasVisible] of soloStash) {
+    obj.visible = wasVisible;
+  }
+  soloStash.clear();
+  soloTarget = null;
+}
+
+function topSceneChild(
+  scene: THREE.Scene,
+  target: THREE.Object3D,
+): THREE.Object3D | null {
+  let cur: THREE.Object3D | null = target;
+  while (cur && cur.parent !== scene) {
+    cur = cur.parent;
+  }
+  return cur;
+}
+
+function toggleSolo(target: THREE.Object3D): void {
+  if (soloTarget === target) {
+    restoreSolo();
+    patch({});
+    return;
+  }
+  restoreSolo();
+  const scene = canvas.scene;
+  if (!scene) return;
+  const keep = topSceneChild(scene, target);
+  if (!keep) return;
+  for (const child of scene.children) {
+    soloStash.set(child, child.visible);
+    child.visible = child === keep;
+  }
+  soloTarget = target;
+  patch({});
+}
 
 /** The first material of a mesh, line or points; null for anything else. */
 function materialOf(o: THREE.Object3D): THREE.Material | null {
@@ -52,6 +113,8 @@ function ColorField({ label, color }: { label: string; color: THREE.Color }) {
 }
 
 function MaterialFields({ material }: { material: THREE.Material }) {
+  const users = canvas.scene ? countMaterialUsers(canvas.scene, material) : 0;
+  const textures = materialTextures(material);
   return (
     <div className="dp-card">
       <div className="dp-row" style={{ justifyContent: "space-between" }}>
@@ -60,7 +123,7 @@ function MaterialFields({ material }: { material: THREE.Material }) {
           {material.name ? ` “${material.name}”` : ""}
         </span>
         <span className="dp-muted" style={{ fontSize: 10 }}>
-          Shared material
+          {users} user{users === 1 ? "" : "s"}
         </span>
       </div>
       <div className="dp-row">
@@ -142,14 +205,53 @@ function MaterialFields({ material }: { material: THREE.Material }) {
           <span>Double-sided</span>
         </label>
       </div>
+      {textures.length > 0 && (
+        <div style={{ marginTop: 4 }}>
+          <div className="dp-label" style={{ marginBottom: 2 }}>
+            Textures ({textures.length})
+          </div>
+          {textures.map((tex) => (
+            <div
+              key={tex.slot}
+              className="dp-row dp-mono"
+              style={{
+                justifyContent: "space-between",
+                fontSize: 10,
+                gap: 6,
+              }}
+            >
+              <span>{tex.slot}</span>
+              <span className="dp-muted">
+                {tex.width > 0 && tex.height > 0
+                  ? `${tex.width}×${tex.height}`
+                  : "—"}{" "}
+                · {tex.wrap}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 function SelectionFields({ sel }: { sel: Selection }) {
+  const { gizmoMode } = useDev();
   const t = readTransform(sel);
   const material = materialOf(sel.object);
   const path = objectPath(sel.object);
+  const stats = geometryStats(sel.object);
+  const size = objectBox(sel.object, sel.instanceId, new THREE.Box3()).getSize(
+    new THREE.Vector3(),
+  );
+  const isSoloed = soloTarget === sel.object;
+  const recordEdit = () => {
+    diffLedger.record({
+      uuid: sel.object.uuid,
+      path,
+      jsx: transformJsx(readTransform(sel)),
+    });
+  };
   return (
     <>
       <div className="dp-card">
@@ -162,6 +264,14 @@ function SelectionFields({ sel }: { sel: Selection }) {
             <span className="dp-muted"> · instance {sel.instanceId}</span>
           )}
         </div>
+        {stats && (
+          <div className="dp-muted dp-mono" style={{ fontSize: 10 }}>
+            {stats.vertices.toLocaleString()} verts ·{" "}
+            {stats.triangles.toLocaleString()} tris
+            {stats.instances > 1 ? ` · ${stats.instances} inst` : ""} ·{" "}
+            {size.x.toFixed(2)}×{size.y.toFixed(2)}×{size.z.toFixed(2)} m
+          </div>
+        )}
         {PARTS.map((part) => (
           <div key={part} className="dp-transform-row">
             <span className="dp-label" style={{ textTransform: "capitalize" }}>
@@ -180,6 +290,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
                   value={t[part][axis]}
                   onChange={(e) => {
                     writeTransform(sel, part, axis, e.target.valueAsNumber);
+                    recordEdit();
                     patch({});
                   }}
                 />
@@ -187,6 +298,24 @@ function SelectionFields({ sel }: { sel: Selection }) {
             ))}
           </div>
         ))}
+        {sel.instanceId === null && (
+          <div className="dp-row" style={{ marginTop: 2, gap: 4 }}>
+            <span className="dp-label" style={{ marginRight: 2 }}>
+              Gizmo
+            </span>
+            {GIZMO_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="dp-btn dp-btn-sm"
+                data-active={gizmoMode === m.id}
+                onClick={() => patch({ gizmoMode: m.id })}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="dp-row" style={{ marginTop: 2 }}>
           {sel.instanceId === null && (
             <label className="dp-chip" data-checked={sel.object.visible}>
@@ -201,6 +330,14 @@ function SelectionFields({ sel }: { sel: Selection }) {
               <span>Visible</span>
             </label>
           )}
+          <button
+            type="button"
+            className="dp-btn dp-btn-sm"
+            data-active={isSoloed}
+            onClick={() => toggleSolo(sel.object)}
+          >
+            {isSoloed ? "Unsolo" : "Solo"}
+          </button>
           <button
             type="button"
             className="dp-btn dp-btn-sm"
@@ -224,6 +361,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
               writeTransform(sel, "scale", 0, 1);
               writeTransform(sel, "scale", 1, 1);
               writeTransform(sel, "scale", 2, 1);
+              recordEdit();
               patch({});
             }}
           >
@@ -242,7 +380,10 @@ function SelectionFields({ sel }: { sel: Selection }) {
           <button
             type="button"
             className="dp-btn dp-btn-sm"
-            onClick={() => patch({ selection: null })}
+            onClick={() => {
+              restoreSolo();
+              patch({ selection: null });
+            }}
           >
             Clear
           </button>
@@ -255,6 +396,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
 
 export function Inspector() {
   const { selection } = useDev();
+  const editCount = diffLedger.size();
   return (
     <Section title="Inspector">
       {selection ? (
@@ -263,6 +405,29 @@ export function Inspector() {
         <div className="dp-muted" style={{ fontSize: 11 }}>
           Shift+click any object in the 3D view or pick one from the scene graph
           above to inspect it.
+        </div>
+      )}
+      {editCount > 0 && (
+        <div className="dp-card" style={{ marginTop: 4 }}>
+          <div className="dp-row" style={{ justifyContent: "space-between" }}>
+            <span className="dp-label">Edited objects ({editCount})</span>
+            <div className="dp-row" style={{ gap: 4 }}>
+              <CopyButton
+                label="Copy all edits"
+                getText={() => diffLedger.format()}
+              />
+              <button
+                type="button"
+                className="dp-btn dp-btn-sm"
+                onClick={() => {
+                  diffLedger.clear();
+                  patch({});
+                }}
+              >
+                Clear ledger
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </Section>
