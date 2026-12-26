@@ -31,13 +31,19 @@ for detail, limit, texture in (
                 weld_by_distance(mesh)
     triangles = report(meshes)["triangles"]
     if limit is not None and triangles > limit:
-        for mesh in meshes:
-            if mesh.type != "MESH" or len(mesh.data.polygons) < 8:
-                continue
+        reducible = [mesh for mesh in meshes if mesh.type == "MESH" and len(mesh.data.polygons) >= 8]
+        reserved = triangles - report(reducible)["triangles"]
+        if reserved >= limit or not reducible:
+            raise ValueError(f"{detail}: small meshes already require {reserved} triangles")
+        ratio = (limit - reserved) / (triangles - reserved)
+        for mesh in reducible:
             bpy.context.view_layer.objects.active = mesh
             modifier = mesh.modifiers.new("Game detail", "DECIMATE")
-            modifier.ratio = limit / triangles
+            modifier.ratio = ratio
             bpy.ops.object.modifier_apply(modifier=modifier.name)
+        exported = report(meshes)["triangles"]
+        if exported > limit:
+            raise ValueError(f"{detail}: exported {exported} triangles, limit {limit}")
     for image in bpy.data.images:
         width, height = image.size
         if max(width, height) > texture:

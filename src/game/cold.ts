@@ -100,6 +100,9 @@ export const OUTDOOR_SPREAD_MULT = 0.8;
 /** Share of droplets blocked by elbow vs tissue cover. */
 export const ELBOW_BLOCK_CHANCE = 0.85;
 export const TISSUE_BLOCK_CHANCE = 0.99;
+/** Forward-reach multipliers for elbow and tissue cover (realistic reduction). */
+export const ELBOW_RANGE_MULT = 0.45;
+export const TISSUE_RANGE_MULT = 0.2;
 
 export type CoverKind = "none" | "elbow" | "tissue";
 
@@ -107,6 +110,13 @@ export type CoverKind = "none" | "elbow" | "tissue";
 export function coverLeakChance(kind: CoverKind): number {
   if (kind === "tissue") return 1 - TISSUE_BLOCK_CHANCE;
   if (kind === "elbow") return 1 - ELBOW_BLOCK_CHANCE;
+  return 1;
+}
+
+/** Distance multiplier for a given cover method (cover cuts forward reach). */
+export function coverRangeMult(kind: CoverKind): number {
+  if (kind === "tissue") return TISSUE_RANGE_MULT;
+  if (kind === "elbow") return ELBOW_RANGE_MULT;
   return 1;
 }
 
@@ -228,8 +238,9 @@ export function npcColdSeverity(
 
 /**
  * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` infects someone
- * at `toPos`. Masks on either person block droplets. Beyond 2.6 m or outside
- * the 70-degree forward cone, chance is 0.
+ * at `toPos`. Masks on either person block droplets. Beyond max reach
+ * (shorter when covered by elbow or tissue) or outside the 70-degree forward
+ * cone, chance is 0.
  */
 export function sneezeInfectionChance(params: {
   fromPos: Vec2;
@@ -254,7 +265,8 @@ export function sneezeInfectionChance(params: {
   const dz = toPos[1] - fromPos[1];
   const dist = Math.hypot(dx, dz);
   if (!Number.isFinite(dist) || !Number.isFinite(fromYaw)) return 0;
-  if (dist > SNEEZE_MAX_DIST) return 0;
+  const maxDist = SNEEZE_MAX_DIST * coverRangeMult(coverKind);
+  if (dist > maxDist) return 0;
   const envMult =
     indoor === true
       ? INDOOR_SPREAD_MULT
@@ -265,7 +277,7 @@ export function sneezeInfectionChance(params: {
   if (dist > 0.05) {
     const angle = Math.abs(turnBetween(fromYaw, yawTowards(fromPos, toPos)));
     if (angle > SNEEZE_HALF_ANGLE) return 0;
-    const distFactor = Math.max(0, 1 - dist / SNEEZE_MAX_DIST);
+    const distFactor = Math.max(0, 1 - dist / maxDist);
     const angleFactor = Math.max(0, 1 - angle / SNEEZE_HALF_ANGLE);
     // Slightly gentler angle falloff than linear so near-face sneezes still hit.
     return Math.min(
@@ -277,9 +289,9 @@ export function sneezeInfectionChance(params: {
 }
 
 /**
- * Chance (0..1) that an uncovered cough from `fromPos` facing `fromYaw`
- * infects someone at `toPos`. Shorter reach and lower chance than a sneeze;
- * masks block it.
+ * Chance (0..1) that a cough from `fromPos` facing `fromYaw` infects someone
+ * at `toPos`. Shorter base reach and lower chance than a sneeze; cover cuts
+ * reach further; masks block it.
  */
 export function coughInfectionChance(params: {
   fromPos: Vec2;
@@ -296,8 +308,116 @@ export function coughInfectionChance(params: {
     params.toPos[0] - params.fromPos[0],
     params.toPos[1] - params.fromPos[1],
   );
-  if (dist > COUGH_MAX_DIST) return 0;
+  const maxDist = COUGH_MAX_DIST * coverRangeMult(params.coverKind ?? "none");
+  if (dist > maxDist) return 0;
   return base * (COUGH_PEAK_CHANCE / SNEEZE_PEAK_CHANCE);
+}
+
+/** Lingering aerosol cloud left by an uncovered, unmasked sneeze or cough. */
+export type GermCloud = {
+  pos: Vec2;
+  createdAt: number;
+  expiresAt: number;
+  radius: number;
+  peakChance: number;
+  severity: ColdSeverity;
+  source: "sneeze" | "cough";
+  indoor: boolean;
+  fromId?: string;
+};
+
+/** Lingering aerosol cloud lifetime (ms): indoors lasts much longer. */
+export const GERM_CLOUD_INDOOR_MS = 45_000;
+export const GERM_CLOUD_OUTDOOR_MS = 12_000;
+/** Radius (m) of the lingering cloud left by an uncovered sneeze or cough. */
+export const SNEEZE_CLOUD_RADIUS = 1.6;
+export const COUGH_CLOUD_RADIUS = 1.1;
+/** Peak per-check infection chance when walking into a fresh germ cloud. */
+export const SNEEZE_CLOUD_PEAK_CHANCE = 0.22;
+export const COUGH_CLOUD_PEAK_CHANCE = 0.12;
+/** Forward offset (m) where the lingering cloud hangs in front of the person. */
+export const SNEEZE_CLOUD_OFFSET_M = 1.0;
+export const COUGH_CLOUD_OFFSET_M = 0.7;
+
+/**
+ * Creates a lingering germ cloud for an uncovered, unmasked sneeze or cough.
+ * Returns null if the person is masked or covered their mouth/nose.
+ */
+export function createGermCloud(params: {
+  fromPos: Vec2;
+  fromYaw: number;
+  now: number;
+  severity: ColdSeverity;
+  source: "sneeze" | "cough";
+  indoor: boolean;
+  sneezerMasked: boolean;
+  coverKind?: CoverKind;
+  fromId?: string;
+}): GermCloud | null {
+  const {
+    fromPos,
+    fromYaw,
+    now,
+    severity,
+    source,
+    indoor,
+    sneezerMasked,
+    coverKind = "none",
+    fromId,
+  } = params;
+  if (sneezerMasked || coverKind !== "none") return null;
+  if (!Number.isFinite(fromYaw) || !Number.isFinite(now)) return null;
+  const offset =
+    source === "sneeze" ? SNEEZE_CLOUD_OFFSET_M : COUGH_CLOUD_OFFSET_M;
+  const pos: Vec2 = [
+    fromPos[0] + Math.sin(fromYaw) * offset,
+    fromPos[1] + Math.cos(fromYaw) * offset,
+  ];
+  const duration = indoor ? GERM_CLOUD_INDOOR_MS : GERM_CLOUD_OUTDOOR_MS;
+  return {
+    pos,
+    createdAt: now,
+    expiresAt: now + duration,
+    radius: source === "sneeze" ? SNEEZE_CLOUD_RADIUS : COUGH_CLOUD_RADIUS,
+    peakChance:
+      source === "sneeze" ? SNEEZE_CLOUD_PEAK_CHANCE : COUGH_CLOUD_PEAK_CHANCE,
+    severity,
+    source,
+    indoor,
+    ...(fromId === undefined ? {} : { fromId }),
+  };
+}
+
+/**
+ * Chance (0..1) of catching germs when walking through a lingering cloud.
+ * Decays linearly with both cloud age and distance from center.
+ */
+export function germCloudChance(
+  cloud: GermCloud,
+  toPos: Vec2,
+  now: number,
+  targetMasked: boolean,
+  targetId?: string,
+): number {
+  if (targetMasked) return 0;
+  if (targetId !== undefined && cloud.fromId === targetId) return 0;
+  if (now < cloud.createdAt || now >= cloud.expiresAt) return 0;
+  const life = cloud.expiresAt - cloud.createdAt;
+  if (life <= 0 || cloud.radius <= 0) return 0;
+  const dist = Math.hypot(toPos[0] - cloud.pos[0], toPos[1] - cloud.pos[1]);
+  if (!Number.isFinite(dist) || dist > cloud.radius) return 0;
+  const ageFactor = Math.max(0, 1 - (now - cloud.createdAt) / life);
+  const distFactor = Math.max(0, 1 - dist / cloud.radius);
+  const envMult = cloud.indoor ? INDOOR_SPREAD_MULT : OUTDOOR_SPREAD_MULT;
+  return Math.min(1, cloud.peakChance * ageFactor * distFactor * envMult);
+}
+
+/** Drops expired germ clouds (mutates nothing). */
+export function pruneGermClouds(
+  clouds: readonly GermCloud[],
+  now: number,
+): GermCloud[] {
+  return clouds.filter((c) => now >= c.createdAt && now < c.expiresAt);
 }
 
 /** Current stage of the player's cold at wall-clock time `now`. */
