@@ -115,8 +115,12 @@ export function PlayerPursuit({ player }: { player: Player }) {
             : (at) => npcSpawnClear(CITY_AREA, statics, at, 0),
         );
         unit = start && [start[0], start[1]];
+        stalled = 0;
       }
-      if (onWheels !== respondingInCar) captureMs = 0;
+      if (onWheels !== respondingInCar) {
+        captureMs = 0;
+        stalled = 0;
+      }
       respondingInCar = onWheels;
 
       let sees = false;
@@ -166,7 +170,10 @@ export function PlayerPursuit({ player }: { player: Player }) {
         pursuer.x = unit[0];
         pursuer.z = unit[1];
         pursuer.travel += step;
-        if (step === 0) walk.current.speed = 0;
+        if (step === 0) {
+          walk.current.speed = 0;
+          stalled = 0;
+        }
         if (redispatch) {
           unit = null;
           stalled = 0;
