@@ -33,6 +33,7 @@ import {
   type GardenSave,
 } from "../garden.ts";
 import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
+import { mergeLedger } from "../harvestLedger.ts";
 import {
   DONATION_XP,
   MUSEUM_ITEMS,
@@ -134,21 +135,75 @@ export function mergeCropRecords<T extends CropRecords>(
   base: T,
   incoming: CropRecords,
 ): T {
-  const farm = mergeCropMastery(
+  const mastery = mergeCropMastery(
     base.farm.mastery,
     incoming.farm.mastery,
     CROP_IDS,
   );
-  const garden = mergeCropMastery(
+  const gardenMastery = mergeCropMastery(
     base.garden.mastery,
     incoming.garden.mastery,
     GARDEN_CROP_IDS,
   );
-  if (farm === base.farm.mastery && garden === base.garden.mastery) return base;
+  // Harvest receipts pay each harvest into the pantry and consume its plot
+  // once, however many tabs or devices saw it.
+  const farmSide = mergeLedger(
+    {
+      plots: base.farm.plots,
+      stock: base.farm.groceries,
+      receipts: base.farm.harvests,
+    },
+    {
+      plots: incoming.farm.plots,
+      stock: incoming.farm.groceries,
+      receipts: incoming.farm.harvests,
+    },
+    (plot) => ({ ...plot, crop: null, plantedAt: 0, wateredAt: null }),
+  );
+  const gardenSide = mergeLedger(
+    {
+      plots: base.garden.plots,
+      stock: base.garden.produce,
+      receipts: base.garden.harvests,
+    },
+    {
+      plots: incoming.garden.plots,
+      stock: incoming.garden.produce,
+      receipts: incoming.garden.harvests,
+    },
+    (plot) => ({
+      ...plot,
+      crop: null,
+      plantedAt: 0,
+      wateredAt: null,
+      growthMs: 0,
+    }),
+  );
+  const farmSame =
+    mastery === base.farm.mastery &&
+    farmSide.receipts === base.farm.harvests &&
+    farmSide.plots === base.farm.plots;
+  const gardenSame =
+    gardenMastery === base.garden.mastery &&
+    gardenSide.receipts === base.garden.harvests &&
+    gardenSide.plots === base.garden.plots;
+  if (farmSame && gardenSame) return base;
   return {
     ...base,
-    farm: { ...base.farm, mastery: farm },
-    garden: { ...base.garden, mastery: garden },
+    farm: {
+      ...base.farm,
+      mastery,
+      plots: farmSide.plots,
+      groceries: farmSide.stock,
+      harvests: farmSide.receipts,
+    },
+    garden: {
+      ...base.garden,
+      mastery: gardenMastery,
+      plots: gardenSide.plots,
+      produce: gardenSide.stock,
+      harvests: gardenSide.receipts,
+    },
   };
 }
 
