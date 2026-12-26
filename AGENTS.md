@@ -89,6 +89,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 
 - TypeScript strict. No `any`, no `as` assertions where a type guard or
   `as const` works. Validate anything from the network or `localStorage`.
+- React component tests: a `*.test.ts` that calls `installDom()` from
+  `src/client/test-dom.ts` in a `describe`'s `before` (jsdom, restored in `after`, since
+  `npm test` shares one process), then dynamically imports React, Testing
+  Library and the `.tsx` component (`scripts/register-tsx.mjs` compiles it).
+  Use `createElement`; see `src/client/world/dev/widgets.test.ts`.
 - Every file starts with a header comment like its neighbors. American spelling.
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
 - Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
