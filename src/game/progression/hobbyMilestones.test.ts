@@ -9,6 +9,7 @@ import {
   earnedHobbyMilestones,
   freeHobbyPractices,
   mergeHobbyUpload,
+  mergeHobbyRecords,
   rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
 import { beginCraft, finishCraft } from "../crafting.ts";
@@ -188,4 +189,27 @@ test("uploads from older cooking and crafting windows replay unknown receipts", 
     () => false,
   );
   assert.ok(replayed.crafts.sequence >= 130);
+});
+
+test("finds and eligible donations earn permanent milestones; unknown ids do not", () => {
+  const save = createDefaultSave("Collector");
+  save.finds = ["downtown-1", "bogus-9"];
+  save.donations = ["city:downtown-1", "city:downtown-2"];
+  assert.deepEqual(
+    earnedHobbyMilestones(save).map((e) => [e.id, e.xp, e.ladder]),
+    [
+      ["find:downtown-1", 10, "hustle"],
+      ["donation:city:downtown-1", 20, "fame"],
+    ],
+  );
+});
+
+test("mergeHobbyRecords unions finds and keeps the base when nothing is new", () => {
+  const base = createDefaultSave("Collector");
+  base.finds = ["downtown-1"];
+  const incoming = createDefaultSave("Collector");
+  incoming.finds = ["downtown-2", "bogus-9"];
+  const merged = mergeHobbyRecords(base, incoming);
+  assert.deepEqual(merged.finds, ["downtown-1", "downtown-2"]);
+  assert.equal(mergeHobbyRecords(merged, merged), merged);
 });

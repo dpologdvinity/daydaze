@@ -1,5 +1,10 @@
 name: PR screenshots
-# Every PR reports the required screenshot-review check. Mapped changes
+# Opt-in: a PR captures shots only when its description asks, with a line
+# like `Shots: city-day room=city&at=10,5` or `Shots: auto` (the file-based
+# pick, scripts/pr-shots.ts). No line, or `Shots: none`, captures nothing and
+# passes the gate; authors may attach their own screenshots instead. Editing
+# the description re-runs this workflow (scripts/pr-shot-request.ts).
+# Every PR reports the required screenshot-review check. Requested shots
 # also need approval of the capture from this run's test merge commit, unless
 # the head only merges main into an already approved PR and what main brought
 # in cannot change its shots (scripts/shot-carry-over.ts): then that earlier
@@ -11,6 +16,8 @@ name: PR screenshots
 on:
   pull_request:
     branches: [main]
+    # edited: a changed "Shots:" line in the description takes effect
+    types: [opened, synchronize, reopened, edited]
 concurrency:
   group: pr-screenshots-${{ github.ref }}
   # a re-run (of any head) queues instead of cancelling the current head's run
@@ -43,11 +50,19 @@ jobs:
           node-version-file: .nvmrc
       - id: pick
         shell: bash
+        env:
+          # untrusted text: only read by pr-shot-request.ts, which passes on safe tokens
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          # Compare the checked-out test merge to its base parent. A live
-          # PR diff can switch heads while the queued run still uses this SHA.
-          git diff --no-renames -U0 HEAD^1 HEAD > /tmp/pr.diff
-          shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff)
+          request=$(node --experimental-strip-types scripts/pr-shot-request.ts)
+          if [[ "$request" == auto ]]; then
+            # Compare the checked-out test merge to its base parent. A live
+            # PR diff can switch heads while the queued run still uses this SHA.
+            git diff --no-renames -U0 HEAD^1 HEAD > /tmp/pr.diff
+            shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff)
+          else
+            shots="$request"
+          fi
           echo "shots=$shots" >> "$GITHUB_OUTPUT"
           read -r -a shot_list <<< "$shots"
           shards=$(( (${#shot_list[@]} + 5) / 6 ))
@@ -204,7 +219,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$SHOTS" ]]; then
-            echo "No mapped screenshots for this change."
+            echo "No screenshots requested (add a Shots: line to the PR description to capture some)."
           elif [[ -n "$CARRIED" ]]; then
             echo "Approval carried over from run $CARRIED"
           elif [[ "$CAPTURE" == success && "$ALL_UNCHANGED" == true ]]; then

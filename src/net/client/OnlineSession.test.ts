@@ -390,6 +390,34 @@ test("adoptIdentity rejoins the same room copy as the signed-in account, in plac
   assert.deepEqual([join.entity.x, join.entity.z, join.entity.yaw], [3, 4, 1]);
 });
 
+/** Enters `owner`'s apartment, then adopts the signed-in account; returns the rejoin socket's path. */
+async function adoptAtHome(owner: string): Promise<string> {
+  const routes: Routes = {};
+  const { session } = setup(routes);
+  await session.start();
+  const enter = session.enterHome(owner, DEFAULT_LOOK);
+  await flush();
+  FakeSocket.latest().open();
+  serve(FakeSocket.latest(), snapshot());
+  await enter;
+  routes["GET /api/me"] = () => json(account);
+  const adopting = session.adoptIdentity();
+  await flush();
+  const next = FakeSocket.latest();
+  next.open();
+  serve(next, snapshot());
+  assert.ok((await adopting).join?.ok);
+  return new URL(next.url).pathname;
+}
+
+test("adoptIdentity at your own home goes to the account's own home", async () => {
+  assert.equal(await adoptAtHome(me.id), `/ws/home/${account.id}`);
+});
+
+test("adoptIdentity at a friend's home stays at that home", async () => {
+  assert.equal(await adoptAtHome("u_friend"), "/ws/home/u_friend");
+});
+
 test("adoptIdentity outside a room only refreshes who we are", async () => {
   const routes: Routes = {};
   const { session } = setup(routes);

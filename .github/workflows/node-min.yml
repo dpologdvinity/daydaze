@@ -5,21 +5,10 @@ name: Node minimum
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "art/**"
-      - "public/**"
-      - "archive/**"
-      - ".github/**"
-      - ".vscode/**"
-      - "LICENSE*"
-      - "NOTICE*"
-      - ".gitleaks.toml"
-      - ".lychee.toml"
-      - "cspell*"
+  # off the PR path: a Node-version break shows on main, weekly, or by hand
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
 concurrency:
   group: node-min-${{ github.ref }}
   cancel-in-progress: true

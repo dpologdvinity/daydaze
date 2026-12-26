@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { getColdLabelMaterial } from "../world/coldLabel.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
@@ -43,6 +44,7 @@ import {
   germCloudChance,
   npcAngerReaction,
   npcColdSeverity,
+  npcCoughsInstead,
   npcCoversSneeze,
   npcHasCold,
   npcWearsMask,
@@ -118,34 +120,6 @@ const NPC_SNEEZE_SPAN_S = 20;
 /** Seconds of "ah... ah..." before a built-up sneeze. */
 const BUILD_UP_S = 0.9;
 const SNEEZE_CLIP_S = reactionSeconds("sneeze");
-
-/** Shared canvas texture for the dev-only floating "COLD" tag above sick NPCs. */
-let coldLabelMaterial: THREE.SpriteMaterial | null = null;
-export function getColdLabelMaterial(): THREE.SpriteMaterial | null {
-  if (coldLabelMaterial) return coldLabelMaterial;
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = 160;
-  c.height = 48;
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-  ctx.fillStyle = "rgba(180, 30, 50, 0.9)";
-  ctx.beginPath();
-  ctx.roundRect(4, 4, 152, 40, 10);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 24px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("COLD", 80, 25);
-  const tex = new THREE.CanvasTexture(c);
-  coldLabelMaterial = new THREE.SpriteMaterial({
-    map: tex,
-    depthTest: false,
-    transparent: true,
-  });
-  return coldLabelMaterial;
-}
 
 function playerNearby(
   player: Player,
@@ -372,7 +346,7 @@ function Walker({
       if (isSickNpc) {
         const forced = coldDesk.forcedSickNpcId === npcId;
         // Sick walkers sometimes cough instead of sneezing (skip for dev-forced sneeze).
-        if (!forced && coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
+        if (!forced && npcCoughsInstead(sev, coldRoll())) {
           const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
           if (dist <= 10)
             playCough(sev !== "mild", dist, bodyOf(p.look) !== "masculine");

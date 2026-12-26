@@ -9,6 +9,11 @@ import {
   recordHarvest,
   type CropMastery,
 } from "./cropMastery.ts";
+import {
+  addReceipt,
+  cleanReceipts,
+  type HarvestReceipt,
+} from "./harvestLedger.ts";
 import { typedKeys } from "./typed.ts";
 
 export type GardenCropId =
@@ -123,6 +128,8 @@ export type GardenSave = {
   plots: GardenPlotState[];
   produce: Record<GardenCropId, number>;
   mastery: CropMastery<GardenCropId>;
+  /** Receipts that make each harvest count once across tabs and devices. */
+  harvests: HarvestReceipt<GardenCropId>[];
 };
 
 export const GARDEN_PLOT_COUNT = 8;
@@ -142,6 +149,7 @@ export function createDefaultGarden(): GardenSave {
   return {
     plots,
     mastery: {},
+    harvests: [],
     produce: {
       tomato: 0,
       strawberry: 0,
@@ -220,6 +228,7 @@ export function cleanGarden(raw: unknown): GardenSave {
     plots,
     produce,
     mastery: cleanCropMastery(data.mastery, GARDEN_CROP_IDS),
+    harvests: cleanReceipts(data.harvests, GARDEN_CROP_IDS, GARDEN_PLOT_COUNT),
   };
 }
 
@@ -434,6 +443,12 @@ export function harvestPlot(
       plots: nextPlots,
       produce: nextProduce,
       mastery: recordHarvest(garden.mastery, crop, rare, plotIndex),
+      harvests: addReceipt(garden.harvests, {
+        plot: plotIndex,
+        plantedAt: plot.plantedAt,
+        crop,
+        yield: yieldCount,
+      }),
     },
     crop,
     yieldCount,

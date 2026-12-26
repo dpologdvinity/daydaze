@@ -65,9 +65,16 @@ Right after a PR opens, in this order:
 
 ## Screenshot review
 
-The required `screenshot-review` check runs on every PR to `main`. A PR with
-no mapped shots passes after selection. A visual PR waits for its own
-successful capture and a reviewer approval. Auto-merge and `land.sh` can be
+The required `screenshot-review` check runs on every PR to `main`. Captures
+are opt-in: the PR description's `Shots:` line picks them (`Shots: none` or no
+line: nothing; `Shots: auto`: the file-based pick in `scripts/pr-shots.ts`;
+otherwise the listed registry names or raw queries, at most eight, parsed by
+`scripts/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
+extra token fails selection so the mistake shows on the PR). Editing the
+description re-runs the workflow.
+A PR with no requested shots passes after selection; attach your own
+screenshots to the PR if they show the change better. A PR that requested
+shots waits for its own successful capture and a reviewer approval. Auto-merge and `land.sh` can be
 armed while the check is pending. A new head needs a new capture and
 approval, except a catch-up merge from `main` that leaves the PR's own diff
 unchanged and brings in no file that maps to one of the PR's shots: that head
@@ -137,8 +144,8 @@ releases auto-merged PRs in the largest groups (up to 8) that cannot affect
 each other. It runs every 5 minutes and when `ci`, `Tests` or
 `PR screenshots` finishes.
 
-**It runs in dry run until the owner turns it on**: it logs every decision,
-posts nothing, and `merge-train` is not yet a required check. It goes live
+**It is off until the owner turns it on**: its runs skip without a runner (a
+manual dispatch still dry-runs and logs every decision), it posts nothing, and `merge-train` is not yet a required check. It goes live
 when the repository variable `MERGE_TRAIN_LIVE` is `true` and `merge-train` is
 added to main's required checks. Once live, it checks each group's combination
 once and posts the required `merge-train` check on every PR in the group, so

@@ -34,6 +34,11 @@ ignorePaths:
   - public/**
   - art/**
   - CHANGELOG.md
+  # asset credits are mostly creators' names and model titles; checking them only
+  # grew cspell-words.txt and made it a merge-conflict hot spot
+  - src/game/credits.ts
+  - docs/assets.md
+  - docs/asset-inventory.md
   # owner-only notes, git-excluded (not in .gitignore, so useGitignore misses it)
   - STEPS-FOR-OWNER.md
   - local-assets/**
