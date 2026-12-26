@@ -12,9 +12,11 @@ import { missingCraftRuns } from "../../game/crafting.ts";
 import { mergeStrainCollections } from "../../game/inventory.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
+import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
-import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
+import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {
@@ -34,6 +36,12 @@ const RETRY_MS = 15_000;
  * few seconds later, and at once when the page is hidden, and the server's
  * XP and title in its reply replace ours. Guests' saves stay local.
  */
+/** True when `current` holds a photography assignment the account has not confirmed. */
+function photosBehind(confirmed: SaveV1, current: SaveV1): boolean {
+  const known = confirmed.photoAssignments ?? [];
+  return mergePhotoAssignments(known, current.photoAssignments ?? []) !== known;
+}
+
 export function useCloudSave(
   save: SaveV1,
   onSave: (next: SaveV1 | ((current: SaveV1) => SaveV1)) => void,
@@ -66,25 +74,43 @@ export function useCloudSave(
         )
       )
         notifyScoreLanded();
-      const knownPhotos = confirmed.current?.photoAssignments ?? [];
-      const confirmedPhotos = mergePhotoAssignments(
-        knownPhotos,
+      const meets = mergeCarMeetJournal(
+        confirmed.current?.carMeets,
+        value.carMeets,
+      );
+      const photos = mergePhotoAssignments(
+        confirmed.current?.photoAssignments ?? [],
         value.photoAssignments ?? [],
       );
-      confirmed.current = {
-        ...(confirmed.current
-          ? {
-              ...value,
-              strainCollection: mergeStrainCollections(
-                value.strainCollection,
-                confirmed.current.strainCollection,
-              ),
-            }
-          : value),
-        ...(confirmedPhotos.length
-          ? { photoAssignments: confirmedPhotos }
-          : {}),
-      };
+      confirmed.current = confirmed.current
+        ? {
+            ...value,
+            ...(meets ? { carMeets: meets } : {}),
+            ...(photos.length ? { photoAssignments: photos } : {}),
+            strainCollection: mergeStrainCollections(
+              value.strainCollection,
+              confirmed.current.strainCollection,
+            ),
+          }
+        : value;
+      const card = prizeDesk.get();
+      if (card.hobbyReceiptId && card.shown) {
+        const matches = (entry: { game: string; id: string }) =>
+          entry.id === card.hobbyReceiptId && entry.game === card.shown?.game;
+        if (earnedHobbyScores(value).some(matches))
+          prizeDesk.set({
+            hobbyReceiptId: null,
+            note: "Saved to your account.",
+          });
+        else if (earnedHobbyScores(uploaded).some(matches))
+          prizeDesk.set({
+            hobbyReceiptId: null,
+            shown: { ...card.shown, coins: 0, best: false },
+            challenge: 0,
+            xp: 0,
+            note: "This completion could not be saved after your account changed elsewhere.",
+          });
+      }
       const fresh = sent !== undefined && acceptProgressRevision(sent, rev);
       if (fresh)
         onProgress(
@@ -100,11 +126,6 @@ export function useCloudSave(
           fresh && changed
             ? rebaseHobbyMaterials(uploaded, current, value)
             : current;
-        const beforePhotos = current.photoAssignments ?? [];
-        const photoAssignments = mergePhotoAssignments(
-          beforePhotos,
-          value.photoAssignments ?? [],
-        );
         const merged = mergeHobbyRecords(
           value.hobbyCoins === undefined
             ? base
@@ -114,9 +135,19 @@ export function useCloudSave(
               }),
           value,
         );
-        return photoAssignments === beforePhotos
-          ? merged
-          : { ...merged, photoAssignments };
+        const carMeets = mergeCarMeetJournal(merged.carMeets, value.carMeets);
+        const before = merged.photoAssignments ?? [];
+        const photoAssignments = mergePhotoAssignments(
+          before,
+          value.photoAssignments ?? [],
+        );
+        const withMeets =
+          carMeets && carMeets !== merged.carMeets
+            ? { ...merged, carMeets }
+            : merged;
+        return photoAssignments === before
+          ? withMeets
+          : { ...withMeets, photoAssignments };
       });
     },
     [onProgress, onSave],
@@ -190,13 +221,13 @@ export function useCloudSave(
             ? next
             : { ...next, progression: current.progression };
           const wallet =
-            current.name === loaded.name && current.coins !== base.coins
+            sameSaveIdentity(current, loaded) && current.coins !== base.coins
               ? adoptHobbyPrizeState(
                   { ...withProgress, hobbyCoins: current.hobbyCoins ?? 0 },
                   { ...loaded, hobbyCoins: loaded.hobbyCoins },
                 )
               : withProgress;
-          const samePlayer = current.name === loaded.name;
+          const samePlayer = sameSaveIdentity(current, loaded);
           const localPantry =
             samePlayer &&
             (missingCookingRuns(current.cooking, loaded.cooking) ||
@@ -256,10 +287,9 @@ export function useCloudSave(
         needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
-        mergePhotoAssignments(
-          confirmed.current.photoAssignments ?? [],
-          current.photoAssignments ?? [],
-        ).length > (confirmed.current.photoAssignments ?? []).length ||
+        mergeCarMeetJournal(confirmed.current.carMeets, current.carMeets) !==
+          confirmed.current.carMeets ||
+        photosBehind(confirmed.current, current) ||
         earnedHobbyMilestones(current).some(
           (milestone) => !confirmedHobbies.current.has(milestone.id),
         )

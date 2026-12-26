@@ -21,6 +21,7 @@ export function useCrafting(
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
 ): void {
+  const accountBound = accountHobby(save);
   const pending = useRef<Pending | null>(null);
   const commit = useCallback(
     (run: CraftRun) => {
@@ -57,7 +58,7 @@ export function useCrafting(
       void playSoundFile("craft-ceramic", 0.7);
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
-      postPrize(prize, daily, xp);
+      postPrize(prize, daily, xp, accountBound ? completion.run.id : null);
     }
-  }, [save.crafts.last]);
+  }, [save.crafts.last, accountBound]);
 }

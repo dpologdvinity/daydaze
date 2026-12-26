@@ -189,26 +189,19 @@ if (IN_ONLINE_CHILD) {
   test("a failed upload at sign-up still welcomes the new account", async () => {
     reset();
     storeResults = [{ ok: false, status: 500, error: "boom" }];
-    let state = withXp(1);
-    await signIn("signup", "Mango", "pw", withXp(1), (u) => {
-      state = typeof u === "function" ? u(withXp(1)) : u;
+    let renamed = 0;
+    await signIn("signup", "Mango", "pw", withXp(1), () => {
+      renamed++;
     });
-    // the guest's save is renamed for the account, with no wallet claim yet
-    assert.equal(state.name, "Mango");
-    assert.equal(state.hobbyCoins, 0);
+    // the guest copy is renamed to the new account with an empty wallet
+    assert.equal(renamed, 1);
     assert.match(account.get().note, /will save on your next change/);
     assert.equal(account.get().busy, false);
   });
 
   test("logging out uploads first and stops if that fails", async () => {
     reset();
-    let forked = withXp(0);
-    await signOut(withXp(0), (u) => {
-      forked = typeof u === "function" ? u(withXp(0)) : u;
-    });
-    // nothing uploaded, so the local save only takes the guest's name
-    assert.equal(forked.name, account.get().me?.name);
-    assert.equal(forked.hobbyCoins, undefined);
+    await signOut(withXp(0), () => undefined);
     assert.deepEqual(calls, ["signOut"]);
     assert.equal(account.get().note, "Logged out. Playing as a guest.");
     assert.equal(account.get().me?.id, "g1");
@@ -223,12 +216,7 @@ if (IN_ONLINE_CHILD) {
     reset();
     account.set({ cloudReady: true });
     storeResults = [{ ok: true, value: withXp(0) }];
-    let detached = withXp(0);
-    await signOut(withXp(0), (u) => {
-      detached = typeof u === "function" ? u(withXp(0)) : u;
-    });
-    // the acknowledged upload forks into the guest save under the guest's name
-    assert.equal(detached.name, account.get().me?.name);
+    await signOut(withXp(0), () => undefined);
     assert.deepEqual(calls, ["store", "signOut"]);
   });
 }

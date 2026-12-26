@@ -10,6 +10,7 @@ export const COLLECTION_TABS = [
   "Pets",
   "Recipes",
   "Crafts",
+  "City finds",
 ] as const;
 type Tab = (typeof COLLECTION_TABS)[number];
 

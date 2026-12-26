@@ -916,8 +916,8 @@ test("the hobby claim and its weekly XP persist together across concurrent submi
       const paid = applyHobbyMilestones(state, save);
       return {
         state: paid.state,
-        effects: { xp: { ladder: "hustle", amount: paid.xp } },
-        result: { gained: paid.xp },
+        effects: { hobbyXp: paid.xp },
+        result: { gained: paid.xp.hustle ?? 0 },
       };
     });
   await Promise.all([submit(), submit()]);
@@ -1659,6 +1659,119 @@ test("the server accepts an old unacknowledged craft ID after the recent history
   assert.equal(staleUpload.hobbyCoins, recovered.hobbyCoins);
 });
 
+test("concurrent city finds earn their permanent reward once and retain ordinary cloud data", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  await persistAccountSave(db, "u", save.name, { ...save, coins: 4321 }, NOW);
+  const first = { ...save, finds: ["downtown-1"] };
+  const second = { ...save, finds: ["uptown-1"] };
+  const result = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", save.name, second, NOW + 2, true),
+  ]);
+  assert.ok(result.every((r) => r !== "busy"));
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.deepEqual(new Set(stored.finds), new Set(["downtown-1", "uptown-1"]));
+  assert.equal(stored.coins, 4321);
+  assert.equal(stored.progression.xp.hustle, 20);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.hustle, 20);
+});
+
+test("museum donations and finds award each ladder once with concurrent saves", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1", "city:uptown-1"],
+  };
+  const second = {
+    ...save,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.equal(stored.progression.xp.hustle, 20);
+  assert.equal(stored.progression.xp.fame, 40);
+  assert.deepEqual(
+    new Set(stored.donations),
+    new Set(["city:downtown-1", "city:beachside-1"]),
+  );
+  const board = await ladderBoard(db, "fame", "u", NOW);
+  assert.equal(board.you?.value, 40);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.fame, 40);
+});
+
+test("concurrent rare catch and harvest certificate donations keep both journals", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const fish = createDefaultSave("MangoFan");
+  fish.fishJournal = { marina: { "Sunset marlin": 15 } };
+  const crop = createDefaultSave("MangoFan");
+  crop.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  await Promise.all([
+    persistAccountSave(
+      db,
+      "u",
+      fish.name,
+      { ...fish, donations: ["fish:marina:Sunset marlin"] },
+      NOW,
+    ),
+    persistAccountSave(
+      db,
+      "u",
+      crop.name,
+      { ...crop, donations: ["harvest:farm:carrot"] },
+      NOW + 1,
+    ),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const merged = loadSave(String(row?.data), fish.name);
+  assert.equal(merged.fishJournal.marina?.["Sunset marlin"], 15);
+  assert.equal(merged.farm.mastery.carrot?.rare, 1);
+  assert.equal(merged.progression.xp.fame, 40);
+  assert.equal(merged.progression.xp.hustle, 70);
+  assert.deepEqual(
+    new Set(merged.donations),
+    new Set(["fish:marina:Sunset marlin", "harvest:farm:carrot"]),
+  );
+});
+
 test("first account save imports guest prizes and settles only pending account completions", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u", "MangoFan");
@@ -1720,6 +1833,126 @@ test("concurrent first uploads preserve each distinct earned crop milestone", as
     new Set(state.hobbies),
     new Set(["farm:carrot:1", "farm:tomato:1"]),
   );
+});
+
+test("museum and find milestones settle rank coins across both ladders once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  base.progression.xp.hustle = 235;
+  base.progression.xp.fame = 245;
+  const seeded = await persistAccountSave(db, "u", base.name, base, NOW);
+  assert.ok(seeded !== "busy");
+  const first = {
+    ...seeded,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1"],
+  };
+  const second = {
+    ...seeded,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", base.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", base.name, second, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    base.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.hustle, 255);
+  assert.equal(retry.progression.xp.fame, 285);
+  assert.equal(retry.coins, base.coins + 200);
+  assert.equal(retry.hobbyCoins, 200);
+  sqlite.close();
+});
+
+test("hobby migrations preserve existing progress, cloud saves and weekly boards", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  try {
+    const files = readdirSync(MIGRATIONS)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const apply = (file: string) =>
+      sqlite.exec(readFileSync(new URL(file, MIGRATIONS), "utf8"));
+    for (const file of files.filter((name) => name < "0008")) apply(file);
+    addUser(sqlite, "u_a", "Ana");
+    addUser(sqlite, "u_b", "Ben");
+    const save = createDefaultSave("Ana");
+    save.progression.xp = { street: 123, fame: 456, hustle: 789 };
+    sqlite
+      .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)")
+      .run("u_a", serializeSave(save), NOW);
+    sqlite.exec(`
+      INSERT INTO progress (
+        user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
+        day, day_xp, rev, updated_at, city, events, challenges,
+        shifts, shift_at, lifted
+      ) VALUES (
+        'u_a', 123, 456, 789, 'fame:1', '["plaza"]', '{"bowling":123}',
+        7, 400, 12, 1234, '{"heist":8}', '{"y2k-night":99}',
+        '{"day":7,"done":["bowling"]}', '{"day":7,"today":1,"worked":{"barista":1}}',
+        1000, '[]'
+      );
+      INSERT INTO weekly_scores (week, game, user_id, score, at)
+        VALUES (1, 'bowling', 'u_a', 123, 1000);
+      INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+        VALUES (1, 'hustle', 'u_a', 40, 1000);
+    `);
+    const progress = () =>
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = 'u_a'").get();
+    const before = progress();
+    assert.ok(before);
+    const state = parseProgressRow(before);
+    assert.ok(state);
+    const storedSave = sqlite.prepare("SELECT * FROM saves").all();
+    const scores = sqlite.prepare("SELECT * FROM weekly_scores").all();
+    const xp = sqlite.prepare("SELECT * FROM weekly_xp").all();
+    for (const file of files.filter((name) => name >= "0008" && name < "0010"))
+      apply(file);
+
+    const upgraded = progress();
+    assert.ok(upgraded);
+    assert.deepEqual({ ...upgraded }, { ...before, hobbies: "[]" });
+    assert.deepEqual(parseProgressRow(upgraded), state);
+    assert.deepEqual(sqlite.prepare("SELECT * FROM saves").all(), storedSave);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM weekly_scores").all(),
+      scores,
+    );
+    assert.deepEqual(sqlite.prepare("SELECT * FROM weekly_xp").all(), xp);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM progress_score_receipts").all(),
+      [],
+    );
+
+    const receipt = sqlite.prepare(
+      "INSERT INTO progress_score_receipts (user_id, operation_id) VALUES (?, ?)",
+    );
+    receipt.run("u_a", "crafting:receipt");
+    assert.throws(
+      () => receipt.run("u_a", "crafting:receipt"),
+      /UNIQUE constraint/,
+    );
+    receipt.run("u_b", "crafting:receipt");
+    // Keep the migrated schema's account scoping and deletion behavior.
+    sqlite.prepare("DELETE FROM users WHERE id = ?").run("u_a");
+    assert.deepEqual(
+      sqlite
+        .prepare("SELECT user_id FROM progress_score_receipts")
+        .all()
+        .map((row) => row.user_id),
+      ["u_b"],
+    );
+  } finally {
+    sqlite.close();
+  }
 });
 
 test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {

@@ -1,5 +1,6 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
+import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/finds.ts";
 import {
   mergeCraftSave,
   rebaseCraftPots,
@@ -25,10 +26,6 @@ import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
 import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
-import {
-  mergeCarMeetJournal,
-  type CarMeetJournal,
-} from "../city/carMeetJournal.ts";
 import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
 import {
   GARDEN_CROP_IDS,
@@ -36,6 +33,12 @@ import {
   type GardenSave,
 } from "../garden.ts";
 import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
+import {
+  DONATION_XP,
+  MUSEUM_ITEMS,
+  eligibleMuseumItems,
+  mergeMuseumDonations,
+} from "../museumDonations.ts";
 
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
@@ -45,8 +48,9 @@ type HobbyRecords = CropRecords & {
   crafts: CraftSave;
   pots: FiredPot[];
   pottery: FiredPot | null;
+  finds: readonly string[];
+  donations: readonly string[];
   strainCollection: StrainCollection;
-  carMeets?: CarMeetJournal;
 };
 
 export const CROP_MILESTONES = [
@@ -66,6 +70,9 @@ const knownClaims = new Set(
     CROP_MILESTONES.map((milestone) => `${id}:${milestone.id}`),
   ),
 );
+
+for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
+for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 export function cleanHobbyClaims(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -103,10 +110,21 @@ function cropMilestones<T extends CropId | GardenCropId>(
   return result;
 }
 
-export function earnedHobbyMilestones(save: CropRecords): HobbyMilestone[] {
+export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
+  const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
   return [
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
+    ...save.finds.flatMap((id): HobbyMilestone[] =>
+      knownClaims.has(`find:${id}`)
+        ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
+        : [],
+    ),
+    ...save.donations.flatMap((id): HobbyMilestone[] =>
+      eligible.has(id)
+        ? [{ id: `donation:${id}`, xp: DONATION_XP, ladder: "fame" }]
+        : [],
+    ),
   ];
 }
 
@@ -146,33 +164,30 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     incoming.fishJournal,
   );
   const pet = mergePetRecords(crops.pet, incoming.pet);
+  const finds = mergeFinds(crops.finds, incoming.finds);
   const strainCollection = mergeStrainCollections(
     crops.strainCollection,
     incoming.strainCollection,
   );
-  const carMeets = mergeCarMeetJournal(crops.carMeets, incoming.carMeets);
   const merged =
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
-    strainCollection === crops.strainCollection &&
-    carMeets === crops.carMeets
+    finds === crops.finds &&
+    strainCollection === crops.strainCollection
       ? crops
-      : {
-          ...crops,
-          fishJournal,
-          pet,
-          strainCollection,
-          ...(carMeets ? { carMeets } : {}),
-        };
+      : { ...crops, fishJournal, pet, finds, strainCollection };
   const cooked = mergeCookingSave(
     merged,
     incoming.cooking,
     known ? (id) => known("home-cooking", id) : undefined,
   );
-  return mergeCraftSave(
-    cooked,
-    incoming.crafts,
-    known ? (id) => known("crafting", id) : undefined,
+  return mergeMuseumDonations(
+    mergeCraftSave(
+      cooked,
+      incoming.crafts,
+      known ? (id) => known("crafting", id) : undefined,
+    ),
+    incoming,
   );
 }
 

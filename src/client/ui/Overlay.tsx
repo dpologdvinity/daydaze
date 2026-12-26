@@ -8,7 +8,6 @@ import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
 import type { ShiftsSave } from "../../game/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
-import { LadderPanel, TitlePicker } from "./Progression.tsx";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 import {
@@ -87,8 +86,23 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
-const WeeklyBoards = lazy(() =>
-  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+const TaxiPanel = lazy(() =>
+  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
+);
+const FuelStop = lazy(() =>
+  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
+);
+const InviteButton = lazy(() =>
+  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
+);
+const Dressing = lazy(() =>
+  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
+);
+const DancePicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
+);
+const HoldPicker = lazy(() =>
+  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
 );
 const GasMartPanel = lazy(() =>
   import("../inventory/GasMartPanel.tsx").then((m) => ({
@@ -105,35 +119,32 @@ const WeedShopPanel = lazy(() =>
     default: m.WeedShopPanel,
   })),
 );
-const TaxiPanel = lazy(() =>
-  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
-);
-const FuelStop = lazy(() =>
-  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
-);
 const SmokingPrompt = lazy(() =>
   import("../city/SmokingPrompt.tsx").then((m) => ({
     default: m.SmokingPrompt,
   })),
 );
-const InviteButton = lazy(() =>
-  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
-);
-const Dressing = lazy(() =>
-  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
+const CityFindAction = lazy(() =>
+  import("../city/CityFindAction.tsx").then((m) => ({
+    default: m.CityFindAction,
+  })),
 );
 const CarPicker = lazy(() =>
   import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
 );
-const DancePicker = lazy(() =>
-  import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
+const LadderPanel = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
 );
-const HoldPicker = lazy(() =>
-  import("./DancePicker.tsx").then((m) => ({ default: m.HoldPicker })),
+const TitlePicker = lazy(() =>
+  import("./ProgressionMenu.tsx").then((m) => ({ default: m.TitlePicker })),
 );
 const ShopPanel = lazy(() =>
   import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
 );
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+);
+
 function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
   const { open } = shopRequest.use();
   useEffect(() => {
@@ -744,6 +755,11 @@ export function Overlay({
                 <TaxiPanel />
               </Suspense>
             )}
+            {room === "city" && (
+              <Suspense fallback={null}>
+                <CityFindAction />
+              </Suspense>
+            )}
             {room === "city" && !inCab && (
               <DockAction
                 id="drive"
@@ -932,7 +948,9 @@ export function Overlay({
             setGraphics={setGraphics}
             settings={
               <>
-                <TitlePicker progression={progression} onTitle={onTitle} />
+                <LazyPanel>
+                  <TitlePicker progression={progression} onTitle={onTitle} />
+                </LazyPanel>
                 <div className="title-picker">
                   Camera
                   <Segmented
@@ -946,7 +964,9 @@ export function Overlay({
               </>
             }
           >
-            <LadderPanel progression={progression} shifts={shifts} />
+            <LazyPanel>
+              <LadderPanel progression={progression} shifts={shifts} />
+            </LazyPanel>
             <LazyPanel>
               <WeeklyBoards />
             </LazyPanel>
@@ -1057,11 +1077,9 @@ export function Overlay({
                 </button>
               )}
             </div>
-            {ONLINE && (
-              <LazyPanel>
-                <InviteButton />
-              </LazyPanel>
-            )}
+            <LazyPanel>
+              <InviteButton />
+            </LazyPanel>
             {room === "city" && (
               <LazyPanel>
                 <CarPicker car={car} garage={garage} onChange={setCar} />

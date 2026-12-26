@@ -75,7 +75,12 @@ export function usePetShowCompletion(
       return;
     pending.current = null;
     const { prize, daily, xp } = completed.prize;
-    postPrize(prize, daily, xp);
+    postPrize(
+      prize,
+      daily,
+      xp,
+      accountHobby(save) ? completed.entry.show.id : null,
+    );
     void playSoundFile("pet-applause", 0.55);
   }, [save]);
 }

@@ -2,7 +2,6 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useCallback, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { playClick } from "../../../audio/worldSounds.ts";
 import { FISHING_SPOTS, type FishingSpotId } from "../../../game/fishing.ts";
 import type { FishKind } from "../../../game/creatures.ts";
 import { Creature } from "../../creatures/Creature.tsx";
@@ -13,6 +12,7 @@ import { FLIGHT, fishing, leave, tick } from "../marina/session.ts";
 import { useGameClip } from "./game3d/gameClip.ts";
 import { useEndOnUnmount } from "./useNow.ts";
 import { hdr } from "./materials.ts";
+import { HobbyProp } from "./HobbyProp.tsx";
 
 const CATCH_MODELS: Record<string, FishKind> = {
   Sardine: "fish1",
@@ -59,7 +59,7 @@ export function Fishing({
         : "fishing-idle";
   useGameClip("fishing", clip);
   const camera = useThree((st) => st.camera);
-  const bobber = useRef<THREE.Mesh>(null);
+  const bobber = useRef<THREE.Group>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
   const tip = useMemo(
@@ -77,7 +77,6 @@ export function Fishing({
       }),
     );
   }, [tip]);
-  const splashed = useRef(0);
   const seat = useRef<Player["seat"]>(null);
   // Ends the trip only when the scene is really gone: dev StrictMode re-runs
   // effects when Suspense reveals the room again after a slow load, and a plain
@@ -128,10 +127,6 @@ export function Fishing({
       );
     } else {
       const under = s.phase === "bite" && !calm;
-      if (under && splashed.current !== s.biteAt) {
-        splashed.current = s.biteAt;
-        playClick();
-      }
       b.position.set(
         landingX,
         WATER_Y +
@@ -181,11 +176,30 @@ export function Fishing({
         <cylinderGeometry args={[0.012, 0.025, 2.2, 6]} />
         <meshStandardMaterial color="#1c1c2a" />
       </mesh>
+      <HobbyProp
+        model="reel"
+        position={[FISH_SPOT[0] + 0.58, 1.1, FISH_SPOT[1] + dir * 0.72]}
+        yaw={Math.PI / 2}
+      />
       <primitive object={line} />
-      <mesh ref={bobber} visible={false}>
-        <sphereGeometry args={[0.07, 10, 8]} />
-        <meshBasicMaterial color={hdr("#ff2f4f", 1.6)} toneMapped={false} />
-      </mesh>
+      <group ref={bobber} visible={false}>
+        {state.spot === spot && state.phase !== "off" && (
+          <HobbyProp
+            model="bobber"
+            size={0.15}
+            position={[0, -0.065, 0]}
+            fallback={
+              <mesh>
+                <sphereGeometry args={[0.07, 10, 8]} />
+                <meshBasicMaterial
+                  color={hdr("#ff2f4f", 1.6)}
+                  toneMapped={false}
+                />
+              </mesh>
+            }
+          />
+        )}
+      </group>
     </>
   );
 }

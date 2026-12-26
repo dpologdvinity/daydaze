@@ -3,6 +3,7 @@
 // with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
+import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "./kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { COLLECTION_TABS, collectionsBook } from "./collectionsBook.ts";
@@ -49,6 +50,8 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  finds,
+  donations,
   crafts,
   cooking,
   pet,
@@ -64,6 +67,8 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  finds: readonly string[];
+  donations: readonly string[];
   crafts: CraftSave;
   cooking: CookingSave;
   pet: PetSave | null;
@@ -112,6 +117,9 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>

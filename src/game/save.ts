@@ -8,16 +8,20 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
-import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { cleanRestoration, type Restoration } from "./restoration.ts";
-import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -56,6 +60,8 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { cleanMuseumDonations } from "./museumDonations.ts";
+import { cleanFinds } from "./city/finds.ts";
 import {
   cleanCrafts,
   EMPTY_CRAFTS,
@@ -149,6 +155,10 @@ export type SaveV1 = {
   onboarded: boolean;
   /** The album: every place you've been, in the order you first went. */
   visited: RoomId[];
+  /** Public city collectibles discovered permanently. */
+  finds: readonly string[];
+  /** City objects and rare discovery certificates accepted by the museum. */
+  donations: readonly string[];
   /** Photography assignments completed, independent of local print retention. */
   photoAssignments?: PhotoAssignmentId[];
   /** Closet sets whose reward you've claimed (collections.ts). */
@@ -282,6 +292,8 @@ export function createDefaultSave(name: string): SaveV1 {
     records: [],
     onboarded: false,
     visited: [],
+    finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -405,6 +417,8 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         ? save.get("onboarded") === true
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
+    finds: cleanFinds(save.get("finds")),
+    donations: cleanMuseumDonations(save.get("donations")),
     ...(photoAssignments.length ? { photoAssignments } : {}),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
@@ -449,18 +463,7 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
-  // Photo assignments pay guest Fame once when they first join the journal, so
-  // they merge ahead of the hobby records, which would otherwise absorb them.
-  const storedPhotos = stored.photoAssignments ?? [];
-  const photoAssignments = mergePhotoAssignments(
-    storedPhotos,
-    current.photoAssignments ?? [],
-  );
-  const withPhotos =
-    photoAssignments === storedPhotos
-      ? stored
-      : withPhotoAssignments(stored, photoAssignments, guestPhotoRewards);
-  let merged = mergeHobbyRecords(withPhotos, current);
+  let merged = mergeHobbyRecords(stored, current);
   if (
     missingCookingRuns(current.cooking, merged.cooking) ||
     missingCraftRuns(current.crafts, merged.crafts)
@@ -476,6 +479,16 @@ export function adoptStoredSave(
       garden: { ...merged.garden, produce: materials.garden.produce },
     };
   }
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
+  if (carMeets !== merged.carMeets)
+    merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
+  const storedPhotos = stored.photoAssignments ?? [];
+  const photoAssignments = mergePhotoAssignments(
+    storedPhotos,
+    current.photoAssignments ?? [],
+  );
+  if (photoAssignments !== storedPhotos)
+    merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
   return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 
