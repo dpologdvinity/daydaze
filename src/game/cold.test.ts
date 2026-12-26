@@ -45,7 +45,10 @@ import {
   coverLeakChance,
   coverRangeMult,
   createGermCloud,
+  catchFromClouds,
+  cloudOnFloor,
   germCloudChance,
+  type GermCloud,
   pruneGermClouds,
   feverPatchActive,
   grabTissue,
@@ -960,4 +963,105 @@ test("npcCoughsInstead: sick NPCs cough ~30% of the time, flu ~45%", () => {
   assert.equal(npcCoughsInstead("severe", 0.29), true);
   assert.equal(npcCoughsInstead("flu", 0.44), true);
   assert.equal(npcCoughsInstead("flu", 0.45), false);
+});
+
+test("catchFromClouds rolls against each cloud in reach and stops at the first catch", () => {
+  const cloud = (over: Partial<GermCloud> = {}): GermCloud => ({
+    pos: [0, 0],
+    createdAt: 1000,
+    expiresAt: 61_000,
+    radius: 2,
+    peakChance: 0.5,
+    severity: "mild",
+    source: "sneeze",
+    indoor: false,
+    ...over,
+  });
+  const rolls: number[] = [];
+  const roll = (v: number) => () => {
+    rolls.push(v);
+    return v;
+  };
+  // empty, masked or out of reach: no roll at all
+  assert.equal(
+    catchFromClouds([], 0, 0, 0, 2000, false, "npc-a", roll(0)),
+    false,
+  );
+  assert.equal(
+    catchFromClouds([cloud()], 0, 0, 0, 2000, true, "npc-a", roll(0)),
+    false,
+  );
+  assert.equal(
+    catchFromClouds([cloud()], 5, 0, 0, 2000, false, "npc-a", roll(0)),
+    false,
+  );
+  assert.equal(
+    catchFromClouds(
+      [cloud({ fromId: "npc-a" })],
+      0,
+      0,
+      0,
+      2000,
+      false,
+      "npc-a",
+      roll(0),
+    ),
+    false,
+  );
+  // a cloud over another floor (a ceiling between) is out of reach too
+  assert.equal(
+    catchFromClouds([cloud({ y: 0 })], 0, 4, 0, 2000, false, "npc-a", roll(0)),
+    false,
+  );
+  assert.deepEqual(rolls, []);
+  // a low roll catches; a high roll does not
+  assert.equal(
+    catchFromClouds([cloud()], 0, 0, 0, 2000, false, "npc-a", roll(0.01)),
+    true,
+  );
+  assert.equal(
+    catchFromClouds([cloud()], 0, 0, 0, 2000, false, "npc-a", roll(0.99)),
+    false,
+  );
+  // the second cloud gets its own roll after the first misses
+  rolls.length = 0;
+  let n = 0;
+  const seq = () => {
+    n++;
+    return n === 1 ? 0.99 : 0.001;
+  };
+  assert.equal(
+    catchFromClouds(
+      [cloud(), cloud({ pos: [0.5, 0] })],
+      0,
+      0,
+      0,
+      2000,
+      false,
+      "npc-a",
+      seq,
+    ),
+    true,
+  );
+  assert.equal(n, 2);
+});
+
+test("a germ cloud keeps its sneezer's floor height, and reaches that floor only", () => {
+  const params = {
+    fromYaw: 0,
+    now: 1000,
+    severity: "mild",
+    source: "sneeze",
+    indoor: false,
+    sneezerMasked: false,
+  } as const;
+  const old = createGermCloud({ ...params, fromPos: [0, 0] });
+  const upstairs = createGermCloud({ ...params, fromPos: [0, 0], fromY: 4 });
+  assert.ok(old && upstairs);
+  assert.equal(old.y, undefined);
+  assert.equal(upstairs.y, 4);
+  // a cloud with no height reaches every floor, as before
+  assert.equal(cloudOnFloor(old, 9), true);
+  assert.equal(cloudOnFloor(upstairs, 4.5), true);
+  assert.equal(cloudOnFloor(upstairs, 0), false);
 });

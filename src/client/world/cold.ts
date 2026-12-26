@@ -25,6 +25,8 @@ export type ColdSneezeEvent = {
   kind?: "sneeze" | "cough";
   coverKind?: CoverKind;
   indoor?: boolean;
+  /** The sneezer's floor height, so her cloud stays on her floor. */
+  fromY?: number;
 };
 
 export const coldDesk: {

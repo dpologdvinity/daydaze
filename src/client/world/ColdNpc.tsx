@@ -1,75 +1,20 @@
 // Joins any NPC to the cold sim. Mounted inside the NPC's own group, it reads
-// her live world position each frame, registers her in `mountedBystanders`
-// (so she can be infected, healed and shown in the reach overlay), and lets a
-// sick NPC sneeze or cough on a nearby player. Venue staff and room crowds use it; the
-// street walkers and club queues keep their own batched loops.
+// her live world position each frame and registers her in `mountedBystanders`
+// (so she can be infected, healed and shown in the reach overlay). Each frame
+// stepNpcCold lets a sick NPC sneeze or cough on a nearby player and a healthy
+// one catch a cold from a lingering germ cloud. Venue staff and room crowds
+// mount ColdNpc; batched crowds share stepNpcCold through ColdCrowd.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import { playCough, playSneeze } from "../../audio/coldSounds.ts";
-import {
-  coldRoll,
-  npcColdSeverity,
-  npcCoughsInstead,
-  npcCoversSneeze,
-  npcHasCold,
-  npcSneezeCooldown,
-  npcReachDist,
-  npcSneezeDue,
-  npcWearsMask,
-} from "../../game/cold.ts";
-import {
-  coldDesk,
-  healedNpcs,
-  isNpcInfected,
-  mountedBystanders,
-  type NpcSpot,
-} from "./cold.ts";
+import { coldDesk, mountedBystanders, type NpcSpot } from "./cold.ts";
 import { getColdLabelMaterial } from "./coldLabel.ts";
-import { playerSpot } from "./playerSpot.ts";
+import { newNpcColdTimer, stepNpcCold } from "./npcCold.ts";
 
 // scratch objects for the per-frame world-position read (no allocation in useFrame)
 const pos = new THREE.Vector3();
 const quat = new THREE.Quaternion();
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
-
-/** How often a mounted NPC re-checks whether she sneezes, in seconds. */
-const CHECK_EVERY = 0.5;
-
-/**
- * A sick NPC sneezes or coughs where she stands: the sound within earshot, then
- * the droplets handed to the player's infection check. A dev-forced sneeze is
- * always an uncovered sneeze; otherwise she sometimes coughs or covers it.
- */
-export function npcSneezeOrCough(
-  id: string,
-  x: number,
-  z: number,
-  yaw: number,
-  dist: number,
-  forced: boolean,
-  female: boolean,
-  indoor: boolean,
-): void {
-  if (forced) coldDesk.forcedSickNpcId = null;
-  const hourBucket = Math.floor(Date.now() / 3_600_000);
-  const severity = npcColdSeverity(id, hourBucket);
-  const cough = !forced && npcCoughsInstead(severity, coldRoll());
-  if (dist <= 10) {
-    if (cough) playCough(severity !== "mild", dist, female);
-    else playSneeze(dist, female);
-  }
-  const covered = !forced && npcCoversSneeze(coldRoll());
-  coldDesk.onExpose?.({
-    fromPos: [x, z],
-    fromYaw: yaw,
-    sneezerMasked: npcWearsMask(id, hourBucket),
-    coverKind: covered ? "elbow" : "none",
-    severity,
-    kind: cough ? "cough" : "sneeze",
-    indoor,
-  });
-}
 
 export function ColdNpc({
   id,
@@ -90,9 +35,7 @@ export function ColdNpc({
   const label = useRef<THREE.Sprite>(null);
   const spot = useMemo<NpcSpot>(() => ({ x: 0, z: 0, yaw: 0 }), []);
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
-  const readyAt = useRef(0);
-  const nextCheck = useRef(0);
-  const heardForce = useRef(coldDesk.forceNearestNpcSickAt);
+  const timer = useMemo(newNpcColdTimer, []);
 
   useEffect(() => {
     mountedBystanders.set(id, spot);
@@ -112,43 +55,19 @@ export function ColdNpc({
     spot.z = pos.z;
     spot.yaw = euler.y;
 
-    const t = clock.elapsedTime;
-    const nowMs = Date.now();
-    const hourBucket = Math.floor(nowMs / 3_600_000);
-    const sick =
-      !healedNpcs.has(id) &&
-      (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
-    if (label.current) label.current.visible = coldDesk.showColdLabels && sick;
-
-    // the dev panel's "infect nearest" picked her: sneeze half a second later
-    if (coldDesk.forceNearestNpcSickAt !== heardForce.current) {
-      heardForce.current = coldDesk.forceNearestNpcSickAt;
-      if (coldDesk.forcedSickNpcId === id) {
-        readyAt.current = t + 0.5;
-        nextCheck.current = Math.min(nextCheck.current, t + 0.5);
-      }
-    }
-    if (t < nextCheck.current) return;
-    nextCheck.current = t + CHECK_EVERY;
-
-    const forced = coldDesk.forcedSickNpcId === id;
-    const dist = npcReachDist(
-      spot.x - playerSpot.x,
-      pos.y - playerSpot.y,
-      spot.z - playerSpot.z,
-    );
-    if (!npcSneezeDue(forced, sick, dist, t, readyAt.current)) return;
-    readyAt.current = t + npcSneezeCooldown(seed);
-    npcSneezeOrCough(
+    const sick = stepNpcCold(
       id,
       spot.x,
+      pos.y,
       spot.z,
       spot.yaw,
-      dist,
-      forced,
       female,
+      seed,
       indoor,
+      clock.elapsedTime,
+      timer,
     );
+    if (label.current) label.current.visible = coldDesk.showColdLabels && sick;
   });
 
   return (

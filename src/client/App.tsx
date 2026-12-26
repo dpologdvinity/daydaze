@@ -86,6 +86,7 @@ import {
   drinkForCold,
   exposeToCold,
   feverLevel,
+  cloudOnFloor,
   germCloudChance,
   grabTissue,
   markSneezed,
@@ -698,9 +699,11 @@ export function App() {
       kind = "sneeze",
       coverKind = "none",
       indoor = false,
+      fromY,
     }) => {
       spawnGermCloud({
         fromPos,
+        ...(fromY === undefined ? {} : { fromY }),
         fromYaw,
         now: Date.now(),
         severity,
@@ -1010,6 +1013,7 @@ export function App() {
               coldDesk.lastPlayerSneezeAt = sneezeNow;
               spawnGermCloud({
                 fromPos: [playerSpot.x, playerSpot.z],
+                fromY: playerSpot.y,
                 fromYaw: coldDesk.yaw,
                 now: sneezeNow,
                 severity: coldDesk.cold.severity ?? "mild",
@@ -1028,6 +1032,7 @@ export function App() {
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
           spawnGermCloud({
             fromPos: [playerSpot.x, playerSpot.z],
+            fromY: playerSpot.y,
             fromYaw: coldDesk.yaw,
             now,
             severity: nextCold.severity ?? "mild",
@@ -1065,6 +1070,7 @@ export function App() {
               playCough(bad, 0, isFemale);
               spawnGermCloud({
                 fromPos: [playerSpot.x, playerSpot.z],
+                fromY: playerSpot.y,
                 fromYaw: coldDesk.yaw,
                 now,
                 severity: stageNow,
@@ -1101,6 +1107,7 @@ export function App() {
         coldDesk.germClouds = activeClouds;
         if (!nextCold.masked) {
           for (const cloud of activeClouds) {
+            if (!cloudOnFloor(cloud, playerSpot.y)) continue;
             const chance = germCloudChance(
               cloud,
               [playerSpot.x, playerSpot.z],

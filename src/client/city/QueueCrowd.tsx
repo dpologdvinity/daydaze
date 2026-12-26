@@ -3,19 +3,20 @@
 // Only the queues near the player are placed, when the plan reloads; nothing
 // runs per frame.
 
-import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+} from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { npcHasCold, npcReachDist, SNEEZE_MAX_DIST } from "../../game/cold.ts";
-import {
-  coldDesk,
-  healedNpcs,
-  isNpcInfected,
-  mountedBystanders,
-} from "../world/cold.ts";
+import { npcHasCold } from "../../game/cold.ts";
+import { coldDesk, healedNpcs, isNpcInfected } from "../world/cold.ts";
 import { getColdLabelMaterial } from "../world/coldLabel.ts";
-import { npcSneezeOrCough } from "../world/ColdNpc.tsx";
-import { playerSpot } from "../world/playerSpot.ts";
+import { ColdCrowd, type CrowdSpot } from "../world/ColdCrowd.tsx";
 import {
   QUEUE_LOOKS,
   QUEUE_NEAR,
@@ -43,6 +44,10 @@ const spotsOf = (look: QueueLook) =>
 const dummy = new THREE.Object3D();
 
 /** One look: an instanced mesh of the queued people wearing it who are near. */
+// looks whose model has loaded: only their figures stand in the queue, so
+// only they join the cold sim (a failed or loading model shows nobody)
+const shownLooks = new Set<QueueLook>();
+
 function Look({
   look,
   near,
@@ -57,16 +62,11 @@ function Look({
   const ref = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     if (!person) return;
-    const added: string[] = [];
-    for (const s of mine) {
-      if (Math.hypot(s.x - at[0], s.z - at[1]) > near) continue;
-      mountedBystanders.set(s.id, { x: s.x, z: s.z });
-      added.push(s.id);
-    }
+    shownLooks.add(look);
     return () => {
-      for (const id of added) mountedBystanders.delete(id);
+      shownLooks.delete(look);
     };
-  }, [person, mine, near, at]);
+  }, [person, look]);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -94,7 +94,13 @@ function Look({
   );
 }
 
-/** Ambient sneeze and cough emitter and dev "COLD" labels for bystanders waiting in club queues. */
+/**
+ * Club-queue bystanders in the cold sim (ColdCrowd: infection, germ clouds,
+ * sneezes and coughs) plus their dev "COLD" labels.
+ */
+const queueFemale = (i: number): boolean =>
+  QUEUE_SPOTS[i].look.startsWith("female-");
+
 function QueueSneezes({
   near,
   at,
@@ -102,71 +108,42 @@ function QueueSneezes({
   near: number;
   at: readonly [number, number];
 }): JSX.Element {
-  const nextCheck = useRef(0);
-  const readyTimes = useRef<Map<number, number>>(new Map());
-  const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
   const labelRefs = useRef<Map<number, THREE.Sprite>>(new Map());
+  const spotAt = useCallback(
+    (i: number, out: CrowdSpot): boolean => {
+      const s = QUEUE_SPOTS[i];
+      if (!shownLooks.has(s.look)) return false;
+      if (Math.hypot(s.x - at[0], s.z - at[1]) > near) return false;
+      out.x = s.x;
+      out.y = GROUND;
+      out.z = s.z;
+      out.yaw = s.yaw;
+      return true;
+    },
+    [near, at],
+  );
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  useFrame(() => {
     const nowMs = Date.now();
     const hourBucket = Math.floor(nowMs / 3_600_000);
-    if (coldDesk.showColdLabels) {
-      for (const [i, sprite] of labelRefs.current) {
-        const id = `queue-${i}`;
-        sprite.visible =
-          !healedNpcs.has(id) &&
-          (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
-      }
-    } else {
-      for (const sprite of labelRefs.current.values()) {
-        if (sprite.visible) sprite.visible = false;
-      }
-    }
-    if (coldDesk.forceNearestNpcSickAt !== heardForceSick.current) {
-      heardForceSick.current = coldDesk.forceNearestNpcSickAt;
-      const forcedId = coldDesk.forcedSickNpcId;
-      if (forcedId && forcedId.startsWith("queue-")) {
-        const idx = Number(forcedId.slice("queue-".length));
-        if (Number.isInteger(idx) && idx >= 0 && idx < QUEUE_SPOTS.length) {
-          readyTimes.current.set(idx, t + 0.5);
-          nextCheck.current = Math.min(nextCheck.current, t + 0.5);
-        }
-      }
-    }
-    if (t < nextCheck.current) return;
-    nextCheck.current = t + 0.5;
-    for (let i = 0; i < QUEUE_SPOTS.length; i++) {
-      const s = QUEUE_SPOTS[i];
+    for (const [i, sprite] of labelRefs.current) {
       const id = `queue-${i}`;
-      const forced = coldDesk.forcedSickNpcId === id;
-      const dist = npcReachDist(
-        s.x - playerSpot.x,
-        GROUND - playerSpot.y,
-        s.z - playerSpot.z,
-      );
-      if (!forced && dist > SNEEZE_MAX_DIST) continue;
-      if (healedNpcs.has(id)) continue;
-      if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
-      const readyAt = readyTimes.current.get(i) ?? 0;
-      if (t < readyAt) continue;
-      readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
-      npcSneezeOrCough(
-        id,
-        s.x,
-        s.z,
-        s.yaw,
-        dist,
-        forced,
-        s.look.startsWith("female-"),
-        false,
-      );
-      break;
+      sprite.visible =
+        coldDesk.showColdLabels &&
+        shownLooks.has(QUEUE_SPOTS[i].look) &&
+        !healedNpcs.has(id) &&
+        (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
     }
   });
   return (
     <>
+      <ColdCrowd
+        prefix="queue"
+        count={QUEUE_SPOTS.length}
+        spotAt={spotAt}
+        female={queueFemale}
+      />
       {labelMat &&
         QUEUE_SPOTS.map((s, i) => {
           if (Math.hypot(s.x - at[0], s.z - at[1]) > near) return null;

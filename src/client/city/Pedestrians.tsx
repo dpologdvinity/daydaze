@@ -41,7 +41,7 @@ import {
 import {
   coldRoll,
   coughInfectionChance,
-  germCloudChance,
+  catchFromClouds,
   npcAngerReaction,
   npcColdSeverity,
   npcCoughsInstead,
@@ -113,6 +113,8 @@ const standing = (): StreetPose => ({
 });
 
 /** Seconds between re-picking who is nearest. */
+/** The sidewalk height walkers stand at (and their germ clouds hang over). */
+const WALK_Y = 0.14;
 const REPICK = 0.75;
 /** How often a sick pedestrian sneezes (seconds). */
 const NPC_SNEEZE_MIN_S = 22;
@@ -303,14 +305,20 @@ function Walker({
       t >= nextCloudCheck.current
     ) {
       nextCloudCheck.current = t + 1;
-      for (let i = 0; i < coldDesk.germClouds.length; i++) {
-        const c = coldDesk.germClouds[i];
-        const chance = germCloudChance(c, [now.x, now.z], nowMs, false, npcId);
-        if (chance > 0 && coldRoll() < chance) {
-          healedNpcs.delete(npcId);
-          infectedNpcs.set(npcId, nowMs);
-          break;
-        }
+      if (
+        catchFromClouds(
+          coldDesk.germClouds,
+          now.x,
+          WALK_Y,
+          now.z,
+          nowMs,
+          npcWearsMask(npcId, hourBucket),
+          npcId,
+          coldRoll,
+        )
+      ) {
+        healedNpcs.delete(npcId);
+        infectedNpcs.set(npcId, nowMs);
       }
     }
     // sick pedestrians (natural ~8% or infected by the player) sneeze periodically
@@ -366,6 +374,7 @@ function Walker({
           ) {
             coldDesk.onExpose?.({
               fromPos: [outX, outZ],
+              fromY: WALK_Y,
               fromYaw: now.yaw,
               sneezerMasked: npcMasked,
               severity: sev,
@@ -404,6 +413,7 @@ function Walker({
       if (!npcMasked) {
         coldDesk.onExpose?.({
           fromPos: [outX, outZ],
+          fromY: WALK_Y,
           fromYaw: now.yaw,
           sneezerMasked: npcMasked,
           severity: sev,
