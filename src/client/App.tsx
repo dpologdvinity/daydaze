@@ -151,6 +151,7 @@ import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
 import { ChatBar } from "./ui/ChatBar.tsx";
+import { CloseIcon } from "./ui/icons.tsx";
 import { Overlay } from "./ui/Overlay.tsx";
 import type { Caught } from "./ui/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
@@ -589,6 +590,10 @@ export function App() {
   useOnlineRoom(here.room, onlineLook, save.home);
   // visiting a friend's place: theirs is the home you see, read-only
   const visiting = homeVisit.use();
+  const [visitHidden, setVisitHidden] = useState(false);
+  useEffect(() => {
+    setVisitHidden(false);
+  }, [visiting.owner?.id]);
   useEffect(() => (ONLINE ? listenForHomes() : undefined), []);
   // card invites from the first frame, not once the lazy DuelPanel loads
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
@@ -1685,7 +1690,15 @@ export function App() {
         <div className="fade" data-on={fading} aria-hidden="true" />
         {notice && (
           <p className="notice" role="status">
-            {notice}
+            <span>{notice}</span>
+            <button
+              type="button"
+              className="popup-close"
+              aria-label="Close notice"
+              onClick={() => setNotice(null)}
+            >
+              <CloseIcon />
+            </button>
           </p>
         )}
         {(venue === "city" ||
@@ -1992,9 +2005,17 @@ export function App() {
             return true;
           }}
         />
-        {here.room === "apartment" && visiting.owner && (
+        {here.room === "apartment" && visiting.owner && !visitHidden && (
           <p className="notice" role="status">
-            You&apos;re at {visiting.owner.name}&apos;s place.
+            <span>You&apos;re at {visiting.owner.name}&apos;s place.</span>
+            <button
+              type="button"
+              className="popup-close"
+              aria-label="Close visit notice"
+              onClick={() => setVisitHidden(true)}
+            >
+              <CloseIcon />
+            </button>
           </p>
         )}
         {/* a panel that fails to load shows the Reload card for itself only,

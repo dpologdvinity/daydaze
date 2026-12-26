@@ -27,6 +27,7 @@ import type { SaveV1 } from "../../game/save.ts";
 import { driving } from "../world/driving.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { courierHeat, lowerCourierHeat, crashHeat } from "../world/heat.ts";
+import { CloseIcon } from "../ui/icons.tsx";
 import { courierDesk, courierImpact } from "./courierDesk.ts";
 
 const MESSAGES = {
@@ -57,6 +58,7 @@ export function CourierHud({
   const previousRun = useRef(run);
   const warnedRun = useRef<number | null>(null);
   const [now, setNow] = useState(Date.now);
+  const [hidden, setHidden] = useState(false);
   const lastDistrict = useRef<ReturnType<typeof neighborhoodAt> | null>(null);
 
   useEffect(() => {
@@ -171,8 +173,28 @@ export function CourierHud({
     const position = vec2(current.position[0], current.position[1]);
     setSave((s) => acceptCourier(s, position, time, random));
   };
+  if (hidden) {
+    return (
+      <button
+        type="button"
+        className="hud-restore-chip courier-hud-chip"
+        aria-label="Show courier"
+        onClick={() => setHidden(false)}
+      >
+        Courier
+      </button>
+    );
+  }
   return (
     <section className="courier-hud" aria-label="Courier contract">
+      <button
+        type="button"
+        className="popup-close courier-hud-close"
+        aria-label="Hide courier"
+        onClick={() => setHidden(true)}
+      >
+        <CloseIcon />
+      </button>
       {run && drop ? (
         <>
           <strong>Courier · {drop.label}</strong>

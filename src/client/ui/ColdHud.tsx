@@ -52,6 +52,7 @@ export function ColdHud({
   onBuyTissues: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 350);
     return () => window.clearInterval(timer);
@@ -83,11 +84,26 @@ export function ColdHud({
   const phase = symptomPhase(cold, now);
   const buildingUp = now < coldDesk.sneezeBuildUpUntil;
 
+  if (hidden) {
+    return (
+      <button
+        type="button"
+        className="hud-restore-chip cold-hud-chip"
+        aria-label="Show health"
+        onClick={() => setHidden(false)}
+      >
+        Health
+      </button>
+    );
+  }
+
   return (
     <Panel
       title="Health"
       className="home-panel cold-hud"
       aria-label="Health"
+      onClose={() => setHidden(true)}
+      closeLabel="Hide health"
       style={{
         left: "calc(var(--gutter) + env(safe-area-inset-left))",
         right: "auto",

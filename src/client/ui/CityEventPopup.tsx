@@ -4,6 +4,7 @@
 // occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
 
 import { useEffect, useState } from "react";
+import { CloseIcon } from "./icons.tsx";
 import { loadDialogue, pickLine, seededRng } from "../../game/dialogue/pick.ts";
 import type { DialogueRole } from "../../game/dialogue/types.ts";
 import {
@@ -146,6 +147,8 @@ export function CityEventPopup({
   if (!offer) return null;
   const { event, meters, near } = offer;
   const def = CITY_EVENTS[event.kind];
+  const dismiss = () =>
+    setDismissed((d) => new Set(d).add(`${event.kind}:${event.slot}`));
   return (
     <section
       className="city-event"
@@ -153,7 +156,17 @@ export function CityEventPopup({
       aria-label={def.title}
       data-kind={event.kind}
     >
-      <strong>{def.title}</strong>
+      <div className="popup-head">
+        <strong>{def.title}</strong>
+        <button
+          type="button"
+          className="popup-close"
+          aria-label="Close event"
+          onClick={dismiss}
+        >
+          <CloseIcon />
+        </button>
+      </div>
       <span>{def.blurb}</span>
       <CrowdLine
         key={`${event.kind}:${event.slot}`}
@@ -173,12 +186,7 @@ export function CityEventPopup({
         >
           {def.join ?? "Join"}
         </button>
-        <button
-          type="button"
-          onClick={() =>
-            setDismissed((d) => new Set(d).add(`${event.kind}:${event.slot}`))
-          }
-        >
+        <button type="button" onClick={dismiss}>
           Not now
         </button>
       </span>

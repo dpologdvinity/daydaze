@@ -124,6 +124,14 @@ function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
         aria-label="Streak milestone"
         data-tier={flameTier(reward.day)}
       >
+        <button
+          type="button"
+          className="popup-close streak-card-close"
+          aria-label="Close streak milestone"
+          onClick={endCelebration}
+        >
+          ×
+        </button>
         <Flame tier={flameTier(reward.day)} />
         <p className="streak-card-day">{reward.day}-day streak</p>
         <h2>{REWARD_TITLES[reward.day] ?? `${reward.day} days!`}</h2>
