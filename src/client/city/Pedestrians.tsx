@@ -41,7 +41,7 @@ import {
 import {
   coldRoll,
   coughInfectionChance,
-  germCloudChance,
+  catchFromClouds,
   npcAngerReaction,
   npcColdSeverity,
   npcCoughsInstead,
@@ -303,14 +303,19 @@ function Walker({
       t >= nextCloudCheck.current
     ) {
       nextCloudCheck.current = t + 1;
-      for (let i = 0; i < coldDesk.germClouds.length; i++) {
-        const c = coldDesk.germClouds[i];
-        const chance = germCloudChance(c, [now.x, now.z], nowMs, false, npcId);
-        if (chance > 0 && coldRoll() < chance) {
-          healedNpcs.delete(npcId);
-          infectedNpcs.set(npcId, nowMs);
-          break;
-        }
+      if (
+        catchFromClouds(
+          coldDesk.germClouds,
+          now.x,
+          now.z,
+          nowMs,
+          npcWearsMask(npcId, hourBucket),
+          npcId,
+          coldRoll,
+        )
+      ) {
+        healedNpcs.delete(npcId);
+        infectedNpcs.set(npcId, nowMs);
       }
     }
     // sick pedestrians (natural ~8% or infected by the player) sneeze periodically

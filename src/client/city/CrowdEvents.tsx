@@ -12,6 +12,7 @@
 import { useFrame } from "@react-three/fiber";
 import {
   Suspense,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -53,6 +54,7 @@ import { Doll } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { useReducedMotion } from "../motion.ts";
 import { celebrityClock, flashMobClock } from "./eventClocks.ts";
+import { ColdCrowd, type CrowdSpot } from "../world/ColdCrowd.tsx";
 
 /** Fans and dancers wear no pink or gold: those are the floor's and the star's. */
 const SHIRTS = [
@@ -239,6 +241,43 @@ function commit(crowd: ReturnType<typeof useCrowd>, on: boolean): void {
   crowd.arms.instanceMatrix.needsUpdate = true;
 }
 
+/**
+ * Event figures in the cold sim: a figure counts while it stands in the
+ * event, at its physical body's live spot, so dancers and fans can catch,
+ * spread, sneeze and cough like anyone else (ColdCrowd).
+ */
+function CrowdCold({
+  crowd,
+  prefix,
+}: {
+  crowd: ReturnType<typeof useCrowd>;
+  prefix: string;
+}) {
+  const spotAt = useCallback(
+    (i: number, out: CrowdSpot): boolean => {
+      if (!crowd.active[i]) return false;
+      const body = crowd.physical[i];
+      out.x = body.shape.cx;
+      out.y = body.baseY;
+      out.z = body.shape.cz;
+      out.yaw = 0;
+      return true;
+    },
+    [crowd],
+  );
+  return (
+    <ColdCrowd
+      prefix={prefix}
+      count={crowd.physical.length}
+      spotAt={spotAt}
+      female={eventFemale}
+    />
+  );
+}
+
+/** Event figures alternate female and male sneeze recordings. */
+const eventFemale = (i: number): boolean => i % 2 === 0;
+
 /** Seconds the mob takes to run in, and to scatter at the end. */
 const GATHER = 12;
 const SCATTER = 10;
@@ -327,6 +366,7 @@ function FlashMob() {
       <primitive object={crowd.bodies} />
       <primitive object={crowd.heads} />
       <primitive object={crowd.arms} />
+      <CrowdCold crowd={crowd} prefix="flashmob" />
       <mesh ref={floor} rotation-x={-Math.PI / 2} visible={false}>
         <circleGeometry args={[5.5, 32]} />
         <meshBasicMaterial
@@ -478,6 +518,7 @@ function Celebrity() {
       <primitive object={crowd.bodies} />
       <primitive object={crowd.heads} />
       <primitive object={crowd.arms} />
+      <CrowdCold crowd={crowd} prefix="fan" />
       <group ref={star} visible={on}>
         <Suspense fallback={null}>
           {on && (

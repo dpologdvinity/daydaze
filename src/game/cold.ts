@@ -469,6 +469,33 @@ export function germCloudChance(
   return Math.min(1, cloud.peakChance * ageFactor * distFactor * envMult);
 }
 
+// scratch target for catchFromClouds, so a per-frame caller allocates nothing
+const cloudTarget: [number, number] = [0, 0];
+
+/**
+ * Whether a healthy NPC at (x, z) catches a cold from the lingering clouds:
+ * one roll per cloud in reach, stopping at the first catch. A masked NPC, or
+ * one walking through her own cloud, never rolls.
+ */
+export function catchFromClouds(
+  clouds: readonly GermCloud[],
+  x: number,
+  z: number,
+  now: number,
+  masked: boolean,
+  id: string,
+  roll: () => number,
+): boolean {
+  if (masked) return false;
+  cloudTarget[0] = x;
+  cloudTarget[1] = z;
+  for (const cloud of clouds) {
+    const chance = germCloudChance(cloud, cloudTarget, now, false, id);
+    if (chance > 0 && roll() < chance) return true;
+  }
+  return false;
+}
+
 /** Drops expired germ clouds (mutates nothing). */
 export function pruneGermClouds(
   clouds: readonly GermCloud[],

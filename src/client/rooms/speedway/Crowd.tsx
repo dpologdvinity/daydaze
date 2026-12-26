@@ -1,13 +1,18 @@
 // The grandstand crowd: baked doll people (peopleModel.ts), four looks
 // standing or cheering, in rows. Each of the eight poses is one
-// InstancedMesh, so the whole crowd is eight draw calls.
+// InstancedMesh, so the whole crowd is eight draw calls. Every fan is in the
+// cold sim (ColdCrowd).
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useNpcInstances } from "../../world/npcSolids.ts";
 import { seeded } from "./canvasTextures.ts";
 import { FAN_MODELS, usePersonAt } from "./peopleModel.ts";
 import { FAN_LOOKS } from "../../../game/crowd.ts";
+import { ColdCrowd, type CrowdSpot } from "../../world/ColdCrowd.tsx";
+
+// scratch for the stands' world origin, read once per frame by spotAt
+const standsAt = new THREE.Vector3();
 
 const ROWS = 6;
 const COLS = 26;
@@ -72,11 +77,43 @@ export function Crowd({
   origin?: readonly [number, number];
 }) {
   const plan = useMemo(seatPlan, []);
+  // every fan joins the cold sim: her seat, and her look's sneeze recording
+  const fans = useMemo(
+    () =>
+      plan.flatMap((seats, pose) =>
+        seats.map((seat) => ({
+          seat,
+          female: (FAN_LOOKS[Math.floor(pose / 2)] ?? "").startsWith("female-"),
+        })),
+      ),
+    [plan],
+  );
+  const stands = useRef<THREE.Group>(null);
+  const spotAt = useCallback(
+    (i: number, out: CrowdSpot): boolean => {
+      const fan = fans[i];
+      if (!fan || !stands.current) return false;
+      if (i === 0) stands.current.getWorldPosition(standsAt);
+      out.x = standsAt.x + fan.seat.x;
+      out.y = standsAt.y + fan.seat.y;
+      out.z = standsAt.z + fan.seat.z;
+      out.yaw = fan.seat.yaw;
+      return true;
+    },
+    [fans],
+  );
+  const female = useCallback((i: number) => fans[i]?.female ?? false, [fans]);
   return (
-    <group position={[origin[0], 0, origin[1]]}>
+    <group ref={stands} position={[origin[0], 0, origin[1]]}>
       {FAN_MODELS.map((url, i) => (
         <Pose key={url} url={url} seats={plan[i] ?? []} />
       ))}
+      <ColdCrowd
+        prefix="fan-stand"
+        count={fans.length}
+        spotAt={spotAt}
+        female={female}
+      />
     </group>
   );
 }
