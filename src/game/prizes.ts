@@ -62,6 +62,7 @@ export const PRIZE_GAMES = [
   "haunted",
   "reef-dive",
   "pottery",
+  "crafting",
   "home-cooking",
   "pet-show",
 ] as const;
@@ -85,6 +86,12 @@ const ORDINAL = ["1st", "2nd", "3rd"];
 const placed = (place: number) => `${ORDINAL[place - 1] ?? `${place}th`} place`;
 
 export const PRIZE_TABLES: Record<PrizeGame, Table> = {
+  crafting: {
+    label: "Craft workshop",
+    room: "pottery",
+    grades: [95, 85, 70],
+    format: plain("/ 100"),
+  },
   "home-cooking": {
     label: "Home cooking",
     room: "apartment",

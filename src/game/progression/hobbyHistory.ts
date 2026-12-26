@@ -53,9 +53,9 @@ export function expiredReceipt(
 
 export function confirmHistory<T extends HobbyReceipt>(
   history: T[] | undefined,
-  confirmed: readonly HobbyReceipt[] = history ?? [],
+  confirmed: readonly HobbyReceipt[] | undefined = history,
 ): T[] | undefined {
-  if (!history) return history;
+  if (!history || !confirmed) return history;
   const ids = new Set(
     confirmed.filter((entry) => entry.confirmed).map((entry) => entry.id),
   );

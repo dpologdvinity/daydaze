@@ -24,6 +24,7 @@ export function useCooking(
   latest: RefObject<SaveV1>,
   setSave: (change: (save: SaveV1) => SaveV1) => void,
 ): (run: CookingRun) => void {
+  const accountBound = accountHobby(save);
   const pending = useRef<Pending | null>(null);
   const complete = useCallback(
     (run: CookingRun) => {
@@ -60,8 +61,8 @@ export function useCooking(
     });
     if (completion.prize) {
       const { prize, daily, xp } = completion.prize;
-      postPrize(prize, daily, xp);
+      postPrize(prize, daily, xp, accountBound ? completion.run.id : null);
     }
-  }, [save.cooking.last]);
+  }, [save.cooking.last, accountBound]);
   return complete;
 }

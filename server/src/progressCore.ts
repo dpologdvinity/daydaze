@@ -111,7 +111,7 @@ export type ProgressState = {
   shiftAt: number;
   /** Item ids already lifted (crime/lift.ts); each pays its XP once. */
   lifted: string[];
-  /** Paid harvest milestones, independently of the client save. */
+  /** Paid hobby milestones, independently of the client save. */
   hobbies: string[];
   /** All-time bests, which decide the personal-best bonus. */
   bests: Bests;
@@ -147,6 +147,8 @@ export function freshState(): ProgressState {
  */
 export function isPlausibleScore(game: PrizeGame, score: number): boolean {
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return false;
+  if (game === "crafting")
+    return Number.isInteger(score) && score >= 70 && score <= 100;
   if (game === "home-cooking")
     return score >= 0 && score <= 100 && score % 25 === 0;
   if (game === "pet-show")
@@ -596,18 +598,20 @@ function earnedGuestHobbies(save: SaveV1): string[] {
 export function applyHobbyMilestones(
   state: ProgressState,
   save: SaveV1,
-): { state: ProgressState; xp: number } {
+): { state: ProgressState; xp: Partial<Record<Ladder, number>> } {
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !state.hobbies.includes(milestone.id),
   );
-  if (!earned.length) return { state, xp: 0 };
-  const xp = earned.reduce((total, milestone) => total + milestone.xp, 0);
-  return withXp(
-    {
-      ...state,
-      hobbies: [...state.hobbies, ...earned.map((milestone) => milestone.id)],
-    },
-    "hustle",
-    xp,
-  );
+  if (!earned.length) return { state, xp: {} };
+  let next = {
+    ...state,
+    hobbies: [...state.hobbies, ...earned.map((milestone) => milestone.id)],
+  };
+  const xp: Partial<Record<Ladder, number>> = {};
+  for (const milestone of earned) {
+    const paid = withXp(next, milestone.ladder, milestone.xp);
+    next = paid.state;
+    xp[milestone.ladder] = (xp[milestone.ladder] ?? 0) + paid.xp;
+  }
+  return { state: next, xp };
 }

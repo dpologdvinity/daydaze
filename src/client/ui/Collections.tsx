@@ -3,6 +3,7 @@
 // with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
+import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "./kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { COLLECTION_TABS, collectionsBook } from "./collectionsBook.ts";
@@ -12,6 +13,8 @@ import {
   setProgress,
   stickers,
 } from "../../game/collections.ts";
+import type { CraftSave } from "../../game/crafting.ts";
+import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../game/cooking.ts";
 import { RecipeRecords } from "./RecipeRecords.tsx";
 import type { PetSave } from "../../game/pet.ts";
@@ -47,6 +50,9 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  finds,
+  donations,
+  crafts,
   cooking,
   pet,
   farm,
@@ -61,6 +67,9 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  finds: readonly string[];
+  donations: readonly string[];
+  crafts: CraftSave;
   cooking: CookingSave;
   pet: PetSave | null;
   farm: FarmSave;
@@ -108,6 +117,9 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>
@@ -171,6 +183,11 @@ export function Collections({
               ) : (
                 <p>Take a photo anywhere and it lands here.</p>
               )}
+            </div>
+          )}
+          {tab === "Crafts" && (
+            <div className="collections-page">
+              <CraftRecords crafts={crafts} />
             </div>
           )}
           {tab === "Recipes" && (

@@ -46,6 +46,9 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
+import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
+import { useCityFinds } from "./city/useCityFinds.ts";
+import { useCrafting } from "./rooms/crafting/useCrafting.ts";
 import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
@@ -249,23 +252,23 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
 const CityNews = lazy(() =>
   import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
 const InjuryHud = lazy(() =>
   import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
 );
-const WantedHud = lazy(() =>
-  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
-);
-const UpdatePrompt = lazy(() =>
-  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
-);
 const CityJoystick = lazy(() =>
   import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
-);
-const PrizeCard = lazy(() =>
-  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
 );
 const FightPanel = lazy(() =>
   import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
@@ -624,6 +627,8 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  useCityFinds(save, latest, setSave, setNotice);
+  useMuseumDonations(save, latest, setSave);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1133,6 +1138,7 @@ export function App() {
   );
   useCloudSave(save, restoreSave, adoptProgress);
   const onCook = useCooking(save, latest, setSave);
+  useCrafting(save, latest, setSave);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, strictChat } }));
@@ -1187,14 +1193,19 @@ export function App() {
   useEffect(
     () =>
       farmDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              farm: next.farm,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                farm: next.farm,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1231,14 +1242,19 @@ export function App() {
   useEffect(
     () =>
       gardenDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              garden: next.garden,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                garden: next.garden,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1496,9 +1512,12 @@ export function App() {
         </LazyPanel>
         <CollectionsHost
           visited={save.visited}
+          finds={save.finds}
+          donations={save.donations}
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          crafts={save.crafts}
           cooking={save.cooking}
           pet={save.pet}
           farm={save.farm}
@@ -1644,7 +1663,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && ONLINE && (
+        {here.room === "city" && (
           <LazyPanel>
             <CityNews />
           </LazyPanel>
