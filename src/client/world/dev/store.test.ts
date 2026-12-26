@@ -6,13 +6,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_PREFS,
+  MAX_PANEL_OPACITY,
   MAX_WALK_SPEED,
   MIN_PANEL_HEIGHT,
+  MIN_PANEL_OPACITY,
   MIN_PANEL_WIDTH,
   MIN_WALK_SPEED,
   PREFS_KEY,
   actions,
   canvas,
+  clampOpacity,
   clampWalkSpeed,
   devState,
   getDevWalkSpeed,
@@ -30,6 +33,7 @@ test("parsePrefs keeps well-formed fields", () => {
       minimized: true,
       tab: "render",
       wireframe: true,
+      opacity: 0.7,
       closed: ["go"],
       at: [10, 20],
       size: [480, 520],
@@ -39,6 +43,7 @@ test("parsePrefs keeps well-formed fields", () => {
   assert.equal(p.minimized, true);
   assert.equal(p.tab, "render");
   assert.equal(p.wireframe, true);
+  assert.equal(p.opacity, 0.7);
   assert.equal(p.freeCam, false);
   assert.deepEqual(p.closed, ["go"]);
   assert.deepEqual(p.at, [10, 20]);
@@ -185,12 +190,27 @@ test("clampWalkSpeed and patch keep walkSpeed within bounds", () => {
   assert.equal(clampWalkSpeed(0), MIN_WALK_SPEED);
   assert.equal(clampWalkSpeed(99), MAX_WALK_SPEED);
   assert.equal(clampWalkSpeed(3.5), 3.5);
-  patch({ walkSpeed: 10 });
+  assert.equal(clampOpacity(Number.NaN), MAX_PANEL_OPACITY);
+  assert.equal(clampOpacity(0.1), MIN_PANEL_OPACITY);
+  assert.equal(clampOpacity(1.5), MAX_PANEL_OPACITY);
+  assert.equal(clampOpacity(0.65), 0.65);
+  assert.equal(
+    parsePrefs(JSON.stringify({ opacity: 0.1 })).opacity,
+    MIN_PANEL_OPACITY,
+  );
+  assert.equal(
+    parsePrefs(JSON.stringify({ opacity: "x" })).opacity,
+    MAX_PANEL_OPACITY,
+  );
+  assert.equal(parsePrefs(JSON.stringify({ tab: "audio" })).tab, "audio");
+  patch({ walkSpeed: 10, opacity: 0.2 });
   assert.equal(devState().walkSpeed, MAX_WALK_SPEED);
+  assert.equal(devState().opacity, MIN_PANEL_OPACITY);
   // Node test runner has no import.meta.env.DEV, so getter safely returns 1
   assert.equal(getDevWalkSpeed(), 1);
   resetPrefs();
   assert.equal(devState().walkSpeed, 1);
+  assert.equal(devState().opacity, MAX_PANEL_OPACITY);
 });
 
 test("nearestNpcTarget returns offset facing spot for closest finite NPC", () => {

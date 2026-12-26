@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import * as THREE from "three";
@@ -33,7 +34,6 @@ import {
 } from "../../effects/high.ts";
 import {
   netCounts,
-  netFrames,
   netLogVersion,
   subscribeNetLog,
 } from "../../net/devNetLog.ts";
@@ -97,13 +97,19 @@ import {
 } from "../cold.ts";
 import { playerSpot } from "../playerSpot.ts";
 import { react } from "../reaction.ts";
+import { AudioTab } from "./AudioTab.tsx";
+import { CommandPalette } from "./CommandPalette.tsx";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
+import { NetLog } from "./NetExtras.tsx";
+import { PlayerExtras } from "./PlayerExtras.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
 import {
+  MAX_PANEL_OPACITY,
   MAX_WALK_SPEED,
   MIN_PANEL_HEIGHT,
+  MIN_PANEL_OPACITY,
   MIN_PANEL_WIDTH,
   MIN_WALK_SPEED,
   WALK_SPEED_PRESETS,
@@ -126,9 +132,6 @@ import {
   fpsTone,
 } from "./widgets.tsx";
 import "./devPanel.css";
-
-/** The movement stream (12 Hz out, constant in); hidden unless requested. */
-const NOISY = new Set(["update", "delta"]);
 
 const HOUR_PRESETS = [
   { label: "Dawn", hour: 6 },
@@ -159,6 +162,7 @@ const BASE_TABS: readonly { id: DevTab; label: string }[] = [
   { id: "player", label: "Player" },
   { id: "render", label: "Render" },
   { id: "scene", label: "Scene" },
+  { id: "audio", label: "Audio" },
 ];
 
 /** Live cold controls inside the dev panel (Player tab). */
@@ -644,84 +648,6 @@ function ColdSection() {
   );
 }
 
-/** Online frames (`?online=1`): counts by type, noise toggle and recent list. */
-function NetLog() {
-  useSyncExternalStore(subscribeNetLog, netLogVersion);
-  const [showNoisy, setShowNoisy] = useState(false);
-  const counts = [...netCounts()];
-  const all = netFrames();
-  const recent = (showNoisy ? all : all.filter((f) => !NOISY.has(f.type)))
-    .slice(-16)
-    .reverse();
-
-  return (
-    <Section
-      title="Network traffic"
-      count={all.length}
-      right={
-        <CopyButton
-          label="Copy log"
-          getText={() => JSON.stringify(recent, null, 2)}
-        />
-      }
-    >
-      {counts.length === 0 ? (
-        <div className="dp-muted">
-          No online frames yet. Load with <code>?online=1</code> to capture.
-        </div>
-      ) : (
-        <>
-          <div className="dp-row" style={{ gap: 4 }}>
-            {counts.map(([k, n]) => (
-              <span
-                key={k}
-                className="dp-mono"
-                style={{
-                  padding: "2px 6px",
-                  borderRadius: 5,
-                  background: "var(--dp-surface)",
-                  border: "1px solid var(--dp-border-soft)",
-                  fontSize: 10.5,
-                }}
-              >
-                {k} <span className="dp-muted">{n}</span>
-              </span>
-            ))}
-          </div>
-          <label className="dp-chip" data-checked={showNoisy}>
-            <input
-              type="checkbox"
-              checked={showNoisy}
-              onChange={(e) => setShowNoisy(e.target.checked)}
-            />
-            <span>Include update / delta stream</span>
-          </label>
-          <div className="dp-net-list">
-            {recent.map((f) => (
-              <div
-                key={`${f.at}-${f.dir}-${f.text.length}-${f.type}`}
-                className="dp-net-row"
-                title={f.text}
-              >
-                <span
-                  style={{
-                    color:
-                      f.dir === "in" ? "var(--dp-accent)" : "var(--dp-warn)",
-                    marginRight: 4,
-                  }}
-                >
-                  {f.dir === "in" ? "←" : "→"}
-                </span>
-                {f.text}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </Section>
-  );
-}
-
 /** Rooms, games, events, the city hour presets and teleport/position URL. */
 function GoSection({
   onGo,
@@ -1185,7 +1111,7 @@ function PlayerSection({
   save: unknown;
   onCoins: (n: number) => void;
 }) {
-  const { walkSpeed } = useDev();
+  const { walkSpeed, opacity } = useDev();
   const speedLabel = `${walkSpeed.toFixed(2).replace(/\.?0+$/, "")}×`;
   return (
     <>
@@ -1280,7 +1206,18 @@ function PlayerSection({
 
       {ADULT_OK && <SubstancesSection />}
 
+      <PlayerExtras coins={coins} onCoins={onCoins} />
+
       <Section title="Panel">
+        <SliderRow
+          label="Opacity"
+          min={MIN_PANEL_OPACITY}
+          max={MAX_PANEL_OPACITY}
+          step={0.05}
+          value={opacity}
+          display={`${Math.round(opacity * 100)}%`}
+          onChange={(v) => patch({ opacity: v })}
+        />
         <div className="dp-row">
           <button
             type="button"
@@ -1395,6 +1332,7 @@ export function DevPanel({
   const s = useDev();
   const drag = useDrag();
   const resize = useResize();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   useSyncExternalStore(subscribeNetLog, netLogVersion);
   const hasNet = netCounts().size > 0;
 
@@ -1405,6 +1343,13 @@ export function DevPanel({
         !isEditableTarget(e.target instanceof HTMLElement ? e.target : null)
       ) {
         patch({ open: !devState().open });
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        devState().open
+      ) {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1422,13 +1367,14 @@ export function DevPanel({
   const triStatus = budgetTone(s.triangles, 600_000, false);
   const lightStatus = budgetTone(s.lights, 4, true);
 
-  const panelStyle = {
+  const panelStyle: CSSProperties & { "--dp-opacity": string } = {
     ...(drag.at
       ? { left: drag.at[0], top: drag.at[1] }
       : { top: 8, left: "50%", transform: "translateX(-50%)" }),
     ...(!s.minimized && resize.size
       ? { width: resize.size[0], height: resize.size[1] }
       : {}),
+    "--dp-opacity": String(s.opacity),
   };
 
   return (
@@ -1451,6 +1397,15 @@ export function DevPanel({
           className="dp-header-actions"
           onPointerDown={(e) => e.stopPropagation()}
         >
+          <button
+            type="button"
+            className="dp-icon-btn"
+            aria-label="Open command palette"
+            title="Command palette (Ctrl+K)"
+            onClick={() => setPaletteOpen(true)}
+          >
+            ⌕
+          </button>
           {drag.at && (
             <button
               type="button"
@@ -1572,8 +1527,16 @@ export function DevPanel({
                 <Inspector />
               </>
             )}
+            {activeTab === "audio" && <AudioTab />}
             {activeTab === "net" && <NetLog />}
           </div>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onGo={onGo}
+            onGame={onGame}
+            onScreenshot={screenshot}
+          />
           <div
             className="dp-resize-handle"
             role="separator"

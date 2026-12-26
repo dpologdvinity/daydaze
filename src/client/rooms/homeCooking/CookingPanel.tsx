@@ -45,10 +45,6 @@ export function CookingPanel({
     [],
   );
   const [recipe, setRecipe] = useState<RecipeId>("practice");
-  useEffect(() => {
-    cookingDisplay.set({ recipe });
-    return () => cookingDisplay.set({ recipe: null });
-  }, [recipe]);
   const full = historyFull(save.cooking.history, accountHobby(save));
   const [run, setRun] = useState<CookingRun | null>(null);
   const active = useRef<CookingRun | null>(null);
@@ -86,6 +82,12 @@ export function CookingPanel({
     setRun(null);
   };
   const finished = run && run.step === RECIPES[run.recipe].steps.length;
+  const plated =
+    finished && save.cooking.last?.id === run.id ? run.recipe : null;
+  useEffect(() => {
+    cookingDisplay.set({ recipe, plated });
+    return () => cookingDisplay.set({ recipe: null, plated: null });
+  }, [recipe, plated]);
   return (
     <Panel
       title="Home cooking"
