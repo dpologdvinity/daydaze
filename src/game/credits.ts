@@ -898,6 +898,13 @@ export const CREDITS: readonly {
           "Home cooking plated garden salsa display (three detail levels).",
       },
       {
+        title: "Baluster vase, from a five-piece garniture",
+        author: "The Smithsonian Institution",
+        license: "CC0",
+        url: "https://sketchfab.com/3d-models/baluster-vase-from-a-five-piece-garniture-76a3f7bf75d049458dfaa48aa342e0b8",
+        usedFor: "Ceramic vase for garden bouquets, with three detail levels.",
+      },
+      {
         title: "Antique Drum Revolving Bookcase Table",
         author: "mana5677",
         license: "CC-BY 4.0",

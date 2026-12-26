@@ -8246,6 +8246,39 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   ).toBeDisabled();
 });
 
+test("garden flowers become a home bouquet and consume the harvest", async ({
+  page,
+}) => {
+  await seedSave(page, {
+    garden: { produce: { sunflower: 2, rose: 1, daisy: 1, herb: 1 } },
+  });
+  await page.goto("/?room=apartment&quality=low&still=1");
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-frames",
+    /^(1[0-9]|[2-9][0-9]|[0-9]{3,})$/,
+  );
+  await page.getByRole("button", { name: "Arrange garden flowers" }).click();
+  await page.getByRole("button", { name: "Rose (1)", exact: true }).click();
+  await page.getByRole("button", { name: "Daisy (1)", exact: true }).click();
+  await page.getByRole("button", { name: "Basil (1)", exact: true }).click();
+  await page.getByRole("button", { name: "ceramic vase", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Arrange bouquet", exact: true })
+    .click();
+  await expect(
+    page.getByText("Your garden bouquet is in your apartment vase."),
+  ).toBeVisible();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-bouquet-vase",
+    "3",
+  );
+  await page.reload();
+  await expect(page.locator("canvas").first()).toHaveAttribute(
+    "data-bouquet-vase",
+    "3",
+  );
+});
+
 test("restore a thrift antique and place it in the apartment", async ({
   page,
 }) => {

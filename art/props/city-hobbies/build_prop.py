@@ -1,7 +1,7 @@
 """Export three static detail levels from an archived city hobby source.
 
 Run Blender with the extracted scene.gltf, longest dimension in meters, and
-output folder after --. The high version keeps all source faces. Original ZIPs
+output folder after -- (optionally followed by medium and low triangle limits). The high version keeps all source faces. Original ZIPs
 are in original-assets under sketchfab/city-hobbies-2026-12-24.
 """
 
@@ -13,7 +13,8 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib" / "blender"))
 from kitbash import clean_scene, import_asset, normalize, render_preview, report, weld_by_distance
 
-source, length, folder = sys.argv[sys.argv.index("--") + 1 :]
+source, length, folder, *limits = sys.argv[sys.argv.index("--") + 1 :]
+medium_limit, low_limit = map(int, limits) if limits else (8000, 4500)
 output = Path(folder)
 output.mkdir(parents=True, exist_ok=True)
 clean_scene()
@@ -21,8 +22,8 @@ meshes = import_asset(source)
 normalize(meshes, length_m=float(length))
 for detail, limit, texture in (
     ("high", None, 2048),
-    ("medium", 8000, 1024),
-    ("low", 4500, 512),
+    ("medium", medium_limit, 1024),
+    ("low", low_limit, 512),
 ):
     if detail == "medium":
         for mesh in meshes:
