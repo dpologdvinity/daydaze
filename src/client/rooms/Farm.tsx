@@ -5,7 +5,15 @@
 // and perimeter trees and split-rail fencing.
 
 import { useGLTF } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, type JSX } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type JSX,
+} from "react";
 import * as THREE from "three";
 import {
   BARN_POS,
@@ -22,11 +30,18 @@ import {
   type PlotState,
 } from "../../game/farm.ts";
 import { ROOMS } from "../../game/rooms.ts";
+import {
+  staticAssetDetail,
+  type StaticAssetDetail,
+} from "../../game/graphics.ts";
+import { useQuality } from "../world/quality.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useFarmState } from "./farm/farmSession.ts";
+import { MatureCrop } from "./farm/MatureCrop.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
+import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
@@ -76,14 +91,81 @@ function ModelInstance({
   );
 }
 
+const BASKET_MODELS: Record<StaticAssetDetail, string> = {
+  low: "/models/farm/harvest-basket.glb",
+  medium: "/models/farm/harvest-basket-medium.glb",
+  high: "/models/farm/harvest-basket-high.glb",
+};
+
+/** Report the actual mounted detail variant for the model review captures. */
+function HarvestBasketVariant({ detail }: { detail: StaticAssetDetail }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.dataset.harvestBasketDetail = detail;
+    return () => {
+      if (canvas.dataset.harvestBasketDetail === detail)
+        delete canvas.dataset.harvestBasketDetail;
+    };
+  }, [canvas, detail]);
+  return <ModelInstance path={BASKET_MODELS[detail]} />;
+}
+
+/** The harvest basket swaps to a more detailed source as the camera
+ * approaches. The low model remains visible while a detailed one loads. */
+function HarvestBasket() {
+  const quality = useQuality();
+  const invalidate = useThree((state) => state.invalidate);
+  const group = useRef<THREE.Group>(null);
+  const center = useMemo(() => new THREE.Vector3(), []);
+  const [detail, setDetail] = useState<StaticAssetDetail>("low");
+  const current = useRef<StaticAssetDetail>("low");
+  useEffect(() => invalidate(), [detail, quality, invalidate]);
+  useFrame(({ camera }) => {
+    if (!group.current) return;
+    group.current.getWorldPosition(center);
+    const next = staticAssetDetail(
+      quality,
+      camera.position.distanceToSquared(center),
+    );
+    if (next === current.current) return;
+    current.current = next;
+    setDetail(next);
+  });
+  return (
+    <group ref={group} position={[12.65, 0, 13.45]} rotation={[0, 0.2, 0]}>
+      <AssetBoundary
+        fallback={
+          <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.38, 0.28, 0.4, 12]} />
+            <meshStandardMaterial color="#ae8958" roughness={0.9} />
+          </mesh>
+        }
+      >
+        <Suspense fallback={null}>
+          <AssetBoundary
+            key={detail}
+            fallback={<HarvestBasketVariant detail="low" />}
+          >
+            <Suspense fallback={<HarvestBasketVariant detail="low" />}>
+              <HarvestBasketVariant detail={detail} />
+            </Suspense>
+          </AssetBoundary>
+        </Suspense>
+      </AssetBoundary>
+    </group>
+  );
+}
+
 /** The 3D crop growing on a plot based on its growth stage. */
 function CropModel({
   crop,
   stage,
+  plot,
   position,
 }: {
   crop: CropId | null;
   stage: number;
+  plot: number;
   position: [number, number, number];
 }) {
   if (!crop || stage <= 0) return null;
@@ -101,10 +183,16 @@ function CropModel({
           ? 0.9
           : 0.8;
 
-  return (
-    <group position={position}>
-      <ModelInstance path={modelPath} scale={scale} />
-    </group>
+  const fallback = <ModelInstance path={modelPath} scale={scale} />;
+  return stageNum === 4 ? (
+    <MatureCrop
+      crop={crop}
+      plot={plot}
+      position={position}
+      fallback={fallback}
+    />
+  ) : (
+    <group position={position}>{fallback}</group>
   );
 }
 
@@ -130,6 +218,7 @@ function CropField({ plots }: { plots: PlotState[] }) {
             <CropModel
               crop={plotState.crop}
               stage={growth.stage}
+              plot={i}
               position={[0, 0, 0]}
             />
           </group>
@@ -367,6 +456,9 @@ export function Farm({
           rotation={[0, -Math.PI / 2, 0]}
           scale={4.0}
         />
+
+        {/* A real harvest basket just inside the stand's blocked apron. */}
+        <HarvestBasket />
 
         {/* Hay bales stacked by the barn and pastures */}
         <ModelInstance

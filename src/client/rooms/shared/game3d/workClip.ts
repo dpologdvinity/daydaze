@@ -4,6 +4,7 @@
 // sports use (gameClip.ts). The panels call `doWork`; the room scene calls
 // `useWorkClip` once.
 
+import { playGardenChore } from "../../../../audio/cozyLoopsSound.ts";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";
 import type { GameClipId } from "../../../../game/dance/moves.ts";
 import { createStore } from "../store.ts";
@@ -24,9 +25,13 @@ const work = createStore<{ move: WorkClipId | null }>({
 
 /** Starts a chore clip on the player's doll; it hands the doll back after
  * WORK_SECONDS unless another chore has started since. */
-export function doWork(move: WorkClipId): void {
+export function doWork(
+  move: WorkClipId,
+  source: "field" | "grow" = "field",
+): void {
   work.set({ move });
-  void playSoundFile(move);
+  if (source === "grow") void playSoundFile(move);
+  else playGardenChore(move);
   setTimeout(() => {
     if (work.get().move === move) work.set({ move: null });
   }, WORK_SECONDS * 1000);

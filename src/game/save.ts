@@ -8,18 +8,15 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
-import {
-  cleanFishJournal,
-  mergeFishJournals,
-  type FishJournal,
-} from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import { cleanRestoration, type Restoration } from "./restoration.ts";
 import {
   cleanCarMeetJournal,
   mergeCarMeetJournal,
@@ -31,7 +28,6 @@ import {
   cleanGiftDay,
   cleanInventory,
   cleanStrainCollection,
-  mergeStrainCollections,
   type Inventory,
   type StrainCollection,
 } from "./inventory.ts";
@@ -64,6 +60,28 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { cleanMuseumDonations } from "./museumDonations.ts";
+import { cleanFinds } from "./city/finds.ts";
+import {
+  cleanCrafts,
+  EMPTY_CRAFTS,
+  missingCraftRuns,
+  type CraftSave,
+} from "./crafting.ts";
+import {
+  cleanCooking,
+  EMPTY_COOKING,
+  missingCookingRuns,
+  type CookingSave,
+} from "./cooking.ts";
+import {
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "./progression/hobbyRewards.ts";
+import {
+  mergeHobbyRecords,
+  mergeHobbyUpload,
+} from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
@@ -91,6 +109,8 @@ export type SaveV1 = {
   look: Look;
   swim: SwimLook;
   coins: number;
+  /** Cumulative account hobby coin payouts included in this wallet. */
+  hobbyCoins?: number;
   /** Shop items the player owns; unowned shop looks are never worn. */
   wardrobe: string[];
   body: BodyShape;
@@ -135,6 +155,10 @@ export type SaveV1 = {
   onboarded: boolean;
   /** The album: every place you've been, in the order you first went. */
   visited: RoomId[];
+  /** Public city collectibles discovered permanently. */
+  finds: readonly string[];
+  /** City objects and rare discovery certificates accepted by the museum. */
+  donations: readonly string[];
   /** Photography assignments completed, independent of local print retention. */
   photoAssignments?: PhotoAssignmentId[];
   /** Closet sets whose reward you've claimed (collections.ts). */
@@ -143,10 +167,14 @@ export type SaveV1 = {
   pet: PetSave | null;
   /** Sunny Acres Farm plot state, harvested produce and animal interactions. */
   farm: FarmSave;
+  /** Permanent home cooking recipe records. */
+  cooking: CookingSave;
   /** Latest fired Clay Day piece (mirrors newest entry in `pots`). */
   pottery: FiredPot | null;
   /** Fired Clay Day pieces displayed at home, newest last. */
   pots: FiredPot[];
+  /** Handcrafted keepsakes and their permanent mastery records. */
+  crafts: CraftSave;
   /** Pots consigned at Gallery 44 and the daily collection ledger. */
   consigned: ConsignedSave;
   /** Fishing contest history (last 8 windows) and trophy latch. */
@@ -154,6 +182,7 @@ export type SaveV1 = {
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
   bouquet: Bouquet | null;
+  restoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
@@ -263,11 +292,15 @@ export function createDefaultSave(name: string): SaveV1 {
     records: [],
     onboarded: false,
     visited: [],
+    finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
+    cooking: EMPTY_COOKING,
     pottery: null,
     pots: [],
+    crafts: EMPTY_CRAFTS,
     consigned: { pieces: [], day: 0, collected: 0 },
     contests: { windows: {}, trophy: false },
     fishJournal: {},
@@ -306,7 +339,9 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const look = save.get("look");
   const swim = save.get("swim");
   const coins = save.get("coins");
+  const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
+  const restoration = cleanRestoration(save.get("restoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
@@ -333,6 +368,11 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     swim: validateSwim(swim) ? { ...swim } : defaults.swim,
     // saves from before the economy start with the starting coins
     coins: isCoins(coins) ? coins : defaults.coins,
+    ...(typeof hobbyCoins === "number" &&
+    Number.isSafeInteger(hobbyCoins) &&
+    hobbyCoins >= 0
+      ? { hobbyCoins }
+      : {}),
     wardrobe,
     body: cleanBody(save.get("body")),
     closet: cleanCloset(save.get("closet")),
@@ -377,18 +417,23 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         ? save.get("onboarded") === true
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
+    finds: cleanFinds(save.get("finds")),
+    donations: cleanMuseumDonations(save.get("donations")),
     ...(photoAssignments.length ? { photoAssignments } : {}),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
     farm: cleanFarm(save.get("farm")),
+    cooking: cleanCooking(save.get("cooking")),
     ...(() => {
       const pots = cleanPots(save.get("pots"), save.get("pottery"));
       return { pottery: pots.at(-1) ?? null, pots };
     })(),
+    crafts: cleanCrafts(save.get("crafts")),
     consigned: cleanConsigned(save.get("consigned")),
     contests: cleanContests(save.get("contests")),
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
+    ...(restoration ? { restoration } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
@@ -418,31 +463,33 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
+  let merged = mergeHobbyRecords(stored, current);
+  if (
+    missingCookingRuns(current.cooking, merged.cooking) ||
+    missingCraftRuns(current.crafts, merged.crafts)
+  ) {
+    const materials = mergeHobbyUpload(stored, current, false);
+    merged = {
+      ...merged,
+      cooking: materials.cooking,
+      crafts: materials.crafts,
+      pots: materials.pots,
+      pottery: materials.pottery,
+      farm: { ...merged.farm, groceries: materials.farm.groceries },
+      garden: { ...merged.garden, produce: materials.garden.produce },
+    };
+  }
   const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
-  const fishJournal = mergeFishJournals(
-    stored.fishJournal,
-    current.fishJournal,
-  );
-  const strainCollection = mergeStrainCollections(
-    stored.strainCollection,
-    current.strainCollection,
-  );
+  if (carMeets !== merged.carMeets)
+    merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
   const storedPhotos = stored.photoAssignments ?? [];
   const photoAssignments = mergePhotoAssignments(
     storedPhotos,
     current.photoAssignments ?? [],
   );
-  return carMeets === stored.carMeets &&
-    fishJournal === stored.fishJournal &&
-    strainCollection === stored.strainCollection &&
-    photoAssignments === storedPhotos
-    ? stored
-    : {
-        ...withPhotoAssignments(stored, photoAssignments, guestPhotoRewards),
-        fishJournal,
-        strainCollection,
-        ...(carMeets ? { carMeets } : {}),
-      };
+  if (photoAssignments !== storedPhotos)
+    merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
+  return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 
 /**

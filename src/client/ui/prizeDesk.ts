@@ -18,6 +18,7 @@ export const prizeDesk = createStore<{
   note: string;
   bests: Bests;
   at: number;
+  hobbyReceiptId: string | null;
 }>({
   pending: null,
   shown: null,
@@ -32,23 +33,30 @@ export const prizeDesk = createStore<{
   bests: NO_BESTS,
   /** performance.now() when `shown` was posted. */
   at: 0,
+  hobbyReceiptId: null,
 });
 
 export function award(game: PrizeGame, score: number) {
   prizeDesk.set({ pending: { game, score } });
 }
 
-export function postPrize(prize: Prize, challenge: number, xp = 0) {
+export function postPrize(
+  prize: Prize,
+  challenge: number,
+  xp = 0,
+  hobbyReceiptId: string | null = null,
+) {
   prizeDesk.set({
     pending: null,
     shown: prize,
     challenge,
     xp,
-    note: "",
+    note: hobbyReceiptId ? "Saving your completion…" : "",
+    hobbyReceiptId,
     at: performance.now(),
   });
 }
 
 export function dismissPrize() {
-  prizeDesk.set({ shown: null });
+  prizeDesk.set({ shown: null, hobbyReceiptId: null });
 }

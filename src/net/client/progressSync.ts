@@ -31,17 +31,40 @@ const BUSY_WAIT_MS = 1200;
  */
 export function adoptServerProgress(
   save: SaveV1,
-  server: Pick<ServerProgress, "xp" | "title">,
+  server: Pick<ServerProgress, "xp" | "title"> & { hobbies?: string[] },
 ): SaveV1 {
   const { progression } = save;
-  const { street, fame, hustle } = server.xp;
-  const base = { ...progression, xp: { street, fame, hustle }, title: null };
-  const next = server.title === null ? base : selectTitle(base, server.title);
+  // Account XP only grows after loading the authoritative save. A progress
+  // reply can arrive after a newer save reply, even with identical claims.
+  const older =
+    (save.hobbyCoins !== undefined ||
+      progression.hobbies.some((claim) => !server.hobbies?.includes(claim))) &&
+    LADDERS.some((ladder) => server.xp[ladder] < progression.xp[ladder]);
+  const { street, fame, hustle } = older
+    ? {
+        street: Math.max(progression.xp.street, server.xp.street),
+        fame: Math.max(progression.xp.fame, server.xp.fame),
+        hustle: Math.max(progression.xp.hustle, server.xp.hustle),
+      }
+    : server.xp;
+  const hobbies = server.hobbies
+    ? [...new Set([...progression.hobbies, ...server.hobbies])]
+    : progression.hobbies;
+  const base = {
+    ...progression,
+    xp: { street, fame, hustle },
+    title: null,
+    hobbies,
+  };
+  const title = older ? progression.title : server.title;
+  const next = title === null ? base : selectTitle(base, title);
   const same =
     next.xp.street === progression.xp.street &&
     next.xp.fame === progression.xp.fame &&
     next.xp.hustle === progression.xp.hustle &&
-    next.title === progression.title;
+    next.title === progression.title &&
+    next.hobbies.length === progression.hobbies.length &&
+    next.hobbies.every((claim, index) => claim === progression.hobbies[index]);
   return same ? save : { ...save, progression: next };
 }
 

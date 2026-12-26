@@ -7,6 +7,7 @@ import type { Vec2 } from "./walk.ts";
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -6, z1: 6 } as const;
 export const SPAWN: Vec2 = [0, 4.6];
 export const EXIT: Vec2 = [0, 5.6];
+export const DONATION_CASE: Vec2 = [-2.9, 5.42];
 /** The museum's door on Little Manila's avenue front. */
 export const MUSEUM_DOOR = {
   position: [-262, 12.5] as const,
@@ -138,6 +139,12 @@ export const VITRINES: readonly {
 
 /** Each plinth, a meter and a bit square, and each case's footprint. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  box(
+    DONATION_CASE[0] - 1.1,
+    DONATION_CASE[1] - 0.35,
+    DONATION_CASE[0] + 1.1,
+    DONATION_CASE[1] + 0.35,
+  ),
   ...EXHIBITS.map(({ at: [x, z] }) => box(x - 0.7, z - 0.7, x + 0.7, z + 0.7)),
   ...VITRINES.map(({ at: [x, z], yaw }) =>
     yaw === 0

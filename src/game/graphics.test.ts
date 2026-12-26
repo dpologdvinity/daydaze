@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  staticAssetDetail,
+  TIERS,
   aoLook,
   autoGraphics,
   changeAdvanced,
@@ -225,6 +227,17 @@ test("Realistic occlusion is finer than Balanced's, both reach city scale", () =
     assert.ok(look.radius >= 1 && look.radius <= 4);
     assert.ok(look.falloff > 0 && look.falloff <= 1);
   }
+});
+
+test("static props gain geometry and texture detail as the camera approaches", () => {
+  for (const tier of TIERS) {
+    assert.equal(staticAssetDetail(tier, 40 ** 2), "low");
+    assert.notEqual(staticAssetDetail(tier, 4 ** 2), "low");
+  }
+  assert.equal(staticAssetDetail("low", 4 ** 2), "medium");
+  assert.equal(staticAssetDetail("high", 4 ** 2), "high");
+  assert.equal(staticAssetDetail("ultra", 10 ** 2), "high");
+  assert.equal(staticAssetDetail("high", 16 ** 2), "medium");
 });
 
 test("high-quality models can be enabled independently of Performance lighting", () => {

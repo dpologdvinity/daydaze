@@ -138,7 +138,7 @@ function Walker({ index }: { index: number }) {
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
-  const walkerPos = useRef({ x: 0, z: 0 });
+  const walkerPos = useRef({ x: 0, z: 0, yaw: 0 });
   const p = PEDESTRIANS[index];
   const fighting = fightStatus.use().npc === index;
   const npcId = `ped-${index}`;
@@ -220,6 +220,7 @@ function Walker({ index }: { index: number }) {
     outZ += avoidZ.current;
     walkerPos.current.x = outX;
     walkerPos.current.z = outZ;
+    walkerPos.current.yaw = now.yaw;
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const nowMs = Date.now();

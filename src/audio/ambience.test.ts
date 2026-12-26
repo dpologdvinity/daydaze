@@ -84,16 +84,6 @@ test("rooms preload only the one-shots they use", () => {
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
     assert.ok(soundsFor("apartment", "adult").includes(id));
-  assert.deepEqual(soundsFor("garden"), [
-    ...footstepsFor("garden"),
-    ...ROOM_DOOR_SOUND_IDS,
-    ...chores,
-  ]);
-  assert.deepEqual(soundsFor("farm"), [
-    ...footstepsFor("farm"),
-    ...ROOM_DOOR_SOUND_IDS,
-    ...chores,
-  ]);
   for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
   assert.ok(soundsFor("city").includes("footstep-wood"));
   assert.ok(soundsFor("zoo").includes("penguin"));
@@ -110,6 +100,18 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
     assert.equal(levels.park, 0.35);
     assert.equal(levels.creek, 0.3);
   }
+});
+
+test("the farm and garden preload their chore sounds", () => {
+  const chores = ["crop-plant", "crop-water", "crop-harvest", "crop-rare"];
+  const base = (room: "garden" | "farm") => [
+    ...footstepsFor(room),
+    ...ROOM_DOOR_SOUND_IDS,
+  ];
+  assert.deepEqual(soundsFor("garden"), [...base("garden"), ...chores]);
+  assert.deepEqual(soundsFor("farm"), [...base("farm"), ...chores, "splash"]);
+  for (const id of chores) assert.ok(existsSync(`public/audio/${id}.ogg`), id);
+  assert.equal(soundsFor("apartment").includes("crop-water"), false);
 });
 
 test("only the adult tier preloads the Green Haze sound files, wherever the pouch can be used", () => {

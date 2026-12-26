@@ -1,0 +1,86 @@
+// A show belongs to the player and adoption that entered it. Its prize and
+// saved training commit together; the account upload settles the same receipt.
+import { useEffect, useRef, type RefObject } from "react";
+import { playSoundFile } from "../../../audio/soundFiles.ts";
+import { historyFull } from "../../../game/progression/hobbyHistory.ts";
+import { recordPetShow } from "../../../game/petTraining.ts";
+import {
+  applyPrize,
+  scorePrize,
+  type ScoredPrize,
+} from "../../../game/progression/activities.ts";
+import type { SaveV1 } from "../../../game/save.ts";
+import { account, accountHobby } from "../../net/account.ts";
+import { postPrize } from "../../ui/prizeDesk.ts";
+import { petDesk, type ShowEntry } from "./petDesk.ts";
+
+const matches = (save: SaveV1, entry: ShowEntry) =>
+  save.name === entry.name &&
+  account.get().me?.id === entry.accountId &&
+  save.pet?.kind === entry.kind &&
+  save.pet.adoptedAt === entry.adoptedAt;
+
+export function usePetShowCompletion(
+  save: SaveV1,
+  latest: RefObject<SaveV1>,
+  setSave: (change: (save: SaveV1) => SaveV1) => void,
+): void {
+  const pending = useRef<{ entry: ShowEntry; prize: ScoredPrize } | null>(null);
+  useEffect(() => {
+    petDesk.set({
+      complete: (entry) => {
+        const before = latest.current;
+        if (
+          !matches(before, entry) ||
+          !before.pet ||
+          recordPetShow(before.pet.training, entry.show) === before.pet.training
+        )
+          return;
+        const prize = scorePrize(
+          before,
+          "pet-show",
+          entry.show.score,
+          Date.now(),
+        );
+        if (!prize) return;
+        pending.current = { entry, prize };
+        setSave((current) => {
+          if (
+            !matches(current, entry) ||
+            !current.pet ||
+            historyFull(current.pet.training.showHistory, accountHobby(current))
+          )
+            return current;
+          const show = accountHobby(current)
+            ? { ...entry.show, accountPending: true as const }
+            : entry.show;
+          const training = recordPetShow(current.pet.training, show);
+          if (training === current.pet.training) return current;
+          const next = { ...current, pet: { ...current.pet, training } };
+          return accountHobby(current)
+            ? next
+            : applyPrize(next, "pet-show", prize);
+        });
+      },
+    });
+    return () => petDesk.set({ complete: null });
+  }, [latest, setSave]);
+  useEffect(() => {
+    const completed = pending.current;
+    if (
+      !completed ||
+      !matches(save, completed.entry) ||
+      save.pet?.training.lastShow?.id !== completed.entry.show.id
+    )
+      return;
+    pending.current = null;
+    const { prize, daily, xp } = completed.prize;
+    postPrize(
+      prize,
+      daily,
+      xp,
+      accountHobby(save) ? completed.entry.show.id : null,
+    );
+    void playSoundFile("pet-applause", 0.55);
+  }, [save]);
+}
