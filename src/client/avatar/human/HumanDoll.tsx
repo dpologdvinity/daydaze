@@ -105,6 +105,7 @@ import {
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
 import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
+import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
 import {
@@ -220,10 +221,6 @@ const FADE = 0.3;
 // first, none, keeps the built hip-pop pose (or the seat's own loop)
 const POSE_HOLDS = [undefined, ...stillClipsOf("pose").map((c) => c.id)];
 const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
-// meters from the camera where a doll swaps to and from the low-poly body
-const LOD_FAR = 9;
-const LOD_NEAR = 8;
-// Low model detail uses the far variants even at close range.
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -1777,9 +1774,12 @@ export function HumanDoll({
         : reachFor(ownFace, partnerFace, ownDepth),
     [ownFace, ownDepth, partnerFace],
   );
-  const lowDetail = useDetail() === "low";
+  const detail = useDetail();
+  const { shadows, lod } = useGraphics();
+  const lowDetail = detail === "low";
   const lowTierNpc = lowDetail && !own;
   const fullOwn = own && !lowDetail;
+  const [lodNear, lodFar] = dollLodRange(detail, lod, own);
   const gearOn = scuba.use().wearing;
   const root = useRef<THREE.Group>(null);
   const face = useMemo(
@@ -1797,7 +1797,6 @@ export function HumanDoll({
   const body = useBody(painted, face.eyeColor);
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
-  const { shadows } = useGraphics();
   useEffect(() => {
     if (root.current) castShadows(root.current, shadows);
   }, [body, shadows]);
@@ -2124,7 +2123,7 @@ export function HumanDoll({
       worldPos.setFromMatrixPosition(root.current.matrixWorld);
       const d = worldPos.distanceTo(state.camera.position);
       const wasFar = editParts ? farBody.current : body.far.visible;
-      const isFar = lowDetail || d > (wasFar ? LOD_NEAR : LOD_FAR);
+      const isFar = (lowDetail && own) || d > (wasFar ? lodNear : lodFar);
       if (isFar !== wasFar || editParts) {
         farBody.current = isFar;
         body.far.visible = isFar;
