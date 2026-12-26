@@ -309,3 +309,17 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
     fpsCap: isFrameCap(fpsCap) ? fpsCap : BALANCED.fpsCap,
   };
 }
+
+/** Available detail for a static prop with three authored geometry/texture
+ * variants. Squared distance is measured from the camera to its center. */
+export type StaticAssetDetail = "low" | "medium" | "high";
+
+export function staticAssetDetail(
+  tier: QualityTier,
+  distanceSquared: number,
+): StaticAssetDetail {
+  if (tier === "ultra" && distanceSquared <= 14 ** 2) return "high";
+  if (tier === "high" && distanceSquared <= 8 ** 2) return "high";
+  const mediumDistance = tier === "low" ? 7 : tier === "high" ? 20 : 30;
+  return distanceSquared <= mediumDistance ** 2 ? "medium" : "low";
+}

@@ -1,6 +1,12 @@
 // Sunny Acres Farm: crop plots, growth stages, watering, harvesting, farm stand sales, and animal pens.
 import type { Vec2 } from "./walk.ts";
 import { rectFenceSpots } from "./zoo.ts";
+import {
+  cleanCropMastery,
+  isRareHarvest,
+  recordHarvest,
+  type CropMastery,
+} from "./cropMastery.ts";
 import { typedKeys } from "./typed.ts";
 
 export type CropId = "carrot" | "tomato" | "corn" | "wheat";
@@ -8,6 +14,7 @@ export type CropId = "carrot" | "tomato" | "corn" | "wheat";
 export type CropDef = {
   readonly id: CropId;
   readonly name: string;
+  readonly rareName: string;
   readonly seedPrice: number;
   readonly sellPrice: number;
   readonly growthDurationMs: number;
@@ -20,6 +27,7 @@ export const CROPS: Record<CropId, CropDef> = {
   carrot: {
     id: "carrot",
     name: "Carrot",
+    rareName: "Purple carrot",
     seedPrice: 4,
     sellPrice: 12,
     growthDurationMs: 90_000,
@@ -29,6 +37,7 @@ export const CROPS: Record<CropId, CropDef> = {
   tomato: {
     id: "tomato",
     name: "Tomato",
+    rareName: "Striped tomato",
     seedPrice: 6,
     sellPrice: 18,
     growthDurationMs: 120_000,
@@ -38,6 +47,7 @@ export const CROPS: Record<CropId, CropDef> = {
   corn: {
     id: "corn",
     name: "Corn",
+    rareName: "Glass gem corn",
     seedPrice: 10,
     sellPrice: 30,
     growthDurationMs: 150_000,
@@ -47,6 +57,7 @@ export const CROPS: Record<CropId, CropDef> = {
   wheat: {
     id: "wheat",
     name: "Wheat",
+    rareName: "Black wheat",
     seedPrice: 5,
     sellPrice: 15,
     growthDurationMs: 100_000,
@@ -80,6 +91,7 @@ export type FarmSave = {
   groceries: Record<CropId, number>;
   animalsFedAt: Record<string, number>;
   produce: FarmProduce;
+  mastery: CropMastery<CropId>;
 };
 
 export const PLOT_COUNT = 6;
@@ -100,6 +112,7 @@ export function createDefaultFarm(): FarmSave {
     },
     animalsFedAt: {},
     produce: { ...NO_FARM_PRODUCE },
+    mastery: {},
   };
 }
 
@@ -170,6 +183,7 @@ export function cleanFarm(raw: unknown): FarmSave {
     groceries,
     animalsFedAt,
     produce: cleanProduce(data.produce),
+    mastery: cleanCropMastery(data.mastery, CROP_IDS),
   };
 }
 
@@ -256,7 +270,7 @@ export function harvestPlot(
   plotIndex: number,
   now: number,
   random: () => number = Math.random,
-): { farm: FarmSave; crop: CropId; yieldCount: number } | null {
+): { farm: FarmSave; crop: CropId; yieldCount: number; rare: boolean } | null {
   if (plotIndex < 0 || plotIndex >= farm.plots.length) return null;
   const plot = farm.plots[plotIndex];
   if (plot.crop === null) return null;
@@ -278,10 +292,17 @@ export function harvestPlot(
     [crop]: (farm.groceries[crop] || 0) + yieldCount,
   };
 
+  const rare = isRareHarvest(plot.plantedAt, plotIndex);
   return {
-    farm: { ...farm, plots: nextPlots, groceries: nextGroceries },
+    farm: {
+      ...farm,
+      plots: nextPlots,
+      groceries: nextGroceries,
+      mastery: recordHarvest(farm.mastery, crop, rare, plotIndex),
+    },
     crop,
     yieldCount,
+    rare,
   };
 }
 

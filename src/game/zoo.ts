@@ -105,9 +105,13 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
-export const BLOCKERS: readonly (readonly Vec2[])[] = Object.values(
-  HABITATS,
-).map((h) => box(h.x0, h.z0, h.x1, h.z1));
+/** Trophy pedestal beside the approach to the petting farm. */
+export const PET_SHOW_DISPLAY: Vec2 = [-6, 10.2];
+
+export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  ...Object.values(HABITATS).map((h) => box(h.x0, h.z0, h.x1, h.z1)),
+  box(-6.5, 9.7, -5.5, 10.7),
+];
 
 export type Species =
   | "giraffe"

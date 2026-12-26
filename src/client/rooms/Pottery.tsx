@@ -17,6 +17,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { NeonText, MARQUEE } from "./shared/Neon.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
+import { CraftDisplay } from "./crafting/CraftDisplay.tsx";
 import { PotMesh } from "./pottery/PotMesh.tsx";
 import { wheelSeatWorld } from "./pottery/seat.ts";
 import { pottery } from "./pottery/session.ts";
@@ -217,6 +218,7 @@ export function Pottery({
           position={[-5.65, 2.5, 1]}
           yaw={Math.PI / 2}
         />
+        <CraftDisplay />
       </Suspense>
       <NeonText
         text={state.phase === "firing" ? "KILN • FIRING" : "THE KILN"}

@@ -70,6 +70,9 @@ export const GAME_LADDER: Record<PrizeGame, ContractLadder> = {
   haunted: "street",
   "reef-dive": "hustle",
   pottery: "hustle",
+  crafting: "hustle",
+  "home-cooking": "hustle",
+  "pet-show": "fame",
 };
 
 /** What a contract asks: play the game once, or reach a grade. */

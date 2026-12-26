@@ -3,8 +3,31 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK } from "../../src/game/look.ts";
 import { presetGraphics } from "../../src/game/graphics.ts";
+import { CITY_FINDS } from "../../src/game/city/finds.ts";
+import { MUSEUM_ITEMS } from "../../src/game/museumDonations.ts";
+import { adopt } from "../../src/game/pet.ts";
+import {
+  beginPetShow,
+  answerShowCue,
+  recordPetShow,
+} from "../../src/game/petTraining.ts";
+import {
+  beginRecipe,
+  answerRecipe,
+  finishRecipe,
+  RECIPES,
+} from "../../src/game/cooking.ts";
+import { beginCraft, finishCraft } from "../../src/game/crafting.ts";
+import { confirmHobbyScores } from "../../src/game/progression/hobbyMilestones.ts";
+import { HOBBY_HISTORY_LIMIT } from "../../src/game/progression/hobbyHistory.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
-import { freshClay, GLAZES, scorePot } from "../../src/game/pottery.ts";
+import {
+  cleanPot,
+  freshClay,
+  GLAZES,
+  scorePot,
+  TARGETS,
+} from "../../src/game/pottery.ts";
 import {
   MAX_SAVE_BYTES,
   parseAttachment,
@@ -134,11 +157,15 @@ test("saves are stored only when loadSave keeps every field as sent", () => {
     records: save.records,
     onboarded: save.onboarded,
     visited: save.visited,
+    finds: save.finds,
+    donations: save.donations,
     sets: save.sets,
     pet: save.pet,
     farm: save.farm,
+    cooking: save.cooking,
     pottery: save.pottery,
     pots: save.pots,
+    crafts: save.crafts,
     consigned: save.consigned,
     contests: save.contests,
     fishJournal: save.fishJournal,
@@ -439,4 +466,60 @@ test("parseSave accepts a slightly future consigned listedAt without clamping", 
   const parsed = parseSave(JSON.stringify(save), "Fallback");
   assert.ok(parsed);
   assert.equal(parsed.consigned.pieces[0]?.listedAt, listedAt);
+});
+
+test("a mature hobby save with full confirmed histories fits the upload limit and round-trips", () => {
+  let save = createDefaultSave("Kai");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  save.pet = pet;
+  save.finds = CITY_FINDS.map((item) => item.id);
+  save.donations = MUSEUM_ITEMS.map((item) => item.id);
+  const vase = TARGETS.vase;
+  const pot = cleanPot({
+    target: "vase",
+    glaze: GLAZES[0].color,
+    clay: {
+      height: vase.height,
+      left: vase.radii.map((radius) => radius + 0.0000000000001),
+      right: vase.radii.map((radius) => radius + 0.0000000000001),
+    },
+  });
+  assert.ok(pot);
+  for (let i = 0; i < HOBBY_HISTORY_LIMIT; i++) {
+    const animal = save.pet;
+    assert.ok(animal);
+    let show = beginPetShow(
+      animal.training,
+      i,
+      `show-00000000-0000-0000-0000-${i.toString().padStart(12, "0")}`,
+    );
+    for (const cue of show.cues) show = answerShowCue(show, cue);
+    save.pet = { ...animal, training: recordPetShow(animal.training, show) };
+    save.farm.groceries.tomato = 2;
+    save.garden.produce.herb = 3;
+    let recipe = beginRecipe(
+      save.cooking,
+      "tomato-salad",
+      `cook-00000000-0000-0000-0000-${i.toString().padStart(12, "0")}`,
+    );
+    for (const step of RECIPES["tomato-salad"].steps)
+      recipe = answerRecipe(recipe, step);
+    save = finishRecipe(save, recipe);
+    save.pots = [pot];
+    save.pottery = pot;
+    const craft = beginCraft(
+      save,
+      "clay-planter",
+      0,
+      100,
+      `craft-00000000-0000-0000-0000-${i.toString().padStart(12, "0")}`,
+    );
+    assert.ok(craft);
+    save = finishCraft(save, craft, 3100);
+  }
+  save = confirmHobbyScores({ ...save, hobbyCoins: 1234 });
+  const raw = serializeSave(save);
+  assert.ok(new TextEncoder().encode(raw).length < MAX_SAVE_BYTES);
+  assert.deepEqual(parseSave(raw, save.name), save);
 });
