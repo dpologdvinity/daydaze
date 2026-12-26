@@ -126,9 +126,9 @@ export function mergePlayerCloudSave(
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
+    ...serverOwned,
     "photoAssignments",
     "carMeets",
-    ...serverOwned,
     "coins",
     "courier",
   ]);
