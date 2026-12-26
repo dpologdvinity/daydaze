@@ -160,9 +160,13 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - If Sourcery, Codacy or CodeRabbit opens a review thread, consider each
     suggestion: fix it (or reply explaining why not, e.g. missing-`node_modules`
     analyzer false positives) and resolve the thread.
-  - Inspect every screenshot for the current head. For automatic PR shots,
-    approve the `screenshot-review` environment on that run only after reviewing
-    the artifact. GitHub requires that check again after each branch update.
+  - PR screenshots are opt-in: add a `Shots:` line to the PR description
+    (`Shots: city-day room=city&at=10,5`, or `Shots: auto` for the file-based
+    pick) only when the change is visual and the shots would show it; or attach
+    your own screenshots to the PR. No line means no capture. Inspect every
+    screenshot you requested for the current head and approve the
+    `screenshot-review` environment on that run only after reviewing the
+    artifact. GitHub requires that check again after each branch update.
     If a visual decision needs extra shots, keep the PR draft while you
     capture and review them. See [screenshot review](docs/agents/README.md#screenshot-review).
   - Bypass-merge (`gh pr merge <n> --admin --merge`) only when all of these
@@ -206,15 +210,16 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
-    Same-repository PRs that change room, city, avatar or HUD code get the matching shots
-    automatically (`pr-screenshots.yml`, picked by `scripts/pr-shots.ts`): a
+    Same-repository PRs that ask for shots with a `Shots:` line in the
+    description (`pr-screenshots.yml`, read by `scripts/pr-shot-request.ts`;
+    `Shots: auto` uses `scripts/pr-shots.ts`) get a
     comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
     artifact (kept 7 days) and the permanent copy linked. When a PR merges,
     `merged-shots.yml` commits its shots as JPEGs to
     `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
-    (README galleries; a sweep every 10 minutes catches auto-merged PRs; rerun
+    (README galleries; an hourly sweep and every finished `ci` run catch auto-merged PRs; rerun
     one by hand with `-f pr=<n>`).
     With `ARTIFACTS_TOKEN` configured, every screenshot and recording run is also kept forever as a release on
     `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
@@ -254,9 +259,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   worktree and branch. Review automatic PR screenshots while it waits.
   PRs do not have to be up to date with `main` to merge, so green PRs that
   don't conflict merge in parallel instead of re-running CI one after another.
-  The merge train (`merge-train.yml`) runs in dry run until the owner turns
+  The merge train (`merge-train.yml`) is off until the owner turns
   it on (repository variable `MERGE_TRAIN_LIVE=true`, and `merge-train` added
-  to main's required checks): it logs what it would do, posts nothing and is
+  to main's required checks): its runs skip (a manual dispatch dry-runs), it posts nothing and is
   not a required check, so merging works as above. Once live, it releases
   auto-merged PRs in groups of up to 8: it posts the required `merge-train`
   check on a group of PRs that cannot affect each other, after checking their

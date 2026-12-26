@@ -251,12 +251,13 @@ export class OnlineSession {
     const look = this.look;
     const pose = this.pose;
     const previous = this.self?.id;
+    // leaveRoom() clears homeOwner, so read it first.
+    const home = this.homeOwner;
     // The old socket still speaks for the old identity: drop it first.
     this.leaveRoom();
     const identity = await this.start();
     if (!identity || !room || !look) return { identity, join: null };
     // at home, a new identity is a new owner: go to your own place again
-    const home = this.homeOwner;
     if (home !== null)
       return {
         identity,

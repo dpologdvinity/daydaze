@@ -840,3 +840,13 @@ test("PR captures every changed hairstyle including its far twin on both bodies"
       );
     }
 });
+
+test("the home aquascape folder maps to the apartment aquarium shot", () => {
+  assert.deepEqual(
+    pickShots(
+      ["src/client/rooms/aquascape/Tank.tsx"],
+      [...KNOWN, "apartment-aquarium"],
+    ),
+    ["apartment-aquarium"],
+  );
+});

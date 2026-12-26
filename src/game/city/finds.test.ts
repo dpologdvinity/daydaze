@@ -80,3 +80,7 @@ test("findById resolves known ids and findClue names a compass quadrant", () => 
   const quadrants = new Set(CITY_FINDS.map((f) => findClue(f)));
   assert.equal(quadrants.size, 4);
 });
+
+test("cleanFinds drops non-arrays", () => {
+  assert.deepEqual(cleanFinds("downtown-1"), []);
+});

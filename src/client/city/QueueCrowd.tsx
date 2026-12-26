@@ -6,16 +6,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { playSneeze } from "../../audio/coldSounds.ts";
+import { npcHasCold, npcReachDist, SNEEZE_MAX_DIST } from "../../game/cold.ts";
 import {
-  coldRoll,
-  npcColdSeverity,
-  npcCoversSneeze,
-  npcHasCold,
-  SNEEZE_MAX_DIST,
-} from "../../game/cold.ts";
-import { coldDesk, isNpcInfected, mountedBystanders } from "../world/cold.ts";
-import { getColdLabelMaterial } from "./Pedestrians.tsx";
+  coldDesk,
+  healedNpcs,
+  isNpcInfected,
+  mountedBystanders,
+} from "../world/cold.ts";
+import { getColdLabelMaterial } from "../world/coldLabel.ts";
+import { npcSneezeOrCough } from "../world/ColdNpc.tsx";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
   QUEUE_LOOKS,
@@ -95,7 +94,7 @@ function Look({
   );
 }
 
-/** Ambient sneeze emitter and dev "COLD" labels for bystanders waiting in club queues. */
+/** Ambient sneeze and cough emitter and dev "COLD" labels for bystanders waiting in club queues. */
 function QueueSneezes({
   near,
   at,
@@ -116,7 +115,9 @@ function QueueSneezes({
     if (coldDesk.showColdLabels) {
       for (const [i, sprite] of labelRefs.current) {
         const id = `queue-${i}`;
-        sprite.visible = isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket);
+        sprite.visible =
+          !healedNpcs.has(id) &&
+          (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
       }
     } else {
       for (const sprite of labelRefs.current.values()) {
@@ -140,24 +141,27 @@ function QueueSneezes({
       const s = QUEUE_SPOTS[i];
       const id = `queue-${i}`;
       const forced = coldDesk.forcedSickNpcId === id;
-      const dist = Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z);
+      const dist = npcReachDist(
+        s.x - playerSpot.x,
+        GROUND - playerSpot.y,
+        s.z - playerSpot.z,
+      );
       if (!forced && dist > SNEEZE_MAX_DIST) continue;
+      if (healedNpcs.has(id)) continue;
       if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
-      const covered = forced ? false : npcCoversSneeze(coldRoll());
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
-      if (forced) coldDesk.forcedSickNpcId = null;
-      if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));
-      coldDesk.onExpose?.({
-        fromPos: [s.x, s.z],
-        fromYaw: s.yaw,
-        sneezerMasked: false,
-        coverKind: covered ? "elbow" : "none",
-        severity: npcColdSeverity(id, hourBucket),
-        kind: "sneeze",
-        indoor: false,
-      });
+      npcSneezeOrCough(
+        id,
+        s.x,
+        s.z,
+        s.yaw,
+        dist,
+        forced,
+        s.look.startsWith("female-"),
+        false,
+      );
       break;
     }
   });

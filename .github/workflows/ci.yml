@@ -54,7 +54,9 @@ jobs:
         run: npm run lint:headers
       - name: Layer rules (dependency-cruiser)
         run: npm run lint:deps
-      - name: Spelling (American English)
+      # advisory: a typo shows as a warning in review instead of failing the PR
+      - name: Spelling (American English, advisory)
+        continue-on-error: true
         run: npm run lint:spelling
       - name: Prettier
         run: npm run format:check

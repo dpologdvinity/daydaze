@@ -517,6 +517,12 @@ test("a friend's location follows them into a walk-in venue, and Go to lands ins
   );
   // and she steps back out: wait for B's city scene to finish booting before opening Menu
   await placeInCity(a, [112, -8]);
+  // A's frame loop sends the exit (`data-spot` follows the sent pose), which a
+  // starved renderer can delay; waiting here tells a stale Friends list that
+  // the server kept apart from one A never sent (#1426)
+  await expect(a.locator("canvas")).toHaveAttribute("data-spot", "112.0,-8.0", {
+    timeout: 240_000,
+  });
   await expect(b.locator("canvas")).toHaveAttribute("data-frames", "10", {
     timeout: 480_000,
   });

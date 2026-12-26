@@ -7,6 +7,11 @@ import {
   recordHarvest,
   type CropMastery,
 } from "./cropMastery.ts";
+import {
+  addReceipt,
+  cleanReceipts,
+  type HarvestReceipt,
+} from "./harvestLedger.ts";
 import { typedKeys } from "./typed.ts";
 
 export type CropId = "carrot" | "tomato" | "corn" | "wheat";
@@ -92,6 +97,8 @@ export type FarmSave = {
   animalsFedAt: Record<string, number>;
   produce: FarmProduce;
   mastery: CropMastery<CropId>;
+  /** Receipts that make each harvest count once across tabs and devices. */
+  harvests: HarvestReceipt<CropId>[];
 };
 
 export const PLOT_COUNT = 6;
@@ -113,6 +120,7 @@ export function createDefaultFarm(): FarmSave {
     animalsFedAt: {},
     produce: { ...NO_FARM_PRODUCE },
     mastery: {},
+    harvests: [],
   };
 }
 
@@ -184,6 +192,7 @@ export function cleanFarm(raw: unknown): FarmSave {
     animalsFedAt,
     produce: cleanProduce(data.produce),
     mastery: cleanCropMastery(data.mastery, CROP_IDS),
+    harvests: cleanReceipts(data.harvests, CROP_IDS, PLOT_COUNT),
   };
 }
 
@@ -299,6 +308,12 @@ export function harvestPlot(
       plots: nextPlots,
       groceries: nextGroceries,
       mastery: recordHarvest(farm.mastery, crop, rare, plotIndex),
+      harvests: addReceipt(farm.harvests, {
+        plot: plotIndex,
+        plantedAt: plot.plantedAt,
+        crop,
+        yield: yieldCount,
+      }),
     },
     crop,
     yieldCount,
