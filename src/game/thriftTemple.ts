@@ -56,12 +56,13 @@ export const WALL_SHELF = 0.4;
 export const WEST_SHELF = { z0: -4.4, z1: 6.4 } as const;
 /** The furniture row down the east wall: sofas, cabinets and chairs. */
 export const FURNITURE: readonly {
-  kind: "sofa" | "cabinet" | "chair" | "suitcases";
+  kind: "sofa" | "cabinet" | "chair" | "suitcases" | "antique";
   x: number;
   z: number;
   w: number;
   d: number;
 }[] = [
+  { kind: "antique", x: 7.3, z: -4.05, w: 0.6, d: 0.6 },
   { kind: "sofa", x: 7.35, z: -2.6, w: 2, d: 0.9 },
   { kind: "cabinet", x: 7.45, z: -0.8, w: 0.9, d: 0.6 },
   { kind: "sofa", x: 7.35, z: 1.1, w: 2, d: 0.9 },

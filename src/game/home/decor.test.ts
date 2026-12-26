@@ -163,6 +163,14 @@ test("every catalog piece has a model file and a sane footprint", async () => {
             `public/models/city-hobbies/aquarium-driftwood-${tier}.glb`,
           ),
         );
+    } else if (
+      id === "restored-natural-table" ||
+      id === "restored-walnut-table"
+    ) {
+      for (const tier of ["low", "medium", "high"])
+        assert.ok(
+          existsSync(`public/models/city-hobbies/antique-table-${tier}.glb`),
+        );
     } else if (!drawn.includes(id))
       assert.ok(existsSync(`public/models/home/${id}.glb`), `${id}.glb`);
     assert.ok(width >= 1 && depth >= 1 && width <= HOME_GRID.columns);
