@@ -15,6 +15,7 @@ import {
   getCamOverride,
   setCamOverride,
 } from "../camOverride.ts";
+import { pushSample } from "./format.ts";
 import {
   applyWireframe,
   countLights,
@@ -41,7 +42,8 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
   const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
   const setFrameloop = useThree((s) => s.setFrameloop);
-  const { wireframe, helpers, halfRes, paused, selection } = useDev();
+  const { wireframe, helpers, halfRes, dprOverride, paused, selection } =
+    useDev();
   const tick = useRef({ frames: 0, since: performance.now() });
   // the selection's outline, kept on it every frame so it follows a moving
   // doll or an edit from the inspector
@@ -65,17 +67,28 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     const t = tick.current;
     t.frames++;
     const now = performance.now();
-    if (now - t.since < 500) return;
+    const elapsed = now - t.since;
+    if (elapsed < 500) return;
+    const fps = Math.round((t.frames * 1000) / elapsed);
+    const ms = Number((elapsed / t.frames).toFixed(1));
+    const geometries = gl.info.memory.geometries;
+    const textures = gl.info.memory.textures;
+    const cur = devState();
     patch({
-      fps: Math.round((t.frames * 1000) / (now - t.since)),
+      fps,
       camera: camera.position
         .toArray()
         .map((n) => n.toFixed(1))
         .join(", "),
       calls: gl.info.render.calls,
       triangles: gl.info.render.triangles,
-      geometries: gl.info.memory.geometries,
-      textures: gl.info.memory.textures,
+      geometries,
+      textures,
+      programs: gl.info.programs?.length ?? 0,
+      geoBaseline: cur.geoBaseline ?? geometries,
+      texBaseline: cur.texBaseline ?? textures,
+      fpsHistory: pushSample(cur.fpsHistory, fps, 60),
+      msHistory: pushSample(cur.msHistory, ms, 60),
       lights: countLights(scene),
       objects: countObjects(scene),
       player: `${player.pos.x.toFixed(2)}, ${player.pos.z.toFixed(2)}`,
@@ -104,11 +117,14 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     };
   }, [scene, helpers]);
   useEffect(() => {
-    if (!halfRes) return;
+    patch({ geoBaseline: null, texBaseline: null });
+  }, [scene]);
+  useEffect(() => {
+    if (dprOverride === null && !halfRes) return;
     const before = window.devicePixelRatio;
-    setDpr(0.5);
+    setDpr(dprOverride !== null ? dprOverride : 0.5);
     return () => setDpr(Math.min(before, 1.5));
-  }, [halfRes, setDpr]);
+  }, [dprOverride, halfRes, setDpr]);
   // "never" also stops this probe's frames, so only the panel can resume.
   // Resuming restores the loop the scene chose: forcing "always" here would
   // keep a ?still=1 scene (and the frame cap's "demand") drawing nonstop in
@@ -252,6 +268,21 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
       actions.teleportToNearestNpc = null;
     };
   }, [player, area, get]);
+  useEffect(() => {
+    actions.stepFrame = () => {
+      gl.render(scene, get().camera);
+    };
+    actions.resetMemoryBaseline = () => {
+      patch({
+        geoBaseline: gl.info.memory.geometries,
+        texBaseline: gl.info.memory.textures,
+      });
+    };
+    return () => {
+      actions.stepFrame = null;
+      actions.resetMemoryBaseline = null;
+    };
+  }, [scene, gl, get]);
   // look at: free cam on, orbiting the selection from a little way off
   useEffect(() => {
     actions.focus = () => {

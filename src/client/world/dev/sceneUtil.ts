@@ -102,3 +102,63 @@ export function searchScene(
   });
   return { hits, total };
 }
+
+export type TriangleOffender = {
+  object: THREE.Mesh;
+  name: string;
+  type: string;
+  path: string;
+  instances: number;
+  triangles: number;
+  share: number;
+};
+
+function geometryTriangles(geometry: THREE.BufferGeometry): number {
+  if (geometry.index) {
+    return Math.floor(geometry.index.count / 3);
+  }
+  const pos = geometry.getAttribute("position");
+  return pos ? Math.floor(pos.count / 3) : 0;
+}
+
+function isEffectivelyVisible(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+    if (!p.visible) return false;
+  }
+  return true;
+}
+
+/**
+ * Top visible meshes by total triangles, accounting for `InstancedMesh.count`
+ * and indexed vs non-indexed geometries.
+ */
+export function topTriangleOffenders(
+  scene: THREE.Scene,
+  limit = 10,
+): TriangleOffender[] {
+  if (limit <= 0) return [];
+  const entries: Omit<TriangleOffender, "share">[] = [];
+  let totalTriangles = 0;
+  scene.traverse((o) => {
+    if (!isMesh(o) || !isEffectivelyVisible(o)) return;
+    const instances = isInstancedMesh(o) ? o.count : 1;
+    if (instances <= 0) return;
+    const triangles = geometryTriangles(o.geometry) * instances;
+    if (triangles <= 0) return;
+    totalTriangles += triangles;
+    entries.push({
+      object: o,
+      name: o.name || o.type,
+      type: o.type,
+      path: objectPath(o),
+      instances,
+      triangles,
+    });
+  });
+  if (totalTriangles === 0) return [];
+  entries.sort((a, b) => b.triangles - a.triangles);
+  return entries.slice(0, limit).map((e) => ({
+    ...e,
+    share: e.triangles / totalTriangles,
+  }));
+}

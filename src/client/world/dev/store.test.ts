@@ -132,6 +132,52 @@ test("canvas and actions defaults are safe no-ops", () => {
   assert.equal(actions.teleportTo, null);
   assert.equal(actions.teleportToNearestNpc, null);
   assert.equal(actions.focus, null);
+  assert.equal(actions.stepFrame, null);
+  assert.equal(actions.resetMemoryBaseline, null);
+});
+
+test("runtime render diagnostics fields default and update without persisting", () => {
+  const saved = new Map<string, string>();
+  const prevStorage = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "localStorage",
+  );
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k: string) => saved.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        saved.set(k, v);
+      },
+    },
+  });
+  try {
+    patch({
+      programs: 12,
+      geoBaseline: 40,
+      texBaseline: 18,
+      fpsHistory: [60, 58],
+      msHistory: [16.7, 17.2],
+      dprOverride: 1.3,
+    });
+    assert.equal(devState().programs, 12);
+    assert.equal(devState().geoBaseline, 40);
+    assert.equal(devState().texBaseline, 18);
+    assert.deepEqual(devState().fpsHistory, [60, 58]);
+    assert.deepEqual(devState().msHistory, [16.7, 17.2]);
+    assert.equal(devState().dprOverride, 1.3);
+    // none of the runtime fields should trigger a localStorage write
+    assert.equal(saved.size, 0);
+
+    resetPrefs();
+    assert.equal(devState().dprOverride, null);
+  } finally {
+    if (prevStorage) {
+      Object.defineProperty(globalThis, "localStorage", prevStorage);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  }
 });
 
 test("clampWalkSpeed and patch keep walkSpeed within bounds", () => {

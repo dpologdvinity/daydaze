@@ -43,3 +43,35 @@ export function isEditableTarget(
     Boolean(target.isContentEditable)
   );
 }
+
+/** Appends `value` to a rolling buffer capped at `max` entries. */
+export function pushSample(
+  samples: readonly number[],
+  value: number,
+  max = 60,
+): number[] {
+  if (max <= 0 || !Number.isFinite(value)) return [...samples];
+  const next = [...samples, value];
+  return next.length > max ? next.slice(next.length - max) : next;
+}
+
+/** Min, average, and max of a numeric sample buffer (zeros when empty). */
+export function sampleStats(samples: readonly number[]): {
+  min: number;
+  avg: number;
+  max: number;
+} {
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  let count = 0;
+  for (const s of samples) {
+    if (!Number.isFinite(s)) continue;
+    if (s < min) min = s;
+    if (s > max) max = s;
+    sum += s;
+    count++;
+  }
+  if (count === 0) return { min: 0, avg: 0, max: 0 };
+  return { min, avg: sum / count, max };
+}
