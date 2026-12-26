@@ -659,11 +659,7 @@ export const GARMENT_GEO = (() => {
     .map(([z, y]) => [-z, y] as const)
     .reverse();
   // down the right side to the hem, across, then up the left to the neck
-  return silhouette(
-    [...half, [-0.36, 0.0], ...left, [0, 0.9]].map(
-      ([z, y]) => [z ?? 0, y ?? 0] as const,
-    ),
-  );
+  return silhouette([...half, [-0.36, 0.0], ...left, [0, 0.9]]);
 })();
 
 /** The wire hanger over a garment: a shoulder triangle and a hook. */

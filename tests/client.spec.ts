@@ -573,6 +573,90 @@ test("character lab view tools pan with arrow keys, draw wireframe, isolate a pi
   expect(errors).toEqual([]);
 });
 
+/** A one-triangle GLB whose material uses an embedded 1x1 PNG (a blob: URL once parsed). */
+function glbWithEmbeddedTexture(): Buffer {
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const pad = (b: Buffer, fill = 0) =>
+    Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, fill)]);
+  const pos = Buffer.from(
+    new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1]).buffer,
+  );
+  const bin = pad(Buffer.concat([pos, png]));
+  const json = pad(
+    Buffer.from(
+      JSON.stringify({
+        asset: { version: "2.0" },
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0, name: "tex" }],
+        meshes: [
+          {
+            primitives: [
+              { attributes: { POSITION: 0, TEXCOORD_0: 1 }, material: 0 },
+            ],
+          },
+        ],
+        materials: [
+          { pbrMetallicRoughness: { baseColorTexture: { index: 0 } } },
+        ],
+        textures: [{ source: 0 }],
+        images: [{ bufferView: 2, mimeType: "image/png" }],
+        accessors: [
+          {
+            bufferView: 0,
+            componentType: 5126,
+            count: 3,
+            type: "VEC3",
+            min: [0, 0, 0],
+            max: [1, 1, 0],
+          },
+          { bufferView: 1, componentType: 5126, count: 3, type: "VEC2" },
+        ],
+        bufferViews: [
+          { buffer: 0, byteOffset: 0, byteLength: 36 },
+          { buffer: 0, byteOffset: 36, byteLength: 24 },
+          { buffer: 0, byteOffset: pos.length, byteLength: png.length },
+        ],
+        buffers: [{ byteLength: bin.length }],
+      }),
+    ),
+    0x20, // the JSON chunk pads with spaces
+  );
+  const head = Buffer.alloc(12);
+  head.writeUInt32LE(0x46546c67, 0);
+  head.writeUInt32LE(2, 4);
+  head.writeUInt32LE(12 + 8 + json.length + 8 + bin.length, 8);
+  const chunk = (b: Buffer, type: number) => {
+    const h = Buffer.alloc(8);
+    h.writeUInt32LE(b.length, 0);
+    h.writeUInt32LE(type, 4);
+    return Buffer.concat([h, b]);
+  };
+  return Buffer.concat([head, chunk(json, 0x4e4f534a), chunk(bin, 0x004e4942)]);
+}
+
+test("character lab imports a GLB with an embedded texture past the external-URL guard", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/?lab=character&quality=low");
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-lab-ready",
+    "true",
+  );
+  await page.getByRole("button", { name: "Imported GLB", exact: true }).click();
+  await page.getByLabel("Import GLB", { exact: true }).setInputFiles({
+    name: "textured.glb",
+    mimeType: "model/gltf-binary",
+    buffer: glbWithEmbeddedTexture(),
+  });
+  await expect(page.getByRole("status")).toContainText("textured.glb:");
+  expect(errors).toEqual([]);
+});
+
 test("character lab splits a hair mesh into pieces and merges them back", async ({
   page,
 }) => {

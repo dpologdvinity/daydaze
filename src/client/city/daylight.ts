@@ -60,10 +60,8 @@ export const cityHour = (date?: Date) =>
 /** Live weather override from the dev panel (development only); null is auto. */
 export type DevWeather = "clear" | WeatherKind | null;
 let devWeather: DevWeather = null;
-
-/** Dev panel: pin the weather live, or null to follow the clock / URL flag. */
+/** Dev panel: pin the weather live (only dev-only modules call this), or null to follow the clock / URL flag. */
 export function setDevWeather(weather: DevWeather): void {
-  if (!import.meta.env?.DEV) return;
   devWeather = weather;
   for (const fn of devListeners) fn();
 }
@@ -85,7 +83,7 @@ export function devWeatherReading(
 export function readWeather() {
   const date = cityDate();
   const hour = cityHour(date);
-  if (import.meta.env?.DEV && devWeather !== null) {
+  if (devWeather !== null) {
     return devWeatherReading(
       devWeather,
       hour,
