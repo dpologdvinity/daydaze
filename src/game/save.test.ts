@@ -1054,6 +1054,38 @@ test("a second tab's write is adopted, so the first tab never overwrites it", ()
   assert.equal(adopted?.coins, theirs.coins);
 });
 
+test("adopting another tab's save keeps the furthest car meet journal", () => {
+  const mine = createDefaultSave("Mine");
+  const withMeets = (save: SaveV1, carMeets: SaveV1["carMeets"]): SaveV1 => ({
+    ...save,
+    ...(carMeets ? { carMeets } : {}),
+  });
+  const adopt = (
+    stored: SaveV1["carMeets"],
+    current: SaveV1["carMeets"],
+  ): SaveV1["carMeets"] =>
+    adoptStoredSave(
+      withMeets(mine, current),
+      serializeSave(withMeets({ ...mine, coins: mine.coins + 1 }, stored)),
+      "Guest",
+    )?.carMeets;
+  // each journal field keeps its own maximum
+  assert.deepEqual(adopt({ slot: 2, attended: 1 }, { slot: 1, attended: 3 }), {
+    slot: 2,
+    attended: 3,
+  });
+  // a journal only this tab has is kept; one only the stored save has stays
+  assert.deepEqual(adopt(undefined, { slot: 4, attended: 2 }), {
+    slot: 4,
+    attended: 2,
+  });
+  assert.deepEqual(adopt({ slot: 5, attended: 2 }, undefined), {
+    slot: 5,
+    attended: 2,
+  });
+  assert.equal(adopt(undefined, undefined), undefined);
+});
+
 test("adoptStoredSave ignores our own echo, a cleared key and nothing new", () => {
   const mine = createDefaultSave("Mine");
   assert.equal(adoptStoredSave(mine, serializeSave(mine), "Guest"), null);

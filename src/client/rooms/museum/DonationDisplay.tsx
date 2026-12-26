@@ -2,6 +2,7 @@
 import { findById } from "../../../game/city/finds.ts";
 import { DONATION_CASE } from "../../../game/museum.ts";
 import { MUSEUM_ITEMS, museumItem } from "../../../game/museumDonations.ts";
+import { FIND_MODELS, HobbyProp } from "../shared/HobbyProp.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { donationDesk } from "./donationDesk.ts";
 
@@ -32,32 +33,22 @@ export function DonationDisplay() {
       {visible.map((id, index) => {
         const item = museumItem(id);
         const find = item?.kind === "city" ? findById(id.slice(5)) : undefined;
-        const round =
-          find?.set === "pins" ||
-          find?.set === "buttons" ||
-          find?.set === "tokens";
-        const stone = find?.set === "fossils" || find?.set === "charms";
-        return (
-          <mesh
+        const position: [number, number, number] = [
+          -0.85 + (index % 6) * 0.34,
+          0.85,
+          -0.19 + Math.floor(index / 6) * 0.36,
+        ];
+        return find ? (
+          <HobbyProp
             key={id}
-            position={[
-              -0.85 + (index % 6) * 0.34,
-              0.91,
-              -0.19 + Math.floor(index / 6) * 0.36,
-            ]}
-          >
-            {round ? (
-              <cylinderGeometry args={[0.09, 0.09, 0.035, 24]} />
-            ) : stone ? (
-              <dodecahedronGeometry args={[0.11, 1]} />
-            ) : (
-              <boxGeometry args={[0.22, 0.04, 0.15]} />
-            )}
-            <meshStandardMaterial
-              color={round ? "#b78d45" : stone ? "#ad8db1" : "#dfd4ac"}
-              roughness={0.48}
-              metalness={round ? 0.5 : 0.05}
-            />
+            model={FIND_MODELS[find.set]}
+            position={position}
+            size={0.23}
+          />
+        ) : (
+          <mesh key={id} position={position}>
+            <boxGeometry args={[0.22, 0.014, 0.15]} />
+            <meshStandardMaterial color="#dfd4ac" roughness={0.48} />
           </mesh>
         );
       })}

@@ -13,6 +13,7 @@ import { centerOf } from "../../../game/seats.ts";
 import { useQuality } from "../../world/quality.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
+import { HobbyProp } from "../shared/HobbyProp.tsx";
 import { cookingDisplay } from "./display.ts";
 
 const TOMATO: Record<StaticAssetDetail, string> = {
@@ -42,7 +43,7 @@ function Tomato(): JSX.Element {
     <Prop model={name} dir="food" width={0.16} depth={0.1168} height={0.1355} />
   );
   return (
-    <group ref={group} position={[0.08, 0.025, 0]}>
+    <group ref={group} position={[-0.1, 0.075, 0]}>
       <Suspense
         fallback={<Suspense fallback={null}>{model(TOMATO.low)}</Suspense>}
       >
@@ -70,13 +71,9 @@ export function CookingDisplay({
     <group position={[x, FURNITURE_CATALOG[surface.id].height, z]}>
       <AssetBoundary>
         <Suspense fallback={null}>
-          <Prop
-            model="wooden_cutting_board"
-            dir="food"
-            width={0.44}
-            depth={0.32}
-            height={0.025}
-          />
+          <HobbyProp model="cutting-board" position={[-0.13, 0, 0]} />
+          <HobbyProp model="pot" position={[0.24, 0, -0.13]} />
+          <HobbyProp model="tea-cup" position={[0.24, 0, 0.18]} />
           {tomato && <Tomato />}
         </Suspense>
       </AssetBoundary>

@@ -1873,6 +1873,88 @@ test("museum and find milestones settle rank coins across both ladders once", as
   sqlite.close();
 });
 
+test("hobby migrations preserve existing progress, cloud saves and weekly boards", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  try {
+    const files = readdirSync(MIGRATIONS)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const apply = (file: string) =>
+      sqlite.exec(readFileSync(new URL(file, MIGRATIONS), "utf8"));
+    for (const file of files.filter((name) => name < "0008")) apply(file);
+    addUser(sqlite, "u_a", "Ana");
+    addUser(sqlite, "u_b", "Ben");
+    const save = createDefaultSave("Ana");
+    save.progression.xp = { street: 123, fame: 456, hustle: 789 };
+    sqlite
+      .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)")
+      .run("u_a", serializeSave(save), NOW);
+    sqlite.exec(`
+      INSERT INTO progress (
+        user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
+        day, day_xp, rev, updated_at, city, events, challenges,
+        shifts, shift_at, lifted
+      ) VALUES (
+        'u_a', 123, 456, 789, 'fame:1', '["plaza"]', '{"bowling":123}',
+        7, 400, 12, 1234, '{"heist":8}', '{"y2k-night":99}',
+        '{"day":7,"done":["bowling"]}', '{"day":7,"today":1,"worked":{"barista":1}}',
+        1000, '[]'
+      );
+      INSERT INTO weekly_scores (week, game, user_id, score, at)
+        VALUES (1, 'bowling', 'u_a', 123, 1000);
+      INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+        VALUES (1, 'hustle', 'u_a', 40, 1000);
+    `);
+    const progress = () =>
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = 'u_a'").get();
+    const before = progress();
+    assert.ok(before);
+    const state = parseProgressRow(before);
+    assert.ok(state);
+    const storedSave = sqlite.prepare("SELECT * FROM saves").all();
+    const scores = sqlite.prepare("SELECT * FROM weekly_scores").all();
+    const xp = sqlite.prepare("SELECT * FROM weekly_xp").all();
+    for (const file of files.filter((name) => name >= "0008" && name < "0010"))
+      apply(file);
+
+    const upgraded = progress();
+    assert.ok(upgraded);
+    assert.deepEqual({ ...upgraded }, { ...before, hobbies: "[]" });
+    assert.deepEqual(parseProgressRow(upgraded), state);
+    assert.deepEqual(sqlite.prepare("SELECT * FROM saves").all(), storedSave);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM weekly_scores").all(),
+      scores,
+    );
+    assert.deepEqual(sqlite.prepare("SELECT * FROM weekly_xp").all(), xp);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM progress_score_receipts").all(),
+      [],
+    );
+
+    const receipt = sqlite.prepare(
+      "INSERT INTO progress_score_receipts (user_id, operation_id) VALUES (?, ?)",
+    );
+    receipt.run("u_a", "crafting:receipt");
+    assert.throws(
+      () => receipt.run("u_a", "crafting:receipt"),
+      /UNIQUE constraint/,
+    );
+    receipt.run("u_b", "crafting:receipt");
+    // Keep the migrated schema's account scoping and deletion behavior.
+    sqlite.prepare("DELETE FROM users WHERE id = ?").run("u_a");
+    assert.deepEqual(
+      sqlite
+        .prepare("SELECT user_id FROM progress_score_receipts")
+        .all()
+        .map((row) => row.user_id),
+      ["u_b"],
+    );
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u", "Collector");

@@ -38,6 +38,7 @@ import { useQuality } from "../world/quality.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useFarmState } from "./farm/farmSession.ts";
+import { MatureCrop } from "./farm/MatureCrop.tsx";
 import { useWorkClip } from "./shared/game3d/workClip.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
@@ -159,10 +160,12 @@ function HarvestBasket() {
 function CropModel({
   crop,
   stage,
+  plot,
   position,
 }: {
   crop: CropId | null;
   stage: number;
+  plot: number;
   position: [number, number, number];
 }) {
   if (!crop || stage <= 0) return null;
@@ -180,10 +183,16 @@ function CropModel({
           ? 0.9
           : 0.8;
 
-  return (
-    <group position={position}>
-      <ModelInstance path={modelPath} scale={scale} />
-    </group>
+  const fallback = <ModelInstance path={modelPath} scale={scale} />;
+  return stageNum === 4 ? (
+    <MatureCrop
+      crop={crop}
+      plot={plot}
+      position={position}
+      fallback={fallback}
+    />
+  ) : (
+    <group position={position}>{fallback}</group>
   );
 }
 
@@ -209,6 +218,7 @@ function CropField({ plots }: { plots: PlotState[] }) {
             <CropModel
               crop={plotState.crop}
               stage={growth.stage}
+              plot={i}
               position={[0, 0, 0]}
             />
           </group>
