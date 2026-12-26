@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
 import type { DevWeather } from "../../city/daylight.ts";
+import type { CameraPreset } from "./cameraPresets.ts";
 
 export type DevTab =
   "go" | "view" | "player" | "render" | "scene" | "audio" | "net";
@@ -116,6 +117,15 @@ export function nearestNpcTarget(
   return { x, z, yaw };
 }
 
+export const MIN_TURNTABLE_SPEED = 0.1;
+export const MAX_TURNTABLE_SPEED = 3;
+
+/** Clamps turntable auto-orbit angular speed (rad/s) into the supported range. */
+export function clampTurntableSpeed(value: number): number {
+  if (!Number.isFinite(value)) return 0.6;
+  return Math.min(MAX_TURNTABLE_SPEED, Math.max(MIN_TURNTABLE_SPEED, value));
+}
+
 /** State that only lasts for the page (pausing survives no reload). */
 export type DevState = DevStats &
   DevPrefs & {
@@ -128,6 +138,18 @@ export type DevState = DevStats &
     devWeather: DevWeather;
     /** Player walking speed multiplier (1 = normal, up to 5×). */
     walkSpeed: number;
+    /** Hide game HUD while keeping the WebGL canvas and dev panel visible. */
+    hideHud: boolean;
+    /** Auto-orbit free camera around its target each frame. */
+    turntable: boolean;
+    /** Turntable auto-orbit speed in radians per second. */
+    turntableSpeed: number;
+    /** Render walkable area surfaces/blockers wireframe at y = 0.05. */
+    showWalkArea: boolean;
+    /** Render directional light shadow camera frustum helpers. */
+    showShadowFrustums: boolean;
+    /** Render vertex normals helper on the selected mesh. */
+    showNormals: boolean;
     /** Geometry count captured on first sample or baseline reset. */
     geoBaseline: number | null;
     /** Texture count captured on first sample or baseline reset. */
@@ -230,6 +252,12 @@ const initialState = (): DevState => ({
   devHour: null,
   devWeather: null,
   walkSpeed: 1,
+  hideHud: false,
+  turntable: false,
+  turntableSpeed: 0.6,
+  showWalkArea: false,
+  showShadowFrustums: false,
+  showNormals: false,
   geoBaseline: null,
   texBaseline: null,
   fpsHistory: [],
@@ -259,6 +287,9 @@ export function patch(next: Partial<DevState>): void {
   const merged = { ...devState(), ...next };
   if (next.walkSpeed !== undefined) {
     merged.walkSpeed = clampWalkSpeed(next.walkSpeed);
+  }
+  if (next.turntableSpeed !== undefined) {
+    merged.turntableSpeed = clampTurntableSpeed(next.turntableSpeed);
   }
   if (next.opacity !== undefined) {
     merged.opacity = clampOpacity(next.opacity);
@@ -310,6 +341,12 @@ export function resetPrefs(): void {
     open: true,
     paused: false,
     walkSpeed: 1,
+    hideHud: false,
+    turntable: false,
+    turntableSpeed: 0.6,
+    showWalkArea: false,
+    showShadowFrustums: false,
+    showNormals: false,
     dprOverride: null,
     gizmoMode: "off",
   });
@@ -367,6 +404,8 @@ export const actions: {
   teleportToNearestNpc: (() => boolean) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
+  /** Turns the free camera on and eases it to a named preset around target. */
+  applyPreset: ((preset: CameraPreset) => void) | null;
   /** Renders one frame manually while the frameloop is paused. */
   stepFrame: (() => void) | null;
   /** Resets geometry and texture memory baselines to current counts. */
@@ -376,6 +415,7 @@ export const actions: {
   teleportTo: null,
   teleportToNearestNpc: null,
   focus: null,
+  applyPreset: null,
   stepFrame: null,
   resetMemoryBaseline: null,
 };

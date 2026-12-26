@@ -7,15 +7,18 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_PREFS,
   MAX_PANEL_OPACITY,
+  MAX_TURNTABLE_SPEED,
   MAX_WALK_SPEED,
   MIN_PANEL_HEIGHT,
   MIN_PANEL_OPACITY,
   MIN_PANEL_WIDTH,
+  MIN_TURNTABLE_SPEED,
   MIN_WALK_SPEED,
   PREFS_KEY,
   actions,
   canvas,
   clampOpacity,
+  clampTurntableSpeed,
   clampWalkSpeed,
   devState,
   getDevWalkSpeed,
@@ -137,8 +140,34 @@ test("canvas and actions defaults are safe no-ops", () => {
   assert.equal(actions.teleportTo, null);
   assert.equal(actions.teleportToNearestNpc, null);
   assert.equal(actions.focus, null);
+  assert.equal(actions.applyPreset, null);
   assert.equal(actions.stepFrame, null);
   assert.equal(actions.resetMemoryBaseline, null);
+});
+
+test("clampTurntableSpeed and patch keep turntableSpeed within bounds", () => {
+  assert.equal(clampTurntableSpeed(Number.NaN), 0.6);
+  assert.equal(clampTurntableSpeed(0), MIN_TURNTABLE_SPEED);
+  assert.equal(clampTurntableSpeed(99), MAX_TURNTABLE_SPEED);
+  assert.equal(clampTurntableSpeed(1.5), 1.5);
+  patch({
+    turntableSpeed: 10,
+    hideHud: true,
+    turntable: true,
+    showWalkArea: true,
+    showShadowFrustums: true,
+    showNormals: true,
+  });
+  assert.equal(devState().turntableSpeed, MAX_TURNTABLE_SPEED);
+  assert.equal(devState().hideHud, true);
+  assert.equal(devState().showWalkArea, true);
+  resetPrefs();
+  assert.equal(devState().turntableSpeed, 0.6);
+  assert.equal(devState().hideHud, false);
+  assert.equal(devState().turntable, false);
+  assert.equal(devState().showWalkArea, false);
+  assert.equal(devState().showShadowFrustums, false);
+  assert.equal(devState().showNormals, false);
 });
 
 test("runtime render diagnostics fields default and update without persisting", () => {
