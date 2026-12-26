@@ -19,6 +19,7 @@ import {
 import { createApi, type Fetch } from "./api.ts";
 import { FakeSocket, FakeTimers } from "./fakes.ts";
 import {
+  HEARTBEAT_MS,
   MOVE_INTERVAL_MS,
   OnlineSession,
   type SessionStatus,
@@ -297,6 +298,22 @@ test("movement is throttled below the server limit and always sends the latest",
   assert.equal(MOVE_INTERVAL_MS >= 1000 / 15, true);
 
   assert.equal(session.sendMove(NaN, 0, 0, "walk"), false);
+});
+
+test("a standing player resends her pose every heartbeat until she leaves (#1426)", async () => {
+  const { session, socket, timers } = await joined();
+  socket.sent.length = 0;
+  session.sendMove(3, 4, 1, "idle");
+  assert.equal(sentBy(socket).length, 1);
+  timers.advance(HEARTBEAT_MS);
+  const beats = sentBy(socket);
+  assert.equal(beats.length, 2);
+  assert.ok(beats[1].type === "update" && beats[1].entity.x === 3);
+  timers.advance(HEARTBEAT_MS);
+  assert.equal(sentBy(socket).length, 3);
+  session.leaveRoom();
+  timers.advance(HEARTBEAT_MS * 3);
+  assert.equal(sentBy(socket).length, 3);
 });
 
 test("a dropped socket reconnects and re-announces the latest position", async () => {

@@ -24,6 +24,12 @@ import type { Schedule, TransportStatus } from "./WebSocketTransport.ts";
 export const MOVE_INTERVAL_MS = 1000 / 12;
 /** Remote players render this far in the past, between two received states. */
 export const INTERPOLATION_DELAY_MS = 100;
+/**
+ * A standing player resends her pose this often, so one update lost to a
+ * dropped or half-dead socket cannot leave the server (and friends' venue
+ * lists) on an old position for good (#1426).
+ */
+export const HEARTBEAT_MS = 5000;
 const MAX_COPY = 99;
 
 export type SessionStatus = "idle" | "offline" | "ready" | TransportStatus;
@@ -128,6 +134,7 @@ export class OnlineSession {
   private pose: Pose = { x: 0, z: 0, yaw: 0, action: "idle" };
   private lastMoveAt = -Infinity;
   private cancelMove: (() => void) | null = null;
+  private cancelBeat: (() => void) | null = null;
 
   constructor(options: OnlineSessionOptions) {
     this.api = options.api;
@@ -359,6 +366,8 @@ export class OnlineSession {
     this.homeOwner = null;
     this.cancelMove?.();
     this.cancelMove = null;
+    this.cancelBeat?.();
+    this.cancelBeat = null;
     this.players.clear();
     this.off = [];
     transport?.close();
@@ -629,6 +638,8 @@ export class OnlineSession {
 
   private flushMove(): void {
     this.lastMoveAt = this.now();
+    this.cancelBeat?.();
+    this.cancelBeat = this.schedule(() => this.flushMove(), HEARTBEAT_MS);
     const entity = this.entity(this.pose);
     if (entity) this.send({ type: "update", entity });
   }
