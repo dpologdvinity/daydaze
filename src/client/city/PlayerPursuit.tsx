@@ -17,6 +17,8 @@ import {
 import {
   findPursuitSpawn,
   OFFICER_STOP_DISTANCE,
+  STALL_REDISPATCH_MS,
+  stallMs,
 } from "../../game/wanted/pursuitSpawn.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { npcSpawnClear, stepNpcActor } from "../world/npcSolids.ts";
@@ -53,6 +55,7 @@ export function PlayerPursuit({ player }: { player: Player }) {
     let captureMs = 0;
     let respondingInCar = false;
     let nextDispatch = 0;
+    let stalled = 0;
     let intervention: { start: Vec2; officer: Vec2; until: number } | null =
       null;
     let previous = performance.now();
@@ -112,11 +115,16 @@ export function PlayerPursuit({ player }: { player: Player }) {
             : (at) => npcSpawnClear(CITY_AREA, statics, at, 0),
         );
         unit = start && [start[0], start[1]];
+        stalled = 0;
       }
-      if (onWheels !== respondingInCar) captureMs = 0;
+      if (onWheels !== respondingInCar) {
+        captureMs = 0;
+        stalled = 0;
+      }
       respondingInCar = onWheels;
 
       let sees = false;
+      let redispatch = false;
       let distance = Infinity;
       if (unit) {
         const dx = target[0] - unit[0];
@@ -152,13 +160,25 @@ export function PlayerPursuit({ player }: { player: Player }) {
           const moved = Math.hypot(next[0] - unit[0], next[1] - unit[1]);
           unit[0] = next[0];
           unit[1] = next[1];
+          if (!respondingInCar) {
+            stalled = stallMs(stalled, step, moved, dt);
+            redispatch = stalled >= STALL_REDISPATCH_MS;
+          }
           distance = Math.hypot(target[0] - unit[0], target[1] - unit[1]);
           walk.current.speed = dt > 0 ? (moved * 1000) / dt : 0;
         }
         pursuer.x = unit[0];
         pursuer.z = unit[1];
         pursuer.travel += step;
-        if (step === 0) walk.current.speed = 0;
+        if (step === 0) {
+          walk.current.speed = 0;
+          stalled = 0;
+        }
+        if (redispatch) {
+          unit = null;
+          stalled = 0;
+          nextDispatch = now;
+        }
       }
       pursuer.cruiser = unit !== null && respondingInCar;
       const group = officer.current;
