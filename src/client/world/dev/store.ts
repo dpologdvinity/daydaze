@@ -31,6 +31,7 @@ export type DevStats = {
   triangles: number;
   geometries: number;
   textures: number;
+  programs: number;
   lights: number;
   objects: number;
   player: string;
@@ -127,6 +128,16 @@ export type DevState = DevStats &
     devWeather: DevWeather;
     /** Player walking speed multiplier (1 = normal, up to 5×). */
     walkSpeed: number;
+    /** Geometry count captured on first sample or baseline reset. */
+    geoBaseline: number | null;
+    /** Texture count captured on first sample or baseline reset. */
+    texBaseline: number | null;
+    /** Rolling FPS history (capped at 60 samples). */
+    fpsHistory: readonly number[];
+    /** Rolling frame-time (ms) history (capped at 60 samples). */
+    msHistory: readonly number[];
+    /** Explicit DPR override from the dev panel, or null for automatic. */
+    dprOverride: number | null;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -219,12 +230,18 @@ const initialState = (): DevState => ({
   devHour: null,
   devWeather: null,
   walkSpeed: 1,
+  geoBaseline: null,
+  texBaseline: null,
+  fpsHistory: [],
+  msHistory: [],
+  dprOverride: null,
   fps: 0,
   camera: "",
   calls: 0,
   triangles: 0,
   geometries: 0,
   textures: 0,
+  programs: 0,
   lights: 0,
   objects: 0,
   player: "",
@@ -293,6 +310,7 @@ export function resetPrefs(): void {
     open: true,
     paused: false,
     walkSpeed: 1,
+    dprOverride: null,
     gizmoMode: "off",
   });
 }
@@ -349,9 +367,15 @@ export const actions: {
   teleportToNearestNpc: (() => boolean) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
+  /** Renders one frame manually while the frameloop is paused. */
+  stepFrame: (() => void) | null;
+  /** Resets geometry and texture memory baselines to current counts. */
+  resetMemoryBaseline: (() => void) | null;
 } = {
   teleport: null,
   teleportTo: null,
   teleportToNearestNpc: null,
   focus: null,
+  stepFrame: null,
+  resetMemoryBaseline: null,
 };

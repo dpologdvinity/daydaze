@@ -10,6 +10,7 @@ import {
   objectBox,
   objectPath,
   searchScene,
+  topTriangleOffenders,
 } from "./sceneUtil.ts";
 
 test("searchScene matches names and types, capped, with the full count", () => {
@@ -108,4 +109,109 @@ test("objectBox boxes a plain object, and an instanced mesh without an instance"
   // no instance picked: the whole batch's box
   const whole = objectBox(batch, null, new THREE.Box3());
   assert.deepEqual(whole.min.toArray(), [6.5, -0.5, -0.5]);
+});
+
+test("topTriangleOffenders sorts indexed, non-indexed, and instanced meshes by total triangles", () => {
+  const scene = new THREE.Scene();
+
+  // Indexed box: 12 triangles
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+  );
+  box.name = "single-box";
+  scene.add(box);
+
+  // Non-indexed triangle soup: 2 triangles
+  const nonIndexedGeo = new THREE.BufferGeometry();
+  nonIndexedGeo.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(new Array<number>(18).fill(0), 3),
+  );
+  const soup = new THREE.Mesh(nonIndexedGeo, new THREE.MeshBasicMaterial());
+  soup.name = "soup";
+  scene.add(soup);
+
+  // Instanced box: 12 * 5 = 60 triangles
+  const instanced = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+    5,
+  );
+  instanced.name = "boxes";
+  const group = new THREE.Group();
+  group.name = "props";
+  group.add(instanced);
+  scene.add(group);
+
+  // Hidden mesh and zero-instance batch should be excluded
+  const hidden = new THREE.Mesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+  );
+  hidden.visible = false;
+  scene.add(hidden);
+
+  const hiddenGroup = new THREE.Group();
+  hiddenGroup.visible = false;
+  hiddenGroup.add(
+    new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshBasicMaterial(),
+    ),
+  );
+  scene.add(hiddenGroup);
+
+  const emptyBatch = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial(),
+    0,
+  );
+  scene.add(emptyBatch);
+
+  const top = topTriangleOffenders(scene, 2);
+  assert.equal(top.length, 2);
+  assert.equal(top[0].name, "boxes");
+  assert.equal(top[0].instances, 5);
+  assert.equal(top[0].triangles, 60);
+  assert.equal(top[0].path, "Scene > props > boxes");
+  assert.ok(Math.abs(top[0].share - 60 / 74) < 1e-9);
+  assert.equal(top[1].name, "single-box");
+  assert.equal(top[1].instances, 1);
+  assert.equal(top[1].triangles, 12);
+
+  const all = topTriangleOffenders(scene, 10);
+  assert.equal(all.length, 3);
+  assert.equal(all[2].name, "soup");
+  assert.equal(all[2].triangles, 2);
+
+  assert.deepEqual(topTriangleOffenders(scene, 0), []);
+  assert.deepEqual(topTriangleOffenders(new THREE.Scene(), 10), []);
+});
+
+test("topTriangleOffenders respects geometry.drawRange and empty geometries", () => {
+  const scene = new THREE.Scene();
+
+  const partialGeo = new THREE.BoxGeometry(1, 1, 1);
+  partialGeo.setDrawRange(6, 12);
+  const partial = new THREE.Mesh(partialGeo, new THREE.MeshBasicMaterial());
+  partial.name = "partial";
+  scene.add(partial);
+
+  const zeroRangeGeo = new THREE.BoxGeometry(1, 1, 1);
+  zeroRangeGeo.setDrawRange(0, 0);
+  scene.add(new THREE.Mesh(zeroRangeGeo, new THREE.MeshBasicMaterial()));
+
+  const clampedGeo = new THREE.BoxGeometry(1, 1, 1);
+  clampedGeo.setDrawRange(100, 50);
+  scene.add(new THREE.Mesh(clampedGeo, new THREE.MeshBasicMaterial()));
+
+  const emptyGeo = new THREE.BufferGeometry();
+  scene.add(new THREE.Mesh(emptyGeo, new THREE.MeshBasicMaterial()));
+
+  const top = topTriangleOffenders(scene, 10);
+  assert.equal(top.length, 1);
+  assert.equal(top[0].name, "partial");
+  assert.equal(top[0].triangles, 4);
+  assert.equal(top[0].share, 1);
 });
