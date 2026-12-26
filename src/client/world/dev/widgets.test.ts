@@ -1,0 +1,68 @@
+// Component test for the dev panel's CopyButton: click copies, flashes
+// "Copied", and an empty or failing copy leaves the label alone.
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, test } from "node:test";
+import { installDom } from "../../test-dom.ts";
+
+type Rtl = typeof import("@testing-library/react");
+type Widgets = typeof import("./widgets.tsx");
+
+// A suite, not top-level hooks: with test isolation off, root hooks wrap every
+// file in the run and would leave the DOM globals set for the other tests.
+describe("CopyButton", () => {
+  let restoreDom: () => void;
+  let rtl: Rtl;
+  let widgets: Widgets;
+  let h: typeof import("react").createElement;
+
+  before(async () => {
+    restoreDom = installDom();
+    h = (await import("react")).createElement;
+    rtl = await import("@testing-library/react");
+    widgets = await import("./widgets.tsx");
+  });
+  after(() => restoreDom());
+  afterEach(() => rtl.cleanup());
+
+  /** Replace `navigator.clipboard` with a stub that records its writes. */
+  function stubClipboard(fails = false): string[] {
+    const writes: string[] = [];
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (t: string) => {
+          writes.push(t);
+          return fails
+            ? Promise.reject(new Error("denied"))
+            : Promise.resolve();
+        },
+      },
+      configurable: true,
+    });
+    return writes;
+  }
+
+  test("copies the text and flashes Copied", async () => {
+    const writes = stubClipboard();
+    rtl.render(
+      h(widgets.CopyButton, { label: "Copy", getText: () => "hello" }),
+    );
+    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
+    await rtl.waitFor(() => rtl.screen.getByRole("button", { name: "Copied" }));
+    assert.deepEqual(writes, ["hello"]);
+  });
+
+  test("ignores empty text", () => {
+    const writes = stubClipboard();
+    rtl.render(h(widgets.CopyButton, { label: "Copy", getText: () => "" }));
+    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
+    assert.deepEqual(writes, []);
+  });
+
+  test("keeps its label when the clipboard rejects", async () => {
+    stubClipboard(true);
+    rtl.render(h(widgets.CopyButton, { label: "Copy", getText: () => "x" }));
+    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
+    await new Promise((r) => setTimeout(r, 20));
+    assert.ok(rtl.screen.getByRole("button", { name: "Copy" }));
+  });
+});
