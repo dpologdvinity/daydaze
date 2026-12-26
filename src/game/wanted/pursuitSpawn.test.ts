@@ -10,7 +10,11 @@ import {
   type SolidVolume,
 } from "../solids.ts";
 import type { Vec2 } from "../walk.ts";
-import { findPursuitSpawn } from "./pursuitSpawn.ts";
+import {
+  findPursuitSpawn,
+  STALL_REDISPATCH_MS,
+  stallMs,
+} from "./pursuitSpawn.ts";
 
 const nearby: SolidVolume[] = [];
 const mtv = { x: 0, z: 0, depth: 0 };
@@ -57,4 +61,23 @@ test("a cruiser retains its original dispatch, and a blocked foot patrol waits",
     ),
     null,
   );
+});
+
+test("stall time grows only while an officer wants to move but cannot", () => {
+  assert.equal(stallMs(0, 0.1, 0.1, 50), 0);
+  assert.equal(stallMs(500, 0.1, 0.1, 50), 0);
+  assert.equal(stallMs(500, 0.1, 0.01, 50), 550);
+  assert.equal(stallMs(500, 0, 0, 50), 0);
+  let stalled = 0;
+  for (let t = 0; t < STALL_REDISPATCH_MS; t += 50)
+    stalled = stallMs(stalled, 0.1, 0, 50);
+  assert.ok(stalled >= STALL_REDISPATCH_MS);
+});
+
+test("a stalled officer is re-dispatched to a clear approach once the target is behind an obstacle", () => {
+  const clear = (at: Vec2) => Math.hypot(at[0] - 3, at[1]) > 1;
+  const target: Vec2 = [6, 0];
+  const at = findPursuitSpawn(CITY_AREA, target, 0, clear);
+  assert.ok(at);
+  assert.ok(Math.hypot(at[0] - target[0], at[1] - target[1]) >= 7);
 });
