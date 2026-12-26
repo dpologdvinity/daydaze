@@ -27,7 +27,7 @@ import { CopyButton, Section, SliderRow } from "./widgets.tsx";
  * to a preset resolution and restoring size, pixel ratio, and camera aspect
  * immediately after reading back the frame.
  */
-function captureScreenshot(preset: ShotResPresetId): void {
+export function captureScreenshot(preset: ShotResPresetId): void {
   const { scene, gl } = canvas;
   const camera = canvas.camera();
   if (!scene || !gl || !camera) return;

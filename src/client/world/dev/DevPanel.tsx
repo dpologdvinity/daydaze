@@ -105,7 +105,7 @@ import { NetLog } from "./NetExtras.tsx";
 import { PlayerExtras } from "./PlayerExtras.tsx";
 import { RenderSection } from "./RenderSection.tsx";
 import { SceneTree } from "./SceneTree.tsx";
-import { ViewExtras } from "./ViewExtras.tsx";
+import { captureScreenshot, ViewExtras } from "./ViewExtras.tsx";
 import {
   MAX_PANEL_OPACITY,
   MAX_WALK_SPEED,
@@ -1519,7 +1519,7 @@ export function DevPanel({
             onClose={() => setPaletteOpen(false)}
             onGo={onGo}
             onGame={onGame}
-            onScreenshot={screenshot}
+            onScreenshot={() => captureScreenshot("viewport")}
           />
           <div
             className="dp-resize-handle"
