@@ -579,8 +579,8 @@ function glbWithEmbeddedTexture(): Buffer {
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
     "base64",
   );
-  const pad = (b: Buffer) =>
-    Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4)]);
+  const pad = (b: Buffer, fill = 0) =>
+    Buffer.concat([b, Buffer.alloc((4 - (b.length % 4)) % 4, fill)]);
   const pos = Buffer.from(
     new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1]).buffer,
   );
@@ -623,6 +623,7 @@ function glbWithEmbeddedTexture(): Buffer {
         buffers: [{ byteLength: bin.length }],
       }),
     ),
+    0x20, // the JSON chunk pads with spaces
   );
   const head = Buffer.alloc(12);
   head.writeUInt32LE(0x46546c67, 0);
