@@ -201,6 +201,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
     ["apartment-photos", "apartment"],
   ],
+  [/^src\/client\/rooms\/aquascape\//, ["apartment-aquarium"]],
   [
     /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
     "photo-booth-exterior",

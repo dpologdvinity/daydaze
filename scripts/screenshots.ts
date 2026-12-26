@@ -1641,6 +1641,42 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  // the customizable home aquarium (src/client/rooms/aquascape/): tank, plants,
+  // hardscape and the warm tank light, beside a lamp and sofa for scale
+  (() => {
+    const base = homeShot(
+      "apartment-aquarium",
+      [at("aquarium-tank", 3, 0), at("sofa", 3, 3, 0, 2), at("lamp", 6, 0)],
+      "1.2,1.5,0.6,0,0.7,-2.5",
+    );
+    return {
+      ...base,
+      act: async (page: Page) => {
+        await page.evaluate(() => {
+          localStorage.setItem(
+            "daydaze-save-v1",
+            JSON.stringify({
+              home: {
+                locked: true,
+                furniture: [
+                  { id: "aquarium-tank", cell: [3, 0], rotation: 0 },
+                  { id: "sofa", cell: [3, 3], rotation: 2 },
+                  { id: "lamp", cell: [6, 0], rotation: 0 },
+                ],
+                aquascape: {
+                  fish: "betta",
+                  plants: true,
+                  lighting: "warm",
+                  hardscape: "stone",
+                },
+              },
+            }),
+          );
+        });
+        await page.reload();
+      },
+    };
+  })(),
   // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
   // the set-down (the capture waits for the walk to end, so the final frame is
   // the vase set down; the doll mid-carry is the apartment-carry-walk frame)
