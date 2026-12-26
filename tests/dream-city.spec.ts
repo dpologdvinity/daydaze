@@ -156,14 +156,15 @@ for (const [spot, at, triangleLimit] of [
         const probe: unknown = Reflect.get(window, "__dd");
         const get: unknown =
           typeof probe === "object" && probe ? Reflect.get(probe, "get") : null;
-        const state: unknown = typeof get === "function" ? get() : null;
+        const state: unknown =
+          typeof get === "function" ? Reflect.apply(get, probe, []) : null;
         const invalidate: unknown =
           typeof state === "object" && state
             ? Reflect.get(state, "invalidate")
             : null;
         if (typeof invalidate !== "function")
           throw new Error("No scene to draw");
-        invalidate(2);
+        Reflect.apply(invalidate, state, [2]);
       });
     });
     console.log(`${spot} (${at}): ${triangles} triangles, ${calls} draw calls`);
