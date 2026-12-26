@@ -5,6 +5,7 @@ import test from "node:test";
 import {
   COUGH_DROP_MAX,
   COUGH_DROP_MS,
+  COVERED_RANGE_MULT,
   COUGH_MAX_DIST,
   DEFAULT_COLD,
   FEVER_PATCH_MAX,
@@ -33,6 +34,7 @@ import {
   coughSuppressChance,
   coughSuppressed,
   coverLeakChance,
+  coverRangeMult,
   feverPatchActive,
   grabTissue,
   isImmune,
@@ -674,6 +676,78 @@ test("indoor/outdoor air and incomplete elbow vs tissue cover scale transmission
   const none = sneezeInfectionChance({ ...base, coverKind: "none" });
   assert.ok(none > elbow && elbow > tissue && tissue > 0);
   assert.equal(coverLeakChance("none"), 1);
+  assert.equal(coverRangeMult("none"), 1);
+  assert.equal(coverRangeMult("elbow"), COVERED_RANGE_MULT);
+  assert.equal(coverRangeMult("tissue"), COVERED_RANGE_MULT);
+});
+
+test("covered sneezes and coughs have a much higher infection range", () => {
+  const fromPos: [number, number] = [0, 0];
+  const base = {
+    fromPos,
+    fromYaw: 0,
+    targetMasked: false,
+    sneezerMasked: false,
+  };
+  const farSneeze = SNEEZE_MAX_DIST + 1;
+  assert.equal(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, farSneeze],
+      coverKind: "none",
+    }),
+    0,
+  );
+  assert.ok(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, farSneeze],
+      coverKind: "elbow",
+    }) > 0,
+  );
+  assert.ok(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, farSneeze],
+      coverKind: "tissue",
+    }) > 0,
+  );
+  assert.equal(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, SNEEZE_MAX_DIST * COVERED_RANGE_MULT + 0.1],
+      coverKind: "elbow",
+    }),
+    0,
+  );
+
+  const farCough = COUGH_MAX_DIST + 1;
+  assert.equal(
+    coughInfectionChance({ ...base, toPos: [0, farCough], coverKind: "none" }),
+    0,
+  );
+  assert.ok(
+    coughInfectionChance({
+      ...base,
+      toPos: [0, farCough],
+      coverKind: "elbow",
+    }) > 0,
+  );
+  assert.ok(
+    coughInfectionChance({
+      ...base,
+      toPos: [0, farCough],
+      coverKind: "tissue",
+    }) > 0,
+  );
+  assert.equal(
+    coughInfectionChance({
+      ...base,
+      toPos: [0, COUGH_MAX_DIST * COVERED_RANGE_MULT + 0.1],
+      coverKind: "elbow",
+    }),
+    0,
+  );
 });
 
 test("time-of-day and rain raise NPC cold prevalence realistically", () => {

@@ -100,6 +100,8 @@ export const OUTDOOR_SPREAD_MULT = 0.8;
 /** Share of droplets blocked by elbow vs tissue cover. */
 export const ELBOW_BLOCK_CHANCE = 0.85;
 export const TISSUE_BLOCK_CHANCE = 0.99;
+/** Range multiplier for covered sneezes and coughs (far higher reach). */
+export const COVERED_RANGE_MULT = 3;
 
 export type CoverKind = "none" | "elbow" | "tissue";
 
@@ -108,6 +110,11 @@ export function coverLeakChance(kind: CoverKind): number {
   if (kind === "tissue") return 1 - TISSUE_BLOCK_CHANCE;
   if (kind === "elbow") return 1 - ELBOW_BLOCK_CHANCE;
   return 1;
+}
+
+/** Distance multiplier for a given cover method (covered reaches much farther). */
+export function coverRangeMult(kind: CoverKind): number {
+  return kind === "none" ? 1 : COVERED_RANGE_MULT;
 }
 
 /** Incubation window before symptoms appear (wall-clock ms, ~1-3 game days). */
@@ -228,8 +235,8 @@ export function npcColdSeverity(
 
 /**
  * Chance (0..1) that a sneeze from `fromPos` facing `fromYaw` infects someone
- * at `toPos`. Masks on either person block droplets. Beyond 2.6 m or outside
- * the 70-degree forward cone, chance is 0.
+ * at `toPos`. Masks on either person block droplets. Beyond max reach
+ * (longer for covered sneezes) or outside the 70-degree forward cone, chance is 0.
  */
 export function sneezeInfectionChance(params: {
   fromPos: Vec2;
@@ -254,7 +261,8 @@ export function sneezeInfectionChance(params: {
   const dz = toPos[1] - fromPos[1];
   const dist = Math.hypot(dx, dz);
   if (!Number.isFinite(dist) || !Number.isFinite(fromYaw)) return 0;
-  if (dist > SNEEZE_MAX_DIST) return 0;
+  const maxDist = SNEEZE_MAX_DIST * coverRangeMult(coverKind);
+  if (dist > maxDist) return 0;
   const envMult =
     indoor === true
       ? INDOOR_SPREAD_MULT
@@ -265,7 +273,7 @@ export function sneezeInfectionChance(params: {
   if (dist > 0.05) {
     const angle = Math.abs(turnBetween(fromYaw, yawTowards(fromPos, toPos)));
     if (angle > SNEEZE_HALF_ANGLE) return 0;
-    const distFactor = Math.max(0, 1 - dist / SNEEZE_MAX_DIST);
+    const distFactor = Math.max(0, 1 - dist / maxDist);
     const angleFactor = Math.max(0, 1 - angle / SNEEZE_HALF_ANGLE);
     // Slightly gentler angle falloff than linear so near-face sneezes still hit.
     return Math.min(
@@ -277,9 +285,9 @@ export function sneezeInfectionChance(params: {
 }
 
 /**
- * Chance (0..1) that an uncovered cough from `fromPos` facing `fromYaw`
- * infects someone at `toPos`. Shorter reach and lower chance than a sneeze;
- * masks block it.
+ * Chance (0..1) that a cough from `fromPos` facing `fromYaw` infects someone
+ * at `toPos`. Shorter base reach and lower chance than a sneeze; covered coughs
+ * reach much farther; masks block it.
  */
 export function coughInfectionChance(params: {
   fromPos: Vec2;
@@ -296,7 +304,8 @@ export function coughInfectionChance(params: {
     params.toPos[0] - params.fromPos[0],
     params.toPos[1] - params.fromPos[1],
   );
-  if (dist > COUGH_MAX_DIST) return 0;
+  const maxDist = COUGH_MAX_DIST * coverRangeMult(params.coverKind ?? "none");
+  if (dist > maxDist) return 0;
   return base * (COUGH_PEAK_CHANCE / SNEEZE_PEAK_CHANCE);
 }
 

@@ -237,7 +237,8 @@ function Walker({ index }: { index: number }) {
         fromYaw: coldDesk.yaw,
         toPos: [now.x, now.z],
         targetMasked: false,
-        sneezerMasked: coldDesk.cold.masked || coldDesk.lastSneezeCovered,
+        sneezerMasked: coldDesk.cold.masked,
+        coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
         indoor: false,
       });
       if (chance > 0) {
