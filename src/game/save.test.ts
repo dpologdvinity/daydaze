@@ -90,6 +90,7 @@ test("createDefaultSave uses the default look and auto quality", () => {
     onboarded: false,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -168,6 +169,7 @@ test("a save round-trips through serializeSave and loadSave", () => {
     onboarded: true,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: {
       kind: "cat",
@@ -296,6 +298,7 @@ test("a save from before the swimsuit slot still loads", () => {
     onboarded: true,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -391,6 +394,7 @@ test("loadSave keeps a valid name when the look is bad", () => {
     onboarded: true,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -459,6 +463,7 @@ test("loadSave keeps a valid look when the name is bad", () => {
     onboarded: true,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -666,6 +671,7 @@ test("loadSave salvages valid fields from a wrong version", () => {
     onboarded: true,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -1046,6 +1052,38 @@ test("a second tab's write is adopted, so the first tab never overwrites it", ()
   const theirs = { ...mine, coins: mine.coins + 500 };
   const adopted = adoptStoredSave(mine, serializeSave(theirs), "Guest");
   assert.equal(adopted?.coins, theirs.coins);
+});
+
+test("adopting another tab's save keeps the furthest car meet journal", () => {
+  const mine = createDefaultSave("Mine");
+  const withMeets = (save: SaveV1, carMeets: SaveV1["carMeets"]): SaveV1 => ({
+    ...save,
+    ...(carMeets ? { carMeets } : {}),
+  });
+  const adopt = (
+    stored: SaveV1["carMeets"],
+    current: SaveV1["carMeets"],
+  ): SaveV1["carMeets"] =>
+    adoptStoredSave(
+      withMeets(mine, current),
+      serializeSave(withMeets({ ...mine, coins: mine.coins + 1 }, stored)),
+      "Guest",
+    )?.carMeets;
+  // each journal field keeps its own maximum
+  assert.deepEqual(adopt({ slot: 2, attended: 1 }, { slot: 1, attended: 3 }), {
+    slot: 2,
+    attended: 3,
+  });
+  // a journal only this tab has is kept; one only the stored save has stays
+  assert.deepEqual(adopt(undefined, { slot: 4, attended: 2 }), {
+    slot: 4,
+    attended: 2,
+  });
+  assert.deepEqual(adopt({ slot: 5, attended: 2 }, undefined), {
+    slot: 5,
+    attended: 2,
+  });
+  assert.equal(adopt(undefined, undefined), undefined);
 });
 
 test("adoptStoredSave ignores our own echo, a cleared key and nothing new", () => {

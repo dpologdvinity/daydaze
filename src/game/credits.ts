@@ -146,6 +146,13 @@ export const CREDITS: readonly {
         usedFor: "Confirming a city collectible discovery.",
       },
       {
+        title: "XP Gain",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Qvantor/sounds/878620/",
+        usedFor: "Museum donation reward.",
+      },
+      {
         title: "Paper Folding 01",
         author: "Anthousai",
         license: "CC0 1.0",
@@ -242,7 +249,8 @@ export const CREDITS: readonly {
         author: "moma18",
         license: "CC0 1.0",
         url: "https://freesound.org/people/moma18/sounds/540008/",
-        usedFor: "Watering at the apartment grow station; trimmed and faded.",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
       },
       {
         title: "cut topiary.wav",
@@ -250,7 +258,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/zepurple/sounds/540265/",
         usedFor:
-          "Harvesting at the apartment grow station; trimmed and level adjusted.",
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
       },
       {
         title: "Item Get",
@@ -827,6 +835,14 @@ export const CREDITS: readonly {
   {
     title: "3D models",
     entries: [
+      {
+        title: "Antique Drum Revolving Bookcase Table",
+        author: "mana5677",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/antique-drum-revolving-bookcase-table-e0808dd33e19497bad4fd3689c5a42f3",
+        usedFor:
+          "Thrift restoration project and two apartment finishes, in three detail levels.",
+      },
       {
         title: "Free Vintage Instant Film Camera 3d Model",
         author: "mah.in",
@@ -3333,6 +3349,112 @@ export const CREDITS: readonly {
         usedFor: "Zoo savanna zebras, with idle, walk and run clips.",
       },
       {
+        title: "Wicker Basket",
+        author: "Dudzy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/8f1a56956f5d454fa67c637a707fc9b0",
+        usedFor: "Craft studio shelf (three detail levels).",
+      },
+      {
+        title: "Fishing Bobber Red & White",
+        author: "cody977",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/bf30a035c30340c3a0e3db1c7788a3a5",
+        usedFor: "Animated fishing float (three detail levels).",
+      },
+      {
+        title: "Simple Button",
+        author: "Blender3D",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c43d7365730c4d15ad20181b31d4d363",
+        usedFor:
+          "City button keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Ensign Midget (model 55) — a miniature camera",
+        author: "Virtual Museums of Małopolska",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/6b166fb7157f4416b4bd509484c98696",
+        usedFor:
+          "City miniature keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "I Heart Lightning Charm",
+        author: "vivaciousdark",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/b32a5eb14d304a1b9b02eedadbfa49d7",
+        usedFor:
+          "City charm keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Wooden cutting board",
+        author: "Enkarra",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90ca8b84767543f8aee1427954df4323",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Fossil - photogrammetry",
+        author: "scotdiver",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/4690d103c9ac40dbab64cd4a096e135c",
+        usedFor:
+          "City fossil keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Waw-7bcca5 Roman Enamelled Disc Brooch",
+        author: "WestMidlandsFLA",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/28ac69c31023476cb568d68b24a35d27",
+        usedFor:
+          "City pin keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Papers & Envelopes",
+        author: "Michael V",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/303f54d7a6e84aad9af3f341c2fa4ad7",
+        usedFor:
+          "City postcard keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Kitchen Cooking Pot",
+        author: "Replexx",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c2acd4b4956c4a04a7bd7402bf918743",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Old fishing reel",
+        author: "radioape",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ac429a9eefc84591bcd1ed0fed1b07fd",
+        usedFor: "Fishing rod reel (three detail levels).",
+      },
+      {
+        title: "Roll of Stamps",
+        author: "josephcan232",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cfdbc2a701d1456faad2fa2f42617ffa",
+        usedFor:
+          "City stamp keepsakes and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Old Tea Cup",
+        author: "Saba.Lanchava",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/eec2cfa2536d42239b3b3c1ca2021c51",
+        usedFor: "Home cooking station (three detail levels).",
+      },
+      {
+        title: "Brass Coins",
+        author: "kirubis",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/3f9bc2a0d4c04b548799c5a10ac08be3",
+        usedFor:
+          "City token keepsakes and museum exhibits (three detail levels).",
+      },
+      {
         title: "Heirloom Tomato",
         author: "Abby Crawford",
         license: "CC-BY 4.0",
@@ -4717,6 +4839,38 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/chicken-rigged-6e3b93c078114c52bfe4cfa08b9843eb",
         usedFor:
           "Sunny Acres Farm chickens, with idle, walk, peck and sit clips.",
+      },
+      {
+        title: "Seth Becker Foliage - Carrot",
+        author: "sbecker2048",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/70ce290a382f413fbc60ceb3fb4ffce2",
+        usedFor:
+          "Mature carrot plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Tomato Plant",
+        author: "zvanstone",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e0b559690e384fc0a9f3a05913f609c4",
+        usedFor:
+          "Mature tomato plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Maize Corn Plant",
+        author: "gilles.schaeck",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5fd3b104d8104519b061469c365d4974",
+        usedFor:
+          "Mature corn plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Wheat",
+        author: "DittyDos",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/16dfae0b9c3d46f5a0c33a8bf4831248",
+        usedFor:
+          "Mature wheat plants at Sunny Acres Farm (three detail levels).",
       },
       {
         title: "Fruit and vegetable basket",

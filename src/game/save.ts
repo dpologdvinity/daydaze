@@ -8,15 +8,20 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
-import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
-import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
+import { cleanRestoration, type Restoration } from "./restoration.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -55,6 +60,7 @@ import {
 } from "./challenges.ts";
 import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
 import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+import { cleanMuseumDonations } from "./museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
 import {
   cleanCrafts,
@@ -151,6 +157,8 @@ export type SaveV1 = {
   visited: RoomId[];
   /** Public city collectibles discovered permanently. */
   finds: readonly string[];
+  /** City objects and rare discovery certificates accepted by the museum. */
+  donations: readonly string[];
   /** Photography assignments completed, independent of local print retention. */
   photoAssignments?: PhotoAssignmentId[];
   /** Closet sets whose reward you've claimed (collections.ts). */
@@ -174,6 +182,7 @@ export type SaveV1 = {
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
   bouquet: Bouquet | null;
+  restoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
@@ -284,6 +293,7 @@ export function createDefaultSave(name: string): SaveV1 {
     onboarded: false,
     visited: [],
     finds: [],
+    donations: [],
     sets: [],
     pet: null,
     farm: createDefaultFarm(),
@@ -331,6 +341,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const coins = save.get("coins");
   const hobbyCoins = save.get("hobbyCoins");
   const bouquet = save.get("bouquet");
+  const restoration = cleanRestoration(save.get("restoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
@@ -407,6 +418,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
         : save.size > 0,
     visited: cleanVisited(save.get("visited")),
     finds: cleanFinds(save.get("finds")),
+    donations: cleanMuseumDonations(save.get("donations")),
     ...(photoAssignments.length ? { photoAssignments } : {}),
     sets: cleanSets(save.get("sets")),
     pet: validatePet(save.get("pet")),
@@ -421,6 +433,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     contests: cleanContests(save.get("contests")),
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
+    ...(restoration ? { restoration } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
@@ -450,14 +463,12 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
-  // Photo journals pay guest Fame once for ids the stored copy lacks.
-  const photoAssignments = mergePhotoAssignments(
-    stored.photoAssignments ?? [],
-    current.photoAssignments ?? [],
-  );
+  // Photo journals pay guest Fame once for ids the stored copy lacks, before
+  // the hobby merge unions them in (it would otherwise hide them as known).
+  const storedPhotos = stored.photoAssignments ?? [];
   const base = withPhotoAssignments(
     stored,
-    photoAssignments,
+    mergePhotoAssignments(storedPhotos, current.photoAssignments ?? []),
     guestPhotoRewards,
   );
   let merged = mergeHobbyRecords(base, current);
@@ -476,6 +487,9 @@ export function adoptStoredSave(
       garden: { ...merged.garden, produce: materials.garden.produce },
     };
   }
+  const carMeets = mergeCarMeetJournal(base.carMeets, current.carMeets);
+  if (carMeets !== merged.carMeets)
+    merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
   return payHobbyMilestones(payMergedHobbyScores(base, merged, Date.now()));
 }
 

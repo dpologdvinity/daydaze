@@ -51,6 +51,7 @@ export function Collections({
   claimed,
   bests,
   finds,
+  donations,
   crafts,
   cooking,
   pet,
@@ -67,6 +68,7 @@ export function Collections({
   claimed: readonly string[];
   bests: Bests;
   finds: readonly string[];
+  donations: readonly string[];
   crafts: CraftSave;
   cooking: CookingSave;
   pet: PetSave | null;
@@ -115,7 +117,9 @@ export function Collections({
               </button>
             ))}
           </div>
-          {tab === "City finds" && <CityFindJournal found={finds} />}
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>

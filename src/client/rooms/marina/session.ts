@@ -145,9 +145,10 @@ export function tick(now: number) {
       since: now,
       biteAt: now + biteDelay(s.seed) * 1000,
     });
-  } else if (s.phase === "waiting" && now >= s.biteAt)
+  } else if (s.phase === "waiting" && now >= s.biteAt) {
+    void playSoundFile("fish-land", 0.28);
     fishing.set({ phase: "bite", since: now });
-  else if (s.phase === "bite" && now > s.biteAt + HOOK_WINDOW * 1000)
+  } else if (s.phase === "bite" && now > s.biteAt + HOOK_WINDOW * 1000)
     land(strike(s.seed, s.distance, HOOK_WINDOW + 1, spotDef.species), now);
   else if (s.phase === "result" && now - s.since >= SHOW * 1000) {
     if (tripOver(s.trip)) {

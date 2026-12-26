@@ -1,8 +1,14 @@
 // Eight instanced groups of small city keepsakes. Collection uses the live
 // walk position so leaving the item, sitting or riding cancels the action.
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import * as THREE from "three";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import {
+  staticAssetDetail,
+  type StaticAssetDetail,
+} from "../../game/graphics.ts";
+import { useQuality } from "../world/quality.ts";
+import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
+import { FIND_MODELS, HobbyPropSet } from "../rooms/shared/HobbyProp.tsx";
 import {
   CITY_FINDS,
   FIND_SETS,
@@ -29,52 +35,100 @@ const COLORS: Record<FindSet, string> = {
 };
 const SETS = typedKeys(FIND_SETS);
 
-function FindBatch({ set, found }: { set: FindSet; found: readonly string[] }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const items = useMemo(
-    () => CITY_FINDS.filter((item) => item.set === set),
-    [set],
-  );
-  const geometry = useMemo(() => {
-    if (set === "postcards" || set === "stamps")
-      return new THREE.BoxGeometry(0.28, 0.025, 0.2);
-    if (set === "tokens" || set === "pins" || set === "buttons")
-      return new THREE.CylinderGeometry(0.12, 0.12, 0.045, 20);
-    if (set === "charms") return new THREE.OctahedronGeometry(0.15);
-    if (set === "fossils") return new THREE.DodecahedronGeometry(0.14, 1);
-    return new THREE.BoxGeometry(0.18, 0.24, 0.18);
-  }, [set]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const scratch = new THREE.Object3D();
-    const collected = new Set(found);
-    geometry.computeBoundingBox();
-    const y = FIND_GROUND_Y - (geometry.boundingBox?.min.y ?? 0);
-    let index = 0;
-    for (const item of items) {
-      if (collected.has(item.id)) continue;
-      scratch.position.set(item.position[0], y, item.position[1]);
-      scratch.rotation.y = index * 0.73;
-      scratch.updateMatrix();
-      mesh.current.setMatrixAt(index++, scratch.matrix);
-    }
-    mesh.current.count = index;
-    mesh.current.instanceMatrix.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [found, geometry, items]);
+type Placement = readonly [number, number, number, number];
+const DETAILS: readonly StaticAssetDetail[] = ["low", "medium", "high"];
+
+/** The mounted variant records its detail after its model has loaded. */
+function LoadedFindBatch({
+  set,
+  detail,
+  at,
+}: {
+  set: FindSet;
+  detail: StaticAssetDetail;
+  at: readonly Placement[];
+}) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    const attribute = `data-city-find-${set}-${detail}`;
+    canvas.setAttribute(attribute, "true");
+    return () => canvas.removeAttribute(attribute);
+  }, [canvas, set, detail]);
+  return <HobbyPropSet model={FIND_MODELS[set]} detail={detail} at={at} />;
+}
+
+function FindBatch({
+  set,
+  detail,
+  at,
+}: {
+  set: FindSet;
+  detail: StaticAssetDetail;
+  at: readonly Placement[];
+}) {
+  if (at.length === 0) return null;
   return (
-    <instancedMesh
-      ref={mesh}
-      args={[geometry, undefined, items.length]}
-      raycast={() => {}}
+    <AssetSlot
+      fallback={at.map(([x, y, z, yaw]) => (
+        <mesh key={`${x},${z}`} position={[x, y + 0.035, z]} rotation-y={yaw}>
+          <boxGeometry args={[0.14, 0.07, 0.14]} />
+          <meshStandardMaterial color={COLORS[set]} />
+        </mesh>
+      ))}
     >
-      <meshStandardMaterial
-        color={COLORS[set]}
-        roughness={0.5}
-        metalness={set === "tokens" || set === "pins" ? 0.55 : 0.1}
-      />
-    </instancedMesh>
+      <LoadedFindBatch set={set} detail={detail} at={at} />
+    </AssetSlot>
+  );
+}
+
+function FindModels({ found }: { found: readonly string[] }) {
+  const quality = useQuality();
+  const [cell, setCell] = useState<readonly [number, number, number] | null>(
+    null,
+  );
+  const active = useRef<readonly [number, number, number] | null>(null);
+  useFrame(({ camera }) => {
+    const x = Math.round(camera.position.x / 2) * 2;
+    const z = Math.round(camera.position.z / 2) * 2;
+    const y = Math.round(camera.position.y / 2) * 2;
+    const previous = active.current;
+    if (previous?.[0] === x && previous[1] === y && previous[2] === z) return;
+    // A new render cell is needed only after the camera crosses its boundary.
+    const next = [x, y, z] as const;
+    active.current = next;
+    setCell(next);
+  });
+  const batches = useMemo(() => {
+    if (!cell) return [];
+    const [x, y, z] = cell;
+    const collected = new Set(found);
+    return SETS.flatMap((set) => {
+      const at: Record<StaticAssetDetail, Placement[]> = {
+        low: [],
+        medium: [],
+        high: [],
+      };
+      for (const item of CITY_FINDS) {
+        if (item.set !== set || collected.has(item.id)) continue;
+        const distance =
+          (item.position[0] - x) ** 2 + (item.position[1] - z) ** 2 + y ** 2;
+        if (distance > 34 ** 2) continue;
+        at[staticAssetDetail(quality, distance)].push([
+          item.position[0],
+          FIND_GROUND_Y,
+          item.position[1],
+          item.position[0] * 0.73,
+        ]);
+      }
+      return DETAILS.map((detail) => ({ set, detail, at: at[detail] }));
+    });
+  }, [cell, found, quality]);
+  return (
+    <>
+      {batches.map(({ set, detail, at }) => (
+        <FindBatch key={`${set}-${detail}`} set={set} detail={detail} at={at} />
+      ))}
+    </>
   );
 }
 
@@ -115,11 +169,5 @@ export function CityFinds({ player }: { player: Player }) {
       cityFindDesk.set({ near: id });
     }
   });
-  return (
-    <>
-      {SETS.map((set) => (
-        <FindBatch key={set} set={set} found={found} />
-      ))}
-    </>
-  );
+  return <FindModels found={found} />;
 }

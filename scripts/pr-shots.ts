@@ -99,6 +99,7 @@ export const UI_SHOTS: Readonly<Record<string, readonly string[]>> = {
   "EventCalendar.tsx": ["event-calendar"],
   "FoodHud.tsx": ["hungry-hud"],
   "FurnitureShelf.tsx": ["thrift-closed", "thrift-temple"],
+  "RestorationPanel.tsx": ["thrift-temple", "apartment"],
   "MoodSwitch.tsx": ["hud-venue-nav", "hud-mobile-dance"],
   "GameMenu.tsx": [
     "menu-ladders",
@@ -179,8 +180,18 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
-  [/^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/, ["city-find-low"]],
-  [/^src\/client\/rooms\/crafting\//, ["clay-day", "clay-day-crafting"]],
+  [
+    /^src\/client\/rooms\/museum\/(?:Donation|donation|useMuseum)/,
+    ["museum-donations"],
+  ],
+  [
+    /^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/,
+    ["city-find-low", "city-find-ultra"],
+  ],
+  [
+    /^src\/client\/rooms\/crafting\//,
+    ["clay-day", "clay-day-crafting", "clay-day-keepsakes"],
+  ],
   [
     /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
     ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
@@ -773,6 +784,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/farm\/harvest-basket/,
     ["farm-harvest-basket", "farm-harvest-basket-low"],
   ],
+  [
+    /^public\/models\/farm\/(?:carrot|tomato|corn|wheat)-ripe-/,
+    ["farm-ripe-crops-low", "farm-ripe-crops-ultra"],
+  ],
   [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
   [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],
   [/^public\/models\/bakery\//, ["patisserie", "ube-bakery-counter"]],
@@ -952,7 +967,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [
     /^src\/client\/rooms\/shared\/Fishing\.tsx$|^src\/client\/rooms\/shared\/(?:seaWater|beachProps)\.ts$|^src\/client\/rooms\/shared\/Palm\.tsx$/,
-    ["open-water", "city-beach"],
+    ["open-water", "city-beach", "marina-fishing-props"],
   ],
   [
     /^src\/client\/rooms\/shared\/(?:Jumbotron|Stands)\.tsx$/,

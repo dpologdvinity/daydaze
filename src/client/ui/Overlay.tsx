@@ -86,17 +86,6 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
-const WeeklyBoards = lazy(() =>
-  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
-);
-const CarPicker = lazy(() =>
-  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
-);
-const PouchPanel = lazy(() =>
-  import("../inventory/PouchPanel.tsx").then((m) => ({
-    default: m.PouchPanel,
-  })),
-);
 const TaxiPanel = lazy(() =>
   import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
 );
@@ -120,6 +109,11 @@ const GasMartPanel = lazy(() =>
     default: m.GasMartPanel,
   })),
 );
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
 const WeedShopPanel = lazy(() =>
   import("../inventory/WeedShopPanel.tsx").then((m) => ({
     default: m.WeedShopPanel,
@@ -135,6 +129,9 @@ const CityFindAction = lazy(() =>
     default: m.CityFindAction,
   })),
 );
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+);
 const LadderPanel = lazy(() =>
   import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
 );
@@ -143,6 +140,9 @@ const TitlePicker = lazy(() =>
 );
 const ShopPanel = lazy(() =>
   import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
 );
 
 function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
@@ -967,11 +967,9 @@ export function Overlay({
             <LazyPanel>
               <LadderPanel progression={progression} shifts={shifts} />
             </LazyPanel>
-            {ONLINE && (
-              <LazyPanel>
-                <WeeklyBoards />
-              </LazyPanel>
-            )}
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"

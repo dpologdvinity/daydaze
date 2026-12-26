@@ -112,9 +112,18 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     () => import("../rooms/range/RangePanel.tsx"),
     "RangePanel",
   ),
-  museum: panel(
-    () => import("../rooms/museum/ExhibitsPanel.tsx"),
-    "ExhibitsPanel",
+  museum: games(
+    [
+      "Exhibits",
+      panel(() => import("../rooms/museum/ExhibitsPanel.tsx"), "ExhibitsPanel"),
+    ],
+    [
+      "Donations",
+      panel(
+        () => import("../rooms/museum/DonationsPanel.tsx"),
+        "DonationsPanel",
+      ),
+    ],
   ),
   aquarium: games(
     [

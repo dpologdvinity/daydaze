@@ -3,19 +3,22 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
+import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
 import { earn } from "../../src/game/wallet.ts";
-import { addXp } from "../../src/game/progression/progression.ts";
+import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
-import type { Ladder } from "../../src/game/progression/progression.ts";
+import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import {
   earnedHobbyScores,
   freeHobbyPractices,
   confirmHobbyScores,
   mergeHobbyUpload,
+  mergeHobbyRecords,
 } from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
@@ -537,7 +540,7 @@ export async function persistAccountSaveWithRev(
       ? mergeHobbyUpload(stored, save, hobbiesOnly, (game, id) =>
           known.has(`${game}:${id}`),
         )
-      : save;
+      : mergeHobbyRecords(save, save);
     const initial = stored ? from.state : importGuestProgress(from.state, save);
     const paid = applyHobbyMilestones(initial, combined);
     const scored = await settleHobbyScores(
@@ -552,13 +555,20 @@ export async function persistAccountSaveWithRev(
     const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
     const base = { ...combined, hobbyCoins: included };
     const restored = earn(base.coins, priorCoins - included);
-    const milestoneCoins = addXp(
-      progressionOf(initial),
-      "hustle",
-      paid.xp,
-    ).coins;
+    const milestoneCoins = LADDERS.reduce(
+      (coins, ladder) =>
+        coins +
+        addXp(progressionOf(initial), ladder, paid.xp[ladder] ?? 0).coins,
+      0,
+    );
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
+    const photoAssignments = mergePhotoAssignments(
+      stored?.photoAssignments ?? [],
+      save.photoAssignments ?? [],
+    );
+    // Client-created photo journals are collectibles, not authoritative XP events.
     const owned = {
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
@@ -570,7 +580,14 @@ export async function persistAccountSaveWithRev(
           true,
         ),
       ),
+      ...(carMeets ? { carMeets } : {}),
+      ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
+    };
+    const hobbyXp = {
+      street: (paid.xp.street ?? 0) + (scored.xp.street ?? 0),
+      fame: (paid.xp.fame ?? 0) + (scored.xp.fame ?? 0),
+      hustle: (paid.xp.hustle ?? 0) + (scored.xp.hustle ?? 0),
     };
     if (
       await write(
@@ -581,8 +598,7 @@ export async function persistAccountSaveWithRev(
         {
           scores: scored.scores,
           receipts: scored.receipts,
-          hobbyXp: scored.xp,
-          ...(paid.xp > 0 ? { xp: { ladder: "hustle", amount: paid.xp } } : {}),
+          hobbyXp,
           save: owned,
         },
         now,

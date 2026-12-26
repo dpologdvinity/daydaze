@@ -56,6 +56,7 @@ interface SavedGame {
   garage?: string[];
   records?: string[];
   finds?: string[];
+  donations?: string[];
   bouquet?: unknown;
   car?: { id: string; rims: string; glow: string; wrap: string; at: number[] };
   look?: Partial<
@@ -7936,6 +7937,42 @@ test("city finds: pick up a sidewalk discovery and retain it after reload", asyn
   ).toContainText("Downtown Sunburst pin");
 });
 
+test("museum donations preserve the city find and pay once", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await seedSave(page, { finds: ["downtown-1"] });
+  await page.goto(`${STILL}&room=museum`, { timeout: 150_000 });
+  await expect(roomTitle(page)).toHaveText("Museo ng Little Manila", {
+    timeout: 150_000,
+  });
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  const panel = page.getByRole("region", { name: "Museum donations" });
+  const donate = panel.getByRole("button", {
+    name: "Donate Downtown Sunburst pin",
+  });
+  await donate.click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+  await expect(donate).toHaveCount(0);
+  await expect
+    .poll(() => readSave(page).then((save) => save.donations))
+    .toEqual(["city:downtown-1"]);
+  expect((await readSave(page)).finds).toEqual(["downtown-1"]);
+  await page.reload();
+  await page
+    .getByRole("group", { name: "Games here" })
+    .getByRole("button", { name: "Donations" })
+    .click();
+  await expect(
+    panel.getByRole("list", { name: "Donated discoveries" }),
+  ).toContainText("Downtown Sunburst pin");
+});
+
 test("Clay Day keeps a crafted basket and spends the selected materials", async ({
   page,
 }) => {
@@ -8192,6 +8229,33 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   ).toBeDisabled();
 });
 
+test("restore a thrift antique and place it in the apartment", async ({
+  page,
+}) => {
+  await seedSave(page, { coins: 100 });
+  await page.goto("/?room=thrift-temple&quality=low&still=1&time=12:00");
+  await page.getByRole("button", { name: "Buy worn table · 25 coins" }).click();
+  await expect(
+    page.getByText("Project acquired. Continue in your apartment."),
+  ).toBeVisible();
+  await page.goto("/?room=apartment&quality=low&still=1");
+  for (const name of ["Clean the table", "Sand the wood", "Dark walnut finish"])
+    await page.getByRole("button", { name, exact: true }).click();
+  await page
+    .getByRole("button", { name: "Restored antique · walnut (1 left)" })
+    .click();
+  await page
+    .getByRole("button", { name: "Empty cell 1, 1", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Restored antique · walnut at 1, 1" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Restored antique · walnut at 1, 1" }),
+  ).toBeVisible();
+});
+
 test("cancelled telescope walk can be requested again", async ({ page }) => {
   await page.goto(
     "/?quality=low&still=1&room=hotel-rooftop&at=0,5.2&time=23:00&weather=clear",
@@ -8204,7 +8268,7 @@ test("cancelled telescope walk can be requested again", async ({ page }) => {
   ).toBeVisible();
 });
 
-// Parked: the City map click stalls on SwiftShader CI (#1510).
+// Parked: the final City map click stalls in PR CI (#1510).
 test.fixme("city car meet checks in a nearby parked car once", async ({
   page,
 }) => {

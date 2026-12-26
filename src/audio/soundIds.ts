@@ -81,6 +81,7 @@ export type OneShotId =
   | "splash"
   | "find-pickup"
   | "find-discovery"
+  | "museum-donation"
   | "craft-paper"
   | "craft-straw"
   | "craft-ceramic"
