@@ -4,7 +4,6 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import { clampToArea } from "../../game/area.ts";
 import { DEFAULT_LOOK } from "../../game/look.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
@@ -15,7 +14,13 @@ import {
   responseFor,
   starsOf,
 } from "../../game/wanted/wanted.ts";
+import {
+  findPursuitSpawn,
+  OFFICER_STOP_DISTANCE,
+} from "../../game/wanted/pursuitSpawn.ts";
 import { Doll } from "../avatar/Doll.tsx";
+import { npcSpawnClear, stepNpcActor } from "../world/npcSolids.ts";
+import { getCityStatics } from "./cityStaticStore.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
 import { driving } from "../world/driving.ts";
@@ -36,24 +41,6 @@ const CRUISER_SPEED = 14;
 const OFFICER_LOOK = { ...DEFAULT_LOOK, outfitColor: "#172c50" };
 
 export const pursuer = { cruiser: false, x: 0, z: 0, yaw: 0, travel: 0 };
-
-function spawnNear(target: Vec2, heading: number): Vec2 | null {
-  for (const distance of [17, 12, 8]) {
-    for (let i = 0; i < 8; i++) {
-      const angle = heading + (i * Math.PI) / 4;
-      const at = clampToArea(CITY_AREA, [
-        target[0] - Math.sin(angle) * distance,
-        target[1] - Math.cos(angle) * distance,
-      ]);
-      if (
-        Math.hypot(at[0] - target[0], at[1] - target[1]) >= 7 &&
-        hasPoliceSight(at, target, CITY_AREA.blockers)
-      )
-        return at;
-    }
-  }
-  return null;
-}
 
 export function PlayerPursuit({ player }: { player: Player }) {
   const { stars } = wantedHud.use();
@@ -90,6 +77,15 @@ export function PlayerPursuit({ player }: { player: Player }) {
       const car = driving.session?.kind === "city" ? driving.session.car : null;
       const onWheels = car !== null;
       const target: Vec2 = car?.position ?? player.walk.pos;
+      if (
+        unit &&
+        respondingInCar &&
+        !onWheels &&
+        !npcSpawnClear(CITY_AREA, getCityStatics(), unit, 0)
+      ) {
+        unit = null;
+        nextDispatch = now;
+      }
       if (intervention) {
         if (now > intervention.until) intervention = null;
         else if (
@@ -106,7 +102,15 @@ export function PlayerPursuit({ player }: { player: Player }) {
       }
       if (!unit && now >= nextDispatch) {
         nextDispatch = now + 500;
-        const start = spawnNear(target, player.yaw);
+        const statics = getCityStatics();
+        const start = findPursuitSpawn(
+          CITY_AREA,
+          target,
+          player.yaw,
+          onWheels
+            ? undefined
+            : (at) => npcSpawnClear(CITY_AREA, statics, at, 0),
+        );
         unit = start && [start[0], start[1]];
       }
       if (onWheels !== respondingInCar) captureMs = 0;
@@ -124,18 +128,37 @@ export function PlayerPursuit({ player }: { player: Player }) {
           hasPoliceSight(unit, target, CITY_AREA.blockers);
         const speed = respondingInCar ? CRUISER_SPEED : OFFICER_SPEED;
         const step = sees
-          ? Math.min(Math.max(0, distance - 2.4), (speed * dt) / 1000)
+          ? Math.min(
+              Math.max(0, distance - OFFICER_STOP_DISTANCE),
+              (speed * dt) / 1000,
+            )
           : 0;
         if (step > 0) {
           pursuer.yaw = Math.atan2(-dz, dx);
-          unit[0] += (step * dx) / distance;
-          unit[1] += (step * dz) / distance;
-          distance -= step;
+          const next = respondingInCar
+            ? ([
+                unit[0] + (step * dx) / distance,
+                unit[1] + (step * dz) / distance,
+              ] as const)
+            : stepNpcActor(
+                officer.current,
+                CITY_AREA,
+                getCityStatics(),
+                unit,
+                target,
+                0,
+                step,
+              );
+          const moved = Math.hypot(next[0] - unit[0], next[1] - unit[1]);
+          unit[0] = next[0];
+          unit[1] = next[1];
+          distance = Math.hypot(target[0] - unit[0], target[1] - unit[1]);
+          walk.current.speed = dt > 0 ? (moved * 1000) / dt : 0;
         }
         pursuer.x = unit[0];
         pursuer.z = unit[1];
         pursuer.travel += step;
-        walk.current.speed = step > 0 ? speed : 0;
+        if (step === 0) walk.current.speed = 0;
       }
       pursuer.cruiser = unit !== null && respondingInCar;
       const group = officer.current;
@@ -184,7 +207,13 @@ export function PlayerPursuit({ player }: { player: Player }) {
   return stars > 0 ? (
     <Suspense fallback={null}>
       <group ref={officer} visible={false}>
-        <Doll look={OFFICER_LOOK} mood="idle" walk={walk} seed={78} />
+        <Doll
+          look={OFFICER_LOOK}
+          mood="idle"
+          walk={walk}
+          seed={78}
+          scriptedNpcMotion
+        />
       </group>
     </Suspense>
   ) : null;

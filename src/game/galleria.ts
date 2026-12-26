@@ -57,6 +57,32 @@ export const STORE_WIDTH = 5;
 /** Where each store's clerk stands, in its doorway. */
 export const clerkSpot = (store: Store): Vec2 => [store.x, NORTH_Z + 0.9];
 
+const SHOPPER_STROLL = { x: 2, z: 2.6, rx: 5, rz: 3.2 } as const;
+const BROWSING_SECONDS = 5;
+const STROLL_RATE = 0.22;
+const SHOPPER_LAP = (2 * Math.PI) / STROLL_RATE + BROWSING_SECONDS;
+
+type ShopperPose = { x: number; z: number; yaw: number; speed: number };
+
+/** Two shoppers share a route with a half-lap of separation even when one
+ * pauses. The turn at the north end faces Curl & Chrome's storefront. */
+export function shopperAt(
+  shopper: number,
+  time: number,
+  out: ShopperPose,
+): void {
+  const phase = (time + (shopper * SHOPPER_LAP) / 2) % SHOPPER_LAP;
+  const walking = phase >= BROWSING_SECONDS;
+  const angle = Math.PI + Math.max(0, phase - BROWSING_SECONDS) * STROLL_RATE;
+  const { x, z, rx, rz } = SHOPPER_STROLL;
+  out.x = x + Math.sin(angle) * rx;
+  out.z = z + Math.cos(angle) * rz;
+  const dx = Math.cos(angle) * rx;
+  const dz = -Math.sin(angle) * rz;
+  out.yaw = walking ? Math.atan2(dx, dz) : Math.atan2(-out.x, NORTH_Z - out.z);
+  out.speed = walking ? Math.hypot(dx, dz) * STROLL_RATE : 0;
+}
+
 /** The atrium fountain off the main walk, and backless benches on its
  * south side, facing it. */
 export const FOUNTAIN: Vec2 = [-7.5, 0.5];

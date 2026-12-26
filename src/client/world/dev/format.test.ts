@@ -2,7 +2,14 @@
 // and editable-target detection for the backquote toggle shortcut.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { budgetTone, formatHour, fpsTone, isEditableTarget } from "./format.ts";
+import {
+  budgetTone,
+  formatHour,
+  fpsTone,
+  isEditableTarget,
+  pushSample,
+  sampleStats,
+} from "./format.ts";
 
 test("formatHour pads hours and minutes", () => {
   assert.equal(formatHour(0), "00:00");
@@ -45,4 +52,28 @@ test("isEditableTarget detects form controls and contentEditable", () => {
     isEditableTarget({ tagName: "DIV", isContentEditable: true }),
     true,
   );
+});
+
+test("pushSample appends and caps without mutating input", () => {
+  const input = [1, 2, 3];
+  const out = pushSample(input, 4, 3);
+  assert.deepEqual(input, [1, 2, 3]);
+  assert.deepEqual(out, [2, 3, 4]);
+  assert.deepEqual(pushSample([1, 2], Number.NaN, 3), [1, 2]);
+  assert.deepEqual(pushSample([1, 2], 3, 0), [1, 2]);
+  assert.deepEqual(pushSample([], 10, 2), [10]);
+});
+
+test("sampleStats computes min, avg, max and handles empty or non-finite inputs", () => {
+  assert.deepEqual(sampleStats([]), { min: 0, avg: 0, max: 0 });
+  assert.deepEqual(sampleStats([Number.NaN, Infinity]), {
+    min: 0,
+    avg: 0,
+    max: 0,
+  });
+  assert.deepEqual(sampleStats([10, 20, 30, Number.NaN]), {
+    min: 10,
+    avg: 20,
+    max: 30,
+  });
 });

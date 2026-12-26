@@ -45,7 +45,7 @@ export type SolidShape =
       readonly r: number;
     };
 
-export type SolidRole = "solid" | "seat";
+export type SolidRole = "solid" | "seat" | "person";
 
 export type SolidVolume = {
   readonly id: string;
@@ -432,7 +432,7 @@ export function supportAtInto(
   const count = queryNearbySolids(statics, dynamics, x, z, radius, _nearby);
   for (let i = 0; i < count; i++) {
     const solid = _nearby[i];
-    if (!Number.isFinite(solid.topY)) continue;
+    if (solid.role === "person" || !Number.isFinite(solid.topY)) continue;
     if (solid.topY <= bestY || solid.topY > maxTop) continue;
     if (solid.baseY > solid.topY) continue;
     if (circleVsSolidMtv(x, z, radius, solid, _mtv)) {

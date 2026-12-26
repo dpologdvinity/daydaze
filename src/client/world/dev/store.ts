@@ -5,8 +5,10 @@
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
 import type { DevWeather } from "../../city/daylight.ts";
+import type { CameraPreset } from "./cameraPresets.ts";
 
-export type DevTab = "go" | "view" | "player" | "render" | "scene" | "net";
+export type DevTab =
+  "go" | "view" | "player" | "render" | "scene" | "audio" | "net";
 
 export const DEV_TABS: readonly DevTab[] = [
   "go",
@@ -14,6 +16,7 @@ export const DEV_TABS: readonly DevTab[] = [
   "player",
   "render",
   "scene",
+  "audio",
   "net",
 ];
 
@@ -29,6 +32,7 @@ export type DevStats = {
   triangles: number;
   geometries: number;
   textures: number;
+  programs: number;
   lights: number;
   objects: number;
   player: string;
@@ -37,6 +41,14 @@ export type DevStats = {
 
 export const MIN_PANEL_WIDTH = 280;
 export const MIN_PANEL_HEIGHT = 200;
+export const MIN_PANEL_OPACITY = 0.4;
+export const MAX_PANEL_OPACITY = 1;
+
+/** Clamps panel opacity into the supported dev range [0.4, 1]. */
+export function clampOpacity(value: number): number {
+  if (!Number.isFinite(value)) return MAX_PANEL_OPACITY;
+  return Math.min(MAX_PANEL_OPACITY, Math.max(MIN_PANEL_OPACITY, value));
+}
 
 /** Switches and layout, all remembered across reloads. */
 export type DevPrefs = {
@@ -47,6 +59,8 @@ export type DevPrefs = {
   freeCam: boolean;
   helpers: boolean;
   halfRes: boolean;
+  /** Panel opacity in [0.4, 1]. */
+  opacity: number;
   /** Section titles the user has folded shut. */
   closed: readonly string[];
   /** Panel position from the top left, px; null is the default top center. */
@@ -103,6 +117,15 @@ export function nearestNpcTarget(
   return { x, z, yaw };
 }
 
+export const MIN_TURNTABLE_SPEED = 0.1;
+export const MAX_TURNTABLE_SPEED = 3;
+
+/** Clamps turntable auto-orbit angular speed (rad/s) into the supported range. */
+export function clampTurntableSpeed(value: number): number {
+  if (!Number.isFinite(value)) return 0.6;
+  return Math.min(MAX_TURNTABLE_SPEED, Math.max(MIN_TURNTABLE_SPEED, value));
+}
+
 /** State that only lasts for the page (pausing survives no reload). */
 export type DevState = DevStats &
   DevPrefs & {
@@ -115,6 +138,28 @@ export type DevState = DevStats &
     devWeather: DevWeather;
     /** Player walking speed multiplier (1 = normal, up to 5×). */
     walkSpeed: number;
+    /** Hide game HUD while keeping the WebGL canvas and dev panel visible. */
+    hideHud: boolean;
+    /** Auto-orbit free camera around its target each frame. */
+    turntable: boolean;
+    /** Turntable auto-orbit speed in radians per second. */
+    turntableSpeed: number;
+    /** Render walkable area surfaces/blockers wireframe at y = 0.05. */
+    showWalkArea: boolean;
+    /** Render directional light shadow camera frustum helpers. */
+    showShadowFrustums: boolean;
+    /** Render vertex normals helper on the selected mesh. */
+    showNormals: boolean;
+    /** Geometry count captured on first sample or baseline reset. */
+    geoBaseline: number | null;
+    /** Texture count captured on first sample or baseline reset. */
+    texBaseline: number | null;
+    /** Rolling FPS history (capped at 60 samples). */
+    fpsHistory: readonly number[];
+    /** Rolling frame-time (ms) history (capped at 60 samples). */
+    msHistory: readonly number[];
+    /** Explicit DPR override from the dev panel, or null for automatic. */
+    dprOverride: number | null;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -127,6 +172,7 @@ export const DEFAULT_PREFS: DevPrefs = {
   freeCam: false,
   helpers: false,
   halfRes: false,
+  opacity: MAX_PANEL_OPACITY,
   closed: [],
   at: null,
   size: null,
@@ -157,6 +203,10 @@ export function parsePrefs(raw: string | null): DevPrefs {
   }
   const tab: unknown = Reflect.get(parsed, "tab");
   if (isDevTab(tab)) prefs.tab = tab;
+  const opacity: unknown = Reflect.get(parsed, "opacity");
+  if (typeof opacity === "number" && Number.isFinite(opacity)) {
+    prefs.opacity = clampOpacity(opacity);
+  }
   const closed: unknown = Reflect.get(parsed, "closed");
   if (Array.isArray(closed)) {
     prefs.closed = closed.filter((c): c is string => typeof c === "string");
@@ -202,12 +252,24 @@ const initialState = (): DevState => ({
   devHour: null,
   devWeather: null,
   walkSpeed: 1,
+  hideHud: false,
+  turntable: false,
+  turntableSpeed: 0.6,
+  showWalkArea: false,
+  showShadowFrustums: false,
+  showNormals: false,
+  geoBaseline: null,
+  texBaseline: null,
+  fpsHistory: [],
+  msHistory: [],
+  dprOverride: null,
   fps: 0,
   camera: "",
   calls: 0,
   triangles: 0,
   geometries: 0,
   textures: 0,
+  programs: 0,
   lights: 0,
   objects: 0,
   player: "",
@@ -226,6 +288,12 @@ export function patch(next: Partial<DevState>): void {
   if (next.walkSpeed !== undefined) {
     merged.walkSpeed = clampWalkSpeed(next.walkSpeed);
   }
+  if (next.turntableSpeed !== undefined) {
+    merged.turntableSpeed = clampTurntableSpeed(next.turntableSpeed);
+  }
+  if (next.opacity !== undefined) {
+    merged.opacity = clampOpacity(next.opacity);
+  }
   state = merged;
   // the stats tick (twice a second) touches no prefs, so it never writes
   if (Object.keys(next).some((k) => PREF_KEYS.has(k))) {
@@ -237,6 +305,7 @@ export function patch(next: Partial<DevState>): void {
       freeCam,
       helpers,
       halfRes,
+      opacity,
       closed,
       at,
       size,
@@ -252,6 +321,7 @@ export function patch(next: Partial<DevState>): void {
           freeCam,
           helpers,
           halfRes,
+          opacity,
           closed,
           at,
           size,
@@ -271,6 +341,13 @@ export function resetPrefs(): void {
     open: true,
     paused: false,
     walkSpeed: 1,
+    hideHud: false,
+    turntable: false,
+    turntableSpeed: 0.6,
+    showWalkArea: false,
+    showShadowFrustums: false,
+    showNormals: false,
+    dprOverride: null,
     gizmoMode: "off",
   });
 }
@@ -327,9 +404,18 @@ export const actions: {
   teleportToNearestNpc: (() => boolean) | null;
   /** Turns the free camera on and points it at the selection. */
   focus: (() => void) | null;
+  /** Turns the free camera on and eases it to a named preset around target. */
+  applyPreset: ((preset: CameraPreset) => void) | null;
+  /** Renders one frame manually while the frameloop is paused. */
+  stepFrame: (() => void) | null;
+  /** Resets geometry and texture memory baselines to current counts. */
+  resetMemoryBaseline: (() => void) | null;
 } = {
   teleport: null,
   teleportTo: null,
   teleportToNearestNpc: null,
   focus: null,
+  applyPreset: null,
+  stepFrame: null,
+  resetMemoryBaseline: null,
 };

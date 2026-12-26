@@ -3342,6 +3342,56 @@ test("Rewind Video opens Throwback Trivia at the counter", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("NPCs physically block the player in a venue", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.setViewportSize({ width: 720, height: 480 });
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&room=video-store&time=13:00&debug=1`);
+  const canvas = canvasOf(page);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-npc-bodies")), {
+      timeout: 240_000,
+    })
+    .toBeGreaterThanOrEqual(7);
+  await placeInCity(page, [-0.8, 0.1]);
+  const target = async (point: readonly [number, number]) => {
+    await page.evaluate((p) => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || probe === null)
+        throw new Error("no dev probe");
+      const player: unknown = Reflect.get(probe, "player");
+      if (typeof player !== "object" || player === null)
+        throw new Error("no player");
+      const walker: unknown = Reflect.get(player, "walk");
+      if (typeof walker !== "object" || walker === null)
+        throw new Error("no walker");
+      Reflect.set(walker, "target", p);
+    }, point);
+    await page.waitForFunction(() => {
+      const probe: unknown = Reflect.get(window, "__dd");
+      if (typeof probe !== "object" || probe === null) return false;
+      const player: unknown = Reflect.get(probe, "player");
+      if (typeof player !== "object" || player === null) return false;
+      const walker: unknown = Reflect.get(player, "walk");
+      return (
+        typeof walker === "object" &&
+        walker !== null &&
+        Reflect.get(walker, "target") === null
+      );
+    });
+  };
+  await target([-0.8, -1.4]);
+  const stopped = Number(await canvas.getAttribute("data-player-z"));
+  expect(stopped).toBeGreaterThan(-0.45);
+  expect(stopped).toBeLessThan(0.1);
+  await target([0.1, stopped]);
+  await target([0.1, -1.4]);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-player-z")))
+    .toBeLessThan(-1.2);
+  expect(errors).toEqual([]);
+});
+
 test("loads the Velvet Room with no errors and mounts the canvas", async ({
   page,
 }) => {
@@ -5401,6 +5451,7 @@ test("apartment home cooking: complete a recipe from the farm and garden", async
 }) => {
   const errors = collectErrors(page);
   await seedSave(page, {
+    home: { furniture: [{ id: "table", cell: [3, 2], rotation: 0 }] },
     farm: { groceries: { tomato: 1 } },
     garden: { produce: { tomato: 1, herb: 1 } },
   });
@@ -5417,6 +5468,11 @@ test("apartment home cooking: complete a recipe from the farm and garden", async
   for (const action of ["Wash", "Chop", "Mix", "Plate"])
     await panel.getByRole("button", { name: action, exact: true }).click();
   await expect(panel.getByRole("status")).toContainText("Quality 100%");
+  await expect(
+    page.locator(
+      "canvas:is([data-plated-recipe-tomato-salad-low], [data-plated-recipe-tomato-salad-medium], [data-plated-recipe-tomato-salad-high])",
+    ),
+  ).toBeVisible({ timeout: 150_000 });
   await expect(panel.getByRole("list", { name: "Ingredients" })).toContainText(
     "tomato: 0 / 2",
   );
@@ -7267,10 +7323,11 @@ test("the streak milestone card keeps focus on its button until it is dismissed"
   });
   await page.goto(VELVET);
   const card = page.getByRole("dialog", { name: "Streak milestone" });
+  const close = card.getByRole("button", { name: "Close streak milestone" });
   const done = card.getByRole("button", { name: "Keep it burning" });
   await expect(done).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(done).toBeFocused();
+  await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(done).toBeFocused();
   await page.keyboard.press("Escape");
@@ -7569,7 +7626,9 @@ test("hospital treatment charges once and recovery survives reload", async ({
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 240_000,
   });
-  await expect(page.getByLabel("Recovery")).toContainText("Recovering");
+  await expect(page.getByRole("region", { name: "Recovery" })).toContainText(
+    "Recovering",
+  );
   await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
   await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
   await expect.poll(async () => (await readSave(page)).coins).toBe(80);
@@ -8238,6 +8297,27 @@ test("a barista shift can finish after its shop closes", async ({ page }) => {
   await expect(
     panel.getByRole("button", { name: "Start a shift" }),
   ).toBeDisabled();
+});
+
+test("museum field trail records ordered clues and retains its exhibit", async ({
+  page,
+}) => {
+  await page.goto("/?quality=low&still=1&room=museum");
+  await page.getByRole("button", { name: "Start Made by hand" }).click();
+  await expect(
+    page.getByRole("button", { name: "Collect field note" }),
+  ).toBeDisabled();
+  for (const room of ["pottery", "gallery", "thrift-temple", "museum"]) {
+    await page.goto(`/?quality=low&still=1&room=${room}`);
+    await page.getByRole("button", { name: "Collect field note" }).click();
+  }
+  await expect(
+    page.getByText("Clay, color and second chances · Exhibit complete"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("Clay, color and second chances · Exhibit complete"),
+  ).toBeVisible();
 });
 
 test("home aquarium customization persists after reload", async ({ page }) => {

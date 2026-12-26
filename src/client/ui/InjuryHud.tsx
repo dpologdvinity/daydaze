@@ -20,17 +20,32 @@ export function InjuryHud({
   onTreat: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   const left = Math.max(0, (injury.endsAt ?? 0) - now);
   if (!hospital && !isInjured(injury, now)) return null;
+  if (hidden) {
+    return (
+      <button
+        type="button"
+        className="hud-restore-chip injury-hud-chip"
+        aria-label="Show recovery"
+        onClick={() => setHidden(false)}
+      >
+        Recovery
+      </button>
+    );
+  }
   return (
     <Panel
       title="Recovery"
       className="home-panel injury-hud"
       aria-label="Recovery"
+      onClose={() => setHidden(true)}
+      closeLabel="Hide recovery"
     >
       <p role="timer" aria-live="off">
         {left > 0

@@ -46,6 +46,7 @@ export function JailHud({
   const [note, setNote] = useState("");
   const [cards, setCards] = useState(false);
   const [rhythm, setRhythm] = useState(false);
+  const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(id);
@@ -65,60 +66,73 @@ export function JailHud({
 
   return (
     <>
-      <Panel
-        title="Your sentence"
-        className="home-panel jail-hud"
-        aria-label="Your sentence"
-      >
-        <p role="timer" className="jail-clock">
-          {serving ? `Time left: ${clock(left)}` : "Free to go."}
-        </p>
+      {hidden ? (
         <button
           type="button"
-          disabled={!serving || done}
-          onClick={() => setCards(true)}
+          className="hud-restore-chip jail-hud-chip"
+          aria-label="Show sentence"
+          onClick={() => setHidden(false)}
         >
-          Play cards with the guard
+          Sentence
         </button>
-        <button
-          type="button"
-          disabled={!serving || done}
-          onClick={() => {
-            shorten(goodBehavior(jail, Date.now()));
-            setNote("Push-ups in the yard: 30 seconds off.");
-          }}
+      ) : (
+        <Panel
+          title="Your sentence"
+          className="home-panel jail-hud"
+          aria-label="Your sentence"
+          onClose={() => setHidden(true)}
+          closeLabel="Hide sentence"
         >
-          Push-ups in the yard (-30 s)
-        </button>
-        <button
-          type="button"
-          disabled={!serving || done}
-          onClick={() => {
-            const paid = bailOut(jail, Date.now(), coins);
-            if (paid === null) {
-              setNote(
-                `Bail is ${bailCost(jail, now)} coins and you have ${coins}. Play cards or wait it out.`,
-              );
-              return;
-            }
-            onPayBail(paid.coins);
-            onChange(paid.jail);
-            onRelease();
-          }}
-        >
-          Use the phone: bail ({bailCost(jail, now)} coins)
-        </button>
-        <button
-          type="button"
-          disabled={!serving || done || cards || rhythm}
-          onClick={() => setRhythm(true)}
-        >
-          Play a rhythm set for time off
-        </button>
-        <p role="status" className="home-note">
-          {note}
-        </p>
-      </Panel>
+          <p role="timer" className="jail-clock">
+            {serving ? `Time left: ${clock(left)}` : "Free to go."}
+          </p>
+          <button
+            type="button"
+            disabled={!serving || done}
+            onClick={() => setCards(true)}
+          >
+            Play cards with the guard
+          </button>
+          <button
+            type="button"
+            disabled={!serving || done}
+            onClick={() => {
+              shorten(goodBehavior(jail, Date.now()));
+              setNote("Push-ups in the yard: 30 seconds off.");
+            }}
+          >
+            Push-ups in the yard (-30 s)
+          </button>
+          <button
+            type="button"
+            disabled={!serving || done}
+            onClick={() => {
+              const paid = bailOut(jail, Date.now(), coins);
+              if (paid === null) {
+                setNote(
+                  `Bail is ${bailCost(jail, now)} coins and you have ${coins}. Play cards or wait it out.`,
+                );
+                return;
+              }
+              onPayBail(paid.coins);
+              onChange(paid.jail);
+              onRelease();
+            }}
+          >
+            Use the phone: bail ({bailCost(jail, now)} coins)
+          </button>
+          <button
+            type="button"
+            disabled={!serving || done || cards || rhythm}
+            onClick={() => setRhythm(true)}
+          >
+            Play a rhythm set for time off
+          </button>
+          <p role="status" className="home-note">
+            {note}
+          </p>
+        </Panel>
+      )}
       {rhythm && serving && !done && (
         <Suspense fallback={null}>
           <Bassline

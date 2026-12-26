@@ -3,7 +3,7 @@
 // Only the queues near the player are placed, when the plan reloads; nothing
 // runs per frame.
 
-import { useEffect, useMemo, useRef, type JSX } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { npcHasCold, npcReachDist, SNEEZE_MAX_DIST } from "../../game/cold.ts";
@@ -26,6 +26,7 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { crowdUrl } from "../../game/crowd.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
+import { useNpcInstances } from "../world/npcSolids.ts";
 import { useDetail } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
 
@@ -66,7 +67,7 @@ function Look({
       for (const id of added) mountedBystanders.delete(id);
     };
   }, [person, mine, near, at]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     let n = 0;
@@ -82,6 +83,7 @@ function Look({
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   }, [person, mine, near, at]);
+  useNpcInstances(ref, person);
   if (!person || mine.length === 0) return null;
   return (
     <instancedMesh

@@ -8,6 +8,13 @@ import { gaitOf } from "../gaits.ts";
 import { modelSuffix, validateLook } from "../look.ts";
 import { GARMENTS, decodeWear, encodeWear, garment } from "../wardrobe.ts";
 import { MEN_HAIR, WOMEN_HAIR, rand, streetLook } from "./streetLook.ts";
+import { CITY_SOLIDS } from "./citySolids.ts";
+import { QUEUE_SPOTS } from "./queues.ts";
+import {
+  circleVsSolidMtv,
+  queryNearbySolids,
+  type SolidVolume,
+} from "../solids.ts";
 import { CITY_AREA, CITY_SPAWN } from "./layout.ts";
 import {
   PEDESTRIANS,
@@ -42,7 +49,9 @@ test("pedestrians stay on walkable ground and keep walking back and forth", () =
   }
   // a turn at each end: the same time a lap later is the same spot
   const p = PEDESTRIANS[0];
-  const lap = (2 * Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])) / p.speed;
+  const lap =
+    (2 * Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])) / p.speed +
+    (p.stop?.seconds ?? 0);
   const a = pedestrianAt(p, 10);
   const b = pedestrianAt(p, 10 + lap);
   assert.ok(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.z - b.z) < 1e-6);
@@ -53,7 +62,9 @@ test("pedestrians stand in the same place for every client at the same wall time
   // clients that loaded at different moments still agree
   const wall = 1_763_500_000.25;
   const p = PEDESTRIANS[3];
-  const lap = (2 * Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])) / p.speed;
+  const lap =
+    (2 * Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])) / p.speed +
+    (p.stop?.seconds ?? 0);
   const a = pedestrianAt(p, wall);
   const b = pedestrianAt(p, wall + lap * 12);
   assert.ok(Math.abs(a.x - b.x) < 1e-3 && Math.abs(a.z - b.z) < 1e-3);
@@ -308,4 +319,93 @@ test("rush-hour commuters outnumber midday commuters and some carry work bags", 
   assert.ok(
     commuters.some((p) => decodeWear(p.look.wear)?.bag?.id === "briefcase"),
   );
+});
+
+test("pedestrians keep body clearance even when the clocks on two routes coincide", () => {
+  const gap = (a: number, b: number, c: number, d: number) =>
+    Math.max(
+      Math.min(a, b) - Math.max(c, d),
+      Math.min(c, d) - Math.max(a, b),
+      0,
+    );
+  for (const [i, p] of PEDESTRIANS.entries())
+    for (const q of PEDESTRIANS.slice(i + 1))
+      assert.ok(
+        Math.hypot(
+          gap(p.a[0], p.b[0], q.a[0], q.b[0]),
+          gap(p.a[1], p.b[1], q.a[1], q.b[1]),
+        ) >= 0.74,
+        `paths ${p.a}–${p.b} and ${q.a}–${q.b} overlap`,
+      );
+});
+
+test("a city routine pauses in place, faces its destination, and resumes along its route", () => {
+  const kinds = new Set<string>();
+  for (const p of PEDESTRIANS) {
+    const stop = p.stop;
+    if (!stop) continue;
+    kinds.add(stop.kind);
+    const t = stop.distance / p.speed - p.start;
+    const before = pedestrianAt(p, t - 0.1);
+    const waiting = pedestrianAt(p, t + 0.1);
+    const stillWaiting = pedestrianAt(p, t + stop.seconds - 0.1);
+    const after = pedestrianAt(p, t + stop.seconds + 0.1);
+    assert.equal(waiting.activity, stop.kind);
+    assert.deepEqual(stillWaiting, waiting);
+    assert.equal(before.activity, undefined);
+    assert.equal(after.activity, undefined);
+    assert.ok(
+      Math.abs(
+        Math.hypot(after.x - before.x, after.z - before.z) - 0.2 * p.speed,
+      ) < 1e-6,
+    );
+    if (stop.target)
+      assert.equal(
+        waiting.yaw,
+        Math.atan2(stop.target[0] - waiting.x, stop.target[1] - waiting.z),
+      );
+    assert.ok(!p.bike && p.look.gait !== "jog");
+  }
+  assert.deepEqual([...kinds].sort(), ["fountain", "phone", "shop", "transit"]);
+});
+
+test("routes leave physical space around real street furniture and queue patrons", () => {
+  const near: SolidVolume[] = [];
+  const mtv = { x: 0, z: 0, depth: 0 };
+  for (const p of PEDESTRIANS) {
+    const steps = Math.ceil(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]) / 0.5);
+    for (let i = 0; i <= steps; i++) {
+      const x = p.a[0] + ((p.b[0] - p.a[0]) * i) / steps;
+      const z = p.a[1] + ((p.b[1] - p.a[1]) * i) / steps;
+      queryNearbySolids(CITY_SOLIDS, [], x, z, 0.26, near);
+      assert.ok(
+        near.every(
+          (s) =>
+            s.baseY >= 1.8 ||
+            s.topY <= 0.3 ||
+            !circleVsSolidMtv(x, z, 0.26, s, mtv),
+        ),
+        `street solid at ${x},${z}`,
+      );
+      assert.ok(
+        QUEUE_SPOTS.every((s) => Math.hypot(s.x - x, s.z - z) >= 0.7),
+        `queue at ${x},${z}`,
+      );
+    }
+  }
+});
+
+test("tier selection includes a walker displaced far from her nominal route", () => {
+  const index = PEDESTRIANS.findIndex((p) => !p.bike);
+  assert.ok(index >= 0);
+  const near = nearestPedestrians(
+    [10000, 10000],
+    0,
+    1,
+    2,
+    undefined,
+    false,
+    (i) => (i === index ? { x: 10000, z: 10000 } : { x: 0, z: 0 }),
+  );
+  assert.deepEqual(near, [index]);
 });

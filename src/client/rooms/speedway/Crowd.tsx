@@ -2,8 +2,9 @@
 // standing or cheering, in rows. Each of the eight poses is one
 // InstancedMesh, so the whole crowd is eight draw calls.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useNpcInstances } from "../../world/npcSolids.ts";
 import { seeded } from "./canvasTextures.ts";
 import { FAN_MODELS, usePersonAt } from "./peopleModel.ts";
 import { FAN_LOOKS } from "../../../game/crowd.ts";
@@ -40,7 +41,7 @@ function seatPlan(): Seat[][] {
 function Pose({ url, seats }: { url: string; seats: Seat[] }) {
   const person = usePersonAt(url);
   const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
     const dummy = new THREE.Object3D();
@@ -54,6 +55,7 @@ function Pose({ url, seats }: { url: string; seats: Seat[] }) {
     mesh.count = seats.length;
     mesh.instanceMatrix.needsUpdate = true;
   }, [person, seats]);
+  useNpcInstances(ref, person);
   if (!person || seats.length === 0) return null;
   return (
     <instancedMesh
