@@ -11,13 +11,13 @@ import {
 test("getTimeScale defaults to TIME_SCALE and setDevTimeScale is a safe no-op outside DEV", () => {
   assert.equal(getTimeScale(), TIME_SCALE);
   let called = 0;
-  const unsub = subscribeTimeScale(() => {
+  const unsubscribe = subscribeTimeScale(() => {
     called++;
   });
   setDevTimeScale(2);
   assert.equal(getTimeScale(), TIME_SCALE);
   assert.equal(called, 0);
-  unsub();
+  unsubscribe();
   setDevTimeScale(null);
   assert.equal(getTimeScale(), TIME_SCALE);
 });
