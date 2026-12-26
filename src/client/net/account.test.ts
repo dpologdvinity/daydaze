@@ -17,7 +17,7 @@ if (!IN_ONLINE_CHILD) {
     const { account, signIn, signOut } = await import("./account.ts");
     const save = createDefaultSave("Mango");
     await signIn("login", "a", "b", save, () => assert.fail("no save update"));
-    await signOut(save, () => undefined);
+    await signOut(save, () => assert.fail("no save update"));
     assert.deepEqual(account.get().note, "");
     assert.equal(account.get().busy, false);
   });
@@ -189,10 +189,12 @@ if (IN_ONLINE_CHILD) {
   test("a failed upload at sign-up still welcomes the new account", async () => {
     reset();
     storeResults = [{ ok: false, status: 500, error: "boom" }];
-    let updates = 0;
-    await signIn("signup", "Mango", "pw", withXp(1), () => (updates += 1));
-    // the local save is renamed to the account and marked account-bound
-    assert.equal(updates, 1);
+    let renamed = 0;
+    await signIn("signup", "Mango", "pw", withXp(1), () => {
+      renamed++;
+    });
+    // the guest copy is renamed to the new account with an empty wallet
+    assert.equal(renamed, 1);
     assert.match(account.get().note, /will save on your next change/);
     assert.equal(account.get().busy, false);
   });

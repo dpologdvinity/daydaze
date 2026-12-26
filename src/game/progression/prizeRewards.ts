@@ -70,6 +70,8 @@ export const GAME_LADDERS: Record<PrizeGame, Ladder> = {
   "reef-dive": "fame",
   pottery: "hustle",
   "pet-show": "fame",
+  "home-cooking": "hustle",
+  crafting: "hustle",
 };
 export const GRADE_XP: Record<PayGrade, number> = {
   C: 25,

@@ -46,3 +46,14 @@ test("guest milestone payment is a no-op without an unclaimed harvest", () => {
   assert.equal(account.coins, claimed.coins);
   assert.equal(account.hobbyCoins, 0);
 });
+
+test("a harvest during signup can settle once after the signup outcome", () => {
+  const save = createDefaultSave("Guest");
+  save.farm.mastery.carrot = { harvests: 1, rare: 0 };
+  assert.equal(payHobbyMilestones(save, true), save);
+  assert.deepEqual(payHobbyMilestones(save).progression.hobbies, [
+    "farm:carrot:1",
+  ]);
+  const attached = { ...save, hobbyCoins: 0 };
+  assert.equal(payHobbyMilestones(attached), attached);
+});

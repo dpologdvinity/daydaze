@@ -6,6 +6,7 @@ Allariz
 Allerlei
 Ambeo
 Andersson
+Anthousai
 BAÑOS
 BLACKPINK
 BRDF
@@ -33,6 +34,7 @@ Dairon
 Dasma
 Demes
 Dimaculangan
+Dudzy
 Dumont
 Dyipni
 Eelke
@@ -53,6 +55,7 @@ Greenlight
 Grenache
 Gyzen
 Hijo
+Hira
 Hugasan
 Idowu
 Ingenuitee
@@ -77,6 +80,7 @@ Kless
 Kubal
 Kuutti
 Kyra
+Lanchava
 Lennart
 Liilia
 MARAMING
@@ -86,6 +90,7 @@ Macatangay
 Mahal
 Mahigit
 Mateusz
+Małopolska
 McGrath
 Metoru
 Mihacappy
@@ -120,6 +125,7 @@ Radić
 Rajil
 Rasmus
 Reac
+Replexx
 Rockingchair
 Rostic
 Rotteveel
@@ -229,6 +235,7 @@ arpeggiator
 arrowleft
 arroz
 artjoms
+artur
 asado
 assetfactory
 atihan
@@ -279,6 +286,7 @@ baybayin
 bayong
 bbeaners
 bboy
+bcca
 bclinique
 bdunkin
 beachside
@@ -522,6 +530,7 @@ dasy
 datablock
 davide
 davidtest
+davjanus
 daydaze
 daydaze's
 deadfish
@@ -603,6 +612,7 @@ enkarra
 enredo
 ensaymada
 envrc
+eqavox
 esac
 especiales
 estong
@@ -681,6 +691,7 @@ genshin
 geoms
 ggot
 giacomo
+gilles
 glitterbox
 glowier
 glowstick
@@ -839,6 +850,7 @@ johhny
 jollibee
 jollof
 josegp
+josephcan
 joshwoodward
 josé
 joão
@@ -895,6 +907,7 @@ kickplate
 kiki
 kiko
 kimona
+kirubis
 kissaten
 kitbash
 klecer
@@ -1022,6 +1035,7 @@ mdma
 mednios
 medscape
 meep
+megahope
 megaman
 megame
 melas
@@ -1292,6 +1306,7 @@ queso
 quilez's
 quirino
 racerback
+radioape
 rafe
 rafi
 raghead
@@ -1380,15 +1395,18 @@ sarif
 sariwa
 savva
 sawsawan
+sbecker
 scailman
 scand
 scanline
 scanlines
+schaeck
 schlienz
 schoolbus
 schrute
 scientificwaffle
 scifi
+scotdiver
 screenprint
 scriptable
 scrubbottoms
@@ -1673,6 +1691,7 @@ violethour
 violette
 visayas
 vitalemarco
+vivaciousdark
 voguing
 volivieri
 vous
@@ -1740,6 +1759,7 @@ zooble
 zsky
 zumi
 zushi
+zvanstone
 zzpebble
 Élodie
 ángel

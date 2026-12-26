@@ -1539,6 +1539,35 @@ const SHOTS: {
       }
     },
   },
+  ...(["high", "low"] as const).map((detail) => ({
+    name: `apartment-cooking-${detail}`,
+    query: `room=apartment&quality=${detail}&cam=1,2.5,2,0,0.8,-0.5`,
+    live: true,
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            home: { furniture: [{ id: "table", cell: [3, 2], rotation: 0 }] },
+            farm: { groceries: { tomato: 1 } },
+            garden: { produce: { tomato: 1, herb: 1 } },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("button", { name: "Home cooking", exact: true })
+        .click({ timeout: 150_000 });
+      await page
+        .getByRole("region", { name: "Home cooking" })
+        .getByRole("button", { name: "Heirloom tomato salad" })
+        .click();
+      await expect(
+        page.getByRole("list", { name: "Ingredients" }),
+      ).toContainText("tomato: 2 / 2");
+    },
+  })),
   growShot("apartment-grow", "low", "1.5,2.45,1.4,3.2,2.25,-2.2"),
   growShot("apartment-grow-close", "low", "2.7,2.55,-0.5,3.4,2.5,-2.2"),
   growShot("apartment-grow-high", "high", "1.5,2.45,1.4,3.2,2.25,-2.2"),
@@ -2008,6 +2037,11 @@ const SHOTS: {
   { name: "driving-range", query: "room=driving-range" },
   { name: "marina", query: "room=marina" },
   {
+    name: "marina-fishing-props",
+    query:
+      "room=marina&quality=ultra&at=0,-11.2&cam=1.3,1.6,-11.2,0.6,1.1,-11.92",
+  },
+  {
     // from the promenade junction back to the gateway and the sail monument
     name: "marina-gateway",
     query: "room=marina&quality=low&cam=1.5,2.2,0.8,-0.8,2,8.4",
@@ -2151,6 +2185,28 @@ const SHOTS: {
   },
   { name: "skate-diner", query: "room=skate-diner&time=12:00&date=2026-12-23" },
   { name: "museum", query: "room=museum" },
+  {
+    name: "museum-donations",
+    query: "room=museum&quality=low&at=-2.9,3.6",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            finds: ["downtown-1", "downtown-2", "downtown-3"],
+            donations: ["city:downtown-1", "city:downtown-2"],
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Donations" })
+        .click({ timeout: 150_000 });
+    },
+  },
   { name: "salon", query: "room=salon&time=12:00&date=2026-12-23" },
   { name: "laser-tag", query: "room=laser-tag" },
   { name: "market", query: "room=market&time=12:00&date=2026-12-23" },
@@ -2445,6 +2501,39 @@ const SHOTS: {
     query: "room=patisserie&cam=-2,2.0,-0.6,-1,0.95,-4",
   },
   { name: "clay-day", query: "room=pottery" },
+  {
+    name: "clay-day-keepsakes",
+    query: "room=pottery&quality=ultra&cam=0.5,2.8,-3.6,0.4,2.5,-4.85",
+  },
+  {
+    name: "clay-day-crafting",
+    query: "room=pottery&quality=low",
+    live: true,
+    act: async (page) => {
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            farm: { groceries: { wheat: 3 } },
+            garden: { produce: { sunflower: 1 } },
+            crafts: {
+              records: { "paper-star": { crafted: 5, owned: 5, best: 95 } },
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page
+        .getByRole("group", { name: "Games here" })
+        .getByRole("button", { name: "Craft workshop" })
+        .click({ timeout: 150_000 });
+      await page
+        .getByRole("region", { name: "Craft workshop" })
+        .getByRole("button", { name: "Woven keepsake basket" })
+        .click();
+    },
+  },
   { name: "florist", query: "room=florist&time=12:00&date=2026-12-23" },
   // the Night-Bloom Fan on the counter, seen from where a shopper stands
   {
@@ -3150,6 +3239,38 @@ const SHOTS: {
     act: furnitureReady,
   })),
   { name: "city-overview", query: "room=city" },
+  {
+    name: "city-find-low",
+    query:
+      "room=city&quality=low&at=-72.4,-42&time=12:00&cam=-70,1.4,-40,-71,0.18,-42",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-pins-medium") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
+  },
+  {
+    name: "city-find-ultra",
+    query:
+      "room=city&quality=ultra&at=-72.4,-42&time=12:00&cam=-70.5,0.55,-41.4,-71,0.18,-42",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-pins-high") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
+  },
   // the city by day and at sunset (daylight.ts), pinned with ?time=
   {
     name: "city-day",
@@ -5545,6 +5666,45 @@ const SHOTS: {
     query: "room=ube-bakery&cam=0,2.1,3,0,1.1,-0.9",
   },
   { name: "farm", query: "room=farm" },
+  ...(["low", "ultra"] as const).map((quality) => ({
+    name: `farm-ripe-crops-${quality}`,
+    query:
+      quality === "low"
+        ? "room=farm&quality=low&at=0,4&time=12:00&cam=7,5.5,8,0,0.5,-1.5"
+        : "room=farm&quality=ultra&at=0,4&time=12:00&cam=3,3.5,5,0,0.6,-1.5&fov=60",
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const plantedAt = Date.now() - 600_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            farm: {
+              plots: ["carrot", "tomato", "corn", "wheat"].map((crop) => ({
+                crop,
+                plantedAt,
+                wateredAt: plantedAt,
+              })),
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        (detail) =>
+          ["carrot", "tomato", "corn", "wheat"].every(
+            (crop, plot) =>
+              document
+                .querySelector("canvas")
+                ?.getAttribute(`data-farm-crop-${plot}-${crop}-${detail}`) ===
+              "true",
+          ),
+        quality === "low" ? "low" : "high",
+        { timeout: 600_000 },
+      );
+    },
+  })),
+
   { name: "garden", query: "room=garden" },
   {
     name: "farm-harvest-basket",

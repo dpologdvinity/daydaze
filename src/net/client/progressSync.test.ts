@@ -294,6 +294,22 @@ test("a legacy progress reply cannot erase a confirmed crop reward", () => {
   );
 });
 
+test("out-of-order account replies with identical claims preserve newer XP", () => {
+  const save = { ...createDefaultSave("Mango Fan"), hobbyCoins: 0 };
+  const current = adoptServerProgress(save, {
+    xp: { street: 30, fame: 0, hustle: 70 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  const newer = adoptServerProgress(current, {
+    xp: { street: 15, fame: 20, hustle: 25 },
+    title: null,
+    hobbies: ["farm:carrot:1"],
+  });
+  assert.deepEqual(newer.progression.xp, { street: 30, fame: 20, hustle: 70 });
+  assert.deepEqual(newer.progression.hobbies, ["farm:carrot:1"]);
+});
+
 test("progress revision gate adopts only newest server revision and resets on account switch", () => {
   const gate = createProgressRevisionGate();
   // Unversioned reply works before any server revision is observed.

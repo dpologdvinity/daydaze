@@ -46,6 +46,10 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
+import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
+import { useCityFinds } from "./city/useCityFinds.ts";
+import { useCrafting } from "./rooms/crafting/useCrafting.ts";
+import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushScores,
@@ -192,6 +196,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { restoreFurniture } from "../game/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
 import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
@@ -247,23 +252,23 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
 const CityNews = lazy(() =>
   import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
 const InjuryHud = lazy(() =>
   import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
 );
-const WantedHud = lazy(() =>
-  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
-);
-const UpdatePrompt = lazy(() =>
-  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
-);
 const CityJoystick = lazy(() =>
   import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
-);
-const PrizeCard = lazy(() =>
-  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
 );
 const FightPanel = lazy(() =>
   import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
@@ -342,6 +347,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const RestorationPanel = lazy(() =>
+  import("./ui/RestorationPanel.tsx").then((m) => ({
+    default: m.RestorationPanel,
   })),
 );
 const CarMeetPanel = lazy(() =>
@@ -617,6 +627,8 @@ export function App() {
   // Fade out, swap rooms behind the curtain, then fade back in.
   // a short line about a shut door, such as an 18+ venue's
   const [notice, setNotice] = useState<string | null>(null);
+  useCityFinds(save, latest, setSave, setNotice);
+  useMuseumDonations(save, latest, setSave);
   const [sneezeArg, setSneezeArg] = useState<SneezeArg | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -1125,6 +1137,8 @@ export function App() {
     [],
   );
   useCloudSave(save, restoreSave, adoptProgress);
+  const onCook = useCooking(save, latest, setSave);
+  useCrafting(save, latest, setSave);
   // the strict chat filter: set in the Friends panel, read by the chat
   const setStrictChat = (strictChat: boolean) =>
     setSave((s) => ({ ...s, settings: { ...s.settings, strictChat } }));
@@ -1179,14 +1193,19 @@ export function App() {
   useEffect(
     () =>
       farmDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              farm: next.farm,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                farm: next.farm,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1223,14 +1242,19 @@ export function App() {
   useEffect(
     () =>
       gardenDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              garden: next.garden,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                garden: next.garden,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1377,7 +1401,7 @@ export function App() {
     if (grade && game) setSave((s) => rewardLegacy(s, game, grade));
   };
   // a finished sports game pays its grade, and a bonus for a personal best
-  const { pending } = prizeDesk.use();
+  const { pending, shown } = prizeDesk.use();
   useEffect(() => prizeDesk.set({ bests: save.bests }), [save.bests]);
   useEffect(() => {
     if (!pending) return;
@@ -1469,9 +1493,11 @@ export function App() {
       <main className="app">
         <LoadingVeil />
         <div className="status-cards">
-          <LazyPanel>
-            <PrizeCard />
-          </LazyPanel>
+          {shown && (
+            <LazyPanel>
+              <PrizeCard />
+            </LazyPanel>
+          )}
           <RankMoment
             key={restores}
             progression={save.progression}
@@ -1486,9 +1512,13 @@ export function App() {
         </LazyPanel>
         <CollectionsHost
           visited={save.visited}
+          finds={save.finds}
+          donations={save.donations}
           wardrobe={save.wardrobe}
           claimed={save.sets}
           bests={save.bests}
+          crafts={save.crafts}
+          cooking={save.cooking}
           pet={save.pet}
           farm={save.farm}
           garden={save.garden}
@@ -1926,6 +1956,14 @@ export function App() {
             and an arrest still ends with its penalty saved */}
         {here.room === "thrift-temple" && (
           <LazyPanel>
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
+              }
+            />
             <FurnitureShelf
               coins={save.coins}
               stash={save.stash}
@@ -1937,11 +1975,21 @@ export function App() {
         )}
         {here.room === "apartment" && !visiting.owner && !shopping && (
           <LazyPanel>
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop={false}
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
+              }
+            />
             <ApartmentPanel
               home={save.home}
               stash={save.stash}
               onChange={setHome}
               onShelf={() => setShopping(true)}
+              save={save}
+              onCook={onCook}
             />
           </LazyPanel>
         )}

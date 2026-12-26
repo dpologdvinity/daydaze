@@ -2,6 +2,7 @@
 import {
   earnedHobbyMilestones,
   earnedHobbyScores,
+  freeHobbyPractices,
   HOBBY_SCORE_GAMES,
 } from "./hobbyMilestones.ts";
 import { addXp, type Progression } from "./progression.ts";
@@ -16,10 +17,13 @@ type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
   hobbyCoins?: number;
 };
 
-export function payHobbyMilestones<T extends Rewardable>(save: T): T {
+export function payHobbyMilestones<T extends Rewardable>(
+  save: T,
+  signupPending = false,
+): T {
   // Account rewards settle with the uploaded journal. Keep the claim unpaid
   // locally so even a first upload after an interrupted signup can settle it.
-  if (save.hobbyCoins !== undefined) return save;
+  if (signupPending || save.hobbyCoins !== undefined) return save;
   const earned = earnedHobbyMilestones(save).filter(
     (milestone) => !save.progression.hobbies.includes(milestone.id),
   );
@@ -57,8 +61,13 @@ export function payMergedHobbyScores<
     earnedHobbyScores(base).map((entry) => `${entry.game}:${entry.id}`),
   );
   let paid = merged;
+  const practiced = freeHobbyPractices(base);
   for (const entry of earnedHobbyScores(merged)) {
     if (existing.has(`${entry.game}:${entry.id}`)) continue;
+    if (entry.practice) {
+      if (practiced.has(entry.game)) continue;
+      practiced.add(entry.game);
+    }
     const prize = scorePrize(paid, entry.game, entry.score, now);
     if (prize) paid = applyPrize(paid, entry.game, prize);
   }

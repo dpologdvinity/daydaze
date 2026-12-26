@@ -556,7 +556,12 @@ async function handle(
         now,
         (state) => {
           if (score) {
-            if (score.game === "pet-show") return null;
+            if (
+              score.game === "pet-show" ||
+              score.game === "home-cooking" ||
+              score.game === "crafting"
+            )
+              return null;
             const r = applyScore(state, score.game, score.score, now);
             return (
               r && {

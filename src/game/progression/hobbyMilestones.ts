@@ -1,6 +1,27 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
-import { confirmEveryReceipt } from "./hobbyHistory.ts";
+import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/finds.ts";
+import {
+  mergeCraftSave,
+  rebaseCraftPots,
+  refundCraftRuns,
+  subtractCraftRuns,
+  missingCraftRuns,
+  type CraftSave,
+} from "../crafting.ts";
+import {
+  mergeCookingSave,
+  refundCookingRuns,
+  subtractCookingRuns,
+  missingCookingRuns,
+  type CookingSave,
+} from "../cooking.ts";
+import { SHELF_CAP, type FiredPot } from "../pottery.ts";
+import {
+  confirmEveryReceipt,
+  expiredReceipt,
+  historyCheckpoint,
+} from "./hobbyHistory.ts";
 import type { PetSave } from "../pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import {
@@ -17,6 +38,12 @@ import {
   type GardenSave,
 } from "../garden.ts";
 import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
+import {
+  DONATION_XP,
+  MUSEUM_ITEMS,
+  eligibleMuseumItems,
+  mergeMuseumDonations,
+} from "../museumDonations.ts";
 
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
@@ -24,6 +51,12 @@ type HobbyRecords = CropRecords & {
   photoAssignments?: string[];
   fishJournal: FishJournal;
   pet: PetSave | null;
+  cooking: CookingSave;
+  crafts: CraftSave;
+  pots: FiredPot[];
+  pottery: FiredPot | null;
+  finds: readonly string[];
+  donations: readonly string[];
   strainCollection: StrainCollection;
 };
 
@@ -44,6 +77,9 @@ const knownClaims = new Set(
     CROP_MILESTONES.map((milestone) => `${id}:${milestone.id}`),
   ),
 );
+
+for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
+for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 export function cleanHobbyClaims(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -81,10 +117,21 @@ function cropMilestones<T extends CropId | GardenCropId>(
   return result;
 }
 
-export function earnedHobbyMilestones(save: CropRecords): HobbyMilestone[] {
+export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
+  const eligible = new Set(eligibleMuseumItems(save).map((item) => item.id));
   return [
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
+    ...save.finds.flatMap((id): HobbyMilestone[] =>
+      knownClaims.has(`find:${id}`)
+        ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
+        : [],
+    ),
+    ...save.donations.flatMap((id): HobbyMilestone[] =>
+      eligible.has(id)
+        ? [{ id: `donation:${id}`, xp: DONATION_XP, ladder: "fame" }]
+        : [],
+    ),
   ];
 }
 
@@ -116,6 +163,7 @@ export function mergeCropRecords<T extends CropRecords>(
 export function mergeHobbyRecords<T extends HobbyRecords>(
   base: T,
   incoming: HobbyRecords,
+  known?: KnownHobbyReceipt,
 ): T {
   const crops = mergeCropRecords(base, incoming);
   const fishJournal = mergeFishJournals(
@@ -123,6 +171,7 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
     incoming.fishJournal,
   );
   const pet = mergePetRecords(crops.pet, incoming.pet);
+  const finds = mergeFinds(crops.finds, incoming.finds);
   const strainCollection = mergeStrainCollections(
     crops.strainCollection,
     incoming.strainCollection,
@@ -130,67 +179,291 @@ export function mergeHobbyRecords<T extends HobbyRecords>(
   const carMeets = mergeCarMeetJournal(crops.carMeets, incoming.carMeets);
   const ownPhotos = crops.photoAssignments ?? [];
   const photoAssignments = unionIds(ownPhotos, incoming.photoAssignments ?? []);
-  return carMeets === crops.carMeets &&
+  const merged =
+    carMeets === crops.carMeets &&
     photoAssignments === ownPhotos &&
     fishJournal === crops.fishJournal &&
     pet === crops.pet &&
+    finds === crops.finds &&
     strainCollection === crops.strainCollection
-    ? crops
-    : {
-        ...crops,
-        fishJournal,
-        pet,
-        strainCollection,
-        ...(carMeets ? { carMeets } : {}),
-        ...(photoAssignments.length ? { photoAssignments } : {}),
-      };
+      ? crops
+      : {
+          ...crops,
+          fishJournal,
+          pet,
+          finds,
+          strainCollection,
+          ...(carMeets ? { carMeets } : {}),
+          ...(photoAssignments.length ? { photoAssignments } : {}),
+        };
+  const cooked = mergeCookingSave(
+    merged,
+    incoming.cooking,
+    known ? (id) => known("home-cooking", id) : undefined,
+  );
+  return mergeMuseumDonations(
+    mergeCraftSave(
+      cooked,
+      incoming.crafts,
+      known ? (id) => known("crafting", id) : undefined,
+    ),
+    incoming,
+  );
+}
+
+/** Reconcile the accepted journal and pantry, then replay only edits made
+ * after this upload. A server-refused receipt must never become eligible again. */
+export function rebaseHobbyMaterials<T extends HobbyRecords>(
+  uploaded: T,
+  current: T,
+  accepted: T,
+): T {
+  if (current === accepted) return current;
+  const refunded = refundCraftRuns(
+    refundCookingRuns(current, uploaded.cooking, current.cooking),
+    uploaded.crafts,
+    current.crafts,
+  );
+  const groceries = { ...accepted.farm.groceries };
+  const produce = { ...accepted.garden.produce };
+  for (const crop of CROP_IDS)
+    groceries[crop] = Math.max(
+      0,
+      groceries[crop] +
+        refunded.farm.groceries[crop] -
+        uploaded.farm.groceries[crop],
+    );
+  for (const crop of GARDEN_CROP_IDS)
+    produce[crop] = Math.max(
+      0,
+      produce[crop] +
+        refunded.garden.produce[crop] -
+        uploaded.garden.produce[crop],
+    );
+  const cookingCheckpoint = historyCheckpoint(
+    accepted.cooking.sequence,
+    accepted.cooking.history,
+  );
+  const craftCheckpoint = historyCheckpoint(
+    accepted.crafts.sequence,
+    accepted.crafts.history,
+  );
+  const handledRecipes = new Set(
+    (uploaded.cooking.history ?? []).map((entry) => entry.id),
+  );
+  const handledCrafts = new Set(
+    (uploaded.crafts.history ?? []).map((entry) => entry.id),
+  );
+  for (const entry of current.cooking.history ?? [])
+    if (expiredReceipt(entry, cookingCheckpoint)) handledRecipes.add(entry.id);
+  for (const entry of current.crafts.history ?? [])
+    if (expiredReceipt(entry, craftCheckpoint)) handledCrafts.add(entry.id);
+  const pots = rebaseCraftPots(uploaded.pots, refunded.pots, accepted.pots);
+  const cooked = mergeCookingSave(
+    {
+      ...current,
+      cooking: accepted.cooking,
+      crafts: accepted.crafts,
+      pots,
+      pottery: pots.at(-1) ?? null,
+      farm: { ...current.farm, groceries },
+      garden: { ...current.garden, produce },
+    },
+    current.cooking,
+    (id) => handledRecipes.has(id),
+  );
+  const reconciled = mergeCraftSave(cooked, current.crafts, (id) =>
+    handledCrafts.has(id),
+  );
+  if (reconciled.pots.length <= SHELF_CAP) return reconciled;
+  const kept = reconciled.pots.slice(-SHELF_CAP);
+  return { ...reconciled, pots: kept, pottery: kept.at(-1) ?? null };
+}
+
+/** An ordinary stale upload may have missed material consumption. Keep the
+ * cloud pantry for conflicting runs and replay only the incoming receipts. */
+export function mergeHobbyUpload<T extends HobbyRecords>(
+  stored: T,
+  incoming: T,
+  hobbiesOnly: boolean,
+  known?: KnownHobbyReceipt,
+): T {
+  const pet = known
+    ? mergeUploadedPet(stored.pet, incoming.pet, (id) => known("pet-show", id))
+    : mergePetRecords(
+        hobbiesOnly ? stored.pet : incoming.pet,
+        hobbiesOnly ? incoming.pet : stored.pet,
+      );
+  const knownCooking = known
+    ? (id: string) => known("home-cooking", id)
+    : undefined;
+  const knownCraft = known ? (id: string) => known("crafting", id) : undefined;
+  if (hobbiesOnly)
+    return mergeHobbyRecords({ ...stored, pet }, { ...incoming, pet }, known);
+  const merged = mergeHobbyRecords({ ...incoming, pet }, { ...stored, pet });
+  const cookingCheckpoint = historyCheckpoint(
+    stored.cooking.sequence,
+    stored.cooking.history,
+  );
+  const craftCheckpoint = historyCheckpoint(
+    stored.crafts.sequence,
+    stored.crafts.history,
+  );
+  // A device older than the retained receipt window cannot safely reconstruct
+  // old material consumption. Preserve the canonical pantry and replay only
+  // the still-unaccepted IDs; other ordinary incoming fields still upload.
+  if (
+    incoming.cooking.sequence < cookingCheckpoint ||
+    incoming.crafts.sequence < craftCheckpoint
+  ) {
+    const base = {
+      ...incoming,
+      cooking: stored.cooking,
+      crafts: stored.crafts,
+      pots: stored.pots,
+      pottery: stored.pottery,
+      pet,
+      farm: { ...incoming.farm, groceries: stored.farm.groceries },
+      garden: { ...incoming.garden, produce: stored.garden.produce },
+    };
+    return mergeHobbyRecords(
+      mergeHobbyRecords(base, { ...stored, pet }),
+      { ...incoming, pet },
+      known,
+    );
+  }
+  const olderNovel =
+    (!!knownCooking &&
+      incoming.cooking.history?.some(
+        (entry) =>
+          entry.sequence <= cookingCheckpoint && !knownCooking(entry.id),
+      )) ||
+    (!!knownCraft &&
+      incoming.crafts.history?.some(
+        (entry) => entry.sequence <= craftCheckpoint && !knownCraft(entry.id),
+      ));
+  if (
+    !olderNovel &&
+    !missingCookingRuns(stored.cooking, merged.cooking) &&
+    !missingCraftRuns(stored.crafts, merged.crafts)
+  )
+    return merged;
+  const refunded = refundCraftRuns(
+    refundCookingRuns(incoming, stored.cooking, incoming.cooking, knownCooking),
+    stored.crafts,
+    incoming.crafts,
+    knownCraft,
+  );
+  const restored = subtractCraftRuns(
+    subtractCookingRuns(refunded, stored.cooking, incoming.cooking),
+    stored.crafts,
+    incoming.crafts,
+  );
+  const base = {
+    ...restored,
+    cooking: stored.cooking,
+    crafts: stored.crafts,
+    pet,
+  };
+  const reconciled = mergeHobbyRecords(
+    mergeHobbyRecords(base, { ...stored, pet }),
+    { ...incoming, pet },
+    known,
+  );
+  if (reconciled.pots.length <= SHELF_CAP) return reconciled;
+  const pots = reconciled.pots.slice(-SHELF_CAP);
+  return { ...reconciled, pots, pottery: pots.at(-1) ?? null };
 }
 
 /** The completion receipts in a validated journal are the scored activities
  * eligible for a server award. The server records each ID with the same write. */
-export const HOBBY_SCORE_GAMES = ["pet-show"] as const;
+export const HOBBY_SCORE_GAMES = [
+  "pet-show",
+  "home-cooking",
+  "crafting",
+] as const;
 export type HobbyScoreReceipt = {
   id: string;
   game: (typeof HOBBY_SCORE_GAMES)[number];
+  practice?: true;
   score: number;
   sequence: number;
   confirmed?: true;
   accountPending?: true;
 };
 export function earnedHobbyScores(save: HobbyRecords): HobbyScoreReceipt[] {
-  return (save.pet?.training.showHistory ?? []).map((entry) => ({
-    ...entry,
-    game: "pet-show",
-  }));
+  return [
+    ...(save.pet?.training.showHistory ?? []).map(
+      (entry): HobbyScoreReceipt => ({ ...entry, game: "pet-show" }),
+    ),
+    ...(save.cooking.history ?? []).map((entry): HobbyScoreReceipt => ({
+      ...entry,
+      game: "home-cooking",
+      ...(entry.recipe === "practice" ? { practice: true } : {}),
+    })),
+    ...(save.crafts.history ?? []).map((entry): HobbyScoreReceipt => ({
+      ...entry,
+      game: "crafting",
+      ...(entry.recipe === "paper-star" ? { practice: true } : {}),
+    })),
+  ];
+}
+
+export function freeHobbyPractices(
+  save: HobbyRecords,
+  beforeAccount = false,
+): Set<HobbyScoreReceipt["game"]> {
+  const practiced = new Set<HobbyScoreReceipt["game"]>();
+  const pendingRecipes = beforeAccount
+    ? (save.cooking.history ?? []).filter(
+        (entry) =>
+          entry.recipe === "practice" &&
+          entry.accountPending &&
+          !entry.confirmed,
+      ).length
+    : 0;
+  if ((save.cooking.records.practice?.completed ?? 0) > pendingRecipes)
+    practiced.add("home-cooking");
+  const pendingCrafts = beforeAccount
+    ? (save.crafts.history ?? []).filter(
+        (entry) =>
+          entry.recipe === "paper-star" &&
+          entry.accountPending &&
+          !entry.confirmed,
+      ).length
+    : 0;
+  if ((save.crafts.records["paper-star"]?.crafted ?? 0) > pendingCrafts)
+    practiced.add("crafting");
+  return practiced;
 }
 
 /** The server calls this only in the same revision as accepted scores. */
 export function confirmHobbyScores<T extends HobbyRecords>(save: T): T {
   const pet = save.pet;
-  if (!pet) return save;
-  const showHistory = confirmEveryReceipt(pet.training.showHistory);
-  return showHistory === pet.training.showHistory
-    ? save
-    : { ...save, pet: { ...pet, training: { ...pet.training, showHistory } } };
+  const showHistory = confirmEveryReceipt(pet?.training.showHistory);
+  const history = confirmEveryReceipt(save.cooking.history);
+  const craftHistory = confirmEveryReceipt(save.crafts.history);
+  if (
+    showHistory === pet?.training.showHistory &&
+    history === save.cooking.history &&
+    craftHistory === save.crafts.history
+  )
+    return save;
+  return {
+    ...save,
+    pet:
+      pet && showHistory
+        ? { ...pet, training: { ...pet.training, showHistory } }
+        : pet,
+    cooking:
+      history === save.cooking.history
+        ? save.cooking
+        : { ...save.cooking, history },
+    crafts:
+      craftHistory === save.crafts.history
+        ? save.crafts
+        : { ...save.crafts, history: craftHistory },
+  };
 }
 
 export type KnownHobbyReceipt = (game: string, id: string) => boolean;
-export function mergeHobbyUpload<T extends HobbyRecords>(
-  stored: T,
-  incoming: T,
-  hobbiesOnly: boolean,
-  known: KnownHobbyReceipt,
-): T {
-  const base = hobbiesOnly ? stored : incoming;
-  const pet = mergeUploadedPet(stored.pet, incoming.pet, (id) =>
-    known("pet-show", id),
-  );
-  const journal =
-    hobbiesOnly && stored.pet && pet
-      ? { ...stored.pet, training: pet.training }
-      : pet;
-  return mergeHobbyRecords(
-    { ...base, pet: journal },
-    { ...(hobbiesOnly ? incoming : stored), pet: journal },
-  );
-}
