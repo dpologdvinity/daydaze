@@ -3,7 +3,8 @@
 // downloads drawn over it (street trees, street and park furniture, the
 // park's undergrowth), each costed from its GLB. Pure; budget.test.ts holds
 // it to the low tier's 250 draw calls and 300k triangles and checks every
-// model cost below against the shipped file.
+// model cost below against the shipped file. Under 250 draw calls and 600k
+// triangles overall; budget.test.ts pins the park gate tighter.
 
 import { avenueWear, WEAR_TRIANGLES } from "./wear.ts";
 import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
@@ -80,7 +81,8 @@ import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { PARKED_CARS, parkedRange } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
 import type { Prop } from "./meshyStreet.ts";
-import { NEAR_BODY, carIsFar } from "./carDetail.ts";
+import { carIsFar } from "./carDetail.ts";
+import { TRAFFIC_DRAW_RANGE } from "./lod.ts";
 import { GLOW_DRAWS, GLOW_TRIS_PER_CAR } from "../driving/lamps.ts";
 import {
   CAR_SLOT,
@@ -284,8 +286,8 @@ export const MODEL_COST: Readonly<
   "beach/umbrella-blue": { tris: 214, parts: 4 },
   "beach/umbrella-red": { tris: 214, parts: 4 },
   // the downloaded car bodies (src/game/driving/bodies.ts): near for the
-  // player's own car, -lo for traffic on the low tier. Each file holds ONE
-  // wheel, drawn four times (WHEEL_TRIS adds the other three).
+  // player's car and low-tier cars in range, -lo for distant high-tier traffic.
+  // Each file holds ONE wheel, drawn four times (WHEEL_TRIS adds the other three).
   "cars/sedan": { tris: 3419, parts: 6 },
   "cars/hatch": { tris: 3420, parts: 6 },
   "cars/suv": { tris: 3419, parts: 6 },
@@ -368,8 +370,8 @@ const OWN_CAR_EXTRAS = 3;
  * far plane is 600 and the camera trails her by a few more. */
 const SHIP_RANGE = 640;
 
-/** Traffic.tsx draws vehicles out to this many meters on the low tier. */
-const LOW_TRAFFIC_RANGE = 80;
+/** Traffic.tsx draws vehicles out to this many meters on the low tier (balanced). */
+const LOW_TRAFFIC_RANGE = TRAFFIC_DRAW_RANGE.balanced.low;
 /** Within this many meters of a road center she may be at the wheel. */
 const AT_THE_WHEEL = 6;
 /** Margin over the vehicles expected in range: they queue at lights and
@@ -386,8 +388,8 @@ const CITY_LANE_METERS = laneMetersWithin([0, 0], 1e6);
  * vehicles in range number the fleet times the share of the city's lanes
  * within 80 m (a park lawn's few; a crossing's more), with a margin and never
  * more than fit bumper to bumper. The dearest vehicles are the ones priced,
- * each as a jeepney or a body's distance twin (the low tier never draws the
- * near models), with one merged draw per body model. On a road she may be at
+ * each as a jeepney or a body's full model (when NEAR_BODY.low covers the
+ * range) or distance twin, with one merged draw per body model. On a road she may be at
  * the wheel of the dearest road car: its near model (six draws: paint,
  * glass, trim, tyres, rims, lamps; the wheels instanced four to a car) with
  * underglow and beams.
@@ -397,8 +399,8 @@ export function trafficCost(at: Vec2): {
   triangles: number;
 } {
   const cars = createTraffic(TRAFFIC_COUNT.low, TRAFFIC_SEED).cars;
-  const fleet = cars.map((c) => (c.body ? loCarTris(c.body) : JEEPNEY_TRIS));
-  fleet.push(loCarTris("taxi"));
+  const fleet = cars.map((c) => (c.body ? nearCarTris(c.body) : JEEPNEY_TRIS));
+  fleet.push(nearCarTris("taxi"));
   fleet.sort((a, b) => b - a);
   const lanes = laneMetersWithin(at, LOW_TRAFFIC_RANGE);
   const expected = Math.ceil(
@@ -419,22 +421,8 @@ export function trafficCost(at: Vec2): {
   let triangles =
     drawn.reduce((n, t) => n + t, 0) +
     drawn.length * (GLOW_TRIS_PER_CAR + 164 + PAD_TRIS); // 7 boxes and 4 smoke puffs per damaged car, a contact pad
-  // the few cars within NEAR_BODY.low draw their full body: the dearest road
-  // body's over its cheapest twin (a jeepney has none), a draw per body plus
-  // the near wheels
-  const closeLanes = laneMetersWithin(at, NEAR_BODY.low);
-  const close = Math.min(
-    drawn.length,
-    Math.ceil((fleet.length * closeLanes * TRAFFIC_MARGIN) / CITY_LANE_METERS),
-    Math.ceil(closeLanes / CAR_SLOT),
-  );
-  if (close > 0) {
-    const bodies = [...cars.flatMap((c) => (c.body ? [c.body] : [])), "taxi"];
-    const dearest = Math.max(...bodies.map(nearCarTris));
-    const cheapest = Math.min(...bodies.map(loCarTris));
-    drawCalls += Math.min(close, bodies.length) + 1;
-    triangles += close * (dearest - cheapest);
-  }
+  // NEAR_BODY.low covers LOW_TRAFFIC_RANGE plus chase-camera margin (lod.test.ts),
+  // so street traffic draws from one full-body pool with no split -lo pool.
   if (laneMetersWithin(at, AT_THE_WHEEL) > 0) {
     const own = Object.values(ROSTER_BODY).map((k) => costOf(`cars/${k}`));
     const dearest = own.reduce((a, b) => (b.tris > a.tris ? b : a));
@@ -824,8 +812,8 @@ export function lowTierCost(
           ? "meshy/street/ny-hotdog-cart"
           : "vendors/cart",
       );
-  // On the low tier every NPC doll wears its low twin at any distance
-  // (HumanDoll's LOW_TIER_FAR is 0), the vendors included.
+  // In performance and balanced modes, low-tier NPC dolls wear their low twin
+  // at any distance (DOLL_LOD lowNpc = [0, 0]), the vendors included.
   const nearbyVendors = FOOD_CARTS.filter(
     (cart) => away(cart.at[0], cart.at[1]) < VENDOR_RANGE,
   ).length;

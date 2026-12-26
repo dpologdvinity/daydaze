@@ -1,4 +1,5 @@
 // The apartment save: the lock and the placed furniture. Doors start locked.
+import { cleanAquascape, type Aquascape } from "./aquascape.ts";
 import { validateFurniture, type Furniture } from "./decor.ts";
 import { isRecord } from "../typed.ts";
 
@@ -10,6 +11,7 @@ export type HomeSave = {
    * screens and seats. They never move furniture either way. */
   guests: "look" | "use";
   furniture: Furniture[];
+  aquascape?: Aquascape;
 };
 
 export const DEFAULT_HOME: HomeSave = {
@@ -34,10 +36,12 @@ export function validateHome(value: unknown): HomeSave {
     return { ...DEFAULT_HOME, furniture: [] };
   }
   const { locked, guests, furniture } = value;
+  const aquascape = cleanAquascape(value.aquascape);
   return {
     locked: typeof locked === "boolean" ? locked : DEFAULT_HOME.locked,
     guests:
       guests === "look" || guests === "use" ? guests : DEFAULT_HOME.guests,
     furniture: validateFurniture(furniture),
+    ...(aquascape ? { aquascape } : {}),
   };
 }

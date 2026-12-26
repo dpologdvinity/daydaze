@@ -14,6 +14,8 @@ import {
   finishRecipe,
   canCook,
   cleanCooking,
+  missingCookingRuns,
+  refundCookingRuns,
   mergeCookingRecords,
   mergeCookingSave,
   EMPTY_COOKING,
@@ -225,4 +227,127 @@ test("a rejected upload cannot replay after a later harvest and recipe", () => {
   assert.equal(merged.farm.groceries.tomato, 2);
   assert.equal(merged.farm.groceries.carrot, 1);
   assert.equal(merged.garden.produce.herb, 1);
+});
+
+function cookTomato(save: ReturnType<typeof createDefaultSave>, id: string) {
+  let run = beginRecipe(save.cooking, "tomato-salad", id);
+  for (const step of RECIPES["tomato-salad"].steps)
+    run = answerRecipe(run, step);
+  return finishRecipe(save, run);
+}
+
+test("cleanCooking rejects malformed records, receipts and ingredient costs", () => {
+  assert.equal(cleanCooking(5), EMPTY_COOKING);
+  assert.deepEqual(cleanCooking({ records: 7 }), EMPTY_COOKING);
+  const save = createDefaultSave("Guest");
+  save.farm.groceries.tomato = 2;
+  save.garden.produce.herb = 1;
+  const good = structuredClone(cookTomato(save, "salad-1").cooking);
+  const entry = good.history?.[0];
+  assert.ok(entry?.materials);
+  assert.deepEqual(cleanCooking(good).history?.[0]?.materials, entry.materials);
+  const withEntry = (patch: object) =>
+    cleanCooking({ ...good, history: [{ ...entry, ...patch }] }).history?.[0];
+  assert.equal(withEntry({ id: "no good!" }), undefined);
+  assert.equal(withEntry({ recipe: "fake" }), undefined);
+  assert.equal(withEntry({ sequence: 0 }), undefined);
+  assert.equal(withEntry({ sequence: 1.5 }), undefined);
+  assert.equal(withEntry({ sequence: "1" }), undefined);
+  assert.equal(withEntry({ sequence: 99 }), undefined);
+  assert.equal(withEntry({ confirmed: true })?.confirmed, true);
+  assert.equal(withEntry({ accountPending: true })?.accountPending, true);
+  assert.equal(
+    cleanCooking({ ...good, history: [entry, entry] }).history?.length,
+    1,
+  );
+  const farm = entry.materials.farm;
+  const garden = entry.materials.garden;
+  for (const materials of [
+    null,
+    { farm: "x", garden },
+    { farm, garden: "x" },
+    { farm: [["tomato"]], garden },
+    { farm: [["fake", 1]], garden },
+    { farm: [["tomato", 1.5]], garden },
+    { farm: [["tomato", "1"]], garden },
+    { farm: [["tomato", 0]], garden },
+    { farm: [["tomato", 4]], garden },
+    {
+      farm: [
+        ["tomato", 1],
+        ["tomato", 1],
+      ],
+      garden,
+    },
+    { farm: [["tomato", 3]], garden },
+    { farm: [], garden },
+    { farm: [["wheat", 1]], garden },
+  ])
+    assert.equal(withEntry({ materials })?.materials, undefined);
+  assert.equal(
+    cleanCooking({
+      records: { practice: { completed: 10_001, best: 50 } },
+    }).sequence,
+    0,
+  );
+});
+
+test("a recipe past the completion cap and an unaffordable one leave the save alone", () => {
+  const save = createDefaultSave("Guest");
+  const run = beginRecipe(save.cooking, "practice", "cap-1");
+  const capped = {
+    ...save,
+    cooking: {
+      ...save.cooking,
+      records: { practice: { completed: 10_000, best: 50 } },
+    },
+  };
+  let done = run;
+  for (const step of RECIPES.practice.steps) done = answerRecipe(done, step);
+  assert.equal(finishRecipe(capped, done), capped);
+});
+
+test("cooking merges handle receipt-less, known and unconfirmed receipts", () => {
+  const base = createDefaultSave("Guest");
+  base.farm.groceries.tomato = 2;
+  base.garden.produce.herb = 1;
+  const done = cookTomato(base, "salad-merge");
+  const { history: _h, ...withoutReceipt } = done.cooking;
+  assert.equal(mergeCookingSave(done, withoutReceipt), done);
+  assert.equal(
+    mergeCookingSave(base, withoutReceipt).cooking.records["tomato-salad"]
+      ?.completed,
+    1,
+  );
+  assert.equal(
+    mergeCookingSave(base, done.cooking, () => true).cooking.sequence,
+    0,
+  );
+  const confirmed = {
+    ...done.cooking,
+    history: confirmEveryReceipt(done.cooking.history) ?? [],
+  };
+  assert.equal(
+    mergeCookingSave(done, confirmed).cooking.history?.[0]?.confirmed,
+    true,
+  );
+  assert.equal(missingCookingRuns(done.cooking, EMPTY_COOKING), true);
+  assert.equal(missingCookingRuns(EMPTY_COOKING, done.cooking), false);
+  const refunded = refundCookingRuns(done, EMPTY_COOKING, done.cooking);
+  assert.equal(refunded.farm.groceries.tomato, 2);
+  assert.equal(
+    refundCookingRuns(done, EMPTY_COOKING, done.cooking, () => true).farm
+      .groceries.tomato,
+    done.farm.groceries.tomato,
+  );
+  const noMaterials = {
+    ...done.cooking,
+    history: (done.cooking.history ?? []).map(
+      ({ materials: _m, ...rest }) => rest,
+    ),
+  };
+  assert.equal(
+    refundCookingRuns(done, EMPTY_COOKING, noMaterials).farm.groceries.tomato,
+    done.farm.groceries.tomato,
+  );
 });

@@ -12,12 +12,13 @@ import {
   pedestrianAt,
   type PedestrianPose,
 } from "../../game/city/pedestrians.ts";
+import { CROWD_CAP } from "../../game/city/tuning.ts";
 import {
-  CROWD_CAP,
-  CROWD_RADIUS,
-  PEDESTRIAN_DOLLS,
-  PEDESTRIAN_DOLL_RADIUS,
-} from "../../game/city/tuning.ts";
+  CROWD_DRAW_RADIUS,
+  PED_DOLL_COUNT,
+  PED_DOLL_RADIUS,
+} from "../../game/city/lod.ts";
+import { bodyOf } from "../../game/look.ts";
 import {
   heldForFight,
   streetPose,
@@ -28,7 +29,6 @@ import {
 import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
 import { npcFightReaction } from "../fight/npcPose.ts";
 import { bodyScales, DEFAULT_BODY } from "../../game/body.ts";
-import { bodyOf } from "../../game/look.ts";
 import { turnToward } from "../../game/creature.ts";
 import { useReducedMotion } from "../motion.ts";
 import { driving } from "../world/driving.ts";
@@ -65,8 +65,7 @@ import {
   npcSneezeCounts,
 } from "../world/cold.ts";
 import { playerSpot } from "../world/playerSpot.ts";
-
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { Creature, type CreaturePose } from "../creatures/Creature.tsx";
 import type { Player } from "../world/PlayerController.tsx";
@@ -636,11 +635,15 @@ function CrowdFigures({
   frameTime: React.RefObject<number>;
 }) {
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
   const bikers = useRef<readonly number[]>([]);
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const picked = useRef<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const pose = useRef<StreetPose>(standing());
   const counts = useRef<number[]>(
@@ -655,7 +658,7 @@ function CrowdFigures({
         [player.pos.x, player.pos.z],
         t,
         CROWD_CAP * LOOKS.length + drawn,
-        CROWD_RADIUS[tier],
+        CROWD_DRAW_RADIUS[lod][tier],
         cityHour(),
         true,
         (i) => liveStreetPose(i, t),
@@ -727,10 +730,14 @@ export function Pedestrians({ player }: { player: Player }) {
   const { bubble } = fightWitness.use();
   const { npc } = fightStatus.use();
   const tier = useDetail();
-  const drawn = PEDESTRIAN_DOLLS[tier];
-  const radius = PEDESTRIAN_DOLL_RADIUS[tier];
+  const { lod } = useGraphics();
+  const drawn = PED_DOLL_COUNT[lod][tier];
+  const radius = PED_DOLL_RADIUS[lod][tier];
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
+  useEffect(() => {
+    last.current = -Infinity;
+  }, [tier, lod]);
   const dolls = useRef<readonly number[]>([]);
   const obstacle = useMemo(() => createNpcBody("street-player", 0, 0, 0), []);
   const obstacles = useRef<(typeof obstacle)[]>([]);

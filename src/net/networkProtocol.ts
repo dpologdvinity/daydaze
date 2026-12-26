@@ -1,3 +1,6 @@
+// Bounded messages between room clients and the server.
+import { cleanAquascape, type Aquascape } from "../game/home/aquascape.ts";
+
 /** World-space limits also bound untrusted local/remote transport inputs. */
 export const MAX_COORDINATE = 100_000;
 export const MAX_ROOM_ENTITIES = 512;
@@ -54,6 +57,7 @@ export type HomeShape = {
   /** What visiting friends may do: look only, or also use things. */
   guests: "look" | "use";
   furniture: Record<string, unknown>[];
+  aquascape?: Aquascape;
 };
 /** The owner's home layout, sent to their own apartment copy. */
 export type HomeMessage = { type: "home"; home: HomeShape };
@@ -219,7 +223,14 @@ function homeShape(value: unknown): HomeShape | null {
   // detached from the caller's objects, like every other decoded packet
   const copy: unknown = JSON.parse(JSON.stringify(items));
   const furniture = Array.isArray(copy) ? copy.filter(record) : [];
-  return { locked: value.locked, guests, furniture };
+  const aquascape = cleanAquascape(value.aquascape);
+  if ("aquascape" in value && !aquascape) return null;
+  return {
+    locked: value.locked,
+    guests,
+    furniture,
+    ...(aquascape ? { aquascape } : {}),
+  };
 }
 function look(value: unknown): LookShape | null {
   return isLookShape(value) ? Object.fromEntries(Object.entries(value)) : null;

@@ -35,6 +35,11 @@ import { useDaylight } from "../city/daylight.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { textureAspect, useArtTexture } from "./shared/artTexture.ts";
+import { Tank } from "./aquascape/Tank.tsx";
+import {
+  DEFAULT_AQUASCAPE,
+  type Aquascape,
+} from "../../game/home/aquascape.ts";
 import { CityHobbyProp } from "./shared/CityHobbyProp.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -149,7 +154,11 @@ export function Apartment({
         <WallPiece key={key} item={item} lit={lit} />
       ))}
       {floorGroups.map((group) => (
-        <FloorPropGroup key={group.key} group={group} />
+        <FloorPropGroup
+          key={group.key}
+          group={group}
+          aquascape={home.aquascape ?? DEFAULT_AQUASCAPE}
+        />
       ))}
       <FurnitureGlows furniture={standing.furniture} off={off} />
       <HomeUses player={player} home={standing} />
@@ -454,7 +463,13 @@ function FurnitureGlows({
   );
 }
 
-function FloorPropGroup({ group }: { group: FloorGroup }) {
+function FloorPropGroup({
+  group,
+  aquascape,
+}: {
+  group: FloorGroup;
+  aquascape: Aquascape;
+}) {
   const { width, depth, height } = FURNITURE_CATALOG[group.id];
   const at = useMemo(
     () =>
@@ -466,6 +481,16 @@ function FloorPropGroup({ group }: { group: FloorGroup }) {
       }),
     [group.items],
   );
+  if (group.id === "aquarium-tank")
+    return (
+      <>
+        {at.map(([x, y, z, yaw], i) => (
+          <group key={i} position={[x, y, z]} rotation-y={yaw}>
+            <Tank config={aquascape} />
+          </group>
+        ))}
+      </>
+    );
   if (
     group.id === "restored-natural-table" ||
     group.id === "restored-walnut-table"
