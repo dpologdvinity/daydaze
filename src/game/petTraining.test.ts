@@ -198,11 +198,19 @@ test("the cloud preserves its adopted pet and combines training with valid local
   assert.equal(mergePetRecords(stored, null), stored);
 });
 
-test("petRibbon grades every score band", () => {
-  assert.deepEqual([95, 80, 60, 59].map(petRibbon), [
-    "Gold",
-    "Silver",
-    "Bronze",
-    "Participation",
-  ]);
+test("ribbons cover every score band and malformed training falls back to empty", () => {
+  assert.equal(petRibbon(95), "Gold");
+  assert.equal(petRibbon(80), "Silver");
+  assert.equal(petRibbon(60), "Bronze");
+  assert.equal(petRibbon(59), "Participation");
+  assert.equal(cleanPetTraining("nope"), EMPTY_TRAINING);
+  assert.equal(
+    cleanPetTraining({ practiceIds: { sit: "x" } }).practiceIds,
+    undefined,
+  );
+  assert.deepEqual(
+    cleanPetTraining({ practiceIds: { sit: [1, -1, "x", 1] } }).practiceIds,
+    { sit: [1] },
+  );
+  assert.equal(cleanPetTraining({ practiceIds: 3 }).practiceIds, undefined);
 });
