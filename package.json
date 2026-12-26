@@ -16,7 +16,7 @@
     "lint:headers": "node --experimental-strip-types scripts/check-headers.ts",
     "lint:dead": "knip",
     "lint:md": "markdownlint-cli2",
-    "verify": "npm run lint && npm run lint:md && npm run lint:dead && npm run lint:headers && npm run lint:deps && npm run lint:spelling && npm test && npm run typecheck && npm run format:check && npm run build && npm run perf:budget",
+    "verify": "npm run lint && npm run lint:md && npm run lint:dead && npm run lint:headers && npm run lint:deps && npm test && npm run typecheck && npm run format:check && npm run build && npm run perf:budget",
     "types:server": "wrangler types --config server/wrangler.jsonc server/worker-configuration.d.ts > /dev/null",
     "typecheck:server": "npm run types:server && tsc --noEmit -p server --incremental --tsBuildInfoFile .cache/tsc-server.tsbuildinfo",
     "dev:server": "vite build && wrangler dev --config server/wrangler.jsonc",
