@@ -70,9 +70,21 @@ test("a healthy NPC in a germ cloud catches a cold, and nothing happens before h
   assert.equal(stepNpcCold(id, 0, 0, 0, 0, true, 1, false, 10, timer), false);
   assert.equal(infectedNpcs.has(id), true);
   assert.equal(exposures.length, 0);
-  // now sick, but her next check is half a second away
-  assert.equal(stepNpcCold(id, 0, 0, 0, 0, true, 1, false, 10.1, timer), true);
-  assert.equal(exposures.length, 0);
+  // between checks she reads her last state; the next check sees her cold,
+  // and with the player right beside her she sneezes at once
+  assert.equal(stepNpcCold(id, 0, 0, 0, 0, true, 1, false, 10.1, timer), false);
+  assert.equal(stepNpcCold(id, 0, 0, 0, 0, true, 1, false, 10.5, timer), true);
+  assert.equal(exposures.length, 1);
+});
+
+test("a germ cloud on another floor doesn't reach her", () => {
+  const id = plainId("upstairs");
+  rollAlways(0);
+  coldDesk.germClouds = [{ ...cloudAt(0, 0), y: 0 }];
+  stepNpcCold(id, 0, 4, 0, 0, true, 1, false, 10, newNpcColdTimer());
+  assert.equal(infectedNpcs.has(id), false);
+  stepNpcCold(id, 0, 0.5, 0, 0, true, 1, false, 10, newNpcColdTimer());
+  assert.equal(infectedNpcs.has(id), true);
 });
 
 test("a healthy NPC clear of every cloud, or rolling high, stays healthy", () => {
@@ -101,6 +113,7 @@ test("a sick NPC near the player coughs on a low roll and covers it", () => {
   assert.equal(exposures[0]?.kind, "cough");
   assert.equal(exposures[0]?.coverKind, "elbow");
   assert.equal(exposures[0]?.indoor, true);
+  assert.equal(exposures[0]?.fromY, 0);
 });
 
 test("a sick NPC sneezes uncovered on a high roll, then waits out her cooldown", () => {

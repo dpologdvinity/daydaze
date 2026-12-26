@@ -113,6 +113,8 @@ const standing = (): StreetPose => ({
 });
 
 /** Seconds between re-picking who is nearest. */
+/** The sidewalk height walkers stand at (and their germ clouds hang over). */
+const WALK_Y = 0.14;
 const REPICK = 0.75;
 /** How often a sick pedestrian sneezes (seconds). */
 const NPC_SNEEZE_MIN_S = 22;
@@ -307,6 +309,7 @@ function Walker({
         catchFromClouds(
           coldDesk.germClouds,
           now.x,
+          WALK_Y,
           now.z,
           nowMs,
           npcWearsMask(npcId, hourBucket),
@@ -371,6 +374,7 @@ function Walker({
           ) {
             coldDesk.onExpose?.({
               fromPos: [outX, outZ],
+              fromY: WALK_Y,
               fromYaw: now.yaw,
               sneezerMasked: npcMasked,
               severity: sev,
@@ -409,6 +413,7 @@ function Walker({
       if (!npcMasked) {
         coldDesk.onExpose?.({
           fromPos: [outX, outZ],
+          fromY: WALK_Y,
           fromYaw: now.yaw,
           sneezerMasked: npcMasked,
           severity: sev,

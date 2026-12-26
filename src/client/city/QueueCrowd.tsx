@@ -3,7 +3,14 @@
 // Only the queues near the player are placed, when the plan reloads; nothing
 // runs per frame.
 
-import { useCallback, useLayoutEffect, useMemo, useRef, type JSX } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type JSX,
+} from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { npcHasCold } from "../../game/cold.ts";
@@ -37,6 +44,10 @@ const spotsOf = (look: QueueLook) =>
 const dummy = new THREE.Object3D();
 
 /** One look: an instanced mesh of the queued people wearing it who are near. */
+// looks whose model has loaded: only their figures stand in the queue, so
+// only they join the cold sim (a failed or loading model shows nobody)
+const shownLooks = new Set<QueueLook>();
+
 function Look({
   look,
   near,
@@ -49,6 +60,13 @@ function Look({
   const person = usePersonAt(url(look));
   const mine = useMemo(() => spotsOf(look), [look]);
   const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    if (!person) return;
+    shownLooks.add(look);
+    return () => {
+      shownLooks.delete(look);
+    };
+  }, [person, look]);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
@@ -95,6 +113,7 @@ function QueueSneezes({
   const spotAt = useCallback(
     (i: number, out: CrowdSpot): boolean => {
       const s = QUEUE_SPOTS[i];
+      if (!shownLooks.has(s.look)) return false;
       if (Math.hypot(s.x - at[0], s.z - at[1]) > near) return false;
       out.x = s.x;
       out.y = GROUND;
@@ -112,6 +131,7 @@ function QueueSneezes({
       const id = `queue-${i}`;
       sprite.visible =
         coldDesk.showColdLabels &&
+        shownLooks.has(QUEUE_SPOTS[i].look) &&
         !healedNpcs.has(id) &&
         (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
     }

@@ -218,6 +218,7 @@ function ColdSection() {
     const ts = Date.now();
     spawnGermCloud({
       fromPos: [playerSpot.x, playerSpot.z],
+      fromY: playerSpot.y,
       fromYaw: coldDesk.yaw,
       now: ts,
       severity: "mild",

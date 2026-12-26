@@ -30,6 +30,7 @@ const CHECK_EVERY = 0.5;
 export function npcSneezeOrCough(
   id: string,
   x: number,
+  y: number,
   z: number,
   yaw: number,
   dist: number,
@@ -48,6 +49,7 @@ export function npcSneezeOrCough(
   const covered = !forced && npcCoversSneeze(coldRoll());
   coldDesk.onExpose?.({
     fromPos: [x, z],
+    fromY: y,
     fromYaw: yaw,
     sneezerMasked: npcWearsMask(id, hourBucket),
     coverKind: covered ? "elbow" : "none",
@@ -62,6 +64,8 @@ export type NpcColdTimer = {
   readyAt: number;
   nextCheck: number;
   heardForce: number;
+  /** Whether she was sick at her last check (read between checks). */
+  sick: boolean;
 };
 
 export function newNpcColdTimer(): NpcColdTimer {
@@ -69,6 +73,7 @@ export function newNpcColdTimer(): NpcColdTimer {
     readyAt: 0,
     nextCheck: 0,
     heardForce: coldDesk.forceNearestNpcSickAt,
+    sick: false,
   };
 }
 
@@ -90,11 +95,6 @@ export function stepNpcCold(
   t: number,
   timer: NpcColdTimer,
 ): boolean {
-  const nowMs = Date.now();
-  const hourBucket = Math.floor(nowMs / 3_600_000);
-  const sick =
-    !healedNpcs.has(id) &&
-    (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
   if (coldDesk.forceNearestNpcSickAt !== timer.heardForce) {
     timer.heardForce = coldDesk.forceNearestNpcSickAt;
     if (coldDesk.forcedSickNpcId === id) {
@@ -102,14 +102,21 @@ export function stepNpcCold(
       timer.nextCheck = Math.min(timer.nextCheck, t + 0.5);
     }
   }
-  if (t < timer.nextCheck) return sick;
+  if (t < timer.nextCheck) return timer.sick;
   timer.nextCheck = t + CHECK_EVERY;
+  const nowMs = Date.now();
+  const hourBucket = Math.floor(nowMs / 3_600_000);
+  const sick =
+    !healedNpcs.has(id) &&
+    (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
+  timer.sick = sick;
   if (!sick) {
     if (
       coldDesk.germClouds.length > 0 &&
       catchFromClouds(
         coldDesk.germClouds,
         x,
+        y,
         z,
         nowMs,
         npcWearsMask(id, hourBucket),
@@ -130,6 +137,6 @@ export function stepNpcCold(
   );
   if (!npcSneezeDue(forced, sick, dist, t, timer.readyAt)) return true;
   timer.readyAt = t + npcSneezeCooldown(seed);
-  npcSneezeOrCough(id, x, z, yaw, dist, forced, female, indoor);
+  npcSneezeOrCough(id, x, y, z, yaw, dist, forced, female, indoor);
   return true;
 }

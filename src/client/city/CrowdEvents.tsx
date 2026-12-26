@@ -136,6 +136,8 @@ function useCrowd(count: number, kind: "flashmob" | "celebrity") {
         createNpcBody(`${kind}-${i}`, 0, 0, 0),
       ),
       active: new Uint8Array(count),
+      // each figure's live facing, for the way her sneeze carries (CrowdCold)
+      yaw: new Float32Array(count),
       people,
     };
   }, [count, kind]);
@@ -207,6 +209,7 @@ function place(
     const index = crowd.people.indexOf(body);
     if (index >= 0) crowd.people.splice(index, 1);
   }
+  crowd.yaw[i] = yaw;
   const { o, pivot, arm } = scratch;
   o.position.set(x, y, z);
   o.rotation.set(0, yaw, roll);
@@ -260,7 +263,7 @@ function CrowdCold({
       out.x = body.shape.cx;
       out.y = body.baseY;
       out.z = body.shape.cz;
-      out.yaw = 0;
+      out.yaw = crowd.yaw[i];
       return true;
     },
     [crowd],

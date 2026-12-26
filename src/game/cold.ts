@@ -381,7 +381,13 @@ export type GermCloud = {
   source: "sneeze" | "cough";
   indoor: boolean;
   fromId?: string;
+  /** Floor height it hangs over; absent on old clouds, which reach every floor. */
+  y?: number;
 };
+
+/** Whether a cloud hangs over the floor at height `y` (a ceiling stops it). */
+export const cloudOnFloor = (cloud: GermCloud, y: number): boolean =>
+  cloud.y === undefined || Math.abs(cloud.y - y) <= NPC_FLOOR_GAP;
 
 /** Lingering aerosol cloud lifetime (ms): indoors lasts much longer. */
 export const GERM_CLOUD_INDOOR_MS = 45_000;
@@ -410,6 +416,7 @@ export function createGermCloud(params: {
   sneezerMasked: boolean;
   coverKind?: CoverKind;
   fromId?: string;
+  fromY?: number;
 }): GermCloud | null {
   const {
     fromPos,
@@ -421,6 +428,7 @@ export function createGermCloud(params: {
     sneezerMasked,
     coverKind = "none",
     fromId,
+    fromY,
   } = params;
   if (sneezerMasked || coverKind !== "none") return null;
   if (!Number.isFinite(fromYaw) || !Number.isFinite(now)) return null;
@@ -442,6 +450,7 @@ export function createGermCloud(params: {
     source,
     indoor,
     ...(fromId === undefined ? {} : { fromId }),
+    ...(fromY === undefined ? {} : { y: fromY }),
   };
 }
 
@@ -473,13 +482,14 @@ export function germCloudChance(
 const cloudTarget: [number, number] = [0, 0];
 
 /**
- * Whether a healthy NPC at (x, z) catches a cold from the lingering clouds:
- * one roll per cloud in reach, stopping at the first catch. A masked NPC, or
- * one walking through her own cloud, never rolls.
+ * Whether a healthy NPC at (x, y, z) catches a cold from the lingering clouds:
+ * one roll per cloud in reach on her floor, stopping at the first catch. A
+ * masked NPC, or one walking through her own cloud, never rolls.
  */
 export function catchFromClouds(
   clouds: readonly GermCloud[],
   x: number,
+  y: number,
   z: number,
   now: number,
   masked: boolean,
@@ -490,6 +500,7 @@ export function catchFromClouds(
   cloudTarget[0] = x;
   cloudTarget[1] = z;
   for (const cloud of clouds) {
+    if (!cloudOnFloor(cloud, y)) continue;
     const chance = germCloudChance(cloud, cloudTarget, now, false, id);
     if (chance > 0 && roll() < chance) return true;
   }
