@@ -135,14 +135,14 @@ for (const [spot, at, triangleLimit] of [
       undefined,
       { timeout: 150_000 },
     );
-    const { triangles, calls } = await canvas.evaluate(async (element) => {
-      // The renderer reports the preceding frame. Let the loaded props render
-      // before waiting for the next paired sample, even if its values repeat.
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
+    const { triangles, calls } = await canvas.evaluate((element) => {
+      // The renderer reports the preceding frame, and a still scene draws only
+      // on demand: ask for two frames and read the second's paired sample, so
+      // it counts a frame drawn with the loaded props, even if values repeat.
       return new Promise<{ triangles: number; calls: number }>((resolve) => {
+        let samples = 0;
         const observer = new MutationObserver(() => {
+          if (++samples < 2) return;
           observer.disconnect();
           resolve({
             triangles: Number(element.getAttribute("data-triangles")),
@@ -153,6 +153,17 @@ for (const [spot, at, triangleLimit] of [
           attributes: true,
           attributeFilter: ["data-triangles"],
         });
+        const probe: unknown = Reflect.get(window, "__dd");
+        const get: unknown =
+          typeof probe === "object" && probe ? Reflect.get(probe, "get") : null;
+        const state: unknown = typeof get === "function" ? get() : null;
+        const invalidate: unknown =
+          typeof state === "object" && state
+            ? Reflect.get(state, "invalidate")
+            : null;
+        if (typeof invalidate !== "function")
+          throw new Error("No scene to draw");
+        invalidate(2);
       });
     });
     console.log(`${spot} (${at}): ${triangles} triangles, ${calls} draw calls`);

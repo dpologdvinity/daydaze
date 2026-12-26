@@ -397,7 +397,8 @@ function FrameCount({ still }: { still: boolean }) {
   const later = useRef(0);
   useFrame(({ gl }) => {
     if (count.current >= 10) {
-      if (++later.current % 30 === 0) {
+      // a still scene draws only on demand, so it records every frame it draws
+      if (++later.current % 30 === 0 || still) {
         gl.domElement.dataset.calls = String(gl.info.render.calls);
         gl.domElement.dataset.triangles = String(gl.info.render.triangles);
         gl.domElement.dataset.programs = String(gl.info.programs?.length ?? 0);
