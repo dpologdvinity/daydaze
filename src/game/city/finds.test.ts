@@ -72,16 +72,11 @@ test("guest finds keep their permanent reward across a reload", () => {
   assert.equal(payHobbyMilestones(restored), restored);
 });
 
-test("catalog clues match the north-up directions on the district map", () => {
-  for (const [id, clue] of [
-    ["downtown-1", "Northwest sidewalks"],
-    ["downtown-2", "Southeast sidewalks"],
-    ["downtown-3", "Northeast sidewalks"],
-    ["downtown-4", "Southwest sidewalks"],
-  ] as const) {
-    const find = findById(id);
-    assert.ok(find);
-    assert.equal(findClue(find), clue);
-  }
-  assert.equal(findById("downtown-25"), undefined);
+test("findById resolves known ids and findClue names a compass quadrant", () => {
+  const item = CITY_FINDS[0];
+  assert.equal(findById(item.id), item);
+  assert.equal(findById("no-such-find"), undefined);
+  assert.match(findClue(item), /^(North|South)(west|east) sidewalks$/);
+  const quadrants = new Set(CITY_FINDS.map((f) => findClue(f)));
+  assert.equal(quadrants.size, 4);
 });

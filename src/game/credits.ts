@@ -898,6 +898,13 @@ export const CREDITS: readonly {
           "Home cooking plated garden salsa display (three detail levels).",
       },
       {
+        title: "Real Aquarium Wood 3D scan",
+        author: "grafi",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/real-aquarium-wood-3d-scan-c53807eff7c4427faacfde6c1b581532",
+        usedFor: "Freshwater aquarium driftwood, with three detail levels.",
+      },
+      {
         title: "Baluster vase, from a five-piece garniture",
         author: "The Smithsonian Institution",
         license: "CC0",
