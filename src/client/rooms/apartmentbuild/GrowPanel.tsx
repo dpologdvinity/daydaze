@@ -24,15 +24,15 @@ export function GrowPanel({ onClose }: { onClose: () => void }) {
     }
     switch (action.kind) {
       case "plant":
-        doWork("farm-plant");
+        doWork("farm-plant", "grow");
         setNote("Planted.");
         break;
       case "water":
-        doWork("farm-water");
+        doWork("farm-water", "grow");
         setNote("Watered.");
         break;
       case "harvest":
-        doWork("farm-harvest");
+        doWork("farm-harvest", "grow");
         setNote(`Added ${GROW_YIELD} items to your pouch.`);
         break;
     }

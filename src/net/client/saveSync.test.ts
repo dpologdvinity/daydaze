@@ -172,6 +172,27 @@ test("merging the same player's cloud save retains unconfirmed local discoveries
   assert.equal(res.dirty, true);
 });
 
+test("strain-aware cloud merging retains the server-owned hobby wallet marker", () => {
+  const base = { ...createDefaultSave("Collector"), hobbyCoins: 0 };
+  const current = {
+    ...base,
+    hobbyCoins: 100,
+    strainCollection: cleanStrainCollection(["mango-mosaic"]),
+  };
+  const cloud = {
+    ...base,
+    hobbyCoins: 200,
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud, ["hobbyCoins"]);
+  assert.equal(merged.save.hobbyCoins, 200);
+  assert.deepEqual(merged.save.strainCollection, [
+    "mango-mosaic",
+    "velvet-orbit",
+  ]);
+  assert.equal(merged.dirty, true);
+});
+
 test("mergePlayerCloudSave keeps remote courier escrow deducted when local coins change during fetch", () => {
   const base = createDefaultSave("Kai");
   base.coins = 100;

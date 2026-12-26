@@ -26,6 +26,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { parkDesk, parkWorld } from "../city/parkDesk.ts";
+import { petCue } from "../rooms/zoo/petDesk.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 
 /** Where the pet's bed is in the apartment. */
@@ -106,7 +107,15 @@ export function PetFollower({
       if (!inYard) state.current = placeBeside(you);
     }
     // the next state is written over the last one, in place
-    if (room === "apartment") sleeping(f, you, PET_BED, f);
+    const cue = petCue.get();
+    const responding =
+      room === "zoo" &&
+      cue.until > performance.now() &&
+      Math.hypot(you.x - f.x, you.z - f.z) < 3;
+    if (responding && (cue.trick === "sit" || cue.trick === "stay")) {
+      f.yaw = Math.atan2(you.x - f.x, you.z - f.z);
+      f.clip = cue.trick === "sit" ? "sit" : "idle";
+    } else if (room === "apartment") sleeping(f, you, PET_BED, f);
     else
       followStep(
         f,

@@ -121,10 +121,12 @@ export function mergePlayerCloudSave(
   base: SaveV1,
   current: SaveV1,
   cloud: SaveV1,
+  serverOwned: readonly string[] = [],
 ): { save: SaveV1; dirty: boolean } {
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
+    ...serverOwned,
     "photoAssignments",
     "carMeets",
     "coins",

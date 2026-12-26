@@ -75,7 +75,7 @@ export function ParkPanel(): JSX.Element | null {
     const next = { farm: res.farm, coins: res.coins };
     // show it at once; the app's save follows (the same path as the farm panel)
     farmDesk.set(next);
-    farmDesk.get().commit?.(next);
+    farmDesk.get().commit?.(next, res.coins - coins);
     say("action-ordering");
   };
   return (
