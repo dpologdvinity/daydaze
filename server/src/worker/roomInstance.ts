@@ -206,6 +206,12 @@ export class RoomInstance extends DurableObject<Env> {
     return kicked;
   }
 
+  /** RPC from the Worker: the player's last accepted position here, or null. */
+  async positionOf(id: string): Promise<{ x: number; z: number } | null> {
+    const entity = this.core?.entity(id);
+    return entity ? { x: entity.x, z: entity.z } : null;
+  }
+
   private coreFor(room: Attachment): RoomCore {
     this.room ??= { roomId: room.roomId, copy: room.copy };
     this.home ??= room.owner ?? null;

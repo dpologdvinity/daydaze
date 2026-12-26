@@ -41,7 +41,7 @@ import {
   CITY_EVENT_XP,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
-import { cityEventAt } from "../../src/game/city/cityEvents.ts";
+import { JOIN_RADIUS, cityEventAt } from "../../src/game/city/cityEvents.ts";
 import { isWalkInVenue } from "../../src/game/city/walkIns.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
@@ -269,8 +269,8 @@ export function applyVisit(
  * Joining a city event pays its XP (the kind's ladder) once per occurrence, and only while
  * that occurrence is live on the shared clock (or just ended, see
  * CITY_JOIN_GRACE). Anything else, including a slot at or below the last one
- * claimed, pays nothing and returns the state unchanged. shortcut: the
- * server doesn't know where the player stands, so distance is not checked.
+ * claimed, pays nothing and returns the state unchanged. Where the player
+ * stands is the route's job (`cityEventReachable`, #950).
  */
 export function applyCityEvent(
   state: ProgressState,
@@ -291,6 +291,35 @@ export function applyCityEvent(
     CITY_EVENT_XP[kind],
   );
   return { ...paid, ladder };
+}
+
+/** Meters past `JOIN_RADIUS` allowed for the walk between the client's check
+ * and the server's last accepted position (a chase moves too). */
+export const CITY_EVENT_SLACK = 20;
+
+/**
+ * Whether a player at `at` (the server's accepted city position, null when it
+ * has none) is close enough to claim the occurrence: within the join radius
+ * plus slack of where that event is now or was at any point in the join grace.
+ */
+export function cityEventReachable(
+  kind: CityEventKind,
+  slot: number,
+  now: number,
+  at: readonly [number, number] | null,
+): boolean {
+  if (!at) return false;
+  // sample the whole grace window (every 5 s), since a chase moves
+  for (let back = 0; back <= CITY_JOIN_GRACE; back += 5) {
+    const event = cityEventAt(kind, now / 1000 - back);
+    if (
+      event?.slot === slot &&
+      Math.hypot(at[0] - event.where[0], at[1] - event.where[1]) <=
+        JOIN_RADIUS + CITY_EVENT_SLACK
+    )
+      return true;
+  }
+  return false;
 }
 
 /**

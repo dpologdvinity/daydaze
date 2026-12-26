@@ -32,6 +32,7 @@ import {
 import { TICKETS } from "../../src/game/orders.ts";
 import {
   applyCityEvent,
+  cityEventReachable,
   applyEventNight,
   applyLift,
   applyScore,
@@ -775,4 +776,18 @@ test("guest crop claims import with their XP and are never paid twice on signup"
   const imported = importGuestProgress(freshState(), save);
   assert.deepEqual(imported.hobbies, ["farm:carrot:1"]);
   assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
+});
+
+test("a city event pays only a player the server saw near it (#950)", () => {
+  const now = heistMs(7, 20);
+  const door: [number, number] = [-165, -16];
+  const near = (dx: number): [number, number] => [door[0] + dx, door[1]];
+  assert.equal(cityEventReachable("heist", 7, now, near(0)), true);
+  assert.equal(cityEventReachable("heist", 7, now, near(49)), true);
+  assert.equal(cityEventReachable("heist", 7, now, near(51)), false);
+  // no accepted position, or the wrong occurrence, never pays
+  assert.equal(cityEventReachable("heist", 7, now, null), false);
+  assert.equal(cityEventReachable("heist", 8, now, near(0)), false);
+  // long after the event and its join grace, nothing is reachable
+  assert.equal(cityEventReachable("heist", 7, heistMs(7, 600), near(0)), false);
 });
