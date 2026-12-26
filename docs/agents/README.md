@@ -137,8 +137,8 @@ releases auto-merged PRs in the largest groups (up to 8) that cannot affect
 each other. It runs every 5 minutes and when `ci`, `Tests` or
 `PR screenshots` finishes.
 
-**It runs in dry run until the owner turns it on**: it logs every decision,
-posts nothing, and `merge-train` is not yet a required check. It goes live
+**It is off until the owner turns it on**: its runs skip without a runner (a
+manual dispatch still dry-runs and logs every decision), it posts nothing, and `merge-train` is not yet a required check. It goes live
 when the repository variable `MERGE_TRAIN_LIVE` is `true` and `merge-train` is
 added to main's required checks. Once live, it checks each group's combination
 once and posts the required `merge-train` check on every PR in the group, so

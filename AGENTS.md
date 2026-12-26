@@ -214,7 +214,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     `merged-shots.yml` commits its shots as JPEGs to
     `dpologdvinity/daydaze-artifacts`, browsable by week and PR at
     `https://github.com/dpologdvinity/daydaze-artifacts/tree/master/shots`
-    (README galleries; a sweep every 10 minutes catches auto-merged PRs; rerun
+    (README galleries; an hourly sweep and every finished `ci` run catch auto-merged PRs; rerun
     one by hand with `-f pr=<n>`).
     With `ARTIFACTS_TOKEN` configured, every screenshot and recording run is also kept forever as a release on
     `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
@@ -254,9 +254,9 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   worktree and branch. Review automatic PR screenshots while it waits.
   PRs do not have to be up to date with `main` to merge, so green PRs that
   don't conflict merge in parallel instead of re-running CI one after another.
-  The merge train (`merge-train.yml`) runs in dry run until the owner turns
+  The merge train (`merge-train.yml`) is off until the owner turns
   it on (repository variable `MERGE_TRAIN_LIVE=true`, and `merge-train` added
-  to main's required checks): it logs what it would do, posts nothing and is
+  to main's required checks): its runs skip (a manual dispatch dry-runs), it posts nothing and is
   not a required check, so merging works as above. Once live, it releases
   auto-merged PRs in groups of up to 8: it posts the required `merge-train`
   check on a group of PRs that cannot affect each other, after checking their
