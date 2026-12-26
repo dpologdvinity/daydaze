@@ -44,6 +44,8 @@ export function useWander(
   radius: number,
   on: boolean,
   facePlayer = false,
+  /** Holds her spot (she's talking) but still turns to face the player. */
+  stay = false,
 ): Wander {
   const group = useRef<THREE.Group>(null);
   const walk = useMemo<{ current: WalkState }>(
@@ -74,6 +76,7 @@ export function useWander(
       );
       return;
     }
+    if (stay) return;
     wanderGoal(seed, clock.elapsedTime, radius, goal);
     const ox = goal.x - node.position.x;
     const oz = goal.z - node.position.z;

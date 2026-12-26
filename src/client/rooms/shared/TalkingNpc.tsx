@@ -150,14 +150,10 @@ function Npc({
   };
   // a standing NPC gestures while her line is up (the social clip pack)
   const speaking = line !== null && mood === "idle" && figure === "doll";
-  // a standing NPC steps around her station, and stops while she talks
-  const standing = mood === "idle" && dance === undefined;
-  const wander = useWander(
-    seed,
-    STATION_RADIUS,
-    standing && line === null,
-    true,
-  );
+  // a standing NPC steps around her station; while she talks she holds her
+  // spot, still turning to the player (a held pose stays put)
+  const standing = mood === "idle" && dance === undefined && hold === undefined;
+  const wander = useWander(seed, STATION_RADIUS, standing, true, line !== null);
   return (
     <group position={[at[0], at[1], at[2]]} rotation-y={rot}>
       <group ref={wander.group}>

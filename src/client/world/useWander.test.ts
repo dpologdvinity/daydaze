@@ -57,6 +57,22 @@ function Probe({
   );
 }
 
+function StayProbe({
+  seed,
+  out,
+}: {
+  seed: number;
+  out: RefObject<Wander | null>;
+}) {
+  const w = useWander(seed, RADIUS, true, true, true);
+  out.current = w;
+  return createElement(
+    "group",
+    { ref: w.group },
+    createElement("group", { name: "doll" }),
+  );
+}
+
 let mounted: Mounted | null = null;
 let unregister = (): void => {};
 
@@ -140,6 +156,26 @@ test("staff turn to face a player who walks up", async () => {
   playerSpot.y = 3;
   await run(60);
   assert.ok(Math.hypot(node.position.x, node.position.z) > 0.1);
+});
+
+test("while she talks she holds her spot but still faces the player", async () => {
+  playerSpot.x = 30;
+  const out = createRef<Wander>();
+  mounted = await mountR3f(
+    createElement(StayProbe, { seed: steppingSeed(), out }),
+  );
+  const w = out.current;
+  const doll = w?.group.current?.children[0];
+  assert.ok(w && doll);
+  unregister = registerNpc(doll, 1.8);
+  await run(60);
+  const node = w.group.current;
+  assert.ok(node);
+  assert.deepEqual([node.position.x, node.position.z], [0, 0]);
+  playerSpot.x = 0;
+  playerSpot.z = -1;
+  await run(90);
+  assert.ok(Math.abs(Math.abs(node.rotation.y) - Math.PI) < 0.01);
 });
 
 test("turnToward takes the short way round", () => {
