@@ -13,7 +13,6 @@ import {
   FISHING_SPOTS,
   FOREST_SPECIES,
   HOOK_WINDOW,
-  MARINA_SPECIES,
   NEW_TRIP,
   OPEN_WATER_SPECIES,
   SPECIES,
@@ -147,7 +146,7 @@ test("fishing spots registry configures every spot with valid parameters", () =>
     "forest",
     "open-water",
   ] as const;
-  assert.deepEqual(MARINA_SPECIES, SPECIES);
+  assert.equal(FISHING_SPOTS.marina.species, SPECIES);
   for (const id of spotIds) {
     const spot = FISHING_SPOTS[id];
     assert.ok(spot, `spot ${id} must exist`);

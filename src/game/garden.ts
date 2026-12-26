@@ -3,6 +3,12 @@
 // and neighbor gardener interactions.
 import type { Vec2 } from "./walk.ts";
 import type { Spot } from "./zoo.ts";
+import {
+  cleanCropMastery,
+  isRareHarvest,
+  recordHarvest,
+  type CropMastery,
+} from "./cropMastery.ts";
 import { typedKeys } from "./typed.ts";
 
 export type GardenCropId =
@@ -11,6 +17,7 @@ export type GardenCropId =
 export type GardenCropDef = {
   readonly id: GardenCropId;
   readonly name: string;
+  readonly rareName: string;
   readonly seedPrice: number;
   readonly coinsReward: number;
   readonly growthDurationMs: number;
@@ -23,6 +30,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   tomato: {
     id: "tomato",
     name: "Heirloom Tomato",
+    rareName: "Green zebra tomato",
     seedPrice: 5,
     coinsReward: 12,
     growthDurationMs: 120_000,
@@ -32,6 +40,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   strawberry: {
     id: "strawberry",
     name: "Sweet Strawberry",
+    rareName: "White strawberry",
     seedPrice: 6,
     coinsReward: 15,
     growthDurationMs: 90_000,
@@ -41,6 +50,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   sunflower: {
     id: "sunflower",
     name: "Giant Sunflower",
+    rareName: "Ruby sunflower",
     seedPrice: 8,
     coinsReward: 20,
     growthDurationMs: 150_000,
@@ -50,6 +60,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   pepper: {
     id: "pepper",
     name: "Bell Pepper",
+    rareName: "Chocolate pepper",
     seedPrice: 5,
     coinsReward: 14,
     growthDurationMs: 100_000,
@@ -59,6 +70,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   rose: {
     id: "rose",
     name: "Garden Rose",
+    rareName: "Midnight rose",
     seedPrice: 7,
     coinsReward: 16,
     growthDurationMs: 120_000,
@@ -68,6 +80,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   daisy: {
     id: "daisy",
     name: "White Daisy",
+    rareName: "Blushing daisy",
     seedPrice: 4,
     coinsReward: 9,
     growthDurationMs: 80_000,
@@ -77,6 +90,7 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   herb: {
     id: "herb",
     name: "Sweet Basil & Herbs",
+    rareName: "Purple basil",
     seedPrice: 4,
     coinsReward: 10,
     growthDurationMs: 60_000,
@@ -108,6 +122,7 @@ export type GardenPlotState = {
 export type GardenSave = {
   plots: GardenPlotState[];
   produce: Record<GardenCropId, number>;
+  mastery: CropMastery<GardenCropId>;
 };
 
 export const GARDEN_PLOT_COUNT = 8;
@@ -126,6 +141,7 @@ export function createDefaultGarden(): GardenSave {
   }
   return {
     plots,
+    mastery: {},
     produce: {
       tomato: 0,
       strawberry: 0,
@@ -200,7 +216,11 @@ export function cleanGarden(raw: unknown): GardenSave {
     }
   }
 
-  return { plots, produce };
+  return {
+    plots,
+    produce,
+    mastery: cleanCropMastery(data.mastery, GARDEN_CROP_IDS),
+  };
 }
 
 /** Claims an unclaimed raised bed plot in the community garden. */
@@ -376,6 +396,7 @@ export function harvestPlot(
   crop: GardenCropId;
   yieldCount: number;
   coins: number;
+  rare: boolean;
 } | null {
   if (plotIndex < 0 || plotIndex >= garden.plots.length) return null;
   const plot = garden.plots[plotIndex];
@@ -406,15 +427,18 @@ export function harvestPlot(
       : { ...p },
   );
 
+  const rare = isRareHarvest(plot.plantedAt, plotIndex);
   return {
     garden: {
       ...garden,
       plots: nextPlots,
       produce: nextProduce,
+      mastery: recordHarvest(garden.mastery, crop, rare, plotIndex),
     },
     crop,
     yieldCount,
     coins: def.coinsReward,
+    rare,
   };
 }
 

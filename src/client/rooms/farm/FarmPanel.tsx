@@ -2,6 +2,7 @@
 // farm stand sales, and animal feeding.
 
 import { Panel } from "../../ui/kit/index.ts";
+import { CropMasteryList } from "../../ui/CropMasteryList.tsx";
 import { useState, type JSX } from "react";
 import {
   CROP_IDS,
@@ -18,9 +19,9 @@ const DEBUG = readFlags().debug;
 export function FarmPanel(): JSX.Element {
   const { farm, coins, plant, water, harvest, sell, feed, skipTime } =
     useFarmState();
-  const [activeTab, setActiveTab] = useState<"plots" | "stand" | "animals">(
-    "plots",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "plots" | "stand" | "animals" | "mastery"
+  >("plots");
   const [selectedCrop, setSelectedCrop] = useState<CropId>("carrot");
   const [message, setMessage] = useState<string>("");
 
@@ -49,7 +50,7 @@ export function FarmPanel(): JSX.Element {
     const res = harvest(plotIndex);
     if (res) {
       setMessage(
-        `Harvested ${res.yieldCount} ${CROPS[res.crop].name}! Added to groceries.`,
+        `Harvested ${res.yieldCount} ${CROPS[res.crop].name}! Added to groceries.${res.rare ? ` Rare find: ${CROPS[res.crop].rareName}!` : ""}`,
       );
     }
   };
@@ -102,6 +103,13 @@ export function FarmPanel(): JSX.Element {
         >
           Pastures
         </button>
+        <button
+          type="button"
+          aria-pressed={activeTab === "mastery"}
+          onClick={() => setActiveTab("mastery")}
+        >
+          Mastery
+        </button>
       </div>
 
       {message && (
@@ -114,6 +122,9 @@ export function FarmPanel(): JSX.Element {
         </p>
       )}
 
+      {activeTab === "mastery" && (
+        <CropMasteryList ids={CROP_IDS} crops={CROPS} mastery={farm.mastery} />
+      )}
       {activeTab === "plots" && (
         <div className="farm-plots-section">
           <div

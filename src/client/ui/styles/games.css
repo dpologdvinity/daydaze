@@ -803,7 +803,8 @@
   gap: 6px;
 }
 
-.farm-tabs {
+.farm-tabs,
+.garden-panel .game-tabs {
   position: static;
   margin-bottom: 8px;
   flex-wrap: wrap;
