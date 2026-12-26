@@ -1,9 +1,11 @@
 // A background doll for club crowds, dancing or idling. It uses the same doll
 // as the player, which drops to its low-poly body at a distance.
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
-import type { Look, Mood } from "../../../game/look.ts";
+import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
+import { useId } from "react";
 import { Doll } from "../../avatar/Doll.tsx";
+import { ColdNpc } from "../../world/ColdNpc.tsx";
 import { useCrowdMove } from "./useCrowdMove.ts";
 
 /**
@@ -20,6 +22,7 @@ export function CrowdFigure({
   seed = 0,
   mood = "idle",
   hold,
+  cold = true,
 }: {
   look: Look;
   dance?: boolean | undefined;
@@ -32,16 +35,28 @@ export function CrowdFigure({
   mood?: Mood | undefined;
   /** A held pose (STILL_CLIPS id) for the pose and sit moods. */
   hold?: string | undefined;
+  /** Joins the cold sim (off when a TalkingNpc already registers her). */
+  cold?: boolean | undefined;
 }) {
   const own = useCrowdMove(dance ? floor : undefined, seed);
   const shown = move ?? own;
+  const uid = useId();
   return (
-    <Doll
-      look={look}
-      mood={dance || move ? "dance" : mood}
-      dance={shown}
-      hold={hold}
-      seed={seed}
-    />
+    <>
+      <Doll
+        look={look}
+        mood={dance || move ? "dance" : mood}
+        dance={shown}
+        hold={hold}
+        seed={seed}
+      />
+      {cold && (
+        <ColdNpc
+          id={`crowd-${seed}${uid}`}
+          female={bodyOf(look) !== "masculine"}
+          seed={seed}
+        />
+      )}
+    </>
   );
 }

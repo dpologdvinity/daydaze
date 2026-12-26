@@ -6,16 +6,10 @@
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { playSneeze } from "../../audio/coldSounds.ts";
-import {
-  coldRoll,
-  npcColdSeverity,
-  npcCoversSneeze,
-  npcHasCold,
-  SNEEZE_MAX_DIST,
-} from "../../game/cold.ts";
+import { npcHasCold, SNEEZE_MAX_DIST } from "../../game/cold.ts";
 import { coldDesk, isNpcInfected, mountedBystanders } from "../world/cold.ts";
-import { getColdLabelMaterial } from "./Pedestrians.tsx";
+import { getColdLabelMaterial } from "../world/coldLabel.ts";
+import { npcSneezeOrCough } from "../world/ColdNpc.tsx";
 import { playerSpot } from "../world/playerSpot.ts";
 import {
   QUEUE_LOOKS,
@@ -93,7 +87,7 @@ function Look({
   );
 }
 
-/** Ambient sneeze emitter and dev "COLD" labels for bystanders waiting in club queues. */
+/** Ambient sneeze and cough emitter and dev "COLD" labels for bystanders waiting in club queues. */
 function QueueSneezes({
   near,
   at,
@@ -144,21 +138,16 @@ function QueueSneezes({
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
-      if (forced) coldDesk.forcedSickNpcId = null;
-      if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));
-      coldDesk.onExpose?.({
-        fromPos: [s.x, s.z],
-        fromYaw: s.yaw,
-        sneezerMasked: false,
-        coverKind: forced
-          ? "none"
-          : npcCoversSneeze(coldRoll())
-            ? "elbow"
-            : "none",
-        severity: npcColdSeverity(id, hourBucket),
-        kind: "sneeze",
-        indoor: false,
-      });
+      npcSneezeOrCough(
+        id,
+        s.x,
+        s.z,
+        s.yaw,
+        dist,
+        forced,
+        s.look.startsWith("female-"),
+        false,
+      );
       break;
     }
   });

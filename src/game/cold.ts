@@ -86,6 +86,35 @@ export const FLU_SHARE_OF_SICK = 0.18;
 
 /** Realistic droplet reach for a sneeze in meters. */
 export const SNEEZE_MAX_DIST = 2.6;
+/**
+ * Whether a mounted NPC sneezes now. She must be sick and past her cooldown; a
+ * dev-forced sneeze reaches from any distance, otherwise only within reach of
+ * the player (an NPC farther away would sneeze unseen and unheard).
+ */
+export function npcSneezeDue(o: {
+  forced: boolean;
+  sick: boolean;
+  dist: number;
+  now: number;
+  readyAt: number;
+}): boolean {
+  if (!o.sick || o.now < o.readyAt) return false;
+  return o.forced || o.dist <= SNEEZE_MAX_DIST;
+}
+
+/** Whether a sick NPC coughs instead of sneezing: ~30% of the time, ~45% with the flu. */
+export function npcCoughsInstead(
+  severity: ColdSeverity,
+  roll: number,
+): boolean {
+  return roll < (severity === "flu" ? 0.45 : 0.3);
+}
+
+/** Seconds before an NPC may sneeze again: 25-44 s, spread by her seed. */
+export function npcSneezeCooldown(seed: number): number {
+  return 25 + (Math.abs(seed * 11) % 20);
+}
+
 /** Shorter droplet reach for an uncovered cough in meters. */
 export const COUGH_MAX_DIST = 1.8;
 /** Half-angle of the forward sneeze spray cone (35 deg each side = 70 deg cone). */

@@ -22,6 +22,9 @@ import {
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  npcCoughsInstead,
+  npcSneezeCooldown,
+  npcSneezeDue,
   NPC_COVER_CHANCE,
   TISSUE_MAX,
   TISSUE_READY_MS,
@@ -740,4 +743,38 @@ test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () =
     energy: 10,
   };
   assert.equal(setResting(tiredSevere, false, t0).resting, false);
+});
+
+test("npcSneezeDue needs a sick NPC within reach once her cooldown has passed", () => {
+  const base = { forced: false, sick: true, dist: 1, now: 10, readyAt: 5 };
+  assert.equal(npcSneezeDue(base), true);
+  assert.equal(npcSneezeDue({ ...base, sick: false }), false);
+  assert.equal(npcSneezeDue({ ...base, dist: SNEEZE_MAX_DIST + 0.01 }), false);
+  assert.equal(npcSneezeDue({ ...base, dist: SNEEZE_MAX_DIST }), true);
+  assert.equal(npcSneezeDue({ ...base, now: 4 }), false);
+});
+
+test("npcSneezeDue lets a forced sneeze reach any distance but not skip the cold", () => {
+  const forced = { forced: true, sick: true, dist: 40, now: 10, readyAt: 9.5 };
+  assert.equal(npcSneezeDue(forced), true);
+  assert.equal(npcSneezeDue({ ...forced, sick: false }), false);
+  assert.equal(npcSneezeDue({ ...forced, now: 9 }), false);
+});
+
+test("npcSneezeCooldown spreads NPCs over 25-44 s", () => {
+  const seen = new Set<number>();
+  for (let seed = -50; seed < 50; seed++) {
+    const s = npcSneezeCooldown(seed);
+    assert.ok(s >= 25 && s < 45, `seed ${seed} -> ${s}`);
+    seen.add(s);
+  }
+  assert.ok(seen.size > 10);
+});
+
+test("npcCoughsInstead: sick NPCs cough ~30% of the time, flu ~45%", () => {
+  assert.equal(npcCoughsInstead("mild", 0.29), true);
+  assert.equal(npcCoughsInstead("mild", 0.3), false);
+  assert.equal(npcCoughsInstead("severe", 0.29), true);
+  assert.equal(npcCoughsInstead("flu", 0.44), true);
+  assert.equal(npcCoughsInstead("flu", 0.45), false);
 });
