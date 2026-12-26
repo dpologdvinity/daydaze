@@ -266,7 +266,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
         </div>
         {stats && (
           <div className="dp-muted dp-mono" style={{ fontSize: 10 }}>
-            {stats.vertices.toLocaleString()} verts ·{" "}
+            {stats.vertices.toLocaleString()} vertices ·{" "}
             {stats.triangles.toLocaleString()} tris
             {stats.instances > 1 ? ` · ${stats.instances} inst` : ""} ·{" "}
             {size.x.toFixed(2)}×{size.y.toFixed(2)}×{size.z.toFixed(2)} m
@@ -336,7 +336,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
             data-active={isSoloed}
             onClick={() => toggleSolo(sel.object)}
           >
-            {isSoloed ? "Unsolo" : "Solo"}
+            {isSoloed ? "Exit solo" : "Solo"}
           </button>
           <button
             type="button"
