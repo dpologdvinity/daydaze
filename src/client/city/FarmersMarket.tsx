@@ -80,8 +80,30 @@ const BUNTING = [
   "#d9a5b8",
 ];
 
-/** Whether the market is open now: `?market=1|0`, else a weekend morning on the clock. */
+let devMarketOpen: boolean | null = null;
+const devMarketListeners = new Set<() => void>();
+
+/** Dev panel: force the market open/closed, or null for clock/URL. */
+export function setDevMarketOpen(open: boolean | null): void {
+  if (!import.meta.env?.DEV) return;
+  devMarketOpen = open;
+  for (const fn of devMarketListeners) fn();
+}
+
+/** Current dev market override, or null for auto. */
+export function getDevMarketOpen(): boolean | null {
+  return import.meta.env?.DEV ? devMarketOpen : null;
+}
+
+/** Subscribes to dev market override changes. */
+export function subscribeDevMarket(fn: () => void): () => void {
+  devMarketListeners.add(fn);
+  return () => devMarketListeners.delete(fn);
+}
+
+/** Whether the market is open now: dev override, `?market=1|0`, else a weekend morning on the clock. */
 const readOpen = () =>
+  (import.meta.env?.DEV ? devMarketOpen : null) ??
   marketFlag(location.search) ??
   marketOpen(cityTime(new Date()).weekday, cityHour());
 
@@ -89,8 +111,13 @@ const readOpen = () =>
 export function useMarketOpen(): boolean {
   const [open, setOpen] = useState(readOpen);
   useEffect(() => {
-    const id = window.setInterval(() => setOpen(readOpen()), 30_000);
-    return () => window.clearInterval(id);
+    const sync = () => setOpen(readOpen());
+    devMarketListeners.add(sync);
+    const id = window.setInterval(sync, 30_000);
+    return () => {
+      devMarketListeners.delete(sync);
+      window.clearInterval(id);
+    };
   }, []);
   return open;
 }

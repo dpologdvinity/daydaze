@@ -73,6 +73,28 @@ const pinned = parseTimeFlag(location.search);
 const held = Number(
   new URLSearchParams(location.search).get("band") ?? Number.NaN,
 );
+let devBandSeconds: number | null = null;
+const devBandListeners = new Set<() => void>();
+
+/** Dev panel: pin the band clock to `seconds` into the first set, or null for live. */
+export function setDevBandSeconds(seconds: number | null): void {
+  if (!import.meta.env?.DEV) return;
+  devBandSeconds =
+    seconds !== null && Number.isFinite(seconds) ? seconds : null;
+  for (const fn of devBandListeners) fn();
+}
+
+/** Returns the active dev band pin in seconds into the first set, or null. */
+export function getDevBandSeconds(): number | null {
+  return import.meta.env?.DEV ? devBandSeconds : null;
+}
+
+/** Subscribes to dev band clock override changes. */
+export function subscribeDevBand(fn: () => void): () => void {
+  devBandListeners.add(fn);
+  return () => devBandListeners.delete(fn);
+}
+
 /**
  * Seconds into the day on the city (New York) clock. A `?time=` pin runs on from
  * there; `?band=30` holds the clock 30 s into the day's first set (10:00), so
@@ -80,6 +102,9 @@ const held = Number(
  * to load.
  */
 export function bandClock(): number {
+  if (import.meta.env?.DEV && devBandSeconds !== null) {
+    return FIRST_SET + devBandSeconds;
+  }
   if (Number.isFinite(held)) return FIRST_SET + held;
   const dev = devDaySeconds();
   if (dev !== null) return dev;
