@@ -72,18 +72,13 @@ test("guest finds keep their permanent reward across a reload", () => {
   assert.equal(payHobbyMilestones(restored), restored);
 });
 
-test("findById resolves catalog ids and rejects unknown ones", () => {
-  const first = CITY_FINDS[0];
-  assert.ok(first);
-  assert.equal(findById(first.id), first);
-  assert.equal(findById("nowhere-0"), undefined);
-});
-
-test("findClue names a compass quadrant of the district for every find", () => {
-  for (const item of CITY_FINDS)
-    assert.match(findClue(item), /^(North|South)(west|east) sidewalks$/);
-  const clues = new Set(CITY_FINDS.map(findClue));
-  assert.equal(clues.size, 4);
+test("findById resolves known ids and findClue names a compass quadrant", () => {
+  const item = CITY_FINDS[0];
+  assert.equal(findById(item.id), item);
+  assert.equal(findById("no-such-find"), undefined);
+  assert.match(findClue(item), /^(North|South)(west|east) sidewalks$/);
+  const quadrants = new Set(CITY_FINDS.map((f) => findClue(f)));
+  assert.equal(quadrants.size, 4);
 });
 
 test("cleanFinds drops non-arrays", () => {

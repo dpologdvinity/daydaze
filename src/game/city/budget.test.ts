@@ -45,7 +45,7 @@ import {
 } from "./budget.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
-import { PARKED_CARS } from "./dressing.ts";
+import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
@@ -434,16 +434,17 @@ test("the low tier prices the far stand-in: every building's massing across its 
   assert.ok(cost.parts.standIn > 0);
 });
 
-test("a kerb car within reach of her is priced as its full body, one beyond it as its twin", () => {
+test("a kerb car in low-tier range is priced as its full body; past range it drops to zero", () => {
   const car = PARKED_CARS.find((c) => !c.lot);
   assert.ok(car);
   const full = MODEL_COST[`cars/${car.body}`].tris + 3 * WHEEL_TRIS.near;
   const twin = MODEL_COST[`cars/${car.body}-lo`].tris + 3 * WHEEL_TRIS.lo;
-  // alone in range: the next car along is 7 m off, so stand clear of the row
   const beside = parkedCost([car.x, car.z + 1]);
   assert.ok(beside.triangles >= full, `${beside.triangles} < ${full}`);
-  const aside = parkedCost([car.x, car.z + NEAR_BODY.low + 1]);
-  assert.ok(aside.triangles < beside.triangles);
+  assert.ok(NEAR_BODY.low >= PARKED_RANGE.low);
+  // far outside every kerb car's low-tier range
+  const away = parkedCost([car.x, car.z + 500]);
+  assert.equal(away.triangles, 0);
   assert.ok(twin < full);
 });
 

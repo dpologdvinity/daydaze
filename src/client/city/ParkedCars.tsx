@@ -6,23 +6,35 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PARKED_CARS, parkedRange } from "../../game/city/dressing.ts";
+import { PARKED_RANGE_SCALE, carFarAt } from "../../game/city/lod.ts";
 import type { Player } from "../world/PlayerController.tsx";
-import { useDetail } from "../world/quality.ts";
+import { useDetail, useGraphics } from "../world/quality.ts";
 import { useTrafficBodies } from "./trafficBodies.ts";
-import { carIsFar } from "../../game/city/carDetail.ts";
 
 /** She must move this far before the cars are repacked. */
 const REPACK = 2;
+/** Camera movement that triggers a repack so LOD picks track the lens. */
+const CAM_REPACK = 3;
 
 export function ParkedCars({ player }: { player: Player }) {
   const tier = useDetail();
+  const { lod } = useGraphics();
   const bodies = useTrafficBodies(PARKED_CARS.length);
   const colors = useMemo(
     () => PARKED_CARS.map((car) => new THREE.Color(car.color)),
     [],
   );
-  const packed = useRef({ x: Infinity, z: Infinity, tier: "" });
+  const packed = useRef({
+    x: Infinity,
+    z: Infinity,
+    cx: Infinity,
+    cy: Infinity,
+    cz: Infinity,
+    tier: "",
+    lod: "",
+  });
   const canvas = useThree((state) => state.gl.domElement);
+  const camera = useThree((state) => state.camera);
   // the bodies download behind Suspense: tests wait on data-parked-cars
   useEffect(
     () => () => {
@@ -33,23 +45,37 @@ export function ParkedCars({ player }: { player: Player }) {
 
   useFrame(() => {
     const { x, z } = player.pos;
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const cz = camera.position.z;
     const last = packed.current;
-    if (Math.hypot(x - last.x, z - last.z) < REPACK && last.tier === tier)
+    if (
+      Math.hypot(x - last.x, z - last.z) < REPACK &&
+      Math.hypot(cx - last.cx, cy - last.cy, cz - last.cz) < CAM_REPACK &&
+      last.tier === tier &&
+      last.lod === lod
+    )
       return;
     last.x = x;
     last.z = z;
+    last.cx = cx;
+    last.cy = cy;
+    last.cz = cz;
     last.tier = tier;
+    last.lod = lod;
+    const rangeScale = PARKED_RANGE_SCALE[lod][tier];
     bodies.reset();
     PARKED_CARS.forEach((car, i) => {
       const distance = Math.hypot(car.x - x, car.z - z);
-      if (distance > parkedRange(car, tier)) return;
+      if (distance > parkedRange(car, tier) * rangeScale) return;
+      const camDistance = Math.hypot(car.x - cx, -cy, car.z - cz);
       bodies.put(
         car.body,
         colors[i],
         car.x,
         car.z,
         car.yaw,
-        carIsFar(tier, distance),
+        carFarAt(tier, lod, camDistance),
       );
     });
     bodies.flush();

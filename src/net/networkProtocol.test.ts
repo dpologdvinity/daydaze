@@ -475,3 +475,36 @@ test("full jewelry with custom RGB colors on every slot is a valid look field", 
     false,
   );
 });
+
+test("home aquarium options cross the client and server packet boundary", () => {
+  const home = {
+    locked: false,
+    guests: "use",
+    furniture: [{ id: "aquarium-tank", cell: [0, 1], rotation: 0 }],
+    aquascape: {
+      fish: "tetra",
+      plants: false,
+      lighting: "warm",
+      hardscape: "stone",
+    },
+  };
+  assert.deepEqual(
+    decodeClientMessage(JSON.stringify({ type: "home", home })),
+    { type: "home", home },
+  );
+  assert.deepEqual(
+    decodeServerMessage(
+      JSON.stringify({ type: "home", roomId: "apartment", home }),
+    ),
+    { type: "home", roomId: "apartment", home },
+  );
+  assert.equal(
+    decodeClientMessage(
+      JSON.stringify({
+        type: "home",
+        home: { ...home, aquascape: { fish: "shark" } },
+      }),
+    ),
+    null,
+  );
+});

@@ -836,6 +836,20 @@ export const CREDITS: readonly {
     title: "3D models",
     entries: [
       {
+        title: "Real Aquarium Wood 3D scan",
+        author: "grafi",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/real-aquarium-wood-3d-scan-c53807eff7c4427faacfde6c1b581532",
+        usedFor: "Freshwater aquarium driftwood, with three detail levels.",
+      },
+      {
+        title: "Baluster vase, from a five-piece garniture",
+        author: "The Smithsonian Institution",
+        license: "CC0",
+        url: "https://sketchfab.com/3d-models/baluster-vase-from-a-five-piece-garniture-76a3f7bf75d049458dfaa48aa342e0b8",
+        usedFor: "Ceramic vase for garden bouquets, with three detail levels.",
+      },
+      {
         title: "Antique Drum Revolving Bookcase Table",
         author: "mana5677",
         license: "CC-BY 4.0",
