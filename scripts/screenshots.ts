@@ -410,17 +410,25 @@ function growShot(name: string, quality: "low" | "high", cam: string) {
 }
 
 /** A shot of the apartment with this furniture already saved. */
-function homeShot(name: string, furniture: readonly Furniture[], cam?: string) {
+function homeShot(
+  name: string,
+  furniture: readonly Furniture[],
+  cam?: string,
+  extra: Record<string, unknown> = {},
+) {
   return {
     name,
     query: `room=apartment${cam ? `&cam=${cam}` : ""}`,
     act: async (page: Page) => {
-      await page.evaluate((f) => {
-        localStorage.setItem(
-          "daydaze-save-v1",
-          JSON.stringify({ home: { locked: true, furniture: f } }),
-        );
-      }, furniture);
+      await page.evaluate(
+        ({ f, x }) => {
+          localStorage.setItem(
+            "daydaze-save-v1",
+            JSON.stringify({ home: { locked: true, furniture: f, ...x } }),
+          );
+        },
+        { f: furniture, x: extra },
+      );
       await page.reload();
       // fold the furniture lists so the panel leaves the room in view
       await page.evaluate(() => {
@@ -1641,6 +1649,21 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
+  // the customizable home aquarium (src/client/rooms/aquascape/): tank, plants,
+  // hardscape and the warm tank light, beside a lamp and sofa for scale
+  homeShot(
+    "apartment-aquarium",
+    [at("aquarium-tank", 3, 0), at("sofa", 3, 3, 0, 2), at("lamp", 6, 0)],
+    "2.6,1.8,2.4,0.6,0.7,-2.5",
+    {
+      aquascape: {
+        fish: "betta",
+        plants: true,
+        lighting: "warm",
+        hardscape: "stone",
+      },
+    },
+  ),
   // a vase picked up, carried and set down: the "Pick up" chips, and the bend of
   // the set-down (the capture waits for the walk to end, so the final frame is
   // the vase set down; the doll mid-carry is the apartment-carry-walk frame)
