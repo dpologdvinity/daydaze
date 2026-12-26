@@ -65,9 +65,9 @@ env:
   REQUIRED_CHECKS: lint,test,build,minigames,screenshot-review,browser-tests
 jobs:
   plan:
-    # The 5-minute tick only matters once the train is live; until then the
-    # runs after ci, Tests and PR screenshots still log the dry-run decisions.
-    if: github.event_name != 'schedule' || vars.MERGE_TRAIN_LIVE == 'true'
+    # Off until the train is live: the tick and the runs after ci, Tests and PR
+    # screenshots skip without a runner. A manual dispatch still dry-runs.
+    if: github.event_name == 'workflow_dispatch' || vars.MERGE_TRAIN_LIVE == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

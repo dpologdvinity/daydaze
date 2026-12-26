@@ -19,20 +19,19 @@ on:
       - ".gitleaks.toml"
       - ".lychee.toml"
       - "cspell*"
+  # PRs only where code handles untrusted input or runs in CI (workflows,
+  # actions and the automation scripts they call); main and the
+  # weekly scan still cover everything
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
-      - "art/**"
-      - "public/**"
-      - "archive/**"
-      - ".vscode/**"
-      - "LICENSE*"
-      - "NOTICE*"
-      - ".gitleaks.toml"
-      - ".lychee.toml"
-      - "cspell*"
+    paths:
+      - "server/**"
+      - "src/net/**"
+      - "src/client/net/**"
+      - ".github/workflows/**"
+      - ".github/actions/**"
+      - "scripts/**"
+      - "docs/agents/scripts/**"
   schedule:
     # Mondays 06:17 UTC: off the hour, when scheduled runs pile up
     - cron: "17 6 * * 1"
