@@ -463,12 +463,20 @@ export function adoptStoredSave(
   if (raw === null || raw === serializeSave(current)) return null;
   const stored = loadSave(raw, fallbackName);
   if (!sameSaveIdentity(stored, current)) return stored;
-  let merged = mergeHobbyRecords(stored, current);
+  // Photo journals pay guest Fame once for ids the stored copy lacks, before
+  // the hobby merge unions them in (it would otherwise hide them as known).
+  const storedPhotos = stored.photoAssignments ?? [];
+  const base = withPhotoAssignments(
+    stored,
+    mergePhotoAssignments(storedPhotos, current.photoAssignments ?? []),
+    guestPhotoRewards,
+  );
+  let merged = mergeHobbyRecords(base, current);
   if (
     missingCookingRuns(current.cooking, merged.cooking) ||
     missingCraftRuns(current.crafts, merged.crafts)
   ) {
-    const materials = mergeHobbyUpload(stored, current, false);
+    const materials = mergeHobbyUpload(base, current, false);
     merged = {
       ...merged,
       cooking: materials.cooking,
@@ -479,17 +487,10 @@ export function adoptStoredSave(
       garden: { ...merged.garden, produce: materials.garden.produce },
     };
   }
-  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
+  const carMeets = mergeCarMeetJournal(base.carMeets, current.carMeets);
   if (carMeets !== merged.carMeets)
     merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
-  const storedPhotos = stored.photoAssignments ?? [];
-  const photoAssignments = mergePhotoAssignments(
-    storedPhotos,
-    current.photoAssignments ?? [],
-  );
-  if (photoAssignments !== storedPhotos)
-    merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
-  return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
+  return payHobbyMilestones(payMergedHobbyScores(base, merged, Date.now()));
 }
 
 /**
