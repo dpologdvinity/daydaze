@@ -70,6 +70,7 @@ export function PlayerPursuit({ player }: { player: Player }) {
       setData(canvas.dataset, "heat", heat.state.heat.toFixed(0));
       if (stars === 0) {
         unit = null;
+        stalledMs = 0;
         intervention = null;
         captureMs = 0;
         pursuer.cruiser = false;
@@ -170,7 +171,10 @@ export function PlayerPursuit({ player }: { player: Player }) {
         pursuer.x = unit[0];
         pursuer.z = unit[1];
         pursuer.travel += step;
-        if (step === 0) walk.current.speed = 0;
+        if (step === 0) {
+          walk.current.speed = 0;
+          stalledMs = 0;
+        }
       }
       pursuer.cruiser = unit !== null && respondingInCar;
       const group = officer.current;
