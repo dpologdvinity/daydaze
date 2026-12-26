@@ -133,7 +133,15 @@ export function soundsFor(
   else if (room === "farm" || room === "garden") {
     sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
     if (room === "farm") sounds.push("splash");
-  } else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
+  } else if (room === "zoo")
+    sounds.push(
+      "zebra",
+      "penguin",
+      "cow",
+      "donkey",
+      "pet-click",
+      "pet-applause",
+    );
   else if (
     room === "water-park" ||
     room === "marina" ||

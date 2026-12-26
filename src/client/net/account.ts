@@ -2,16 +2,20 @@
 // readable messages for each server error.
 import type { Dispatch, SetStateAction } from "react";
 import { generateGuestName, type SaveV1 } from "../../game/save.ts";
-import { mergeHobbyRecords } from "../../game/progression/hobbyMilestones.ts";
-import { mergeStrainCollections } from "../../game/inventory.ts";
-import {
-  adoptHobbyPrizeState,
-  payHobbyMilestones,
-} from "../../game/progression/hobbyRewards.ts";
 import type { Identity } from "../../net/identity.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { mergeCloudSave, stillReady } from "../../net/client/saveSync.ts";
+import {
+  confirmHobbyScores,
+  mergeHobbyRecords,
+  rebaseHobbyMaterials,
+} from "../../game/progression/hobbyMilestones.ts";
+import {
+  adoptHobbyPrizeState,
+  payHobbyMilestones,
+  payMergedHobbyScores,
+} from "../../game/progression/hobbyRewards.ts";
 import {
   acceptProgressRevision,
   resetProgressRevision,
@@ -23,6 +27,7 @@ export const account = createStore<{
   me: Identity | null;
   cloudReady: boolean;
   busy: boolean;
+  signupPending: boolean;
   note: string;
 }>({
   me: null,
@@ -30,6 +35,7 @@ export const account = createStore<{
    * changes may go up. */
   cloudReady: false,
   busy: false,
+  signupPending: false,
   note: "",
 });
 
@@ -68,12 +74,13 @@ export async function signIn(
 ): Promise<void> {
   const session = onlineSession();
   if (!session) return;
-  account.set({ busy: true, note: "" });
+  account.set({ busy: true, signupPending: kind === "signup", note: "" });
   // signed in already: the last changes go up before switching accounts
   if (account.get().cloudReady) await session.storeSave(save);
   const result = await session.signIn(kind, username, password);
   if (!result.ok) {
-    account.set({ busy: false, note: say(result.error) });
+    account.set({ busy: false, signupPending: false, note: say(result.error) });
+    if (kind === "signup") onSave((current) => payHobbyMilestones(current));
     return;
   }
   const me = result.value;
@@ -101,6 +108,7 @@ export async function signIn(
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
   account.set({
     busy: false,
+    signupPending: false,
     note: !up.ok
       ? `Welcome, ${me.name}! Your progress will save on your next change.`
       : trimmed
@@ -121,15 +129,14 @@ export function adoptSignupSave(
       current.progression.xp[ladder] === uploaded.progression.xp[ladder],
   );
   return {
-    ...adoptHobbyPrizeState(
-      { ...current, hobbyCoins: 0 },
-      { hobbyCoins: accepted.hobbyCoins ?? 0 },
+    ...mergeHobbyRecords(
+      adoptHobbyPrizeState(
+        { ...current, hobbyCoins: 0 },
+        { ...accepted, hobbyCoins: accepted.hobbyCoins ?? 0 },
+      ),
+      accepted,
     ),
     name: accepted.name,
-    strainCollection: mergeStrainCollections(
-      current.strainCollection,
-      accepted.strainCollection,
-    ),
     progression: untouched
       ? {
           ...current.progression,
@@ -141,12 +148,13 @@ export function adoptSignupSave(
 }
 
 /** The guest fork keeps edits made while the last account upload was pending.
- * Accepted account prizes are already included; later milestones settle locally. */
+ * Accepted account prizes are already included; later completions settle locally. */
 export function detachGuestSave(
   uploaded: SaveV1,
   current: SaveV1,
   accepted: SaveV1,
   name: string,
+  now: number,
 ): SaveV1 {
   const { save: merged } = mergeCloudSave(uploaded, current, accepted, [
     "progression",
@@ -156,7 +164,7 @@ export function detachGuestSave(
     current.coins !== uploaded.coins && accepted.hobbyCoins !== undefined
       ? adoptHobbyPrizeState(
           { ...merged, hobbyCoins: current.hobbyCoins ?? 0 },
-          { hobbyCoins: accepted.hobbyCoins },
+          { ...accepted, hobbyCoins: accepted.hobbyCoins },
         )
       : merged;
   const progression = mergeCloudSave(
@@ -171,13 +179,27 @@ export function detachGuestSave(
       current.progression.xp[ladder],
       accepted.progression.xp[ladder],
     );
+  const base = { ...accepted, name };
+  delete base.hobbyCoins;
+  const materials = rebaseHobbyMaterials(uploaded, current, accepted);
+  const reconciled = {
+    ...wallet,
+    cooking: materials.cooking,
+    crafts: materials.crafts,
+    pots: materials.pots,
+    pottery: materials.pottery,
+    farm: { ...wallet.farm, groceries: materials.farm.groceries },
+    garden: { ...wallet.garden, produce: materials.garden.produce },
+  };
   const next = {
-    ...mergeHobbyRecords(wallet, accepted),
+    ...mergeHobbyRecords(reconciled, accepted),
     name,
     progression: { ...progression, xp },
   };
   delete next.hobbyCoins;
-  return payHobbyMilestones(next);
+  return confirmHobbyScores(
+    payMergedHobbyScores(base, payHobbyMilestones(next), now),
+  );
 }
 
 export async function signOut(
@@ -187,7 +209,6 @@ export async function signOut(
   const session = onlineSession();
   if (!session) return;
   account.set({ busy: true, note: "" });
-  // the last few seconds of changes go up before the session ends
   const result = account.get().cloudReady
     ? await session.storeSave(save)
     : null;
@@ -209,12 +230,27 @@ export async function signOut(
     });
     return;
   }
+  // A new guest identity keeps this local copy, independently of the account
+  // that was just saved. Logging into the old account pulls its own copy.
   const name = guest?.name ?? generateGuestName(Math.random);
   onSave((current) => {
-    if (result?.ok) return detachGuestSave(save, current, result.value, name);
+    if (result?.ok)
+      return detachGuestSave(save, current, result.value, name, Date.now());
     const next = { ...current, name };
     delete next.hobbyCoins;
     return payHobbyMilestones(next);
   });
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
+}
+
+/** A locally restored account journal may keep recording while disconnected.
+ * Its scored prizes settle when that account's save reaches the server. */
+export function accountHobby(
+  save: Pick<SaveV1, "name" | "hobbyCoins">,
+): boolean {
+  const me = account.get().me;
+  return (
+    save.hobbyCoins !== undefined ||
+    (!!me && !me.isGuest && me.name === save.name)
+  );
 }

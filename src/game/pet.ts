@@ -4,6 +4,12 @@
 // follower's rules (how far to stay, when to walk, run, sit or wait). The
 // client's PetFollower draws it with the Creature component.
 
+import {
+  bondWithPet,
+  cleanPetTraining,
+  EMPTY_TRAINING,
+  type PetTraining,
+} from "./petTraining.ts";
 import type { Vec2 } from "./walk.ts";
 import { isOneOf, isRecord } from "./typed.ts";
 
@@ -31,6 +37,7 @@ export type PetSave = {
   /** Date.now() when adopted and when last fed. */
   adoptedAt: number;
   fedAt: number;
+  training: PetTraining;
 };
 
 const isKind = (v: unknown): v is PetKind => isOneOf(PET_KINDS, v);
@@ -47,9 +54,15 @@ const isTime = (v: unknown): v is number =>
 /** A pet from stored or network JSON, or null (no pet) when it isn't one. */
 export function validatePet(value: unknown): PetSave | null {
   if (!isRecord(value)) return null;
-  const { kind, name, adoptedAt, fedAt } = value;
+  const { kind, name, adoptedAt, fedAt, training } = value;
   if (!isKind(kind) || !isValidPetName(name) || !isTime(adoptedAt)) return null;
-  return { kind, name, adoptedAt, fedAt: isTime(fedAt) ? fedAt : adoptedAt };
+  return {
+    kind,
+    name,
+    adoptedAt,
+    fedAt: isTime(fedAt) ? fedAt : adoptedAt,
+    training: cleanPetTraining(training),
+  };
 }
 
 /** A new pet, or null when the name isn't allowed. */
@@ -60,7 +73,13 @@ export function adopt(
 ): PetSave | null {
   const trimmed = name.trim();
   return isValidPetName(trimmed)
-    ? { kind, name: trimmed, adoptedAt: now, fedAt: now }
+    ? {
+        kind,
+        name: trimmed,
+        adoptedAt: now,
+        fedAt: now,
+        training: EMPTY_TRAINING,
+      }
     : null;
 }
 
@@ -85,7 +104,9 @@ export const FEED_AFTER = 60_000;
 export const canFeed = (pet: PetSave, now: number): boolean =>
   now < pet.fedAt || now - pet.fedAt >= FEED_AFTER;
 export const feed = (pet: PetSave, now: number): PetSave =>
-  canFeed(pet, now) ? { ...pet, fedAt: now } : pet;
+  canFeed(pet, now)
+    ? { ...pet, fedAt: now, training: bondWithPet(pet.training) }
+    : pet;
 
 // --- following ---------------------------------------------------------
 

@@ -21,6 +21,29 @@ import {
   type Db,
   type Statement,
 } from "./progressStore.ts";
+import {
+  cleanCooking,
+  beginRecipe,
+  answerRecipe,
+  finishRecipe,
+  RECIPES,
+} from "../../src/game/cooking.ts";
+import {
+  cleanCrafts,
+  beginCraft,
+  finishCraft,
+} from "../../src/game/crafting.ts";
+import { adopt } from "../../src/game/pet.ts";
+import {
+  beginPetShow,
+  answerShowCue,
+  recordPetShow,
+} from "../../src/game/petTraining.ts";
+import { parseSave } from "./validation.ts";
+import {
+  applyPrize,
+  scorePrize,
+} from "../../src/game/progression/prizeRewards.ts";
 import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
@@ -821,6 +844,68 @@ test("an import after an early visit keeps both and pays nothing twice", async (
   assert.deepEqual(state.visited, ["plaza"]);
 });
 
+test("concurrent account save uploads keep both pets' training records", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MochiFan");
+  const save = createDefaultSave("MochiFan");
+  const pet = {
+    kind: "cat",
+    name: "Mochi",
+    adoptedAt: 1,
+    fedAt: 1,
+    training: {
+      bond: 1,
+      skills: { sit: 2, stay: 0, come: 0 },
+      lastPractice: 3000,
+      bestShow: 60,
+      shows: 1,
+    },
+  } as const;
+  const first = { ...save, pet };
+  const second = {
+    ...save,
+    pet: {
+      ...pet,
+      training: {
+        ...pet.training,
+        skills: { sit: 0, stay: 3, come: 0 },
+        bestShow: 80,
+      },
+    },
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.ok(a !== "busy" && b !== "busy");
+  const stored = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.equal(typeof stored?.data, "string");
+  const data = loadSave(String(stored?.data), save.name);
+  assert.deepEqual(data.pet?.training.skills, { sit: 2, stay: 3, come: 0 });
+  assert.equal(data.pet?.training.bestShow, 80);
+  await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    { ...data, coins: 4321 },
+    NOW + 2,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.coins, 4321);
+  assert.equal(retry.pet?.training.bestShow, 80);
+});
+
 test("the hobby claim and its weekly XP persist together across concurrent submissions", async () => {
   const { sqlite, db } = database();
   addUser(sqlite, "harvester", "Mango Fan");
@@ -831,8 +916,8 @@ test("the hobby claim and its weekly XP persist together across concurrent submi
       const paid = applyHobbyMilestones(state, save);
       return {
         state: paid.state,
-        effects: { xp: { ladder: "hustle", amount: paid.xp } },
-        result: { gained: paid.xp },
+        effects: { hobbyXp: paid.xp },
+        result: { gained: paid.xp.hustle ?? 0 },
       };
     });
   await Promise.all([submit(), submit()]);
@@ -1144,6 +1229,587 @@ test("concurrent fishing and crop account saves preserve both hobby journals", a
   assert.deepEqual(merged.strainCollection, ["mango-mosaic", "velvet-orbit"]);
 });
 
+test("a show journal and its score receipt commit together even when retried concurrently", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "player", "Player");
+  const save = createDefaultSave("Player");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  save.pet = pet;
+  await persistAccountSave(db, "player", save.name, save, NOW);
+  let show = beginPetShow(pet.training, 42, "show-a");
+  for (const cue of show.cues) show = answerShowCue(show, cue);
+  const completed = {
+    ...save,
+    pet: { ...pet, training: recordPetShow(pet.training, show) },
+  };
+  const results = await Promise.all([
+    persistAccountSave(db, "player", save.name, completed, NOW + 1, true),
+    persistAccountSave(db, "player", save.name, completed, NOW + 2, true),
+  ]);
+  assert.ok(results.every((result) => result !== "busy"));
+  const paid = (await loadProgress(db, "player", save.name)).state.xp.fame;
+  assert.ok(paid > 0);
+  assert.equal(weeklyXp(sqlite, "player"), paid);
+  const row = sqlite
+    .prepare("SELECT COUNT(*) AS count FROM progress_score_receipts")
+    .get();
+  assert.equal(row?.count, 1);
+  const retry = await persistAccountSave(
+    db,
+    "player",
+    save.name,
+    completed,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.pet?.training.shows, 1);
+  assert.equal(retry.pet?.training.showHistory?.[0]?.confirmed, true);
+  assert.ok(retry.coins > save.coins);
+  assert.equal(retry.hobbyCoins, retry.coins - save.coins);
+  assert.deepEqual(parseSave(serializeSave(retry), save.name), retry);
+  assert.equal(retry.progression.xp.fame, paid);
+});
+
+test("concurrent cooking account uploads preserve distinct recipe records", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    cooking: cleanCooking({
+      records: { practice: { completed: 2, best: 100 } },
+    }),
+  };
+  const second = {
+    ...save,
+    cooking: cleanCooking({
+      records: { "tomato-salad": { completed: 1, best: 75 } },
+    }),
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const merged = loadSave(String(row?.data), save.name);
+  assert.deepEqual(merged.cooking.records, {
+    practice: { completed: 2, best: 100 },
+    "tomato-salad": { completed: 1, best: 75 },
+  });
+  await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    { ...merged, coins: 4321 },
+    NOW + 2,
+  );
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.coins, 4321);
+});
+
+test("cooking receipt retries consume ingredients, and a stale normal upload cannot restore them", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.tomato = 4;
+  save.garden.produce.herb = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const cook = (id: string) => {
+    let run = beginRecipe(save.cooking, "tomato-salad", id);
+    for (const step of RECIPES["tomato-salad"].steps)
+      run = answerRecipe(run, step);
+    return finishRecipe(save, run);
+  };
+  const first = cook("first");
+  const second = cook("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.tomato, 2);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.tomato, 0);
+  assert.equal(merged.garden.produce.herb, 0);
+  assert.equal(merged.cooking.records["tomato-salad"]?.completed, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.tomato, 0);
+  assert.equal(stale.cooking.records["tomato-salad"]?.completed, 2);
+});
+
+test("only accepted cooking receipts pay account XP, and concurrent free practice pays once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.tomato = 2;
+  save.garden.produce.herb = 1;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  function cook(recipe: "tomato-salad" | "practice", id: string) {
+    let run = beginRecipe(save.cooking, recipe, id);
+    for (const step of RECIPES[recipe].steps)
+      run = answerRecipe(
+        run,
+        id === "a" ? (step === "plate" ? "wash" : "plate") : step,
+      );
+    return finishRecipe(save, run);
+  }
+  const accepted = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    cook("tomato-salad", "a"),
+    NOW + 1,
+  );
+  assert.ok(accepted !== "busy");
+  const rejected = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    cook("tomato-salad", "b"),
+    NOW + 2,
+  );
+  assert.ok(rejected !== "busy");
+  assert.equal(rejected.cooking.records["tomato-salad"]?.completed, 1);
+  assert.equal(rejected.progression.xp.hustle, accepted.progression.xp.hustle);
+  assert.equal(rejected.coins, accepted.coins);
+  assert.equal(rejected.bests["home-cooking"], 0);
+  assert.equal(rejected.hobbyCoins, accepted.hobbyCoins);
+  assert.deepEqual(parseSave(serializeSave(accepted), save.name), accepted);
+  const a = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    cook("practice", "free-a"),
+    NOW + 3,
+    true,
+  );
+  assert.ok(a !== "busy");
+  const b = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    cook("practice", "free-b"),
+    NOW + 4,
+    true,
+  );
+  assert.ok(b !== "busy");
+  assert.equal(b.cooking.records.practice?.completed, 2);
+  assert.equal(b.progression.xp.hustle, a.progression.xp.hustle);
+});
+
+test("concurrent crafting account uploads preserve distinct craft records", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    crafts: cleanCrafts({
+      records: { "paper-star": { crafted: 2, owned: 2, best: 100 } },
+    }),
+  };
+  const second = {
+    ...save,
+    crafts: cleanCrafts({
+      records: { "woven-basket": { crafted: 1, owned: 1, best: 75 } },
+    }),
+  };
+  const [a, b] = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  assert.notEqual(a, "busy");
+  assert.notEqual(b, "busy");
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  assert.deepEqual(loadSave(String(row?.data), save.name).crafts.records, {
+    "paper-star": { crafted: 2, owned: 2, best: 100 },
+    "woven-basket": { crafted: 1, owned: 1, best: 75 },
+  });
+});
+
+test("a craft record retry preserves newer account balances", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  await persistAccountSave(db, "u", save.name, { ...save, coins: 4321 }, NOW);
+  const stale = {
+    ...save,
+    coins: 10,
+    crafts: cleanCrafts({
+      records: {
+        "paper-star": { crafted: 1, owned: 1, best: 75 },
+      },
+    }),
+  };
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    stale,
+    NOW + 1,
+    true,
+  );
+  assert.notEqual(merged, "busy");
+  if (merged === "busy") return;
+  assert.equal(merged.coins, 4321);
+  assert.equal(merged.crafts.records["paper-star"]?.owned, 1);
+});
+
+test("craft-only retries consume materials and ordinary stale uploads preserve both independent crafts", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 4;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const craft = (id: string) => {
+    const run = beginCraft(save, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(save, run, 3100);
+  };
+  const first = craft("first");
+  const second = craft("second");
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 1,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.farm.groceries.wheat, 2);
+  assert.equal(retry.crafts.records["straw-charm"]?.owned, 1);
+  const merged = await persistAccountSave(db, "u", save.name, second, NOW + 2);
+  assert.ok(merged !== "busy");
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  const stale = await persistAccountSave(db, "u", save.name, save, NOW + 3);
+  assert.ok(stale !== "busy");
+  assert.equal(stale.farm.groceries.wheat, 0);
+  assert.equal(stale.crafts.records["straw-charm"]?.owned, 2);
+});
+
+test("a rejected duplicate-material craft pays no XP, and a later independent harvest remains", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const make = (starting: typeof save, id: string) => {
+    const run = beginCraft(starting, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(starting, run, 3100);
+  };
+  const first = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    make(save, "accepted"),
+    NOW + 1,
+  );
+  assert.ok(first !== "busy");
+  const rejected = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    make(save, "rejected"),
+    NOW + 2,
+  );
+  assert.ok(rejected !== "busy");
+  assert.equal(rejected.crafts.records["straw-charm"]?.owned, 1);
+  assert.equal(rejected.progression.xp.hustle, first.progression.xp.hustle);
+  const freshProduce = {
+    ...save,
+    farm: { ...save.farm, groceries: { ...save.farm.groceries, wheat: 12 } },
+  };
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    make(freshProduce, "later"),
+    NOW + 3,
+  );
+  assert.ok(merged !== "busy");
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 2);
+  assert.equal(merged.farm.groceries.wheat, 8);
+  assert.ok(merged.progression.xp.hustle > first.progression.xp.hustle);
+});
+
+test("a competing straw craft cannot discard an independently harvested and cooked salad", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const a = beginCraft(save, "straw-charm", null, 100, "a");
+  const b = beginCraft(save, "straw-charm", null, 100, "b");
+  assert.ok(a && b);
+  const accepted = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    finishCraft(save, a, 3100),
+    NOW + 1,
+  );
+  assert.ok(accepted !== "busy");
+  const branch = finishCraft(save, b, 3100);
+  branch.farm.groceries.tomato = 2;
+  branch.garden.produce.herb = 1;
+  let run = beginRecipe(branch.cooking, "tomato-salad", "salad");
+  for (const step of RECIPES["tomato-salad"].steps)
+    run = answerRecipe(run, step);
+  const merged = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    finishRecipe(branch, run),
+    NOW + 2,
+  );
+  assert.ok(merged !== "busy");
+  assert.equal(merged.crafts.records["straw-charm"]?.owned, 1);
+  assert.equal(merged.cooking.records["tomato-salad"]?.completed, 1);
+  assert.equal(merged.farm.groceries.wheat, 0);
+  assert.equal(merged.farm.groceries.tomato, 0);
+  assert.equal(merged.garden.produce.herb, 0);
+  assert.ok(merged.progression.xp.hustle > accepted.progression.xp.hustle);
+  assert.ok(merged.coins > accepted.coins);
+  assert.equal(merged.cooking.history?.[0]?.confirmed, true);
+  assert.deepEqual(parseSave(serializeSave(merged), save.name), merged);
+});
+
+test("the server accepts an old unacknowledged craft ID after the recent history rolls forward", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  save.farm.groceries.wheat = 2;
+  await persistAccountSave(db, "u", save.name, save, NOW);
+  const stale = beginCraft(save, "straw-charm", null, 100, "offline-charm");
+  assert.ok(stale);
+  let recent = save;
+  for (let i = 0; i < 129; i++) {
+    const run = beginCraft(recent, "paper-star", null, 100, `star-${i}`);
+    assert.ok(run);
+    const next = await persistAccountSave(
+      db,
+      "u",
+      save.name,
+      finishCraft(recent, run, 3100),
+      NOW + i + 1,
+    );
+    assert.ok(next !== "busy");
+    recent = next;
+  }
+  const recovered = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    finishCraft(save, stale, 3100),
+    NOW + 200,
+    true,
+  );
+  assert.ok(recovered !== "busy");
+  assert.equal(recovered.crafts.records["straw-charm"]?.owned, 1);
+  assert.equal(recovered.crafts.records["paper-star"]?.owned, 129);
+  assert.equal(recovered.farm.groceries.wheat, 0);
+  assert.equal(recovered.crafts.history?.at(-1)?.confirmed, true);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    finishCraft(save, stale, 3100),
+    NOW + 201,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.crafts.records["straw-charm"]?.owned, 1);
+  assert.equal(retry.hobbyCoins, recovered.hobbyCoins);
+  const staleUpload = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    finishCraft(save, stale, 3100),
+    NOW + 202,
+  );
+  assert.ok(staleUpload !== "busy");
+  assert.equal(staleUpload.crafts.records["paper-star"]?.owned, 129);
+  assert.equal(staleUpload.farm.groceries.wheat, 0);
+  assert.equal(staleUpload.hobbyCoins, recovered.hobbyCoins);
+});
+
+test("concurrent city finds earn their permanent reward once and retain ordinary cloud data", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  await persistAccountSave(db, "u", save.name, { ...save, coins: 4321 }, NOW);
+  const first = { ...save, finds: ["downtown-1"] };
+  const second = { ...save, finds: ["uptown-1"] };
+  const result = await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", save.name, second, NOW + 2, true),
+  ]);
+  assert.ok(result.every((r) => r !== "busy"));
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.deepEqual(new Set(stored.finds), new Set(["downtown-1", "uptown-1"]));
+  assert.equal(stored.coins, 4321);
+  assert.equal(stored.progression.xp.hustle, 20);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.hustle, 20);
+});
+
+test("museum donations and finds award each ladder once with concurrent saves", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const save = createDefaultSave("MangoFan");
+  const first = {
+    ...save,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1", "city:uptown-1"],
+  };
+  const second = {
+    ...save,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", save.name, first, NOW),
+    persistAccountSave(db, "u", save.name, second, NOW + 1),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const stored = loadSave(String(row?.data), save.name);
+  assert.equal(stored.progression.xp.hustle, 20);
+  assert.equal(stored.progression.xp.fame, 40);
+  assert.deepEqual(
+    new Set(stored.donations),
+    new Set(["city:downtown-1", "city:beachside-1"]),
+  );
+  const board = await ladderBoard(db, "fame", "u", NOW);
+  assert.equal(board.you?.value, 40);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    save.name,
+    first,
+    NOW + 2,
+    true,
+  );
+  assert.notEqual(retry, "busy");
+  if (retry !== "busy") assert.equal(retry.progression.xp.fame, 40);
+});
+
+test("concurrent rare catch and harvest certificate donations keep both journals", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const fish = createDefaultSave("MangoFan");
+  fish.fishJournal = { marina: { "Sunset marlin": 15 } };
+  const crop = createDefaultSave("MangoFan");
+  crop.farm.mastery.carrot = { harvests: 1, rare: 1 };
+  await Promise.all([
+    persistAccountSave(
+      db,
+      "u",
+      fish.name,
+      { ...fish, donations: ["fish:marina:Sunset marlin"] },
+      NOW,
+    ),
+    persistAccountSave(
+      db,
+      "u",
+      crop.name,
+      { ...crop, donations: ["harvest:farm:carrot"] },
+      NOW + 1,
+    ),
+  ]);
+  const row = await db
+    .prepare("SELECT data FROM saves WHERE user_id = ?")
+    .bind("u")
+    .first();
+  const merged = loadSave(String(row?.data), fish.name);
+  assert.equal(merged.fishJournal.marina?.["Sunset marlin"], 15);
+  assert.equal(merged.farm.mastery.carrot?.rare, 1);
+  assert.equal(merged.progression.xp.fame, 40);
+  assert.equal(merged.progression.xp.hustle, 70);
+  assert.deepEqual(
+    new Set(merged.donations),
+    new Set(["fish:marina:Sunset marlin", "harvest:farm:carrot"]),
+  );
+});
+
+test("first account save imports guest prizes and settles only pending account completions", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  const pet = adopt("cat", "Mochi", 1);
+  assert.ok(pet);
+  base.pet = pet;
+  let guestShow = beginPetShow(pet.training, 1, "guest-show");
+  for (const cue of guestShow.cues) guestShow = answerShowCue(guestShow, cue);
+  const guestPet = { ...pet, training: recordPetShow(pet.training, guestShow) };
+  const prize = scorePrize(base, "pet-show", guestShow.score, NOW);
+  assert.ok(prize);
+  const guest = applyPrize({ ...base, pet: guestPet }, "pet-show", prize);
+  let pendingShow = beginPetShow(guestPet.training, 2, "account-show");
+  for (const cue of pendingShow.cues)
+    pendingShow = answerShowCue(pendingShow, cue);
+  const pending = {
+    ...guest,
+    hobbyCoins: 0,
+    pet: {
+      ...guestPet,
+      training: recordPetShow(guestPet.training, {
+        ...pendingShow,
+        accountPending: true,
+      }),
+    },
+  };
+  const saved = await persistAccountSave(db, "u", base.name, pending, NOW + 1);
+  assert.ok(saved !== "busy");
+  assert.ok(saved.progression.xp.fame > guest.progression.xp.fame);
+  assert.ok(saved.coins > guest.coins);
+  assert.equal(saved.pet?.training.shows, 2);
+  const retry = await persistAccountSave(db, "u", base.name, pending, NOW + 2);
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.fame, saved.progression.xp.fame);
+  assert.equal(retry.coins, saved.coins);
+});
+
 test("concurrent first uploads preserve each distinct earned crop milestone", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u_first", "Mango Fan");
@@ -1167,6 +1833,126 @@ test("concurrent first uploads preserve each distinct earned crop milestone", as
     new Set(state.hobbies),
     new Set(["farm:carrot:1", "farm:tomato:1"]),
   );
+});
+
+test("museum and find milestones settle rank coins across both ladders once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u", "MangoFan");
+  const base = createDefaultSave("MangoFan");
+  base.progression.xp.hustle = 235;
+  base.progression.xp.fame = 245;
+  const seeded = await persistAccountSave(db, "u", base.name, base, NOW);
+  assert.ok(seeded !== "busy");
+  const first = {
+    ...seeded,
+    finds: ["downtown-1"],
+    donations: ["city:downtown-1"],
+  };
+  const second = {
+    ...seeded,
+    finds: ["beachside-1"],
+    donations: ["city:beachside-1"],
+  };
+  await Promise.all([
+    persistAccountSave(db, "u", base.name, first, NOW + 1, true),
+    persistAccountSave(db, "u", base.name, second, NOW + 2, true),
+  ]);
+  const retry = await persistAccountSave(
+    db,
+    "u",
+    base.name,
+    first,
+    NOW + 3,
+    true,
+  );
+  assert.ok(retry !== "busy");
+  assert.equal(retry.progression.xp.hustle, 255);
+  assert.equal(retry.progression.xp.fame, 285);
+  assert.equal(retry.coins, base.coins + 200);
+  assert.equal(retry.hobbyCoins, 200);
+  sqlite.close();
+});
+
+test("hobby migrations preserve existing progress, cloud saves and weekly boards", () => {
+  const sqlite = new DatabaseSync(":memory:");
+  try {
+    const files = readdirSync(MIGRATIONS)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const apply = (file: string) =>
+      sqlite.exec(readFileSync(new URL(file, MIGRATIONS), "utf8"));
+    for (const file of files.filter((name) => name < "0008")) apply(file);
+    addUser(sqlite, "u_a", "Ana");
+    addUser(sqlite, "u_b", "Ben");
+    const save = createDefaultSave("Ana");
+    save.progression.xp = { street: 123, fame: 456, hustle: 789 };
+    sqlite
+      .prepare("INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)")
+      .run("u_a", serializeSave(save), NOW);
+    sqlite.exec(`
+      INSERT INTO progress (
+        user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
+        day, day_xp, rev, updated_at, city, events, challenges,
+        shifts, shift_at, lifted
+      ) VALUES (
+        'u_a', 123, 456, 789, 'fame:1', '["plaza"]', '{"bowling":123}',
+        7, 400, 12, 1234, '{"heist":8}', '{"y2k-night":99}',
+        '{"day":7,"done":["bowling"]}', '{"day":7,"today":1,"worked":{"barista":1}}',
+        1000, '[]'
+      );
+      INSERT INTO weekly_scores (week, game, user_id, score, at)
+        VALUES (1, 'bowling', 'u_a', 123, 1000);
+      INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+        VALUES (1, 'hustle', 'u_a', 40, 1000);
+    `);
+    const progress = () =>
+      sqlite.prepare("SELECT * FROM progress WHERE user_id = 'u_a'").get();
+    const before = progress();
+    assert.ok(before);
+    const state = parseProgressRow(before);
+    assert.ok(state);
+    const storedSave = sqlite.prepare("SELECT * FROM saves").all();
+    const scores = sqlite.prepare("SELECT * FROM weekly_scores").all();
+    const xp = sqlite.prepare("SELECT * FROM weekly_xp").all();
+    for (const file of files.filter((name) => name >= "0008" && name < "0010"))
+      apply(file);
+
+    const upgraded = progress();
+    assert.ok(upgraded);
+    assert.deepEqual({ ...upgraded }, { ...before, hobbies: "[]" });
+    assert.deepEqual(parseProgressRow(upgraded), state);
+    assert.deepEqual(sqlite.prepare("SELECT * FROM saves").all(), storedSave);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM weekly_scores").all(),
+      scores,
+    );
+    assert.deepEqual(sqlite.prepare("SELECT * FROM weekly_xp").all(), xp);
+    assert.deepEqual(
+      sqlite.prepare("SELECT * FROM progress_score_receipts").all(),
+      [],
+    );
+
+    const receipt = sqlite.prepare(
+      "INSERT INTO progress_score_receipts (user_id, operation_id) VALUES (?, ?)",
+    );
+    receipt.run("u_a", "crafting:receipt");
+    assert.throws(
+      () => receipt.run("u_a", "crafting:receipt"),
+      /UNIQUE constraint/,
+    );
+    receipt.run("u_b", "crafting:receipt");
+    // Keep the migrated schema's account scoping and deletion behavior.
+    sqlite.prepare("DELETE FROM users WHERE id = ?").run("u_a");
+    assert.deepEqual(
+      sqlite
+        .prepare("SELECT user_id FROM progress_score_receipts")
+        .all()
+        .map((row) => row.user_id),
+      ["u_b"],
+    );
+  } finally {
+    sqlite.close();
+  }
 });
 
 test("concurrent account uploads and hobby retries preserve strain discoveries", async () => {

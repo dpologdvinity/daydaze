@@ -27,8 +27,14 @@ test("logout preserves later local harvests and pays only unacknowledged guest m
     strainCollection: cleanStrainCollection(["velvet-orbit"]),
     garden: { ...uploaded.garden, mastery: { herb: { harvests: 1, rare: 0 } } },
   };
-  const guest = detachGuestSave(uploaded, current, accepted, "Guest Friend");
-  assert.equal(guest.name, "Guest Friend");
+  const guest = detachGuestSave(
+    uploaded,
+    current,
+    accepted,
+    "Guest Friend",
+    100,
+  );
+  assert.equal(guest.name, "Guest Friend", 100);
   assert.equal(guest.hobbyCoins, undefined);
   assert.equal(guest.coins, 190);
   assert.deepEqual(guest.strainCollection, ["mango-mosaic", "velvet-orbit"]);
@@ -53,7 +59,13 @@ test("logout with no newer edits adopts the acknowledged wallet exactly once", (
       hobbies: ["farm:carrot:1"],
     },
   };
-  const guest = detachGuestSave(uploaded, uploaded, accepted, "Guest Friend");
+  const guest = detachGuestSave(
+    uploaded,
+    uploaded,
+    accepted,
+    "Guest Friend",
+    100,
+  );
   assert.equal(guest.coins, accepted.coins);
   assert.equal(guest.progression.xp.hustle, 250);
   assert.deepEqual(guest.progression.hobbies, ["farm:carrot:1"]);
@@ -61,7 +73,7 @@ test("logout with no newer edits adopts the acknowledged wallet exactly once", (
 });
 
 test("signup acknowledges rank rewards while preserving edits made during upload", () => {
-  const uploaded = createDefaultSave("Guest Friend");
+  const uploaded = createDefaultSave("Guest Friend", 100);
   uploaded.progression.xp.hustle = 230;
   const accepted = {
     ...uploaded,
