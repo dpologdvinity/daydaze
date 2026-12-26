@@ -27,6 +27,8 @@ export function SneezeArgHud({
       title={arg.side === "player-sneezed" ? "Oops..." : "Hey!"}
       className="home-panel injury-hud"
       aria-label="Sneeze argument"
+      onClose={onClose}
+      closeLabel="Close sneeze argument"
     >
       <p role="dialog" aria-live="polite">
         “{arg.npcLine}”
