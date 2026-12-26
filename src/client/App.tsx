@@ -86,8 +86,10 @@ import {
   drinkForCold,
   exposeToCold,
   feverLevel,
+  germCloudChance,
   grabTissue,
   markSneezed,
+  pruneGermClouds,
   runFluTest,
   setResting,
   shouldDoubleCough,
@@ -105,7 +107,7 @@ import {
   toggleMask,
 } from "../game/cold.ts";
 import { injure, treatInjury } from "../game/injury.ts";
-import { coldDesk } from "./world/cold.ts";
+import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
 import { hitDirection } from "../game/reactions.ts";
@@ -686,6 +688,17 @@ export function App() {
       coverKind = "none",
       indoor = false,
     }) => {
+      spawnGermCloud({
+        fromPos,
+        fromYaw,
+        now: Date.now(),
+        severity,
+        source: kind,
+        indoor,
+        sneezerMasked,
+        coverKind,
+        fromId: "npc",
+      });
       const calc =
         kind === "cough" ? coughInfectionChance : sneezeInfectionChance;
       const chance = calc({
@@ -982,7 +995,19 @@ export function App() {
             if (react("sneeze")) {
               coldDesk.lastSneezeCovered = coldDesk.pendingSneezeCovered;
               coldDesk.pendingSneezeCovered = false;
-              coldDesk.lastPlayerSneezeAt = Date.now();
+              const sneezeNow = Date.now();
+              coldDesk.lastPlayerSneezeAt = sneezeNow;
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now: sneezeNow,
+                severity: coldDesk.cold.severity ?? "mild",
+                source: "sneeze",
+                indoor: false,
+                sneezerMasked: coldDesk.cold.masked,
+                coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+                fromId: "player",
+              });
               playSneeze(0, isFemale);
             }
           }, 1800);
@@ -990,6 +1015,17 @@ export function App() {
         } else if (react("sneeze")) {
           coldDesk.lastPlayerSneezeAt = now;
           coldDesk.lastSneezeCovered = tissueReady(nextCold, now);
+          spawnGermCloud({
+            fromPos: [playerSpot.x, playerSpot.z],
+            fromYaw: coldDesk.yaw,
+            now,
+            severity: nextCold.severity ?? "mild",
+            source: "sneeze",
+            indoor: false,
+            sneezerMasked: nextCold.masked,
+            coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
+            fromId: "player",
+          });
           playSneeze(0, isFemale);
           nextCold = markSneezed(nextCold, now);
         }
@@ -1016,6 +1052,17 @@ export function App() {
             ) {
               const bad = stageNow === "severe" || stageNow === "flu";
               playCough(bad, 0, isFemale);
+              spawnGermCloud({
+                fromPos: [playerSpot.x, playerSpot.z],
+                fromYaw: coldDesk.yaw,
+                now,
+                severity: stageNow,
+                source: "cough",
+                indoor: coldDesk.onBedOrCouch || here.room === "hospital",
+                sneezerMasked: nextCold.masked,
+                coverKind: tissueReady(nextCold, now) ? "tissue" : "none",
+                fromId: "player",
+              });
               if (shouldDoubleCough(nextCold, now, coldRoll())) {
                 if (doubleCoughTimer !== null)
                   window.clearTimeout(doubleCoughTimer);
@@ -1034,6 +1081,31 @@ export function App() {
             }
             if (shouldShiver(nextCold, now, coldRoll())) {
               msg = msg ?? "You shiver with fever chills.";
+            }
+          }
+        }
+      }
+      if (coldDesk.germClouds.length > 0) {
+        const activeClouds = pruneGermClouds(coldDesk.germClouds, now);
+        coldDesk.germClouds = activeClouds;
+        if (!nextCold.masked) {
+          for (const cloud of activeClouds) {
+            const chance = germCloudChance(
+              cloud,
+              [playerSpot.x, playerSpot.z],
+              now,
+              nextCold.masked,
+              "player",
+            );
+            if (chance > 0 && coldRoll() < chance) {
+              nextCold = exposeToCold(
+                nextCold,
+                now,
+                coldRoll(),
+                cloud.severity,
+              );
+              msg = msg ?? "You walked through lingering germs!";
+              break;
             }
           }
         }

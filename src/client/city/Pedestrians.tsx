@@ -34,6 +34,7 @@ import {
 import {
   coldRoll,
   coughInfectionChance,
+  germCloudChance,
   npcAngerReaction,
   npcColdSeverity,
   npcCoversSneeze,
@@ -136,6 +137,7 @@ function Walker({ index }: { index: number }) {
   const avoidX = useRef(0);
   const avoidZ = useRef(0);
   const lastSickLine = useRef(0);
+  const nextCloudCheck = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
   const walkerPos = useRef({ x: 0, z: 0, yaw: 0 });
@@ -237,7 +239,8 @@ function Walker({ index }: { index: number }) {
         fromYaw: coldDesk.yaw,
         toPos: [now.x, now.z],
         targetMasked: false,
-        sneezerMasked: coldDesk.cold.masked || coldDesk.lastSneezeCovered,
+        sneezerMasked: coldDesk.cold.masked,
+        coverKind: coldDesk.lastSneezeCovered ? "elbow" : "none",
         indoor: false,
       });
       if (chance > 0) {
@@ -268,6 +271,23 @@ function Walker({ index }: { index: number }) {
             isSickNpc,
             sev,
           );
+        }
+      }
+    }
+    // healthy pedestrians walking through lingering uncovered germ clouds can catch it
+    if (
+      !isSickNpc &&
+      coldDesk.germClouds.length > 0 &&
+      t >= nextCloudCheck.current
+    ) {
+      nextCloudCheck.current = t + 1;
+      for (let i = 0; i < coldDesk.germClouds.length; i++) {
+        const c = coldDesk.germClouds[i];
+        const chance = germCloudChance(c, [now.x, now.z], nowMs, false, npcId);
+        if (chance > 0 && coldRoll() < chance) {
+          healedNpcs.delete(npcId);
+          infectedNpcs.set(npcId, nowMs);
+          break;
         }
       }
     }

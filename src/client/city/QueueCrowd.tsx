@@ -143,6 +143,7 @@ function QueueSneezes({
       if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
+      const covered = forced ? false : npcCoversSneeze(coldRoll());
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
       if (forced) coldDesk.forcedSickNpcId = null;
       if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));
@@ -150,11 +151,7 @@ function QueueSneezes({
         fromPos: [s.x, s.z],
         fromYaw: s.yaw,
         sneezerMasked: false,
-        coverKind: forced
-          ? "none"
-          : npcCoversSneeze(coldRoll())
-            ? "elbow"
-            : "none",
+        coverKind: covered ? "elbow" : "none",
         severity: npcColdSeverity(id, hourBucket),
         kind: "sneeze",
         indoor: false,
