@@ -195,6 +195,7 @@ import {
   arrangeGardenBouquet,
   type ArrangementOutcome,
 } from "../game/gardenBouquets.ts";
+import { restoreFurniture } from "../game/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
 import { wallSeconds } from "../game/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
@@ -350,6 +351,11 @@ const FurnitureShelf = lazy(() =>
 const GardenBouquetPanel = lazy(() =>
   import("./rooms/florist/GardenBouquetPanel.tsx").then((m) => ({
     default: m.GardenBouquetPanel,
+  })),
+);
+const RestorationPanel = lazy(() =>
+  import("./ui/RestorationPanel.tsx").then((m) => ({
+    default: m.RestorationPanel,
   })),
 );
 const CarMeetPanel = lazy(() =>
@@ -1920,6 +1926,14 @@ export function App() {
             and an arrest still ends with its penalty saved */}
         {here.room === "thrift-temple" && (
           <LazyPanel>
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
+              }
+            />
             <FurnitureShelf
               coins={save.coins}
               stash={save.stash}
@@ -1940,6 +1954,14 @@ export function App() {
                     0,
                   ),
                 )
+              }
+            />
+            <RestorationPanel
+              project={save.restoration}
+              coins={save.coins}
+              atShop={false}
+              onAction={(action) =>
+                setSave((s) => restoreFurniture(s, action) ?? s)
               }
             />
             <ApartmentPanel

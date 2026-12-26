@@ -731,6 +731,14 @@ export const CREDITS: readonly {
         usedFor: "Ceramic vase for garden bouquets, with three detail levels.",
       },
       {
+        title: "Antique Drum Revolving Bookcase Table",
+        author: "mana5677",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/antique-drum-revolving-bookcase-table-e0808dd33e19497bad4fd3689c5a42f3",
+        usedFor:
+          "Thrift restoration project and two apartment finishes, in three detail levels.",
+      },
+      {
         title: "Free Vintage Instant Film Camera 3d Model",
         author: "mah.in",
         license: "CC-BY 4.0",

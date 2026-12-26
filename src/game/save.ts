@@ -20,6 +20,7 @@ import {
   type FishJournal,
 } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import { cleanRestoration, type Restoration } from "./restoration.ts";
 import {
   cleanCarMeetJournal,
   mergeCarMeetJournal,
@@ -154,6 +155,7 @@ export type SaveV1 = {
   /** Heaviest landed fish by species and fishing spot. */
   fishJournal: FishJournal;
   bouquet: Bouquet | null;
+  restoration?: Restoration;
   /** Suburbia Community Garden plot state and produce inventory. */
   garden: GardenSave;
   /** The weed pouch (inventory.ts); kept at 13+ too, but only used at 18+. */
@@ -307,6 +309,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
   const swim = save.get("swim");
   const coins = save.get("coins");
   const bouquet = save.get("bouquet");
+  const restoration = cleanRestoration(save.get("restoration"));
   const carMeets = cleanCarMeetJournal(save.get("carMeets"));
   const wardrobe = cleanWardrobe(save.get("wardrobe"));
   const garage = cleanGarage(save.get("garage"));
@@ -389,6 +392,7 @@ export function loadSave(raw: string | null, fallbackName: string): SaveV1 {
     contests: cleanContests(save.get("contests")),
     fishJournal: cleanFishJournal(save.get("fishJournal")),
     bouquet: validateBouquet(bouquet) ? bouquet : null,
+    ...(restoration ? { restoration } : {}),
     garden: cleanGarden(save.get("garden")),
     inventory: cleanInventory(save.get("inventory")),
     strainCollection: cleanStrainCollection(save.get("strainCollection")),
