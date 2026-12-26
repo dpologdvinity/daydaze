@@ -100,6 +100,13 @@ import { react } from "../reaction.ts";
 import { AudioTab } from "./AudioTab.tsx";
 import { CommandPalette } from "./CommandPalette.tsx";
 import { isEditableTarget } from "./format.ts";
+import { GoExtras } from "./GoExtras.tsx";
+import {
+  loadRecentJumps,
+  recordRecentJump,
+  saveRecentJumps,
+  type RecentJump,
+} from "./goHistory.ts";
 import { Inspector } from "./Inspector.tsx";
 import { NetLog } from "./NetExtras.tsx";
 import { PlayerExtras } from "./PlayerExtras.tsx";
@@ -660,6 +667,18 @@ function GoSection({
   const [roomQuery, setRoomQuery] = useState("");
   const [tpX, setTpX] = useState("0");
   const [tpZ, setTpZ] = useState("0");
+  const [recentJumps, setRecentJumps] = useState<RecentJump[]>(loadRecentJumps);
+  const pushJump = (entry: Omit<RecentJump, "at">) => {
+    setRecentJumps((prev) => {
+      const next = recordRecentJump(prev, entry);
+      saveRecentJumps(next);
+      return next;
+    });
+  };
+  const jumpRoom = (id: RoomId) => {
+    pushJump({ label: id, room: id });
+    onGo(id);
+  };
   const roomIds = useMemo(() => {
     const all = Object.keys(ROOMS);
     const q = roomQuery.trim().toLowerCase();
@@ -687,7 +706,7 @@ function GoSection({
                   key={id}
                   type="button"
                   className="dp-btn dp-btn-sm"
-                  onClick={() => isRoomId(id) && onGo(id)}
+                  onClick={() => isRoomId(id) && jumpRoom(id)}
                 >
                   {id}
                 </button>
@@ -699,7 +718,7 @@ function GoSection({
           <Pick
             label="room"
             options={roomIds}
-            onPick={(v) => isRoomId(v) && onGo(v)}
+            onPick={(v) => isRoomId(v) && jumpRoom(v)}
           />
           <Pick
             label="game"
@@ -868,6 +887,13 @@ function GoSection({
           onPick={(id) => {
             const spot = spotFor(id);
             if (spot) {
+              pushJump({
+                label: id,
+                room: "city",
+                x: spot.position[0],
+                z: spot.position[1],
+                yaw: spot.yaw,
+              });
               actions.teleportTo?.(
                 spot.position[0],
                 spot.position[1],
@@ -877,6 +903,18 @@ function GoSection({
           }}
         />
       </Section>
+
+      <GoExtras
+        onGo={onGo}
+        recentJumps={recentJumps}
+        onJumpRecent={(jump) => {
+          pushJump(jump);
+          if (isRoomId(jump.room)) onGo(jump.room);
+          if (jump.x !== undefined && jump.z !== undefined) {
+            actions.teleportTo?.(jump.x, jump.z, jump.yaw);
+          }
+        }}
+      />
     </>
   );
 }

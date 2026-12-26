@@ -2,8 +2,50 @@
 // the foot of each station's stairs.
 import { stairsFoot, type ElStation } from "../../game/city/el.ts";
 
+let devElSpeed: number | null = null;
+let devElFrozenAt: number | null = null;
+const devElListeners = new Set<() => void>();
+
+/** Dev panel: override the El timetable speed (0.1–60), or null for default. */
+export function setDevElSpeed(speed: number | null): void {
+  if (!import.meta.env?.DEV) return;
+  devElSpeed =
+    speed !== null && Number.isFinite(speed)
+      ? Math.min(60, Math.max(0.1, speed))
+      : null;
+  for (const fn of devElListeners) fn();
+}
+
+/** Current dev El speed override, or null. */
+export function getDevElSpeed(): number | null {
+  return import.meta.env?.DEV ? devElSpeed : null;
+}
+
+/** Dev panel: freeze the El at its current second, or unfreeze. */
+export function setDevElFrozen(frozen: boolean): void {
+  if (!import.meta.env?.DEV) return;
+  devElFrozenAt = frozen ? elClock() : null;
+  for (const fn of devElListeners) fn();
+}
+
+/** Whether the El timetable is currently frozen by the dev panel. */
+export function getDevElFrozen(): boolean {
+  return import.meta.env?.DEV ? devElFrozenAt !== null : false;
+}
+
+/** Subscribes to dev El clock override changes. */
+export function subscribeDevEl(fn: () => void): () => void {
+  devElListeners.add(fn);
+  return () => devElListeners.delete(fn);
+}
+
 /** The timetable's clock: wall-clock seconds, so every player sees the train in the same place. */
-export const elClock = (): number => PINNED ?? (Date.now() / 1000) * SPEED;
+export const elClock = (): number => {
+  if (import.meta.env?.DEV && devElFrozenAt !== null) return devElFrozenAt;
+  const speed =
+    import.meta.env?.DEV && devElSpeed !== null ? devElSpeed : SPEED;
+  return PINNED ?? (Date.now() / 1000) * speed;
+};
 
 /** `?elspeed=10` runs the timetable ten times faster, for tests and
  * screenshots. Development builds only. */
