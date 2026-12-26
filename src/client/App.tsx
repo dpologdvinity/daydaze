@@ -252,23 +252,23 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
+const PrizeCard = lazy(() =>
+  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+);
+const UpdatePrompt = lazy(() =>
+  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+);
+const WantedHud = lazy(() =>
+  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+);
 const CityNews = lazy(() =>
   import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
 const InjuryHud = lazy(() =>
   import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
 );
-const WantedHud = lazy(() =>
-  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
-);
-const UpdatePrompt = lazy(() =>
-  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
-);
 const CityJoystick = lazy(() =>
   import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
-);
-const PrizeCard = lazy(() =>
-  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
 );
 const FightPanel = lazy(() =>
   import("./fight/FightPanel.tsx").then((m) => ({ default: m.FightPanel })),
@@ -1193,14 +1193,19 @@ export function App() {
   useEffect(
     () =>
       farmDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              farm: next.farm,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                farm: next.farm,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1237,14 +1242,19 @@ export function App() {
   useEffect(
     () =>
       gardenDesk.set({
-        commit: (next, coinDelta) =>
+        commit: (next, coinDelta) => {
+          const { signupPending } = account.get();
           setSave((s) =>
-            payHobbyMilestones({
-              ...s,
-              garden: next.garden,
-              coins: Math.max(0, earn(s.coins, coinDelta)),
-            }),
-          ),
+            payHobbyMilestones(
+              {
+                ...s,
+                garden: next.garden,
+                coins: Math.max(0, earn(s.coins, coinDelta)),
+              },
+              signupPending,
+            ),
+          );
+        },
       }),
     [],
   );
@@ -1653,7 +1663,7 @@ export function App() {
             />
           </LazyPanel>
         )}
-        {here.room === "city" && ONLINE && (
+        {here.room === "city" && (
           <LazyPanel>
             <CityNews />
           </LazyPanel>

@@ -5703,6 +5703,45 @@ const SHOTS: {
     query: "room=ube-bakery&cam=0,2.1,3,0,1.1,-0.9",
   },
   { name: "farm", query: "room=farm" },
+  ...(["low", "ultra"] as const).map((quality) => ({
+    name: `farm-ripe-crops-${quality}`,
+    query:
+      quality === "low"
+        ? "room=farm&quality=low&at=0,4&time=12:00&cam=7,5.5,8,0,0.5,-1.5"
+        : "room=farm&quality=ultra&at=0,4&time=12:00&cam=3,3.5,5,0,0.6,-1.5&fov=60",
+    act: async (page: Page) => {
+      await page.evaluate(() => {
+        const plantedAt = Date.now() - 600_000;
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({
+            onboarded: true,
+            farm: {
+              plots: ["carrot", "tomato", "corn", "wheat"].map((crop) => ({
+                crop,
+                plantedAt,
+                wateredAt: plantedAt,
+              })),
+            },
+          }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(
+        (detail) =>
+          ["carrot", "tomato", "corn", "wheat"].every(
+            (crop, plot) =>
+              document
+                .querySelector("canvas")
+                ?.getAttribute(`data-farm-crop-${plot}-${crop}-${detail}`) ===
+              "true",
+          ),
+        quality === "low" ? "low" : "high",
+        { timeout: 600_000 },
+      );
+    },
+  })),
+
   { name: "garden", query: "room=garden" },
   {
     name: "farm-harvest-basket",

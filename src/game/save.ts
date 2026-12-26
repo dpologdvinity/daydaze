@@ -8,16 +8,20 @@ import { cleanPots, type FiredPot } from "./pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
-import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
 import { cleanRestoration, type Restoration } from "./restoration.ts";
-import { cleanCarMeetJournal, type CarMeetJournal } from "./city/carMeets.ts";
+import {
+  cleanCarMeetJournal,
+  mergeCarMeetJournal,
+  type CarMeetJournal,
+} from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
@@ -475,17 +479,17 @@ export function adoptStoredSave(
       garden: { ...merged.garden, produce: materials.garden.produce },
     };
   }
-  const paid = payHobbyMilestones(
-    payMergedHobbyScores(stored, merged, Date.now()),
-  );
-  const storedPhotos = paid.photoAssignments ?? [];
+  const carMeets = mergeCarMeetJournal(stored.carMeets, current.carMeets);
+  if (carMeets !== merged.carMeets)
+    merged = { ...merged, ...(carMeets ? { carMeets } : {}) };
+  const storedPhotos = stored.photoAssignments ?? [];
   const photoAssignments = mergePhotoAssignments(
     storedPhotos,
     current.photoAssignments ?? [],
   );
-  return photoAssignments === storedPhotos
-    ? paid
-    : withPhotoAssignments(paid, photoAssignments, guestPhotoRewards);
+  if (photoAssignments !== storedPhotos)
+    merged = withPhotoAssignments(merged, photoAssignments, guestPhotoRewards);
+  return payHobbyMilestones(payMergedHobbyScores(stored, merged, Date.now()));
 }
 
 /**

@@ -788,6 +788,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/farm\/harvest-basket/,
     ["farm-harvest-basket", "farm-harvest-basket-low"],
   ],
+  [
+    /^public\/models\/farm\/(?:carrot|tomato|corn|wheat)-ripe-/,
+    ["farm-ripe-crops-low", "farm-ripe-crops-ultra"],
+  ],
   [/^public\/models\/farm\//, ["farm", "farm-fence", "farmers-market"]],
   [/^public\/models\/fair\//, ["amusement-park-wide", "midway-cart"]],
   [/^public\/models\/bakery\//, ["patisserie", "ube-bakery-counter"]],

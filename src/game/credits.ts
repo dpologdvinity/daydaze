@@ -249,7 +249,8 @@ export const CREDITS: readonly {
         author: "moma18",
         license: "CC0 1.0",
         url: "https://freesound.org/people/moma18/sounds/540008/",
-        usedFor: "Watering at the apartment grow station; trimmed and faded.",
+        usedFor:
+          "Watering in the garden, farm and apartment grow station; trimmed and faded.",
       },
       {
         title: "cut topiary.wav",
@@ -257,7 +258,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/zepurple/sounds/540265/",
         usedFor:
-          "Harvesting at the apartment grow station; trimmed and level adjusted.",
+          "Harvesting in the garden, farm and apartment grow station; trimmed and level adjusted.",
       },
       {
         title: "Item Get",
@@ -4900,6 +4901,38 @@ export const CREDITS: readonly {
         url: "https://sketchfab.com/3d-models/chicken-rigged-6e3b93c078114c52bfe4cfa08b9843eb",
         usedFor:
           "Sunny Acres Farm chickens, with idle, walk, peck and sit clips.",
+      },
+      {
+        title: "Seth Becker Foliage - Carrot",
+        author: "sbecker2048",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/70ce290a382f413fbc60ceb3fb4ffce2",
+        usedFor:
+          "Mature carrot plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Tomato Plant",
+        author: "zvanstone",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/e0b559690e384fc0a9f3a05913f609c4",
+        usedFor:
+          "Mature tomato plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Maize Corn Plant",
+        author: "gilles.schaeck",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5fd3b104d8104519b061469c365d4974",
+        usedFor:
+          "Mature corn plants at Sunny Acres Farm (three detail levels).",
+      },
+      {
+        title: "Wheat",
+        author: "DittyDos",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/16dfae0b9c3d46f5a0c33a8bf4831248",
+        usedFor:
+          "Mature wheat plants at Sunny Acres Farm (three detail levels).",
       },
       {
         title: "Fruit and vegetable basket",

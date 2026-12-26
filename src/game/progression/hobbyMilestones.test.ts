@@ -7,7 +7,6 @@ import {
   cleanHobbyClaims,
   earnedHobbyMilestones,
   freeHobbyPractices,
-  mergeHobbyRecords,
   rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
 import { confirmHistory, historyFull } from "./hobbyHistory.ts";
@@ -45,16 +44,6 @@ test("farm and garden milestones use different claims even for the same crop", (
     ]),
     ["farm:tomato:5", "garden:tomato:15"],
   );
-});
-
-test("merging hobby records keeps the furthest car-meet attendance from either side", () => {
-  const base = createDefaultSave("Mango Fan");
-  const ahead = { ...base, carMeets: { slot: 5, attended: 3 } };
-  assert.deepEqual(mergeHobbyRecords(base, ahead).carMeets, {
-    slot: 5,
-    attended: 3,
-  });
-  assert.equal(mergeHobbyRecords(ahead, base), ahead);
 });
 
 test("rebasing onto the journal the cloud just accepted changes nothing", () => {

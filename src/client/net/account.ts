@@ -27,6 +27,7 @@ export const account = createStore<{
   me: Identity | null;
   cloudReady: boolean;
   busy: boolean;
+  signupPending: boolean;
   note: string;
 }>({
   me: null,
@@ -34,6 +35,7 @@ export const account = createStore<{
    * changes may go up. */
   cloudReady: false,
   busy: false,
+  signupPending: false,
   note: "",
 });
 
@@ -72,12 +74,13 @@ export async function signIn(
 ): Promise<void> {
   const session = onlineSession();
   if (!session) return;
-  account.set({ busy: true, note: "" });
+  account.set({ busy: true, signupPending: kind === "signup", note: "" });
   // signed in already: the last changes go up before switching accounts
   if (account.get().cloudReady) await session.storeSave(save);
   const result = await session.signIn(kind, username, password);
   if (!result.ok) {
-    account.set({ busy: false, note: say(result.error) });
+    account.set({ busy: false, signupPending: false, note: say(result.error) });
+    if (kind === "signup") onSave((current) => payHobbyMilestones(current));
     return;
   }
   const me = result.value;
@@ -105,6 +108,7 @@ export async function signIn(
     LADDERS.some((l) => save.progression.xp[l] > up.value.progression.xp[l]);
   account.set({
     busy: false,
+    signupPending: false,
     note: !up.ok
       ? `Welcome, ${me.name}! Your progress will save on your next change.`
       : trimmed

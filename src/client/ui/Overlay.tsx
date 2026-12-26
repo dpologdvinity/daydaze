@@ -86,16 +86,17 @@ const FoodHud = lazy(() =>
 const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
-const WeeklyBoards = lazy(() =>
-  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
+const TaxiPanel = lazy(() =>
+  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
 );
-const CarPicker = lazy(() =>
-  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+const FuelStop = lazy(() =>
+  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
 );
-const PouchPanel = lazy(() =>
-  import("../inventory/PouchPanel.tsx").then((m) => ({
-    default: m.PouchPanel,
-  })),
+const InviteButton = lazy(() =>
+  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
+);
+const Dressing = lazy(() =>
+  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
 );
 const DancePicker = lazy(() =>
   import("./DancePicker.tsx").then((m) => ({ default: m.DancePicker })),
@@ -108,32 +109,28 @@ const GasMartPanel = lazy(() =>
     default: m.GasMartPanel,
   })),
 );
+const PouchPanel = lazy(() =>
+  import("../inventory/PouchPanel.tsx").then((m) => ({
+    default: m.PouchPanel,
+  })),
+);
 const WeedShopPanel = lazy(() =>
   import("../inventory/WeedShopPanel.tsx").then((m) => ({
     default: m.WeedShopPanel,
   })),
-);
-const TaxiPanel = lazy(() =>
-  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
-);
-const FuelStop = lazy(() =>
-  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
 );
 const SmokingPrompt = lazy(() =>
   import("../city/SmokingPrompt.tsx").then((m) => ({
     default: m.SmokingPrompt,
   })),
 );
-const InviteButton = lazy(() =>
-  import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
-);
 const CityFindAction = lazy(() =>
   import("../city/CityFindAction.tsx").then((m) => ({
     default: m.CityFindAction,
   })),
 );
-const Dressing = lazy(() =>
-  import("./Dressing.tsx").then((m) => ({ default: m.Dressing })),
+const CarPicker = lazy(() =>
+  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
 );
 const LadderPanel = lazy(() =>
   import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
@@ -143,6 +140,9 @@ const TitlePicker = lazy(() =>
 );
 const ShopPanel = lazy(() =>
   import("./ShopPanel.tsx").then((m) => ({ default: m.ShopPanel })),
+);
+const WeeklyBoards = lazy(() =>
+  import("./WeeklyBoards.tsx").then((m) => ({ default: m.WeeklyBoards })),
 );
 
 function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
@@ -967,11 +967,9 @@ export function Overlay({
             <LazyPanel>
               <LadderPanel progression={progression} shifts={shifts} />
             </LazyPanel>
-            {ONLINE && (
-              <LazyPanel>
-                <WeeklyBoards />
-              </LazyPanel>
-            )}
+            <LazyPanel>
+              <WeeklyBoards />
+            </LazyPanel>
             <div className="game-menu-items" role="group" aria-label="Game">
               <button
                 type="button"

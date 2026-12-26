@@ -4,6 +4,7 @@
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
 import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
@@ -562,11 +563,12 @@ export async function persistAccountSaveWithRev(
     );
     const rewardCoins =
       earn(restored, scored.coins + milestoneCoins) - restored;
-    // Client-created photo journals are collectibles, not authoritative XP events.
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
     const photoAssignments = mergePhotoAssignments(
       stored?.photoAssignments ?? [],
       save.photoAssignments ?? [],
     );
+    // Client-created photo journals are collectibles, not authoritative XP events.
     const owned = {
       ...confirmHobbyScores(
         adoptHobbyPrizeState(
@@ -578,6 +580,7 @@ export async function persistAccountSaveWithRev(
           true,
         ),
       ),
+      ...(carMeets ? { carMeets } : {}),
       ...(photoAssignments.length ? { photoAssignments } : {}),
       progression: progressionOf(scored.state),
     };

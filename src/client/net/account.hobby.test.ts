@@ -11,6 +11,8 @@ import {
 } from "./account.ts";
 import { cleanStrainCollection } from "../../game/inventory.ts";
 import { createDefaultSave } from "../../game/save.ts";
+import { beginCraft, finishCraft } from "../../game/crafting.ts";
+import { confirmHobbyScores } from "../../game/progression/hobbyMilestones.ts";
 import { adopt } from "../../game/pet.ts";
 import {
   answerShowCue,
@@ -111,6 +113,48 @@ test("logout pays only a show completed after the account upload began", () => {
   assert.ok(
     guest.pet?.training.showHistory?.every((receipt) => receipt.confirmed),
   );
+  assert.equal(guest.hobbyCoins, undefined);
+});
+
+test("logout preserves the accepted craft and a later local craft", () => {
+  const now = Date.UTC(2026, 11, 23);
+  const initial = { ...createDefaultSave("Player"), hobbyCoins: 0 };
+  initial.farm.groceries.wheat = 2;
+  const complete = (save: typeof initial, id: string) => {
+    const run = beginCraft(save, "straw-charm", null, 100, id);
+    assert.ok(run);
+    return finishCraft(save, { ...run, accountPending: true }, 3100);
+  };
+  const uploaded = complete(initial, "rejected");
+  const acceptedCraft = complete(initial, "accepted");
+  const prize = scorePrize(
+    acceptedCraft,
+    "crafting",
+    acceptedCraft.crafts.last?.score ?? 0,
+    now,
+  );
+  assert.ok(prize);
+  const settled = confirmHobbyScores(
+    applyPrize(acceptedCraft, "crafting", prize),
+  );
+  const accepted = { ...settled, hobbyCoins: settled.coins - initial.coins };
+  const harvested = {
+    ...uploaded,
+    farm: {
+      ...uploaded.farm,
+      groceries: { ...uploaded.farm.groceries, wheat: 2 },
+    },
+  };
+  const current = complete(harvested, "newer");
+  const guest = detachGuestSave(uploaded, current, accepted, "Guest", now);
+  assert.deepEqual(
+    guest.crafts.history?.map((entry) => entry.id),
+    ["accepted", "newer"],
+  );
+  assert.equal(guest.crafts.records["straw-charm"]?.owned, 2);
+  assert.equal(guest.farm.groceries.wheat, 0);
+  assert.ok(guest.coins > accepted.coins);
+  assert.ok(guest.progression.xp.hustle > accepted.progression.xp.hustle);
   assert.equal(guest.hobbyCoins, undefined);
 });
 

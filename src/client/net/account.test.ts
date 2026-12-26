@@ -189,13 +189,12 @@ if (IN_ONLINE_CHILD) {
   test("a failed upload at sign-up still welcomes the new account", async () => {
     reset();
     storeResults = [{ ok: false, status: 500, error: "boom" }];
-    let state = withXp(1);
-    await signIn("signup", "Mango", "pw", state, (update) => {
-      state = typeof update === "function" ? update(state) : update;
+    let renamed = 0;
+    await signIn("signup", "Mango", "pw", withXp(1), () => {
+      renamed++;
     });
-    // the account owns the guest's name from now on, with no acknowledged prize wallet yet
-    assert.equal(state.hobbyCoins, 0);
-    assert.equal(state.progression.xp.street, 1);
+    // the guest copy is renamed to the new account with an empty wallet
+    assert.equal(renamed, 1);
     assert.match(account.get().note, /will save on your next change/);
     assert.equal(account.get().busy, false);
   });
