@@ -120,7 +120,6 @@ export function DevProbe({ player, area }: { player: Player; area: WalkArea }) {
     const ms = Number((elapsed / t.frames).toFixed(1));
     const geometries = gl.info.memory.geometries;
     const textures = gl.info.memory.textures;
-    const cur = devState();
     patch({
       fps,
       camera: camera.position
