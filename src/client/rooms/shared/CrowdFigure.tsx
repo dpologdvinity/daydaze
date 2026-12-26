@@ -1,11 +1,13 @@
-// A background doll for club crowds, dancing or idling. It uses the same doll
-// as the player, which drops to its low-poly body at a distance.
+// A background doll for club crowds, dancing or idling (a standing one mills
+// about her spot, useWander). It uses the same doll as the player, which drops
+// to its low-poly body at a distance.
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
 import { crowdColdId } from "../../../game/cold.ts";
 import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
-import { Doll } from "../../avatar/Doll.tsx";
+import { Doll, type WalkState } from "../../avatar/Doll.tsx";
 import { ColdNpc } from "../../world/ColdNpc.tsx";
+import { useWander } from "../../world/useWander.ts";
 import { useCrowdMove } from "./useCrowdMove.ts";
 
 /**
@@ -23,6 +25,7 @@ export function CrowdFigure({
   mood = "idle",
   hold,
   cold = true,
+  walk,
 }: {
   look: Look;
   dance?: boolean | undefined;
@@ -37,17 +40,25 @@ export function CrowdFigure({
   hold?: string | undefined;
   /** Joins the cold sim (off when a TalkingNpc already registers her). */
   cold?: boolean | undefined;
+  /** A walk state owned by a parent that moves her (TalkingNpc); she then
+   * doesn't wander on her own. */
+  walk?: { current: WalkState } | undefined;
 }) {
   const own = useCrowdMove(dance ? floor : undefined, seed);
   const shown = move ?? own;
+  // a standing patron mills about her spot
+  const standing = !dance && !move && mood === "idle" && hold === undefined;
+  const wander = useWander(seed, MILL_RADIUS, standing && !walk);
   return (
-    <>
+    <group ref={wander.group}>
       <Doll
         look={look}
         mood={dance || move ? "dance" : mood}
         dance={shown}
         hold={hold}
         seed={seed}
+        walk={walk ?? wander.walk}
+        scriptedNpcMotion
       />
       {cold && (
         <ColdNpc
@@ -60,6 +71,9 @@ export function CrowdFigure({
           seed={seed}
         />
       )}
-    </>
+    </group>
   );
 }
+
+/** How far a standing patron strays from her spot, in meters. */
+const MILL_RADIUS = 0.6;

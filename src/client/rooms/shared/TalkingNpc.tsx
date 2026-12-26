@@ -1,4 +1,5 @@
-// The standard talking NPC: a doll (or a cheap CrowdFigure) with an invisible
+// The standard talking NPC: a doll (or a cheap CrowdFigure) that steps around
+// her station when she stands (useWander), with an invisible
 // tap cylinder, a speech bubble for six seconds, and lines from pickLine for
 // its role. Remembers its recent lines so taps rarely repeat; greets once per
 // mount, as a stranger, a regular or someone back from afar by what it
@@ -35,6 +36,7 @@ import { talkClipFor } from "../../../game/dance/idlePlan.ts";
 import { getBuzz } from "../../effects/drunk.ts";
 import { getMeters } from "../../effects/high.ts";
 import { Doll } from "../../avatar/Doll.tsx";
+import { useWander } from "../../world/useWander.ts";
 import { CrowdFigure } from "./CrowdFigure.tsx";
 
 const BUBBLE_MS = 6000;
@@ -148,52 +150,68 @@ function Npc({
   };
   // a standing NPC gestures while her line is up (the social clip pack)
   const speaking = line !== null && mood === "idle" && figure === "doll";
+  // a standing NPC steps around her station, and stops while she talks
+  const standing = mood === "idle" && dance === undefined;
+  const wander = useWander(
+    seed,
+    STATION_RADIUS,
+    standing && line === null,
+    true,
+  );
   return (
     <group position={[at[0], at[1], at[2]]} rotation-y={rot}>
-      {figure === "doll" ? (
-        <Doll
-          look={look}
-          mood={speaking ? "dance" : mood}
-          dance={speaking ? isTalkClip(talkClipFor(seed, said)) : dance}
-          hold={hold}
+      <group ref={wander.group}>
+        {figure === "doll" ? (
+          <Doll
+            look={look}
+            mood={speaking ? "dance" : mood}
+            dance={speaking ? isTalkClip(talkClipFor(seed, said)) : dance}
+            hold={hold}
+            seed={seed}
+            walk={wander.walk}
+            scriptedNpcMotion
+          />
+        ) : (
+          <CrowdFigure
+            look={look}
+            dance={mood === "dance"}
+            move={dance}
+            // only sitting is forwarded: other crowd moods stay idle as before
+            mood={mood === "sit" ? "sit" : undefined}
+            hold={hold}
+            floor={floor}
+            seed={seed}
+            cold={false}
+            walk={wander.walk}
+          />
+        )}
+        <ColdNpc
+          id={`npc-${name}`}
+          female={bodyOf(look) !== "masculine"}
           seed={seed}
         />
-      ) : (
-        <CrowdFigure
-          look={look}
-          dance={mood === "dance"}
-          move={dance}
-          // only sitting is forwarded: other crowd moods stay idle as before
-          mood={mood === "sit" ? "sit" : undefined}
-          hold={hold}
-          floor={floor}
-          seed={seed}
-          cold={false}
-        />
-      )}
-      <ColdNpc
-        id={`npc-${name}`}
-        female={bodyOf(look) !== "masculine"}
-        seed={seed}
-      />
-      {/* a see-through tap target around the doll */}
-      <mesh position={[0, 0.95, 0]} onClick={tap}>
-        <cylinderGeometry args={[0.5, 0.5, 1.9, 12]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
-      {line && (
-        <Html position={[0, 2.25, 0]} center>
-          <p className="bubble">
-            <strong>{name}: </strong>
-            {line}
-          </p>
-        </Html>
-      )}
+        {/* a see-through tap target around the doll */}
+        <mesh position={[0, 0.95, 0]} onClick={tap}>
+          <cylinderGeometry args={[0.5, 0.5, 1.9, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        {line && (
+          <Html position={[0, 2.25, 0]} center>
+            <p className="bubble">
+              <strong>{name}: </strong>
+              {line}
+            </p>
+          </Html>
+        )}
+      </group>
     </group>
   );
 }
 
 const ignore = () => {};
+
+/** How far staff step from their station, in meters. */
+const STATION_RADIUS = 0.35;
 
 /** A talking clip id as the dance move the doll plays (undefined if unknown). */
 function isTalkClip(id: string): DanceMoveId | undefined {
