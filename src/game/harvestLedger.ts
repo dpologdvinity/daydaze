@@ -11,8 +11,9 @@ export type HarvestReceipt<T extends string> = {
   yield: number;
 };
 
-/** Receipts kept per venue. A full ledger treats anything planted at or before
- * its oldest receipt as already settled, so an old device cannot replay it. */
+/** Receipts kept per venue. Each plot always keeps its latest receipt, and
+ * anything planted at or before it is settled, so an old device cannot replay
+ * a harvest after older receipts are dropped. */
 export const MAX_RECEIPTS = 32;
 const MAX_YIELD = 1000;
 
@@ -33,9 +34,22 @@ export type LedgerSide<T extends string, P extends LedgerPlot<T>> = {
 function newest<T extends string>(
   receipts: readonly HarvestReceipt<T>[],
 ): HarvestReceipt<T>[] {
-  return [...receipts]
-    .sort((a, b) => a.plantedAt - b.plantedAt || a.plot - b.plot)
-    .slice(-MAX_RECEIPTS);
+  const byAge = [...receipts].sort(
+    (a, b) => b.plantedAt - a.plantedAt || b.plot - a.plot,
+  );
+  const latest = new Set<HarvestReceipt<T>>();
+  const seenPlots = new Set<number>();
+  for (const receipt of byAge)
+    if (!seenPlots.has(receipt.plot)) {
+      seenPlots.add(receipt.plot);
+      latest.add(receipt);
+    }
+  const kept = new Set(latest);
+  for (const receipt of byAge) {
+    if (kept.size >= MAX_RECEIPTS) break;
+    kept.add(receipt);
+  }
+  return [...kept].sort((a, b) => a.plantedAt - b.plantedAt || a.plot - b.plot);
 }
 
 /** Keep valid receipts for known crops, one per planting, newest 32. */
@@ -90,13 +104,16 @@ export function addReceipt<T extends string>(
   ]);
 }
 
-/** Planted times at or below this are settled when the ledger is full. */
-function settledThrough<T extends string>(
+/** The latest harvested planting on a plot; plantings on one plot are
+ * sequential, so everything planted at or before it is settled. */
+function lastDone<T extends string>(
   receipts: readonly HarvestReceipt<T>[],
+  plot: number,
 ): number {
-  return receipts.length < MAX_RECEIPTS
-    ? 0
-    : Math.min(...receipts.map((r) => r.plantedAt));
+  return Math.max(
+    0,
+    ...receipts.filter((r) => r.plot === plot).map((r) => r.plantedAt),
+  );
 }
 
 /**
@@ -110,41 +127,38 @@ export function mergeLedger<T extends string, P extends LedgerPlot<T>>(
   incoming: LedgerSide<T, P>,
   clear: (plot: P) => P,
 ): LedgerSide<T, P> {
-  const settled = settledThrough(base.receipts);
   const byKey = new Map(
     base.receipts.map((r) => [`${r.plot}:${r.plantedAt}`, r]),
   );
-  const stock = { ...base.stock };
+  const extra = new Map<T, number>();
   let changed = false;
   for (const receipt of incoming.receipts) {
     const key = `${receipt.plot}:${receipt.plantedAt}`;
     const prior = byKey.get(key);
-    if (!prior && receipt.plantedAt <= settled) continue;
-    const extra = receipt.yield - (prior?.yield ?? 0);
-    if (prior && extra <= 0) continue;
-    stock[receipt.crop] += extra;
+    if (!prior && receipt.plantedAt <= lastDone(base.receipts, receipt.plot))
+      continue;
+    const more = receipt.yield - (prior?.yield ?? 0);
+    if (prior && more <= 0) continue;
+    extra.set(receipt.crop, (extra.get(receipt.crop) ?? 0) + more);
     byKey.set(key, receipt);
     changed = true;
   }
   const receipts = changed ? newest([...byKey.values()]) : base.receipts;
-  const floor = settledThrough(receipts);
+  // Credit no more than the incoming side still holds: produce it sold or
+  // cooked before this merge must not come back, and its coins are merged
+  // separately.
+  const stock = { ...base.stock };
+  for (const [crop, more] of extra)
+    stock[crop] += Math.min(more, incoming.stock[crop]);
   const done = (plot: number, plantedAt: number) =>
-    byKey.has(`${plot}:${plantedAt}`) || (floor > 0 && plantedAt <= floor);
-  const lastDone = (plot: number) =>
-    Math.max(
-      floor,
-      ...receipts.filter((r) => r.plot === plot).map((r) => r.plantedAt),
-    );
+    byKey.has(`${plot}:${plantedAt}`) || plantedAt <= lastDone(receipts, plot);
   const plots = base.plots.map((own, index) => {
     let plot = own;
-    if (plot.crop !== null && done(index, plot.plantedAt)) plot = clear(plot);
+    if (plot.crop !== null && byKey.has(`${index}:${plot.plantedAt}`))
+      plot = clear(plot);
     const other = incoming.plots[index];
     if (!other || other.crop === null) return plot;
-    if (plot.crop === null) {
-      return other.plantedAt > lastDone(index) && !done(index, other.plantedAt)
-        ? other
-        : plot;
-    }
+    if (plot.crop === null) return done(index, other.plantedAt) ? plot : other;
     return plot.crop === other.crop &&
       plot.plantedAt === other.plantedAt &&
       plot.wateredAt === null &&

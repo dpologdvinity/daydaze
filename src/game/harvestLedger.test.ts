@@ -106,7 +106,7 @@ test("garden harvests reconcile the same way", () => {
   assert.equal(merged.garden.plots[0].claimed, true);
 });
 
-test("a full ledger treats anything at or before its oldest receipt as settled", () => {
+test("old receipts are dropped but each plot keeps its latest, so a replay stays settled", () => {
   let farm = createDefaultFarm();
   for (let i = 1; i <= MAX_RECEIPTS + 3; i++)
     farm = {
@@ -121,12 +121,40 @@ test("a full ledger treats anything at or before its oldest receipt as settled",
   assert.equal(farm.harvests.length, MAX_RECEIPTS);
   const old = {
     ...createDefaultFarm(),
+    groceries: { ...createDefaultFarm().groceries, wheat: 9 },
     harvests: [{ plot: 0, plantedAt: 5, crop: "wheat" as const, yield: 9 }],
   };
   assert.equal(
     mergeCropRecords(records(farm), records(old)).farm.groceries.wheat,
     0,
   );
+});
+
+test("a still-growing older planting is not cleared by newer receipts elsewhere", () => {
+  let farm = ripeFarm([0]);
+  for (let i = 1; i <= MAX_RECEIPTS + 3; i++)
+    farm = {
+      ...farm,
+      harvests: addReceipt(farm.harvests, {
+        plot: 1 + (i % 5),
+        plantedAt: T0 + i * 10,
+        crop: "wheat",
+        yield: 1,
+      }),
+    };
+  const merged = mergeCropRecords(records(farm), records(farm));
+  assert.equal(merged.farm.plots[0].crop, "carrot");
+});
+
+test("produce the other side already sold is not credited back", () => {
+  const shared = ripeFarm([0]);
+  const sold = {
+    ...must(harvestPlot(shared, 0, T0 + DAY, () => 0.99)).farm,
+    groceries: { ...shared.groceries, carrot: 1 },
+  };
+  const merged = mergeCropRecords(records(shared), records(sold));
+  assert.equal(merged.farm.groceries.carrot, 1);
+  assert.equal(merged.farm.plots[0].crop, null);
 });
 
 test("cleanReceipts drops malformed entries and caps yields", () => {
