@@ -9,7 +9,6 @@ import * as THREE from "three";
 import { playSneeze } from "../../audio/coldSounds.ts";
 import {
   coldRoll,
-  COVERED_RANGE_MULT,
   npcColdSeverity,
   npcCoversSneeze,
   npcHasCold,
@@ -140,12 +139,11 @@ function QueueSneezes({
       const id = `queue-${i}`;
       const forced = coldDesk.forcedSickNpcId === id;
       const dist = Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z);
-      if (!forced && dist > SNEEZE_MAX_DIST * COVERED_RANGE_MULT) continue;
+      if (!forced && dist > SNEEZE_MAX_DIST) continue;
       if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;
       const covered = forced ? false : npcCoversSneeze(coldRoll());
-      if (!forced && !covered && dist > SNEEZE_MAX_DIST) continue;
       readyTimes.current.set(i, t + 25 + ((i * 11) % 20));
       if (forced) coldDesk.forcedSickNpcId = null;
       if (dist <= 10) playSneeze(dist, s.look.startsWith("female-"));

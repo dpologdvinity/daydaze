@@ -5,8 +5,11 @@ import test from "node:test";
 import {
   COUGH_DROP_MAX,
   COUGH_DROP_MS,
-  COVERED_RANGE_MULT,
   COUGH_MAX_DIST,
+  ELBOW_RANGE_MULT,
+  GERM_CLOUD_INDOOR_MS,
+  GERM_CLOUD_OUTDOOR_MS,
+  TISSUE_RANGE_MULT,
   DEFAULT_COLD,
   FEVER_PATCH_MAX,
   FEVER_PATCH_MS,
@@ -35,6 +38,9 @@ import {
   coughSuppressed,
   coverLeakChance,
   coverRangeMult,
+  createGermCloud,
+  germCloudChance,
+  pruneGermClouds,
   feverPatchActive,
   grabTissue,
   isImmune,
@@ -671,17 +677,19 @@ test("indoor/outdoor air and incomplete elbow vs tissue cover scale transmission
   const outdoor = sneezeInfectionChance({ ...base, indoor: false });
   const indoor = sneezeInfectionChance({ ...base, indoor: true });
   assert.ok(indoor > outdoor && outdoor > 0);
-  const elbow = sneezeInfectionChance({ ...base, coverKind: "elbow" });
-  const tissue = sneezeInfectionChance({ ...base, coverKind: "tissue" });
-  const none = sneezeInfectionChance({ ...base, coverKind: "none" });
+  const closeTo: [number, number] = [0, 0.4];
+  const closeBase = { ...base, toPos: closeTo };
+  const elbow = sneezeInfectionChance({ ...closeBase, coverKind: "elbow" });
+  const tissue = sneezeInfectionChance({ ...closeBase, coverKind: "tissue" });
+  const none = sneezeInfectionChance({ ...closeBase, coverKind: "none" });
   assert.ok(none > elbow && elbow > tissue && tissue > 0);
   assert.equal(coverLeakChance("none"), 1);
   assert.equal(coverRangeMult("none"), 1);
-  assert.equal(coverRangeMult("elbow"), COVERED_RANGE_MULT);
-  assert.equal(coverRangeMult("tissue"), COVERED_RANGE_MULT);
+  assert.equal(coverRangeMult("elbow"), ELBOW_RANGE_MULT);
+  assert.equal(coverRangeMult("tissue"), TISSUE_RANGE_MULT);
 });
 
-test("covered sneezes and coughs have a much higher infection range", () => {
+test("covered sneezes and coughs have shorter realistic reach", () => {
   const fromPos: [number, number] = [0, 0];
   const base = {
     fromPos,
@@ -689,65 +697,147 @@ test("covered sneezes and coughs have a much higher infection range", () => {
     targetMasked: false,
     sneezerMasked: false,
   };
-  const farSneeze = SNEEZE_MAX_DIST + 1;
+  const midSneeze = SNEEZE_MAX_DIST * ELBOW_RANGE_MULT + 0.1;
+  assert.ok(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, midSneeze],
+      coverKind: "none",
+    }) > 0,
+  );
   assert.equal(
     sneezeInfectionChance({
       ...base,
-      toPos: [0, farSneeze],
-      coverKind: "none",
+      toPos: [0, midSneeze],
+      coverKind: "elbow",
+    }),
+    0,
+  );
+  const nearElbowSneeze = SNEEZE_MAX_DIST * TISSUE_RANGE_MULT + 0.1;
+  assert.ok(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, nearElbowSneeze],
+      coverKind: "elbow",
+    }) > 0,
+  );
+  assert.equal(
+    sneezeInfectionChance({
+      ...base,
+      toPos: [0, nearElbowSneeze],
+      coverKind: "tissue",
     }),
     0,
   );
   assert.ok(
     sneezeInfectionChance({
       ...base,
-      toPos: [0, farSneeze],
-      coverKind: "elbow",
-    }) > 0,
-  );
-  assert.ok(
-    sneezeInfectionChance({
-      ...base,
-      toPos: [0, farSneeze],
+      toPos: [0, SNEEZE_MAX_DIST * TISSUE_RANGE_MULT - 0.1],
       coverKind: "tissue",
     }) > 0,
-  );
-  assert.equal(
-    sneezeInfectionChance({
-      ...base,
-      toPos: [0, SNEEZE_MAX_DIST * COVERED_RANGE_MULT + 0.1],
-      coverKind: "elbow",
-    }),
-    0,
   );
 
-  const farCough = COUGH_MAX_DIST + 1;
-  assert.equal(
-    coughInfectionChance({ ...base, toPos: [0, farCough], coverKind: "none" }),
-    0,
-  );
+  const midCough = COUGH_MAX_DIST * ELBOW_RANGE_MULT + 0.1;
   assert.ok(
-    coughInfectionChance({
-      ...base,
-      toPos: [0, farCough],
-      coverKind: "elbow",
-    }) > 0,
-  );
-  assert.ok(
-    coughInfectionChance({
-      ...base,
-      toPos: [0, farCough],
-      coverKind: "tissue",
-    }) > 0,
+    coughInfectionChance({ ...base, toPos: [0, midCough], coverKind: "none" }) >
+      0,
   );
   assert.equal(
     coughInfectionChance({
       ...base,
-      toPos: [0, COUGH_MAX_DIST * COVERED_RANGE_MULT + 0.1],
+      toPos: [0, midCough],
       coverKind: "elbow",
     }),
     0,
   );
+  const nearElbowCough = COUGH_MAX_DIST * TISSUE_RANGE_MULT + 0.1;
+  assert.ok(
+    coughInfectionChance({
+      ...base,
+      toPos: [0, nearElbowCough],
+      coverKind: "elbow",
+    }) > 0,
+  );
+  assert.equal(
+    coughInfectionChance({
+      ...base,
+      toPos: [0, nearElbowCough],
+      coverKind: "tissue",
+    }),
+    0,
+  );
+});
+
+test("uncovered sneezes and coughs leave lingering germ clouds", () => {
+  const t0 = 1_000_000;
+  assert.equal(
+    createGermCloud({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      now: t0,
+      severity: "mild",
+      source: "sneeze",
+      indoor: true,
+      sneezerMasked: true,
+    }),
+    null,
+  );
+  assert.equal(
+    createGermCloud({
+      fromPos: [0, 0],
+      fromYaw: 0,
+      now: t0,
+      severity: "mild",
+      source: "sneeze",
+      indoor: true,
+      sneezerMasked: false,
+      coverKind: "elbow",
+    }),
+    null,
+  );
+  const indoor = createGermCloud({
+    fromPos: [0, 0],
+    fromYaw: 0,
+    now: t0,
+    severity: "severe",
+    source: "sneeze",
+    indoor: true,
+    sneezerMasked: false,
+    coverKind: "none",
+    fromId: "player",
+  });
+  const outdoor = createGermCloud({
+    fromPos: [0, 0],
+    fromYaw: 0,
+    now: t0,
+    severity: "mild",
+    source: "cough",
+    indoor: false,
+    sneezerMasked: false,
+    coverKind: "none",
+  });
+  assert.ok(indoor && outdoor);
+  assert.equal(indoor.expiresAt - indoor.createdAt, GERM_CLOUD_INDOOR_MS);
+  assert.equal(outdoor.expiresAt - outdoor.createdAt, GERM_CLOUD_OUTDOOR_MS);
+  assert.ok(germCloudChance(indoor, indoor.pos, t0, false) > 0);
+  assert.equal(germCloudChance(indoor, indoor.pos, t0, true), 0);
+  assert.equal(germCloudChance(indoor, indoor.pos, t0, false, "player"), 0);
+  assert.ok(
+    germCloudChance(indoor, indoor.pos, t0 + 10_000, false) <
+      germCloudChance(indoor, indoor.pos, t0, false),
+  );
+  assert.equal(germCloudChance(indoor, indoor.pos, indoor.expiresAt, false), 0);
+  assert.equal(
+    germCloudChance(
+      indoor,
+      [indoor.pos[0] + indoor.radius + 0.1, 0],
+      t0,
+      false,
+    ),
+    0,
+  );
+  assert.equal(pruneGermClouds([indoor, outdoor], t0 + 15_000).length, 1);
+  assert.equal(pruneGermClouds([indoor, outdoor], t0 + 60_000).length, 0);
 });
 
 test("time-of-day and rain raise NPC cold prevalence realistically", () => {
