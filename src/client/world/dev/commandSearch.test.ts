@@ -8,14 +8,14 @@ test("fuzzyScore ranks exact > prefix > substring > subsequence > no match", () 
   const prefix = fuzzyScore("city", "city-hall");
   const boundary = fuzzyScore("hall", "city-hall");
   const inner = fuzzyScore("all", "city-hall");
-  const subseq = fuzzyScore("chl", "city-hall");
+  const subsequence = fuzzyScore("chl", "city-hall");
   const miss = fuzzyScore("zzz", "city-hall");
 
   assert.ok(exact > prefix);
   assert.ok(prefix > boundary);
   assert.ok(boundary > inner);
-  assert.ok(inner > subseq);
-  assert.ok(subseq >= 0);
+  assert.ok(inner > subsequence);
+  assert.ok(subsequence >= 0);
   assert.equal(miss, -1);
 });
 
