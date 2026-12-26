@@ -3,13 +3,19 @@
 // and no two people in one room wear the same look.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PEDESTRIANS } from "./city/pedestrians.ts";
+import { validateLook } from "./look.ts";
+import { ambientLook } from "./city/streetLook.ts";
 import { CHAT_SPOTS } from "./chatSpots.ts";
-import { mix } from "./dance/idlePlan.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { MOCAP_SOURCES } from "./dance/mocapSources.ts";
 import { isRoomId, ROOMS } from "./rooms.ts";
-import { SEATED_HOLDS, STANDING_HOLDS, VENUE_FOLK } from "./venueFolk.ts";
+import {
+  folkHoldAt,
+  SEATED_HOLDS,
+  STANDING_HOLDS,
+  VENUE_FOLK,
+} from "./venueFolk.ts";
+import { SEATS, seatsIn } from "./seats.ts";
 import { pointInPolygon } from "./walk.ts";
 
 test("every venue's folk are on the floor, in real poses, and the standing ones unblocked", () => {
@@ -47,11 +53,52 @@ test("no two people in a room share a sidewalk look", () => {
   for (const id of Object.keys(VENUE_FOLK)) {
     if (!isRoomId(id)) continue;
     const looks = [
-      ...(VENUE_FOLK[id] ?? []).map((f) => mix(f.seed, 40)),
+      ...(VENUE_FOLK[id] ?? []).map((f) => f.look ?? ambientLook(f.seed)),
       ...(CHAT_SPOTS[id] ?? []).flatMap((c) =>
-        Array.from({ length: c.size }, (_, m) => mix(c.seed, 40 + m)),
+        Array.from({ length: c.size }, (_, m) => ambientLook(c.seed, m)),
       ),
-    ].map((h) => h % PEDESTRIANS.length);
+    ].map((look) => JSON.stringify(look));
     assert.equal(new Set(looks).size, looks.length, `${id} repeats a look`);
   }
+});
+
+test("the plaza bench is occupied by two people who take turns talking and listening", () => {
+  const people = VENUE_FOLK.city ?? [];
+  assert.equal(people.length, 2);
+  for (const person of people) {
+    assert.ok(person.look && validateLook(person.look));
+    assert.ok(
+      SEATS.some(
+        (s) =>
+          s.room === "city" &&
+          Math.hypot(s.at[0] - person.at[0], s.at[1] - person.at[1]) < 0.01,
+      ),
+    );
+    assert.ok(
+      !seatsIn("city").some(
+        (s) =>
+          Math.hypot(s.at[0] - person.at[0], s.at[1] - person.at[1]) < 0.01,
+      ),
+    );
+  }
+  for (const time of [0, 7, 14, 21]) {
+    const holds = people.map((p) => folkHoldAt(p, time));
+    assert.equal(holds.filter((hold) => hold === "seat-talk").length, 1);
+    assert.equal(
+      holds.filter((hold) => hold === "seat-hands-thighs").length,
+      1,
+    );
+  }
+});
+
+test("venue folk change posture without losing their place or involving the player", () => {
+  const folk = Object.values(VENUE_FOLK).flat();
+  const moves = folk.flatMap((p) =>
+    Array.from({ length: 12 }, (_, i) => folkHoldAt(p, i * 7)),
+  );
+  assert.ok(
+    moves.includes(undefined),
+    "someone takes a break from a standing pose",
+  );
+  for (const move of moves) if (move) assert.ok(move in MOCAP_SOURCES, move);
 });

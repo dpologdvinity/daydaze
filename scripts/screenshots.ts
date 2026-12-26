@@ -3315,6 +3315,12 @@ const SHOTS: {
     act: cityReady,
   },
   {
+    name: "city-plaza-npc-bench",
+    query:
+      "room=city&view=room&time=13:00&at=8,20&cam=1,1.8,26.8,3.4,1.05,23.1",
+    act: cityReady,
+  },
+  {
     name: "fruit-stand-detail",
     query:
       "room=city&quality=low&time=12:00&at=168,10.5&cam=165,2.8,7.5,168,1.2,12.7",

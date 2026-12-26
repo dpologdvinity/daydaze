@@ -32,6 +32,7 @@ export type DevStats = {
   triangles: number;
   geometries: number;
   textures: number;
+  programs: number;
   lights: number;
   objects: number;
   player: string;
@@ -149,6 +150,16 @@ export type DevState = DevStats &
     showShadowFrustums: boolean;
     /** Render vertex normals helper on the selected mesh. */
     showNormals: boolean;
+    /** Geometry count captured on first sample or baseline reset. */
+    geoBaseline: number | null;
+    /** Texture count captured on first sample or baseline reset. */
+    texBaseline: number | null;
+    /** Rolling FPS history (capped at 60 samples). */
+    fpsHistory: readonly number[];
+    /** Rolling frame-time (ms) history (capped at 60 samples). */
+    msHistory: readonly number[];
+    /** Explicit DPR override from the dev panel, or null for automatic. */
+    dprOverride: number | null;
   };
 
 export const PREFS_KEY = "daydaze:dev-panel";
@@ -247,12 +258,18 @@ const initialState = (): DevState => ({
   showWalkArea: false,
   showShadowFrustums: false,
   showNormals: false,
+  geoBaseline: null,
+  texBaseline: null,
+  fpsHistory: [],
+  msHistory: [],
+  dprOverride: null,
   fps: 0,
   camera: "",
   calls: 0,
   triangles: 0,
   geometries: 0,
   textures: 0,
+  programs: 0,
   lights: 0,
   objects: 0,
   player: "",
@@ -330,6 +347,7 @@ export function resetPrefs(): void {
     showWalkArea: false,
     showShadowFrustums: false,
     showNormals: false,
+    dprOverride: null,
     gizmoMode: "off",
   });
 }
@@ -388,10 +406,16 @@ export const actions: {
   focus: (() => void) | null;
   /** Turns the free camera on and eases it to a named preset around target. */
   applyPreset: ((preset: CameraPreset) => void) | null;
+  /** Renders one frame manually while the frameloop is paused. */
+  stepFrame: (() => void) | null;
+  /** Resets geometry and texture memory baselines to current counts. */
+  resetMemoryBaseline: (() => void) | null;
 } = {
   teleport: null,
   teleportTo: null,
   teleportToNearestNpc: null,
   focus: null,
   applyPreset: null,
+  stepFrame: null,
+  resetMemoryBaseline: null,
 };

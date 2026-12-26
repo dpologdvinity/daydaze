@@ -13,6 +13,7 @@ import type {
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
 import {
   clerkSpot,
+  shopperAt,
   DINER_SEATS,
   STALL_X,
   STALLS,
@@ -20,6 +21,7 @@ import {
   TABLE_SEATS,
 } from "../../../game/galleria.ts";
 import type { Look } from "../../../game/look.ts";
+import { turnToward } from "../../../game/creature.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useServiceStatus } from "../../city/daylight.ts";
 import { holdItem } from "../../food/store.ts";
@@ -105,44 +107,26 @@ const LOOKS: readonly Look[] = [
   },
 ];
 
-const STROLL = { x: 2, z: 2.6, rx: 5, rz: 3.2 } as const;
-const WALKING = { current: { speed: 1.1 } };
-
-/** A shopper doing laps of the hall, round the ellipse at her own pace. */
-function Stroller({
-  look,
-  phase,
-  pace,
-}: {
-  look: Look;
-  phase: number;
-  pace: number;
-}) {
+/** A shopper slows down to browse the shops on each lap of the hall. */
+function Stroller({ look, index }: { look: Look; index: number }) {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
+  const pose = useRef({ x: 0, z: 0, yaw: 0, speed: 0 });
+  const walk = useRef({ speed: 0 });
+  useFrame(({ clock }, dt) => {
     const g = ref.current;
     if (!g) return;
-    const a = phase + (calm ? 0 : clock.elapsedTime * pace);
-    g.position.set(
-      STROLL.x + Math.sin(a) * STROLL.rx,
-      0,
-      STROLL.z + Math.cos(a) * STROLL.rz,
-    );
-    // walking along the ellipse: its tangent
-    g.rotation.y = Math.atan2(
-      Math.cos(a) * STROLL.rx,
-      -Math.sin(a) * STROLL.rz,
-    );
+    shopperAt(index, calm ? 0 : clock.elapsedTime, pose.current);
+    const { x, z, yaw, speed } = pose.current;
+    walk.current.speed = calm ? 0 : speed;
+    g.position.set(x, 0, z);
+    g.rotation.y =
+      g.visible && !calm ? turnToward(g.rotation.y, yaw, dt * 5) : yaw;
+    g.visible = true;
   });
   return (
-    <group ref={ref}>
-      <Doll
-        look={look}
-        mood="idle"
-        walk={WALKING}
-        seed={Math.round(phase * 100)}
-      />
+    <group ref={ref} visible={false}>
+      <Doll look={look} mood="idle" walk={walk} seed={310 + index} />
     </group>
   );
 }
@@ -228,12 +212,11 @@ export function GalleriaNpcs(): JSX.Element {
           />
         );
       })}
-      {[0, 3.1].map((phase, i) => (
+      {[0, 1].map((index) => (
         <Stroller
-          key={phase}
-          look={LOOKS[(i * 2 + 1) % LOOKS.length]}
-          phase={phase}
-          pace={0.09 + i * 0.015}
+          key={index}
+          look={LOOKS[(index * 2 + 1) % LOOKS.length]}
+          index={index}
         />
       ))}
       {/* shoppers leaning on the balcony rail over the stores */}

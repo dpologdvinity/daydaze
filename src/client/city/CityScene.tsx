@@ -117,7 +117,11 @@ import { CityTransit } from "./CityTransit.tsx";
 import { ParkedCars } from "./ParkedCars.tsx";
 import { Traffic } from "./Traffic.tsx";
 import { PlayerCar } from "./PlayerCar.tsx";
-import { collectDynamicSolids, setPlayerParkedCar } from "./carSolidStore.ts";
+import {
+  collectDynamicSolids,
+  parkedCarSolids,
+  setPlayerParkedCar,
+} from "./carSolidStore.ts";
 import { AvenueWear } from "./AvenueWear.tsx";
 import { GasStations } from "./GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
@@ -147,6 +151,7 @@ const CITY_STATIC_DATA: CityStaticData = {
   seatById: new Map(CITY_ALL_SEATS.map((s) => [s.id, s])),
   groundHeightAt,
   collectDynamics: collectDynamicSolids,
+  parkedSolids: parkedCarSolids,
   step3D: stepWalker3D,
 };
 
@@ -802,7 +807,7 @@ export function CityScene({
       <GridEvents />
       <PlayerPursuit player={player} />
       <CourierMarkers />
-      <SquareLife />
+      <SquareLife player={player} />
       <Parols />
       {KINDS.map((kind) => (
         <primitive key={kind} object={meshes[kind]} onClick={click} />

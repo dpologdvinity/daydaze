@@ -28,6 +28,7 @@ import {
   type Court,
 } from "../../game/volleyball.ts";
 import { Doll } from "../avatar/Doll.tsx";
+import { stepSceneNpcActor } from "../world/npcSolids.ts";
 import { Ball } from "../rooms/shared/game3d/Ball.tsx";
 import type { BurstHandle } from "../rooms/shared/game3d/Burst.tsx";
 import { useGameClip } from "../rooms/shared/game3d/gameClip.ts";
@@ -166,39 +167,54 @@ function Opponent({
   move: GameClipId | undefined;
 }) {
   const group = useRef<THREE.Group>(null);
-  const at = useRef<Vec3>([0, 0, 0]);
   const flightOf = useFlight(spot);
   const base = useMemo(
     () => opponentSpots(spot.court, [0, 0, -1])[index],
     [spot, index],
   );
+  const at = useRef<Vec3>(toWorld(spot, [base[0], 0, base[1]], [0, 0, 0]));
+  const aim = useRef<Vec3>([0, 0, 0]);
+  const from = useRef<[number, number]>([0, 0]);
+  const goal = useRef<[number, number]>([0, 0]);
+  const walk = useRef({ speed: 0 });
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const [x, z] = flightOf()?.theirs[index] ?? base;
     const p = at.current;
-    const dx = x - p[0];
-    const dz = z - p[2];
-    const d = Math.hypot(dx, dz);
-    const step = Math.min(d, RUN * dt);
-    if (d > 1e-4) {
-      p[0] += (dx / d) * step;
-      p[2] += (dz / d) * step;
-    }
-    toWorld(spot, p, local);
-    g.position.set(local[0], spot.floor, local[2]);
+    aim.current[0] = x;
+    aim.current[2] = z;
+    toWorld(spot, aim.current, local);
+    from.current[0] = p[0];
+    from.current[1] = p[2];
+    goal.current[0] = local[0];
+    goal.current[1] = local[2];
+    const next = stepSceneNpcActor(
+      g,
+      from.current,
+      goal.current,
+      spot.floor,
+      Math.min(0.25, RUN * dt),
+    );
+    walk.current.speed =
+      dt > 0 ? Math.hypot(next[0] - p[0], next[1] - p[2]) / dt : 0;
+    p[0] = next[0];
+    p[2] = next[1];
+    g.position.set(p[0], spot.floor, p[2]);
     // they face your side of the net
     g.rotation.y = (spot.yaw ?? 0) + Math.PI;
   });
   const o = OPPONENTS[index];
   return (
-    <group ref={group}>
+    <group ref={group} position={[at.current[0], spot.floor, at.current[2]]}>
       <Doll
         look={o.look}
         swim={o.swim}
         mood={move ? "dance" : "idle"}
         dance={move}
+        walk={walk}
         seed={300 + index}
+        scriptedNpcMotion
       />
     </group>
   );

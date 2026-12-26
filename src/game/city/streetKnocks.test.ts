@@ -1,11 +1,13 @@
 // Walkers and cars: a knocked-down walker lands where the car threw her, gets
 // up and walks on from where she was hit; a walker notices a car after about
 // a second and dodges or freezes; bystanders stop and look; nobody jumps.
+import { createNpcBody } from "../npcBodies.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PEDESTRIANS, pedestrianAt } from "./pedestrians.ts";
 import {
   RETURN_SECONDS,
+  constrainStreetWalker,
   freezes,
   evadeFastCar,
   knock,
@@ -18,6 +20,7 @@ import {
   settle,
   startle,
   streetPose,
+  yieldStreetWalker,
   threatened,
   touches,
   watch,
@@ -272,6 +275,231 @@ test("a car touches someone inside its outline, not beside or behind it", () => 
   assert.equal(touches(car, 4.4, 1.9, { x: 2, z: 0 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: 3 }), false);
   assert.equal(touches(car, 4.4, 1.9, { x: 0, z: -3 }), false);
+});
+
+test("a pedestrian waits for the player to clear the lane, then walks on", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const player = createNpcBody("player", 2, 0, 0);
+  const state = newStreet();
+  let time = 0;
+  for (let i = 0; i < 100; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [player]);
+    assert.ok(streetPose(walker, state, time, fresh()).x <= 1.31);
+  }
+  assert.equal(state.waiting, true);
+  player.shape.cz = 2;
+  for (let i = 0; i < 40; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [player]);
+  }
+  assert.equal(state.waiting, false);
+  assert.ok(streetPose(walker, state, time, fresh()).x > 3);
+});
+
+test("a pedestrian waits at a car parked across her lane, then walks on", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: 4, cz: 0, hx: 1, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  let time = 0;
+  for (let i = 0; i < 100; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [], 1, null, undefined, [car]);
+    assert.ok(streetPose(walker, state, time, fresh()).x < 3 - 0.35 + 0.16);
+  }
+  assert.equal(state.waiting, true);
+  for (let i = 0; i < 40; i++) {
+    time += 0.05;
+    yieldStreetWalker(walker, state, time, 0.05, [], 1, null, undefined, []);
+  }
+  assert.equal(state.waiting, false);
+  assert.ok(streetPose(walker, state, time, fresh()).x > 3);
+});
+
+test("a car parked on top of a pedestrian does not trap her", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: 1, cz: 0, hx: 1.5, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  yieldStreetWalker(walker, state, 1.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(state.waiting, false);
+});
+
+test("a cyclist yields to a parked car with her wider clearance", () => {
+  const bike = PEDESTRIANS.find((w) => w.bike);
+  assert.ok(bike);
+  const rider = { ...bike, a: [0, 0] as const, b: [40, 0] as const, start: 0 };
+  delete rider.stop;
+  // her next step ends 0.4 m short of the car: clear for a walker, not a bike
+  const step = rider.speed * 0.05;
+  const car = {
+    id: "parked-car",
+    shape: { kind: "obb", cx: step + 0.4 + 1, cz: 0, hx: 1, hz: 2.2, yaw: 0 },
+    baseY: 0,
+    topY: 1.5,
+    role: "solid",
+    climbable: false,
+  } as const;
+  const state = newStreet();
+  yieldStreetWalker(rider, state, 0.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(state.waiting, true);
+  const { bike: _bike, ...walker } = rider;
+  const free = newStreet();
+  yieldStreetWalker(walker, free, 0.05, 0.05, [], 1, null, undefined, [car]);
+  assert.equal(free.waiting, false);
+  // with nothing in her way she rides on
+  const open = newStreet();
+  yieldStreetWalker(rider, open, 0.05, 0.05, []);
+  assert.equal(open.waiting, false);
+  // a thrown cyclist stops short of a car further on
+  const far = { ...car, shape: { ...car.shape, cx: 3 } };
+  knock(open, 0.05, 9, 1, 0);
+  for (let i = 1; i <= 10; i++) {
+    const now = 0.05 + i * 0.05;
+    constrainStreetWalker(rider, open, now, 0.05, [], now - 0.05, undefined, [
+      far,
+    ]);
+    const at = streetPose(rider, open, now, fresh());
+    assert.ok(at.x <= far.shape.cx - far.shape.hx - 0.5 + 1e-6);
+  }
+});
+
+test("a paused frame or a running reaction leaves the lane state alone", () => {
+  const state = newStreet();
+  state.yieldLag = 2;
+  yieldStreetWalker(p, state, 10, 0, []);
+  assert.equal(state.yieldLag, 2);
+  knock(state, 10, 9, 1, 0);
+  yieldStreetWalker(p, state, 10.05, 0.05, []);
+  assert.equal(state.yieldLag, 2);
+  assert.equal(state.waiting, false);
+});
+
+test("a visibly sick player makes a pedestrian retreat along the same clear lane", () => {
+  const walker = {
+    ...p,
+    a: [0, 0] as const,
+    b: [20, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  delete walker.stop;
+  const player = createNpcBody("sick", 3, 0, 0, 2.65);
+  const state = newStreet();
+  const before = streetPose(walker, state, 1, fresh());
+  yieldStreetWalker(walker, state, 1.1, 0.1, [player], 1.55);
+  const retreat = streetPose(walker, state, 1.1, fresh());
+  assert.ok(retreat.x < before.x, "she walks away from the sick player");
+  assert.equal(retreat.z, 0);
+  assert.ok(Math.sin(retreat.yaw) < -0.9);
+  assert.equal(state.speedScale, 1.55);
+
+  state.coldHold = true;
+  yieldStreetWalker(walker, state, 1.2, 0.1, [player], 1.55);
+  const sneezing = streetPose(walker, state, 1.2, fresh());
+  assert.ok(sneezing.held);
+  assert.ok(Math.abs(sneezing.x - retreat.x) < 1e-6);
+});
+
+test("a thrown pedestrian stops before another solid person", () => {
+  const s = newStreet();
+  const t = 12;
+  const start = pedestrianAt(p, t);
+  const ahead = pedestrianAt(p, t + 1);
+  const d = Math.hypot(ahead.x - start.x, ahead.z - start.z);
+  assert.ok(d > 0);
+  const fx = (ahead.x - start.x) / d;
+  const fz = (ahead.z - start.z) / d;
+  const person = createNpcBody(
+    "other",
+    start.x + fx * 1.1,
+    0.14,
+    start.z + fz * 1.1,
+  );
+  knock(s, t, 9, fx, fz);
+  for (let i = 1; i <= 20; i++) {
+    const now = t + i * 0.05;
+    constrainStreetWalker(p, s, now, 0.05, [person], now - 0.05);
+    const at = streetPose(p, s, now, fresh());
+    assert.ok(
+      Math.hypot(at.x - person.shape.cx, at.z - person.shape.cz) >= 0.7 - 1e-6,
+    );
+    assert.equal(isBlocked(CITY_AREA, [at.x, at.z]), false);
+  }
+});
+
+test("two approaching walkers commit their body positions without merging", () => {
+  const { stop: _stop, ...walker } = p;
+  const left = {
+    ...walker,
+    a: [0, 0] as const,
+    b: [10, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  const right = {
+    ...walker,
+    a: [0.9, 0] as const,
+    b: [-10, 0] as const,
+    start: 0,
+    speed: 1,
+  };
+  const a = newStreet();
+  const b = newStreet();
+  const bodyA = createNpcBody("left", 0, 0.14, 0);
+  const bodyB = createNpcBody("right", 0.9, 0.14, 0);
+  const people = [bodyA, bodyB];
+  yieldStreetWalker(left, a, 0.15, 0.15, people, 1, null, bodyA);
+  bodyA.shape.cx = streetPose(left, a, 0.15, fresh()).x;
+  yieldStreetWalker(right, b, 0.15, 0.15, people, 1, null, bodyB);
+  bodyB.shape.cx = streetPose(right, b, 0.15, fresh()).x;
+  assert.ok(bodyB.shape.cx - bodyA.shape.cx >= 0.7 - 1e-6);
+  assert.ok(b.waiting);
+});
+
+test("a sick player upstairs does not change the street walker's pace", () => {
+  const s = newStreet();
+  const t = 10;
+  const at = pedestrianAt(p, t);
+  const upstairs = createNpcBody("upstairs", at.x, 3, at.z, 3);
+  yieldStreetWalker(p, s, t + 0.05, 0.05, [upstairs], 2, upstairs);
+  assert.equal(s.speedScale, 1);
+  assert.equal(s.waiting, false);
+  assert.equal(s.yieldLag, 0);
 });
 
 test("fight witnesses hold their positions and return to walking when released", () => {

@@ -104,7 +104,7 @@ test("CITY_ALL_SEATS ids are unique across square, park, furniture, and walk-in 
   const squareSeats = seatsIn("city").filter((s) =>
     s.id.startsWith("square-bench-"),
   );
-  assert.equal(squareSeats.length, SQUARE_BENCHES.length * 2);
+  assert.equal(squareSeats.length, SQUARE_BENCHES.length * 2 - 2);
   const allIds = CITY_ALL_SEATS.map((s) => s.id);
   assert.equal(new Set(allIds).size, allIds.length);
   for (const s of WALK_IN_SEATS) {

@@ -1,10 +1,14 @@
 // Silent background people who make a venue feel lived in: a customer waiting
 // at the counter, two friends on bar stools, a family at a fence. Each is
-// held in a mocap pose (a STILL_CLIPS id); a seated one also has the height of
-// the seat. Their looks come from the sidewalk walkers (client/rooms/shared/
+// placed with a home pose (a STILL_CLIPS id); a seated one also has the height of
+// the seat. Their looks come from the sidewalk wardrobe (client/rooms/shared/
 // VenueFolk.tsx). Standing huddles live in chatSpots.ts. Data only; the test
 // keeps everyone on open floor (or on a seat) and the poses real.
 
+import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./city/layout.ts";
+import { SIDEWALK_HEIGHT } from "./city/ground.ts";
+import { DEFAULT_LOOK, type Look } from "./look.ts";
+import { encodeWear } from "./wardrobe.ts";
 import type { RoomId } from "./rooms.ts";
 import type { Vec2 } from "./walk.ts";
 
@@ -33,6 +37,8 @@ type Placed = {
   /** Yaw in radians: 0 faces +z (south, toward the camera), PI faces north. */
   rot: number;
   seed: number;
+  /** A curated outfit for poses where garment fit matters. */
+  look?: Look;
   /** Out of reach, such as behind the studio's glass: skips the floor checks. */
   beyond?: true;
 };
@@ -54,7 +60,77 @@ export type Folk = StandingFolk | SeatedFolk;
 const STOOL = 0.8;
 const BENCH = 0.45;
 
+/** One pair on the plaza's north side. The other benches remain available. */
+// Fitted wardrobe presets keep the seated knees and shoes clear in the close
+// plaza view. These two neighbors have distinct everyday colors and silhouettes.
+const squareLooks: readonly Look[] = [
+  {
+    ...DEFAULT_LOOK,
+    skin: "#d9b596",
+    hairStyle: "low-pony",
+    hairColor: "#4a2a1c",
+    outfit: "tracksuit-y2k",
+    outfitColor: "#526c66",
+    shoes: "sneakers",
+    wear: encodeWear({
+      top: { id: "velour-hoodie", color: "#526c66", fabric: "knit" },
+      bottom: { id: "track-pants", color: "#344b49", fabric: "cotton" },
+    }),
+  },
+  {
+    ...DEFAULT_LOOK,
+    body: "masculine",
+    skin: "#79513f",
+    hairStyle: "buzz",
+    hairColor: "#1b1014",
+    outfit: "denim-shirt",
+    outfitColor: "#637b96",
+    shoes: "sneakers",
+    wear: encodeWear({
+      top: { id: "denim-shirt", color: "#637b96", fabric: "denim" },
+      bottom: { id: "straight-jeans", color: "#39424c", fabric: "denim" },
+    }),
+  },
+];
+const squareBench = SQUARE_BENCHES[2];
+export const SQUARE_FOLK: readonly Folk[] = [-0.5, 0.5].map(
+  (along, i): Folk => ({
+    at: [
+      squareBench.at[0] + Math.cos(squareBench.yaw) * along,
+      squareBench.at[1] - Math.sin(squareBench.yaw) * along,
+    ],
+    rot: squareBench.yaw + (i ? -0.24 : 0.24),
+    seat: SIDEWALK_HEIGHT + SQUARE_BENCH_HEIGHT,
+    hold: "sit-chatting",
+    seed: 80 + i,
+    look: squareLooks[i],
+  }),
+);
+
+export function squareFolkNear(x: number, z: number): boolean {
+  return Math.hypot(x - squareBench.at[0], z - squareBench.at[1]) <= 24;
+}
+
+/** A home pose interspersed with appropriate movement. Seated conversations
+ * alternate speakers by seed parity, and a waiting person shifts or looks
+ * around. The position and seat remain reserved throughout their routine. */
+export function folkHoldAt(f: Folk, time: number): string | undefined {
+  const slot = Math.floor(time / 7);
+  if (f.hold === "sit-chatting")
+    return (slot + f.seed) % 2 === 0 ? "seat-talk" : "seat-hands-thighs";
+  if ((slot + f.seed) % 3 !== 0) return f.hold;
+  if (f.seat !== undefined)
+    return f.hold === "sit-at-table" || f.hold === "sit-reclined"
+      ? f.hold
+      : "seat-looking";
+  // A leaning NPC stays aligned to the support, and the phone stays at her ear.
+  return f.hold === "pose-lean-back" || f.hold === "pose-phone"
+    ? f.hold
+    : undefined;
+}
+
 export const VENUE_FOLK: Partial<Record<RoomId, readonly Folk[]>> = {
+  city: SQUARE_FOLK,
   "back-room": [
     // two on the bar stools, one chatting, one alone with her thoughts
     {

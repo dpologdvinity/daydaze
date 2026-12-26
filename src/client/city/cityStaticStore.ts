@@ -23,6 +23,7 @@ export type CityStaticData = {
   readonly seatById: ReadonlyMap<string, Seat>;
   readonly groundHeightAt: (x: number, z: number) => number;
   readonly collectDynamics?: (out: SolidVolume[]) => number;
+  readonly parkedSolids?: () => readonly SolidVolume[];
   readonly step3D?: Step3DFn;
 };
 
@@ -77,6 +78,10 @@ export function setCityStaticData(data: CityStaticData | null): void {
 
 export function getCityStatics(): readonly SolidVolume[] {
   return current?.statics ?? EMPTY_STATICS;
+}
+
+export function getCityParkedSolids(): readonly SolidVolume[] {
+  return current?.parkedSolids?.() ?? EMPTY_STATICS;
 }
 
 export function getCitySeatById(): ReadonlyMap<string, Seat> {

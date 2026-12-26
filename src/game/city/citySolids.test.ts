@@ -10,7 +10,12 @@ import {
 } from "../solids.ts";
 import { BODY_RADIUS } from "../areaTypes.ts";
 import { FURNITURE } from "./dressing.ts";
-import { CITY_AREA, CITY_SPAWN } from "./layout.ts";
+import {
+  CITY_AREA,
+  CITY_SPAWN,
+  SQUARE_BENCHES,
+  SQUARE_BENCH_HEIGHT,
+} from "./layout.ts";
 import { WALK_INS } from "./walkIns.ts";
 import { BUS_STOPS } from "./transit.ts";
 import { HOME_PARKING } from "./drive.ts";
@@ -167,5 +172,36 @@ test("CITY_AREA.blockers is included intact and unchanged", () => {
     assert.equal(solid.shape.kind, "poly");
     assert.equal(solid.shape.points, CITY_AREA.blockers[i]);
     assert.equal(solid.topY, Infinity);
+  }
+});
+
+test("the plaza benches have solid seats and backs at their rendered heights", () => {
+  for (const [
+    i,
+    {
+      at: [x, z],
+      yaw,
+    },
+  ] of SQUARE_BENCHES.entries()) {
+    const floor = groundHeightAt(x, z);
+    const plank = CITY_SOLIDS.find((s) => s.id === `square-bench-plank-${i}`);
+    const back = CITY_SOLIDS.find((s) => s.id === `square-bench-back-${i}`);
+    assert.ok(plank && back);
+    assert.equal(plank.baseY, floor);
+    assert.equal(plank.topY, floor + SQUARE_BENCH_HEIGHT);
+    assert.equal(back.baseY, plank.topY);
+    assert.equal(back.topY, floor + 0.92);
+    assert.ok(
+      circleVsSolidMtv(x, z, BODY_RADIUS, plank, { x: 0, z: 0, depth: 0 }),
+    );
+    const backX = x - Math.sin(yaw) * 0.22;
+    const backZ = z - Math.cos(yaw) * 0.22;
+    assert.ok(
+      circleVsSolidMtv(backX, backZ, BODY_RADIUS, back, {
+        x: 0,
+        z: 0,
+        depth: 0,
+      }),
+    );
   }
 });

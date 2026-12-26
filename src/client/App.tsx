@@ -198,6 +198,7 @@ import { SHELF_CAP } from "../game/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
+import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/florist.ts";
 import {
@@ -355,6 +356,11 @@ const PeerCard = lazy(() =>
 const FurnitureShelf = lazy(() =>
   import("./ui/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
+  })),
+);
+const TrailPanel = lazy(() =>
+  import("./rooms/museum/TrailPanel.tsx").then((m) => ({
+    default: m.TrailPanel,
   })),
 );
 const AquascapePanel = lazy(() =>
@@ -2077,6 +2083,29 @@ export function App() {
         )}
         {/* a panel that fails to load shows the Reload card for itself only,
             and an arrest still ends with its penalty saved */}
+        {(venue === "museum" || save.museumTrails?.active) && (
+          <LazyPanel>
+            <TrailPanel
+              venue={venue}
+              journal={save.museumTrails}
+              onStart={(id) =>
+                setSave((s) => {
+                  const museumTrails = startTrail(s.museumTrails, id, venue);
+                  return museumTrails ? { ...s, museumTrails } : s;
+                })
+              }
+              onInspect={() =>
+                setSave((s) =>
+                  advanceTrailSave(
+                    s,
+                    venue,
+                    account.get().me?.isGuest !== false,
+                  ),
+                )
+              }
+            />
+          </LazyPanel>
+        )}
         {here.room === "thrift-temple" && (
           <LazyPanel>
             <RestorationPanel

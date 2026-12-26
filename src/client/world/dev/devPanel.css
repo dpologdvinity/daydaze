@@ -708,6 +708,84 @@ html[data-dev-hide-hud="true"] .app > :not(.world):not([data-dev-panel]) {
   pointer-events: none !important;
 }
 
+/* Performance sparkline, memory deltas & triangle offenders table */
+[data-dev-panel] .dp-sparkline-box {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--dp-border-soft);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+[data-dev-panel] .dp-sparkline {
+  display: block;
+  width: 100%;
+  height: 38px;
+}
+
+[data-dev-panel] .dp-sparkline-empty {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+}
+
+[data-dev-panel] .dp-mem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+[data-dev-panel] .dp-offenders {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--dp-border-soft);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+[data-dev-panel] .dp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+
+[data-dev-panel] .dp-table th {
+  position: sticky;
+  top: 0;
+  background: #141622;
+  color: var(--dp-muted);
+  font-weight: 500;
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--dp-border-soft);
+}
+
+[data-dev-panel] .dp-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--dp-border-soft);
+}
+
+[data-dev-panel] .dp-table tbody tr {
+  cursor: pointer;
+}
+
+[data-dev-panel] .dp-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+[data-dev-panel] .dp-table .dp-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-dev-panel] .dp-offender-name {
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Command palette */
 [data-dev-panel] .dp-palette-backdrop {
   position: fixed;
