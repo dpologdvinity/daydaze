@@ -186,7 +186,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [
     /^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/,
-    ["city-find-low", "city-find-ultra"],
+    [
+      "city-find-low",
+      "city-find-ultra",
+      "city-find-bicycle-low",
+      "city-find-bicycle-ultra",
+    ],
   ],
   [
     /^src\/client\/rooms\/crafting\//,

@@ -3331,6 +3331,38 @@ const SHOTS: {
       );
     },
   },
+  {
+    name: "city-find-bicycle-low",
+    query:
+      "room=city&quality=low&at=57,180.6&time=12:00&cam=58,1.4,183,57,0.18,182",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-bicycle-pin-medium") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
+  },
+  {
+    name: "city-find-bicycle-ultra",
+    query:
+      "room=city&quality=ultra&at=57,180.6&time=12:00&cam=57.4,0.42,182.5,57,0.18,182",
+    live: true,
+    act: async (page) => {
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector("canvas")
+            ?.getAttribute("data-city-find-bicycle-pin-high") === "true",
+        null,
+        { timeout: 600_000 },
+      );
+    },
+  },
   // the city by day and at sunset (daylight.ts), pinned with ?time=
   {
     name: "city-day",

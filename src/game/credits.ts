@@ -3478,6 +3478,110 @@ export const CREDITS: readonly {
           "City fossil keepsakes and museum exhibits (three detail levels).",
       },
       {
+        title: "Колокольчик / Jingle Bell",
+        author: "Alex Petuhov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/2fec2160df7d4951aa7e1deff63528c8",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Stylized Bike",
+        author: "Juliette(PurpleFox)",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/324270384dde4ca39bcb599b9fb41c8d",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Postcard: Scenes of Toledo graphic, Toledo, Ohio",
+        author: "byjp",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/90208ece458d4ad59825b1c36ff4decc",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Copper Coin / Bronze Coin",
+        author: "Just Vy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6df1a884ad494955ba1299db923d06fb",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Flower Button",
+        author: "Paula-Castro",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/afc261b43a364dcfaeb03c9efb7a9c05",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Postcard for a friend",
+        author: "Rick Hoppmann",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/36495a654e3b481db2dfb7e8a3b123a4",
+        usedFor:
+          "Custom sunset postcard print and museum exhibit (three detail levels).",
+      },
+      {
+        title: "Leaf Imprint Fossil",
+        author: "Pixel Wave Designs",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/1ba2c73654fe46ebae84403578e8961c",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Crescent Moon (Flat back)",
+        author: "Atraxium",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/8a1125c8400045fd904d03ffa7dd769b",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Mother-of-pearl button (AT-GM, STA-01090)",
+        author: "Graz Museum",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/0bc3245e6d004c6aa82e091960a82023",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Shell fossil",
+        author: "Anna Zuber",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/cd1d6c32ebc24ea3a1ca76f3352ab5a6",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "silver coin",
+        author: "alex.yefremov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/936b10e8b09f4fee91e996ac8752871a",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Trifold Star Pendant",
+        author: "William Zarek",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/c23e91ab16e0450e8832d7bd4baaa326",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
+        title: "Victorian Street Lamp",
+        author: "Luca Giardina",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/d4006d2762ab434cb262d46d69433f1f",
+        usedFor:
+          "City collectible variants and museum exhibits (three detail levels).",
+      },
+      {
         title: "Waw-7bcca5 Roman Enamelled Disc Brooch",
         author: "WestMidlandsFLA",
         license: "CC-BY 4.0",
@@ -3513,7 +3617,7 @@ export const CREDITS: readonly {
         license: "CC-BY 4.0",
         url: "https://sketchfab.com/3d-models/cfdbc2a701d1456faad2fa2f42617ffa",
         usedFor:
-          "City stamp keepsakes and museum exhibits (three detail levels).",
+          "City stamp keepsakes and museum exhibits, including custom garden, festival and travel prints (three detail levels).",
       },
       {
         title: "Old Tea Cup",

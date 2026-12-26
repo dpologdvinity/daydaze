@@ -2,7 +2,8 @@
 import { findById } from "../../../game/city/finds.ts";
 import { DONATION_CASE } from "../../../game/museum.ts";
 import { MUSEUM_ITEMS, museumItem } from "../../../game/museumDonations.ts";
-import { FIND_MODELS, HobbyProp } from "../shared/HobbyProp.tsx";
+import { HobbyProp } from "../shared/HobbyProp.tsx";
+import { FIND_MODELS } from "../shared/hobbyModels.ts";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { donationDesk } from "./donationDesk.ts";
 
@@ -41,7 +42,7 @@ export function DonationDisplay() {
         return find ? (
           <HobbyProp
             key={id}
-            model={FIND_MODELS[find.set]}
+            model={FIND_MODELS[find.name]}
             position={position}
             size={0.23}
           />

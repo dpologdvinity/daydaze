@@ -7,6 +7,7 @@ Allerlei
 Ambeo
 Andersson
 Anthousai
+Atraxium
 BAÑOS
 BLACKPINK
 BRDF
@@ -49,6 +50,7 @@ Garip
 Garreth
 Gawa
 Georgeous
+Giardina
 Godbless
 Golus
 Greenlight
@@ -56,6 +58,7 @@ Grenache
 Gyzen
 Hijo
 Hira
+Hoppmann
 Horrd
 Hugasan
 Idowu
@@ -84,6 +87,7 @@ Kyra
 Lanchava
 Lennart
 Liilia
+Luca
 MARAMING
 MRIR
 Mabuhay
@@ -119,6 +123,7 @@ Paramore
 Parkn
 Parzival
 Pasko
+Petuhov
 Pollocks
 Poras
 Pumili
@@ -173,9 +178,11 @@ Woodside
 YILDIRIM
 Yann
 Zakharov
+Zarek
 Zbrojmistrz
 Zeps
 Zhabotinsky
+Zuber
 aabb
 aalis
 abbassi
@@ -390,6 +397,7 @@ busmid
 busstop
 butterflyfish
 byeee
+byjp
 cagez
 caimito
 caisons
@@ -1744,6 +1752,7 @@ yandere
 yanez
 yara
 yari
+yefremov
 yellowtang
 yellowtx
 yelo
@@ -1771,5 +1780,6 @@ zvanstone
 zzpebble
 Élodie
 ángel
+Колокольчик
 Сергей
 Хмара

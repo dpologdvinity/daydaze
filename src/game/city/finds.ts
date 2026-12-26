@@ -20,6 +20,7 @@ export const FIND_SETS = {
   stamps: ["Garden stamp", "Festival stamp", "Travel stamp"],
 } as const;
 export type FindSet = keyof typeof FIND_SETS;
+export type FindName = (typeof FIND_SETS)[FindSet][number];
 
 export const FIND_DISTRICTS: Record<Neighborhood, string> = {
   downtown: "Downtown",
@@ -35,6 +36,7 @@ export const FIND_DISTRICTS: Record<Neighborhood, string> = {
 export type CityFind = {
   id: string;
   title: string;
+  name: FindName;
   set: FindSet;
   district: Neighborhood;
   position: Vec2;
@@ -52,6 +54,7 @@ export const CITY_FINDS: readonly CityFind[] = typedKeys(
           {
             id: `${district}-${index + 1}`,
             title: `${FIND_DISTRICTS[district]} ${variant.name}`,
+            name: variant.name,
             set: variant.set,
             district,
             position,
