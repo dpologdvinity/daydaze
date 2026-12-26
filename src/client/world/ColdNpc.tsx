@@ -14,6 +14,7 @@ import {
   npcCoversSneeze,
   npcHasCold,
   npcSneezeCooldown,
+  npcReachDist,
   npcSneezeDue,
   npcWearsMask,
 } from "../../game/cold.ts";
@@ -131,9 +132,12 @@ export function ColdNpc({
     nextCheck.current = t + CHECK_EVERY;
 
     const forced = coldDesk.forcedSickNpcId === id;
-    const dist = Math.hypot(spot.x - playerSpot.x, spot.z - playerSpot.z);
-    if (!npcSneezeDue({ forced, sick, dist, now: t, readyAt: readyAt.current }))
-      return;
+    const dist = npcReachDist(
+      spot.x - playerSpot.x,
+      pos.y - playerSpot.y,
+      spot.z - playerSpot.z,
+    );
+    if (!npcSneezeDue(forced, sick, dist, t, readyAt.current)) return;
     readyAt.current = t + npcSneezeCooldown(seed);
     npcSneezeOrCough(
       id,

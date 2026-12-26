@@ -1,9 +1,9 @@
 // A background doll for club crowds, dancing or idling. It uses the same doll
 // as the player, which drops to its low-poly body at a distance.
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
+import { crowdColdId } from "../../../game/cold.ts";
 import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
-import { useId } from "react";
 import { Doll } from "../../avatar/Doll.tsx";
 import { ColdNpc } from "../../world/ColdNpc.tsx";
 import { useCrowdMove } from "./useCrowdMove.ts";
@@ -40,7 +40,6 @@ export function CrowdFigure({
 }) {
   const own = useCrowdMove(dance ? floor : undefined, seed);
   const shown = move ?? own;
-  const uid = useId();
   return (
     <>
       <Doll
@@ -52,7 +51,11 @@ export function CrowdFigure({
       />
       {cold && (
         <ColdNpc
-          id={`crowd-${seed}${uid}`}
+          id={crowdColdId(floor ?? "room", seed, [
+            look.skin,
+            look.hairStyle,
+            look.outfit,
+          ])}
           female={bodyOf(look) !== "masculine"}
           seed={seed}
         />

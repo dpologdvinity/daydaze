@@ -89,17 +89,45 @@ export const SNEEZE_MAX_DIST = 2.6;
 /**
  * Whether a mounted NPC sneezes now. She must be sick and past her cooldown; a
  * dev-forced sneeze reaches from any distance, otherwise only within reach of
- * the player (an NPC farther away would sneeze unseen and unheard).
+ * the player (an NPC farther away would sneeze unseen and unheard). Scalar
+ * arguments, so the per-frame caller allocates nothing.
  */
-export function npcSneezeDue(o: {
-  forced: boolean;
-  sick: boolean;
-  dist: number;
-  now: number;
-  readyAt: number;
-}): boolean {
-  if (!o.sick || o.now < o.readyAt) return false;
-  return o.forced || o.dist <= SNEEZE_MAX_DIST;
+export function npcSneezeDue(
+  forced: boolean,
+  sick: boolean,
+  dist: number,
+  now: number,
+  readyAt: number,
+): boolean {
+  if (!sick || now < readyAt) return false;
+  return forced || dist <= SNEEZE_MAX_DIST;
+}
+
+/** Height gap, in meters, past which an NPC is on another floor than the player. */
+export const NPC_FLOOR_GAP = 1.5;
+
+/**
+ * Ground distance from an NPC to the player, or Infinity when they stand on
+ * different floors (a sneeze doesn't carry through a ceiling).
+ */
+export function npcReachDist(dx: number, dy: number, dz: number): number {
+  return Math.abs(dy) > NPC_FLOOR_GAP ? Infinity : Math.hypot(dx, dz);
+}
+
+/**
+ * A stable cold id for a room-crowd figure, from her room, seed and look, so
+ * her infection and healing survive the room unmounting and mounting again.
+ */
+export function crowdColdId(
+  room: string,
+  seed: number,
+  lookParts: readonly string[],
+): string {
+  let h = 5381;
+  for (const part of lookParts)
+    for (let i = 0; i < part.length; i++)
+      h = ((h << 5) + h + part.charCodeAt(i)) | 0;
+  return `crowd-${room}-${seed}-${(h >>> 0).toString(36)}`;
 }
 
 /** Whether a sick NPC coughs instead of sneezing: ~30% of the time, ~45% with the flu. */

@@ -610,6 +610,7 @@ export function PlayerController({
       !spaceClaimed();
     if (editing) return;
     playerSpot.x = player.pos.x;
+    playerSpot.y = player.pos.y;
     playerSpot.z = player.pos.z;
     // in the city she's in the car (hers or a friend's), out of sight; at
     // the Speedway the bumper car carries her on an open seat

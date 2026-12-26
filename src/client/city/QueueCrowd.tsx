@@ -6,8 +6,13 @@
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { npcHasCold, SNEEZE_MAX_DIST } from "../../game/cold.ts";
-import { coldDesk, isNpcInfected, mountedBystanders } from "../world/cold.ts";
+import { npcHasCold, npcReachDist, SNEEZE_MAX_DIST } from "../../game/cold.ts";
+import {
+  coldDesk,
+  healedNpcs,
+  isNpcInfected,
+  mountedBystanders,
+} from "../world/cold.ts";
 import { getColdLabelMaterial } from "../world/coldLabel.ts";
 import { npcSneezeOrCough } from "../world/ColdNpc.tsx";
 import { playerSpot } from "../world/playerSpot.ts";
@@ -108,7 +113,9 @@ function QueueSneezes({
     if (coldDesk.showColdLabels) {
       for (const [i, sprite] of labelRefs.current) {
         const id = `queue-${i}`;
-        sprite.visible = isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket);
+        sprite.visible =
+          !healedNpcs.has(id) &&
+          (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
       }
     } else {
       for (const sprite of labelRefs.current.values()) {
@@ -132,8 +139,13 @@ function QueueSneezes({
       const s = QUEUE_SPOTS[i];
       const id = `queue-${i}`;
       const forced = coldDesk.forcedSickNpcId === id;
-      const dist = Math.hypot(s.x - playerSpot.x, s.z - playerSpot.z);
+      const dist = npcReachDist(
+        s.x - playerSpot.x,
+        GROUND - playerSpot.y,
+        s.z - playerSpot.z,
+      );
       if (!forced && dist > SNEEZE_MAX_DIST) continue;
+      if (healedNpcs.has(id)) continue;
       if (!isNpcInfected(id, nowMs) && !npcHasCold(id, hourBucket)) continue;
       const readyAt = readyTimes.current.get(i) ?? 0;
       if (t < readyAt) continue;

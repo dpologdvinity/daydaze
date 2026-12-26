@@ -22,7 +22,10 @@ import {
   SNEEZE_INTERVAL_SEVERE_MS,
   SNEEZE_MAX_DIST,
   WAKE_ENERGY,
+  NPC_FLOOR_GAP,
+  crowdColdId,
   npcCoughsInstead,
+  npcReachDist,
   npcSneezeCooldown,
   npcSneezeDue,
   NPC_COVER_CHANCE,
@@ -746,19 +749,35 @@ test("rebound, double-cough fit, shiver, NPC self-mask, and surface decay", () =
 });
 
 test("npcSneezeDue needs a sick NPC within reach once her cooldown has passed", () => {
-  const base = { forced: false, sick: true, dist: 1, now: 10, readyAt: 5 };
-  assert.equal(npcSneezeDue(base), true);
-  assert.equal(npcSneezeDue({ ...base, sick: false }), false);
-  assert.equal(npcSneezeDue({ ...base, dist: SNEEZE_MAX_DIST + 0.01 }), false);
-  assert.equal(npcSneezeDue({ ...base, dist: SNEEZE_MAX_DIST }), true);
-  assert.equal(npcSneezeDue({ ...base, now: 4 }), false);
+  assert.equal(npcSneezeDue(false, true, 1, 10, 5), true);
+  assert.equal(npcSneezeDue(false, false, 1, 10, 5), false);
+  assert.equal(npcSneezeDue(false, true, SNEEZE_MAX_DIST + 0.01, 10, 5), false);
+  assert.equal(npcSneezeDue(false, true, SNEEZE_MAX_DIST, 10, 5), true);
+  assert.equal(npcSneezeDue(false, true, 1, 4, 5), false);
 });
 
 test("npcSneezeDue lets a forced sneeze reach any distance but not skip the cold", () => {
-  const forced = { forced: true, sick: true, dist: 40, now: 10, readyAt: 9.5 };
-  assert.equal(npcSneezeDue(forced), true);
-  assert.equal(npcSneezeDue({ ...forced, sick: false }), false);
-  assert.equal(npcSneezeDue({ ...forced, now: 9 }), false);
+  assert.equal(npcSneezeDue(true, true, 40, 10, 9.5), true);
+  assert.equal(npcSneezeDue(true, false, 40, 10, 9.5), false);
+  assert.equal(npcSneezeDue(true, true, 40, 9, 9.5), false);
+  assert.equal(npcSneezeDue(true, true, Infinity, 10, 9.5), true);
+});
+
+test("npcReachDist ignores NPCs on another floor", () => {
+  assert.equal(npcReachDist(3, 0, 4), 5);
+  assert.equal(npcReachDist(3, NPC_FLOOR_GAP, 4), 5);
+  assert.equal(npcReachDist(0.1, NPC_FLOOR_GAP + 0.01, 0), Infinity);
+  assert.equal(npcReachDist(0.1, -3, 0), Infinity);
+});
+
+test("crowdColdId is stable per room, seed and look, and distinguishes them", () => {
+  const a = crowdColdId("club", 3, ["#94603f", "low-pony", "blouse"]);
+  assert.equal(a, crowdColdId("club", 3, ["#94603f", "low-pony", "blouse"]));
+  assert.match(a, /^crowd-club-3-[0-9a-z]+$/);
+  assert.notEqual(a, crowdColdId("club", 4, ["#94603f", "low-pony", "blouse"]));
+  assert.notEqual(a, crowdColdId("bar", 3, ["#94603f", "low-pony", "blouse"]));
+  assert.notEqual(a, crowdColdId("club", 3, ["#94603f", "bob", "blouse"]));
+  assert.match(crowdColdId("x", 0, []), /^crowd-x-0-/);
 });
 
 test("npcSneezeCooldown spreads NPCs over 25-44 s", () => {
