@@ -1,6 +1,6 @@
 // The city car-meet board checks the actual parked car and nearby player.
 import { useEffect, useState } from "react";
-import { Panel } from "../ui/kit/index.ts";
+import { Button, Panel } from "../ui/kit/index.ts";
 import {
   canAttendMeet,
   meetAt,
@@ -43,13 +43,13 @@ export function CarMeetPanel({
   if (driving.session || driving.passenger) return null;
   if (!open)
     return (
-      <button
+      <Button
         className="car-meet-launcher"
         type="button"
         onClick={() => setOpen(true)}
       >
         Car meets
-      </button>
+      </Button>
     );
   return (
     <Panel
@@ -59,12 +59,12 @@ export function CarMeetPanel({
       onClose={() => setOpen(false)}
       closeLabel="Hide city car meets"
     >
-      <button type="button" onClick={() => setOpen(false)}>
+      <Button type="button" onClick={() => setOpen(false)}>
         Hide meet board
-      </button>
-      <button type="button" onClick={requestCityMap}>
+      </Button>
+      <Button type="button" onClick={requestCityMap}>
         Show meet on city map
-      </button>
+      </Button>
       <strong>
         {meet.theme} · {meet.station.name}
       </strong>
@@ -78,19 +78,19 @@ export function CarMeetPanel({
       <small>
         Park in the center of the forecourt, get out, and stand beside your car.
       </small>
-      <button type="button" disabled={checked || !near} onClick={onJoin}>
+      <Button type="button" disabled={checked || !near} onClick={onJoin}>
         {checked ? "Checked in" : "Show your car"}
-      </button>
+      </Button>
       {guest && <small>20 Fame XP per meet</small>}
       <p>Meets attended: {journal?.attended ?? 0}</p>
       {checked && (
-        <button
+        <Button
           type="button"
           disabled={!near}
           onClick={() => takePhoto(meet.theme + " · " + meet.station.name)}
         >
           Take meet photo
-        </button>
+        </Button>
       )}
       <p>
         Next: {next.theme} at {next.station.name}
