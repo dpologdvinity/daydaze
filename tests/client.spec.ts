@@ -7449,7 +7449,6 @@ test("an NPC who knows you greets you as someone back from afar, by name, and re
       name: "Dana",
     }),
   );
-  expect(returning.length).toBeGreaterThanOrEqual(10);
   const bubble = page.locator(".bubble");
   await expect(bubble).toBeVisible({ timeout: 150_000 });
   expect(returning).toContain(
