@@ -21,6 +21,7 @@ import type { Player } from "../PlayerController.tsx";
 import { coldDesk, collectReachCharacters } from "../cold.ts";
 
 const MAX_MARKERS = 8;
+const MAX_CLOUDS = 24;
 const ARC_SEGMENTS = 16;
 const RING_SEGMENTS = 32;
 const Y_CONE = 0.06;
@@ -31,6 +32,7 @@ const COLOR_RANGE = 0xffa940;
 const COLOR_AVOID = 0xfadb14;
 const COLOR_SAFE = 0x40a9ff;
 const COLOR_MASKED = 0x52c41a;
+const COLOR_CLOUD = 0xb37feb;
 
 /** Builds a ground-plane sector centered at origin pointing along +Z. */
 function makeSectorGeometry(radius: number): THREE.BufferGeometry {
@@ -76,6 +78,13 @@ type MarkerSlot = {
   lineGeom: THREE.BufferGeometry;
   linePos: Float32Array;
   lineMat: THREE.LineBasicMaterial;
+};
+
+type CloudSlot = {
+  disc: THREE.Mesh;
+  discMat: THREE.MeshBasicMaterial;
+  ring: THREE.LineLoop;
+  ringMat: THREE.LineBasicMaterial;
 };
 
 export function ColdReachOverlay({ player }: { player: Player }) {
@@ -193,16 +202,47 @@ export function ColdReachOverlay({ player }: { player: Player }) {
       });
     }
 
+    const cloudDiscGeom = new THREE.CircleGeometry(1, RING_SEGMENTS);
+    cloudDiscGeom.rotateX(-Math.PI / 2);
+    const clouds: CloudSlot[] = [];
+    for (let i = 0; i < MAX_CLOUDS; i++) {
+      const discMat = new THREE.MeshBasicMaterial({
+        color: COLOR_CLOUD,
+        transparent: true,
+        opacity: 0.25,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const disc = new THREE.Mesh(cloudDiscGeom, discMat);
+      disc.visible = false;
+      disc.renderOrder = 993;
+
+      const ringMat = new THREE.LineBasicMaterial({
+        color: COLOR_CLOUD,
+        transparent: true,
+        opacity: 0.65,
+        depthTest: false,
+      });
+      const ring = new THREE.LineLoop(ringGeom, ringMat);
+      ring.visible = false;
+      ring.renderOrder = 994;
+
+      clouds.push({ disc, discMat, ring, ringMat });
+    }
+
     return {
       sneezeGeom,
       coughGeom,
       ringGeom,
+      cloudDiscGeom,
       pGroup,
       pSneezeMat,
       pCoughMat,
       pAvoid,
       pAvoidMat,
       markers,
+      clouds,
     };
   }, []);
 
@@ -211,6 +251,7 @@ export function ColdReachOverlay({ player }: { player: Player }) {
     if (!root) return;
     root.add(rig.pGroup, rig.pAvoid);
     for (const m of rig.markers) root.add(m.group, m.line);
+    for (const c of rig.clouds) root.add(c.disc, c.ring);
     return () => {
       root.remove(rig.pGroup, rig.pAvoid);
       for (const m of rig.markers) {
@@ -221,9 +262,15 @@ export function ColdReachOverlay({ player }: { player: Player }) {
         m.lineGeom.dispose();
         m.lineMat.dispose();
       }
+      for (const c of rig.clouds) {
+        root.remove(c.disc, c.ring);
+        c.discMat.dispose();
+        c.ringMat.dispose();
+      }
       rig.sneezeGeom.dispose();
       rig.coughGeom.dispose();
       rig.ringGeom.dispose();
+      rig.cloudDiscGeom.dispose();
       rig.pSneezeMat.dispose();
       rig.pCoughMat.dispose();
       rig.pAvoidMat.dispose();
@@ -323,6 +370,29 @@ export function ColdReachOverlay({ player }: { player: Player }) {
       m.linePos[5] = e.z;
       const attr = m.lineGeom.getAttribute("position");
       attr.needsUpdate = true;
+    }
+
+    const activeClouds = coldDesk.germClouds;
+    for (let i = 0; i < MAX_CLOUDS; i++) {
+      const slot = rig.clouds[i];
+      const cloud = activeClouds[i];
+      if (!cloud || now < cloud.createdAt || now >= cloud.expiresAt) {
+        slot.disc.visible = false;
+        slot.ring.visible = false;
+        continue;
+      }
+      const life = cloud.expiresAt - cloud.createdAt;
+      const frac =
+        life > 0 ? Math.max(0, 1 - (now - cloud.createdAt) / life) : 0;
+      const y = py + Y_CONE + 0.015;
+      slot.disc.visible = true;
+      slot.ring.visible = true;
+      slot.disc.position.set(cloud.pos[0], y, cloud.pos[1]);
+      slot.ring.position.set(cloud.pos[0], y + 0.002, cloud.pos[1]);
+      slot.disc.scale.setScalar(cloud.radius);
+      slot.ring.scale.setScalar(cloud.radius);
+      slot.discMat.opacity = 0.08 + 0.24 * frac;
+      slot.ringMat.opacity = 0.2 + 0.55 * frac;
     }
   });
 

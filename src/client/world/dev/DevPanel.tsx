@@ -68,18 +68,23 @@ import {
 } from "../../../audio/coldSounds.ts";
 import {
   COUGH_MAX_DIST,
+  ELBOW_RANGE_MULT,
   SNEEZE_MAX_DIST,
+  TISSUE_RANGE_MULT,
   coldLabel,
   coldStage,
   coughSuppressed,
   feverLevel,
   feverPatchActive,
   feverTempF,
+  germCloudChance,
   isImmune,
+  pruneGermClouds,
   sickAvoidance,
   symptomPhase,
   symptomsSuppressed,
   tissueReady,
+  type CoverKind,
 } from "../../../game/cold.ts";
 import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
 import {
@@ -88,6 +93,7 @@ import {
   healNearestNpc,
   infectNearestNpc,
   simulateSneezeOnPlayer,
+  spawnGermCloud,
 } from "../cold.ts";
 import { playerSpot } from "../playerSpot.ts";
 import { react } from "../reaction.ts";
@@ -181,6 +187,36 @@ function ColdSection() {
         { limit: 5, avoidRadius: avoid.radius },
       )
     : [];
+  const activeClouds = coldDesk.showInfectionRange
+    ? pruneGermClouds(coldDesk.germClouds, now)
+    : [];
+  const simulateCoveredSneeze = (coverKind: CoverKind) => {
+    const sin = Math.sin(coldDesk.yaw);
+    const cos = Math.cos(coldDesk.yaw);
+    coldDesk.onExpose?.({
+      fromPos: [playerSpot.x + sin * 0.8, playerSpot.z + cos * 0.8],
+      fromYaw: coldDesk.yaw + Math.PI,
+      sneezerMasked: false,
+      severity: "mild",
+      kind: "sneeze",
+      coverKind,
+    });
+  };
+  const spawnTestCloud = (source: "sneeze" | "cough") => {
+    const ts = Date.now();
+    spawnGermCloud({
+      fromPos: [playerSpot.x, playerSpot.z],
+      fromYaw: coldDesk.yaw,
+      now: ts,
+      severity: "mild",
+      source,
+      indoor: coldDesk.onBedOrCouch,
+      sneezerMasked: false,
+      coverKind: "none",
+      fromId: "npc",
+    });
+    setNow(ts);
+  };
   const playerIsSick =
     stage === "mild" || stage === "severe" || stage === "flu";
   return (
@@ -251,6 +287,44 @@ function ColdSection() {
           onClick={() => simulateSneezeOnPlayer(false, "flu")}
         >
           Sneezed on (flu)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateCoveredSneeze("elbow")}
+        >
+          Sneezed on (elbow)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => simulateCoveredSneeze("tissue")}
+        >
+          Sneezed on (tissue)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => spawnTestCloud("sneeze")}
+        >
+          Spawn cloud (sneeze)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => spawnTestCloud("cough")}
+        >
+          Spawn cloud (cough)
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.germClouds = [];
+            setNow(Date.now());
+          }}
+        >
+          Clear clouds
         </button>
         <button
           type="button"
@@ -489,6 +563,12 @@ function ColdSection() {
             {cold.masked ? " · masked (0%)" : ""}
             {!playerIsSick ? " · you healthy" : ""}
           </div>
+          <div className="dp-muted">
+            Cover: elbow {(SNEEZE_MAX_DIST * ELBOW_RANGE_MULT).toFixed(2)}m/
+            {(COUGH_MAX_DIST * ELBOW_RANGE_MULT).toFixed(2)}m · tissue{" "}
+            {(SNEEZE_MAX_DIST * TISSUE_RANGE_MULT).toFixed(2)}m/
+            {(COUGH_MAX_DIST * TISSUE_RANGE_MULT).toFixed(2)}m
+          </div>
           {reachRows.length === 0 ? (
             <div className="dp-muted">No mounted NPCs within 12m.</div>
           ) : (
@@ -516,6 +596,48 @@ function ColdSection() {
               </div>
             ))
           )}
+          <div
+            className="dp-muted"
+            style={{
+              marginTop: 4,
+              borderTop: "1px solid rgba(255,255,255,0.08)",
+              paddingTop: 4,
+            }}
+          >
+            Germ clouds: {activeClouds.length}
+          </div>
+          {activeClouds.map((c, idx) => {
+            const d = Math.hypot(
+              playerSpot.x - c.pos[0],
+              playerSpot.z - c.pos[1],
+            );
+            const leftS = Math.max(0, Math.ceil((c.expiresAt - now) / 1000));
+            const chance = germCloudChance(
+              c,
+              [playerSpot.x, playerSpot.z],
+              now,
+              cold.masked,
+              "player",
+            );
+            return (
+              <div
+                key={`${c.createdAt}-${idx}`}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 6,
+                }}
+              >
+                <span>
+                  {c.source} ({c.severity}, {c.indoor ? "in" : "out"}
+                  {c.fromId ? `, ${c.fromId}` : ""})
+                </span>
+                <span>{d.toFixed(2)}m</span>
+                <span>{leftS}s</span>
+                <span>{formatReachPct(chance)}</span>
+              </div>
+            );
+          })}
         </div>
       )}
     </Section>
