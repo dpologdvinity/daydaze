@@ -33,7 +33,10 @@ import { onlineSession } from "./session.ts";
 
 /** Puts the server's XP and title into the local save. */
 export type Adopt = (
-  server: Pick<ServerProgress, "xp" | "title"> & { rev?: number },
+  server: Pick<ServerProgress, "xp" | "title"> & {
+    hobbies?: string[];
+    rev?: number;
+  },
 ) => void;
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));

@@ -172,6 +172,27 @@ test("merging the same player's cloud save retains unconfirmed local discoveries
   assert.equal(res.dirty, true);
 });
 
+test("strain-aware cloud merging retains the server-owned hobby wallet marker", () => {
+  const base = { ...createDefaultSave("Collector"), hobbyCoins: 0 };
+  const current = {
+    ...base,
+    hobbyCoins: 100,
+    strainCollection: cleanStrainCollection(["mango-mosaic"]),
+  };
+  const cloud = {
+    ...base,
+    hobbyCoins: 200,
+    strainCollection: cleanStrainCollection(["velvet-orbit"]),
+  };
+  const merged = mergePlayerCloudSave(base, current, cloud, ["hobbyCoins"]);
+  assert.equal(merged.save.hobbyCoins, 200);
+  assert.deepEqual(merged.save.strainCollection, [
+    "mango-mosaic",
+    "velvet-orbit",
+  ]);
+  assert.equal(merged.dirty, true);
+});
+
 test("mergePlayerCloudSave keeps remote courier escrow deducted when local coins change during fetch", () => {
   const base = createDefaultSave("Kai");
   base.coins = 100;
@@ -261,6 +282,69 @@ test("mergePlayerCloudSave keeps local delivery payout when finishing the same a
   assert.equal(res.dirty, true);
 });
 
+test("photo assignments merge with the same profile and stay private across account switches", () => {
+  const photoSave = createDefaultSave("Mango");
+  const cloud = loadSave(
+    JSON.stringify({
+      ...photoSave,
+      profileId: "cloud-one",
+      photoAssignments: ["marina-sunrise"],
+    }),
+    photoSave.name,
+  );
+  const local = loadSave(
+    JSON.stringify({
+      ...photoSave,
+      profileId: "cloud-one",
+      photoAssignments: ["museum-archive"],
+    }),
+    photoSave.name,
+  );
+  const merged = mergePlayerCloudSave(photoSave, local, cloud);
+  assert.deepEqual(merged.save.photoAssignments, [
+    "marina-sunrise",
+    "museum-archive",
+  ]);
+  assert.equal(merged.dirty, true);
+  const switched = mergePlayerCloudSave(
+    photoSave,
+    { ...local, profileId: "other-cloud" },
+    cloud,
+  );
+  assert.deepEqual(switched.save.photoAssignments, ["marina-sunrise"]);
+});
+
+test("captures during a profile switch never enter the new account", () => {
+  const initial = createDefaultSave("Mango");
+  const base = loadSave(
+    JSON.stringify({
+      ...initial,
+      profileId: "local-old",
+      photoAssignments: ["museum-archive"],
+    }),
+    initial.name,
+  );
+  const current = loadSave(
+    JSON.stringify({
+      ...base,
+      photoAssignments: ["museum-archive", "beachside-sunset"],
+    }),
+    initial.name,
+  );
+  const cloud = loadSave(
+    JSON.stringify({
+      ...initial,
+      profileId: "cloud-new",
+      photoAssignments: ["marina-sunrise"],
+    }),
+    initial.name,
+  );
+  assert.deepEqual(
+    mergePlayerCloudSave(base, current, cloud).save.photoAssignments,
+    ["marina-sunrise"],
+  );
+});
+
 test("car meet journals remain monotonic for the same identity and private across profile switches", () => {
   const base = createDefaultSave("Mango");
   const current = loadSave(
@@ -290,4 +374,24 @@ test("car meet journals remain monotonic for the same identity and private acros
     }).save.carMeets,
     cloud.carMeets,
   );
+});
+
+test("a local setting change and a new photo both survive one cloud merge", () => {
+  const base = createDefaultSave("Mango");
+  const cloud = loadSave(
+    JSON.stringify({ ...base, profileId: "same-profile" }),
+    base.name,
+  );
+  const current = loadSave(
+    JSON.stringify({
+      ...cloud,
+      settings: { ...cloud.settings, muted: !cloud.settings.muted },
+      photoAssignments: ["museum-archive"],
+    }),
+    base.name,
+  );
+  const merged = mergePlayerCloudSave(cloud, current, cloud);
+  assert.equal(merged.dirty, true);
+  assert.equal(merged.save.settings.muted, current.settings.muted);
+  assert.deepEqual(merged.save.photoAssignments, ["museum-archive"]);
 });

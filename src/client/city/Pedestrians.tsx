@@ -18,6 +18,7 @@ import {
   PEDESTRIAN_DOLLS,
   PEDESTRIAN_DOLL_RADIUS,
 } from "../../game/city/tuning.ts";
+import { bodyOf } from "../../game/look.ts";
 import {
   heldForFight,
   streetPose,
@@ -137,7 +138,7 @@ function Walker({ index }: { index: number }) {
   const lastSickLine = useRef(0);
   const heardSneeze = useRef(coldDesk.lastPlayerSneezeAt);
   const heardForceSick = useRef(coldDesk.forceNearestNpcSickAt);
-  const walkerPos = useRef({ x: 0, z: 0 });
+  const walkerPos = useRef({ x: 0, z: 0, yaw: 0 });
   const p = PEDESTRIANS[index];
   const fighting = fightStatus.use().npc === index;
   const npcId = `ped-${index}`;
@@ -219,6 +220,7 @@ function Walker({ index }: { index: number }) {
     outZ += avoidZ.current;
     walkerPos.current.x = outX;
     walkerPos.current.z = outZ;
+    walkerPos.current.yaw = now.yaw;
     g.current.position.set(outX, 0, outZ);
     g.current.rotation.y = now.yaw;
     const nowMs = Date.now();
@@ -304,7 +306,8 @@ function Walker({ index }: { index: number }) {
         // Sick walkers sometimes cough instead of sneezing (skip for dev-forced sneeze).
         if (!forced && coldRoll() < (sev === "flu" ? 0.45 : 0.3)) {
           const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-          if (dist <= 10) playCough(sev !== "mild", dist);
+          if (dist <= 10)
+            playCough(sev !== "mild", dist, bodyOf(p.look) !== "masculine");
           const covered = npcCoversSneeze(coldRoll());
           const npcMasked = npcWearsMask(npcId, hourBucket);
           if (
@@ -351,7 +354,7 @@ function Walker({ index }: { index: number }) {
         n: (walking.current.react?.n ?? 0) + 1,
       };
       const dist = Math.hypot(outX - playerSpot.x, outZ - playerSpot.z);
-      if (dist <= 10) playSneeze(dist);
+      if (dist <= 10) playSneeze(dist, bodyOf(p.look) !== "masculine");
       const forced = coldDesk.forcedSickNpcId === npcId;
       if (forced) coldDesk.forcedSickNpcId = null;
       const covered = forced ? false : npcCoversSneeze(coldRoll());

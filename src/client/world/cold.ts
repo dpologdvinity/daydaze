@@ -4,10 +4,12 @@
 import {
   DEFAULT_COLD,
   MILD_COLD_MS,
+  npcHasCold,
   type ColdSave,
   type ColdSeverity,
   type CoverKind,
 } from "../../game/cold.ts";
+import type { ReachCharacter } from "../../game/coldReach.ts";
 import type { ArgSide } from "../../game/coldArgs.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { playerSpot } from "./playerSpot.ts";
@@ -26,6 +28,8 @@ export const coldDesk: {
   cold: ColdSave;
   moving: boolean;
   yaw: number;
+  /** Whether the local player uses the feminine voice bank for cold SFX. */
+  isFemale: boolean;
   lastPlayerSneezeAt: number;
   forceNearestNpcSickAt: number;
   /** ID of the NPC explicitly infected by the dev button (guaranteed sneeze). */
@@ -34,6 +38,8 @@ export const coldDesk: {
   onBedOrCouch: boolean;
   /** Dev-only toggle: shows a floating label above sick NPCs. */
   showColdLabels: boolean;
+  /** Dev-only toggle: shows infection cones, range rings, and distances. */
+  showInfectionRange: boolean;
   /** The player's last sneeze went into a tissue or elbow: it spreads nothing. */
   lastSneezeCovered: boolean;
   /** End time (ms) of the current sneeze build-up window, or 0. */
@@ -75,11 +81,13 @@ export const coldDesk: {
   cold: DEFAULT_COLD,
   moving: false,
   yaw: 0,
+  isFemale: true,
   lastPlayerSneezeAt: 0,
   forceNearestNpcSickAt: 0,
   forcedSickNpcId: null,
   onBedOrCouch: false,
   showColdLabels: false,
+  showInfectionRange: false,
   lastSneezeCovered: false,
   sneezeBuildUpUntil: 0,
   pendingSneezeCovered: false,
@@ -129,7 +137,32 @@ export function isNpcInfected(npcId: string, now = Date.now()): boolean {
 export const npcSneezeCounts = new Map<string, number>();
 
 /** Live positions of mounted street walkers for dev/testing helpers. */
-export const mountedWalkers = new Map<number, { x: number; z: number }>();
+export const mountedWalkers = new Map<
+  number,
+  { x: number; z: number; yaw?: number | undefined }
+>();
+
+/** Collects mounted NPCs with live positions, yaw, and sick status. */
+export function collectReachCharacters(
+  now = Date.now(),
+  out: ReachCharacter[] = [],
+): ReachCharacter[] {
+  out.length = 0;
+  const hourBucket = Math.floor(now / 3_600_000);
+  for (const [idx, pos] of mountedWalkers) {
+    const id = `ped-${idx}`;
+    out.push({
+      id,
+      x: pos.x,
+      z: pos.z,
+      yaw: pos.yaw,
+      sick:
+        !healedNpcs.has(id) &&
+        (isNpcInfected(id, now) || npcHasCold(id, hourBucket)),
+    });
+  }
+  return out;
+}
 
 /** Live positions of nearby standing queue/bystander NPCs (id -> position). */
 export const mountedBystanders = new Map<string, { x: number; z: number }>();

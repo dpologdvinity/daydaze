@@ -74,7 +74,6 @@ import {
 import { PROGRESS_REV_HEADER } from "../../../src/net/progress.ts";
 import {
   ladderBoard,
-  importFirstUpload,
   loadProgress,
   persistAccountSaveWithRev,
   scoreBoard,
@@ -455,7 +454,11 @@ async function handle(
         session.id,
         session.name,
       );
-      const save = { ...stored, progression: progressionOf(state) };
+      const save = {
+        ...stored,
+        hobbyCoins: stored.hobbyCoins ?? 0,
+        progression: progressionOf(state),
+      };
       return new Response(serializeSave(save), {
         headers: {
           "Content-Type": "application/json",
@@ -467,23 +470,10 @@ async function handle(
       if (session.isGuest) return error(403, "guest-saves-are-local");
       const raw = await readText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
-      if (!save) return error(400, "invalid-save");
+      if (!save || save.name !== session.name)
+        return error(400, "invalid-save");
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
-      // A first upload is a guest signing up: their local progress is imported
-      // once, capped. After that the client's XP and title are ignored for the
-      // server's.
-      if (
-        !hobbiesOnly &&
-        !(await importFirstUpload(
-          env.DB,
-          session.id,
-          session.name,
-          save,
-          Date.now(),
-        ))
-      )
-        return error(409, "busy");
       const owned = await persistAccountSaveWithRev(
         env.DB,
         session.id,
@@ -566,6 +556,12 @@ async function handle(
         now,
         (state) => {
           if (score) {
+            if (
+              score.game === "pet-show" ||
+              score.game === "home-cooking" ||
+              score.game === "crafting"
+            )
+              return null;
             const r = applyScore(state, score.game, score.score, now);
             return (
               r && {

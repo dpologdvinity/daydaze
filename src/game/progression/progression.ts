@@ -6,6 +6,7 @@ import {
   type CityEventKind,
 } from "../city/cityEventKinds.ts";
 import { CLUB_NIGHTS, type ClubNight } from "../events.ts";
+import { cleanHobbyClaims } from "./hobbyMilestones.ts";
 
 export const LADDERS = ["street", "fame", "hustle"] as const;
 export type Ladder = (typeof LADDERS)[number];
@@ -60,6 +61,8 @@ export type Progression = {
   /** The last city event of each kind joined (its slot), so a reload or a
    * second tap cannot be paid twice. */
   city: Partial<Record<CityEventKind, number>>;
+  /** Permanent hobby milestones already paid. */
+  hobbies: string[];
 };
 
 export function freshProgression(): Progression {
@@ -69,6 +72,7 @@ export function freshProgression(): Progression {
     title: null,
     events: {},
     city: {},
+    hobbies: [],
   };
 }
 
@@ -170,5 +174,6 @@ export function cleanProgression(value: unknown): Progression {
   const title = data.get("title");
   p.events = cleanEventClaims(data.get("events"));
   p.city = cleanCityClaims(data.get("city"));
+  p.hobbies = cleanHobbyClaims(data.get("hobbies"));
   return typeof title === "string" ? selectTitle(p, title) : p;
 }

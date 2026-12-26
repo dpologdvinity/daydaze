@@ -3,6 +3,7 @@
 // with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
+import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "./kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { COLLECTION_TABS, collectionsBook } from "./collectionsBook.ts";
@@ -12,6 +13,19 @@ import {
   setProgress,
   stickers,
 } from "../../game/collections.ts";
+import type { CraftSave } from "../../game/crafting.ts";
+import { CraftRecords } from "./CraftRecords.tsx";
+import type { CookingSave } from "../../game/cooking.ts";
+import { RecipeRecords } from "./RecipeRecords.tsx";
+import type { PetSave } from "../../game/pet.ts";
+import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
+import { CROP_IDS, CROPS, type FarmSave } from "../../game/farm.ts";
+import {
+  GARDEN_CROP_IDS,
+  GARDEN_CROPS,
+  type GardenSave,
+} from "../../game/garden.ts";
+import { CropMasteryList } from "./CropMasteryList.tsx";
 import {
   fishProgress,
   fullCastOdds,
@@ -21,7 +35,13 @@ import { FISHING_SPOTS } from "../../game/fishing.ts";
 import { typedKeys } from "../../game/typed.ts";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { loadSnaps, snaps } from "../albumSnaps.ts";
+import {
+  PHOTO_ASSIGNMENTS,
+  PHOTO_SETS,
+  PHOTO_SET_XP,
+  type PhotoAssignmentId,
+} from "../../game/photoAssignments.ts";
+import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../albumSnaps.ts";
 
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
@@ -30,7 +50,16 @@ export function Collections({
   wardrobe,
   claimed,
   bests,
+  finds,
+  donations,
+  crafts,
+  cooking,
+  pet,
+  farm,
+  garden,
   fishJournal,
+  photoAssignments,
+  guestPhotoRewards,
   onClaim,
 }: {
   visited: readonly RoomId[];
@@ -38,11 +67,21 @@ export function Collections({
   /** Sets whose reward is already claimed. */
   claimed: readonly string[];
   bests: Bests;
+  finds: readonly string[];
+  donations: readonly string[];
+  crafts: CraftSave;
+  cooking: CookingSave;
+  pet: PetSave | null;
+  farm: FarmSave;
+  garden: GardenSave;
   fishJournal: FishJournal;
+  photoAssignments: readonly PhotoAssignmentId[];
+  guestPhotoRewards: boolean;
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
   const { list } = snaps.use();
+  const wallFull = list.filter((snap) => snap.framed).length >= FRAME_LIMIT;
   useEffect(() => {
     if (open) loadSnaps();
   }, [open]);
@@ -78,6 +117,9 @@ export function Collections({
               </button>
             ))}
           </div>
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
           {tab === "Album" && (
             <div className="collections-page">
               <h3>
@@ -93,17 +135,75 @@ export function Collections({
                   ? `${ALBUM_PLACES.length - visited.length} places still to find.`
                   : "You've been everywhere!"}
               </p>
+              <h3>
+                Photo assignments · {photoAssignments.length}/
+                {PHOTO_ASSIGNMENTS.length}
+              </h3>
+              {PHOTO_SETS.map(({ id, title }) => (
+                <section key={id} aria-label={title}>
+                  <h4>
+                    {title}
+                    {guestPhotoRewards
+                      ? ` · ${PHOTO_SET_XP} Fame XP`
+                      : " · Collection"}
+                  </h4>
+                  <ul className="closet-sets">
+                    {PHOTO_ASSIGNMENTS.filter((entry) => entry.set === id).map(
+                      (entry) => (
+                        <li key={entry.id}>
+                          <strong>{entry.title}</strong>{" "}
+                          <small>{entry.clue}</small>
+                          {photoAssignments.includes(entry.id) && (
+                            <span className="set-done">Completed</span>
+                          )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </section>
+              ))}
               <h3>Snapshots</h3>
               {list.length ? (
                 <ul className="album-snaps" aria-label="Snapshots">
                   {list.map((s) => (
                     <li key={s.id ?? s.at}>
                       <img src={s.src} alt={`A snapshot at ${s.place}`} />
+                      <button
+                        type="button"
+                        aria-label={`Frame snapshot at ${s.place}`}
+                        aria-pressed={s.framed === true}
+                        disabled={wallFull && !s.framed}
+                        onClick={() => frameSnap(s, !s.framed)}
+                      >
+                        {s.framed ? "Framed" : "Frame at home"}
+                      </button>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p>Take a photo anywhere and it lands here.</p>
+              )}
+            </div>
+          )}
+          {tab === "Crafts" && (
+            <div className="collections-page">
+              <CraftRecords crafts={crafts} />
+            </div>
+          )}
+          {tab === "Recipes" && (
+            <div className="collections-page">
+              <RecipeRecords cooking={cooking} />
+            </div>
+          )}
+          {tab === "Pets" && (
+            <div className="collections-page">
+              {pet ? (
+                <>
+                  <h3>{pet.name}</h3>
+                  <PetTrainingRecord pet={pet} />
+                </>
+              ) : (
+                <p>Adopt a pet at the zoo to begin your training journal.</p>
               )}
             </div>
           )}
@@ -136,6 +236,22 @@ export function Collections({
                 );
               })}
             </ul>
+          )}
+          {tab === "Crops" && (
+            <div className="collections-page">
+              <h3>Sunny Acres Farm</h3>
+              <CropMasteryList
+                ids={CROP_IDS}
+                crops={CROPS}
+                mastery={farm.mastery}
+              />
+              <h3>Community Garden</h3>
+              <CropMasteryList
+                ids={GARDEN_CROP_IDS}
+                crops={GARDEN_CROPS}
+                mastery={garden.mastery}
+              />
+            </div>
           )}
           {tab === "Fishing" && (
             <div className="collections-page">

@@ -121,11 +121,7 @@ export function soundsFor(
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
-  if (
-    room === "garden" ||
-    room === "farm" ||
-    (room === "apartment" && allows(tier, "drugs"))
-  )
+  if (room === "apartment" && allows(tier, "drugs"))
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "city")
     sounds.push(
@@ -134,7 +130,18 @@ export function soundsFor(
       ...COURIER_SOUND_IDS,
       ...VEHICLE_IMPACT_IDS,
     );
-  else if (room === "zoo") sounds.push("zebra", "penguin", "cow", "donkey");
+  else if (room === "farm" || room === "garden") {
+    sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
+    if (room === "farm") sounds.push("splash");
+  } else if (room === "zoo")
+    sounds.push(
+      "zebra",
+      "penguin",
+      "cow",
+      "donkey",
+      "pet-click",
+      "pet-applause",
+    );
   else if (
     room === "water-park" ||
     room === "marina" ||

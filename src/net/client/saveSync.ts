@@ -1,6 +1,7 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 import { mergeStrainCollections } from "../../game/inventory.ts";
+import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 
@@ -120,10 +121,13 @@ export function mergePlayerCloudSave(
   base: SaveV1,
   current: SaveV1,
   cloud: SaveV1,
+  serverOwned: readonly string[] = [],
 ): { save: SaveV1; dirty: boolean } {
   const merged = mergeCloudSave(base, current, cloud, [
     "progression",
     "strainCollection",
+    ...serverOwned,
+    "photoAssignments",
     "carMeets",
     "coins",
     "courier",
@@ -192,14 +196,29 @@ export function mergePlayerCloudSave(
     ? mergeCarMeetJournal(cloud.carMeets, current.carMeets)
     : cloud.carMeets;
   const meetsDirty = carMeets !== cloud.carMeets;
-  if (!walletDirty && !strainsDirty && !meetsDirty) return merged;
+  const cloudPhotos = cloud.photoAssignments ?? [];
+  const incomingPhotos = sameSaveIdentity(current, cloud)
+    ? (current.photoAssignments ?? [])
+    : [];
+  const photoAssignments = mergePhotoAssignments(cloudPhotos, incomingPhotos);
+  const photosDirty = photoAssignments !== cloudPhotos;
+  if (!walletDirty && !strainsDirty && !meetsDirty && !photosDirty)
+    return merged;
   return {
     save: {
       ...merged.save,
       ...(walletDirty ? { coins, courier } : {}),
       ...(strainsDirty ? { strainCollection } : {}),
+      ...(photosDirty ? { photoAssignments } : {}),
       ...(carMeets ? { carMeets } : {}),
     },
-    dirty: merged.dirty || walletDirty || strainsDirty || meetsDirty,
+    // Any flag set means the cloud copy needs this save pushed back.
+    dirty: [
+      merged.dirty,
+      walletDirty,
+      strainsDirty,
+      meetsDirty,
+      photosDirty,
+    ].some(Boolean),
   };
 }

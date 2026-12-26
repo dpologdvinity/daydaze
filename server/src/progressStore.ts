@@ -3,18 +3,30 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
-import { mergeFishJournals } from "../../src/game/fishJournal.ts";
-import { mergeStrainCollections } from "../../src/game/inventory.ts";
+import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
+import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
+import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
+import { earn } from "../../src/game/wallet.ts";
+import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/prizes.ts";
-import type { Ladder } from "../../src/game/progression/progression.ts";
+import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
+import {
+  earnedHobbyScores,
+  freeHobbyPractices,
+  confirmHobbyScores,
+  mergeHobbyUpload,
+  mergeHobbyRecords,
+} from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
+  applyHobbyMilestones,
+  applyScore,
   importGuestProgress,
-  parseProgressRow,
   progressionOf,
+  parseProgressRow,
   seedState,
   weekOf,
   weekStartMs,
@@ -78,9 +90,9 @@ export async function loadProgress(
     .prepare(
       `INSERT OR IGNORE INTO progress
        (user_id, street_xp, fame_xp, hustle_xp, title, visited, bests,
-        city, events, challenges, shifts, shift_at, lifted, day, day_xp,
+        city, events, challenges, shifts, shift_at, lifted, hobbies, day, day_xp,
         rev, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, ?)`,
     )
     .bind(
       userId,
@@ -96,6 +108,7 @@ export async function loadProgress(
       JSON.stringify(seed.shifts),
       seed.shiftAt,
       JSON.stringify(seed.lifted),
+      JSON.stringify(seed.hobbies),
       Date.now(),
     )
     .run();
@@ -105,33 +118,6 @@ export async function loadProgress(
   return loaded;
 }
 
-/**
- * An account's first save upload (it has no stored save yet) is a guest
- * signing up: fold the progress they made locally into the account, so
- * creating one doesn't wipe it. Later uploads import nothing (their XP is the
- * server's). Call before storing the upload. False when the write kept losing
- * races, so the caller can refuse the upload for the client to retry.
- */
-export async function importFirstUpload(
-  db: Db,
-  userId: string,
-  name: string,
-  save: SaveV1,
-  now: number,
-): Promise<boolean> {
-  const stored = await db
-    .prepare("SELECT 1 AS found FROM saves WHERE user_id = ?")
-    .bind(userId)
-    .first();
-  if (stored) return true;
-  const outcome = await updateProgress(db, userId, name, now, (state) => ({
-    state: importGuestProgress(state, save),
-    effects: {},
-    result: {},
-  }));
-  return outcome !== "busy";
-}
-
 /** What a write tells the client beyond the new totals (grade, XP gained). */
 export type Outcome = Record<string, string | number | boolean>;
 
@@ -139,7 +125,12 @@ export type Outcome = Record<string, string | number | boolean>;
 export type WeeklyEffects = {
   /** The score to offer the game's board (its best this week wins). */
   score?: { game: PrizeGame; value: number };
+  scores?: { game: PrizeGame; value: number }[];
+  receipts?: string[];
+  hobbyXp?: Partial<Record<Ladder, number>>;
   xp?: { ladder: Ladder; amount: number };
+  /** Save accompanying a newly paid hobby claim, guarded by the same revision. */
+  save?: SaveV1;
 };
 
 /**
@@ -164,11 +155,11 @@ async function write(
   const applied =
     "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
   const statements: Statement[] = [];
-  const { score, xp } = effects;
-  if (score) {
+  const { score, xp, scores, receipts, hobbyXp, save } = effects;
+  for (const entry of [...(score ? [score] : []), ...(scores ?? [])]) {
     // `better` is one of two fixed operators, never request input
-    const better = PRIZE_TABLES[score.game].lower ? "<" : ">";
-    const pick = PRIZE_TABLES[score.game].lower ? "MIN" : "MAX";
+    const better = PRIZE_TABLES[entry.game].lower ? "<" : ">";
+    const pick = PRIZE_TABLES[entry.game].lower ? "MIN" : "MAX";
     statements.push(
       db
         .prepare(
@@ -178,19 +169,54 @@ async function write(
            at = CASE WHEN excluded.score ${better} score THEN excluded.at ELSE at END,
            score = ${pick}(score, excluded.score)`,
         )
-        .bind(week, score.game, userId, score.value, now, userId, from.rev),
+        .bind(week, entry.game, userId, entry.value, now, userId, from.rev),
     );
   }
-  if (xp && xp.amount > 0)
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+  for (const entry of [
+    ...(xp ? [xp] : []),
+    ...(["street", "hustle", "fame"] as const).map((ladder) => ({
+      ladder,
+      amount: hobbyXp?.[ladder] ?? 0,
+    })),
+  ])
+    if (entry.amount > 0)
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
          SELECT ?, ?, ?, ?, ? WHERE ${applied}
          ON CONFLICT (week, ladder, user_id) DO UPDATE SET
            xp = xp + excluded.xp, at = excluded.at`,
+          )
+          .bind(
+            week,
+            entry.ladder,
+            userId,
+            entry.amount,
+            now,
+            userId,
+            from.rev,
+          ),
+      );
+  if (save)
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO saves (user_id, data, updated_at)
+           SELECT ?, ?, ? WHERE ${applied}
+           ON CONFLICT (user_id) DO UPDATE
+             SET data = excluded.data, updated_at = excluded.updated_at`,
         )
-        .bind(week, xp.ladder, userId, xp.amount, now, userId, from.rev),
+        .bind(userId, serializeSave(save), now, userId, from.rev),
+    );
+  if (receipts?.length)
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO progress_score_receipts (user_id, operation_id)
+    SELECT ?, value FROM json_each(?) WHERE ${applied}`,
+        )
+        .bind(userId, JSON.stringify(receipts), userId, from.rev),
     );
   statements.push(
     db
@@ -198,7 +224,7 @@ async function write(
         `UPDATE progress
           SET street_xp = ?, fame_xp = ?, hustle_xp = ?, title = ?,
               visited = ?, bests = ?, city = ?, events = ?, challenges = ?,
-              shifts = ?, shift_at = ?, lifted = ?, day = ?, day_xp = ?,
+              shifts = ?, shift_at = ?, lifted = ?, hobbies = ?, day = ?, day_xp = ?,
               rev = rev + 1, updated_at = ?
         WHERE user_id = ? AND rev = ?`,
       )
@@ -215,6 +241,7 @@ async function write(
         JSON.stringify(next.shifts),
         next.shiftAt,
         JSON.stringify(next.lifted),
+        JSON.stringify(next.hobbies),
         next.day,
         next.dayXp,
         now,
@@ -399,8 +426,94 @@ export async function ladderBoard(
   };
 }
 
-/** Preserve permanent collectibles while a second device uploads a different save,
- * returning the committed progress revision read with the server-owned totals. */
+async function acceptedHobbyReceipts(
+  db: Db,
+  userId: string,
+  ids: string[],
+): Promise<Set<unknown>> {
+  if (!ids.length) return new Set();
+  const rows = await db
+    .prepare(
+      "SELECT operation_id FROM progress_score_receipts WHERE user_id = ? AND operation_id IN (SELECT value FROM json_each(?))",
+    )
+    .bind(userId, JSON.stringify(ids))
+    .all();
+  return new Set(rows.results.map((row) => row.operation_id));
+}
+
+/** Score only completions present in the accepted journal, once per account.
+ * The game leaderboard and XP are committed with the save and receipt IDs. */
+async function settleHobbyScores(
+  db: Db,
+  userId: string,
+  state: ProgressState,
+  combined: SaveV1,
+  stored: SaveV1 | null,
+  now: number,
+) {
+  const completions = earnedHobbyScores(combined);
+  const receiptId = (entry: (typeof completions)[number]) =>
+    `${entry.game}:${entry.id}`;
+  const ids = completions.map(receiptId);
+  const accepted = await acceptedHobbyReceipts(db, userId, ids);
+  const receipts: string[] = [];
+  const scores = new Map<PrizeGame, number>();
+  const xp: Partial<Record<Ladder, number>> = {};
+  let next = state;
+  const practiced = stored
+    ? freeHobbyPractices(stored)
+    : freeHobbyPractices(combined, true);
+  let coins = 0;
+  for (const completion of completions) {
+    const id = receiptId(completion);
+    if (accepted.has(id)) continue;
+    accepted.add(id);
+    receipts.push(id);
+    // Guest progress was imported before the first account upload.
+    if (!stored && (!completion.accountPending || completion.confirmed))
+      continue;
+    if (completion.practice) {
+      if (practiced.has(completion.game)) continue;
+      practiced.add(completion.game);
+    }
+    const result = applyScore(next, completion.game, completion.score, now);
+    if (!result) continue;
+    const prize = scorePrize(
+      {
+        ...combined,
+        bests: next.bests,
+        challenges: next.challenges,
+        progression: progressionOf(next),
+      },
+      completion.game,
+      completion.score,
+      now,
+    );
+    if (prize)
+      coins +=
+        prize.prize.coins +
+        prize.daily +
+        addXp(progressionOf(next), result.ladder, result.xp).coins;
+    next = result.state;
+    xp[result.ladder] = (xp[result.ladder] ?? 0) + result.xp;
+    scores.set(
+      completion.game,
+      Math.max(scores.get(completion.game) ?? 0, completion.score),
+    );
+  }
+  return {
+    state: next,
+    xp,
+    coins,
+    receipts,
+    scores: [...scores].map(([game, value]) => ({ game, value })),
+  };
+}
+
+/** Account save upload. New crop records, paid claims and XP share the
+ * progress revision, so simultaneous saves keep both permanent discoveries.
+ * Ordinary uploads keep their previous last-writer behavior for other fields,
+ * but retry if a hobby or progress write changed the revision under them. */
 export async function persistAccountSaveWithRev(
   db: Db,
   userId: string,
@@ -410,39 +523,88 @@ export async function persistAccountSaveWithRev(
   hobbiesOnly = false,
 ): Promise<{ save: SaveV1; rev: number } | "busy"> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const { state, rev } = await loadProgress(db, userId, name);
+    const from = await loadProgress(db, userId, name);
     const row = await db
       .prepare("SELECT data FROM saves WHERE user_id = ?")
       .bind(userId)
       .first();
-    const previous = typeof row?.data === "string" ? row.data : null;
-    const stored = previous ? loadSave(previous, name) : null;
-    const fishJournal = stored
-      ? mergeFishJournals(save.fishJournal, stored.fishJournal)
-      : save.fishJournal;
-    const strainCollection = stored
-      ? mergeStrainCollections(save.strainCollection, stored.strainCollection)
-      : save.strainCollection;
-    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
+    const stored =
+      typeof row?.data === "string" ? loadSave(row.data, name) : null;
     if (hobbiesOnly && !stored) return "busy";
-    const owned = {
-      ...(hobbiesOnly && stored ? stored : save),
-      fishJournal,
-      strainCollection,
-      progression: progressionOf(state),
-      ...(carMeets ? { carMeets } : {}),
-    };
-    const [result] = await db.batch([
-      db
-        .prepare(
-          `INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?)
-         ON CONFLICT (user_id) DO UPDATE
-           SET data = excluded.data, updated_at = excluded.updated_at
-           WHERE saves.data = ?`,
+    const known = await acceptedHobbyReceipts(
+      db,
+      userId,
+      earnedHobbyScores(save).map((entry) => `${entry.game}:${entry.id}`),
+    );
+    const combined = stored
+      ? mergeHobbyUpload(stored, save, hobbiesOnly, (game, id) =>
+          known.has(`${game}:${id}`),
         )
-        .bind(userId, serializeSave(owned), now, previous),
-    ]);
-    if (result?.meta.changes === 1) return { save: owned, rev };
+      : mergeHobbyRecords(save, save);
+    const initial = stored ? from.state : importGuestProgress(from.state, save);
+    const paid = applyHobbyMilestones(initial, combined);
+    const scored = await settleHobbyScores(
+      db,
+      userId,
+      paid.state,
+      combined,
+      stored,
+      now,
+    );
+    const priorCoins = stored?.hobbyCoins ?? 0;
+    const included = Math.min(combined.hobbyCoins ?? 0, priorCoins);
+    const base = { ...combined, hobbyCoins: included };
+    const restored = earn(base.coins, priorCoins - included);
+    const milestoneCoins = LADDERS.reduce(
+      (coins, ladder) =>
+        coins +
+        addXp(progressionOf(initial), ladder, paid.xp[ladder] ?? 0).coins,
+      0,
+    );
+    const rewardCoins =
+      earn(restored, scored.coins + milestoneCoins) - restored;
+    const carMeets = mergeCarMeetJournal(stored?.carMeets, save.carMeets);
+    const photoAssignments = mergePhotoAssignments(
+      stored?.photoAssignments ?? [],
+      save.photoAssignments ?? [],
+    );
+    // Client-created photo journals are collectibles, not authoritative XP events.
+    const owned = {
+      ...confirmHobbyScores(
+        adoptHobbyPrizeState(
+          base,
+          {
+            ...scored.state,
+            hobbyCoins: priorCoins + rewardCoins,
+          },
+          true,
+        ),
+      ),
+      ...(carMeets ? { carMeets } : {}),
+      ...(photoAssignments.length ? { photoAssignments } : {}),
+      progression: progressionOf(scored.state),
+    };
+    const hobbyXp = {
+      street: (paid.xp.street ?? 0) + (scored.xp.street ?? 0),
+      fame: (paid.xp.fame ?? 0) + (scored.xp.fame ?? 0),
+      hustle: (paid.xp.hustle ?? 0) + (scored.xp.hustle ?? 0),
+    };
+    if (
+      await write(
+        db,
+        userId,
+        from,
+        scored.state,
+        {
+          scores: scored.scores,
+          receipts: scored.receipts,
+          hobbyXp,
+          save: owned,
+        },
+        now,
+      )
+    )
+      return { save: owned, rev: from.rev + 1 };
   }
   return "busy";
 }

@@ -6,6 +6,10 @@ import {
   addSnap,
   keepSnap,
   loadSnaps,
+  framedSnaps,
+  frameSnap,
+  FRAME_LIMIT,
+  setSnapFramed,
   mergeSnaps,
   parseSnaps,
   SNAP_LIMIT,
@@ -188,4 +192,72 @@ test("storage events reconcile simultaneous album writes and update open galleri
       Object.defineProperty(globalThis, "localStorage", oldStorage);
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
+});
+
+test("framed apartment prints stay in the bounded album through later captures", () => {
+  const first = snap(1);
+  let album = setSnapFramed([first], first, true);
+  for (let i = 2; i <= SNAP_LIMIT + 3; i++) album = addSnap(album, snap(i));
+  assert.equal(album.length, SNAP_LIMIT);
+  assert.deepEqual(framedSnaps(album), [{ ...first, framed: true }]);
+  const restored = parseSnaps(JSON.stringify(album));
+  assert.deepEqual(framedSnaps(restored), framedSnaps(album));
+  const unframed = setSnapFramed(restored, first, false);
+  assert.deepEqual(framedSnaps(unframed), []);
+  assert.deepEqual(
+    parseSnaps(JSON.stringify([{ ...first, framed: "yes" }])),
+    [],
+  );
+});
+
+test("the wall caps stored frame selections and supports an empty explicit selection", () => {
+  const records = Array.from({ length: FRAME_LIMIT + 2 }, (_, i) => ({
+    ...snap(i),
+    framed: true,
+  }));
+  const trimmed = parseSnaps(JSON.stringify(records));
+  assert.equal(trimmed.filter((item) => item.framed).length, FRAME_LIMIT);
+  assert.equal(trimmed[FRAME_LIMIT]?.framed, false);
+  assert.equal(setSnapFramed(trimmed, snap(100), true), trimmed);
+  assert.equal(setSnapFramed(trimmed, trimmed[0], true), trimmed);
+  assert.equal(setSnapFramed(trimmed, trimmed[FRAME_LIMIT], true), trimmed);
+  assert.deepEqual(framedSnaps([snap(9)]), [snap(9)]);
+  assert.deepEqual(mergeSnaps([{ ...snap(2), at: 1 }], [snap(1)]), [
+    snap(1),
+    { ...snap(2), at: 1 },
+  ]);
+});
+
+test("wall button persists framing and clearing with fresh storage", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const state = snaps.get();
+  const item = snap(1);
+  let value = JSON.stringify([item]);
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: () => value,
+      setItem: (_key: string, raw: string) => {
+        value = raw;
+      },
+    },
+  });
+  try {
+    snaps.set({ list: [item], loaded: true });
+    frameSnap(item, true);
+    assert.deepEqual(framedSnaps(parseSnaps(value)), [
+      { ...item, framed: true },
+    ]);
+    frameSnap(item, false);
+    assert.deepEqual(framedSnaps(parseSnaps(value)), []);
+  } finally {
+    snaps.set(state);
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
+
+test("stored snapshots that are not a list are discarded", () => {
+  assert.deepEqual(parseSnaps('{"a":1}'), []);
+  assert.deepEqual(parseSnaps("7"), []);
 });

@@ -67,6 +67,8 @@ import {
   playSniffle,
 } from "../../../audio/coldSounds.ts";
 import {
+  COUGH_MAX_DIST,
+  SNEEZE_MAX_DIST,
   coldLabel,
   coldStage,
   coughSuppressed,
@@ -79,12 +81,15 @@ import {
   symptomsSuppressed,
   tissueReady,
 } from "../../../game/cold.ts";
+import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
 import {
   coldDesk,
+  collectReachCharacters,
   healNearestNpc,
   infectNearestNpc,
   simulateSneezeOnPlayer,
 } from "../cold.ts";
+import { playerSpot } from "../playerSpot.ts";
 import { react } from "../reaction.ts";
 import { isEditableTarget } from "./format.ts";
 import { Inspector } from "./Inspector.tsx";
@@ -164,6 +169,20 @@ function ColdSection() {
   const fever = feverLevel(cold, now);
   const tempF = feverTempF(cold, now);
   const left = cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
+  const reachRows = coldDesk.showInfectionRange
+    ? measureColdReach(
+        {
+          x: playerSpot.x,
+          z: playerSpot.z,
+          yaw: coldDesk.yaw,
+          masked: cold.masked,
+        },
+        collectReachCharacters(now),
+        { limit: 5, avoidRadius: avoid.radius },
+      )
+    : [];
+  const playerIsSick =
+    stage === "mild" || stage === "severe" || stage === "flu";
   return (
     <Section title="Cold & health">
       <div className="dp-muted" style={{ marginBottom: 6 }}>
@@ -296,6 +315,16 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
+          onClick={() => {
+            coldDesk.showInfectionRange = !coldDesk.showInfectionRange;
+            setNow(Date.now());
+          }}
+        >
+          {coldDesk.showInfectionRange ? "Hide reach" : "Show reach"}
+        </button>
+        <button
+          type="button"
+          className="dp-btn dp-btn-sm"
           onClick={() => coldDesk.onDebugToggleMask?.()}
         >
           {cold.masked ? "Mask off" : "Mask on"}
@@ -404,7 +433,7 @@ function ColdSection() {
         <button
           type="button"
           className="dp-btn dp-btn-sm"
-          onClick={() => playSneeze(0)}
+          onClick={() => playSneeze(0, coldDesk.isFemale)}
         >
           Sneeze SFX
         </button>
@@ -419,7 +448,11 @@ function ColdSection() {
           type="button"
           className="dp-btn dp-btn-sm"
           onClick={() =>
-            playCough(cold.severity === "severe" || cold.severity === "flu", 0)
+            playCough(
+              cold.severity === "severe" || cold.severity === "flu",
+              0,
+              coldDesk.isFemale,
+            )
           }
         >
           Cough SFX
@@ -439,6 +472,52 @@ function ColdSection() {
           Nose blow SFX
         </button>
       </div>
+      {coldDesk.showInfectionRange && (
+        <div
+          className="dp-mono"
+          style={{
+            marginTop: 6,
+            fontSize: 10,
+            lineHeight: 1.45,
+            borderTop: "1px solid rgba(255,255,255,0.1)",
+            paddingTop: 4,
+          }}
+        >
+          <div className="dp-muted">
+            Reach (if sick): sneeze {SNEEZE_MAX_DIST}m · cough {COUGH_MAX_DIST}m
+            {avoid.radius > 0 ? ` · avoid ${avoid.radius}m` : ""}
+            {cold.masked ? " · masked (0%)" : ""}
+            {!playerIsSick ? " · you healthy" : ""}
+          </div>
+          {reachRows.length === 0 ? (
+            <div className="dp-muted">No mounted NPCs within 12m.</div>
+          ) : (
+            reachRows.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 6,
+                }}
+              >
+                <span>
+                  {r.id}
+                  {r.sick ? " [SICK]" : ""}
+                </span>
+                <span>{r.dist.toFixed(2)}m</span>
+                <span>
+                  you→ {formatReachPct(r.outSneeze)}/
+                  {formatReachPct(r.outCough)}
+                </span>
+                <span>
+                  →you {formatReachPct(r.inSneeze)}/{formatReachPct(r.inCough)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </Section>
   );
 }
