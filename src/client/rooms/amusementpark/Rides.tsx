@@ -34,7 +34,7 @@ import {
   teacupTurns,
   trackPose,
   type Track,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import type { Look } from "../../../game/look.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
 import type { Spot } from "../../../game/venues/outdoors/zoo.ts";

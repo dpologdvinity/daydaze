@@ -4,8 +4,8 @@
 // gate at the body's real radius with it there.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { simulateWalk } from "../../scripts/walk-sim.ts";
-import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { simulateWalk } from "../../../../scripts/walk-sim.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "../../area.ts";
 import {
   BLOCKERS,
   FLOOR_BOUNDS,
@@ -16,8 +16,8 @@ import {
   SCORE_POST,
   TEE_Z,
 } from "./lagoonLinks.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const room = ROOMS["mini-golf"];
 const area = areaOf(room);

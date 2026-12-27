@@ -2,7 +2,7 @@
 // pool surround built on it.
 import { useMemo } from "react";
 import * as THREE from "three";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import { BEACH_PROPS, SUNBED, useBeachProps } from "../shared/beachProps.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { canvasTex } from "../shared/materials.ts";

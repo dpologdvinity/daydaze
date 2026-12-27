@@ -8,7 +8,7 @@ export {
   DROP_TOWER_AT,
   SWING_AT,
   TEACUPS_AT,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 
 // The entrance arch stands just outside the exit portal at z 6.9.
 export const ENTRANCE_Z = 7.4;

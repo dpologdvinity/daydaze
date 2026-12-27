@@ -6,7 +6,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Vec3 } from "../../game/amusementPark.ts";
+import type { Vec3 } from "../../game/venues/water/amusementPark.ts";
 import {
   ATRIUM_BENCHES,
   CINEMA,

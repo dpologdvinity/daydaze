@@ -6,7 +6,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateWalk } from "../../scripts/walk-sim.ts";
 import { areaOf, isBlocked } from "./area.ts";
-import { COUNTER, TROPHY_SPOT as ARCADE_TROPHY } from "./boardwalkArcade.ts";
+import {
+  COUNTER,
+  TROPHY_SPOT as ARCADE_TROPHY,
+} from "./venues/water/boardwalkArcade.ts";
 import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./catwalk.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
 import { MIC } from "./karaoke/karaoke.ts";
@@ -16,7 +19,7 @@ import {
 } from "./venues/outdoors/skatepark.ts";
 import { TROPHY_DISPLAY as SPEEDWAY_TROPHY } from "./speedway/layout.ts";
 import { SPEEDWAY_SPOTS } from "./speedway/spots.ts";
-import { SHACK, TROPHY_SPOT as SURF_TROPHY } from "./surfShack.ts";
+import { SHACK, TROPHY_SPOT as SURF_TROPHY } from "./venues/water/surfShack.ts";
 import type { Vec2 } from "./walk.ts";
 
 type Plinth = { x: number; z: number; half: number };

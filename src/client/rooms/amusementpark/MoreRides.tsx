@@ -16,7 +16,7 @@ import {
   starshipTurn,
   slideHeight,
   SUPER_SLIDE,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import { Batch } from "../shared/batch.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { GOLD, LACQUER } from "../shared/materials.ts";

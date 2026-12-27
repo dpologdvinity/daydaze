@@ -23,7 +23,7 @@ import {
   deckRoll,
   yachtStateAt,
   type YachtState,
-} from "../../game/yacht.ts";
+} from "../../game/venues/water/yacht.ts";
 import { CitySky } from "../city/CitySky.tsx";
 import { useDaylight } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";

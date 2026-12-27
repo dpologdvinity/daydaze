@@ -8,7 +8,7 @@
 // Built once in `useMemo`. All names and copy are invented.
 
 import * as THREE from "three";
-import { CHAIRS, RACK, SHACK } from "../../../game/surfShack.ts";
+import { CHAIRS, RACK, SHACK } from "../../../game/venues/water/surfShack.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,
