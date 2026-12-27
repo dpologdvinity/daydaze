@@ -43,6 +43,7 @@ import {
 import {
   acceptsFightMove,
   acceptsFightCommit,
+  rebaseFightMoveTime,
   validFightMoveTime,
   parseFightMessage,
   receiveChallenge,
@@ -73,7 +74,17 @@ import { driving } from "../world/driving.ts";
 const RANGE = 1.65;
 const LEAVE_RANGE = 3.5;
 const DELAY = 500;
+const MAX_COMMIT_LAG_MS = 2_000;
 const TIMEOUT = 30_000;
+const FIGHT_SOUNDS = [
+  "fight-punch",
+  "fight-fall",
+  "fight-move",
+  "fight-gasp",
+  "fight-block",
+  "fight-bell",
+  "fight-cheer",
+] as const;
 const clock = () => Math.round(wallSeconds() * 1000);
 const distance = (x: number, z: number) =>
   Math.hypot(x - playerSpot.x, z - playerSpot.z);
@@ -175,15 +186,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
     npc: opponent.kind === "npc" ? opponent.index : null,
     sparring: safe,
   });
-  preloadSounds([
-    "fight-punch",
-    "fight-fall",
-    "fight-move",
-    "fight-gasp",
-    "fight-block",
-    "fight-bell",
-    "fight-cheer",
-  ]);
+  preloadSounds(FIGHT_SOUNDS);
   if (safe) void playSoundFile("fight-bell", 0.6);
   if (!safe) {
     crime("streetFight");
@@ -277,6 +280,8 @@ export function askFight(id: string) {
   const bout = crypto.randomUUID();
   if (send(id, { k: "fight-invite", bout })) {
     invitationAt = clock();
+    warmClips();
+    preloadSounds(FIGHT_SOUNDS);
     fightHud.set({ challenge: { peer: id, bout, phase: "asked" }, note: "" });
   }
 }
@@ -311,8 +316,16 @@ export function listenForFights(): () => void {
           return;
         }
         // The room snapshot synchronizes wallSeconds with the server; both
-        // fighters submit moves on that common time base.
-        if (!validFightMoveTime(message.at, bout.fight.now, clock(), DELAY)) {
+        // fighters submit moves on that common time base. Rebase delayed moves
+        // onto the receiver's clock within MAX_COMMIT_LAG_MS so brief stalls
+        // do not abort the bout.
+        const commitAt = rebaseFightMoveTime(
+          message.at,
+          bout.fight.now,
+          clock(),
+          MAX_COMMIT_LAG_MS,
+        );
+        if (commitAt === null) {
           stopFight("Connection interrupted the bout.");
           return;
         }
@@ -324,7 +337,7 @@ export function listenForFights(): () => void {
             k: "fight-commit",
             bout: message.bout,
             n: message.n,
-            at: message.at,
+            at: commitAt,
             inRange,
           })
         ) {
@@ -335,7 +348,7 @@ export function listenForFights(): () => void {
         bout.queue.push({
           who: opponentOf(bout.self),
           move: message.move,
-          at: message.at,
+          at: commitAt,
           inRange,
         });
         return;
@@ -350,14 +363,26 @@ export function listenForFights(): () => void {
             message,
             bout.pending,
             bout.send - 1,
+            MAX_COMMIT_LAG_MS,
           )
         )
           return;
-        if (!validFightMoveTime(message.at, bout.fight.now, clock(), DELAY)) {
+        if (
+          !validFightMoveTime(
+            message.at,
+            bout.fight.now,
+            clock(),
+            MAX_COMMIT_LAG_MS,
+          )
+        ) {
           stopFight("Connection interrupted the bout.");
           return;
         }
-        bout.queue.push({ ...bout.pending, inRange: message.inRange });
+        bout.queue.push({
+          ...bout.pending,
+          at: message.at,
+          inRange: message.inRange,
+        });
         bout.pending = null;
         return;
       }
@@ -378,6 +403,10 @@ export function listenForFights(): () => void {
       }
       invitationAt = clock();
       fightHud.set({ challenge: next });
+      if (next.phase === "invited") {
+        warmClips();
+        preloadSounds(FIGHT_SOUNDS);
+      }
       if (next.phase === "active") start({ kind: "peer", id: from }, 0, true);
     }),
     session.on("leave", (id) => {
@@ -475,20 +504,27 @@ export function tickFight() {
   const time = now - (bout.opponent.kind === "peer" ? DELAY : 0);
   const inRange = distance(at.x, at.z) <= RANGE;
   const previous = bout.fight;
-  if (bout.pending && bout.pending.at <= time) {
+  if (bout.pending && now - bout.pending.at > MAX_COMMIT_LAG_MS) {
     stopFight("Connection interrupted the bout.");
     return;
   }
+  // Hold the sender's simulation just behind pending.at until fight-commit
+  // resolves, and never step fight.now backward if the clock jitters.
+  const simTime = Math.max(
+    previous.now,
+    bout.pending ? Math.min(time, bout.pending.at - 1) : time,
+  );
   if (previous.winner !== null) {
     const until = Math.max(...previous.fighters.map((f) => f.downUntil));
-    if (time >= until)
+    if (simTime >= until)
       stopFight(
         previous.winner === bout.self
           ? "You won the bout."
           : "Your opponent won the bout.",
         false,
       );
-    else fightHud.set({ bout: { ...bout, fight: { ...previous, now: time } } });
+    else
+      fightHud.set({ bout: { ...bout, fight: { ...previous, now: simTime } } });
     return;
   }
   if (bout.opponent.kind === "npc" && now >= bout.nextNpc) {
@@ -505,7 +541,7 @@ export function tickFight() {
   }
   let next = previous;
   bout.queue.sort((a, b) => a.at - b.at || a.who - b.who);
-  while (bout.queue[0] && bout.queue[0].at <= time) {
+  while (bout.queue[0] && bout.queue[0].at <= simTime) {
     const command = bout.queue.shift();
     if (command)
       next = chooseMove(
@@ -516,7 +552,7 @@ export function tickFight() {
         bout.opponent.kind === "peer" ? command.inRange : inRange,
       );
   }
-  next = stepFight(next, time, inRange);
+  next = stepFight(next, simTime, inRange);
   for (const who of [0, 1] as const) {
     const old = previous.fighters[who];
     const current = next.fighters[who];

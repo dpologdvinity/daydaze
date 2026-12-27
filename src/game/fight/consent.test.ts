@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resetServerClock, syncServerClock, wallSeconds } from "../clock.ts";
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
+import { beginFight, chooseMove, stepFight } from "./combat.ts";
 import {
   parseFightMessage,
   acceptsFightCommit,
+  rebaseFightMoveTime,
   validFightMoveTime,
   receiveChallenge,
   type Challenge,
@@ -178,4 +180,105 @@ test("both fighters use the receiving peer's committed range, after consent and 
     ),
     false,
   );
+  // Bounded forward rebase lets the receiver align a delayed move without
+  // allowing backdating or unbounded future jumps.
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 1500 },
+      pending,
+      0,
+      2_000,
+    ),
+  );
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 3000 },
+      pending,
+      0,
+      2_000,
+    ),
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 3001 },
+      pending,
+      0,
+      2_000,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 999 },
+      pending,
+      0,
+      2_000,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 1500, inRange: true },
+      { ...pending, inRange: false },
+      0,
+      2_000,
+    ),
+    false,
+  );
+});
+
+test("rebaseFightMoveTime tolerates bounded lag and advances stale timestamps strictly past simulated", () => {
+  const serverNow = 10_000;
+  const maxLag = 2_000;
+  // In window and ahead of simulated time: keeps original timestamp.
+  assert.equal(rebaseFightMoveTime(9_800, 9_500, serverNow, maxLag), 9_800);
+  // Exact boundaries.
+  assert.equal(rebaseFightMoveTime(8_000, 9_500, serverNow, maxLag), 9_501);
+  assert.equal(rebaseFightMoveTime(10_250, 9_500, serverNow, maxLag), 10_250);
+  assert.equal(rebaseFightMoveTime(9_800, 10_249, serverNow, maxLag), 10_250);
+  // At or older than simulated time within maxLag: rebases strictly after simulated.
+  assert.equal(rebaseFightMoveTime(9_000, 9_500, serverNow, maxLag), 9_501);
+  assert.equal(rebaseFightMoveTime(9_500, 9_500, serverNow, maxLag), 9_501);
+  // Rejected when older than maxLag, too far ahead, rebased past window, or exceeding at + maxLag.
+  assert.equal(rebaseFightMoveTime(7_999, 9_500, serverNow, maxLag), null);
+  assert.equal(rebaseFightMoveTime(10_251, 9_500, serverNow, maxLag), null);
+  assert.equal(rebaseFightMoveTime(9_800, 10_250, serverNow, maxLag), null);
+  assert.equal(rebaseFightMoveTime(8_000, 10_000, serverNow, maxLag), null);
+});
+
+test("delayed peer move rebased strictly past simulated converges across both peers", () => {
+  // Peer B (who=1) already simulated its jab at t=1000 when Peer A's delayed
+  // shove (who=0, sent at t=900) arrives at serverNow=1500.
+  let peerB = beginFight(0, "sparring", true);
+  peerB = chooseMove(peerB, 1, "jab", 1_000, true);
+  assert.equal(peerB.now, 1_000);
+
+  const commitAt = rebaseFightMoveTime(900, peerB.now, 1_500, 2_000);
+  assert.equal(commitAt, 1_001);
+  peerB = chooseMove(peerB, 0, "shove", commitAt, true);
+  peerB = stepFight(peerB, 2_000, true);
+
+  // Peer A held simulation at t=899 until fight-commit arrived with commitAt=1001,
+  // then drained both commands in (at, who) order.
+  let peerA = stepFight(beginFight(0, "sparring", true), 899, true);
+  const queue = [
+    { who: 0 as const, move: "shove" as const, at: commitAt, inRange: true },
+    { who: 1 as const, move: "jab" as const, at: 1_000, inRange: true },
+  ].sort((a, b) => a.at - b.at || a.who - b.who);
+  for (const cmd of queue) {
+    peerA = chooseMove(peerA, cmd.who, cmd.move, cmd.at, cmd.inRange);
+  }
+  peerA = stepFight(peerA, 2_000, true);
+
+  assert.deepEqual(peerA, peerB);
 });
