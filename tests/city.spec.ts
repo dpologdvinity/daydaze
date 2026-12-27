@@ -1681,9 +1681,8 @@ test("police break up a street fight and fleeing adds heat exactly once", async 
 
   // Confirm stopFight released the opponent.
   const activeNpc = await page.evaluate(async () => {
-    const mod: unknown = await import(
-      /* @vite-ignore */ "/src/client/fight/state.ts"
-    );
+    const stateSource = "/src/client/fight/state.ts";
+    const mod: unknown = await import(/* @vite-ignore */ stateSource);
     if (typeof mod !== "object" || mod === null) return undefined;
     const fighting: unknown = Reflect.get(mod, "fighting");
     if (typeof fighting !== "object" || fighting === null) return undefined;
@@ -1771,18 +1770,14 @@ test("street fight opponent stays visible during a longer bout and exits when in
 
   const inspectOpponent = (index: number) =>
     page.evaluate(async (idx) => {
-      const stateMod: unknown = await import(
-        /* @vite-ignore */ "/src/client/fight/state.ts"
-      );
-      const coldMod: unknown = await import(
-        /* @vite-ignore */ "/src/client/world/cold.ts"
-      );
-      const hitsMod: unknown = await import(
-        /* @vite-ignore */ "/src/client/city/streetHits.ts"
-      );
-      const knocksMod: unknown = await import(
-        /* @vite-ignore */ "/src/game/city/streetKnocks.ts"
-      );
+      const stateSource = "/src/client/fight/state.ts";
+      const coldSource = "/src/client/world/cold.ts";
+      const hitsSource = "/src/client/city/streetHits.ts";
+      const knocksSource = "/src/game/city/streetKnocks.ts";
+      const stateMod: unknown = await import(/* @vite-ignore */ stateSource);
+      const coldMod: unknown = await import(/* @vite-ignore */ coldSource);
+      const hitsMod: unknown = await import(/* @vite-ignore */ hitsSource);
+      const knocksMod: unknown = await import(/* @vite-ignore */ knocksSource);
       if (
         typeof stateMod !== "object" ||
         !stateMod ||
@@ -1853,12 +1848,10 @@ test("street fight opponent stays visible during a longer bout and exits when in
 
   // Interrupt the opponent with a real car knock event (streetKnocks.knock).
   await page.evaluate(async (idx) => {
-    const hitsMod: unknown = await import(
-      /* @vite-ignore */ "/src/client/city/streetHits.ts"
-    );
-    const knocksMod: unknown = await import(
-      /* @vite-ignore */ "/src/game/city/streetKnocks.ts"
-    );
+    const hitsSource = "/src/client/city/streetHits.ts";
+    const knocksSource = "/src/game/city/streetKnocks.ts";
+    const hitsMod: unknown = await import(/* @vite-ignore */ hitsSource);
+    const knocksMod: unknown = await import(/* @vite-ignore */ knocksSource);
     if (
       typeof hitsMod !== "object" ||
       !hitsMod ||
