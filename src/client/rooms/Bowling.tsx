@@ -28,7 +28,7 @@ import {
   PIT_END_Z,
   PLAY_LANE,
   TROPHY_DISPLAY,
-} from "../../game/bowlingAlley.ts";
+} from "../../game/venues/outdoors/bowlingAlley.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { playBowlRoll, playPinCrash } from "../../audio/worldSounds.ts";
 import { useReducedMotion } from "../motion.ts";

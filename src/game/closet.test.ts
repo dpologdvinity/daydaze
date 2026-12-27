@@ -35,7 +35,7 @@ import {
   PIERCING_STYLES,
   SHOES,
 } from "./look.ts";
-import { ownsGarment } from "./shop.ts";
+import { ownsGarment } from "./economy/shop.ts";
 import { GARMENTS, encodeWear, outfitWear, putOn } from "./wardrobe.ts";
 
 const jeansWear = encodeWear(outfitWear("jeans", "#3fe0d0"));

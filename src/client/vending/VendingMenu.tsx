@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import { playCanDrop } from "../../audio/worldSounds.ts";
-import { DRINKS, buyDrink } from "../../game/vending.ts";
+import { DRINKS, buyDrink } from "../../game/economy/vending.ts";
 import { consumeFood } from "../food/store.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { vendingNear } from "./vendingNear.ts";

@@ -80,7 +80,7 @@ first, so the CI "Coverage summary" step still shows the numbers.
   `--test-coverage-branches` and `--test-coverage-functions` flags in the
   `test:coverage` script in `package.json` (currently 98 / 94 / 95).
 - `src/game/` (the game rules) and `src/net/` (the network protocol): the
-  floors in `MINIMUMS` in `scripts/check-coverage.ts`, checked from the lcov
+  floors in `MINIMUMS` in `scripts/ci/check-coverage.ts`, checked from the lcov
   report because Node's flags only work project-wide. Currently lines 99%,
   branches 95%, functions 98% for `src/game/`, and lines 97%, branches 93%,
   functions 90% for `src/net/`. A directory with no files in the report fails.

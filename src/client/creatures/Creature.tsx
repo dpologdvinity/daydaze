@@ -17,8 +17,8 @@ import {
   modelYaw,
   type Clip,
   type CreatureKind,
-} from "../../game/creatures.ts";
-import { clipToPlay } from "../../game/creature.ts";
+} from "../../game/venues/outdoors/creatures.ts";
+import { clipToPlay } from "../../game/venues/outdoors/creature.ts";
 import { lit } from "./glow.ts";
 import { useReducedMotion } from "../motion.ts";
 import { useDetail } from "../world/quality.ts";

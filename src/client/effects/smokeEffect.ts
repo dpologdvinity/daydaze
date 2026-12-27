@@ -2,7 +2,7 @@
 // when smoking at an outdoor smoking spot.
 
 import { createStore } from "../rooms/shared/store.ts";
-import type { WeedDose } from "../../game/inventory.ts";
+import type { WeedDose } from "../../game/economy/inventory.ts";
 
 export type SmokeState = {
   /** The dose type currently in smoke effect ("joint" or "vape"), or null */

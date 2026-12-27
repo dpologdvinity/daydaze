@@ -1,6 +1,6 @@
 // The halo-halo counter at Halo-Halo Haus (orders.ts): shaved ice and
 // milk, the layers of sweets underneath, and the toppings that crown it.
-import type { Station } from "../orders.ts";
+import type { Station } from "../economy/orders.ts";
 
 export const HALO_HALO: Station = {
   ingredients: [

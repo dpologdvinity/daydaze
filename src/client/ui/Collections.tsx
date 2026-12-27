@@ -12,19 +12,23 @@ import {
   CLOSET_SETS,
   setProgress,
   stickers,
-} from "../../game/collections.ts";
+} from "../../game/economy/collections.ts";
 import type { CraftSave } from "../../game/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../game/cooking.ts";
 import { RecipeRecords } from "./RecipeRecords.tsx";
-import type { PetSave } from "../../game/pet.ts";
+import type { PetSave } from "../../game/venues/outdoors/pet.ts";
 import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
-import { CROP_IDS, CROPS, type FarmSave } from "../../game/farm.ts";
+import {
+  CROP_IDS,
+  CROPS,
+  type FarmSave,
+} from "../../game/venues/outdoors/farm.ts";
 import {
   GARDEN_CROP_IDS,
   GARDEN_CROPS,
   type GardenSave,
-} from "../../game/garden.ts";
+} from "../../game/venues/outdoors/garden.ts";
 import { CropMasteryList } from "./CropMasteryList.tsx";
 import {
   fishProgress,
@@ -33,7 +37,7 @@ import {
 } from "../../game/fishJournal.ts";
 import { FISHING_SPOTS } from "../../game/minigames/fishing.ts";
 import { typedKeys } from "../../game/typed.ts";
-import type { Bests } from "../../game/prizes.ts";
+import type { Bests } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   PHOTO_ASSIGNMENTS,

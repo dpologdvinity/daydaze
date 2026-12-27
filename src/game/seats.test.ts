@@ -8,8 +8,8 @@ import { HOME_ORIGIN, SEATS, homeSeats, seatsIn } from "./seats.ts";
 import { seatSolidsOf } from "./seatSolids.ts";
 import { BLANKET_SEATS } from "./city/blankets.ts";
 import { pointInPolygon } from "./walk.ts";
-import { DINER_SEATS as KAMAYAN_DINERS } from "./kamayanHall.ts";
-import { DINER_SEATS as GALLERIA_DINERS } from "./galleria.ts";
+import { DINER_SEATS as KAMAYAN_DINERS } from "./venues/outdoors/kamayanHall.ts";
+import { DINER_SEATS as GALLERIA_DINERS } from "./venues/outdoors/galleria.ts";
 import { areaOf, isBlocked } from "./area.ts";
 
 test("every seat's approach point is on its room's floor", () => {

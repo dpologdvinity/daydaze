@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { setConsoleFunction } from "three";
 import { loadDialogue } from "../game/dialogue/pick.ts";
-import { unlockAllShoes } from "../game/shop.ts";
+import { unlockAllShoes } from "../game/economy/shop.ts";
 import { afterSceneReady } from "./world/ready.ts";
 import { App } from "./App.tsx";
 import { ReloadBoundary } from "./ui/ReloadBoundary.tsx";

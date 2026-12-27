@@ -8,7 +8,11 @@
 // already has it, behind the age gate in game/age.ts. Built once in `useMemo`.
 
 import type * as THREE from "three";
-import { BOUNDS, COUNTER, WALL_CASES } from "../../../game/greenHaze.ts";
+import {
+  BOUNDS,
+  COUNTER,
+  WALL_CASES,
+} from "../../../game/venues/nightlife/greenHaze.ts";
 import {
   BOX,
   DOWN,

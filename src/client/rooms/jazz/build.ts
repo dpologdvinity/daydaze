@@ -8,7 +8,13 @@
 // placed in ../JazzClub.tsx.
 
 import * as THREE from "three";
-import { BAND, BAR, BOUNDS, STAGE, TABLES } from "../../../game/jazzClub.ts";
+import {
+  BAND,
+  BAR,
+  BOUNDS,
+  STAGE,
+  TABLES,
+} from "../../../game/venues/nightlife/jazzClub.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

@@ -11,7 +11,7 @@ import {
   FOUL_Z,
   LANE_XS,
   PIT_END_Z,
-} from "../../../game/bowlingAlley.ts";
+} from "../../../game/venues/outdoors/bowlingAlley.ts";
 import {
   DOWN,
   FACE,

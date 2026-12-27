@@ -5,7 +5,7 @@ import {
   historyFull,
   confirmEveryReceipt,
 } from "./progression/hobbyHistory.ts";
-import { adopt, feed, validatePet } from "./pet.ts";
+import { adopt, feed, validatePet } from "./venues/outdoors/pet.ts";
 import {
   beginPetShow,
   cleanPetTraining,

@@ -7,7 +7,7 @@ import {
   FOUL_Z,
   LANE_XS,
   PLAY_LANE,
-} from "../../../game/bowlingAlley.ts";
+} from "../../../game/venues/outdoors/bowlingAlley.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/look.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";

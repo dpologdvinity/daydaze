@@ -2,7 +2,12 @@
 // vendors, finding a stall from the lane, and buying produce for coins.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CROPS, createDefaultFarm, sellProduce, type CropId } from "../farm.ts";
+import {
+  CROPS,
+  createDefaultFarm,
+  sellProduce,
+  type CropId,
+} from "../venues/outdoors/farm.ts";
 import { pickLine, seededRng } from "../dialogue/pick.ts";
 import { LINE_BANKS } from "../dialogue/index.ts";
 import {

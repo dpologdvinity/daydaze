@@ -5,7 +5,7 @@
 // cabinets, pinball and air hockey stay in ../ArcadeBar.tsx. The south side
 // stays open for the camera.
 
-import { BAR } from "../../../game/arcadeBar.ts";
+import { BAR } from "../../../game/venues/nightlife/arcadeBar.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

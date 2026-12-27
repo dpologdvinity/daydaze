@@ -6,7 +6,7 @@
 
 import { activeTier, allows, byTier } from "../../game/age.ts";
 import type { ClosetSave } from "../../game/closet.ts";
-import type { ShiftsSave } from "../../game/shifts.ts";
+import type { ShiftsSave } from "../../game/economy/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
@@ -35,7 +35,7 @@ import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/body.ts";
-import { type PurchaseResult, type ShopId } from "../../game/shop.ts";
+import { type PurchaseResult, type ShopId } from "../../game/economy/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
@@ -51,7 +51,7 @@ import type { PhotoContext } from "../../game/photoAssignments.ts";
 import { cityHour, readWeather } from "../city/daylight.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
-import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
+import { STORES as GALLERIA_STORES } from "../../game/venues/outdoors/galleria.ts";
 import {
   CocktailIcon,
   CollectionsIcon,
@@ -67,7 +67,7 @@ import {
 } from "./icons.tsx";
 import { holdChatSlot } from "./ChatBar.tsx";
 import { MoodSwitch } from "./MoodSwitch.tsx";
-import type { ChallengeSave } from "../../game/challenges.ts";
+import type { ChallengeSave } from "../../game/economy/challenges.ts";
 import type { MirrorTab } from "./MirrorPanel.tsx";
 
 import { seatsIn } from "../../game/seats.ts";

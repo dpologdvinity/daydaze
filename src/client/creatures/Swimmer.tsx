@@ -3,7 +3,10 @@
 // swim clip does the rest. Time runs slower under reduced motion.
 
 import { useRef, type JSX } from "react";
-import type { FishKind, SeaKind } from "../../game/creatures.ts";
+import type {
+  FishKind,
+  SeaKind,
+} from "../../game/venues/outdoors/creatures.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 

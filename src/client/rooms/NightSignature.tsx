@@ -14,7 +14,7 @@ import {
   confettiAt,
   laserAim,
   type NightLook,
-} from "../../game/nightLook.ts";
+} from "../../game/venues/nightlife/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";
 import { patchBlacklight, uvGlow } from "./shared/blacklight.ts";
 import { rand, shapeTexture } from "./shared/nightSprites.ts";

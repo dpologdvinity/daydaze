@@ -6,7 +6,7 @@
 // Four stalls sell a crop you can sell back at Sunny Acres Farm's stand
 // (farm.ts groceries) for more than it fetches there; the other four are
 // for browsing and chatting. Pure data and rules; FarmersMarket.tsx draws it.
-import { CROPS, type CropId, type FarmSave } from "../farm.ts";
+import { CROPS, type CropId, type FarmSave } from "../venues/outdoors/farm.ts";
 import {
   DEFAULT_LOOK,
   HAIR_COLORS,
@@ -14,7 +14,7 @@ import {
   SKINS,
   type Look,
 } from "../look.ts";
-import { spend } from "../wallet.ts";
+import { spend } from "../economy/wallet.ts";
 import type { Vec2 } from "../walk.ts";
 import { hash, pick } from "./hash.ts";
 import { MARKET_GREEN } from "./park.ts";

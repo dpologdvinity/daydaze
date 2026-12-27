@@ -4,7 +4,7 @@
 // Rules live in src/game/streak.ts; motion stops under prefers-reduced-motion
 // (styles.css).
 
-import type { StreakReward } from "../../game/streak.ts";
+import type { StreakReward } from "../../game/economy/streak.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
 interface StreakDesk {
