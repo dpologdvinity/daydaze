@@ -7,6 +7,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as ts from "typescript";
+import { CLIENT_SPECS, isClientSpec } from "./client-specs.ts";
+
+export { CLIENT_SPECS, isClientSpec };
 
 /** Every name a binding declares, through nested `[a, [b]]` and `{ a, b: c }` patterns. */
 function bindingNames(name: ts.BindingName): string[] {
@@ -90,27 +93,6 @@ function isTestCall(
     body !== undefined &&
     (ts.isArrowFunction(body) || ts.isFunctionExpression(body))
   );
-}
-
-/** Every Playwright spec file belonging to the sharded client suite. */
-export const CLIENT_SPECS = [
-  "adult.spec.ts",
-  "apartment-civic.spec.ts",
-  "avatar.spec.ts",
-  "budgets.spec.ts",
-  "city.spec.ts",
-  "dream-city.spec.ts",
-  "hud-a11y.spec.ts",
-  "venues.spec.ts",
-] as const;
-
-const CLIENT_SPEC_PATHS = new Set<string>(
-  CLIENT_SPECS.map((name) => `tests/${name}`),
-);
-
-/** True when `file` (repo-relative path) is one of the client suite specs. */
-export function isClientSpec(file: string): boolean {
-  return CLIENT_SPEC_PATHS.has(file);
 }
 
 /** Extracts test titles across every spec file in CLIENT_SPECS, in spec order. */

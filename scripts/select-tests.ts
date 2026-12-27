@@ -1,4 +1,4 @@
-// Picks which browser tests (CLIENT_SPECS in scripts/shard.ts)
+// Picks which browser tests (CLIENT_SPECS in scripts/client-specs.ts)
 // a pull request runs, from the files it changed and the test map: the source
 // modules and public assets each test loaded, recorded by tests/test-map.ts on
 // main's full runs. The Tests workflow pipes the PR's changed files in:
@@ -32,8 +32,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { isClientSpec } from "./client-specs.ts";
 import { isDocsOnly } from "./docs-only.ts";
-import { isClientSpec } from "./shard.ts";
 
 /** One recorded test: its title and the repo paths it loaded. */
 export interface TestMapEntry {

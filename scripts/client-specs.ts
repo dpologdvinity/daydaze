@@ -1,0 +1,24 @@
+// Single source of truth for the sharded Playwright client spec files.
+// Zero dependencies so lightweight CI jobs (like playwright.yml's plan job)
+// can import it without running npm ci.
+
+/** Every Playwright spec file belonging to the sharded client suite. */
+export const CLIENT_SPECS = [
+  "adult.spec.ts",
+  "apartment-civic.spec.ts",
+  "avatar.spec.ts",
+  "budgets.spec.ts",
+  "city.spec.ts",
+  "dream-city.spec.ts",
+  "hud-a11y.spec.ts",
+  "venues.spec.ts",
+] as const;
+
+const CLIENT_SPEC_PATHS = new Set<string>(
+  CLIENT_SPECS.map((name) => `tests/${name}`),
+);
+
+/** True when `file` (repo-relative path) is one of the client suite specs. */
+export function isClientSpec(file: string): boolean {
+  return CLIENT_SPEC_PATHS.has(file);
+}

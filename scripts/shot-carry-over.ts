@@ -18,9 +18,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { isClientSpec } from "./client-specs.ts";
 import { isDocsOnly } from "./docs-only.ts";
 import { knownShots, MAX_SHOTS, pickShots } from "./pr-shots.ts";
-import { isClientSpec } from "./shard.ts";
 
 /** An earlier approved run: the PR diff it approved and the run's id. */
 export interface Approved {
