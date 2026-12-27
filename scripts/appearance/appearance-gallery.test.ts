@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { assembleGallery, galleryHtml } from "./appearance-gallery.ts";
-import { appearanceCases } from "../src/client/avatar/appearanceCases.ts";
+import { appearanceCases } from "../../src/client/avatar/appearanceCases.ts";
 
 test("gallery labels are escaped and links are derived from safe case IDs", () => {
   const [row] = appearanceCases();
