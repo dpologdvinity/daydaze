@@ -3,8 +3,8 @@
 // tier's city plus these still fits 250 draw calls and 600k triangles.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lowTierCost } from "../../game/city/budget.ts";
-import { MESHY_TWINS } from "../../game/city/meshyStreet.ts";
+import { lowTierCost, meshyStreetCost } from "../../game/city/budget.ts";
+import { MESHY_TWINS, STREET_PROPS } from "../../game/city/meshyStreet.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { facadeStreetProps } from "./meshyFacadeProps.ts";
 
@@ -28,4 +28,13 @@ test("the facade props keep the low tier inside its budget everywhere", () => {
       if (cost.triangles > worst.tris) worst = { tris: cost.triangles, at };
     }
   assert.ok(worst.tris < 600_000, `${worst.tris} triangles at ${worst.at}`);
+});
+
+test("the Beachside vietnam-drinks-cart view prices the cart and stays within the low-tier budget", () => {
+  const at: Vec2 = [261, 276.8];
+  const props = meshyStreetCost(at, [...STREET_PROPS, ...FACADE]);
+  assert.ok(props.byModel["meshy/street/vietnam-drinks-cart-lo"] > 0);
+  const cost = lowTierCost(at, true, FACADE);
+  assert.ok(cost.drawCalls <= 250, `${cost.drawCalls} draw calls at ${at}`);
+  assert.ok(cost.triangles < 600_000, `${cost.triangles} triangles at ${at}`);
 });

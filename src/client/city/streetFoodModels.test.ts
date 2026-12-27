@@ -1,10 +1,11 @@
 // Shipped vendor models stay life-sized after meshopt decoding and instancing.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { test } from "node:test";
+import { after, before, describe, test } from "node:test";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { installDom } from "../test-dom.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { isMesh } from "../world/guards.ts";
 
@@ -41,3 +42,59 @@ for (const [name, min, max] of [
     assert.ok(Math.abs(bounds.min.y) < 0.01, "wheels rest on the ground");
   });
 }
+
+describe("partsOf disables transmissive materials to avoid a second city pass", () => {
+  let restoreDom: () => void;
+  let prevLocation: PropertyDescriptor | undefined;
+  let partsOf: (typeof import("./CityFurniture.tsx"))["partsOf"];
+
+  before(async () => {
+    restoreDom = installDom();
+    prevLocation = Object.getOwnPropertyDescriptor(globalThis, "location");
+    Object.defineProperty(globalThis, "location", {
+      value: window.location,
+      configurable: true,
+      writable: true,
+    });
+    ({ partsOf } = await import("./CityFurniture.tsx"));
+  });
+  after(() => {
+    if (prevLocation)
+      Object.defineProperty(globalThis, "location", prevLocation);
+    else Reflect.deleteProperty(globalThis, "location");
+    restoreDom();
+  });
+
+  test("converts transmissive glass to plain alpha blending without mutating the source", () => {
+    const source = new THREE.MeshPhysicalMaterial({
+      transmission: 1,
+      opacity: 1,
+    });
+    const opaqueGlass = new THREE.MeshPhysicalMaterial({
+      transmission: 0.8,
+      opacity: 0.15,
+    });
+    const group = new THREE.Group();
+    const geom = new THREE.BoxGeometry(1, 1, 1);
+    group.add(new THREE.Mesh(geom, source), new THREE.Mesh(geom, opaqueGlass));
+
+    const parts = partsOf(group, null, 1);
+    assert.equal(parts.length, 2);
+
+    for (const [i, expectedOpacity] of [0.3, 0.15].entries()) {
+      const mat = parts[i]?.material;
+      assert.ok(mat instanceof THREE.MeshPhysicalMaterial);
+      assert.equal(mat.transmission, 0);
+      assert.equal(mat.transparent, true);
+      assert.equal(mat.depthWrite, false);
+      assert.equal(mat.opacity, expectedOpacity);
+      parts[i]?.geometry.dispose();
+      mat.dispose();
+    }
+    assert.equal(source.transmission, 1);
+    assert.equal(source.opacity, 1);
+    source.dispose();
+    opaqueGlass.dispose();
+    geom.dispose();
+  });
+});

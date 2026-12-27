@@ -79,6 +79,17 @@ function collectParts<T>(
     if (!found) return;
     // own copy, so the daylight dimming below never touches a shared material
     const material = retexture?.(found.name) ?? found.clone();
+    // transmission makes three.js render the entire opaque scene a second time
+    // into a buffer: fake glass with plain alpha blending instead
+    if (
+      material instanceof THREE.MeshPhysicalMaterial &&
+      material.transmission > 0
+    ) {
+      material.transmission = 0;
+      material.transparent = true;
+      material.opacity = Math.min(material.opacity, 0.3);
+      material.depthWrite = false;
+    }
     if (material instanceof THREE.MeshStandardMaterial) {
       if (tint) material.color.multiply(tint);
       material.userData.base = material.color.clone();
