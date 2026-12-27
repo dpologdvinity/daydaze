@@ -136,6 +136,7 @@ export const SKY_UNIFORMS = {
   uHorizon: { value: new THREE.Color() },
   uGlow: { value: new THREE.Color() },
   uNeon: { value: 1 },
+  uLightning: { value: 0 },
 };
 
 function useCityClockReading<T>(

@@ -8,6 +8,7 @@
 
 import { playCachedSound } from "./soundFiles.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
+import { rainAudioLevels } from "../game/city/storm.ts";
 
 export type Ambience = "city" | "beach" | "aquarium" | "rink" | "haunted";
 import type { Surface } from "../game/surface.ts";
@@ -1035,4 +1036,150 @@ export function startSiren(): DistantLoop | null {
     sources.push(voice, wail);
   }
   return distantLoop(ctx, dest, mix, sources, 0.05);
+}
+
+/** A looping procedural rain and storm wind bed with smooth level updates. */
+export type RainLoop = {
+  setLevel: (rain: number, storm: number, sheltered?: boolean) => void;
+  stop: () => void;
+};
+
+/**
+ * Synthesizes steady rain patter (bandpass/highpass noise) layered with a
+ * swelling low wind bed that deepens during thunderstorms. Returns null while
+ * audio is locked or unavailable.
+ */
+export function startRainLoop(): RainLoop | null {
+  const out = sfx();
+  if (!out) return null;
+  try {
+    const { ctx, dest } = out;
+    const now = ctx.currentTime;
+    const buf = noiseBuffer(ctx);
+
+    const hissSource = ctx.createBufferSource();
+    hissSource.buffer = buf;
+    hissSource.loop = true;
+    const hissHp = ctx.createBiquadFilter();
+    hissHp.type = "highpass";
+    hissHp.frequency.setValueAtTime(1100, now);
+    const hissLp = ctx.createBiquadFilter();
+    hissLp.type = "lowpass";
+    hissLp.frequency.setValueAtTime(2100, now);
+    const hissGain = ctx.createGain();
+    hissGain.gain.setValueAtTime(0, now);
+    hissSource.connect(hissHp).connect(hissLp).connect(hissGain).connect(dest);
+
+    const windSource = ctx.createBufferSource();
+    windSource.buffer = buf;
+    windSource.loop = true;
+    const windLp = ctx.createBiquadFilter();
+    windLp.type = "lowpass";
+    windLp.frequency.setValueAtTime(240, now);
+    const windSwell = ctx.createGain();
+    windSwell.gain.setValueAtTime(0.75, now);
+    const windLfo = ctx.createOscillator();
+    windLfo.frequency.setValueAtTime(0.14, now);
+    const windDepth = ctx.createGain();
+    windDepth.gain.setValueAtTime(0.25, now);
+    windLfo.connect(windDepth).connect(windSwell.gain);
+    const windGain = ctx.createGain();
+    windGain.gain.setValueAtTime(0, now);
+    windSource
+      .connect(windLp)
+      .connect(windSwell)
+      .connect(windGain)
+      .connect(dest);
+
+    const sources: AudioScheduledSourceNode[] = [
+      hissSource,
+      windSource,
+      windLfo,
+    ];
+    for (const s of sources) s.start(now);
+
+    return {
+      setLevel: (rain, storm, sheltered = false) => {
+        const lv = rainAudioLevels(rain, storm, sheltered);
+        const t = ctx.currentTime;
+        hissGain.gain.setTargetAtTime(lv.hiss, t, 0.25);
+        hissLp.frequency.setTargetAtTime(lv.hissFreq, t, 0.25);
+        windGain.gain.setTargetAtTime(lv.wind, t, 0.35);
+        windLp.frequency.setTargetAtTime(lv.windFreq, t, 0.35);
+      },
+      stop: () => {
+        try {
+          const end = ctx.currentTime;
+          hissGain.gain.cancelScheduledValues(end);
+          windGain.gain.cancelScheduledValues(end);
+          hissGain.gain.setTargetAtTime(0, end, 0.12);
+          windGain.gain.setTargetAtTime(0, end, 0.12);
+          for (const s of sources) s.stop(end + 0.5);
+        } catch {
+          // already stopped
+        }
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A rolling thunderstorm clap: optional crisp crack for close strikes, a
+ * sweeping lowpass noise roar with staggered echoes, and a low sub thump.
+ */
+export function playThunder(strength = 1): boolean {
+  const out = sfx();
+  if (!out) return false;
+  const { ctx, dest } = out;
+  const now = ctx.currentTime;
+  const s = Math.max(0.2, Math.min(1, strength));
+  const length = 2.0 + s * 1.4;
+
+  // close strikes open with a brief sharp snap
+  if (s > 0.7) {
+    burst(ctx, dest, "bandpass", 920 + 280 * s, 0.14 * s, 0.26, 0, 0.8);
+  }
+
+  // main rolling roar sweeping down from mid-lows into deep rumble
+  const body = ctx.createBufferSource();
+  body.buffer = noiseBuffer(ctx);
+  const lp = ctx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.setValueAtTime(190 + 180 * s, now);
+  lp.frequency.exponentialRampToValueAtTime(62, now + length);
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.24 * s, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  body.connect(lp).connect(gain).connect(dest);
+  body.start(now, Math.random() * 0.5);
+  body.stop(now + length + 0.05);
+
+  // secondary echo bumps across the skyline
+  burst(
+    ctx,
+    dest,
+    "lowpass",
+    150,
+    0.12 * s,
+    0.9,
+    0.35 + Math.random() * 0.25,
+    0.7,
+  );
+  burst(
+    ctx,
+    dest,
+    "lowpass",
+    120,
+    0.09 * s,
+    1.1,
+    0.85 + Math.random() * 0.35,
+    0.7,
+  );
+
+  // sub-bass weight for headphones and speakers
+  tone(ctx, dest, 64 + 14 * s, 32, 0.1 * s, 0.9 + 0.4 * s);
+  return true;
 }

@@ -17,7 +17,16 @@ import {
   POINT_LIGHTS,
   RELOAD_DISTANCE,
 } from "../../game/city/tuning.ts";
-import { lightningAt } from "../../game/city/storm.ts";
+import {
+  STORM_FOG_COLOR,
+  STORM_HEMI_GROUND,
+  STORM_HEMI_SKY,
+  STORM_SUN_COLOR,
+  lightningAt,
+  stormHemiFactor,
+  stormSunFactor,
+  stormTint,
+} from "../../game/city/storm.ts";
 import { emergencyFlicker } from "../../game/city/blackout.ts";
 import { wallSeconds } from "../../game/clock.ts";
 import { stormClock } from "./eventClocks.ts";
@@ -66,12 +75,18 @@ import {
   disposeKindMeshes,
   writeKind,
 } from "./meshes.ts";
-import { useCityPower, useCityWeather, useDaylight } from "./daylight.ts";
+import {
+  SKY_UNIFORMS,
+  useCityPower,
+  useCityWeather,
+  useDaylight,
+} from "./daylight.ts";
 import {
   hemiShareWithHdri,
   SUN_NOON_INTENSITY,
 } from "../../game/city/daylight.ts";
 import { Rain } from "./Rain.tsx";
+import { StormAudio } from "./StormAudio.tsx";
 import { DustMotes } from "./DustMotes.tsx";
 import { installHeightFog } from "./heightFog.ts";
 import { sunMeshStore, sunShaftsLive } from "./sunShaftsState.ts";
@@ -80,7 +95,12 @@ import {
   createSunShaftsLook,
   sunShaftsLook,
 } from "../../game/city/atmosphere.ts";
-import { setWetSigns, setWetWeather, wetSurface } from "./wetSurface.ts";
+import {
+  setWetLightning,
+  setWetSigns,
+  setWetWeather,
+  wetSurface,
+} from "./wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
 import { useDressings } from "./season.ts";
 import { QueueCrowd } from "./QueueCrowd.tsx";
@@ -417,15 +437,18 @@ export function CityScene({
   const [hdriReady, setHdriReady] = useState(false);
   const hdriLit = hdriReady && !afterDark;
   const { rain, quiet, kind, storm } = useCityWeather();
+  const isStorm = kind === "storm";
+  const stormAmt = isStorm ? rain : 0;
   // the grid: 1, less in a blackout; scales only lit things (lights, windows)
   const power = useCityPower();
   useEffect(
     () =>
       setWetWeather(
         Math.max(kind === "snow" ? 0 : rain, realistic ? day.neon * 0.42 : 0),
-        day.neon,
+        Math.max(day.neon, stormAmt * 0.45),
+        stormAmt,
       ),
-    [rain, kind, day.neon, realistic],
+    [rain, kind, day.neon, realistic, stormAmt],
   );
   const background = useMemo(() => new THREE.Color(), []);
   // the grid changed: tint the lights emergency blue-white while it is down,
@@ -463,25 +486,32 @@ export function CityScene({
   useEffect(() => {
     stormNow.current = storm;
     // the storm is over: drop the last flash back to the steady light
-    if (storm === 0 && hemi.current) hemi.current.intensity = hemiBase.current;
+    if (storm === 0) {
+      if (hemi.current) hemi.current.intensity = hemiBase.current;
+      SKY_UNIFORMS.uLightning.value = 0;
+      setWetLightning(0);
+    }
   }, [storm]);
   const night = useRef(day.neon);
   useEffect(() => {
-    night.current = day.neon;
+    const litNeon = Math.max(day.neon, stormAmt * 0.42);
+    night.current = litNeon;
     // the signs' lights follow the hour between stream-ins too
     lights.current.forEach((light, i) => {
       const lit = (lightBase.current[i] ?? 0) > 0;
       if (!light || !lit) return;
-      lightBase.current[i] = LIGHT_INTENSITY * day.neon;
+      lightBase.current[i] = LIGHT_INTENSITY * litNeon;
       light.intensity = lightBase.current[i] * powerNow.current;
     });
-    background.setRGB(...day.horizon);
+    const bgTint = stormTint(day.horizon, STORM_FOG_COLOR, stormAmt * 0.92);
+    background.setRGB(bgTint[0], bgTint[1], bgTint[2]);
     if (fog.current) {
-      fog.current.color.setRGB(...day.fog);
+      const fogTint = stormTint(day.fog, STORM_FOG_COLOR, stormAmt * 0.88);
+      fog.current.color.setRGB(fogTint[0], fogTint[1], fogTint[2]);
       fog.current.density = cityFogDensity({
         sun: day.sun,
         rain,
-        storm: kind === "storm",
+        storm: isStorm,
         far,
       });
     }
@@ -516,26 +546,29 @@ export function CityScene({
 
         const sW = wSun / total;
         const mW = wMoon / total;
-        sun.current.color.setRGB(
+        const baseSun = [
           sunR * sW + moonR * mW,
           sunG * sW + moonG * mW,
           sunB * sW + moonB * mW,
-        );
-        sun.current.intensity =
-          total - (kind === "storm" ? 0.7 : 0.48) * rain * wSun;
+        ] as const;
+        const tintedSun = stormTint(baseSun, STORM_SUN_COLOR, stormAmt);
+        sun.current.color.setRGB(tintedSun[0], tintedSun[1], tintedSun[2]);
+        sun.current.intensity = wSun * stormSunFactor(rain, isStorm) + wMoon;
       }
     }
     if (hemi.current) {
-      hemi.current.color.setRGB(...day.hemiSky);
-      hemi.current.groundColor.setRGB(...day.hemiGround);
+      const hSky = stormTint(day.hemiSky, STORM_HEMI_SKY, stormAmt);
+      const hGround = stormTint(day.hemiGround, STORM_HEMI_GROUND, stormAmt);
+      hemi.current.color.setRGB(hSky[0], hSky[1], hSky[2]);
+      hemi.current.groundColor.setRGB(hGround[0], hGround[1], hGround[2]);
       // the daytime panorama carries the sky light, so the flat hemisphere
       // keeps only its hourly tint (hemiShareWithHdri)
       const share = hdriLit ? hemiShareWithHdri(day.neon) : 1;
-      hemiBase.current = day.hemi * share * (1 - 0.18 * rain);
+      hemiBase.current = day.hemi * share * stormHemiFactor(rain, stormAmt);
       hemi.current.intensity = hemiBase.current;
     }
-    dimForDay(meshes, day.neon, power);
-  }, [day, rain, kind, background, meshes, far, hdriLit, power]);
+    dimForDay(meshes, litNeon, power);
+  }, [day, rain, isStorm, stormAmt, background, meshes, far, hdriLit, power]);
 
   // Everything streamed into the city casts and receives the sun's shadow:
   // dolls, cars, trees, furniture and the El, as they mount. Surfaces only
@@ -607,12 +640,14 @@ export function CityScene({
       });
       lightSigns.current = plan.lights;
     }
-    // a thunderstorm: lightning pulses the hemisphere light (no new lights);
-    // reduced motion keeps the storm's steady dark light with no flashes
+    // a thunderstorm: lightning pulses the hemisphere light, clouds and wet
+    // puddles (no new lights); reduced motion keeps steady dark storm light
     if (stormNow.current > 0 && hemi.current) {
       const flash = reduced ? 0 : lightningAt(stormClock());
-      hemi.current.intensity =
-        hemiBase.current + LIGHTNING_BOOST * flash * stormNow.current;
+      const level = flash * stormNow.current;
+      hemi.current.intensity = hemiBase.current + LIGHTNING_BOOST * level;
+      SKY_UNIFORMS.uLightning.value = level;
+      setWetLightning(level);
     }
     // a blackout: the sign lights sag with the grid and the few that stay
     // lit run as flickering blue-white emergency lights (still the same real
@@ -720,7 +755,8 @@ export function CityScene({
             <CityHdri
               night={afterDark}
               sun={day.sun}
-              backdrop={day.sun >= 0.75}
+              storm={stormAmt}
+              backdrop={day.sun >= 0.75 && stormAmt < 0.05}
               onReady={setHdriReady}
               glass={realistic && reflections ? meshes : undefined}
             />
@@ -732,17 +768,17 @@ export function CityScene({
           <CityMaterialDetail meshes={meshes} ground={groundMaterial} />
         </Suspense>
       )}
-      {/* the panorama backs the city in full daylight; dawn, dusk and night
-          keep the shader dome, whose colors follow the hour */}
-      {(day.sun < 0.75 || tier === "low") && (
-        <CitySky night={day.neon} storm={kind === "storm" ? rain : 0} />
+      {/* the panorama backs the city in full daylight; dawn, dusk, night and
+          storms keep the shader dome */}
+      {(day.sun < 0.75 || tier === "low" || stormAmt > 0) && (
+        <CitySky night={day.neon} storm={stormAmt} />
       )}
       {tier !== "low" && !reduced && (
         <DustMotes
           sun={day.sun}
           golden={day.golden}
           rain={kind === "snow" ? 0 : rain}
-          storm={kind === "storm"}
+          storm={isStorm}
         />
       )}
       {rain > 0 && !reduced && (
@@ -751,8 +787,10 @@ export function CityScene({
           low={tier === "low"}
           night={day.neon}
           snow={kind === "snow"}
+          storm={stormAmt}
         />
       )}
+      <StormAudio rain={kind === "snow" ? 0 : rain} storm={stormAmt} />
       <hemisphereLight ref={hemi} args={["#8fa6ff", "#2a1038", 1.6]} />
       {Array.from({ length: lightCount }, (_, i) => (
         <pointLight

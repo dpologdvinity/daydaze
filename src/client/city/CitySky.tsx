@@ -41,6 +41,7 @@ uniform vec3 uHorizon;
 uniform vec3 uGlow;
 uniform float uNeon;
 uniform float uStorm;
+uniform float uLightning;
 uniform float uTime;
 uniform float uMotion;
 uniform float uCamZ;
@@ -124,7 +125,31 @@ void main() {
 
   // below the horizon: the horizon's own color, so the sea can fade into it
   if (up < 0.0) col = horizonColor(uHorizon, uGlow, vDir.z / max(length(vDir.xz), 0.0001));
-  col = mix(col, vec3(0.17, 0.20, 0.25), uStorm * 0.72 * smoothstep(0.0, 0.25, up));
+  if (uStorm > 0.0) {
+    // Heavy linear-space thunderheads: dark brooding bellies overhead, slate
+    // mist matching STORM_FOG_COLOR at the horizon (no blinding white band),
+    // and subtle internal lightning glow when flashes are allowed.
+    vec3 stormHorizon = vec3(0.04, 0.055, 0.085);
+    vec3 stormZenith = vec3(0.014, 0.020, 0.032);
+    float upClamped = max(up, 0.0);
+    vec2 sp = vDir.xz / (upClamped + 0.22) * 1.45 + vec2(uTime * 0.035 * uMotion, uTime * 0.012 * uMotion);
+    float deck = cloudNoise(sp);
+    float anvil = cloudNoise(sp * 2.1 - vec2(uTime * 0.02 * uMotion, 3.7));
+    float billow = smoothstep(0.28, 0.78, deck * 0.7 + anvil * 0.35);
+    vec3 stormSky = mix(stormHorizon, stormZenith, smoothstep(0.0, 0.55, upClamped));
+    vec3 cloudBreak = vec3(0.085, 0.105, 0.145);
+    vec3 cloudBelly = vec3(0.011, 0.015, 0.024);
+    vec3 stormClouds = mix(cloudBreak, cloudBelly, billow);
+    float cloudMask = smoothstep(0.02, 0.26, upClamped);
+    stormSky = mix(stormSky, stormClouds, cloudMask * 0.9);
+    // Distant skyline drops into dark storm haze instead of glowing white.
+    vec3 stormTower = mix(vec3(0.022, 0.028, 0.040), stormHorizon, 0.55) + vec3(0.09, 0.075, 0.045) * lit * 0.5;
+    stormSky = mix(stormSky, stormTower, edge * 0.85);
+    // Internal sheet-lightning illumination inside cloud breaks (0 under reduced motion).
+    float sheet = uLightning * (1.0 - billow * 0.55) * smoothstep(0.02, 0.35, upClamped);
+    stormSky += vec3(0.32, 0.38, 0.52) * sheet;
+    col = mix(col, stormSky, clamp(uStorm * 0.96, 0.0, 1.0));
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -232,11 +257,11 @@ export function CitySky({
     root.position.copy(camera.position);
     uCamZ.value = camera.position.z;
   });
-  // the stars come out as the day goes
+  // the stars come out as the day goes, hidden behind storm clouds
   useEffect(() => {
     const stars = root.children[1];
-    if (stars) stars.visible = night > 0.3;
-  }, [root, night]);
+    if (stars) stars.visible = night > 0.3 && storm < 0.4;
+  }, [root, night, storm]);
 
   useEffect(() => () => disposeSky(root), [root]);
 

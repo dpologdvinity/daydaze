@@ -72,17 +72,122 @@ export function stormStrength(t: number): number {
 /** Seconds in one lightning window; each may hold one double flash. */
 const FLASH_WINDOW = 6;
 
+/** Linear storm mist color that fog and horizon settle toward at full storm. */
+export const STORM_FOG_COLOR: readonly [number, number, number] = [
+  0.04, 0.055, 0.085,
+];
+/** Linear cool desaturated storm sunlight color. */
+export const STORM_SUN_COLOR: readonly [number, number, number] = [
+  0.58, 0.66, 0.78,
+];
+/** Linear hemisphere sky color during a full thunderstorm. */
+export const STORM_HEMI_SKY: readonly [number, number, number] = [
+  0.22, 0.28, 0.38,
+];
+/** Linear hemisphere ground bounce color during a full thunderstorm. */
+export const STORM_HEMI_GROUND: readonly [number, number, number] = [
+  0.09, 0.11, 0.15,
+];
+
+/** The lightning window index for clock time `t`. */
+export function lightningWindow(t: number): number {
+  return Math.floor(t / FLASH_WINDOW);
+}
+
+export type StormStrike = {
+  /** Clock time (s) of the main flash. */
+  at: number;
+  /** Clock time (s) when the thunder clap arrives after its distance delay. */
+  thunderAt: number;
+  /** Relative strength 0.55..1 (scales thunder crack and rumble loudness). */
+  strength: number;
+};
+
+/** Whether window `window` contains a strike, and its timing and strength. */
+export function stormStrike(window: number): StormStrike | null {
+  if (hash2(window, 6.02) > 0.55) return null;
+  const at = window * FLASH_WINDOW + hash2(window, 1.9) * 4;
+  const delay = 0.35 + 1.85 * hash2(window, 8.71);
+  const strength = 0.55 + 0.45 * hash2(window, 4.13);
+  return { at, thunderAt: at + delay, strength };
+}
+
 /**
  * The lightning at clock time `t`, 0..1: some windows hold a flash, a bright
  * strike with a weaker echo a moment later. Pure on the clock (so everyone
  * sees the same strike) and allocation-free, as the scene reads it each frame.
  */
 export function lightningAt(t: number): number {
-  const window = Math.floor(t / FLASH_WINDOW);
+  const window = lightningWindow(t);
   if (hash2(window, 6.02) > 0.55) return 0;
   const at = secondsSince(t, window * FLASH_WINDOW + hash2(window, 1.9) * 4);
   if (at < 0) return 0;
   if (at < 0.12) return 1 - at / 0.12;
   if (at >= 0.25 && at < 0.5) return 0.6 * (1 - (at - 0.25) / 0.25);
   return 0;
+}
+
+/**
+ * Returns the next due thunder strike (after `lastWindow`) at clock time `t`,
+ * or null when none has arrived yet. Checks the previous window too so a
+ * thunder delay that crosses a 6 s boundary still fires.
+ */
+export function thunderStrikeAt(
+  t: number,
+  lastWindow: number,
+): { window: number; strength: number } | null {
+  const now = lightningWindow(t);
+  for (let w = now - 1; w <= now; w++) {
+    if (w <= lastWindow) continue;
+    const strike = stormStrike(w);
+    if (strike && t >= strike.thunderAt) {
+      return { window: w, strength: strike.strength };
+    }
+  }
+  return null;
+}
+
+/** Linearly mixes `base` toward `target` by clamped `amount` (0..1). */
+export function stormTint(
+  base: readonly [number, number, number],
+  target: readonly [number, number, number],
+  amount: number,
+  out: [number, number, number] = [0, 0, 0],
+): [number, number, number] {
+  const k = Math.max(0, Math.min(1, amount));
+  const inv = 1 - k;
+  out[0] = base[0] * inv + target[0] * k;
+  out[1] = base[1] * inv + target[1] * k;
+  out[2] = base[2] * inv + target[2] * k;
+  return out;
+}
+
+/** Directional sun multiplier for rain (0..1) and whether it is a thunderstorm. */
+export function stormSunFactor(rain: number, isStorm: boolean): number {
+  const r = Math.max(0, Math.min(1, rain));
+  return 1 - (isStorm ? 0.88 : 0.48) * r;
+}
+
+/** Hemisphere light multiplier for rain (0..1) and storm intensity (0..1). */
+export function stormHemiFactor(rain: number, storm: number): number {
+  const r = Math.max(0, Math.min(1, rain));
+  const s = Math.max(0, Math.min(1, storm));
+  return (1 - 0.18 * r) * (1 - 0.5 * s);
+}
+
+/** Target levels and filter cutoffs for the procedural rain and wind bed. */
+export function rainAudioLevels(
+  rain: number,
+  storm: number,
+  sheltered = false,
+): { hiss: number; hissFreq: number; wind: number; windFreq: number } {
+  const r = Math.max(0, Math.min(1, rain));
+  const s = Math.max(0, Math.min(1, storm));
+  const muffle = sheltered ? 0.28 : 1;
+  return {
+    hiss: r * (0.045 + 0.055 * s) * muffle,
+    hissFreq: (sheltered ? 1100 : 2100) + (sheltered ? 500 : 1900) * s,
+    wind: r * (0.015 + 0.075 * s) * muffle,
+    windFreq: (sheltered ? 170 : 240) + (sheltered ? 110 : 220) * s,
+  };
 }
