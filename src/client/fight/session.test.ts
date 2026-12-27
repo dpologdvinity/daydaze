@@ -257,7 +257,7 @@ if (!IN_ONLINE_CHILD) {
       startNpc(0, 10, 0);
       assert.equal(fightHud.get().bout, null);
 
-      fightPosition.venue = "lobby";
+      fightPosition.venue = "plaza";
       startNpc(0, 0.5, 0);
       assert.equal(fightHud.get().bout, null);
 
