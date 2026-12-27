@@ -1,5 +1,7 @@
 // A local police unit responds to player heat. Traffic and Chase reuse its pose
-// for the cruiser body, lights and siren.
+// for the cruiser body, lights and siren. Wait until the canvas renders its
+// first 10 frames so players resuming a wanted courier contract aren't arrested
+// during initial shader compilation.
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
@@ -63,7 +65,13 @@ export function PlayerPursuit({ player }: { player: Player }) {
       const now = performance.now();
       const dt = Math.min(150, now - previous);
       previous = now;
-      if (!isSceneReady() || document.hidden) {
+      const frames = Number(canvas.dataset.frames ?? 0);
+      if (
+        !isSceneReady() ||
+        document.hidden ||
+        !Number.isFinite(frames) ||
+        frames < 10
+      ) {
         captureMs = 0;
         return;
       }
