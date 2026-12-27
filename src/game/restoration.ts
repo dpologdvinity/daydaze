@@ -5,6 +5,7 @@ import type { Stash } from "./home/stash.ts";
 export const ANTIQUE_PRICE = 25;
 export const DEFAULT_RESTORATION_SOURCE = "Thrift Temple";
 export const MAX_PROVENANCE_SOURCE_LEN = 64;
+const MAX_DATE_MS = 8_640_000_000_000_000;
 export const RESTORED_TABLES = [
   "restored-natural-table",
   "restored-walnut-table",
@@ -76,7 +77,10 @@ function cleanSource(value: unknown): string | undefined {
 }
 
 function cleanTimestamp(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= MAX_DATE_MS
     ? value
     : undefined;
 }

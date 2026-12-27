@@ -146,6 +146,7 @@ test("malformed provenance fields are dropped while valid fields survive", () =>
     0,
     -100,
     12.5,
+    8_640_000_000_000_001,
     Number.NaN,
     Number.POSITIVE_INFINITY,
     "123",
@@ -255,6 +256,22 @@ test("formatProvenance and formatRestorationStage produce clear deterministic la
     "Acquired Nov 15, 2026",
   );
 
+  assert.equal(
+    formatProvenance({
+      stage: "finished",
+      finish: "walnut",
+      acquiredAt: 8_640_000_000_000_001,
+      finishedAt: 8_640_000_000_000_001,
+    }),
+    "",
+  );
+  assert.equal(
+    formatProvenance({
+      stage: "worn",
+      acquiredAt: 8_640_000_000_000_000,
+    }),
+    "Acquired Sep 13, 275760",
+  );
   assert.equal(formatRestorationStage({ stage: "worn" }), "Stage 1/4 · Worn");
   assert.equal(
     formatRestorationStage({ stage: "cleaned" }),
