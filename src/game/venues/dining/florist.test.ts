@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   addStem,
   arrange,
+  bouquetHarmonyLabel,
   bouquetPrice,
   buyBouquet,
   emptyBouquet,
@@ -93,6 +94,23 @@ test("the harmony label climbs with variety", () => {
   assert.equal(
     harmonyLabel(stems(["rose", "sunflower", "lily", "eucalyptus", "peony"])),
     "A showstopper",
+  );
+});
+
+test("bouquetHarmonyLabel pairs the harmony verdict with counted stem names", () => {
+  const stems = (list: Stem[]): Bouquet => ({ ...bouquet, stems: list });
+  assert.equal(bouquetHarmonyLabel(emptyBouquet()), "Just getting started");
+  assert.equal(
+    bouquetHarmonyLabel(stems(["rose", "rose", "rose"])),
+    "Just getting started — 3 Rose",
+  );
+  assert.equal(
+    bouquetHarmonyLabel(stems(["rose", "daisy", "rose", "basil"])),
+    "Lovely mix — 2 Rose, 1 Daisy, 1 Basil",
+  );
+  assert.equal(
+    bouquetHarmonyLabel(stems(["sunflower", "rose", "daisy", "basil"])),
+    "A showstopper — 1 Sunflower, 1 Rose, 1 Daisy, 1 Basil",
   );
 });
 

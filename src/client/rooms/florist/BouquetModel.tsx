@@ -112,14 +112,17 @@ export function StemCluster({
 
 /**
  * The bouquet as a whole: its stems fanned from the base (see arrange) with
- * the wrap and ribbon around them, or standing in a glass vase when `vase`.
+ * the wrap and ribbon around them, standing in a built-in vase when `vase`,
+ * or stems alone when `bare` (inside a placed furniture vase).
  */
 export function BouquetModel({
   bouquet,
   vase = false,
+  bare = false,
 }: {
   bouquet: Pick<Bouquet, "stems" | "wrap" | "ribbon" | "vaseStyle">;
   vase?: boolean;
+  bare?: boolean;
 }) {
   const byKind = useMemo(() => {
     const poses = arrange(bouquet.stems.length);
@@ -141,7 +144,7 @@ export function BouquetModel({
           <StemCluster key={stem} stem={stem} placements={list} />
         ) : null;
       })}
-      {vase && bouquet.vaseStyle === "ceramic" ? (
+      {bare ? null : vase && bouquet.vaseStyle === "ceramic" ? (
         <CityHobbyProp
           model="baluster-vase"
           width={0.32}
