@@ -52,7 +52,7 @@ import {
   POOL,
   samplePath,
   type Slide,
-} from "../../game/waterPark.ts";
+} from "../../game/venues/water/waterPark.ts";
 import {
   createWalker,
   markSeatExit,
@@ -117,7 +117,11 @@ import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
 import { gaitOf } from "../../game/gaits.ts";
-import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
+import {
+  paceIn,
+  waterState,
+  type WaterState,
+} from "../../game/venues/water/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import type { Water } from "./water.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -3,7 +3,7 @@
 // concourse along the front with a bench and the starter's hut. One layout,
 // shared by the room's floor and blockers (rooms.ts), its seats and the
 // client's scene.
-import { HOLES, type Vec2 } from "./minigames/minigolf.ts";
+import { HOLES, type Vec2 } from "../../minigames/minigolf.ts";
 
 /** Where each hole's origin (its tee) sits in the room: x, and z for all. */
 export const HOLE_XS: readonly number[] = [-7, -1.5, 5.5];

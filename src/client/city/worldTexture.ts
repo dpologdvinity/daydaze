@@ -315,7 +315,7 @@ const boxMaps = new Map<string, ReturnType<typeof groundMaps>>();
 
 /**
  * A shared, box-mapped PBR material from a CC0 set in public/textures/<id>/
- * (fetched by scripts/fetch-textures.ts). `color` tints the photo; `scale`
+ * (fetched by scripts/assets/fetch-textures.ts). `color` tints the photo; `scale`
  * repeats per meter. Same arguments, same material, across every room.
  */
 export function surface(

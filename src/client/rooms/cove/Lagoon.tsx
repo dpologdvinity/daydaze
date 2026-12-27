@@ -5,7 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { SAND, WATER_Y } from "../../../game/mermaidCove.ts";
+import { SAND, WATER_Y } from "../../../game/venues/water/mermaidCove.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { causticTex, rippleTex } from "../waterpark/materials.ts";
 

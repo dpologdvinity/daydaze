@@ -10,7 +10,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Vec3 } from "../../game/amusementPark.ts";
+import type { Vec3 } from "../../game/venues/water/amusementPark.ts";
 import {
   BAR,
   DJ_BOOTH,

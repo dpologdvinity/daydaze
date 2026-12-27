@@ -3,7 +3,7 @@
 // scene (WaterGuns.tsx) can draw the stream and the soaked floatie.
 
 import { lobIn, type Flight, type Vec3 } from "../../../game/motion/ball.ts";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import {
   BATTLE_SECONDS,
   battleOver,

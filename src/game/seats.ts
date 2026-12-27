@@ -14,7 +14,7 @@ import * as LAB from "./espressoLab.ts";
 import * as ROOF from "./minigames/hotelRooftop.ts";
 import * as BOOKS from "./bookshop.ts";
 import * as SUCRE from "./patisserie.ts";
-import * as SURF from "./surfShack.ts";
+import * as SURF from "./venues/water/surfShack.ts";
 import * as DRIVE from "./driveIn.ts";
 import * as CELLAR from "./venues/nightlife/wineBar.ts";
 import * as DOME from "./dome.ts";
@@ -27,13 +27,13 @@ import * as SKATEPARK from "./skatepark.ts";
 import * as GRIDIRON from "./minigames/gridiron.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
 import * as GYM from "./gym.ts";
-import * as MARINA from "./marina.ts";
+import * as MARINA from "./venues/water/marina.ts";
 import * as COURTSIDE from "./courtside.ts";
-import * as COVE from "./mermaidCove.ts";
+import * as COVE from "./venues/water/mermaidCove.ts";
 import * as DINER from "./skateDiner.ts";
 import { PARLOR, SALON } from "./salon.ts";
 import * as STADIUM from "./stadium.ts";
-import { BENCH_SEATS as LINKS_BENCH } from "./lagoonLinks.ts";
+import { BENCH_SEATS as LINKS_BENCH } from "./venues/water/lagoonLinks.ts";
 import {
   FOUNTAIN,
   SQUARE_BENCHES,
