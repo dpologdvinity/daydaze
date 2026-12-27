@@ -3,7 +3,7 @@
 // model fails to load.
 import { Color } from "three";
 import { meshyDir } from "../../../game/meshyModels.ts";
-import { VITRINE } from "../../../game/violetHourDecor.ts";
+import { VITRINE } from "../../../game/venues/nightlife/violetHourDecor.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 

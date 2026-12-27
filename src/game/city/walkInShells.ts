@@ -12,8 +12,8 @@ import * as KAMAYAN from "../kamayanHall.ts";
 import * as UBE_BAKERY from "../venues/dining/ubeBakery.ts";
 import * as BOWLING from "../bowlingAlley.ts";
 import * as KARAOKE from "../karaoke/karaoke.ts";
-import * as LA_NOCHE from "../laNoche.ts";
-import * as WAREHOUSE from "../warehouse.ts";
+import * as LA_NOCHE from "../venues/nightlife/laNoche.ts";
+import * as WAREHOUSE from "../venues/nightlife/warehouse.ts";
 import * as BOOKS from "../venues/dining/bookshop.ts";
 import * as MOTORS from "../venues/dining/dealership.ts";
 import * as GALLERY from "../gallery.ts";
@@ -25,7 +25,7 @@ import {
   POTTERY_FLOOR,
   PULSE_FLOOR,
   VELVET_ROOM_FLOOR,
-} from "../clubFloors.ts";
+} from "../venues/nightlife/clubFloors.ts";
 import { POOL_BLOCKER } from "../events/sealShow.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";

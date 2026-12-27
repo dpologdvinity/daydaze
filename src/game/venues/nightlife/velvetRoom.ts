@@ -3,7 +3,7 @@
 // floor with its solid footprint, and the crescent banquette against the east
 // wall. One layout, shared by the room's blockers (rooms.ts), its seats and the
 // client's scene (src/client/rooms/VelvetRoom.tsx, velvet/).
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /** A model's native bounding box in meters: width (x), height (y), depth (z). */
 export type ModelSize = { w: number; h: number; d: number };

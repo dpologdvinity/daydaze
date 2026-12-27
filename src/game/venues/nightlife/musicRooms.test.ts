@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MUSIC_ROOMS, isMusicRoom } from "./musicRooms.ts";
-import { ROOMS } from "./rooms.ts";
+import { ROOMS } from "../../rooms.ts";
 
 test("music rooms include vinyl vault, karaoke, and DJ venues", () => {
   assert.ok(isMusicRoom("vinyl-vault"));

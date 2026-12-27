@@ -25,7 +25,7 @@ import {
   SERVER,
   TABLE_HALF,
   TABLES,
-} from "../../game/lune.ts";
+} from "../../game/venues/nightlife/lune.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { ADULT_OK } from "../adult.ts";
 import { surface } from "../city/worldTexture.ts";
