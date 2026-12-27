@@ -25,4 +25,4 @@ The network protocol and shared data shapes for multiplayer. The room server, va
 
 ## Notes
 
-- Treat everything from the network as untrusted: validate before use. Threat model and known gaps are in `docs/security.md`.
+- Treat everything from the network as untrusted: validate before use. Threat model and known gaps are in `docs/guides/security.md`.
