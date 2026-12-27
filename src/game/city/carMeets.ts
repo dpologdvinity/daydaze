@@ -15,6 +15,12 @@ export type CarMeet = {
   ends: number;
 };
 export type CarMeetJournal = { slot: number; attended: number };
+export type UpcomingMeet = CarMeet & {
+  starts: number;
+  stationId: string;
+  stationName: string;
+  attended: boolean;
+};
 
 export function meetAt(now: number): CarMeet {
   const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
@@ -27,6 +33,31 @@ export function meetAt(now: number): CarMeet {
     at: [outX(station, 10), (station.z0 + station.z1) / 2],
     ends: (slot + 1) * MEET_SLOT_MS,
   };
+}
+
+/** Upcoming rotating car meets starting with the slot active at `now`. */
+export function upcomingMeets(
+  now: number,
+  count: number,
+  journal?: CarMeetJournal,
+): UpcomingMeet[] {
+  const limit = Number.isFinite(count) ? Math.floor(count) : 0;
+  if (limit <= 0) return [];
+  const startSlot = meetAt(now).slot;
+  const lastAttendedSlot = journal?.slot ?? -1;
+  const meets: UpcomingMeet[] = [];
+  for (let i = 0; i < limit; i++) {
+    const starts = (startSlot + i) * MEET_SLOT_MS;
+    const meet = meetAt(starts);
+    meets.push({
+      ...meet,
+      starts,
+      stationId: meet.station.id,
+      stationName: meet.station.name,
+      attended: lastAttendedSlot >= meet.slot,
+    });
+  }
+  return meets;
 }
 
 export function cleanCarMeetJournal(

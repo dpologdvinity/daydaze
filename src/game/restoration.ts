@@ -1,17 +1,135 @@
-// The thrift restoration steps and their one-time placeable reward.
+// The thrift restoration steps, their provenance, and their one-time placeable reward.
 import { spend } from "./economy/wallet.ts";
 import type { Stash } from "./home/stash.ts";
 
 export const ANTIQUE_PRICE = 25;
+export const DEFAULT_RESTORATION_SOURCE = "Thrift Temple";
+export const MAX_PROVENANCE_SOURCE_LEN = 64;
+const MAX_DATE_MS = 8_640_000_000_000_000;
 export const RESTORED_TABLES = [
   "restored-natural-table",
   "restored-walnut-table",
 ] as const;
+
 export type RestorationFinish = "natural" | "walnut";
+export type RestorationStage = "worn" | "cleaned" | "sanded" | "finished";
+
+export type RestorationProvenance = {
+  /** Where the piece was acquired (for example, "Thrift Temple"). */
+  source?: string;
+  /** Epoch milliseconds when the piece was bought. */
+  acquiredAt?: number;
+  /** Epoch milliseconds when the restoration was finished. */
+  finishedAt?: number;
+};
+
 export type Restoration =
-  | { stage: "worn" | "cleaned" | "sanded" }
-  | { stage: "finished"; finish: RestorationFinish };
+  | ({ stage: "worn" | "cleaned" | "sanded" } & RestorationProvenance)
+  | ({ stage: "finished"; finish: RestorationFinish } & RestorationProvenance);
+
 export type RestorationAction = "buy" | "clean" | "sand" | RestorationFinish;
+
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+const STAGE_LABELS: Record<RestorationStage, string> = {
+  worn: "Stage 1/4 · Worn",
+  cleaned: "Stage 2/4 · Cleaned",
+  sanded: "Stage 3/4 · Sanded",
+  finished: "Stage 4/4 · Finished",
+};
+
+function hasControlChars(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
+function readField(value: object, key: string): unknown {
+  return key in value ? Reflect.get(value, key) : undefined;
+}
+
+function cleanSource(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > MAX_PROVENANCE_SOURCE_LEN ||
+    hasControlChars(trimmed)
+  ) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+function cleanTimestamp(value: unknown): number | undefined {
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= MAX_DATE_MS
+    ? value
+    : undefined;
+}
+
+function cleanProvenance(
+  value: object,
+  allowFinishedAt: boolean,
+): RestorationProvenance {
+  const source = cleanSource(readField(value, "source"));
+  const acquiredAt = cleanTimestamp(readField(value, "acquiredAt"));
+  const rawFinishedAt = allowFinishedAt
+    ? cleanTimestamp(readField(value, "finishedAt"))
+    : undefined;
+  const finishedAt =
+    rawFinishedAt !== undefined &&
+    (acquiredAt === undefined || rawFinishedAt >= acquiredAt)
+      ? rawFinishedAt
+      : undefined;
+  return {
+    ...(source !== undefined ? { source } : {}),
+    ...(acquiredAt !== undefined ? { acquiredAt } : {}),
+    ...(finishedAt !== undefined ? { finishedAt } : {}),
+  };
+}
+
+function formatUtcDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  return `${SHORT_MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+}
+
+/** Formats a restoration project's provenance summary deterministically. */
+export function formatProvenance(restoration: Restoration): string {
+  const { source, acquiredAt, finishedAt } = cleanProvenance(
+    restoration,
+    restoration.stage === "finished",
+  );
+  const parts: string[] = [];
+  if (source !== undefined) parts.push(`From ${source}`);
+  if (acquiredAt !== undefined)
+    parts.push(`Acquired ${formatUtcDate(acquiredAt)}`);
+  if (finishedAt !== undefined)
+    parts.push(`Restored ${formatUtcDate(finishedAt)}`);
+  return parts.join(" · ");
+}
+
+/** Formats the restoration stage progress label for display. */
+export function formatRestorationStage(restoration: Restoration): string {
+  return STAGE_LABELS[restoration.stage];
+}
 
 export function cleanRestoration(value: unknown): Restoration | undefined {
   if (typeof value !== "object" || value === null || !("stage" in value))
@@ -20,35 +138,76 @@ export function cleanRestoration(value: unknown): Restoration | undefined {
     value.stage === "worn" ||
     value.stage === "cleaned" ||
     value.stage === "sanded"
-  )
-    return { stage: value.stage };
+  ) {
+    return { stage: value.stage, ...cleanProvenance(value, false) };
+  }
   if (
     value.stage === "finished" &&
     "finish" in value &&
     (value.finish === "natural" || value.finish === "walnut")
-  )
-    return { stage: "finished", finish: value.finish };
+  ) {
+    return {
+      stage: "finished",
+      finish: value.finish,
+      ...cleanProvenance(value, true),
+    };
+  }
   return undefined;
 }
+
 export function restoreFurniture<
   T extends { coins: number; stash: Stash; restoration?: Restoration },
->(save: T, action: RestorationAction): T | null {
-  const stage = save.restoration?.stage;
+>(save: T, action: RestorationAction, now: number = Date.now()): T | null {
+  const current = save.restoration;
+  const stage = current?.stage;
   if (action === "buy" && !stage) {
     const coins = spend(save.coins, ANTIQUE_PRICE);
-    return coins === null
-      ? null
-      : { ...save, coins, restoration: { stage: "worn" } };
-  }
-  if (action === "clean" && stage === "worn")
-    return { ...save, restoration: { stage: "cleaned" } };
-  if (action === "sand" && stage === "cleaned")
-    return { ...save, restoration: { stage: "sanded" } };
-  if ((action === "natural" || action === "walnut") && stage === "sanded") {
-    const id = action === "natural" ? RESTORED_TABLES[0] : RESTORED_TABLES[1];
+    if (coins === null) return null;
+    const acquiredAt = cleanTimestamp(now);
     return {
       ...save,
-      restoration: { stage: "finished", finish: action },
+      coins,
+      restoration: {
+        stage: "worn",
+        source: DEFAULT_RESTORATION_SOURCE,
+        ...(acquiredAt !== undefined ? { acquiredAt } : {}),
+      },
+    };
+  }
+  if (current && action === "clean" && stage === "worn") {
+    return {
+      ...save,
+      restoration: { stage: "cleaned", ...cleanProvenance(current, false) },
+    };
+  }
+  if (current && action === "sand" && stage === "cleaned") {
+    return {
+      ...save,
+      restoration: { stage: "sanded", ...cleanProvenance(current, false) },
+    };
+  }
+  if (
+    current &&
+    (action === "natural" || action === "walnut") &&
+    stage === "sanded"
+  ) {
+    const id = action === "natural" ? RESTORED_TABLES[0] : RESTORED_TABLES[1];
+    const provenance = cleanProvenance(current, false);
+    const rawFinishedAt = cleanTimestamp(now);
+    const finishedAt =
+      rawFinishedAt !== undefined &&
+      (provenance.acquiredAt === undefined ||
+        rawFinishedAt >= provenance.acquiredAt)
+        ? rawFinishedAt
+        : undefined;
+    return {
+      ...save,
+      restoration: {
+        stage: "finished",
+        finish: action,
+        ...provenance,
+        ...(finishedAt !== undefined ? { finishedAt } : {}),
+      },
       stash: { ...save.stash, [id]: (save.stash[id] ?? 0) + 1 },
     };
   }

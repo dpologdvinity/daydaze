@@ -4283,9 +4283,12 @@ const SHOTS: {
   {
     // the thunderstorm at midday: forced storm weather over Downtown Plaza, 100 s in
     // (full strength; held under a lightning-free moment is not guaranteed,
-    // the steady storm lighting is what the shot judges)
+    // the steady storm lighting is what the shot judges). Camera sits across the
+    // plaza angled down the open avenue corridor above the wet street without
+    // hitting OrbitControls maxPolarAngle.
     name: "city-storm",
-    query: "room=city&view=room&time=14:00&storm=100&at=0,24&cam=0,2,30,0,30,8",
+    query:
+      "room=city&view=room&time=14:00&storm=100&at=0,24&cam=-10,4.2,36,2,2.0,4",
     act: furnitureReady,
   },
   {

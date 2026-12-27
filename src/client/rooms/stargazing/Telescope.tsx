@@ -59,7 +59,7 @@ export function Telescope({
     () => telescopeDesk.set({ requested: false, open: false }),
     [],
   );
-  useEndOnUnmount(end);
+  useEndOnUnmount(end, telescopeDesk);
   return (
     <group position={[TELESCOPE_SITE[0], 0, TELESCOPE_SITE[1]]}>
       <CityHobbyProp

@@ -98,6 +98,24 @@ export function harmonyLabel(bouquet: Bouquet): string {
 }
 
 /**
+ * Summarizes the bouquet's harmony verdict alongside its counted stems, e.g.
+ * `"Lovely mix — 2 Rose, 1 Daisy, 1 Basil"`.
+ */
+export function bouquetHarmonyLabel(bouquet: Bouquet): string {
+  const verdict = harmonyLabel(bouquet);
+  if (bouquet.stems.length === 0) return verdict;
+  const counts = new Map<Stem, number>();
+  for (const stem of bouquet.stems) {
+    counts.set(stem, (counts.get(stem) ?? 0) + 1);
+  }
+  const mix = Array.from(
+    counts,
+    ([stem, count]) => `${count} ${STEMS[stem].name}`,
+  ).join(", ");
+  return `${verdict} — ${mix}`;
+}
+
+/**
  * Pays for a finished bouquet: the new balance, or null when the bouquet is
  * incomplete or the wallet cannot cover it.
  */

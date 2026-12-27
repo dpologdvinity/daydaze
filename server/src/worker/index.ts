@@ -58,6 +58,8 @@ import {
   parseTarget,
   parseTitleChoice,
   parseCityEvent,
+  parseCourierSettle,
+  parseCourierStart,
   parseShift,
   parseLift,
   parseVisit,
@@ -72,12 +74,18 @@ import {
   homeObjectName,
 } from "./roomInstance.ts";
 
-import { PROGRESS_REV_HEADER } from "../../../src/net/progress.ts";
 import {
+  PROGRESS_REV_HEADER,
+  SHIFT_COOLDOWN,
+} from "../../../src/net/progress.ts";
+import {
+  issueCourierContract,
   ladderBoard,
   loadProgress,
   persistAccountSaveWithRev,
   scoreBoard,
+  settleCourierContract,
+  settleShiftResult,
   updateProgress,
 } from "../progressStore.ts";
 
@@ -499,6 +507,8 @@ async function handle(
     case "progress-event-night":
     case "progress-shift":
     case "progress-lift":
+    case "progress-courier-start":
+    case "progress-courier-settle":
     case "progress-title": {
       // guests keep progress on the device; only accounts have a server row
       if (session.isGuest) return error(403, "guest-progress-is-local");
@@ -521,6 +531,10 @@ async function handle(
         route.kind === "progress-event-night" && parseVisit(body);
       const shift = route.kind === "progress-shift" && parseShift(body);
       const lift = route.kind === "progress-lift" && parseLift(body);
+      const courierStart =
+        route.kind === "progress-courier-start" && parseCourierStart(body);
+      const courierSettle =
+        route.kind === "progress-courier-settle" && parseCourierSettle(body);
       const title = route.kind === "progress-title" && parseTitleChoice(body);
       if (
         !score &&
@@ -529,6 +543,8 @@ async function handle(
         !eventNight &&
         !shift &&
         !lift &&
+        !courierStart &&
+        !courierSettle &&
         !title
       )
         return error(400, "invalid-progress");
@@ -540,6 +556,56 @@ async function handle(
         session.id,
       );
       if (limited) return limited;
+      if (courierStart) {
+        const claim = await issueCourierContract(
+          env.DB,
+          session.id,
+          courierStart.pickup,
+          courierStart.drop,
+          now,
+        );
+        return claim ? json(claim, 201) : error(422, "refused");
+      }
+      if (courierSettle) {
+        const settled = await settleCourierContract(
+          env.DB,
+          session.id,
+          session.name,
+          courierSettle.claimId,
+          courierSettle.outcome,
+          courierSettle.health,
+          now,
+        );
+        if (settled === "busy") return error(409, "busy");
+        if (!settled) return error(422, "refused");
+        return json({
+          ...settled.result,
+          ...progressBody(settled.state, now, settled.rev),
+        });
+      }
+      if (shift && shift.settlementId !== undefined) {
+        const settled = await settleShiftResult(
+          env.DB,
+          session.id,
+          session.name,
+          shift.job,
+          shift.result,
+          shift.settlementId,
+          now,
+        );
+        if (settled === "busy") return error(409, "busy");
+        if (!settled) return error(422, "refused");
+        if ("cooldown" in settled)
+          return error(409, SHIFT_COOLDOWN, {
+            "Retry-After": String(
+              Math.max(1, Math.ceil(settled.retryAfterMs / 1000)),
+            ),
+          });
+        return json({
+          ...settled.result,
+          ...progressBody(settled.state, now, settled.rev),
+        });
+      }
       // a walk-in venue's visit or event-night claim needs the server to have
       // seen her go in; the client keeps it queued (or retries) on this 409
       const claim = visit || eventNight;

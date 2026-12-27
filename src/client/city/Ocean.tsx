@@ -33,6 +33,7 @@ export function Ocean() {
       shader.uniforms.uTime = time;
       shader.uniforms.uHorizon = SKY_UNIFORMS.uHorizon;
       shader.uniforms.uGlow = SKY_UNIFORMS.uGlow;
+      shader.uniforms.uStorm = SKY_UNIFORMS.uStorm;
       shader.vertexShader = shader.vertexShader
         .replace("void main() {", "varying vec2 vSea;\nvoid main() {")
         .replace(
@@ -42,7 +43,7 @@ export function Ocean() {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "void main() {",
-          `uniform float uTime;\nuniform vec3 uHorizon;\nuniform vec3 uGlow;\nvarying vec2 vSea;\n${HORIZON_GLSL}\nvoid main() {`,
+          `uniform float uTime;\nuniform vec3 uHorizon;\nuniform vec3 uGlow;\nuniform float uStorm;\nvarying vec2 vSea;\n${HORIZON_GLSL}\nvoid main() {`,
         )
         .replace(
           "#include <emissivemap_fragment>",
@@ -63,7 +64,7 @@ export function Ocean() {
             "#include <colorspace_fragment>",
             "vec3 toSea = vec3(vSea.x - cameraPosition.x, -0.05 - cameraPosition.y, vSea.y - cameraPosition.z);",
             "float seaDist = length(toSea);",
-            "vec3 skyEdge = horizonColor(uHorizon, uGlow, toSea.z / max(length(toSea.xz), 0.0001));",
+            "vec3 skyEdge = horizonColor(uHorizon, uGlow, toSea.z / max(length(toSea.xz), 0.0001), uStorm);",
             "gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(skyEdge, 1.0)).rgb, smoothstep(140.0, 560.0, seaDist));",
           ].join("\n"),
         );

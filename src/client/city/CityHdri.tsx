@@ -54,6 +54,7 @@ function Glass({
 export default function CityHdri({
   night,
   sun,
+  storm = 0,
   backdrop,
   glass,
   onReady,
@@ -61,6 +62,8 @@ export default function CityHdri({
   night: boolean;
   /** Daylight.sun: by day the panorama's light follows it (hdriDayIntensity). */
   sun: number;
+  /** Thunderstorm intensity 0..1; dims the sunny panorama light during storms. */
+  storm?: number;
   /** Show the panorama as the sky too (full daylight only). */
   backdrop: boolean;
   glass: KindMeshes | undefined;
@@ -102,7 +105,9 @@ export default function CityHdri({
     <>
       <Environment
         map={envMap}
-        environmentIntensity={night ? 0.06 : hdriDayIntensity(sun)}
+        environmentIntensity={
+          (night ? 0.06 : hdriDayIntensity(sun)) * (1 - 0.65 * storm)
+        }
         background={!night && backdrop}
         backgroundIntensity={0.9}
         backgroundRotation={[0, SKY_YAW, 0]}

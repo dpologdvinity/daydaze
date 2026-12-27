@@ -150,3 +150,117 @@ const NIGHT_VIEWS: Partial<
 export function nightView(night: NightId, room: RoomId): NightShot | undefined {
   return NIGHT_VIEWS[night]?.[room];
 }
+
+/** Default height of the floating decor band in a standalone room, meters. */
+export const DEFAULT_DECOR_AIR = 4.2;
+
+/** Minimum air height kept readable in unusually low walk-in shells, meters. */
+const MIN_DECOR_AIR = 1.8;
+
+/** Clearance kept beneath a walk-in storefront ceiling, meters. */
+const CEILING_PAD = 0.15;
+
+/** Floor extents and air height for a room's night decor. */
+export type DecorBox = {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  air: number;
+};
+
+/**
+ * The room-local box night decor fills. Inside a walk-in storefront shell
+ * (`shellHeight` given), keep the air height beneath the ceiling so sprites,
+ * bunting and beams stay inside the building.
+ */
+export function decorBox(
+  walkable: readonly (readonly [number, number])[],
+  shellHeight?: number,
+): DecorBox {
+  const xs = walkable.map(([x]) => x);
+  const zs = walkable.map(([, z]) => z);
+  const air =
+    shellHeight === undefined
+      ? DEFAULT_DECOR_AIR
+      : Math.min(
+          DEFAULT_DECOR_AIR,
+          Math.max(MIN_DECOR_AIR, shellHeight - CEILING_PAD),
+        );
+  return {
+    x0: Math.min(...xs),
+    x1: Math.max(...xs),
+    z0: Math.min(...zs),
+    z1: Math.max(...zs),
+    air,
+  };
+}
+
+/**
+ * Whether a weekly night's decor may mount inside an embedded walk-in room.
+ * Outdoor star domes span hundreds of meters, so they stay standalone-only.
+ */
+export function embeddedDecorAllowed(decor: ClubNight["decor"]): boolean {
+  return decor !== undefined && decor !== "stars";
+}
+
+/**
+ * The walk-in venue whose night decor should mount right now, or null.
+ * Requires standing inside `mountedVenue` with an active night whose decor
+ * is allowed inside a city storefront.
+ */
+export function activeWalkInDecorVenue(
+  mountedVenue: RoomId,
+  insideVenue: RoomId | null,
+  decor: ClubNight["decor"],
+): RoomId | null {
+  if (insideVenue !== mountedVenue) return null;
+  if (!embeddedDecorAllowed(decor)) return null;
+  return mountedVenue;
+}
+
+/** Clamped sprite size and center bounds for cloud particles inside a walk-in. */
+export type CloudBounds = {
+  size: number;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+};
+
+/**
+ * Keeps an embedded walk-in's cloud sprites (including twinkle scale and
+ * sprite radius) inside `box` so particles cannot appear through storefront
+ * walls, the floor, or the ceiling.
+ */
+export function embeddedCloudBounds(
+  box: DecorBox,
+  baseSize: number,
+  twinkle: number,
+  yRange: readonly [number, number],
+): CloudBounds {
+  const width = Math.max(0, box.x1 - box.x0);
+  const depth = Math.max(0, box.z1 - box.z0);
+  const scale = 1 + Math.max(0, twinkle);
+  const maxSpan = Math.min(width, depth, Math.max(0, box.air));
+  const size = Math.min(Math.max(0, baseSize), maxSpan / scale);
+  const half = (size * scale) / 2;
+  const xMid = (box.x0 + box.x1) / 2;
+  const zMid = (box.z0 + box.z1) / 2;
+  const x0 = Math.min(xMid, box.x0 + half);
+  const x1 = Math.max(xMid, box.x1 - half);
+  const z0 = Math.min(zMid, box.z0 + half);
+  const z1 = Math.max(zMid, box.z1 - half);
+  const yFloor = Math.min(box.air / 2, half);
+  const yCeil = Math.max(yFloor, box.air - half);
+  const y0 = Math.min(yCeil, Math.max(yFloor, yRange[0] * box.air));
+  const y1 = Math.max(y0, Math.min(yCeil, yRange[1] * box.air));
+  return { size, x0, x1, y0, y1, z0, z1 };
+}
+
+/** Clamps `v` into `[min, max]`. */
+export function clampAxis(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}

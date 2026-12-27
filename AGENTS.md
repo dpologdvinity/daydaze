@@ -414,6 +414,19 @@ first. Formatting and lint are CI's job; don't comment on them.
   files, before conversion or optimization. Record its source, creator, license,
   and SHA-256 checksum in the archive. For assets with redistribution restrictions,
   retain the original locally and archive the permitted version instead.
+- Use `useDetail()` (not `useQuality()`) for model/LOD selection so the
+  **High-quality models** toggle works across presets, while keeping distant
+  variants for crowds and far distances. See
+  [docs/asset-lod-audit.md](docs/asset-lod-audit.md) for the `original-assets`
+  workflow, checksum checks, and current LOD gaps.
+- Sound effects (`#1388`, `#1390`, `#1392`): add recordings for interactions and
+  events that should make a sound. Beyond Freesound, owner-suggested sources
+  include [Mixkit](https://mixkit.co/free-sound-effects/game/),
+  [Myinstants](https://www.myinstants.com/en/categories/games/us/), and
+  [Sounds Resource](https://sounds.spriters-resource.com/); verify each
+  recording's redistribution license before import, credit it in
+  `docs/assets.md` and `src/game/credits.ts`, and archive the unmodified
+  original on `original-assets` when permitted.
 - glTF: `npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt --texture-compress webp`
   (on demand, not a dependency). Add
   `--flatten false --palette false --prune-attributes false` when node names,
