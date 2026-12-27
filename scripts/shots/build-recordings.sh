@@ -5,7 +5,7 @@
 # docs/assets.md. Mono Opus keeps every file small.
 set -euo pipefail
 SRC="${SRC:-/tmp/fs}"
-OUT="$(dirname "$0")/../public/audio"
+OUT="$(dirname "$0")/../../public/audio"
 source_file() { # prefer the original recording when available
   if [[ -f "$SRC/$1.wav" ]]; then
     printf "%s\n" "$SRC/$1.wav"

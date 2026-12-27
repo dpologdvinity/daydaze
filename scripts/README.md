@@ -79,6 +79,8 @@ Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and 
 
 The [asset scripts](assets/README.md) fetch textures, fabrics and Freesound previews, generate infill and audio, and post-process garden crops.
 
+The [screenshot and recording scripts](shots/README.md) capture shots and MP4 recordings, pick PR shots, carry approvals across merges, and build galleries.
+
 The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
 
 | File                                            | What it does                                                                                                                         |

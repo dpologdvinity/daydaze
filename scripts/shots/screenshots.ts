@@ -1,11 +1,11 @@
 // Captures review screenshots of each room into docs/screenshots/.
 // Needs a dev server: `npm run dev -- --port 5195 --strictPort`, then
-// `node --experimental-strip-types scripts/screenshots.ts <token...>`
+// `node --experimental-strip-types scripts/shots/screenshots.ts <token...>`
 // (`--matrix "<tokens>" <shards>` instead prints the workflow's shards).
 // A token is a SHOTS name below, a raw query of client URL flags
 // (`room=city&at=10,5&yaw=1.57&view=full`), or a preset (`all-rooms`,
 // `all-spots`, `tour`); script-only params `name=`, `turn=N` and `w=&h=`
-// shape a query. The language is in scripts/shot-plan.ts. An unknown name
+// shape a query. The language is in scripts/shots/shot-plan.ts. An unknown name
 // or a bad token stops the run before any browser starts. With SHOT_STATS
 // set, each shot appends its frames, draw calls, triangles and seconds as a
 // JSON line to that file (the gallery's numbers). The hair-* and doll-* shots
@@ -17,22 +17,22 @@ import {
   DEFAULT_LOOK,
   encodeFace,
   type Face,
-} from "../src/game/look.ts";
-import { GARMENTS } from "../src/game/wardrobe.ts";
-import { createDefaultSave, serializeSave } from "../src/game/save.ts";
-import { SEATS, homeSeats } from "../src/game/seats.ts";
-import { CHAT_GROUPS } from "../src/game/city/chatGroups.ts";
-import { MESHY_TWINS } from "../src/game/city/meshyStreet.ts";
-import { yawTowards } from "../src/game/walk.ts";
+} from "../../src/game/look.ts";
+import { GARMENTS } from "../../src/game/wardrobe.ts";
+import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import { SEATS, homeSeats } from "../../src/game/seats.ts";
+import { CHAT_GROUPS } from "../../src/game/city/chatGroups.ts";
+import { MESHY_TWINS } from "../../src/game/city/meshyStreet.ts";
+import { yawTowards } from "../../src/game/walk.ts";
 import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,
   placeFurniture,
   type Furniture,
-} from "../src/game/home/decor.ts";
+} from "../../src/game/home/decor.ts";
 import { pickableShots } from "./pr-shots.ts";
 import { expandShots, shard, spotIds } from "./shot-plan.ts";
-import { waitForFrames } from "./wait-for-frames.ts";
+import { waitForFrames } from "../wait-for-frames.ts";
 
 // `?debug=1` puts this on the page (src/client/world/reaction.ts).
 declare global {
@@ -888,7 +888,7 @@ function wheelSheet(name: string): (typeof SHOTS)[number] {
       await expect(canvas).toHaveAttribute("data-city-car", "parked", {
         timeout: 300_000,
       });
-      const { dockAction } = await import("../tests/dock.ts");
+      const { dockAction } = await import("../../tests/dock.ts");
       await (await dockAction(page, "Drive your car")).click();
       await expect(canvas).toHaveAttribute("data-city-car", "driving", {
         timeout: 120_000,
@@ -2465,7 +2465,7 @@ const SHOTS: {
       await panel
         .getByRole("button", { name: "Start a shift" })
         .click({ timeout: 150_000 });
-      const { completeBaristaShift } = await import("../tests/barista.ts");
+      const { completeBaristaShift } = await import("../../tests/barista.ts");
       await completeBaristaShift(panel);
       await expect(panel).toContainText("Promoted to Cafe");
     },

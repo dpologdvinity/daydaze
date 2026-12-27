@@ -208,15 +208,15 @@ The minigame kit page, `/src/client/rooms/shared/game3d/kit.html`, takes
 
 ## Screenshot tokens
 
-`scripts/screenshots.ts` and the Screenshots workflow take a space-separated
-list of tokens (the language is in `scripts/shot-plan.ts`):
+`scripts/shots/screenshots.ts` and the Screenshots workflow take a space-separated
+list of tokens (the language is in `scripts/shots/shot-plan.ts`):
 
-| Token                                             | Shots                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| `yacht`                                           | A named shot from the `SHOTS` registry in `scripts/screenshots.ts`. |
-| `room=city&at=10,5&yaw=1.57&view=full&time=21:00` | Any URL flags above; named by its slug (`room-city-at-10-5-...`).   |
-| `spot=pulse&view=full`                            | In front of a building, the full look the tour uses.                |
-| `all-rooms`, `all-spots`, `tour`                  | Every all-ages room; every building with a door; both.              |
+| Token                                             | Shots                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `yacht`                                           | A named shot from the `SHOTS` registry in `scripts/shots/screenshots.ts`. |
+| `room=city&at=10,5&yaw=1.57&view=full&time=21:00` | Any URL flags above; named by its slug (`room-city-at-10-5-...`).         |
+| `spot=pulse&view=full`                            | In front of a building, the full look the tour uses.                      |
+| `all-rooms`, `all-spots`, `tour`                  | Every all-ages room; every building with a door; both.                    |
 
 A query token can also carry `name=<slug>` (the file name), `turn=N` (N
 headings evenly around, named `-00` to `-NN`; needs `at=` or `spot=`) and
@@ -226,7 +226,7 @@ camera, not the full-facade framing the tour uses (`spot=<id>&view=full`).
 Tune the framing with `dist`, `pitch`, `fov` and `height` as needed.
 An unknown name or a bad token fails the run before a browser starts. List
 the valid `spot=` ids first with
-`node --experimental-strip-types scripts/screenshots.ts --list-spots`; an
+`node --experimental-strip-types scripts/shots/screenshots.ts --list-spots`; an
 unknown id's error names the close ones.
 
 Before adding a registry entry for a new `spot=` or door shot, try two or three

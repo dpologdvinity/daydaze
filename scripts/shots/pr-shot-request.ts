@@ -2,7 +2,7 @@
 // screenshots run only when the author asks for them (pr-screenshots.yml):
 //
 //   Shots: none              no capture (the default when there is no line)
-//   Shots: auto              the file-based pick (scripts/pr-shots.ts)
+//   Shots: auto              the file-based pick (scripts/shots/pr-shots.ts)
 //   Shots: city-day room=city&at=10,5&turn=4   exactly these shots
 //
 // The description is untrusted text, so only tokens made of safe characters
