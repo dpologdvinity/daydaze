@@ -8,7 +8,7 @@
 //   (MCP) bridge_status -> "connected", then scene_tree and friends
 //
 // PROXY_URL is the proxy bridge_status prints; QUERY (optional) is the URL
-// flags to append, e.g. "room=city&quality=low" (docs/dev-tools.md).
+// flags to append, e.g. "room=city&quality=low" (docs/guides/dev-tools.md).
 // The page stays open until the process is stopped (Ctrl+C or kill the PID
 // you started).
 import { chromium } from "@playwright/test";

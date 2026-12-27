@@ -7,7 +7,7 @@
 //
 // Inputs come from the environment so the workflow passes them without
 // putting them in a shell command:
-//   SCENE      URL flags after "?" (docs/dev-tools.md): room=plaza, time=23:00,
+//   SCENE      URL flags after "?" (docs/guides/dev-tools.md): room=plaza, time=23:00,
 //              night=<id>, adult=1, ... Default room=plaza.
 //   GAME       a minigame id (MINIGAME_IDS), opened from the dev panel.
 //   CLICKS     buttons to press once the scene is up, in order, comma-separated

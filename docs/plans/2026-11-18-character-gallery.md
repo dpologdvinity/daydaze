@@ -55,7 +55,7 @@
 
 ### Task 3: Workflow and gallery artifact
 
-**Files:** Create `.github/workflows/appearance-gallery.yml` and `scripts/appearance-gallery.ts`; update `docs/dev-tools.md` with triggers, coverage, artifact instructions, and local invocation.
+**Files:** Create `.github/workflows/appearance-gallery.yml` and `scripts/appearance-gallery.ts`; update `docs/guides/dev-tools.md` with triggers, coverage, artifact instructions, and local invocation.
 
 **Interfaces:** The workflow runs on PRs to main with relevant changed paths, launches bounded capture shards, and publishes a unified `character-appearance` artifact containing `index.html`, PNGs, and coverage data.
 

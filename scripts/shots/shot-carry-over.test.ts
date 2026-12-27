@@ -125,7 +125,7 @@ test("carryDecision: a delta that changes how shots are captured can't vouch", (
     assert.equal(go(file), undefined, file);
   // other scripts and docs leave the capture alone
   assert.equal(go("scripts/shots/record.ts"), 42);
-  assert.equal(go("docs/dev-tools.md"), 42);
+  assert.equal(go("docs/guides/dev-tools.md"), 42);
 });
 
 test("carryDecision: a delta cut off at the compare cap shows every shot", () => {

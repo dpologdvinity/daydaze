@@ -14,6 +14,6 @@ you'd like.
 
 The game client (`src/`), the Cloudflare Worker, Durable Objects and D1 schema
 (`server/`), and the build and CI scripts. The threat model and known gaps are
-in [`docs/security.md`](docs/security.md).
+in [`docs/guides/security.md`](docs/guides/security.md).
 
 Daydaze is not deployed yet, so there is only one supported version: `main`.
