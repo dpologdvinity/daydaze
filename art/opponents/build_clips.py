@@ -7,7 +7,7 @@ so the clips play on the opponents' bones as they are, no retargeting.
 
 Writes art/opponents/.cache/out/opponent-clips.glb (bone nodes with the clips
 on them, no mesh). The ids below are the library's own action names; the
-client's pure map from an opponent's state to a clip is src/game/opponents.ts.
+client's pure map from an opponent's state to a clip is src/game/social/opponents.ts.
 """
 
 import os

@@ -305,7 +305,7 @@ export type WalkState = {
   /** True when a standing jump should cancel if she walks off (default true). */
   jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
-   * once, where she stands (game/reactions.ts). */
+   * once, where she stands (game/social/reactions.ts). */
   react?: { id: string; n: number };
 };
 
@@ -1017,7 +1017,7 @@ type Tint = {
   color: string;
   kind: "hair" | "cloth" | "gloss" | "keep" | "sheer" | "fishnet";
   alphaMap?: THREE.Texture | undefined;
-  /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
+  /** A cloth's fabric id (src/game/avatar/fabrics.ts); none keeps its own weave. */
   fabric?: string | undefined;
 };
 

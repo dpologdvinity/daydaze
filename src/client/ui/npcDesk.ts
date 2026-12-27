@@ -1,4 +1,4 @@
-// Where recurring NPCs (game/npcMemory.ts) read what they remember and report
+// Where recurring NPCs (game/social/npcMemory.ts) read what they remember and report
 // a meeting. The app mirrors the save's memories and the player's name in, and
 // folds each reported meeting into the save, so the record is saved with the
 // player. Like shiftDesk, it keeps the 3D scene free of the save itself.

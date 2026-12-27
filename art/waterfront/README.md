@@ -30,7 +30,7 @@ Beachside's pieces are drawn by `src/client/city/MeshyStreet.tsx` from the
 spots in `src/game/city/beachsideDecor.ts`, which also holds their solid
 footprints (the bases the walker meets). Lagoon Links' pearl shell takes its
 fitted size and its solid footprint from `PEARL_SHELL` in
-`src/game/lagoonLinks.ts`; the cup stands over the scorecard post's footprint.
+`src/game/venues/water/lagoonLinks.ts`; the cup stands over the scorecard post's footprint.
 
 [variants]: https://github.com/dpologdvinity/daydaze-archive/tree/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative
 [sources]: https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/creative-review/creative-manifest.json

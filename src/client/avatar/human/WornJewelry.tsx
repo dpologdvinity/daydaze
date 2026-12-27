@@ -1,5 +1,5 @@
 // The jewelry a doll wears beyond piercings: earrings, necklaces, rings,
-// bracelets, watches, anklets and hair pieces (src/game/jewelry.ts). Each worn piece is a
+// bracelets, watches, anklets and hair pieces (src/game/avatar/jewelry.ts). Each worn piece is a
 // small skinned model fitted to her body (art/doll/blender/jewelry.py), so it
 // bends with every pose and body slider. Its parts are recolored for the
 // slot's metal and stone and merged with every other piece's into one mesh

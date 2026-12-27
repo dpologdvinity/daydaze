@@ -1,6 +1,6 @@
 // The people in Player 2, the arcade bar: Kit the bartender (tap to order a
 // drink) and regulars at the cabinets, the pinball and the air hockey table.
-// Positions come from src/game/arcadeBar.ts.
+// Positions come from src/game/venues/nightlife/arcadeBar.ts.
 
 import type { JSX } from "react";
 import {

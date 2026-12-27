@@ -1,5 +1,5 @@
 // The Mini Golf room: the course's holes, putting and the clubhouse hut, with
-// the shot rules in `game/minigolf.ts`.
+// the shot rules in `game/minigames/minigolf.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";

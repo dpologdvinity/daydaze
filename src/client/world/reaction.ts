@@ -1,5 +1,5 @@
 // The reaction the player's doll is playing (a flinch from a tag, a trip, a
-// hard landing; game/reactions.ts decides which and when one may start).
+// hard landing; game/social/reactions.ts decides which and when one may start).
 // Games call `react`; PlayerController plays it on her doll and holds her in
 // place while it runs; OnlinePeers sends it so everyone sees it.
 

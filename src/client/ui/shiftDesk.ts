@@ -1,4 +1,4 @@
-// Where a finished paid shift (game/shifts.ts) hands in its result. The app
+// Where a finished paid shift (game/economy/shifts.ts) hands in its result. The app
 // pays it into the save and posts the slip, which the order panel shows.
 import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
 import { createStore } from "../rooms/shared/store.ts";

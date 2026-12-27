@@ -1,6 +1,6 @@
 // The first-visit walkthrough: a name, a ready-made doll (or the closet),
 // how to walk, the city map and where the games are, in five short cards. The
-// doll step is a scrollable grid of starter looks (src/game/starterLooks.ts)
+// doll step is a scrollable grid of starter looks (src/game/avatar/starterLooks.ts)
 // with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
 // stays playable, and Skip ends it at any step. App shows it until the save's

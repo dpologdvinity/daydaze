@@ -1,7 +1,7 @@
 // Trivia night's quiz host and floor pad: while the night is on in a club
 // that runs it, a host stands in the room (tap for a line from the night's
 // host bank) with a glowing pad in front that opens the hosted round. The
-// layout is in src/game/triviaNight.ts.
+// layout is in src/game/events/triviaNight.ts.
 
 import { useEffect } from "react";
 import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";

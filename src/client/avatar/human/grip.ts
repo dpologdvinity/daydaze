@@ -1,5 +1,5 @@
 // The right hand's grip on a carried bag (art/doll/blender/carried.py hangs
-// the bag in the hand; gripOf in src/game/wardrobe.ts says how it is held).
+// the bag in the hand; gripOf in src/game/avatar/wardrobe.ts says how it is held).
 // The clips leave the fingers at rest, so a bag would float by an open hand:
 // each frame after the mixer, hold() closes the fingers round a handle or
 // lays them flat on a clutch, and release() hands back the clip's pose

@@ -15,7 +15,7 @@ when the arm hangs), is as wide as it is across the knuckles (index to
 pinky), and thick away from the palm. A handle bag's handle top sits in the
 curled fingers; a clutch's top edge lies against the palm. The client curls
 the fingers to match (src/client/avatar/human/grip.ts, by the grip
-GRIPS in src/game/wardrobe.ts gives each bag).
+GRIPS in src/game/avatar/wardrobe.ts gives each bag).
 
 Exported as bag-<id>[-m].glb, like the fitted bags. Run on its own for a
 quick look (after a JEWELRY_ONLY build has saved the body snapshot):
