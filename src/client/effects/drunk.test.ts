@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { setActiveTier } from "../../game/age.ts";
-import { HANGOVER_SECONDS } from "../../game/effects/buzz.ts";
+import { HANGOVER_SECONDS, type Drink } from "../../game/effects/buzz.ts";
 import {
   ageBuzz,
   drink,
@@ -16,10 +16,13 @@ import {
   setSoftDrinkListener,
 } from "./drunk.ts";
 
-function resetDrunk() {
+function resetDrunk(
+  prevSoft: (() => void) | null,
+  prevDrink: ((kind: Drink) => void) | null,
+) {
   setActiveTier("teen");
-  setSoftDrinkListener(null);
-  setDrinkListener(null);
+  setSoftDrinkListener(prevSoft);
+  setDrinkListener(prevDrink);
   // First step absorbs and clears any BAC (converting peak >= 0.08 to hangover);
   // second step clears any hangover and fed timer without firing listeners.
   ageBuzz(100_000);
@@ -27,14 +30,16 @@ function resetDrunk() {
 }
 
 test("a drink at 13+ leaves the player sober and notifies the soft-drink listener", (t) => {
-  t.after(resetDrunk);
   let softDrinks = 0;
   let adultDrinks = 0;
   let changes = 0;
-  setSoftDrinkListener(() => softDrinks++);
-  setDrinkListener(() => adultDrinks++);
+  const prevSoft = setSoftDrinkListener(() => softDrinks++);
+  const prevDrink = setDrinkListener(() => adultDrinks++);
   const unsubscribe = onBuzzChange(() => changes++);
-  t.after(unsubscribe);
+  t.after(() => {
+    unsubscribe();
+    resetDrunk(prevSoft, prevDrink);
+  });
 
   drink("shot");
   assert.equal(getBuzz(), 0);
@@ -45,13 +50,13 @@ test("a drink at 13+ leaves the player sober and notifies the soft-drink listene
 });
 
 test("at 18+ drinks absorb, fire listeners, build a hangover, and ease with water", (t) => {
-  t.after(resetDrunk);
-  setActiveTier("adult");
   let softDrinks = 0;
   const taken: string[] = [];
   let changes = 0;
-  setSoftDrinkListener(() => softDrinks++);
-  setDrinkListener((kind) => taken.push(kind));
+  const prevSoft = setSoftDrinkListener(() => softDrinks++);
+  const prevDrink = setDrinkListener((kind) => taken.push(kind));
+  t.after(() => resetDrunk(prevSoft, prevDrink));
+  setActiveTier("adult");
   const unsubscribe = onBuzzChange(() => changes++);
 
   drink("cocktail");
