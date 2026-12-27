@@ -24,5 +24,5 @@ test("trackedCodeFiles includes top-level and nested files across watched direct
   const files = trackedCodeFiles();
   assert.ok(files.includes("scripts/check-headers.ts"));
   assert.ok(files.includes("server/src/authLimits.ts"));
-  assert.ok(files.includes("tests/client.spec.ts"));
+  assert.ok(files.includes("tests/city.spec.ts"));
 });

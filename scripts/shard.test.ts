@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { promisify } from "node:util";
 import {
   computeShardGrep,
+  extractAllClientTestTitles,
   extractTestTitles,
   readTestDurations,
 } from "./shard.ts";
@@ -240,10 +241,7 @@ async function listShard(
 
 test("every Playwright test is selected by exactly one shard", async () => {
   const total = 4;
-  const titles = [
-    ...extractTestTitles("tests/client.spec.ts"),
-    ...extractTestTitles("tests/dream-city.spec.ts"),
-  ];
+  const titles = extractAllClientTestTitles();
   // Shard 0 is the unfiltered listing: the extractor-independent truth.
   const [everyTest = [], ...shards] = await Promise.all(
     Array.from({ length: total + 1 }, (_, i) => listShard(i, total)),
@@ -326,10 +324,7 @@ test("computeShardGrep spreads unknown tests using median duration", () => {
 
 test("every Playwright test is selected by exactly one shard with TEST_MAP_DIR", async () => {
   const total = 4;
-  const titles = [
-    ...extractTestTitles("tests/client.spec.ts"),
-    ...extractTestTitles("tests/dream-city.spec.ts"),
-  ];
+  const titles = extractAllClientTestTitles();
   const dir = mkdtempSync(join(tmpdir(), "shard-pw-map-"));
   try {
     const lines = titles.map((title, i) =>

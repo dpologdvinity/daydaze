@@ -92,6 +92,32 @@ function isTestCall(
   );
 }
 
+/** Every Playwright spec file belonging to the sharded client suite. */
+export const CLIENT_SPECS = [
+  "adult.spec.ts",
+  "apartment-civic.spec.ts",
+  "avatar.spec.ts",
+  "budgets.spec.ts",
+  "city.spec.ts",
+  "dream-city.spec.ts",
+  "hud-a11y.spec.ts",
+  "venues.spec.ts",
+] as const;
+
+const CLIENT_SPEC_PATHS = new Set<string>(
+  CLIENT_SPECS.map((name) => `tests/${name}`),
+);
+
+/** True when `file` (repo-relative path) is one of the client suite specs. */
+export function isClientSpec(file: string): boolean {
+  return CLIENT_SPEC_PATHS.has(file);
+}
+
+/** Extracts test titles across every spec file in CLIENT_SPECS, in spec order. */
+export function extractAllClientTestTitles(): string[] {
+  return CLIENT_SPECS.flatMap((name) => extractTestTitles(`tests/${name}`));
+}
+
 /** Extracts test titles from a Playwright spec file in file definition order. */
 export function extractTestTitles(filePath: string): string[] {
   const content = readFileSync(filePath, "utf-8");

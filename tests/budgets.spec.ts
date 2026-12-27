@@ -1,0 +1,173 @@
+// Playwright end-to-end tests for low-tier draw call budgets.
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import {
+  STILL,
+  skipOnboarding,
+  seedSave,
+  roomTitle,
+  canvasOf,
+} from "./client-helpers.ts";
+import { recordTestMap } from "./test-map.ts";
+
+// on main, record which files each test loads (scripts/select-tests.ts)
+recordTestMap(test);
+
+test.beforeEach(async ({ page }) => {
+  await skipOnboarding(page);
+});
+
+test.describe("room low-tier draw call budgets", () => {
+  // Reuse one browser context and page per worker so read-only room checks do
+  // not pay cold Chromium/WebGL startup for every room. mode "default" keeps
+  // failures isolated (Playwright restarts the worker on failure).
+  test.describe.configure({ mode: "default" });
+  let budgetContext: BrowserContext | undefined;
+  let budgetPage: Page | undefined;
+
+  test.afterAll(async () => {
+    await budgetContext?.close();
+    budgetContext = undefined;
+    budgetPage = undefined;
+  });
+
+  for (const room of [
+    "rooftop-bar",
+    "sugar-rush",
+    "warehouse",
+    "karaoke",
+    "bowling",
+    "arcade-bar",
+    "orbit",
+    "la-noche",
+    "mini-golf",
+    "dome",
+    "stadium",
+    "kamayan-hall",
+    "galleria",
+    "roller-rink",
+    "skatepark",
+    "gridiron",
+    "driving-range",
+    "gym",
+    "violet-hour",
+    "boba-matcha",
+    "marina",
+    "courtside",
+    "catwalk",
+    "mermaid-cove",
+    "amusement-park",
+    "ice-rink",
+    "aquarium",
+    "skate-diner",
+    "museum",
+    "halo-halo-cafe",
+    "ramen-shop",
+    "sushi-bar",
+    "lune",
+    "bistro",
+    "salon",
+    "piercing",
+    "laser-tag",
+    "market",
+    "paintball",
+    "music-studio",
+    "zoo",
+    "dealership",
+    "jazz-club",
+    "vinyl-vault",
+    "back-room",
+    "video-store",
+    "tiki-bar",
+    "thrift-temple",
+    "espresso-lab",
+    "hotel-rooftop",
+    "bookshop",
+    "patisserie",
+    "florist",
+    "gallery",
+    "surf-shack",
+    "boardwalk-arcade",
+    "drive-in",
+    "wine-bar",
+    "open-water",
+    "reef-dive",
+    "farm",
+    "forest",
+    "garden",
+  ] as const) {
+    test(`${room} renders within the low-tier draw call budget`, async ({
+      browser,
+    }) => {
+      // Initialize lazily inside the test body so recordTestMap's beforeEach
+      // has already patched browser.newContext() to watch requests.
+      if (!budgetContext || !budgetPage || budgetPage.isClosed()) {
+        budgetContext = await browser.newContext();
+        budgetPage = await budgetContext.newPage();
+      }
+      const page = budgetPage;
+      await page.goto(`${STILL}&room=${room}`);
+      const canvas = canvasOf(page);
+      // the doll alone draws under 10 calls: wait for the room's own frame,
+      // which takes a while to compile on the CPU renderer
+      await expect
+        .poll(async () => Number(await canvas.getAttribute("data-calls")), {
+          timeout: 120_000,
+        })
+        .toBeGreaterThan(15);
+      // the first frames draw mid-load (streamed dolls can show both LOD
+      // meshes for a frame), so read the count once the tenth frame settled it
+      await expect(canvas).toHaveAttribute("data-frames", "10", {
+        timeout: 120_000,
+      });
+      expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
+    });
+  }
+});
+
+test("Pulse renders within the low-tier draw call budget and Bassline opens/closes", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto(`${STILL}&room=pulse`);
+  const canvas = canvasOf(page);
+  // Pulse loads lazily, and the frame counter stops after ten frames, so wait
+  // for the club's frame: the player's 3D doll alone draws under 10 calls.
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-calls")), {
+      timeout: 240_000,
+    })
+    .toBeGreaterThan(40);
+  const calls = Number(await canvas.getAttribute("data-calls"));
+  expect(calls).toBeLessThan(250);
+  await page
+    .getByRole("button", { name: "Play Bassline at the DJ booth" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Bassline" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Close Bassline" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(roomTitle(page)).toHaveText("Pulse");
+});
+
+test("apartment: a fully furnished flat with repeated pieces stays within the low-tier draw call budget", async ({
+  page,
+}) => {
+  const furniture = Array.from({ length: 48 }, (_, i) => ({
+    id: i < 16 ? "lamp" : i < 32 ? "plant" : "armchair",
+    cell: [i % 8, Math.floor(i / 8)],
+    rotation: i % 4,
+    variant: i < 32 ? 0 : 1,
+  }));
+  await seedSave(page, {
+    home: { locked: true, guests: "use", furniture },
+  });
+  await page.goto(`${STILL}&room=apartment`);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
+  const calls = Number(await canvas.getAttribute("data-calls"));
+  console.log("apartment-48-pieces data-calls:", calls);
+  expect(calls).toBeGreaterThan(10);
+  expect(calls).toBeLessThan(250);
+});

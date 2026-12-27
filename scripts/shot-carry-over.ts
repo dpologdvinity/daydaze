@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { COMPARE_CAP } from "./catch-up-tests.ts";
 import { isDocsOnly } from "./docs-only.ts";
 import { knownShots, MAX_SHOTS, pickShots } from "./pr-shots.ts";
+import { isClientSpec } from "./shard.ts";
 
 /** An earlier approved run: the PR diff it approved and the run's id. */
 export interface Approved {
@@ -63,7 +64,7 @@ export function carryDecision(
     if (CAPTURE_INPUTS.test(file)) return undefined;
     // The capture script runs Chromium directly. It imports helpers from
     // tests/, but the browser runner is the only consumer of this spec.
-    if (file === "tests/client.spec.ts" || isDocsOnly([file])) continue;
+    if (isClientSpec(file) || isDocsOnly([file])) continue;
     if (pickShots([file], known).length === 0) return undefined;
   }
   const deltaShots = pickShots(deltaFiles, known);

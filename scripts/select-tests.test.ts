@@ -402,7 +402,7 @@ test("an edited browser spec runs its own tests plus the mapped ones", () => {
   );
   // unreadable titles, or another spec or helper: the full suite
   assert.equal(
-    selectTests(["tests/client.spec.ts"], MAP, none, false).kind,
+    selectTests(["tests/city.spec.ts"], MAP, none, false).kind,
     "all",
   );
   assert.equal(
