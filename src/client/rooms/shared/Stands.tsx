@@ -7,7 +7,7 @@ import { useNpcInstances } from "../../world/npcSolids.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { FAN_MODELS, usePersonAt } from "../speedway/peopleModel.ts";
-import { FAN_LOOKS } from "../../../game/crowd.ts";
+import { FAN_LOOKS } from "../../../game/social/crowd.ts";
 
 // poured-concrete steps, painted
 const STEPS = surface("brushed_concrete", {
