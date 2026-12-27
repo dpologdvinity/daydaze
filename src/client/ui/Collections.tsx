@@ -12,7 +12,7 @@ import {
   CLOSET_SETS,
   setProgress,
   stickers,
-} from "../../game/collections.ts";
+} from "../../game/economy/collections.ts";
 import type { CraftSave } from "../../game/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../game/cooking.ts";
@@ -33,7 +33,7 @@ import {
 } from "../../game/fishJournal.ts";
 import { FISHING_SPOTS } from "../../game/minigames/fishing.ts";
 import { typedKeys } from "../../game/typed.ts";
-import type { Bests } from "../../game/prizes.ts";
+import type { Bests } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   PHOTO_ASSIGNMENTS,

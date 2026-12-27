@@ -4,7 +4,7 @@ import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { JUKEBOX_TRACKS } from "../../audio/proceduralJukebox.ts";
-import { RECORD_PRICE } from "../../game/records.ts";
+import { RECORD_PRICE } from "../../game/economy/records.ts";
 import { musicPick } from "../musicPick.ts";
 
 /** Vinyl Vault's racks: play a sample of any record, buy the ones you like. */

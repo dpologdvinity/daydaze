@@ -1,5 +1,5 @@
 // Bouquet ingredients, finishing choices and rules shared by the shop and save.
-import { spend } from "./wallet.ts";
+import { spend } from "./economy/wallet.ts";
 
 export const STEMS = {
   rose: { name: "Rose", price: 7, color: "pink", hex: "#e8557f" },

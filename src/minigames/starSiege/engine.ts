@@ -4,7 +4,7 @@
 // time, three ships, and every cleared wave comes back faster. Pure and
 // deterministic: the fleet's bombs come from the game's own seeded random.
 
-import type { PayGrade } from "../../game/wallet.ts";
+import type { PayGrade } from "../../game/economy/wallet.ts";
 
 export const W = 100;
 export const H = 140;

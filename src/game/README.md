@@ -116,6 +116,7 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`dance/`](dance/README.md)               | Dance moves, clips and walking pace.           |
 | [`dialogue/`](dialogue/README.md)         | Handwritten NPC line banks and the picker.     |
 | [`driving/`](driving/README.md)           | Car physics, roster and race data.             |
+| [`economy/`](economy/README.md)           | Wallet, shops, shifts, streaks and progress.   |
 | [`effects/`](effects/README.md)           | 18+ substance models.                          |
 | [`food/`](food/README.md)                 | Restaurants, hunger, thirst and delivery.      |
 | [`home/`](home/README.md)                 | The player's apartment.                        |

@@ -47,8 +47,8 @@ import {
   challengesFor,
   dayOf,
   type ChallengeSave,
-} from "../../game/challenges.ts";
-import { PRIZE_TABLES } from "../../game/prizes.ts";
+} from "../../game/economy/challenges.ts";
+import { PRIZE_TABLES } from "../../game/economy/prizes.ts";
 import { ROOMS, type Spawn } from "../../game/rooms.ts";
 
 const [X0, Z0] = CITY_BOUNDS[0];

@@ -3,9 +3,9 @@
 // street's stand in the city plan as "vending" furniture) and when the player
 // is close enough to use one. Pure: the rooms read the machines' footprints for
 // their blockers, the client draws them and opens the panel.
-import { hash } from "./city/hash.ts";
+import { hash } from "../city/hash.ts";
 import { spend } from "./wallet.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../walk.ts";
 
 /** One machine: where it stands and which way its front faces (yaw about y, front +z). */
 export type Machine = { x: number; z: number; yaw: number };

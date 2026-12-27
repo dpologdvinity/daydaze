@@ -18,7 +18,7 @@ import {
   total,
   wedgeLabel,
 } from "./gameShow.ts";
-import { gradeFor } from "./prizes.ts";
+import { gradeFor } from "./economy/prizes.ts";
 import { CLUES, CLUE_CATEGORIES } from "./gameShowClues.ts";
 import { must } from "./typed.ts";
 

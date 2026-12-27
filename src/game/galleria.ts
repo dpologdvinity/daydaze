@@ -4,7 +4,7 @@
 // the food court on the east, a fountain in the atrium with benches round
 // it, kiosk carts, and escalators up to the balcony. One layout, shared by
 // the room's floor and blockers (rooms.ts), its seats and the client.
-import type { ShopId } from "./shop.ts";
+import type { ShopId } from "./economy/shop.ts";
 import type { Vec2 } from "./walk.ts";
 import { archLegs, fitArch } from "./meshyArch.ts";
 import { vec2 } from "./typed.ts";

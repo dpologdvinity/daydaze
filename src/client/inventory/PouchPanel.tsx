@@ -8,7 +8,7 @@ import {
   NAMED_STRAIN_IDS,
   NAMED_STRAINS,
 } from "../../game/effects/substances.ts";
-import { ITEMS, totalOf, usable } from "../../game/inventory.ts";
+import { ITEMS, totalOf, usable } from "../../game/economy/inventory.ts";
 import { pouchDesk, takeFromPouch } from "./pouchDesk.ts";
 
 export function PouchPanel(): JSX.Element | null {

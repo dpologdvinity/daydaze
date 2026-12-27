@@ -436,7 +436,7 @@ test("Carnival Calliope advances the waltz beat once per quarter note in 3/4 met
 });
 
 test("the game's record list matches the jukebox's tracks", async () => {
-  const { RECORD_IDS } = await import("../game/records.ts");
+  const { RECORD_IDS } = await import("../game/economy/records.ts");
   assert.deepEqual(
     [...RECORD_IDS],
     JUKEBOX_TRACKS.map((t) => t.id),

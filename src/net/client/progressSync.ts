@@ -7,7 +7,7 @@ import {
   PRIZE_GAMES,
   PRIZE_TABLES,
   type PrizeGame,
-} from "../../game/prizes.ts";
+} from "../../game/economy/prizes.ts";
 import {
   LADDERS,
   selectTitle,

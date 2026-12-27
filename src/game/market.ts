@@ -3,7 +3,7 @@
 // checkout lanes with a cashier, and a security guard by the door. Buy a
 // snack or a water at the till; either takes the edge off a buzz. One
 // layout, shared by the room's floor and blockers (rooms.ts) and the scene.
-import { ROOM_MACHINES, machineBox } from "./vending.ts";
+import { ROOM_MACHINES, machineBox } from "./economy/vending.ts";
 import type { Vec2 } from "./walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {

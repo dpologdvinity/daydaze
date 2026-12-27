@@ -17,8 +17,8 @@ import {
   wedgeLabel,
   type Show,
 } from "../../game/gameShow.ts";
-import { gradeFor } from "../../game/prizes.ts";
-import { payoutFor, type PayGrade } from "../../game/wallet.ts";
+import { gradeFor } from "../../game/economy/prizes.ts";
+import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { hostClosing, hostLine, wheelMoment, type HostMoment } from "./host.ts";
 import "./GameShow.css";

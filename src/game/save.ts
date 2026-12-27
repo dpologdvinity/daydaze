@@ -5,9 +5,9 @@
 
 import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
-import { cleanConsigned, type ConsignedSave } from "./consign.ts";
+import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./contests.ts";
-import { cleanSets, cleanVisited } from "./collections.ts";
+import { cleanSets, cleanVisited } from "./economy/collections.ts";
 import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
   cleanPhotoAssignments,
@@ -31,7 +31,7 @@ import {
   cleanStrainCollection,
   type Inventory,
   type StrainCollection,
-} from "./inventory.ts";
+} from "./economy/inventory.ts";
 import type { RoomId } from "./rooms.ts";
 import { isIntensity, type Intensity } from "./effects/buzz.ts";
 import {
@@ -58,9 +58,13 @@ import {
   cleanChallenges,
   NO_CHALLENGES,
   type ChallengeSave,
-} from "./challenges.ts";
-import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./shifts.ts";
-import { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
+} from "./economy/challenges.ts";
+import { cleanShifts, NO_SHIFTS, type ShiftsSave } from "./economy/shifts.ts";
+import {
+  cleanStreak,
+  NO_STREAK,
+  type StreakSave,
+} from "./economy/streakSave.ts";
 import { cleanMuseumDonations } from "./museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
 import {
@@ -83,7 +87,7 @@ import {
   mergeHobbyRecords,
   mergeHobbyUpload,
 } from "./progression/hobbyMilestones.ts";
-import { cleanBests, type Bests } from "./prizes.ts";
+import { cleanBests, type Bests } from "./economy/prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
 import {
@@ -93,10 +97,10 @@ import {
 } from "./city/drive.ts";
 import { cleanGarage, STARTER } from "./garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
-import { cleanRecords, type RecordId } from "./records.ts";
-import { cleanWardrobe, unlockedLook } from "./shop.ts";
+import { cleanRecords, type RecordId } from "./economy/records.ts";
+import { cleanWardrobe, unlockedLook } from "./economy/shop.ts";
 import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closetSave.ts";
-import { isCoins, STARTING_COINS } from "./wallet.ts";
+import { isCoins, STARTING_COINS } from "./economy/wallet.ts";
 import {
   cleanProgression,
   freshProgression,

@@ -3,7 +3,7 @@
 // come from the server (anyone may read them; only accounts are on them), so
 // the panel only appears online and says so when the server can't be reached.
 import { useEffect, useState } from "react";
-import { PRIZE_GAMES, PRIZE_TABLES } from "../../game/prizes.ts";
+import { PRIZE_GAMES, PRIZE_TABLES } from "../../game/economy/prizes.ts";
 import { LADDERS } from "../../game/progression/progression.ts";
 import type { Board } from "../../net/progress.ts";
 import {

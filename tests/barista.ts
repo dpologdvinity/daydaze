@@ -3,7 +3,7 @@
 
 import { expect, type Locator } from "@playwright/test";
 import { ESPRESSO } from "../src/game/barista.ts";
-import { TICKETS } from "../src/game/orders.ts";
+import { TICKETS } from "../src/game/economy/orders.ts";
 
 const ESPRESSO_LABELS = new Map(
   ESPRESSO.ingredients.map((i) => [i.id, i.label]),

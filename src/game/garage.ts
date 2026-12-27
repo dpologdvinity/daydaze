@@ -2,7 +2,7 @@
 // rest are bought at Daydaze Motors for their roster price. Pure.
 import type { CarSpec } from "./driving/car.ts";
 import { ROAD_CARS } from "./driving/roster.ts";
-import { spend } from "./wallet.ts";
+import { spend } from "./economy/wallet.ts";
 
 export const STARTER = "quill-lite";
 

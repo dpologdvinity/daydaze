@@ -2,7 +2,7 @@
 // shops' menus and the friend's daily gift. Pure.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DOSES, STRAINS } from "./effects/substances.ts";
+import { DOSES, STRAINS } from "../effects/substances.ts";
 import {
   addItem,
   buyItem,

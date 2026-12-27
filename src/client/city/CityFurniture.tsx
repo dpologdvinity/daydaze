@@ -32,7 +32,7 @@ import {
   type FurnitureKind,
   type FurnitureSpot,
 } from "../../game/city/furniture.ts";
-import { machineColor } from "../../game/vending.ts";
+import { machineColor } from "../../game/economy/vending.ts";
 import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useDetail } from "../world/quality.ts";
