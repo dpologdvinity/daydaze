@@ -3,7 +3,7 @@
 // has drawn it (issue #81, the sidewalk-trip browser test).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { reactionSeconds } from "../../game/reactions.ts";
+import { reactionSeconds } from "../../game/social/reactions.ts";
 import {
   MAX_FRAME_SECONDS,
   react,

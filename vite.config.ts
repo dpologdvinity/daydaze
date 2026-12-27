@@ -1,4 +1,4 @@
-import { appearanceLabPlugin } from "./scripts/appearance-lab-plugin.ts";
+import { appearanceLabPlugin } from "./scripts/appearance/appearance-lab-plugin.ts";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";

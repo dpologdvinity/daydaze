@@ -6,10 +6,10 @@
 // The client plays them (PlayerController, HumanDoll) and sends the id in her
 // action string so everyone sees her flinch (peerAction.ts). Pure.
 
-import { clipOf } from "./dance/clips.ts";
-import { mix } from "./dance/idlePlan.ts";
-import { turnBetween } from "./walker.ts";
-import { yawTowards, type Vec2 } from "./walk.ts";
+import { clipOf } from "../dance/clips.ts";
+import { mix } from "../dance/idlePlan.ts";
+import { turnBetween } from "../walker.ts";
+import { yawTowards, type Vec2 } from "../walk.ts";
 
 /** One reaction: its clip, and the one that follows it (a fall's get-up). */
 export type Reaction = { clip: string; then?: ReactionId };
