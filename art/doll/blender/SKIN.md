@@ -78,5 +78,5 @@ changed body or hair GLB (the body-only build above included)
 `hair-anchors.json`, where each hairstyle's surface is over the head, at the
 back, above the ears and around a ponytail. The client sets the shapes there.
 
-Sources and license: https://static.makehumancommunity.org/assets/assetpacks/skins01.html
+Sources and license: <https://static.makehumancommunity.org/assets/assetpacks/skins01.html>
 (CC0 1.0). Credits are mirrored in `docs/assets.md` and `src/game/credits.ts`.
