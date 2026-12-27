@@ -1,6 +1,6 @@
 // Pure route and timing logic for the Starlight yacht cruise: a loop around
 // Starboard Bay, with waypoints, speed, progress and "board / return to dock"
-// lifecycle. No React or three.js; tested in src/game/yacht.test.ts.
+// lifecycle. No React or three.js; tested in src/game/venues/water/yacht.test.ts.
 
 /** One waypoint on the cruise route: position in world XZ, label for debug. */
 export interface Waypoint {

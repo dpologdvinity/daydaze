@@ -2,8 +2,8 @@
 // sides of a reach meeting in the middle, and a reach laid onto a pose.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_BODY } from "../body.ts";
-import { DEFAULT_LOOK } from "../look.ts";
+import { DEFAULT_BODY } from "../avatar/body.ts";
+import { DEFAULT_LOOK } from "../avatar/look.ts";
 import { createPose, danceMove, poseAt } from "./moves.ts";
 import { applyReach, faceDepth, faceHeight, reachFor } from "./reach.ts";
 

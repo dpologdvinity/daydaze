@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Skeleton, type Bone } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
-import { JEWELRY_SLOTS, piecesFor } from "../../../game/jewelry.ts";
+import { JEWELRY_SLOTS, piecesFor } from "../../../game/avatar/jewelry.ts";
 import { isBone, isSkinnedMesh } from "../../world/guards.ts";
 import { HAIR_KINDS, jewelryUrl, partTint } from "./jewelryParts.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";

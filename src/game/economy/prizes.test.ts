@@ -21,13 +21,18 @@ test("scores grade S to C against each game's bars", () => {
   assert.equal(gradeFor("gymnastics", 8.5), "C");
 });
 
-test("mini golf grades and bests count lower as better", () => {
+test("mini golf grades, bests, and score formatting count lower as better", () => {
   assert.equal(gradeFor("mini-golf", -3), "S");
   assert.equal(gradeFor("mini-golf", 0), "A");
   assert.equal(gradeFor("mini-golf", 2), "B");
   assert.equal(gradeFor("mini-golf", 6), "C");
   assert.equal(beats("mini-golf", -1, 0), true);
+  assert.equal(beats("mini-golf", 0, 0), false);
   assert.equal(beats("mini-golf", 1, 0), false);
+  assert.equal(PRIZE_TABLES["mini-golf"].format(0), "level par");
+  assert.equal(PRIZE_TABLES["mini-golf"].format(-2), "2 under");
+  assert.equal(PRIZE_TABLES["mini-golf"].format(3), "3 over");
+  assert.equal(PRIZE_TABLES["speed-slide"].format(95), "9.5 s");
 });
 
 test("every game's bars run from S down to B", () => {
@@ -47,10 +52,18 @@ test("a first score and a new best pay the bonus; a worse one doesn't", () => {
   assert.equal(prizeFor("hoops", 10, 10).best, false);
 });
 
-test("bests from storage keep only known games with finite scores", () => {
+test("bests from storage keep only known games with finite in-bounds scores", () => {
   assert.deepEqual(
-    cleanBests({ hoops: 14, skate: "lots", moon: 3, bowling: Infinity }),
-    { hoops: 14 },
+    cleanBests({
+      hoops: 14,
+      skate: "lots",
+      moon: 3,
+      bowling: Infinity,
+      pottery: 1e7,
+      tennis: -1e7,
+      fishing: 9_999_999,
+    }),
+    { hoops: 14, fishing: 9_999_999 },
   );
   assert.deepEqual(cleanBests(null), {});
   assert.deepEqual(cleanBests([1, 2]), {});

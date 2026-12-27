@@ -1,9 +1,9 @@
 // Sets the joint rotations of the stylized doll's rig each frame from its mood,
 // gait and dance pose. Called from `useFrame`, so it must not allocate.
 import type * as THREE from "three";
-import type { Mood } from "../../game/look.ts";
+import type { Mood } from "../../game/avatar/look.ts";
 import { JOINTS, type Pose } from "../../game/dance/moves.ts";
-import { GAITS, type Gait } from "../../game/gaits.ts";
+import { GAITS, type Gait } from "../../game/avatar/gaits.ts";
 
 type JointName =
   | "body"

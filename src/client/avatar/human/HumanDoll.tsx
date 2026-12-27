@@ -71,8 +71,13 @@ import {
   SHOES,
   type Mood,
   type SwimLook,
-} from "../../../game/look.ts";
-import { garmentAsset, gripOf, SLOTS, wearOf } from "../../../game/wardrobe.ts";
+} from "../../../game/avatar/look.ts";
+import {
+  garmentAsset,
+  gripOf,
+  SLOTS,
+  wearOf,
+} from "../../../game/avatar/wardrobe.ts";
 import { BoxingGloves } from "./BoxingGloves.tsx";
 import { HandGrip } from "./grip.ts";
 import { getBuzz, getHangover, liveDrunk } from "../../effects/drunk.ts";
@@ -101,12 +106,12 @@ import {
   bodyScales,
   dollShapeKeys,
   type BodyShape,
-} from "../../../game/body.ts";
+} from "../../../game/avatar/body.ts";
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
 import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
-import { NPC_GAITS, gaitOf } from "../../../game/gaits.ts";
+import { NPC_GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
 import {
   danceRate,
@@ -166,7 +171,7 @@ import {
   encodeJewelry,
   jewelryOf,
   seededJewelry,
-} from "../../../game/jewelry.ts";
+} from "../../../game/avatar/jewelry.ts";
 import { FaceMask } from "./FaceMask.tsx";
 import { Glasses } from "./Glasses.tsx";
 import { HearingAids } from "./HearingAids.tsx";
@@ -300,7 +305,7 @@ export type WalkState = {
   /** True when a standing jump should cancel if she walks off (default true). */
   jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
-   * once, where she stands (game/reactions.ts). */
+   * once, where she stands (game/social/reactions.ts). */
   react?: { id: string; n: number };
 };
 
@@ -1012,7 +1017,7 @@ type Tint = {
   color: string;
   kind: "hair" | "cloth" | "gloss" | "keep" | "sheer" | "fishnet";
   alphaMap?: THREE.Texture | undefined;
-  /** A cloth's fabric id (src/game/fabrics.ts); none keeps its own weave. */
+  /** A cloth's fabric id (src/game/avatar/fabrics.ts); none keeps its own weave. */
   fabric?: string | undefined;
 };
 

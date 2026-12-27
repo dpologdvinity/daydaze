@@ -1,6 +1,6 @@
 // Owned property and businesses: the catalog (prices, income, caps), income
 // that accrues over real time up to a cap, upgrades, NPC staff and collecting.
-// Pure; time is passed in as epoch milliseconds, coins follow src/game/wallet.ts.
+// Pure; time is passed in as epoch milliseconds, coins follow src/game/economy/wallet.ts.
 
 import { MAX_COINS, earn, spend } from "./wallet.ts";
 

@@ -16,7 +16,7 @@ import {
   playWhoosh,
 } from "../../../audio/worldSounds.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
-import type { Look, SwimLook } from "../../../game/look.ts";
+import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import type { Vec3 } from "../../../game/motion/ball.ts";
 import {
   BENDS,

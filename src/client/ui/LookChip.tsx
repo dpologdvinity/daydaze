@@ -2,8 +2,8 @@
 // the color of the top, in a few shapes. It is drawn from the look's own data,
 // so it never loads a model, and it is decoration only (the label names it).
 
-import { wearOf } from "../../game/wardrobe.ts";
-import type { Look } from "../../game/look.ts";
+import { wearOf } from "../../game/avatar/wardrobe.ts";
+import type { Look } from "../../game/avatar/look.ts";
 
 // hair silhouettes: anything not listed is a short cut that hugs the head
 const BIG = /^(afro|puffs|curl-cloud|bantu-knots|twist-out|messy-curls|shag)$/;

@@ -3,7 +3,7 @@
 // troffers, racks hung in hue order, a shoe wall, housewares, a furniture row,
 // a counter with Juno, velvet fitting rooms and today's find on its pedestal
 // under a small stained-glass rose. Positions come from
-// src/game/thriftTemple.ts; the daily find comes from thriftFind in shop.ts.
+// src/game/venues/dining/thriftTemple.ts; the daily find comes from thriftFind in shop.ts.
 // The static fit-out is one merged group (thrift/build.ts); garments and
 // shoes are instanced meshes; sofas and cabinets are downloaded models.
 
@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import { dayOf } from "../../game/economy/challenges.ts";
-import { OUTFITS, type Look } from "../../game/look.ts";
+import { OUTFITS, type Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { thriftFind } from "../../game/economy/shop.ts";
 import {

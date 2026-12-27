@@ -1,7 +1,7 @@
 // Shared photo booth state, including its room shortcut and pending portrait.
 import type { BoothPose } from "../../game/photoBooth.ts";
-import type { Look } from "../../game/look.ts";
-import type { BodyShape } from "../../game/body.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
 export type Partner = {

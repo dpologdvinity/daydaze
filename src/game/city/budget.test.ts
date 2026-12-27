@@ -21,8 +21,8 @@ import {
 } from "./streetLook.ts";
 import { TRANSIT_MACHINES } from "./transit.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
-import { SHOES } from "../look.ts";
-import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
+import { SHOES } from "../avatar/look.ts";
+import { garment, garmentAsset, decodeWear } from "../avatar/wardrobe.ts";
 import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./queues.ts";
 import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../social/crowd.ts";
 import {

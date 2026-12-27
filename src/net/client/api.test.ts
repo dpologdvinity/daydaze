@@ -2,7 +2,7 @@
 // replies are validated, and errors are reported rather than thrown.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { createDefaultSave, serializeSave } from "../../game/save.ts";
 import { createApi, parseReports, type Fetch } from "./api.ts";
 

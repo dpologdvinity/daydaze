@@ -376,7 +376,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the closet's wardrobe pickers and the rules behind them
   [/^src\/game\/closet/, "closet-find"],
   [/^src\/game\/wardrobe/, "closet-wardrobe"],
-  // the Green Haze couches the doll sits on (game/greenHaze.ts)
+  // the Green Haze couches the doll sits on (game/venues/nightlife/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   [/^public\/models\/green-haze\//, ["green-haze-stock", "green-haze"]],
   [/^src\/client\/rooms\/GreenHaze\.tsx$/, ["green-haze", "green-haze-stock"]],
@@ -414,7 +414,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
   [/^src\/client\/vending\//, "vending-menu"],
-  // the amusement park's Meshy decor (game/amusementParkDecor.ts)
+  // the amusement park's Meshy decor (game/venues/water/amusementParkDecor.ts)
   [
     /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
     [

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isBlocked, stepInArea } from "../area.ts";
 import { FOOD_ROOM_EXITS } from "../food/storefronts.ts";
-import { validateLook } from "../look.ts";
+import { validateLook } from "../avatar/look.ts";
 import type { Vec2 } from "../walk.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { BUILDINGS, CITY_AREA, CITY_SURFACES } from "./layout.ts";

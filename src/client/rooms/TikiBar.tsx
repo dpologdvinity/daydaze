@@ -5,12 +5,12 @@
 // painted sunset. The shell, bar and lounges are one merged Kit
 // (./tikibar/build.ts); torch and fire flames share its FLAME material, so
 // their flicker in useFrame moves them all at once. Layout comes from
-// src/game/tikiBar.ts.
+// src/game/venues/nightlife/tikiBar.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {
   BAR,

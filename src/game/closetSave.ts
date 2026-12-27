@@ -14,10 +14,10 @@ import {
   LIPS,
   PIERCING_STYLES,
   SHOES,
-} from "./look.ts";
-import { cleanBody, type BodyShape } from "./body.ts";
-import { JEWELRY } from "./jewelry.ts";
-import { decodeWear, garment } from "./wardrobe.ts";
+} from "./avatar/look.ts";
+import { cleanBody, type BodyShape } from "./avatar/body.ts";
+import { JEWELRY } from "./avatar/jewelry.ts";
+import { decodeWear, garment } from "./avatar/wardrobe.ts";
 
 /** Item categories supported by closet search, filters, and favorites. */
 export type ClosetCategory =

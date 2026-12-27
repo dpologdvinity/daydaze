@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Box3, Matrix4, Sphere, Vector3, type Bone } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
-import { piecesFor } from "../../../game/jewelry.ts";
-import { HAIR_STYLES } from "../../../game/look.ts";
+import { piecesFor } from "../../../game/avatar/jewelry.ts";
+import { HAIR_STYLES } from "../../../game/avatar/look.ts";
 import { isBone } from "../../world/guards.ts";
 import {
   hairAnchorKey,

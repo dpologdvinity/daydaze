@@ -71,3 +71,75 @@ test("different local profiles retain independent sky journals", () => {
     else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });
+
+test("storage errors, guest accounts, legacy entries, and unchanged sightings behave safely", () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const values = new Map<string, string>();
+  let writes = 0;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        writes++;
+        values.set(key, value);
+      },
+    },
+  });
+  const previousAccount = account.get();
+  try {
+    // Guest account falls through to save profileId, then guest fallback.
+    account.set({
+      me: { id: "guest-1", name: "Guest", isGuest: true, isAdmin: false },
+    });
+    assert.equal(skyProfileKey(), "daydaze-sky-v1:guest");
+    values.set(SAVE_KEY, JSON.stringify({ profileId: "local-id" }));
+    assert.equal(skyProfileKey(), "daydaze-sky-v1:local-id");
+    values.set(SAVE_KEY, JSON.stringify({ profileId: "bad id!" }));
+    assert.equal(skyProfileKey(), "daydaze-sky-v1:guest");
+    values.set(SAVE_KEY, "{not-json");
+    assert.equal(skyProfileKey(), "daydaze-sky-v1:guest");
+
+    // Merges legacy array with per-target "1" keys, deduplicating and ignoring invalid values.
+    const key = skyProfileKey();
+    values.set(key, JSON.stringify(["orion", "moon", "not-a-target"]));
+    values.set(`${key}:moon`, "1");
+    values.set(`${key}:ursa`, "1");
+    values.set(`${key}:taurus`, "0");
+    assert.deepEqual(readSkyJournal(key), ["orion", "moon", "ursa"]);
+
+    // Already-known or unobservable sighting succeeds without writing storage.
+    const night = { hour: 22, rain: 0, day: 4 };
+    const day = { hour: 12, rain: 0, day: 4 };
+    assert.deepEqual(keepSkySighting([], "orion", night, key), {
+      journal: ["orion", "moon", "ursa"],
+      saved: true,
+    });
+    assert.deepEqual(keepSkySighting([], "taurus", day, key), {
+      journal: ["orion", "moon", "ursa"],
+      saved: true,
+    });
+    assert.equal(writes, 0);
+
+    // Malformed legacy JSON and throwing storage both return empty journals.
+    values.set(key, "[broken");
+    assert.deepEqual(readSkyJournal(key), []);
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: () => {
+          throw new Error("storage disabled");
+        },
+        setItem: () => {
+          throw new Error("storage disabled");
+        },
+      },
+    });
+    assert.equal(skyProfileKey(), "daydaze-sky-v1:guest");
+    assert.deepEqual(readSkyJournal(), []);
+  } finally {
+    account.set(previousAccount);
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});

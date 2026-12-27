@@ -5,7 +5,7 @@
 // `at` is [x, y, z] meters; `rot` turns her about y (0 faces +z).
 
 import type { DanceMoveId } from "../dance/moves.ts";
-import { DEFAULT_LOOK, type Look, type Mood } from "../look.ts";
+import { DEFAULT_LOOK, type Look, type Mood } from "../avatar/look.ts";
 import type { DialogueContext, DialogueRole } from "../dialogue/types.ts";
 import type { RoomId } from "../rooms.ts";
 

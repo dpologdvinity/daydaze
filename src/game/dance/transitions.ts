@@ -4,7 +4,7 @@
 
 import { clipOf, MOVING } from "./clips.ts";
 import type { MocapPack } from "./mocapTypes.ts";
-import type { Mood } from "../look.ts";
+import type { Mood } from "../avatar/look.ts";
 
 /** What a doll's body is doing, as far as joining clips care. */
 export type Posture = "stand" | "sit" | "move";

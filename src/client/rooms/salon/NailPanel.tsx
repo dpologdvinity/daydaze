@@ -11,7 +11,7 @@ import {
   wantedSet,
   type Finish,
   type Nail,
-} from "../../../game/nails.ts";
+} from "../../../game/avatar/nails.ts";
 import { coat, handOver, leave, nails, start } from "./nailSession.ts";
 
 /** How a nail looks in the panel: its polish, with chrome's shine,

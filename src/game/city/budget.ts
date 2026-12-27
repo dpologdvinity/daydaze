@@ -618,7 +618,7 @@ export const FAR_HAIR_TRIS = 2_844;
  * About six draw calls a doll. */
 export const NPC_DOLL_TRIS = 8_300;
 const NPC_DOLL_CALLS = 6;
-/** A crowd figure: a far-tier baked walker's ceiling (src/game/crowd.ts). */
+/** A crowd figure: a far-tier baked walker's ceiling (src/game/social/crowd.ts). */
 export const CROWD_FIGURE_TRIS = CROWD_TRIS.far;
 
 /** The share of a walker's strip within `radius` of `at`, sampled at nine

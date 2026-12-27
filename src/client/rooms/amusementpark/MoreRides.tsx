@@ -1,5 +1,5 @@
 // Three more amusement park rides: the Scrambler, the Starship rotor and the
-// Super Slide. Motion comes from the pure helpers in src/game/amusementPark.ts
+// Super Slide. Motion comes from the pure helpers in src/game/venues/water/amusementPark.ts
 // (scramblerTurns, starshipTurn, slideHeight); these components only pose
 // meshes.
 

@@ -8,7 +8,7 @@ import {
   type PiercingSpot,
   Piercings,
   PiercingStyle,
-} from "../../../game/look.ts";
+} from "../../../game/avatar/look.ts";
 
 /** A piercing spot on the doll, in the model's own space (Y up). */
 export type Anchor = { p: THREE.Vector3; n: THREE.Vector3 };
