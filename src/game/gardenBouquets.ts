@@ -1,6 +1,6 @@
 // Home-grown flower arrangements consume the garden's available produce.
 import { validateBouquet, type Bouquet, type Stem } from "./florist.ts";
-import type { GardenCropId, GardenSave } from "./garden.ts";
+import type { GardenCropId, GardenSave } from "./venues/outdoors/garden.ts";
 
 export const GARDEN_STEMS = {
   sunflower: "sunflower",

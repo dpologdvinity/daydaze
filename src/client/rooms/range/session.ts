@@ -7,7 +7,7 @@ import {
   NEW_BUCKET,
   type Bucket,
   type Shot,
-} from "../../../game/golfRange.ts";
+} from "../../../game/venues/outdoors/golfRange.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

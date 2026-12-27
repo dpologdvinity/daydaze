@@ -11,7 +11,7 @@ import {
   answerShowCue,
   recordPetShow,
 } from "./petTraining.ts";
-import { adopt } from "./pet.ts";
+import { adopt } from "./venues/outdoors/pet.ts";
 import assert from "node:assert/strict";
 import { DEFAULT_COLD } from "./cold.ts";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
@@ -24,8 +24,8 @@ import {
   applyPrize,
 } from "./progression/activities.ts";
 import { STARTING_COINS } from "./wallet.ts";
-import { createDefaultFarm } from "./farm.ts";
-import { createDefaultGarden } from "./garden.ts";
+import { createDefaultFarm } from "./venues/outdoors/farm.ts";
+import { createDefaultGarden } from "./venues/outdoors/garden.ts";
 import { emptyGrow } from "./home/grow.ts";
 import { freshClay, GLAZES, scorePot } from "./minigames/pottery.ts";
 import { cleanConsigned } from "./consign.ts";

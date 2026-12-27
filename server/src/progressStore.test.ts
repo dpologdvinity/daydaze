@@ -33,7 +33,7 @@ import {
   beginCraft,
   finishCraft,
 } from "../../src/game/crafting.ts";
-import { adopt } from "../../src/game/pet.ts";
+import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
   answerShowCue,

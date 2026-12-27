@@ -6,7 +6,7 @@ import { encodeCook, ghostScore, outcome, parseCook } from "./cookOff.ts";
 import { MAX_TIP, ORDER_POINTS, TICKETS } from "../orders.ts";
 
 import { myStove } from "./cookOff.ts";
-import { BLOCKERS, FLOOR, STOVES } from "../kamayanHall.ts";
+import { BLOCKERS, FLOOR, STOVES } from "../venues/outdoors/kamayanHall.ts";
 import { pointInPolygon } from "../walk.ts";
 
 test("the ghost cook's score is fixed by the seed and a fair fight", () => {

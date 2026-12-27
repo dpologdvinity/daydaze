@@ -2,7 +2,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import type { CropId } from "../../../game/farm.ts";
+import type { CropId } from "../../../game/venues/outdoors/farm.ts";
 import {
   staticAssetDetail,
   type StaticAssetDetail,

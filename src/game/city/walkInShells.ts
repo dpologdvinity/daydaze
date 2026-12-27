@@ -8,16 +8,16 @@
 // these, and city/walkIns.ts places them.
 import * as BOXING from "../fight/boxingGym.ts";
 import { INTERIOR_FLOOR } from "../food/interiors.ts";
-import * as KAMAYAN from "../kamayanHall.ts";
+import * as KAMAYAN from "../venues/outdoors/kamayanHall.ts";
 import * as UBE_BAKERY from "../ubeBakery.ts";
-import * as BOWLING from "../bowlingAlley.ts";
+import * as BOWLING from "../venues/outdoors/bowlingAlley.ts";
 import * as KARAOKE from "../karaoke/karaoke.ts";
 import * as LA_NOCHE from "../laNoche.ts";
 import * as WAREHOUSE from "../warehouse.ts";
 import * as BOOKS from "../bookshop.ts";
 import * as MOTORS from "../dealership.ts";
-import * as GALLERY from "../gallery.ts";
-import * as MUSEUM from "../museum.ts";
+import * as GALLERY from "../venues/outdoors/gallery.ts";
+import * as MUSEUM from "../venues/outdoors/museum.ts";
 import { SALON_BLOCKERS, SALON_FLOOR } from "../salon.ts";
 import {
   AQUARIUM_FLOOR,

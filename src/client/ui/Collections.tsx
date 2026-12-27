@@ -17,14 +17,18 @@ import type { CraftSave } from "../../game/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../game/cooking.ts";
 import { RecipeRecords } from "./RecipeRecords.tsx";
-import type { PetSave } from "../../game/pet.ts";
+import type { PetSave } from "../../game/venues/outdoors/pet.ts";
 import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
-import { CROP_IDS, CROPS, type FarmSave } from "../../game/farm.ts";
+import {
+  CROP_IDS,
+  CROPS,
+  type FarmSave,
+} from "../../game/venues/outdoors/farm.ts";
 import {
   GARDEN_CROP_IDS,
   GARDEN_CROPS,
   type GardenSave,
-} from "../../game/garden.ts";
+} from "../../game/venues/outdoors/garden.ts";
 import { CropMasteryList } from "./CropMasteryList.tsx";
 import {
   fishProgress,

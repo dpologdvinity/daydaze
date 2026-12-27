@@ -12,7 +12,7 @@ import {
   waterPlot,
   type GardenCropId,
   type GardenSave,
-} from "../../../game/garden.ts";
+} from "../../../game/venues/outdoors/garden.ts";
 import { earn, spend } from "../../../game/wallet.ts";
 import { createStore } from "../shared/store.ts";
 import { doWork } from "../shared/game3d/workClip.ts";

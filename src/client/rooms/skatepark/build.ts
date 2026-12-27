@@ -14,7 +14,7 @@ import {
   LEDGES,
   QUARTER,
   STAIRS,
-} from "../../../game/skatepark.ts";
+} from "../../../game/venues/outdoors/skatepark.ts";
 import {
   CYL,
   FACE,
