@@ -5,12 +5,12 @@
 
 import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
-import type { PrizeGame } from "../../src/game/prizes.ts";
+import type { PrizeGame } from "../../src/game/economy/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";
-import { earn } from "../../src/game/wallet.ts";
+import { earn } from "../../src/game/economy/wallet.ts";
 import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
-import { PRIZE_TABLES } from "../../src/game/prizes.ts";
+import { PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
 import { type Ladder } from "../../src/game/progression/progression.ts";
 import type { Board } from "../../src/net/progress.ts";
 import {

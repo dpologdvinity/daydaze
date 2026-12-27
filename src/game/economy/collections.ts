@@ -6,7 +6,7 @@
 
 import { gradeFor, PRIZE_GAMES, PRIZE_TABLES, type Bests } from "./prizes.ts";
 import type { PrizeGame } from "./prizes.ts";
-import { isRoomId, ROOMS, type RoomId } from "./rooms.ts";
+import { isRoomId, ROOMS, type RoomId } from "../rooms.ts";
 import type { PayGrade } from "./wallet.ts";
 
 /** Every place that gets a page in the album: all but the cells. */

@@ -15,7 +15,7 @@ import {
   type CropId,
   type FarmSave,
 } from "../../../game/venues/outdoors/farm.ts";
-import { earn, spend } from "../../../game/wallet.ts";
+import { earn, spend } from "../../../game/economy/wallet.ts";
 import { createStore } from "../shared/store.ts";
 import { doWork } from "../shared/game3d/workClip.ts";
 import { playSoundFile } from "../../../audio/soundFiles.ts";

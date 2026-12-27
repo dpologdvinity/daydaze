@@ -9,7 +9,7 @@ import {
   ROOM_MACHINES,
   machineColor,
   type VendingRoom,
-} from "../../../game/vending.ts";
+} from "../../../game/economy/vending.ts";
 import { paintVending } from "../../vending/vendingLook.ts";
 import { isMesh } from "../../world/guards.ts";
 

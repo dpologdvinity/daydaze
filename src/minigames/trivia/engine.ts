@@ -2,7 +2,7 @@
 // a shuffled order, a clock per question. Pure and deterministic: a game's
 // seed fixes its questions and their order.
 
-import type { PayGrade } from "../../game/wallet.ts";
+import type { PayGrade } from "../../game/economy/wallet.ts";
 import { QUESTIONS } from "./questions.ts";
 import type { ThemeId } from "./themes.ts";
 

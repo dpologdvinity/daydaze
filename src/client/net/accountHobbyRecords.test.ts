@@ -9,7 +9,7 @@ import {
   signIn,
   signOut,
 } from "./account.ts";
-import { cleanStrainCollection } from "../../game/inventory.ts";
+import { cleanStrainCollection } from "../../game/economy/inventory.ts";
 import { createDefaultSave } from "../../game/save.ts";
 import { beginCraft, finishCraft } from "../../game/crafting.ts";
 import { confirmHobbyScores } from "../../game/progression/hobbyMilestones.ts";

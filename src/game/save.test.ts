@@ -23,12 +23,12 @@ import {
   scorePrize,
   applyPrize,
 } from "./progression/activities.ts";
-import { STARTING_COINS } from "./wallet.ts";
+import { STARTING_COINS } from "./economy/wallet.ts";
 import { createDefaultFarm } from "./venues/outdoors/farm.ts";
 import { createDefaultGarden } from "./venues/outdoors/garden.ts";
 import { emptyGrow } from "./home/grow.ts";
 import { freshClay, GLAZES, scorePot } from "./minigames/pottery.ts";
-import { cleanConsigned } from "./consign.ts";
+import { cleanConsigned } from "./economy/consign.ts";
 import { cleanContests } from "./events/contests.ts";
 import { changeAdvanced, defaultGraphics, presetGraphics } from "./graphics.ts";
 import {

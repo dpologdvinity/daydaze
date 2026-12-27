@@ -1,6 +1,6 @@
 // Feeding time at the Daydaze Zoo (orders.ts): each call is an enclosure
 // that's hungry; fill the bucket with what those animals eat.
-import type { Station } from "../../orders.ts";
+import type { Station } from "../../economy/orders.ts";
 
 export const FEEDING: Station = {
   ingredients: [

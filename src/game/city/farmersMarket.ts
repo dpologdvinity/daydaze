@@ -14,7 +14,7 @@ import {
   SKINS,
   type Look,
 } from "../look.ts";
-import { spend } from "../wallet.ts";
+import { spend } from "../economy/wallet.ts";
 import type { Vec2 } from "../walk.ts";
 import { hash, pick } from "./hash.ts";
 import { MARKET_GREEN } from "./park.ts";

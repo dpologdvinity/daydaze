@@ -2,10 +2,10 @@
 // reach, charge no more than the wallet holds, and use made-up brands.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as MARKET from "./venues/dining/market.ts";
-import * as BAR from "./venues/nightlife/arcadeBar.ts";
-import * as ARCADE from "./venues/water/boardwalkArcade.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import * as MARKET from "../venues/dining/market.ts";
+import * as BAR from "../venues/nightlife/arcadeBar.ts";
+import * as ARCADE from "../venues/water/boardwalkArcade.ts";
+import { pointInPolygon, type Vec2 } from "../walk.ts";
 import {
   DRINKS,
   REACH,
@@ -15,7 +15,7 @@ import {
   machineColor,
   machineNear,
 } from "./vending.ts";
-import { typedKeys } from "./typed.ts";
+import { typedKeys } from "../typed.ts";
 
 const ROOMS = {
   market: MARKET,

@@ -1,7 +1,7 @@
 // Ordered museum field trails through existing, public city venues.
 import type { RoomId } from "./rooms.ts";
 import { addXp, type Progression } from "./progression/progression.ts";
-import { earn } from "./wallet.ts";
+import { earn } from "./economy/wallet.ts";
 import { isRecord } from "./typed.ts";
 
 type TrailStop = { venue: RoomId; clue: string; evidence: string };

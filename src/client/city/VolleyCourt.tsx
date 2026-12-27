@@ -19,7 +19,7 @@ import {
   type Vec3,
 } from "../../game/motion/ball.ts";
 import { VOLLEYBALL } from "../../game/city/layout.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import {
   digSpot,
   opponentSpots,

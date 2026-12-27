@@ -4,7 +4,7 @@
 
 import { Card, Button } from "./kit/index.ts";
 import { useEffect } from "react";
-import { PRIZE_TABLES } from "../../game/prizes.ts";
+import { PRIZE_TABLES } from "../../game/economy/prizes.ts";
 import { ONLINE } from "../net/online.ts";
 import { dismissPrize, prizeDesk } from "./prizeDesk.ts";
 import { openWeeklyBoard } from "./weeklyBoardStore.ts";

@@ -2,12 +2,12 @@
 // tickets, recipes match in any order, and tips depend on speed and accuracy.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ESPRESSO } from "./venues/dining/barista.ts";
-import { BOBA } from "./venues/dining/boba.ts";
-import { HALO_HALO } from "./minigames/haloHalo.ts";
-import { COOKOFF } from "./minigames/cookOff.ts";
-import { RAMEN } from "./minigames/ramen.ts";
-import { FEEDING } from "./venues/outdoors/feeding.ts";
+import { ESPRESSO } from "../venues/dining/barista.ts";
+import { BOBA } from "../venues/dining/boba.ts";
+import { HALO_HALO } from "../minigames/haloHalo.ts";
+import { COOKOFF } from "../minigames/cookOff.ts";
+import { RAMEN } from "../minigames/ramen.ts";
+import { FEEDING } from "../venues/outdoors/feeding.ts";
 import {
   dump,
   MAX_TIP,

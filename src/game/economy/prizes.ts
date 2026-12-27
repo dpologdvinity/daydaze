@@ -2,7 +2,7 @@
 // graded S to C on its score, pays coins for the grade, and a personal best
 // pays a bonus on top. Pure; the save keeps each game's best.
 
-import type { RoomId } from "./rooms.ts";
+import type { RoomId } from "../rooms.ts";
 import { payoutFor, type PayGrade } from "./wallet.ts";
 
 export const PRIZE_GAMES = [

@@ -6,7 +6,7 @@
 // so every one is 13+. Pure; progression/activities.ts applies it to a save.
 import { MAX_TIP, TICKETS } from "./orders.ts";
 import type { PrizeGame } from "./prizes.ts";
-import { isRecord } from "./typed.ts";
+import { isRecord } from "../typed.ts";
 
 /** Workplace jobs: the order stations that are somebody's shift. */
 export const JOBS = [

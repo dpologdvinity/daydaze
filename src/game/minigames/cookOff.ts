@@ -3,7 +3,12 @@
 // scores ride the room's game relay; offline you cook against Tita Baby's
 // ghost score for that seed. Pure.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
-import { MAX_TIP, ORDER_POINTS, TICKETS, type Station } from "../orders.ts";
+import {
+  MAX_TIP,
+  ORDER_POINTS,
+  TICKETS,
+  type Station,
+} from "../economy/orders.ts";
 
 export const COOKOFF: Station = {
   ingredients: [
