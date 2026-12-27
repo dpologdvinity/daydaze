@@ -2,7 +2,7 @@
 // the side they came from, new ones queue behind the current, and trips are rare.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clipOf } from "./dance/clips.ts";
+import { clipOf } from "../dance/clips.ts";
 import {
   FALL_SHARE,
   hitDirection,
@@ -17,7 +17,7 @@ import {
   TRIP_MIN_METERS,
   type ReactionId,
 } from "./reactions.ts";
-import { typedKeys } from "./typed.ts";
+import { typedKeys } from "../typed.ts";
 
 const IDS = typedKeys(REACTIONS);
 

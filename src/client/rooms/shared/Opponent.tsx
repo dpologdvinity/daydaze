@@ -28,7 +28,7 @@ import {
   opponentClip,
   type ClipPlan,
   type OpponentSense,
-} from "../../../game/opponents.ts";
+} from "../../../game/social/opponents.ts";
 import { useDetail } from "../../world/quality.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 

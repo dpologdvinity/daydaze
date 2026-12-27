@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { useNpcInstances } from "../../world/npcSolids.ts";
 import { seeded } from "./canvasTextures.ts";
 import { FAN_MODELS, usePersonAt } from "./peopleModel.ts";
-import { FAN_LOOKS } from "../../../game/crowd.ts";
+import { FAN_LOOKS } from "../../../game/social/crowd.ts";
 import { ColdCrowd, type CrowdSpot } from "../../world/ColdCrowd.tsx";
 
 // scratch for the stands' world origin, read once per frame by spotAt

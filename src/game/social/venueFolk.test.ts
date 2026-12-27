@@ -3,20 +3,20 @@
 // and no two people in one room wear the same look.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateLook } from "./look.ts";
-import { ambientLook } from "./city/streetLook.ts";
-import { CHAT_SPOTS } from "./chatSpots.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { MOCAP_SOURCES } from "./dance/mocapSources.ts";
-import { isRoomId, ROOMS } from "./rooms.ts";
+import { validateLook } from "../look.ts";
+import { ambientLook } from "../city/streetLook.ts";
+import { CHAT_SPOTS } from "../chatSpots.ts";
+import { areaOf, isBlocked } from "../area.ts";
+import { MOCAP_SOURCES } from "../dance/mocapSources.ts";
+import { isRoomId, ROOMS } from "../rooms.ts";
 import {
   folkHoldAt,
   SEATED_HOLDS,
   STANDING_HOLDS,
   VENUE_FOLK,
 } from "./venueFolk.ts";
-import { SEATS, seatsIn } from "./seats.ts";
-import { pointInPolygon } from "./walk.ts";
+import { SEATS, seatsIn } from "../seats.ts";
+import { pointInPolygon } from "../walk.ts";
 
 test("every venue's folk are on the floor, in real poses, and the standing ones unblocked", () => {
   let n = 0;

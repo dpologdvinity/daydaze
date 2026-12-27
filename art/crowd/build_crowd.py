@@ -1,4 +1,4 @@
-"""Bake the crowd people: each look of src/game/crowd.ts as one static,
+"""Bake the crowd people: each look of src/game/social/crowd.ts as one static,
 single-mesh, single-texture person per pose and tier.
 
 Reads art/crowd/.cache/recipe.json and the painted faces (paint-run.ts) and the

@@ -13,7 +13,11 @@ import { eventSituation } from "../../../game/events.ts";
 import { PRIDE_CLUBS, prideNightOn } from "../../../game/prideNight.ts";
 import { isRoomId, type RoomId } from "../../../game/rooms.ts";
 import { dayOf } from "../../../game/challenges.ts";
-import { greetingFor, nameFor, npcKey } from "../../../game/npcMemory.ts";
+import {
+  greetingFor,
+  nameFor,
+  npcKey,
+} from "../../../game/social/npcMemory.ts";
 import { metNpc, npcDesk } from "../../ui/npcDesk.ts";
 import { nightClock, prideClock } from "../../city/eventClocks.ts";
 import { Html } from "@react-three/drei";

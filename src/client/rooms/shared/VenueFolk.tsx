@@ -7,7 +7,11 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useState, type JSX } from "react";
 import { ambientLook } from "../../../game/city/streetLook.ts";
 import type { RoomId } from "../../../game/rooms.ts";
-import { folkHoldAt, VENUE_FOLK, type Folk } from "../../../game/venueFolk.ts";
+import {
+  folkHoldAt,
+  VENUE_FOLK,
+  type Folk,
+} from "../../../game/social/venueFolk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 

@@ -13,7 +13,7 @@ import {
   startReaction,
   type Playing,
   type ReactionId,
-} from "../reactions.ts";
+} from "../social/reactions.ts";
 import { yawTowards, type Vec2 } from "../walk.ts";
 import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
 import type { SolidVolume } from "../solids.ts";

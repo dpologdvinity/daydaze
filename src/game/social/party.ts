@@ -5,8 +5,8 @@
 // lands in the same copy. Either side can `party-leave`. Pure: the codec and
 // its rules; src/client/net/party.ts does the sending.
 
-import { MAX_GAME_DATA } from "../net/networkProtocol.ts";
-import { isRoomId, SOLO_ROOMS, type RoomId } from "./rooms.ts";
+import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
+import { isRoomId, SOLO_ROOMS, type RoomId } from "../rooms.ts";
 
 /** The leader and up to seven friends. */
 export const MAX_PARTY = 8;
