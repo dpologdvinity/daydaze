@@ -1,8 +1,17 @@
 // Playwright end-to-end tests for the open city, transit, driving, shops and street life.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { STALLS } from "../src/game/city/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/walkIns.ts";
+import { CITY_AREA } from "../src/game/city/layout.ts";
+import { isBlocked } from "../src/game/area.ts";
+import {
+  PEDESTRIANS,
+  nearestPedestrians,
+  pedestrianAt,
+  pedestrianOut,
+} from "../src/game/city/pedestrians.ts";
+import { findPursuitSpawn } from "../src/game/wanted/pursuitSpawn.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
   COURIER_SOUND_IDS,
@@ -1484,4 +1493,402 @@ test("city car meet checks in a nearby parked car once", async ({ page }) => {
     ),
   ).toHaveCount(1);
   await expect(first).toHaveCount(0);
+});
+
+const FIGHT_EPOCH = new Date("2026-12-24T12:00:00Z");
+
+function findStreetFighter(epochMs: number) {
+  const time = epochMs / 1000;
+  for (let i = 0; i < PEDESTRIANS.length; i++) {
+    if (i % 5 !== 0) continue;
+    const person = PEDESTRIANS[i];
+    if (person.dog || person.bike || !pedestrianOut(person, 12)) continue;
+    const pose = pedestrianAt(person, time, { x: 0, z: 0, yaw: 0 });
+    const playerAt: [number, number] = [pose.x, pose.z + 1.0];
+    const near = nearestPedestrians(playerAt, time, 4, 2.5, 12, false);
+    if (
+      near.length === 1 &&
+      near[0] === i &&
+      !isBlocked(CITY_AREA, [pose.x, pose.z]) &&
+      !isBlocked(CITY_AREA, playerAt) &&
+      findPursuitSpawn(CITY_AREA, playerAt, 0) !== null
+    ) {
+      return { index: i, playerAt };
+    }
+  }
+  throw new Error("no eligible street fighter pedestrian at noon");
+}
+
+async function waitCityFrames(page: Page) {
+  await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(16);
+        return page.evaluate(
+          () => document.querySelector("canvas")?.dataset.frames,
+        );
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("10");
+}
+
+async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
+  const fighter = findStreetFighter(epoch.getTime());
+  await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
+  await page.clock.pauseAt(epoch);
+  await page.goto(
+    `${LOW}&room=city&time=12:00&at=${fighter.playerAt[0].toFixed(2)},${fighter.playerAt[1].toFixed(2)}`,
+  );
+  await waitCityFrames(page);
+  await page.clock.fastForward(150);
+  const provoke = page.getByRole("button", {
+    name: "Provoke pedestrian",
+    exact: true,
+  });
+  await expect(provoke).toBeVisible();
+  await provoke.click();
+  const bout = page.getByRole("region", { name: "Street fight" });
+  await expect(bout).toBeVisible();
+  await page.clock.fastForward(150);
+  const canvas = canvasOf(page);
+  await expect(canvas).toHaveAttribute("data-heat", "20");
+  return { fighter, bout, canvas };
+}
+
+async function walkPlayerTo(page: Page, [x, z]: readonly [number, number]) {
+  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
+  await page.evaluate(
+    ([tx, tz]) => {
+      const dd: unknown = Reflect.get(window, "__dd");
+      if (typeof dd !== "object" || dd === null)
+        throw new Error("missing __dd");
+      const player: unknown = Reflect.get(dd, "player");
+      if (typeof player !== "object" || player === null)
+        throw new Error("missing __dd.player");
+      const walk: unknown = Reflect.get(player, "walk");
+      if (typeof walk !== "object" || walk === null)
+        throw new Error("missing __dd.player.walk");
+      Reflect.set(walk, "target", [tx, tz]);
+    },
+    [x, z] as const,
+  );
+}
+
+test("street fight knockdown injures the player and persists through reload and hospital", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  const errors = collectErrors(page);
+  await seedSave(page, { coins: 100 });
+  const { bout } = await startStreetFight(page);
+  const recovery = page.getByRole("region", { name: "Recovery" });
+
+  // Advance the bout faster than the responding officer can close 11m
+  // (fastForward clamps PlayerPursuit dt to 150ms per step while advancing
+  // combat by the full 500ms) until the NPC lands a real knockdown.
+  let injuredEndsAt: number | null = null;
+  for (let step = 0; step < 24; step++) {
+    await page.clock.fastForward(500);
+    const saved = (await readSave(page)).injury?.endsAt ?? null;
+    if (saved !== null) {
+      injuredEndsAt = saved;
+      break;
+    }
+  }
+  expect(injuredEndsAt).toEqual(expect.any(Number));
+  expect(injuredEndsAt ?? 0).toBeGreaterThan(FIGHT_EPOCH.getTime());
+  await expect(recovery).toContainText("Recovering");
+  if ((await bout.count()) > 0) {
+    await expect(bout).toContainText(/Knockdowns [12] \/ \d/);
+  }
+
+  // Reload with the mocked clock still inside the 3-minute recovery window.
+  await page.reload();
+  await waitCityFrames(page);
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+    .toBe(injuredEndsAt);
+  await expect(recovery).toContainText("Recovering");
+
+  // Walk through the real city hospital door and confirm injury persists.
+  await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
+  await waitCityFrames(page);
+  await walkPlayerTo(page, [-30, -14]);
+  for (let step = 0; step < 30; step++) {
+    await page.clock.fastForward(100);
+    if ((await roomTitle(page).textContent()) === "Daydaze Hospital") break;
+  }
+  await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
+  await expect(recovery).toContainText("Recovering");
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+    .toBe(injuredEndsAt);
+
+  // Take hospital treatment once, then exit through the real return portal.
+  await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
+  await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
+  await expect.poll(async () => (await readSave(page)).coins).toBe(80);
+  const treatedEndsAt = (await readSave(page)).injury?.endsAt ?? null;
+  expect(treatedEndsAt).toEqual(expect.any(Number));
+  expect(treatedEndsAt ?? Infinity).toBeLessThan(injuredEndsAt ?? 0);
+
+  await walkPlayerTo(page, [0, 3.6]);
+  for (let step = 0; step < 25; step++) {
+    await page.clock.fastForward(100);
+    if ((await roomTitle(page).textContent()) === "Downtown") break;
+  }
+  await expect(roomTitle(page)).toHaveText("Downtown");
+  await expect(recovery).toContainText("Recovering");
+  await expect
+    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+    .toBe(treatedEndsAt);
+  expect((await readSave(page)).coins).toBe(80);
+  expect(errors).toEqual([]);
+});
+
+test("police break up a street fight and fleeing adds heat exactly once", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors = collectErrors(page);
+  const { bout, canvas } = await startStreetFight(page);
+  const encounter = page.getByRole("region", { name: "Street encounter" });
+  const guard = bout.getByRole("button", { name: "3 Guard" });
+
+  // Block incoming strikes so the bout lasts until the foot officer arrives.
+  let brokenUp = false;
+  for (let step = 0; step < 70; step++) {
+    await page.clock.fastForward(150);
+    if ((await encounter.count()) > 0) {
+      const text = (await encounter.textContent()) ?? "";
+      if (text.includes("Police broke up the fight.")) {
+        brokenUp = true;
+        break;
+      }
+    }
+    if ((await bout.count()) > 0) {
+      const text = (await bout.textContent()) ?? "";
+      if (text.includes("Incoming!") && (await guard.isEnabled())) {
+        await guard.click();
+      }
+    }
+  }
+  expect(brokenUp).toBe(true);
+  await expect(encounter).toContainText("Police broke up the fight.");
+  await expect(bout).toHaveCount(0);
+  await expect(canvas).toHaveAttribute("data-heat", "20");
+
+  // Confirm stopFight released the opponent.
+  const activeNpc = await page.evaluate(async () => {
+    const mod: unknown = await import(
+      /* @vite-ignore */ "/src/client/fight/state.ts"
+    );
+    if (typeof mod !== "object" || mod === null) return undefined;
+    const fighting: unknown = Reflect.get(mod, "fighting");
+    if (typeof fighting !== "object" || fighting === null) return undefined;
+    const get: unknown = Reflect.get(fighting, "get");
+    if (typeof get !== "function") return undefined;
+    const value: unknown = Reflect.apply(get, fighting, []);
+    const npc: unknown =
+      typeof value === "object" && value !== null
+        ? Reflect.get(value, "npc")
+        : undefined;
+    return npc;
+  });
+  expect(activeNpc).toBeNull();
+
+  // Flee south (away from the officer spawned north across the avenue) using
+  // real Shift+move input. Pick KeyS or KeyW from the camera's forward z so
+  // the test is independent of camera yaw.
+  const moveKey = await page.evaluate(() => {
+    const dd: unknown = Reflect.get(window, "__dd");
+    if (typeof dd !== "object" || dd === null) return "KeyS";
+    const getFn: unknown = Reflect.get(dd, "get");
+    const three: unknown = Reflect.get(dd, "THREE");
+    if (typeof getFn !== "function" || typeof three !== "object" || !three)
+      return "KeyS";
+    const state: unknown = Reflect.apply(getFn, dd, []);
+    const camera: unknown =
+      typeof state === "object" && state !== null
+        ? Reflect.get(state, "camera")
+        : null;
+    const vec3: unknown = Reflect.get(three, "Vector3");
+    if (
+      typeof camera !== "object" ||
+      camera === null ||
+      typeof vec3 !== "function"
+    )
+      return "KeyS";
+    const dir: unknown = Reflect.construct(vec3, []);
+    const getDir: unknown = Reflect.get(camera, "getWorldDirection");
+    if (typeof getDir !== "function") return "KeyS";
+    Reflect.apply(getDir, camera, [dir]);
+    const z: unknown =
+      typeof dir === "object" && dir !== null ? Reflect.get(dir, "z") : 0;
+    return typeof z === "number" && z > 0 ? "KeyW" : "KeyS";
+  });
+
+  const startX = Number(await canvas.getAttribute("data-player-x"));
+  const startZ = Number(await canvas.getAttribute("data-player-z"));
+  await page.keyboard.down("ShiftLeft");
+  await page.keyboard.down(moveKey);
+  let fledHeatSeen = false;
+  for (let step = 0; step < 12; step++) {
+    await page.clock.fastForward(100);
+    if ((await canvas.getAttribute("data-heat")) === "30") {
+      fledHeatSeen = true;
+      break;
+    }
+  }
+  expect(fledHeatSeen).toBe(true);
+  const afterX = Number(await canvas.getAttribute("data-player-x"));
+  const afterZ = Number(await canvas.getAttribute("data-player-z"));
+  expect(Math.hypot(afterX - startX, afterZ - startZ)).toBeGreaterThanOrEqual(
+    1.5,
+  );
+
+  // Keep running farther away: fleeing must add heat only once.
+  for (let step = 0; step < 8; step++) {
+    await page.clock.fastForward(100);
+    await expect(canvas).toHaveAttribute("data-heat", "30");
+  }
+  await page.keyboard.up(moveKey);
+  await page.keyboard.up("ShiftLeft");
+  // The officer never caught up to the fleeing player.
+  await expect(roomTitle(page)).toHaveText("Downtown");
+  expect(errors).toEqual([]);
+});
+
+test("street fight opponent stays visible during a longer bout and exits when interrupted", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors = collectErrors(page);
+  const { fighter, bout } = await startStreetFight(page);
+  const guard = bout.getByRole("button", { name: "3 Guard" });
+  const encounter = page.getByRole("region", { name: "Street encounter" });
+
+  const inspectOpponent = (index: number) =>
+    page.evaluate(async (idx) => {
+      const stateMod: unknown = await import(
+        /* @vite-ignore */ "/src/client/fight/state.ts"
+      );
+      const coldMod: unknown = await import(
+        /* @vite-ignore */ "/src/client/world/cold.ts"
+      );
+      const hitsMod: unknown = await import(
+        /* @vite-ignore */ "/src/client/city/streetHits.ts"
+      );
+      const knocksMod: unknown = await import(
+        /* @vite-ignore */ "/src/game/city/streetKnocks.ts"
+      );
+      if (
+        typeof stateMod !== "object" ||
+        !stateMod ||
+        typeof coldMod !== "object" ||
+        !coldMod ||
+        typeof hitsMod !== "object" ||
+        !hitsMod ||
+        typeof knocksMod !== "object" ||
+        !knocksMod
+      )
+        throw new Error("missing fight modules");
+      const fighting: unknown = Reflect.get(stateMod, "fighting");
+      const getFight: unknown =
+        typeof fighting === "object" && fighting !== null
+          ? Reflect.get(fighting, "get")
+          : null;
+      const status: unknown =
+        typeof getFight === "function"
+          ? Reflect.apply(getFight, fighting, [])
+          : null;
+      const npc: unknown =
+        typeof status === "object" && status !== null
+          ? Reflect.get(status, "npc")
+          : undefined;
+      const mountedWalkers: unknown = Reflect.get(coldMod, "mountedWalkers");
+      const hasFn: unknown =
+        typeof mountedWalkers === "object" && mountedWalkers !== null
+          ? Reflect.get(mountedWalkers, "has")
+          : null;
+      const mounted =
+        typeof hasFn === "function"
+          ? Boolean(Reflect.apply(hasFn, mountedWalkers, [idx]))
+          : false;
+      const walkerStateFn: unknown = Reflect.get(hitsMod, "walkerState");
+      const streetSecondsFn: unknown = Reflect.get(hitsMod, "streetSeconds");
+      const heldForFightFn: unknown = Reflect.get(knocksMod, "heldForFight");
+      const held =
+        typeof walkerStateFn === "function" &&
+        typeof streetSecondsFn === "function" &&
+        typeof heldForFightFn === "function"
+          ? Boolean(
+              Reflect.apply(heldForFightFn, null, [
+                Reflect.apply(walkerStateFn, null, [idx]),
+                Reflect.apply(streetSecondsFn, null, []),
+              ]),
+            )
+          : false;
+      return { npc, mounted, held };
+    }, index);
+
+  // Stay in the bout across multiple Pedestrians.tsx REPICK cycles (0.75s).
+  for (let step = 0; step < 20; step++) {
+    await page.clock.fastForward(150);
+    if ((await bout.count()) > 0) {
+      const text = (await bout.textContent()) ?? "";
+      if (text.includes("Incoming!") && (await guard.isEnabled())) {
+        await guard.click();
+      }
+    }
+    const status = await inspectOpponent(fighter.index);
+    expect(status).toEqual({
+      npc: fighter.index,
+      mounted: true,
+      held: true,
+    });
+  }
+  await expect(bout).toBeVisible();
+
+  // Interrupt the opponent with a real car knock event (streetKnocks.knock).
+  await page.evaluate(async (idx) => {
+    const hitsMod: unknown = await import(
+      /* @vite-ignore */ "/src/client/city/streetHits.ts"
+    );
+    const knocksMod: unknown = await import(
+      /* @vite-ignore */ "/src/game/city/streetKnocks.ts"
+    );
+    if (
+      typeof hitsMod !== "object" ||
+      !hitsMod ||
+      typeof knocksMod !== "object" ||
+      !knocksMod
+    )
+      throw new Error("missing street knock modules");
+    const walkerStateFn: unknown = Reflect.get(hitsMod, "walkerState");
+    const streetSecondsFn: unknown = Reflect.get(hitsMod, "streetSeconds");
+    const knockFn: unknown = Reflect.get(knocksMod, "knock");
+    if (
+      typeof walkerStateFn !== "function" ||
+      typeof streetSecondsFn !== "function" ||
+      typeof knockFn !== "function"
+    )
+      throw new Error("missing street knock helpers");
+    Reflect.apply(knockFn, null, [
+      Reflect.apply(walkerStateFn, null, [idx]),
+      Reflect.apply(streetSecondsFn, null, []),
+      10,
+      1,
+      0,
+    ]);
+  }, fighter.index);
+
+  await page.clock.fastForward(150);
+  await expect(bout).toHaveCount(0);
+  await expect(encounter).toContainText("The fight was interrupted.");
+  const after = await inspectOpponent(fighter.index);
+  expect(after.npc).toBeNull();
+  expect(after.held).toBe(false);
+  expect(errors).toEqual([]);
 });
