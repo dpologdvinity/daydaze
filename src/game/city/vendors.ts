@@ -2,7 +2,7 @@
 import { serviceOpen } from "./schedules.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../walk.ts";
-import { isCoins, spend } from "../wallet.ts";
+import { isCoins, spend } from "../economy/wallet.ts";
 
 export const ICE_CREAM_STOPS = [
   {

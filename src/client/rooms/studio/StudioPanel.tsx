@@ -9,7 +9,7 @@ import {
   INSTRUMENT_LABELS,
   NOTE_NAMES,
 } from "../../../audio/instrumentSynths.ts";
-import { STATIONS, isStation } from "../../../game/studio.ts";
+import { STATIONS, isStation } from "../../../game/venues/outdoors/studio.ts";
 import { typing } from "../shared/useNow.ts";
 import { pick, play, studio } from "./session.ts";
 

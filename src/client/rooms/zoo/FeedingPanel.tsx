@@ -3,7 +3,7 @@
 // module-level, so a round survives the panel unmounting.
 
 import type { JSX } from "react";
-import { FEEDING } from "../../../game/feeding.ts";
+import { FEEDING } from "../../../game/venues/outdoors/feeding.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 

@@ -21,7 +21,11 @@ import { homeSeats } from "../../game/seats.ts";
 import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setApartmentStaticData } from "../city/cityStaticStore.ts";
-import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
+import {
+  artworkUrl,
+  fitInside,
+  type ArtworkId,
+} from "../../game/venues/outdoors/artworks.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Batch } from "./shared/batch.ts";

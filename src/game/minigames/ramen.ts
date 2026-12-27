@@ -1,6 +1,6 @@
 // Ramen Rush at Steam Ladle Ramen (orders.ts): the broth goes in first, then
 // the noodles, then the toppings, each bowl as the ticket calls it.
-import type { Station } from "../orders.ts";
+import type { Station } from "../economy/orders.ts";
 
 export const RAMEN: Station = {
   ingredients: [

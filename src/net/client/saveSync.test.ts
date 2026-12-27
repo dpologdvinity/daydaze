@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDefaultSave, loadSave } from "../../game/save.ts";
-import { cleanStrainCollection } from "../../game/inventory.ts";
+import { cleanStrainCollection } from "../../game/economy/inventory.ts";
 import {
   createSaveSync,
   mayPush,

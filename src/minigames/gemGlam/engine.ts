@@ -5,7 +5,7 @@
  * row and column when matched; five leaves a disco gem that clears every gem
  * of the color it is swapped with. Pure and seeded, so every rule is tested.
  */
-import type { PayGrade } from "../../game/wallet.ts";
+import type { PayGrade } from "../../game/economy/wallet.ts";
 
 export const SIZE = 8;
 export const COLORS = 6;

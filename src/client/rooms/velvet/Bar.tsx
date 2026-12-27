@@ -29,7 +29,7 @@ import {
   BAR_X,
   BAR_Z as MODEL_Z,
   barFrontZ,
-} from "../../../game/velvetRoom.ts";
+} from "../../../game/venues/nightlife/velvetRoom.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { BAR_CX, BAR_LEN, BAR_Z, HEIGHT, STOOL_XS, STOOL_Z } from "./layout.ts";
 import { MIRROR } from "./materials.ts";

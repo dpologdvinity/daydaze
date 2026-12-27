@@ -33,7 +33,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { isClientSpec } from "./client-specs.ts";
-import { isDocsOnly } from "./docs-only.ts";
+import { isDocsOnly } from "./ci/docs-only.ts";
 
 /** One recorded test: its title and the repo paths it loaded. */
 export interface TestMapEntry {

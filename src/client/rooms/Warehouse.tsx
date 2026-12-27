@@ -16,7 +16,7 @@ import {
   DANCE,
   STOOL_X,
   STOOL_ZS,
-} from "../../game/warehouse.ts";
+} from "../../game/venues/nightlife/warehouse.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { type Beam, Beams } from "./shared/Beams.tsx";

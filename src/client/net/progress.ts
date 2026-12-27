@@ -5,9 +5,9 @@
 import type { CityEvent } from "../../game/city/cityEvents.ts";
 import { mayEnter } from "../../game/age.ts";
 import { schedule } from "../../game/events/events.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import type { Job, ShiftResult } from "../../game/shifts.ts";
+import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {

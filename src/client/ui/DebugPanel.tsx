@@ -10,7 +10,7 @@ import {
   isDose,
   type Strain,
 } from "../../game/effects/substances.ts";
-import { WEED_DOSES } from "../../game/inventory.ts";
+import { WEED_DOSES } from "../../game/economy/inventory.ts";
 import { ADULT_OK } from "../adult.ts";
 
 /** Every dose, for the `?adult=1` debug buttons. */

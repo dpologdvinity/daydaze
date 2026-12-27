@@ -33,7 +33,7 @@ import {
   beginCraft,
   finishCraft,
 } from "../../src/game/crafting.ts";
-import { adopt } from "../../src/game/pet.ts";
+import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
   answerShowCue,
@@ -46,8 +46,8 @@ import {
 } from "../../src/game/progression/prizeRewards.ts";
 import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
-import type { PrizeGame } from "../../src/game/prizes.ts";
-import { challengesFor, dayOf } from "../../src/game/challenges.ts";
+import type { PrizeGame } from "../../src/game/economy/prizes.ts";
+import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
 import { schedule } from "../../src/game/events/events.ts";
 import {
   applyCityEvent,

@@ -8,7 +8,7 @@ import {
   growStatus,
   type GrowAction,
 } from "../../../game/home/grow.ts";
-import { addItem } from "../../../game/inventory.ts";
+import { addItem } from "../../../game/economy/inventory.ts";
 import { pouchDesk, tendGrow } from "../../inventory/pouchDesk.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { doWork } from "../shared/game3d/workClip.ts";

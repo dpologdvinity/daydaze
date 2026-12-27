@@ -1,20 +1,25 @@
 // Activity-to-ladder rewards and atomic save updates. Discoveries and event
 // occurrences share their saved claim with the XP, so reloads cannot repay it.
 import { mayEnter } from "../age.ts";
-import { dayOf } from "../challenges.ts";
-import { careerOf, careerRank, promotionFor, raised } from "../careers.ts";
+import { dayOf } from "../economy/challenges.ts";
+import {
+  careerOf,
+  careerRank,
+  promotionFor,
+  raised,
+} from "../economy/careers.ts";
 import { CITY_EVENT_LADDER, CITY_EVENT_XP } from "../city/cityEventKinds.ts";
 import { cityHourOf } from "../city/cityClock.ts";
 import type { CityEvent } from "../city/cityEvents.ts";
-import { visit } from "../collections.ts";
+import { visit } from "../economy/collections.ts";
 import { tagStolen } from "../crime/lift.ts";
 import { schedule } from "../events/events.ts";
 import type { MinigameId } from "../hotspots.ts";
-import type { PrizeGame } from "../prizes.ts";
+import type { PrizeGame } from "../economy/prizes.ts";
 import type { RoomId } from "../rooms.ts";
 import type { SaveV1 } from "../save.ts";
-import { settleShift, type Job, type ShiftResult } from "../shifts.ts";
-import { earn, payoutFor, type PayGrade } from "../wallet.ts";
+import { settleShift, type Job, type ShiftResult } from "../economy/shifts.ts";
+import { earn, payoutFor, type PayGrade } from "../economy/wallet.ts";
 export { payHobbyMilestones } from "./hobbyRewards.ts";
 
 import {

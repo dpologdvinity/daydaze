@@ -3,7 +3,7 @@ import { GAS_STATIONS, outX, type GasStation } from "./gasStations.ts";
 import type { ParkedCar } from "./drive.ts";
 import type { Vec2 } from "../walk.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
-import { earn } from "../wallet.ts";
+import { earn } from "../economy/wallet.ts";
 import { isRecord } from "../typed.ts";
 export const MEET_SLOT_MS = 15 * 60 * 1000;
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;

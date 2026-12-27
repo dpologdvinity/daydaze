@@ -36,7 +36,7 @@ import { PEDESTRIANS } from "./pedestrians.ts";
 import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
-import { PARK_FLOCKS, flockNear } from "../butterflies.ts";
+import { PARK_FLOCKS, flockNear } from "../venues/outdoors/butterflies.ts";
 import { CROWD_TRIS } from "../social/crowd.ts";
 import { QUEUE_NEAR_LOW, QUEUE_PERSON_TRIS, QUEUE_SPOTS } from "./queues.ts";
 import {

@@ -5,8 +5,8 @@
 // and one of them fetches a tennis ball a bench-sitter throws. Pure and
 // deterministic given the `roll` source; DogPark.tsx draws it, and your own
 // pet runs on the same rules when you let it off the leash (stepDog).
-import { turnToward } from "../creature.ts";
-import type { LandKind } from "../creatures.ts";
+import { turnToward } from "../venues/outdoors/creature.ts";
+import type { LandKind } from "../venues/outdoors/creatures.ts";
 import type { Vec2 } from "../walk.ts";
 import { DOG_PARK, GROUND, type ParkBox } from "./park.ts";
 

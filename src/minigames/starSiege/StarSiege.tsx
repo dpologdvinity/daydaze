@@ -4,7 +4,7 @@
 // on-screen pads, and the best grade of the visit, reported on close.
 
 import { useEffect, useRef, useState } from "react";
-import { payoutFor, type PayGrade } from "../../game/wallet.ts";
+import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { grade, H, newGame, SHIP_Y, step, W, type Game } from "./engine.ts";
 import "./StarSiege.css";

@@ -3,7 +3,12 @@
 import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { score, shiftOver, ticket, TICKETS } from "../../../game/orders.ts";
+import {
+  score,
+  shiftOver,
+  ticket,
+  TICKETS,
+} from "../../../game/economy/orders.ts";
 import { shiftDesk } from "../../ui/shiftDesk.ts";
 import type { OrderSession } from "./orderSession.ts";
 

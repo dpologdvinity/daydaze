@@ -9,7 +9,12 @@
 
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
-import { BAR, DANCE, STAGE, TABLES } from "../../../game/laNoche.ts";
+import {
+  BAR,
+  DANCE,
+  STAGE,
+  TABLES,
+} from "../../../game/venues/nightlife/laNoche.ts";
 import {
   BOX,
   DOWN,

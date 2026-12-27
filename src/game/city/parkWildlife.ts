@@ -2,8 +2,8 @@
 // loops round their pens, and a doe (the one textured, three-material model,
 // so high tier only) browses the west lawn. Pens sit clear of the paths, the
 // pond and the bandstand. Pure data; ParkWildlife.tsx draws it.
-import type { LandKind } from "../creatures.ts";
-import type { Rect } from "../zoo.ts";
+import type { LandKind } from "../venues/outdoors/creatures.ts";
+import type { Rect } from "../venues/outdoors/zoo.ts";
 import { GROUND, PARK } from "./park.ts";
 
 export type Wildlife = {

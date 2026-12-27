@@ -43,26 +43,32 @@ describe("CopyButton", () => {
 
   test("copies the text and flashes Copied", async () => {
     const writes = stubClipboard();
-    rtl.render(
+    const view = rtl.render(
       h(widgets.CopyButton, { label: "Copy", getText: () => "hello" }),
     );
-    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
-    await rtl.waitFor(() => rtl.screen.getByRole("button", { name: "Copied" }));
+    // Query the render container, not `rtl.screen`: under `--test-isolation=none`,
+    // `screen` stays bound to the first test file's jsdom document.body.
+    rtl.fireEvent.click(view.getByRole("button", { name: "Copy" }));
+    await rtl.waitFor(() => view.getByRole("button", { name: "Copied" }));
     assert.deepEqual(writes, ["hello"]);
   });
 
   test("ignores empty text", () => {
     const writes = stubClipboard();
-    rtl.render(h(widgets.CopyButton, { label: "Copy", getText: () => "" }));
-    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
+    const view = rtl.render(
+      h(widgets.CopyButton, { label: "Copy", getText: () => "" }),
+    );
+    rtl.fireEvent.click(view.getByRole("button", { name: "Copy" }));
     assert.deepEqual(writes, []);
   });
 
   test("keeps its label when the clipboard rejects", async () => {
     stubClipboard(true);
-    rtl.render(h(widgets.CopyButton, { label: "Copy", getText: () => "x" }));
-    rtl.fireEvent.click(rtl.screen.getByRole("button", { name: "Copy" }));
+    const view = rtl.render(
+      h(widgets.CopyButton, { label: "Copy", getText: () => "x" }),
+    );
+    rtl.fireEvent.click(view.getByRole("button", { name: "Copy" }));
     await new Promise((r) => setTimeout(r, 20));
-    assert.ok(rtl.screen.getByRole("button", { name: "Copy" }));
+    assert.ok(view.getByRole("button", { name: "Copy" }));
   });
 });

@@ -17,7 +17,7 @@ import { driving } from "../world/driving.ts";
 import { pouchDesk, takeFromPouch } from "../inventory/pouchDesk.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
-import { ITEMS, itemOf, type ItemId } from "../../game/inventory.ts";
+import { ITEMS, itemOf, type ItemId } from "../../game/economy/inventory.ts";
 
 export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   const [spot, setSpot] = useState<SmokingSpot | null>(null);

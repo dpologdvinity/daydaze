@@ -14,7 +14,7 @@ import {
   HALO_PEDESTALS,
   RUNWAY_ARCH,
   STORES,
-} from "./galleria.ts";
+} from "./venues/outdoors/galleria.ts";
 import {
   BACK_COUNTER,
   BACK_SHELF_Y,

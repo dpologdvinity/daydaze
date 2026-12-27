@@ -10,7 +10,7 @@ import {
   ROOM_MACHINES,
   machineNear,
   type Machine,
-} from "../../game/vending.ts";
+} from "../../game/economy/vending.ts";
 import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { vendingNear } from "./vendingNear.ts";
