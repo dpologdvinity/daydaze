@@ -90,11 +90,11 @@ next up is [`docs/plans/2026-11-14-next.md`](docs/plans/2026-11-14-next.md).
 - [docs/VISION.md](docs/VISION.md): the product, audience and tone.
 - [docs/plans/2026-10-23-next-steps.md](docs/plans/2026-10-23-next-steps.md):
   what's done and what's next.
-- [docs/security.md](docs/security.md): threat model and known gaps.
-- [docs/deploy.md](docs/deploy.md): deploying the Worker.
+- [docs/guides/security.md](docs/guides/security.md): threat model and known gaps.
+- [docs/guides/deploy.md](docs/guides/deploy.md): deploying the Worker.
 - [CONTRIBUTING.md](CONTRIBUTING.md): local workflow, checks, commit and
   pull request conventions.
-- [docs/dev-tools.md](docs/dev-tools.md): the in-game dev panel (press
+- [docs/guides/dev-tools.md](docs/guides/dev-tools.md): the in-game dev panel (press
   `` ` `` in `npm run dev`), console handles and every URL flag.
 - [CHANGELOG.md](CHANGELOG.md): what changed, newest first.
 - [docs/README.md](docs/README.md): an index of everything under `docs/`.
@@ -149,12 +149,12 @@ npm run smoke:server      # the server end to end
 
 In development, press `` ` `` for the dev panel: FPS and draw calls,
 wireframe, a free camera, jumps to any room, game or event, a live clock, an
-object inspector and more. See [docs/dev-tools.md](docs/dev-tools.md).
+object inspector and more. See [docs/guides/dev-tools.md](docs/guides/dev-tools.md).
 
 URL flags: `?quality=low|high|ultra` forces a quality tier, `?still=1` renders a
 few frames and stops (for screenshots), `?debug=1` shows room jump buttons,
 `?online=1` turns on online play, `?timescale=0.1` slows game time for frame
-strips. The full list is in [docs/dev-tools.md](docs/dev-tools.md#url-flags).
+strips. The full list is in [docs/guides/dev-tools.md](docs/guides/dev-tools.md#url-flags).
 
 ### Online locally
 
