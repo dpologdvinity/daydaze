@@ -1,5 +1,5 @@
 // Buzzer & Wheel, game-show night's minigame on the Hotel Rooftop. The rules
-// and scoring live in src/game/gameShow.ts; this owns the clue timer (a new
+// and scoring live in src/game/events/gameShow.ts; this owns the clue timer (a new
 // clue every few seconds), the buzzer, the answer reveal, the wheel's sweep
 // and the host's patter. The best total of the visit is reported on close.
 

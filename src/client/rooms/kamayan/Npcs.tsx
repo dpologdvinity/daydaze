@@ -11,7 +11,7 @@ import {
   TABLE_SEATS,
   VIDEOKE,
 } from "../../../game/venues/outdoors/kamayanHall.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { holdItem } from "../../food/store.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";

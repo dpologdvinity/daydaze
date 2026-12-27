@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { CLOSET_HAIR_STYLES } from "./look.ts";
+import { CLOSET_HAIR_STYLES } from "./avatar/look.ts";
 
 test("every closet hair style has a tile", () => {
   const missing = CLOSET_HAIR_STYLES.map(

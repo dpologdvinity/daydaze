@@ -31,7 +31,7 @@ PACK_ORDER = ("core", "social", "seated", "dance2", "dance3", "ual", "moves", "f
 # lay clip is the player's lounge, NPCs pick poses and idles by index, the
 # first seat is the default seat).
 CORE_ORIGINAL = {
-    # walks only play when a gait names them (src/game/gaits.ts)
+    # walks only play when a gait names them (src/game/avatar/gaits.ts)
     # Walks keep the trailing leg long: measured on the takes (knee flex at
     # toe-off / at most, by scripts/mixamo-gait.mjs), these sit near a
     # real walk's ~15 / ~65 degrees; bouncier takes read as jogging.
@@ -403,7 +403,7 @@ MOVES = {
     "turn-left": ("walking/turns/Catwalk-Twist-L-To-Walk-180_Female-Twist-Left-Idle-To-Walk-180-Turning-Left", "trans", "Turn left"),
     "turn-right": ("walking/turns/Catwalk-Twist-R-To-Walk-180_Female-Twist-Right-Idle-To-Walk-180-Turning-Right", "trans", "Turn right"),
     "turn-180": ("walking/turns/Walking-Turn-180_Turning-180-Degrees-While-Walking", "trans", "About face"),
-    # reactions (game/reactions.ts): a flinch from a laser or paintball tag
+    # reactions (game/social/reactions.ts): a flinch from a laser or paintball tag
     # from each side, a trip and a fall with its get-up on the sidewalk, a
     # stumble while jogging, a hard landing off the skatepark's board
     "react-hit-front": ("reactions/Standing-React-Large-From-Front_Large-Hit-Reaction-From-The-Front", "trans", "Flinch from the front"),

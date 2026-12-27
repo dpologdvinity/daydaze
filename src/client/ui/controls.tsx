@@ -4,7 +4,7 @@
 // with the `--c` swatch variable.
 
 import { useId, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { isColor } from "../../game/look.ts";
+import { isColor } from "../../game/avatar/look.ts";
 
 declare module "react" {
   interface CSSProperties {

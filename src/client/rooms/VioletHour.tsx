@@ -1,7 +1,7 @@
 // The Violet Hour room: a Manhattan-style cocktail room with a marble bar, a
 // plum banquette corner, a reading nook, a small wooden floor where two
 // women slow-dance, and NPCs. Drinks go through the buzz (18+ only).
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";

@@ -27,13 +27,17 @@ import {
   type DanceMoveId,
   type Pose,
 } from "../../game/dance/moves.ts";
-import { bodyScales, DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
+import {
+  bodyScales,
+  DEFAULT_BODY,
+  type BodyShape,
+} from "../../game/avatar/body.ts";
 import {
   type Outfit,
   type Look,
   type Mood,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import { liveDrunk } from "../effects/drunk.ts";
 import { NpcSolidScope, registerNpc } from "../world/npcSolids.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -58,7 +62,7 @@ import { buildFaceTextures } from "./faceTexture.ts";
 import type { Substance } from "../../game/effects/substances.ts";
 import { HumanDoll } from "./human/HumanDoll.tsx";
 import { pose, type Rig } from "./pose.ts";
-import { gaitOf } from "../../game/gaits.ts";
+import { gaitOf } from "../../game/avatar/gaits.ts";
 import { hairTime, makeHair, makeToon } from "./toon.ts";
 import { isMesh } from "../world/guards.ts";
 
@@ -234,7 +238,7 @@ export type WalkState = {
   /** True when a standing jump should cancel if she walks off (default true). */
   jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
-   * once, where she stands (game/reactions.ts). */
+   * once, where she stands (game/social/reactions.ts). */
   react?: { id: string; n: number };
 };
 

@@ -1,5 +1,9 @@
 // Portable lab sessions are separate from gameplay saves and validate on import.
-import { DEFAULT_BODY, cleanBody, type BodyShape } from "../../../game/body.ts";
+import {
+  DEFAULT_BODY,
+  cleanBody,
+  type BodyShape,
+} from "../../../game/avatar/body.ts";
 import {
   DEFAULT_LOOK,
   bodyOf,
@@ -8,7 +12,7 @@ import {
   validateLook,
   type Look,
   type Body,
-} from "../../../game/look.ts";
+} from "../../../game/avatar/look.ts";
 import {
   cleanAppearance,
   isRecord,

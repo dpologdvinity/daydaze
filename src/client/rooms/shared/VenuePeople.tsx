@@ -1,4 +1,4 @@
-// The staff and patrons of a dressed venue (game/venuePeople.ts): each a
+// The staff and patrons of a dressed venue (game/social/venuePeople.ts): each a
 // tappable TalkingNpc speaking from its role's lines, so a quiet room has
 // people at their posts, waiting, browsing and chatting.
 

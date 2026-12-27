@@ -12,7 +12,7 @@ import {
   piercingsOf,
   type Look,
   type PiercingSpot,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   itemsIn,
   pierce,

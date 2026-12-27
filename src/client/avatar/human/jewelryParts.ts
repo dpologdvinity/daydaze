@@ -14,7 +14,7 @@ import {
   type Metal,
   type Stone,
   type Worn,
-} from "../../../game/jewelry.ts";
+} from "../../../game/avatar/jewelry.ts";
 
 /** The merged meshes: polished metal, faceted stones, pearls' soft luster,
  * and the matte parts (velvet ribbon, watch dials, straps and screens). */

@@ -49,7 +49,7 @@ const REACTION_OF: Readonly<Record<HitOutcome, ReactionId>> = {
   "hard-fall": "hard-landing",
 };
 
-/** The reaction (game/reactions.ts) an outcome plays; each ends with her back
+/** The reaction (game/social/reactions.ts) an outcome plays; each ends with her back
  * on her feet. */
 export const hitReaction = (o: HitOutcome): ReactionId => REACTION_OF[o];
 

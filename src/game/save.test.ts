@@ -14,9 +14,9 @@ import {
 import { adopt } from "./venues/outdoors/pet.ts";
 import assert from "node:assert/strict";
 import { DEFAULT_COLD } from "./cold.ts";
-import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./look.ts";
-import { DEFAULT_BODY } from "./body.ts";
-import { encodeWear, outfitWear } from "./wardrobe.ts";
+import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./avatar/look.ts";
+import { DEFAULT_BODY } from "./avatar/body.ts";
+import { encodeWear, outfitWear } from "./avatar/wardrobe.ts";
 import { freshProgression } from "./progression/progression.ts";
 import {
   payHobbyMilestones,

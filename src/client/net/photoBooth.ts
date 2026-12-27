@@ -13,7 +13,7 @@ import {
   type BoothMessage,
   type BoothPose,
 } from "../../game/photoBooth.ts";
-import type { BodyShape } from "../../game/body.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
 import { booth, type Partner, type Session } from "./photoBoothStore.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";

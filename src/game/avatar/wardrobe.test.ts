@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { setActiveTier } from "./age.ts";
+import { setActiveTier } from "../age.ts";
 import { DEFAULT_LOOK, OUTFITS, validateLook } from "./look.ts";
 import {
   GARMENTS,
@@ -167,7 +167,7 @@ test("every closet garment has a rendered thumbnail", () => {
   const missing = GARMENTS.filter(
     ({ id }) =>
       !existsSync(
-        new URL(`../../public/closet/garment-${id}.webp`, import.meta.url),
+        new URL(`../../../public/closet/garment-${id}.webp`, import.meta.url),
       ),
   ).map(({ id }) => id);
   assert.deepEqual(missing, []);
@@ -179,7 +179,7 @@ test("every closet garment has a rendered thumbnail", () => {
 test("the downloaded garments match the catalog and share their source's tuck", () => {
   const raw: unknown = JSON.parse(
     readFileSync(
-      new URL("../../art/doll/blender/src/garments.json", import.meta.url),
+      new URL("../../../art/doll/blender/src/garments.json", import.meta.url),
       "utf8",
     ),
   );
@@ -201,7 +201,7 @@ test("every outfit without thumbnail: false has a rendered thumbnail", () => {
     (o) =>
       !("thumbnail" in o && o.thumbnail === false) &&
       !existsSync(
-        new URL(`../../public/closet/outfit-${o.id}.webp`, import.meta.url),
+        new URL(`../../../public/closet/outfit-${o.id}.webp`, import.meta.url),
       ),
   ).map(({ id }) => id);
   assert.deepEqual(missing, []);

@@ -15,7 +15,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { DanceMoveId } from "../../game/dance/moves.ts";
-import { decodeSwim, type Look, type Mood } from "../../game/look.ts";
+import { decodeSwim, type Look, type Mood } from "../../game/avatar/look.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   buzzTier,
@@ -45,7 +45,7 @@ import {
   type Pair,
 } from "../../game/dance/together.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
-import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
+import { DEFAULT_BODY, type BodyShape } from "../../game/avatar/body.ts";
 import { pairUp, stopTogether } from "./together.ts";
 import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";

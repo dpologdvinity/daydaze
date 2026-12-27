@@ -3,7 +3,7 @@
 // lines come from the dialogue banks with the violet-hour venue context.
 
 import type { JSX } from "react";
-import type { Look, Mood } from "../../../game/look.ts";
+import type { Look, Mood } from "../../../game/avatar/look.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { BAR_CENTER_X, BAR_Z, CORNER_TABLE } from "./layout.ts";

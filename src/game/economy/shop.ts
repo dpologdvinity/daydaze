@@ -20,7 +20,7 @@ import {
   type PiercingSpot,
   isShoe,
   SHOES,
-} from "../look.ts";
+} from "../avatar/look.ts";
 import {
   encodeJewelry,
   JEWELRY,
@@ -32,7 +32,7 @@ import {
   type JewelryPiece,
   type Metal,
   type Stone,
-} from "../jewelry.ts";
+} from "../avatar/jewelry.ts";
 import { spend } from "./wallet.ts";
 import {
   COURIER_OUTFIT,
@@ -40,7 +40,7 @@ import {
   garmentAvailable,
   wearOf,
   type Garment,
-} from "../wardrobe.ts";
+} from "../avatar/wardrobe.ts";
 
 /** A store that sells look items. */
 export type ShopId =

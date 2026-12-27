@@ -44,16 +44,22 @@ export function getHangover(): number {
 let softDrinkListener: (() => void) | null = null;
 let drinkListener: ((kind: Drink) => void) | null = null;
 
-/** The food store registers here to show a toast when a 13+ player "has a drink". */
-export function setSoftDrinkListener(listener: (() => void) | null): void {
+/** The food store registers here to show a toast when a 13+ player "has a drink". Returns the previous listener. */
+export function setSoftDrinkListener(
+  listener: (() => void) | null,
+): (() => void) | null {
+  const previous = softDrinkListener;
   softDrinkListener = listener;
+  return previous;
 }
 
-/** Registers a listener called when an 18+ alcoholic drink is taken. */
+/** Registers a listener called when an 18+ alcoholic drink is taken. Returns the previous listener. */
 export function setDrinkListener(
   listener: ((kind: Drink) => void) | null,
-): void {
+): ((kind: Drink) => void) | null {
+  const previous = drinkListener;
   drinkListener = listener;
+  return previous;
 }
 
 /** Alcohol only exists on 18+ servers; at 13+ the drink is a mocktail and the buzz stays 0. */

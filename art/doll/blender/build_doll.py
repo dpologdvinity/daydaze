@@ -413,7 +413,7 @@ for s, S in (("l", "L"), ("r", "R")):
     J[s + "Shin"] = bone_head(f"lowerleg01.{S}")
     J[s + "Foot"] = bone_head(f"foot.{S}")
 
-# Closet face presets (FACE_PRESETS in src/game/look.ts): one key each, at 1
+# Closet face presets (FACE_PRESETS in src/game/avatar/look.ts): one key each, at 1
 # when picked. The default of each group (almond eyes, straight nose, natural
 # lips, oval face) is the base mesh and has no key.
 KEYS.update(
@@ -472,7 +472,7 @@ KEYS.update(
     }
 )
 
-# Closet body sliders (src/game/body.ts): bust, hips and waist keys, driven
+# Closet body sliders (src/game/avatar/body.ts): bust, hips and waist keys, driven
 # -1..1 by the client. The waist key is the hip-width target masked to a band
 # around the natural waist, so it narrows or widens only the middle.
 _hip_y = J["lLeg"][1]

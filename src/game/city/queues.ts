@@ -1,7 +1,7 @@
 // The people waiting outside the clubs: three in the queue, four behind them
 // and a bouncer at each end of the door (buildings with `queue: true`). Pure
 // positions and looks; src/client/city/QueueCrowd.tsx draws them as baked
-// doll people (src/game/crowd.ts), one instanced mesh per look. They stand
+// doll people (src/game/social/crowd.ts), one instanced mesh per look. They stand
 // facing the door.
 
 import { BUILDINGS } from "./layout.ts";

@@ -25,7 +25,7 @@ For every style in STYLES this module
     keys, with a ponytail's tail on the pony bone so it swings.
 
 Each style is one object named Hair_<id> (ids match HAIR_STYLES in
-src/game/look.ts). `build(ctx, ids)` returns the objects.
+src/game/avatar/look.ts). `build(ctx, ids)` returns the objects.
 """
 
 import math
