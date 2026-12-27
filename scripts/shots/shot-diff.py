@@ -8,7 +8,7 @@ Outputs JSON on stdout:
   }
 
 Usage:
-  python3 scripts/shot-diff.py <shots-dir> <baseline-dir>
+  python3 scripts/shots/shot-diff.py <shots-dir> <baseline-dir>
 """
 
 import json

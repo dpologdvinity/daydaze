@@ -519,7 +519,7 @@ Nothing to download; no Meshy or Tripo credits.
   Supply and at a weekend stall (`?market=1`); enter the derby, fish, see a
   place (`?contest=marina-derby`); fire a pot, consign it, fast-forward,
   collect at the desk. Wait on `data-*`, never `waitForTimeout`.
-- Screenshots (`scripts/screenshots.ts`): add `marina-derby`
+- Screenshots (`scripts/shots/screenshots.ts`): add `marina-derby`
   (`room=marina&contest=marina-derby`), `market-produce`
   (`room=market&cam=` at the produce counter), `gallery-consigned`
   (`room=gallery&consigned=demo`, a dev-only fixture flag that lists three

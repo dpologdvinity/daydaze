@@ -278,7 +278,7 @@ the existing moderated name tags.
   `Fit` and a grade; assert `data-fit-score` on the card. Online: extend
   `tests/online.spec.ts` with two players, one walks, the other sees the
   strip, taps Slay, the walker's card shows `1 Slay`.
-- Screenshots: `ROOM_SHOTS`/`scripts/screenshots.ts` already have `catwalk`
+- Screenshots: `ROOM_SHOTS`/`scripts/shots/screenshots.ts` already have `catwalk`
   and the `fashion-show` night; add one query `room=catwalk&theme=y2k` so the
   theme banner is reviewed.
 

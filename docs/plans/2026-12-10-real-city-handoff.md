@@ -505,7 +505,7 @@ Costs added this session (for the cleanup model):
   walk-style browser test never saw the hurry; `RADIUS` in
   `RealBuildings.tsx` is now `{ low: 192, high: 520 }`. The old architecture
   component had set `data-architecture` and `data-architecture-metal`, which
-  `scripts/screenshots.ts`'s `cityReady` and the browser specs wait on; the
+  `scripts/shots/screenshots.ts`'s `cityReady` and the browser specs wait on; the
   branch stopped rendering it days ago, so every PR city shot timed out.
   `RealBuildings` sets both flags now and `CityScene` publishes the current
   walk-in as `data-walk-in`. `tests/dream-city.spec.ts` tests the real city

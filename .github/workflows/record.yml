@@ -58,11 +58,11 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/install-chromium
       - run: sudo apt-get install -y --no-install-recommends ffmpeg
-      # the inputs go in through env vars and are validated by scripts/record.ts
+      # the inputs go in through env vars and are validated by scripts/shots/record.ts
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
-          node --experimental-strip-types scripts/record.ts
+          node --experimental-strip-types scripts/shots/record.ts
         env:
           SCENE: ${{ inputs.scene }}
           GAME: ${{ inputs.game }}

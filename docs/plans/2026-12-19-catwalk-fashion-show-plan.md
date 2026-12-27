@@ -86,7 +86,7 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: M`.
   `themeMatch(wearOf(look), theme)` using the current `Look`, and the result
   block from the spec's HUD sketch with `data-fit-score` on the card.
 - `src/client/ui/Overlay.tsx`: `ROOM_HINTS.catwalk` mentions the weekly
-  theme. `scripts/screenshots.ts`: add `{ name: "catwalk-theme", query: "room=catwalk&theme=y2k" }`.
+  theme. `scripts/shots/screenshots.ts`: add `{ name: "catwalk-theme", query: "room=catwalk&theme=y2k" }`.
 - `tests/client.spec.ts`: after the existing Catwalk test, a new test loads
   `?theme=y2k&room=catwalk`, asserts the banner says "Y2K", walks, waits for
   `data-fit-score` to be a number and a grade letter in the status, and that
