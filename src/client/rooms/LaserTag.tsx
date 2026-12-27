@@ -21,7 +21,7 @@ import { surface } from "../city/worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { react } from "../world/reaction.ts";
-import { hitDirection } from "../../game/reactions.ts";
+import { hitDirection } from "../../game/social/reactions.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   cleanAppearance,
   isRecord,
-} from "../src/client/avatar/appearanceSettings.ts";
+} from "../../src/client/avatar/appearanceSettings.ts";
 export const APPEARANCE_PATH = "src/client/avatar/appearance.json";
 
 export type WriteResult = {

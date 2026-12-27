@@ -10,12 +10,12 @@ import {
   POSE_CLIPS,
   crowdUrl,
 } from "./crowd.ts";
-import { MOCAP_CLIPS } from "./dance/mocap.ts";
-import { modelSuffix, shoesOf, validateLook } from "./avatar/look.ts";
-import { wearOf } from "./avatar/wardrobe.ts";
+import { MOCAP_CLIPS } from "../dance/mocap.ts";
+import { modelSuffix, shoesOf, validateLook } from "../avatar/look.ts";
+import { wearOf } from "../avatar/wardrobe.ts";
 
 const shipped = (url: string) =>
-  existsSync(new URL(`../../public${url}`, import.meta.url));
+  existsSync(new URL(`../../../public${url}`, import.meta.url));
 const clips = new Set(MOCAP_CLIPS.map((c) => c.id));
 
 test("every crowd person wears a valid look whose parts ship", () => {

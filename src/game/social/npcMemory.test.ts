@@ -12,7 +12,7 @@ import {
   nameFor,
   npcKey,
 } from "./npcMemory.ts";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 
 test("npcKey slugs the venue and the name, and always has a colon", () => {
   assert.equal(npcKey("piercing", "Vix"), "piercing:vix");

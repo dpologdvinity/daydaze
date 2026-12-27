@@ -5,9 +5,9 @@ import { chromium, type BrowserContext } from "@playwright/test";
 import {
   appearanceCases,
   type AppearanceCase,
-} from "../src/client/avatar/appearanceCases.ts";
+} from "../../src/client/avatar/appearanceCases.ts";
 
-import { setActiveTier } from "../src/game/age.ts";
+import { setActiveTier } from "../../src/game/age.ts";
 
 const TIMEOUT = 90_000;
 

@@ -1,6 +1,6 @@
 // Hair pieces (the crown, hairBack and hairSide jewelry slots): where they sit
 // on a hairstyle and their geometry there. Each hairstyle's anchors (scripts/
-// hairAnchors.ts, public/models/doll/hair-anchors.json) give the hair's outer
+// scripts/appearance/hairAnchors.ts, public/models/doll/hair-anchors.json) give the hair's outer
 // surface along an arc over the head, at the back, above each ear and where a
 // ponytail leaves the head. Rigid pieces come from hair-pieces.glb (art/doll/
 // blender/hair_pieces.py), each set in a frame at its anchor (+Z out of the

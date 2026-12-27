@@ -5,7 +5,7 @@ a tiara's front, one object each in public/models/doll/hair-pieces.glb.
 
 Hairstyles differ too much to fit pieces in Blender, so each is a rigid shape
 in its own frame that the client sets on the hair where a hairstyle's anchors
-say its surface is (scripts/hairAnchors.ts): the origin is where it touches
+say its surface is (scripts/appearance/hairAnchors.ts): the origin is where it touches
 the hair, +Z (glTF) points out of the hair and +Y up the head. Headbands
 follow each hairstyle's arc and are built in the client. Materials are named
 by role as for the jewelry (jewelry_shapes.ROLES); "fabric" takes the

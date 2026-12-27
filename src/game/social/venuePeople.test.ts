@@ -2,13 +2,13 @@
 // their seeds distinct and each have a dialogue bank to speak from.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
-import { LINE_BANKS } from "./dialogue/index.ts";
-import { isRoomId, ROOMS } from "./rooms.ts";
-import { stillClipsOf } from "./dance/moves.ts";
-import type { DialogueSituation, LineEntry } from "./dialogue/types.ts";
+import { areaOf, isBlocked } from "../area.ts";
+import { LINE_BANKS } from "../dialogue/index.ts";
+import { isRoomId, ROOMS } from "../rooms.ts";
+import { stillClipsOf } from "../dance/moves.ts";
+import type { DialogueSituation, LineEntry } from "../dialogue/types.ts";
 import { VENUE_CONTEXT, VENUE_PEOPLE } from "./venuePeople.ts";
-import { pointInPolygon } from "./walk.ts";
+import { pointInPolygon } from "../walk.ts";
 
 test("every venue person stands on the floor, off the blockers unless seated", () => {
   let n = 0;

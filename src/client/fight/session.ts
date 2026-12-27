@@ -30,7 +30,7 @@ import {
 } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
-import { isOffFootAction } from "../../game/peerAction.ts";
+import { isOffFootAction } from "../../game/social/peerAction.ts";
 import {
   beginFight,
   canMove,
@@ -67,7 +67,7 @@ import {
   outsideFightReaction,
   reactForFight,
 } from "../world/reaction.ts";
-import type { ReactionId } from "../../game/reactions.ts";
+import type { ReactionId } from "../../game/social/reactions.ts";
 import { driving } from "../world/driving.ts";
 
 const RANGE = 1.65;

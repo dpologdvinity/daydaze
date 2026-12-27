@@ -4,7 +4,7 @@ The crowds (club queues, the street's far walkers and cyclists, the arena
 and Speedway stands, the pit crew) are the game's own doll, baked into
 static single-mesh people: one GLB per look, pose and tier in
 `public/models/crowd/`. The looks, poses and file list live in
-`src/game/crowd.ts`.
+`src/game/social/crowd.ts`.
 
 ## Build
 

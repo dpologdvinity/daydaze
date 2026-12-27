@@ -12,7 +12,7 @@ import {
   parsePartyMessage,
   partyCanGo,
   type PartyMessage,
-} from "../../game/party.ts";
+} from "../../game/social/party.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { ADULT_OK } from "../adult.ts";
 import { createStore } from "../rooms/shared/store.ts";

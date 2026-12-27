@@ -37,7 +37,7 @@ import {
   reactionClip,
   reactionSeconds,
   type ReactionId,
-} from "../../game/reactions.ts";
+} from "../../game/social/reactions.ts";
 import {
   coldRoll,
   coughInfectionChance,
@@ -80,7 +80,7 @@ import {
   FAN_LOOKS,
   RIDER_LOOKS,
   crowdUrl,
-} from "../../game/crowd.ts";
+} from "../../game/social/crowd.ts";
 import { createNpcBody, NpcBodyGrid } from "../../game/npcBodies.ts";
 import {
   currentNpcBodies,

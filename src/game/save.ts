@@ -43,7 +43,11 @@ import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
 import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
-import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
+import {
+  DEFAULT_INJURY,
+  validateInjury,
+  type Injury,
+} from "./social/injury.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
   DEFAULT_LOOK,
@@ -84,7 +88,7 @@ import {
   mergeHobbyUpload,
 } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
-import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
+import { cleanNpcMemories, type NpcMemories } from "./social/npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
 import {
   cleanGarageDamage,

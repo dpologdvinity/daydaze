@@ -1,6 +1,6 @@
 // Renders closet eye/lip previews from the runtime's native facial morphs.
 // Start Vite first; BASE_URL=http://localhost:5221 node --experimental-strip-types
-// scripts/face-previews.ts. Uses the same CC0 MakeHuman assets as the player.
+// scripts/appearance/face-previews.ts. Uses the same CC0 MakeHuman assets as the player.
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import {
@@ -8,10 +8,10 @@ import {
   EYE_SHAPES,
   LIP_SHAPES,
   encodeFace,
-} from "../src/game/avatar/look.ts";
+} from "../../src/game/avatar/look.ts";
 
 const base = process.env.BASE_URL ?? "http://localhost:5195";
-const output = new URL("../public/closet/", import.meta.url);
+const output = new URL("../../public/closet/", import.meta.url);
 const browser = await chromium.launch({
   headless: true,
   args: [

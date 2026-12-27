@@ -17,7 +17,7 @@ import {
   CROWD_TRIS,
   POSE_CLIPS,
   type CrowdPerson,
-} from "../../src/game/crowd.ts";
+} from "../../src/game/social/crowd.ts";
 import { MOCAP_CLIPS } from "../../src/game/dance/mocap.ts";
 import { packFile } from "../../src/client/avatar/human/anims.ts";
 import {

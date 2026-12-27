@@ -11,7 +11,7 @@ import {
 import {
   EMPTY_APPEARANCE,
   defaultPartEdit,
-} from "../src/client/avatar/appearanceSettings.ts";
+} from "../../src/client/avatar/appearanceSettings.ts";
 
 test("appearance writer validates settings, limits its path and refuses stale saves", async () => {
   const root = await mkdtemp(join(tmpdir(), "daydaze-lab-"));

@@ -4,10 +4,10 @@
 // each as a tappable NPC) and the test that keeps them on the floor.
 // `at` is [x, y, z] meters; `rot` turns her about y (0 faces +z).
 
-import type { DanceMoveId } from "./dance/moves.ts";
-import { DEFAULT_LOOK, type Look, type Mood } from "./avatar/look.ts";
-import type { DialogueContext, DialogueRole } from "./dialogue/types.ts";
-import type { RoomId } from "./rooms.ts";
+import type { DanceMoveId } from "../dance/moves.ts";
+import { DEFAULT_LOOK, type Look, type Mood } from "../avatar/look.ts";
+import type { DialogueContext, DialogueRole } from "../dialogue/types.ts";
+import type { RoomId } from "../rooms.ts";
 
 export type VenuePerson = {
   name: string;

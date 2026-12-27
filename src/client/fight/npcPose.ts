@@ -1,6 +1,9 @@
 // NPC fight clips are picked using the same clock and knockdown counts as the
 // local fighter. The held street pose and gym trainer use this adapter.
-import { reactionSeconds, type ReactionId } from "../../game/reactions.ts";
+import {
+  reactionSeconds,
+  type ReactionId,
+} from "../../game/social/reactions.ts";
 import { fightHud } from "./state.ts";
 export function npcFightReaction(index: number): ReactionId | null {
   const bout = fightHud.get().bout;
