@@ -12,21 +12,21 @@
 // "react:hit-left" (for as long as the clip runs); under a substance, its
 // letter after the buzz ("dance:salsa~2^a"). A move id too
 // long to fit goes as a plain "dance".
-import { activeTier, allows, type ContentTier } from "./age.ts";
-import { clipOf } from "./dance/clips.ts";
+import { activeTier, allows, type ContentTier } from "../age.ts";
+import { clipOf } from "../dance/clips.ts";
 import { isReactionId, type ReactionId } from "./reactions.ts";
-import { isDanceMoveId, type DanceMoveId } from "./dance/moves.ts";
-import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "./city/drive.ts";
-import { carById } from "./driving/roster.ts";
-import { MOODS, type Mood } from "./look.ts";
-import { SUBSTANCES, type Substance } from "./effects/substances.ts";
+import { isDanceMoveId, type DanceMoveId } from "../dance/moves.ts";
+import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "../city/drive.ts";
+import { carById } from "../driving/roster.ts";
+import { MOODS, type Mood } from "../look.ts";
+import { SUBSTANCES, type Substance } from "../effects/substances.ts";
 import {
   isAdultMove,
   isTogetherId,
   roleMove,
   togetherAllowed,
   type Pair,
-} from "./dance/together.ts";
+} from "../dance/together.ts";
 
 const LIMIT = 24;
 const isMood = (a: string): a is Mood => MOODS.some((m) => m.id === a);

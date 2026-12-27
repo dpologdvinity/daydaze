@@ -4,8 +4,8 @@
 // their account save, never shown to others); the record is capped, so a save
 // can't grow without bound. Pure.
 
-import type { DialogueSituation } from "./dialogue/types.ts";
-import { isRecord } from "./typed.ts";
+import type { DialogueSituation } from "../dialogue/types.ts";
+import { isRecord } from "../typed.ts";
 
 export type NpcMemory = {
   /** Distinct days the player has met this NPC. */

@@ -15,7 +15,7 @@ import {
   WATER_Z,
 } from "../../game/city/layout.ts";
 import { SIDEWALK_HEIGHT } from "../../game/city/ground.ts";
-import { squareFolkNear } from "../../game/venueFolk.ts";
+import { squareFolkNear } from "../../game/social/venueFolk.ts";
 import { VenueFolk } from "../rooms/shared/VenueFolk.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { canvasTex, hdr } from "../rooms/shared/materials.ts";

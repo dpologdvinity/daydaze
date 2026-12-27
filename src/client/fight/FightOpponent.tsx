@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { playerSpot } from "../world/playerSpot.ts";
 import { useFrame } from "@react-three/fiber";
 import { DEFAULT_LOOK } from "../../game/look.ts";
-import { reactionClip, type ReactionId } from "../../game/reactions.ts";
+import { reactionClip, type ReactionId } from "../../game/social/reactions.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { fighting } from "./state.ts";

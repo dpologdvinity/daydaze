@@ -5,12 +5,12 @@
 // VenueFolk.tsx). Standing huddles live in chatSpots.ts. Data only; the test
 // keeps everyone on open floor (or on a seat) and the poses real.
 
-import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./city/layout.ts";
-import { SIDEWALK_HEIGHT } from "./city/ground.ts";
-import { DEFAULT_LOOK, type Look } from "./look.ts";
-import { encodeWear } from "./wardrobe.ts";
-import type { RoomId } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "../city/layout.ts";
+import { SIDEWALK_HEIGHT } from "../city/ground.ts";
+import { DEFAULT_LOOK, type Look } from "../look.ts";
+import { encodeWear } from "../wardrobe.ts";
+import type { RoomId } from "../rooms.ts";
+import type { Vec2 } from "../walk.ts";
 
 /** The standing holds venue folk use, all STILL_CLIPS ids. */
 export const STANDING_HOLDS = [
