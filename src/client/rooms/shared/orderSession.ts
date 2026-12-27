@@ -12,9 +12,9 @@ import {
   ticket,
   type Shift,
   type Station,
-} from "../../../game/orders.ts";
-import type { PrizeGame } from "../../../game/prizes.ts";
-import { isJob } from "../../../game/shifts.ts";
+} from "../../../game/economy/orders.ts";
+import type { PrizeGame } from "../../../game/economy/prizes.ts";
+import { isJob } from "../../../game/economy/shifts.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { clockOut, shiftDesk } from "../../ui/shiftDesk.ts";
 import { createStore } from "./store.ts";

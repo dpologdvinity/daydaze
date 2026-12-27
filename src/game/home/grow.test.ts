@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import type { Inventory } from "../inventory.ts";
+import type { Inventory } from "../economy/inventory.ts";
 import {
   cleanGrow,
   emptyGrow,

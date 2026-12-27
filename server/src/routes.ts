@@ -2,7 +2,7 @@
 // endpoints (progress and weekly leaderboards included), a room's copy list, a room copy's WebSocket and an apartment's
 // (by owner). Unknown rooms, bad copy numbers and bad owner ids match nothing.
 
-import { isPrizeGame, type PrizeGame } from "../../src/game/prizes.ts";
+import { isPrizeGame, type PrizeGame } from "../../src/game/economy/prizes.ts";
 import {
   LADDERS,
   type Ladder,

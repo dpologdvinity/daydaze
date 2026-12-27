@@ -1,6 +1,6 @@
 # Copy every artifact that cannot be rebuilt (screenshots, recordings,
 # Playwright reports, profiles) to a permanent release on
-# dpologdvinity/daydaze-artifacts before it expires (scripts/archive-sweep.ts).
+# dpologdvinity/daydaze-artifacts before it expires (scripts/ci/archive-sweep.ts).
 # Daily, since the shortest-lived of them are kept 7 days; by hand:
 #   gh workflow run archive-sweep.yml
 # It skips runs already archived, so a sweep that times out resumes next time.
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-      - run: node --experimental-strip-types scripts/archive-sweep.ts
+      - run: node --experimental-strip-types scripts/ci/archive-sweep.ts
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}

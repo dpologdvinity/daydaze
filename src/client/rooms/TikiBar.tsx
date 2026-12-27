@@ -19,7 +19,7 @@ import {
   FIRE,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/tikiBar.ts";
+} from "../../game/venues/nightlife/tikiBar.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
 import { Bottles } from "./shared/Bottles.tsx";

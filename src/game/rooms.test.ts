@@ -6,24 +6,24 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROOMS, SOLO_ROOMS, isRoomId } from "./rooms.ts";
 import { SPEEDWAY_SPOTS } from "./speedway/spots.ts";
-import { courtToRoom } from "./dome.ts";
+import { courtToRoom } from "./venues/outdoors/dome.ts";
 import { FOOD_VENUES } from "./food/venues.ts";
 import {
   clerkSpot as galleriaClerk,
   STALLS as GALLERIA_STALLS,
   STORES as GALLERIA_STORES,
-} from "./galleria.ts";
+} from "./venues/outdoors/galleria.ts";
 import { SPOTS as HOOP_SPOTS } from "./minigames/hoops.ts";
 import { hotspotsIn } from "./hotspots.ts";
-import { RENTAL as RINK_RENTAL } from "./rollerRink.ts";
-import { DROP_IN } from "./skatepark.ts";
+import { RENTAL as RINK_RENTAL } from "./venues/outdoors/rollerRink.ts";
+import { DROP_IN } from "./venues/outdoors/skatepark.ts";
 import { TEE as RANGE_TEE } from "./minigames/drivingRange.ts";
-import { SPOT as PENALTY_SPOT } from "./stadium.ts";
+import { SPOT as PENALTY_SPOT } from "./venues/outdoors/stadium.ts";
 import { HOLE_XS as LINKS_HOLE_XS } from "./venues/water/lagoonLinks.ts";
 import { MIC } from "./karaoke/karaoke.ts";
 import { FISH_SPOT as MARINA_FISH_SPOT } from "./venues/water/marina.ts";
-import { FARM_FISH_SPOT } from "./farm.ts";
-import { FOREST_FISH_SPOT } from "./forest.ts";
+import { FARM_FISH_SPOT } from "./venues/outdoors/farm.ts";
+import { FOREST_FISH_SPOT } from "./venues/outdoors/forest.ts";
 import { OPEN_WATER_FISH_SPOT } from "./venues/water/openWater.ts";
 import { seatsIn } from "./seats.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";

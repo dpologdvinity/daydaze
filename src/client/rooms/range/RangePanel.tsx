@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { BALLS, bucketScore } from "../../../game/golfRange.ts";
+import { BALLS, bucketScore } from "../../../game/venues/outdoors/golfRange.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { leave, powerAt, press, range, start, strikeAt } from "./session.ts";
 

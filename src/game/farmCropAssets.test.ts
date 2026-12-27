@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../scripts/pruneMorphs.ts";
 import { CREDITS } from "./credits.ts";
-import { CROP_IDS, type CropId } from "./farm.ts";
+import { CROP_IDS, type CropId } from "./venues/outdoors/farm.ts";
 import { isRecord } from "./typed.ts";
 
 const SOURCES: Record<CropId, string> = {

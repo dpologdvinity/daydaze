@@ -2,7 +2,7 @@
 // version counter bumped whenever a score lands on the server so an open
 // board refreshes automatically.
 
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { openMenu } from "./GameMenu.tsx";
 

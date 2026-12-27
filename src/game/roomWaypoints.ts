@@ -1,7 +1,7 @@
 // Local waypoints in the aisles around two-sided seating. The same points
 // are used by standalone rooms and transformed into their walk-in floors.
-import { BENCH } from "./gallery.ts";
-import { CARVING, PROSCENIUM, TABLE } from "./kamayanHall.ts";
+import { BENCH } from "./venues/outdoors/gallery.ts";
+import { CARVING, PROSCENIUM, TABLE } from "./venues/outdoors/kamayanHall.ts";
 import type { RoomId } from "./roomTypes.ts";
 import { BODY_RADIUS } from "./areaTypes.ts";
 import type { Vec2 } from "./walk.ts";

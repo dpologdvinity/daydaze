@@ -7,8 +7,8 @@ import {
   RAISE_PER_RANK,
   careerRank,
   careerShifts,
-} from "../../game/careers.ts";
-import type { ShiftsSave } from "../../game/shifts.ts";
+} from "../../game/economy/careers.ts";
+import type { ShiftsSave } from "../../game/economy/shifts.ts";
 import {
   LADDERS,
   RANKS,

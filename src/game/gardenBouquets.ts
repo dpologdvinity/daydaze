@@ -4,7 +4,7 @@ import {
   type Bouquet,
   type Stem,
 } from "./venues/dining/florist.ts";
-import type { GardenCropId, GardenSave } from "./garden.ts";
+import type { GardenCropId, GardenSave } from "./venues/outdoors/garden.ts";
 
 export const GARDEN_STEMS = {
   sunflower: "sunflower",

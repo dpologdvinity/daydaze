@@ -10,7 +10,7 @@ import {
   GARDEN_CROPS,
   plotGrowth,
   type GardenCropId,
-} from "../../../game/garden.ts";
+} from "../../../game/venues/outdoors/garden.ts";
 import { readFlags } from "../../flags.ts";
 import { useGardenState } from "./gardenSession.ts";
 

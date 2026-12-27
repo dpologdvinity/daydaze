@@ -2,7 +2,7 @@
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import { useQuality } from "../../world/quality.ts";
 import type { Aquascape } from "../../../game/home/aquascape.ts";
-import type { FishKind } from "../../../game/creatures.ts";
+import type { FishKind } from "../../../game/venues/outdoors/creatures.ts";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";

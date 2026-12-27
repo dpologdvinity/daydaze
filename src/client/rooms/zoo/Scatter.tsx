@@ -6,7 +6,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Spot } from "../../../game/zoo.ts";
+import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
 import { disposeInstanced } from "../../city/dispose.ts";
 import { bakedGeometry } from "../../world/bakedGeometry.ts";
 import { isMesh } from "../../world/guards.ts";

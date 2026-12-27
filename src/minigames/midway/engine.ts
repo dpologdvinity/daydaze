@@ -5,7 +5,7 @@
  * holding a stream on a drifting bullseye. Pure TypeScript, so
  * every rule is testable in Node; the view only reads state and reports taps.
  */
-import type { PayGrade } from "../../game/wallet.ts";
+import type { PayGrade } from "../../game/economy/wallet.ts";
 
 export type BoothId = "whack" | "gallery" | "rings" | "squirt";
 export type Level = "easy" | "medium" | "hard";

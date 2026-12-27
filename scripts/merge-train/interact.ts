@@ -4,7 +4,7 @@
 // other's browser tests load. Pure functions; the train's later steps feed them
 // the PR's files, the test map and the spec import closure.
 
-import { isDocsOnly } from "../docs-only.ts";
+import { isDocsOnly } from "../ci/docs-only.ts";
 import { selectTests, type TestMapEntry } from "../select-tests.ts";
 
 /** What a pull request touches. */

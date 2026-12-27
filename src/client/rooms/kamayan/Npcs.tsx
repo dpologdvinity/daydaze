@@ -6,7 +6,11 @@
 import { useRef, type JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { FoodVenue } from "../../../game/food/venues.ts";
-import { SERVER, TABLE_SEATS, VIDEOKE } from "../../../game/kamayanHall.ts";
+import {
+  SERVER,
+  TABLE_SEATS,
+  VIDEOKE,
+} from "../../../game/venues/outdoors/kamayanHall.ts";
 import type { Look } from "../../../game/look.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { holdItem } from "../../food/store.ts";

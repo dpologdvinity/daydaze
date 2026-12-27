@@ -5,7 +5,7 @@
 // your pet off the leash (or leashes it up). The scene writes `parkDesk`.
 
 import { useEffect, useRef, useState, type JSX } from "react";
-import { CROPS } from "../../game/farm.ts";
+import { CROPS } from "../../game/venues/outdoors/farm.ts";
 import {
   STALLS,
   buyProduce,
