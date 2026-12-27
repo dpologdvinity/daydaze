@@ -51,21 +51,40 @@ export function usePressKeys(
   }, [active, press, leave]);
 }
 
+interface EndEntry {
+  active: number;
+  token: number;
+}
+
+// Tracks active mounts and cleanup tokens per `end` callback so a stale
+// unmount microtask cannot clear a replacement or still-mounted instance's
+// shared session state.
+const endEntries = new WeakMap<() => void, EndEntry>();
+
 /**
  * Runs `end` (a game's leave) once the panel or scene is really gone. Dev
  * StrictMode unmounts and remounts every new component (and a Suspense
  * reappear re-runs effects); a click that lands in between started a game
  * a plain unmount cleanup would end at once. The remount comes in the same
- * flush, so `end` waits a microtask and skips if the component came back.
+ * flush, so `end` waits a microtask and skips if the component (or a fresh
+ * instance sharing `end`) is mounted before it runs.
  */
 export function useEndOnUnmount(end: () => void) {
-  // a counter read after the cleanup on purpose: it tells a remount apart
-  const [mounts] = useState(() => ({ count: 0 }));
   useEffect(() => {
-    const mine = ++mounts.count;
-    return () =>
+    const existing = endEntries.get(end);
+    const entry = existing ?? { active: 0, token: 0 };
+    if (!existing) endEntries.set(end, entry);
+    entry.active += 1;
+    entry.token += 1;
+    return () => {
+      entry.active -= 1;
+      const mine = ++entry.token;
       queueMicrotask(() => {
-        if (mounts.count === mine) end();
+        if (entry.active === 0 && entry.token === mine) {
+          endEntries.delete(end);
+          end();
+        }
       });
-  }, [mounts, end]);
+    };
+  }, [end]);
 }
