@@ -2,6 +2,10 @@
 // the minimum check, using small hand-written lcov reports.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import {
   checkMinimums,
@@ -93,4 +97,121 @@ test("checkMinimums fails a directory with no files in the report", () => {
     }),
     ["src/gone/: no files in the coverage report"],
   );
+});
+
+test("parseLcov ignores records before SF and unrecognized lines, and trims paths", () => {
+  const files = parseLcov(
+    [
+      "LF:99",
+      "SF:  src/game/trimmed.ts  ",
+      "DA:1,1",
+      "BRDA:1,0,0,1",
+      "FN:1,fn",
+      "LF:5",
+      "LH:5",
+      "end_of_record",
+    ].join("\n"),
+  );
+  assert.deepEqual([...files.keys()], ["src/game/trimmed.ts"]);
+  assert.deepEqual(files.get("src/game/trimmed.ts"), {
+    lines: { hit: 5, found: 5 },
+    branches: { hit: 0, found: 0 },
+    functions: { hit: 0, found: 0 },
+  });
+});
+
+test("checkMinimums accepts totals exactly at the floor", () => {
+  const files = parseLcov(LCOV);
+  assert.deepEqual(
+    checkMinimums(files, {
+      "src/game/": { lines: 95, branches: 50, functions: percent(5, 6) },
+    }),
+    [],
+  );
+});
+
+const COVERAGE_SCRIPT = resolve("scripts/ci/check-coverage.ts");
+
+function runCoverageCli(args: string[]) {
+  return spawnSync(
+    process.execPath,
+    ["--experimental-strip-types", COVERAGE_SCRIPT, ...args],
+    { encoding: "utf8" },
+  );
+}
+
+test("CLI passes when lcov meets MINIMUMS for src/game/ and src/net/", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-coverage-"));
+  try {
+    const lcov = join(dir, "lcov.info");
+    writeFileSync(
+      lcov,
+      [
+        "SF:src/game/a.ts",
+        "LF:100",
+        "LH:100",
+        "BRF:100",
+        "BRH:96",
+        "FNF:100",
+        "FNH:99",
+        "end_of_record",
+        "SF:src/net/b.ts",
+        "LF:100",
+        "LH:98",
+        "BRF:100",
+        "BRH:94",
+        "FNF:100",
+        "FNH:91",
+        "end_of_record",
+      ].join("\n"),
+    );
+    const res = runCoverageCli([lcov]);
+    assert.equal(res.status, 0);
+    assert.match(res.stdout, /src\/game\/ lines 100\.00%/);
+    assert.match(res.stdout, /src\/net\/ lines 98\.00%/);
+    assert.match(res.stdout, /Coverage meets the per-directory minimums\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI fails when a directory falls below a floor or is missing from lcov", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-coverage-"));
+  try {
+    const lcov = join(dir, "lcov.info");
+    writeFileSync(
+      lcov,
+      [
+        "SF:src/game/a.ts",
+        "LF:100",
+        "LH:90",
+        "BRF:10",
+        "BRH:10",
+        "FNF:10",
+        "FNH:10",
+        "end_of_record",
+      ].join("\n"),
+    );
+    const res = runCoverageCli([lcov]);
+    assert.equal(res.status, 1);
+    assert.match(res.stdout, /src\/game\/ lines 90\.00%/);
+    assert.doesNotMatch(res.stdout, /src\/net\//);
+    assert.match(res.stderr, /Coverage below the minimums:/);
+    assert.match(res.stderr, /src\/game\/ lines 90\.00% is below the 99%/);
+    assert.match(res.stderr, /src\/net\/: no files in the coverage report/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI fails with a readable error when the lcov file cannot be read", () => {
+  const dir = mkdtempSync(join(tmpdir(), "check-coverage-"));
+  try {
+    const missing = join(dir, "missing.info");
+    const res = runCoverageCli([missing]);
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /Cannot read .*missing\.info/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
