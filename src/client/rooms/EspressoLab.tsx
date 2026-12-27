@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
-import { ESPRESSO } from "../../game/barista.ts";
+import { ESPRESSO } from "../../game/venues/dining/barista.ts";
 import {
   BACK_COUNTER,
   BACK_SHELF_Y,
@@ -23,7 +23,7 @@ import {
   ROASTER,
   TABLES,
   WINDOW_BAR,
-} from "../../game/espressoLab.ts";
+} from "../../game/venues/dining/espressoLab.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import type { Look } from "../../game/look.ts";

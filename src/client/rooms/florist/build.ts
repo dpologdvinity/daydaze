@@ -12,8 +12,8 @@ import {
   BUCKETS,
   COUNTER,
   COUNTER_TOP,
-} from "../../../game/floristShop.ts";
-import { STEMS } from "../../../game/florist.ts";
+} from "../../../game/venues/dining/floristShop.ts";
+import { STEMS } from "../../../game/venues/dining/florist.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

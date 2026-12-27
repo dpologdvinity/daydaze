@@ -13,12 +13,14 @@ is in [CONTRIBUTING.md](../CONTRIBUTING.md); what changed is in
 
 ## Developing and debugging
 
-- [dev-tools.md](dev-tools.md): the in-game dev panel (press `` ` `` in
-  `npm run dev`), the `__dd` console handles, every URL flag and helpful
-  browser extensions.
-- [security.md](security.md): the threat model and known gaps.
-- [deploy.md](deploy.md): deploying the Worker and client to Cloudflare
-  (owner-approved only).
+- [guides/dev-tools.md](guides/dev-tools.md): the in-game dev panel (press
+  `` ` `` in `npm run dev`), the `__dd` console handles, every URL flag and
+  helpful browser extensions.
+- [guides/character-lab.md](guides/character-lab.md): the dev-only character
+  appearance editor (`?lab=character`) for fitting hair, clothing and jewelry.
+- [guides/security.md](guides/security.md): the threat model and known gaps.
+- [guides/deploy.md](guides/deploy.md): deploying the Worker and client to
+  Cloudflare (owner-approved only).
 
 ## Assets
 

@@ -3,7 +3,7 @@
 // carry on if the model fails to load, and the garments go with it.
 import { useEffect, useMemo } from "react";
 import { meshyDir } from "../../../game/meshyModels.ts";
-import { ORCHID_RAIL } from "../../../game/thriftTemple.ts";
+import { ORCHID_RAIL } from "../../../game/venues/dining/thriftTemple.ts";
 import { seeded } from "../food/real/kit.ts";
 import {
   GARMENT_COLORS,

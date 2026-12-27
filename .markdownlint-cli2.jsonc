@@ -19,7 +19,7 @@
     // Prose is written in long unwrapped lines in many plans and specs.
     "MD013": false,
     // Bold run-in labels ("**Sessions**") are the house sub-section style in
-    // docs/security.md and the roadmap; converting them would change outlines.
+    // docs/guides/security.md and the roadmap; converting them would change outlines.
     "MD036": false,
     // CLAUDE.md is a one-line @import for Claude Code, and the PR template
     // opens with a section, so neither is a standalone document with an H1.

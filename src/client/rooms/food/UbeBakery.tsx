@@ -17,7 +17,7 @@ import {
   DISPLAY_HEIGHT,
   DISPLAY_TREADS,
   WINDOW_DISPLAY,
-} from "../../../game/ubeBakery.ts";
+} from "../../../game/venues/dining/ubeBakery.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Bakes, type Bake } from "../shared/Bakes.tsx";
 import { Dishes, type DishAt } from "../shared/Dishes.tsx";
