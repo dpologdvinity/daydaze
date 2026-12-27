@@ -54,6 +54,7 @@ import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushCourierSettlements,
   flushScores,
+  flushShifts,
   flushVisits,
   queueVisit,
   reportCityEvent,
@@ -650,6 +651,7 @@ export function App() {
       void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
       void flushCourierSettlements(adoptProgress);
+      void flushShifts(adoptProgress);
       // a walk-in's visit waits for the server to see her inside: retry
       void flushVisits(adoptProgress, venue);
     };
@@ -666,6 +668,7 @@ export function App() {
       void flushVisits(adoptProgress, venue);
       void flushScores(adoptProgress);
       void flushCourierSettlements(adoptProgress);
+      void flushShifts(adoptProgress);
     };
     window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);

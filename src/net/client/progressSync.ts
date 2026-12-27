@@ -15,6 +15,7 @@ import {
 } from "../../game/progression/progression.ts";
 import { isWalkInVenue } from "../../game/city/walkIns.ts";
 import type { CourierResult } from "../../game/city/courier.ts";
+import type { Job } from "../../game/economy/shifts.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { ScoreOutcome, ServerProgress } from "../progress.ts";
@@ -204,6 +205,49 @@ export function dequeueCourierSettle(
   queue: readonly PendingCourierSettle[],
   entry: PendingCourierSettle,
 ): PendingCourierSettle[] {
+  return queue.filter((item) => item !== entry);
+}
+
+/** A finished shift waiting to settle after a transient failure or cooldown. */
+export type PendingShift = {
+  accountId: string;
+  settlementId: string;
+  job: Job;
+  right: number;
+  tips: number;
+};
+
+/** Maximum failed shift settlements kept for retry; oldest are dropped first. */
+export const MAX_PENDING_SHIFTS = 20;
+
+/** Appends a shift settlement, preserving any existing entry for the same
+ * account and settlementId so an immutable shift payload is never overwritten,
+ * and dropping oldest entries when over `max`. */
+export function enqueueShift(
+  queue: readonly PendingShift[],
+  entry: PendingShift,
+  max = MAX_PENDING_SHIFTS,
+): PendingShift[] {
+  if (max <= 0) return [];
+  if (
+    queue.some(
+      (item) =>
+        item.accountId === entry.accountId &&
+        item.settlementId === entry.settlementId,
+    )
+  )
+    return queue.length > max ? queue.slice(queue.length - max) : [...queue];
+  const next =
+    queue.length >= max ? queue.slice(queue.length - max + 1) : [...queue];
+  next.push(entry);
+  return next;
+}
+
+/** Removes a specific shift settlement entry by identity. */
+export function dequeueShift(
+  queue: readonly PendingShift[],
+  entry: PendingShift,
+): PendingShift[] {
   return queue.filter((item) => item !== entry);
 }
 

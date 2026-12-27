@@ -17,6 +17,9 @@ export { weekOf, weekStartMs };
 import { schedule, type ClubNight } from "../../src/game/events/events.ts";
 import {
   cleanShifts,
+  isJob,
+  isShiftSettlementId,
+  isValidShiftResult,
   NO_SHIFTS,
   settleShift,
   type Job,
@@ -398,6 +401,66 @@ export function applyShift(
     now,
   );
   return { ...paid, ladder };
+}
+
+/** A committed shift settlement receipt row from `progress_shift_receipts`. */
+export type ShiftReceipt = {
+  userId: string;
+  settlementId: string;
+  job: Job;
+  right: number;
+  tips: number;
+  ladder: Ladder;
+  xpAwarded: number;
+  createdAt: number;
+};
+
+/** Parses a `progress_shift_receipts` D1 row, or null when missing or damaged. */
+export function parseShiftReceiptRow(row: unknown): ShiftReceipt | null {
+  if (typeof row !== "object" || row === null) return null;
+  const f = new Map<string, unknown>(Object.entries(row));
+  const userId = f.get("user_id");
+  const settlementId = f.get("settlement_id");
+  const job = f.get("job");
+  const right = f.get("right_count");
+  const tips = f.get("tips");
+  const ladder = f.get("ladder");
+  const xpAwarded = f.get("xp_awarded");
+  const createdAt = f.get("created_at");
+  if (
+    typeof userId !== "string" ||
+    userId === "" ||
+    !isShiftSettlementId(settlementId) ||
+    !isJob(job) ||
+    !isValidShiftResult(right, tips) ||
+    ladder !== GAME_LADDERS[job] ||
+    !wholeNumber(xpAwarded) ||
+    !wholeNumber(createdAt)
+  )
+    return null;
+  return {
+    userId,
+    settlementId,
+    job,
+    right: Number(right),
+    tips: Number(tips),
+    ladder,
+    xpAwarded,
+    createdAt,
+  };
+}
+
+/** Whether a retried shift payload matches its committed receipt. */
+export function matchesShiftReceipt(
+  receipt: ShiftReceipt,
+  job: Job,
+  result: ShiftResult,
+): boolean {
+  return (
+    receipt.job === job &&
+    receipt.right === result.right &&
+    receipt.tips === result.tips
+  );
 }
 
 /**

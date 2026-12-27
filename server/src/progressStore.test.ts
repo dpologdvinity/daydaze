@@ -19,6 +19,7 @@ import {
   scoreBoard,
   persistAccountSaveWithRev,
   settleCourierContract,
+  settleShiftResult,
   updateProgress,
   type Db,
   type Statement,
@@ -49,6 +50,7 @@ import {
 import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/economy/prizes.ts";
+import { JOBS } from "../../src/game/economy/shifts.ts";
 import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
 import { schedule } from "../../src/game/events/events.ts";
 import {
@@ -66,6 +68,7 @@ import {
   COURIER_SETTLE_GRACE_MS,
   DAILY_XP_CAP,
   parseProgressRow,
+  SHIFT_GAP_MS,
 } from "./progressCore.ts";
 
 const NOW = Date.UTC(2026, 10, 18, 12);
@@ -2348,5 +2351,285 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     NOW + 86_400_000,
   );
   assert.ok(nextDay && nextDay !== "busy");
+  assert.equal(nextDay.result.gained, 0);
+});
+
+test("shift settlement IDs deduplicate retries >=10s apart, return original outcome, and scope per account", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  addUser(sqlite, "u_b", "Bea");
+  const sid = "s_0123456789abcdef";
+  const clean = { right: 8, tips: 12 };
+
+  const first = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "barista",
+    clean,
+    sid,
+    NOW,
+  );
+  assert.ok(first && first !== "busy" && !("cooldown" in first));
+  assert.equal(first.replayed, false);
+  assert.equal(first.result.ladder, "hustle");
+  assert.equal(first.result.gained, 40);
+  assert.equal(first.rev, 1);
+
+  // Retry >= 10 seconds later returns original outcome without paying or counting twice.
+  const retry = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "barista",
+    clean,
+    sid,
+    NOW + SHIFT_GAP_MS + 5000,
+  );
+  assert.ok(retry && retry !== "busy" && !("cooldown" in retry));
+  assert.equal(retry.replayed, true);
+  assert.equal(retry.result.ladder, "hustle");
+  assert.equal(retry.result.gained, 40);
+  assert.equal(retry.rev, 1);
+  assert.equal(retry.state.xp.hustle, 40);
+  assert.deepEqual(retry.state.shifts, {
+    day: dayOf(NOW),
+    today: 1,
+    worked: { barista: 1 },
+  });
+  assert.equal(
+    sqlite.prepare("SELECT xp FROM weekly_xp WHERE user_id = ?").get("u_a")?.xp,
+    40,
+  );
+
+  // Reusing the same settlement ID with mismatched job or counts is refused.
+  assert.equal(
+    await settleShiftResult(db, "u_a", "Ana", "boba", clean, sid, NOW + 20_000),
+    null,
+  );
+  assert.equal(
+    await settleShiftResult(
+      db,
+      "u_a",
+      "Ana",
+      "barista",
+      { right: 7, tips: 12 },
+      sid,
+      NOW + 20_000,
+    ),
+    null,
+  );
+
+  // Another account can use the same settlement ID independently.
+  const other = await settleShiftResult(
+    db,
+    "u_b",
+    "Bea",
+    "patrol",
+    clean,
+    sid,
+    NOW,
+  );
+  assert.ok(other && other !== "busy" && !("cooldown" in other));
+  assert.equal(other.replayed, false);
+  assert.equal(other.result.ladder, "street");
+  assert.equal(other.result.gained, 40);
+  assert.equal(other.state.xp.street, 40);
+  assert.equal(other.state.xp.hustle, 0);
+
+  // Invalid settlement ID or corrupted receipt row is refused.
+  assert.equal(
+    await settleShiftResult(db, "u_a", "Ana", "barista", clean, "bad", NOW),
+    null,
+  );
+  sqlite
+    .prepare(
+      `INSERT INTO progress_shift_receipts
+         (user_id, settlement_id, job, right_count, tips, ladder, xp_awarded, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run("u_a", "s_corrupt_receipt", "barista", 99, 0, "hustle", 40, NOW);
+  assert.equal(
+    await settleShiftResult(
+      db,
+      "u_a",
+      "Ana",
+      "barista",
+      clean,
+      "s_corrupt_receipt",
+      NOW + 30_000,
+    ),
+    null,
+  );
+});
+
+test("concurrent duplicate shifts pay once, and cooldown never burns a distinct shift ID", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const clean = { right: 8, tips: 4 };
+
+  // Two concurrent requests with the same settlementId pay exactly once.
+  const dupSid = "s_concurrent_dup_1";
+  const both = await Promise.all([
+    settleShiftResult(db, "u_a", "Ana", "boba", clean, dupSid, NOW),
+    settleShiftResult(db, "u_a", "Ana", "boba", clean, dupSid, NOW),
+  ]);
+  const replayedFlags = both
+    .map((r) => (r && r !== "busy" && !("cooldown" in r) ? r.replayed : null))
+    .sort();
+  assert.deepEqual(replayedFlags, [false, true]);
+  assert.equal((await loadProgress(db, "u_a", "Ana")).state.xp.hustle, 40);
+  assert.equal(
+    sqlite.prepare("SELECT xp FROM weekly_xp WHERE user_id = ?").get("u_a")?.xp,
+    40,
+  );
+
+  // Quick patrol with a distinct ID inside SHIFT_GAP_MS returns cooldown and
+  // does not consume its settlementId or write a receipt.
+  const patrolSid = "s_quick_patrol_01";
+  const cooled = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "patrol",
+    clean,
+    patrolSid,
+    NOW + 3000,
+  );
+  assert.ok(cooled && cooled !== "busy" && "cooldown" in cooled);
+  assert.equal(cooled.retryAfterMs, SHIFT_GAP_MS - 3000);
+  assert.equal(
+    sqlite
+      .prepare(
+        "SELECT COUNT(*) AS n FROM progress_shift_receipts WHERE settlement_id = ?",
+      )
+      .get(patrolSid)?.n,
+    0,
+  );
+
+  // Invalid shift result during cooldown is refused (422), not cooldown (409).
+  assert.equal(
+    await settleShiftResult(
+      db,
+      "u_a",
+      "Ana",
+      "patrol",
+      { right: 99, tips: 0 },
+      "s_invalid_shift_1",
+      NOW + 4000,
+    ),
+    null,
+  );
+
+  // Retrying the patrol after cooldown expires pays it in full on Street.
+  const settledPatrol = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "patrol",
+    clean,
+    patrolSid,
+    NOW + SHIFT_GAP_MS,
+  );
+  assert.ok(
+    settledPatrol && settledPatrol !== "busy" && !("cooldown" in settledPatrol),
+  );
+  assert.equal(settledPatrol.replayed, false);
+  assert.equal(settledPatrol.result.ladder, "street");
+  assert.equal(settledPatrol.result.gained, 40);
+
+  // Concurrent distinct IDs settle one and cooldown the other.
+  const race = await Promise.all([
+    settleShiftResult(
+      db,
+      "u_a",
+      "Ana",
+      "ramen",
+      clean,
+      "s_race_distinct_1",
+      NOW + 2 * SHIFT_GAP_MS,
+    ),
+    settleShiftResult(
+      db,
+      "u_a",
+      "Ana",
+      "feeding",
+      clean,
+      "s_race_distinct_2",
+      NOW + 2 * SHIFT_GAP_MS,
+    ),
+  ]);
+  const paidCount = race.filter(
+    (r) => r && r !== "busy" && !("cooldown" in r),
+  ).length;
+  const cooldownCount = race.filter(
+    (r) => r && r !== "busy" && "cooldown" in r,
+  ).length;
+  assert.equal(paidCount, 1);
+  assert.equal(cooldownCount, 1);
+});
+
+test("shift receipts preserve all existing jobs, full-pay replay values, and daily cap zeroes", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_a", "Ana");
+  const clean = { right: 8, tips: 0 };
+  let at = NOW;
+  const firstIds: string[] = [];
+
+  for (const job of JOBS) {
+    const sid = `s_job_${job.replaceAll("-", "_")}_01`;
+    firstIds.push(sid);
+    const res = await settleShiftResult(db, "u_a", "Ana", job, clean, sid, at);
+    assert.ok(res && res !== "busy" && !("cooldown" in res));
+    assert.equal(res.replayed, false);
+    at += SHIFT_GAP_MS;
+  }
+  const afterAll = await loadProgress(db, "u_a", "Ana");
+  assert.equal(afterAll.state.shifts.today, JOBS.length);
+  for (const job of JOBS) assert.equal(afterAll.state.shifts.worked[job], 1);
+
+  // Replaying the first full-pay shift after slow-hours shifts still reports 40.
+  const replayFirst = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    JOBS[0],
+    clean,
+    firstIds[0],
+    at + SHIFT_GAP_MS,
+  );
+  assert.ok(
+    replayFirst && replayFirst !== "busy" && !("cooldown" in replayFirst),
+  );
+  assert.equal(replayFirst.replayed, true);
+  assert.equal(replayFirst.result.gained, 40);
+
+  // Daily cap hit stores xp_awarded = 0 so next-day retry cannot pay it later.
+  sqlite
+    .prepare("UPDATE progress SET day = ?, day_xp = ? WHERE user_id = ?")
+    .run(dayOf(at), DAILY_XP_CAP, "u_a");
+  const capSid = "s_capped_shift_01";
+  const capped = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "barista",
+    clean,
+    capSid,
+    at,
+  );
+  assert.ok(capped && capped !== "busy" && !("cooldown" in capped));
+  assert.equal(capped.result.gained, 0);
+  const nextDay = await settleShiftResult(
+    db,
+    "u_a",
+    "Ana",
+    "barista",
+    clean,
+    capSid,
+    at + 86_400_000,
+  );
+  assert.ok(nextDay && nextDay !== "busy" && !("cooldown" in nextDay));
+  assert.equal(nextDay.replayed, true);
   assert.equal(nextDay.result.gained, 0);
 });

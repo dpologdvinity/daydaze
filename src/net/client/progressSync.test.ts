@@ -14,11 +14,14 @@ import {
   boardValue,
   dequeueCourierSettle,
   dequeueScore,
+  dequeueShift,
   enqueueCourierSettle,
   enqueueScore,
+  enqueueShift,
   isTransient,
   MAX_PENDING_COURIER,
   MAX_PENDING_SCORES,
+  MAX_PENDING_SHIFTS,
   NOT_IN_VENUE,
   retryBusy,
   scoreNote,
@@ -26,6 +29,7 @@ import {
   weekCountdown,
   type PendingCourierSettle,
   type PendingScore,
+  type PendingShift,
 } from "./progressSync.ts";
 
 const outcome: ScoreOutcome = {
@@ -370,4 +374,36 @@ test("queued courier settlements dedupe by account and claimId, stay bounded, an
     dequeueCourierSettle(queue, head).length,
     MAX_PENDING_COURIER - 1,
   );
+});
+
+test("queued shifts preserve immutable payload on duplicate ID, stay bounded, and dequeue by identity", () => {
+  let queue: PendingShift[] = [];
+  const first: PendingShift = {
+    accountId: "acc-1",
+    settlementId: "s_00000001",
+    job: "barista",
+    right: 8,
+    tips: 5,
+  };
+  queue = enqueueShift(queue, first);
+  // Duplicate settlementId for the same account keeps the original payload.
+  queue = enqueueShift(queue, { ...first, job: "patrol", right: 1, tips: 0 });
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0]?.job, "barista");
+  assert.equal(queue[0]?.right, 8);
+  assert.deepEqual(enqueueShift(queue, first, 0), []);
+  for (let i = 0; i < MAX_PENDING_SHIFTS + 2; i++) {
+    queue = enqueueShift(queue, {
+      accountId: "acc-1",
+      settlementId: `s_fill_${String(i).padStart(4, "0")}`,
+      job: "boba",
+      right: 8,
+      tips: 0,
+    });
+  }
+  assert.equal(queue.length, MAX_PENDING_SHIFTS);
+  assert.equal(queue[0]?.settlementId, "s_fill_0002");
+  const head = queue[0];
+  assert.ok(head);
+  assert.equal(dequeueShift(queue, head).length, MAX_PENDING_SHIFTS - 1);
 });

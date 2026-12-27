@@ -56,8 +56,10 @@ if (IN_ONLINE_CHILD) {
   const { resetProgressRevision } = await import("./progressRevision.ts");
   const {
     flushCourierSettlements,
+    flushShifts,
     reportCourierFinish,
     reportCourierSettle,
+    reportShift,
     startCourierContract,
   } = await import("./progress.ts");
 
@@ -292,6 +294,210 @@ if (IN_ONLINE_CHILD) {
       assert.deepEqual(remaining, [otherTabEntry]);
     } finally {
       progress.settleCourier = origSettle;
+    }
+  });
+
+  test("guests never call finishShift or persist pending shifts", async () => {
+    setAccount(guest, true);
+    storage.clear();
+    let calls = 0;
+    const progress = session.progress;
+    const origShift = progress.finishShift;
+    progress.finishShift = async () => {
+      calls++;
+      return { ok: false, status: 403, error: "guest-progress-is-local" };
+    };
+    try {
+      await reportShift("barista", { right: 8, tips: 12 }, () => {});
+      assert.equal(calls, 0);
+      assert.equal(storage.get("daydaze.pendingShifts.v1"), undefined);
+    } finally {
+      progress.finishShift = origShift;
+    }
+  });
+
+  test("shift settlement persists before send, retries with same ID across offline/cooldown/reload, and never pays twice", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const seenIds: string[] = [];
+    const settled = new Map<string, number>();
+    let hustle = 0;
+    let rev = 1;
+    let mode: "offline" | "cooldown" | "ok" = "offline";
+    let sawPersistedInFlight = false;
+    const progress = session.progress;
+    const origShift = progress.finishShift;
+    progress.finishShift = async (
+      _job,
+      right,
+      _tips,
+      settlementId,
+    ): Promise<ApiResult<VisitOutcome>> => {
+      assert.ok(settlementId);
+      seenIds.push(settlementId);
+      const raw = storage.get("daydaze.pendingShifts.v1");
+      sawPersistedInFlight =
+        typeof raw === "string" && raw.includes(settlementId);
+      if (mode === "offline") return { ok: false, status: 0, error: "network" };
+      if (mode === "cooldown")
+        return { ok: false, status: 409, error: "shift-cooldown" };
+      if (!settled.has(settlementId)) {
+        const gained = right * 5;
+        settled.set(settlementId, gained);
+        hustle += gained;
+        rev++;
+      }
+      return {
+        ok: true,
+        value: {
+          xp: { street: 0, fame: 0, hustle },
+          title: null,
+          dailyXpLeft: 5000 - hustle,
+          rev,
+          ladder: "hustle",
+          gained: settled.get(settlementId) ?? 0,
+        },
+      };
+    };
+    try {
+      let save = createDefaultSave("Runner");
+      const adopt = (server: Parameters<typeof adoptServerProgress>[1]) => {
+        save = adoptServerProgress(save, server);
+      };
+
+      // Invalid settlementId or counts are ignored without sending or persisting.
+      await reportShift("barista", { right: 8, tips: 0 }, adopt, "bad");
+      await reportShift("barista", { right: 99, tips: 0 }, adopt);
+      assert.equal(seenIds.length, 0);
+      assert.equal(storage.get("daydaze.pendingShifts.v1"), undefined);
+
+      // Transient network failure keeps shift persisted in localStorage.
+      await reportShift("barista", { right: 8, tips: 12 }, adopt);
+      assert.equal(sawPersistedInFlight, true);
+      assert.ok(storage.get("daydaze.pendingShifts.v1"));
+
+      // Cooldown response also retains the same settlementId.
+      mode = "cooldown";
+      await flushShifts(adopt);
+      assert.equal(seenIds.length, 2);
+      assert.equal(seenIds[1], seenIds[0]);
+      assert.ok(storage.get("daydaze.pendingShifts.v1"));
+
+      // Successful retry after cooldown commits XP once and clears storage.
+      mode = "ok";
+      await flushShifts(adopt);
+      assert.equal(seenIds.length, 3);
+      assert.equal(seenIds[2], seenIds[0]);
+      assert.equal(save.progression.xp.hustle, 40);
+      assert.equal(storage.get("daydaze.pendingShifts.v1"), undefined);
+
+      // Replaying the same settlementId after reload pays no extra XP.
+      await reportShift("barista", { right: 8, tips: 12 }, adopt, seenIds[0]);
+      assert.equal(hustle, 40);
+      assert.equal(save.progression.xp.hustle, 40);
+    } finally {
+      progress.finishShift = origShift;
+    }
+  });
+
+  test("shift queue preserves parallel-tab writes and clears only final refusals", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const sid = "s_tab_a_0123456789";
+    const otherTabEntry = {
+      accountId: "u_other_tab",
+      settlementId: "s_tab_b_9876543210",
+      job: "patrol" as const,
+      right: 8,
+      tips: 0,
+    };
+    const progress = session.progress;
+    const origShift = progress.finishShift;
+    progress.finishShift = async (_job, _right, _tips, id) => {
+      assert.equal(id, sid);
+      // Simulate another tab writing its shift while ours is in flight.
+      storage.set(
+        "daydaze.pendingShifts.v1",
+        JSON.stringify([
+          {
+            accountId: runner.id,
+            settlementId: sid,
+            job: "boba",
+            right: 8,
+            tips: 2,
+          },
+          otherTabEntry,
+        ]),
+      );
+      return { ok: false, status: 422, error: "refused" };
+    };
+    try {
+      await reportShift("boba", { right: 8, tips: 2 }, () => {}, sid);
+      const remaining: unknown = JSON.parse(
+        storage.get("daydaze.pendingShifts.v1") ?? "[]",
+      );
+      assert.deepEqual(remaining, [otherTabEntry]);
+    } finally {
+      progress.finishShift = origShift;
+    }
+  });
+
+  test("shift queue survives storage write failures and stops flush on cooldown", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const origSetItem = globalThis.localStorage.setItem;
+    const origGetItem = globalThis.localStorage.getItem;
+    const progress = session.progress;
+    const origShift = progress.finishShift;
+    const sent: string[] = [];
+    globalThis.localStorage.getItem = () => {
+      throw new Error("blocked");
+    };
+    globalThis.localStorage.setItem = () => {
+      throw new Error("quota");
+    };
+    progress.finishShift = async (_job, _right, _tips, id) => {
+      assert.ok(id);
+      sent.push(id);
+      if (sent.length <= 2) return { ok: false, status: 0, error: "network" };
+      if (sent.length === 3)
+        return { ok: false, status: 409, error: "shift-cooldown" };
+      return {
+        ok: true,
+        value: {
+          xp: { street: 0, fame: 0, hustle: 40 },
+          title: null,
+          dailyXpLeft: 4960,
+          rev: 2,
+          ladder: "hustle",
+          gained: 40,
+        },
+      };
+    };
+    try {
+      await reportShift(
+        "barista",
+        { right: 8, tips: 0 },
+        () => {},
+        "s_mem_0001",
+      );
+      await reportShift("ramen", { right: 8, tips: 0 }, () => {}, "s_mem_0002");
+      // First flush hits cooldown on s_mem_0001 and stops before sending s_mem_0002.
+      await flushShifts(() => {});
+      assert.deepEqual(sent, ["s_mem_0001", "s_mem_0002", "s_mem_0001"]);
+      // Next flush settles both in order.
+      await flushShifts(() => {});
+      assert.deepEqual(sent, [
+        "s_mem_0001",
+        "s_mem_0002",
+        "s_mem_0001",
+        "s_mem_0001",
+        "s_mem_0002",
+      ]);
+    } finally {
+      globalThis.localStorage.setItem = origSetItem;
+      globalThis.localStorage.getItem = origGetItem;
+      progress.finishShift = origShift;
     }
   });
 }

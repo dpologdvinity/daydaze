@@ -17,6 +17,9 @@ export type ServerProgress = {
   rev?: number;
 };
 
+/** Error code returned (HTTP 409) when a shift arrives inside the account cooldown. */
+export const SHIFT_COOLDOWN = "shift-cooldown";
+
 /** HTTP response header carrying the committed progress revision on save replies. */
 export const PROGRESS_REV_HEADER = "X-Daydaze-Progress-Rev";
 

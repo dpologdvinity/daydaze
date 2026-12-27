@@ -74,7 +74,10 @@ import {
   homeObjectName,
 } from "./roomInstance.ts";
 
-import { PROGRESS_REV_HEADER } from "../../../src/net/progress.ts";
+import {
+  PROGRESS_REV_HEADER,
+  SHIFT_COOLDOWN,
+} from "../../../src/net/progress.ts";
 import {
   issueCourierContract,
   ladderBoard,
@@ -82,6 +85,7 @@ import {
   persistAccountSaveWithRev,
   scoreBoard,
   settleCourierContract,
+  settleShiftResult,
   updateProgress,
 } from "../progressStore.ts";
 
@@ -574,6 +578,29 @@ async function handle(
         );
         if (settled === "busy") return error(409, "busy");
         if (!settled) return error(422, "refused");
+        return json({
+          ...settled.result,
+          ...progressBody(settled.state, now, settled.rev),
+        });
+      }
+      if (shift && shift.settlementId !== undefined) {
+        const settled = await settleShiftResult(
+          env.DB,
+          session.id,
+          session.name,
+          shift.job,
+          shift.result,
+          shift.settlementId,
+          now,
+        );
+        if (settled === "busy") return error(409, "busy");
+        if (!settled) return error(422, "refused");
+        if ("cooldown" in settled)
+          return error(409, SHIFT_COOLDOWN, {
+            "Retry-After": String(
+              Math.max(1, Math.ceil(settled.retryAfterMs / 1000)),
+            ),
+          });
         return json({
           ...settled.result,
           ...progressBody(settled.state, now, settled.rev),
