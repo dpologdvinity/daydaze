@@ -225,7 +225,7 @@ function start(opponent: Opponent, self: FighterIndex, safe: boolean) {
   }
 }
 export function stopFight(note = "", sendStop = true) {
-  const { challenge } = fightHud.get();
+  const { challenge, bout } = fightHud.get();
   if (challenge && sendStop)
     send(challenge.peer, { k: "fight-stop", bout: challenge.bout });
   fightHud.set({ challenge: null, bout: null, note, near: null });
@@ -236,7 +236,7 @@ export function stopFight(note = "", sendStop = true) {
   witnesses.length = 0;
   fightWitness.set({ bubble: null });
   witnessUntil = 0;
-  lastNpc = clock();
+  if (challenge || bout) lastNpc = clock();
 }
 export function startNpc(index: number, x: number, z: number) {
   if (
