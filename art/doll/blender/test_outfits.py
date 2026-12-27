@@ -13,7 +13,10 @@ stay inside knee-high shafts and any leg tucked into a shoe goes in whole
 (tuck_shaft), a skirt cut from the helper never runs inside the skin
 (clear_skin), outerwear hangs over the legs' outline and the trousers under
 it (drape), a skirt is pressed in around the hips under a coat, and the
-Filipiniana's butterfly sleeves stand up off the shoulders, mirrored.
+Filipiniana's butterfly sleeves stand up off the shoulders, mirrored, and
+cover_skin encodes covered interior skin without hiding bare borders,
+opposing arm normals under torso garments, or sheer garments (including
+delegation from tuck()).
 """
 
 import importlib
@@ -386,5 +389,100 @@ for box, why in ((low_box + (0, 0, 0.06), "a flat shoe"), (low_box + (0, 0, 0.04
 pair = np.array([[0.1, -0.08, 0.07005], [0.1, -0.08, 0.06995]])
 step = footwear.tuck_foot(foot_ctx, pair, low_box)
 assert np.linalg.norm(step[0] - step[1]) < 0.002, f"the pull jumps {np.linalg.norm(step[0] - step[1]) * 1000:.1f} mm at the ankle's height"
+
+# cover_skin encodes covered interior skin as a fixed +0.01 X offset while
+# keeping bare hems/borders at zero, excluding opposing arm normals under
+# torso garments, emitting a neutral key for sheer garments, and delegating
+# from tuck() when garment["cover"] is truthy.
+def quad_grid(name, xs, zs, y=0.0, flip=False, keys=True):
+    verts = [(x, y, z) for z in zs for x in xs]
+    nx = len(xs)
+    faces = []
+    for r in range(len(zs) - 1):
+        for c in range(nx - 1):
+            a = r * nx + c
+            q = (a, a + 1, a + nx + 1, a + nx)
+            faces.append(q[::-1] if flip else q)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    if keys:
+        ob.shape_key_add(name="Basis")
+    return ob
+
+
+def key_delta(ob, key_name):
+    keys = ob.data.shape_keys.key_blocks
+    basis = np.array([v.co[:] for v in keys["Basis"].data])
+    target = np.array([v.co[:] for v in keys[key_name].data])
+    return target - basis
+
+
+cover_body = quad_grid("CoverBody", (-0.02, 0.0, 0.02, 0.30), (1.004, 1.10, 1.196, 1.25))
+body_co = np.array([v.co[:] for v in cover_body.data.vertices])
+cover_top = quad_grid("Top_tank", (-0.10, 0.10), (1.00, 1.20), y=-0.02, keys=False)
+flipped_top = quad_grid("Top_bodice", (-0.10, 0.10), (1.00, 1.20), y=-0.02, flip=True, keys=False)
+flipped_bottom = quad_grid("Bottom_shorts", (-0.10, 0.10), (1.00, 1.20), y=-0.02, flip=True, keys=False)
+
+# 1 & 2: interior skin gets +0.01 X; near-hem (4 mm < 8 mm/sqrt(2)), outside-hem,
+# and out-of-bbox skin stay at zero; Y and Z never move.
+outfits.cover_skin(cover_body, cover_top, "tank")
+tank_key = cover_body.data.shape_keys.key_blocks["cover_tank"]
+assert tank_key.value == 0, f"cover_tank key value should default to 0, got {tank_key.value}"
+expected_mask = (np.abs(body_co[:, 0]) < 0.05) & np.isclose(body_co[:, 2], 1.10)
+expected_delta = np.zeros_like(body_co)
+expected_delta[expected_mask, 0] = 0.01
+delta = key_delta(cover_body, "cover_tank")
+assert np.allclose(delta, expected_delta, atol=1e-6), f"unexpected cover_tank delta: {delta}"
+assert np.allclose(delta[:, 1:], 0.0, atol=1e-6), "cover_skin moved Y or Z coordinates"
+
+# 3: arm vertices (weight > 0.5) whose normal opposes a torso garment stay bare,
+# while non-arm torso vertices, aligned arm normals, and non-torso garments hide.
+arm_group = cover_body.vertex_groups.new(name="mixamorig:LeftArm")
+arm_idx = [i for i, p in enumerate(body_co) if np.isclose(p[0], 0.02)]
+mid_idx = [i for i, p in enumerate(body_co) if np.isclose(p[0], 0.0)]
+arm_group.add(arm_idx, 1.0, "REPLACE")
+arm_group.add(mid_idx, 0.4, "REPLACE")
+
+outfits.cover_skin(cover_body, flipped_top, "bodice")
+bodice_delta = key_delta(cover_body, "cover_bodice")
+bodice_expected = expected_delta.copy()
+bodice_expected[arm_idx, 0] = 0.0
+assert np.allclose(bodice_delta, bodice_expected, atol=1e-6), f"arm normal leaked into bodice cover: {bodice_delta}"
+
+outfits.cover_skin(cover_body, cover_top, "sleeve")
+assert np.allclose(key_delta(cover_body, "cover_sleeve"), expected_delta, atol=1e-6), "aligned arm skin under sleeve was left bare"
+
+outfits.cover_skin(cover_body, flipped_bottom, "shorts")
+assert np.allclose(key_delta(cover_body, "cover_shorts"), expected_delta, atol=1e-6), "non-torso garment applied arm-normal exclusion"
+
+# 4: sheer garments produce a neutral (zero) cover key.
+cover_top["sheer"] = True
+outfits.cover_skin(cover_body, cover_top, "mesh-top")
+sheer_key = cover_body.data.shape_keys.key_blocks["cover_mesh-top"]
+assert sheer_key.value == 0, "sheer cover key should default to 0"
+assert np.allclose(key_delta(cover_body, "cover_mesh-top"), 0.0, atol=1e-6), "sheer garment hid skin"
+del cover_top["sheer"]
+
+# 5: tuck() delegates to cover_skin() (including pose) when garment["cover"] is truthy.
+cover_top["cover"] = True
+outfits.tuck(None, cover_body, None, cover_top, "delegated")
+assert "cover_delegated" in cover_body.data.shape_keys.key_blocks, "tuck() did not create cover_ key"
+assert "tuck_delegated" not in cover_body.data.shape_keys.key_blocks, "tuck() fell through to sink path"
+assert cover_body.data.shape_keys.key_blocks["cover_delegated"].value == 0
+assert np.allclose(key_delta(cover_body, "cover_delegated"), expected_delta, atol=1e-6), "delegated cover key mismatch"
+
+pose = np.zeros_like(body_co)
+pose[np.isclose(body_co[:, 2], 1.25), 2] = -0.15
+outfits.tuck(None, cover_body, None, cover_top, "posed", pose=pose)
+posed_mask = (np.abs(body_co[:, 0]) < 0.05) & (np.isclose(body_co[:, 2], 1.10) | np.isclose(body_co[:, 2], 1.25))
+posed_expected = np.zeros_like(body_co)
+posed_expected[posed_mask, 0] = 0.01
+assert np.allclose(key_delta(cover_body, "cover_posed"), posed_expected, atol=1e-6), "tuck() did not forward pose to cover_skin"
+
+for obj in (cover_body, cover_top, flipped_top, flipped_bottom):
+    bpy.data.objects.remove(obj, do_unlink=True)
 
 print("test_outfits: ok")
