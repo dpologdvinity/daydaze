@@ -1,8 +1,8 @@
-// Picks which screenshot shots (scripts/screenshots.ts) a pull request should
+// Picks which screenshot shots (scripts/shots/screenshots.ts) a pull request should
 // attach, from the files it changed. The PR screenshots workflow reads the
 // changed files from stdin and gets a space-separated list of shot names:
 //
-//   GH_REPO=owner/repo bash scripts/pr-files.sh 12 | node --experimental-strip-types scripts/pr-shots.ts
+//   GH_REPO=owner/repo bash scripts/pr-files.sh 12 | node --experimental-strip-types scripts/shots/pr-shots.ts
 //
 // A change to a room's folder shows that room; city, avatar and HUD code
 // each show one representative shot. On-demand UI panels, menus and cards
@@ -1051,7 +1051,7 @@ const SHOT_HELPERS = [
   "streetFoodShot",
 ] as const;
 
-/** Shot names defined in scripts/screenshots.ts. */
+/** Shot names defined in scripts/shots/screenshots.ts. */
 export function knownShots(source: string): string[] {
   const shots = new Set<string>();
 
@@ -1327,7 +1327,9 @@ function hairReviewShots(files: readonly string[]): string[] {
 /** Select shots from the CLI's path list and optional unified diff. */
 export function shotsForInput(input: string, diffPath?: string): string[] {
   const files = input.split(input.includes("\0") ? "\0" : "\n");
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   const picked = pickShots(files, known);
   const hair = hairReviewShots(files);
   if (diffPath) {

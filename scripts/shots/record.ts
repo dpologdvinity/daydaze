@@ -2,8 +2,8 @@
 // server, for the Record workflow (.github/workflows/record.yml) or by hand:
 //
 //   npm run dev -- --port 5195 --strictPort
-//   SCENE="room=karaoke" SECONDS=20 node --experimental-strip-types scripts/record.ts
-//   GAME=<minigame id> node --experimental-strip-types scripts/record.ts
+//   SCENE="room=karaoke" SECONDS=20 node --experimental-strip-types scripts/shots/record.ts
+//   GAME=<minigame id> node --experimental-strip-types scripts/shots/record.ts
 //
 // Inputs come from the environment so the workflow passes them without
 // putting them in a shell command:
@@ -24,7 +24,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { MINIGAME_IDS } from "../src/game/hotspots.ts";
+import { MINIGAME_IDS } from "../../src/game/hotspots.ts";
 
 /** What to record, after validation. */
 export interface RecordOptions {

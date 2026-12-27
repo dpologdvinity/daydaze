@@ -1,4 +1,4 @@
-// Tests for scripts/shot-carry-over.ts and shot-carry-over.sh: when a PR's
+// Tests for scripts/shots/shot-carry-over.ts and shot-carry-over.sh: when a PR's
 // screenshot approval survives a catch-up merge of main (same PR diff, and
 // nothing main brought in can change the PR's shots), and that every failure
 // of the lookup falls back to a fresh capture instead of a pass. A stub `gh`
@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { COMPARE_CAP } from "../catch-up-tests.ts";
 import { MAX_SHOTS } from "./pr-shots.ts";
 import {
   canCarryOver,
@@ -113,10 +113,10 @@ test("carryDecision: a delta that changes how shots are captured can't vouch", (
   const go = (file: string) =>
     carryDecision("abc", ["plaza"], [file], approved, known);
   for (const file of [
-    "scripts/screenshots.ts",
+    "scripts/shots/screenshots.ts",
     "scripts/wait-for-frames.ts",
-    "scripts/shot-plan.ts",
-    "scripts/pr-shots.ts",
+    "scripts/shots/shot-plan.ts",
+    "scripts/shots/pr-shots.ts",
     ".github/workflows/pr-screenshots.yml",
     ".github/workflows/screenshots.yml",
     "package-lock.json",
@@ -124,7 +124,7 @@ test("carryDecision: a delta that changes how shots are captured can't vouch", (
   ])
     assert.equal(go(file), undefined, file);
   // other scripts and docs leave the capture alone
-  assert.equal(go("scripts/record.ts"), 42);
+  assert.equal(go("scripts/shots/record.ts"), 42);
   assert.equal(go("docs/dev-tools.md"), 42);
 });
 
@@ -216,7 +216,7 @@ test("trustedRuns: only this repo's pr-screenshots runs at p1 for this PR", () =
 // ---- shot-carry-over.sh with a stub gh ----
 
 const SCRIPT = fileURLToPath(new URL("./shot-carry-over.sh", import.meta.url));
-const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /** The diff of the PR's own changes, whose patch id the stub serves. */
 const DIFF = `diff --git a/src/client/avatar/Doll.tsx b/src/client/avatar/Doll.tsx
 --- a/src/client/avatar/Doll.tsx

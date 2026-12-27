@@ -28,7 +28,7 @@ test("game files can change a frame; docs, server, tests and CI cannot", () => {
 
 test("the paths equal the push trigger of screenshots.yml", () => {
   const yml = readFileSync(
-    new URL("../.github/workflows/screenshots.yml", import.meta.url),
+    new URL("../../.github/workflows/screenshots.yml", import.meta.url),
     "utf8",
   );
   const push = /^ {2}push:\n(?:.*\n)*?^ {4}paths:\n((?: {6}- .*\n)+)/m.exec(
