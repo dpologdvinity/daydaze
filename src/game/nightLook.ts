@@ -3,7 +3,7 @@
 // the mall rave's lasers and confetti cannons. Pure, no React or three.js: the
 // client (src/client/rooms/NightDecor.tsx) draws it.
 
-import type { ClubNight } from "./events.ts";
+import type { ClubNight } from "./events/events.ts";
 import type { RoomId } from "./rooms.ts";
 
 type NightId = ClubNight["id"];

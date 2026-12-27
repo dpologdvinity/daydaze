@@ -7,8 +7,8 @@
 import { useEffect, useState } from "react";
 import { nextShowIn } from "../../game/city/fireworks.ts";
 import { nextParadeIn } from "../../game/city/parade.ts";
-import { CLUB_NIGHTS, formatWait, schedule } from "../../game/events.ts";
-import { nextPrideNightIn } from "../../game/prideNight.ts";
+import { CLUB_NIGHTS, formatWait, schedule } from "../../game/events/events.ts";
+import { nextPrideNightIn } from "../../game/events/prideNight.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import {
   nightClock,

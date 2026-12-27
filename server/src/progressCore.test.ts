@@ -21,7 +21,7 @@ import {
 import { chaseStart } from "../../src/game/city/chase.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
-import { schedule } from "../../src/game/events.ts";
+import { schedule } from "../../src/game/events/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import { itemsIn } from "../../src/game/shop.ts";
 import {

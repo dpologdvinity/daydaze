@@ -16,7 +16,7 @@ import {
   total,
   wedgeLabel,
   type Show,
-} from "../../game/gameShow.ts";
+} from "../../game/events/gameShow.ts";
 import { gradeFor } from "../../game/prizes.ts";
 import { payoutFor, type PayGrade } from "../../game/wallet.ts";
 import { Dialog } from "../Dialog.tsx";

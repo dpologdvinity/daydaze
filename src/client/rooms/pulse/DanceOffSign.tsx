@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
-import { danceOffAt } from "../../../game/danceOff.ts";
+import { danceOffAt } from "../../../game/events/danceOff.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { danceOffClock } from "./danceOffClock.ts";
