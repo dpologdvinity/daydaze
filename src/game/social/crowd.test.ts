@@ -11,8 +11,8 @@ import {
   crowdUrl,
 } from "./crowd.ts";
 import { MOCAP_CLIPS } from "../dance/mocap.ts";
-import { modelSuffix, shoesOf, validateLook } from "../look.ts";
-import { wearOf } from "../wardrobe.ts";
+import { modelSuffix, shoesOf, validateLook } from "../avatar/look.ts";
+import { wearOf } from "../avatar/wardrobe.ts";
 
 const shipped = (url: string) =>
   existsSync(new URL(`../../../public${url}`, import.meta.url));

@@ -25,7 +25,7 @@ export function visit(visited: readonly RoomId[], room: RoomId): RoomId[] {
 export type ClosetSet = {
   id: string;
   label: string;
-  /** Shop item ids (src/game/shop.ts). */
+  /** Shop item ids (src/game/economy/shop.ts). */
   items: readonly string[];
   /** Coins for completing it. */
   reward: number;

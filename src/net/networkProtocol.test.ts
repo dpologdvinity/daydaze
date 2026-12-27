@@ -9,7 +9,7 @@ import {
   encodeJewelry,
   piecesFor,
   wearPiece,
-} from "../game/jewelry.ts";
+} from "../game/avatar/jewelry.ts";
 import {
   DEFAULT_FACE,
   DEFAULT_LOOK,
@@ -24,7 +24,7 @@ import {
   encodePiercings,
   encodeSwim,
   validateLook,
-} from "../game/look.ts";
+} from "../game/avatar/look.ts";
 import {
   CLOSE_CODES,
   encodeEntityDelta,

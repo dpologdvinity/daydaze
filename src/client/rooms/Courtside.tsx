@@ -1,6 +1,6 @@
 // The Courtside Club tennis room: the clay court texture, member stands and
 // the animated rally against the club pro, with the camera following the point.
-// Scoring and court sides come from game/tennis.ts.
+// Scoring and court sides come from game/minigames/tennis.ts.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -13,7 +13,7 @@ import {
   PRO,
   YOU,
 } from "../../game/venues/outdoors/courtside.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { sideOf } from "../../game/minigames/tennis.ts";
 import { useReducedMotion } from "../motion.ts";

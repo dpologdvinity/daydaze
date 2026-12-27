@@ -58,6 +58,7 @@ test("the bodega is easy: a patient player walks out with the item", () => {
   const result = play(bodega, actions);
   assert.equal(result.outcome, "escaped");
   assert.equal(result.pocketed, true);
+  assert.equal(result.suspicion, 0);
 });
 
 test("the mall is medium: a patient player escapes, but the tag alarm adds suspicion", () => {
@@ -114,9 +115,52 @@ test("suspicion cools off on quiet beats and never goes negative", () => {
   assert.equal(calm.outcome, "playing");
 });
 
-test("walking out with nothing pocketed leaves without a theft", () => {
+test("each beat increments the beat counter", () => {
   const bodega = storeNamed("bodega");
-  assert.equal(play(bodega, ["browse", "walk-out"]).outcome, "left");
+  const next = stepStealth(bodega, START, "browse");
+  assert.equal(next.beat, 1);
+  assert.equal(stepStealth(bodega, next, "browse").beat, 2);
+});
+
+test("walking out with nothing pocketed leaves without a theft or tag alarm", () => {
+  const bodega = storeNamed("bodega");
+  const mall = storeNamed("mall");
+  assert.deepEqual(play(bodega, ["browse", "walk-out"]), {
+    beat: 2,
+    suspicion: 0,
+    pocketed: false,
+    outcome: "left",
+  });
+  // A tag-alarm store does not trigger the alarm when nothing was pocketed.
+  assert.deepEqual(play(mall, ["browse", "walk-out"]), {
+    beat: 2,
+    suspicion: 0,
+    pocketed: false,
+    outcome: "left",
+  });
+});
+
+test("walk-out stops at exact max suspicion and caps suspicion above max", () => {
+  const mall = storeNamed("mall");
+  const exact: Stealth = {
+    beat: 2,
+    suspicion: 45, // cools to 40, then +60 tag alarm = 100
+    pocketed: true,
+    outcome: "playing",
+  };
+  const stoppedExact = stepStealth(mall, exact, "walk-out");
+  assert.equal(stoppedExact.suspicion, SUSPICION_MAX);
+  assert.equal(stoppedExact.outcome, "stopped");
+
+  const over: Stealth = {
+    beat: 2,
+    suspicion: 90, // cools to 85, then +60 tag alarm = 145 -> capped at 100
+    pocketed: true,
+    outcome: "playing",
+  };
+  const stoppedOver = stepStealth(mall, over, "walk-out");
+  assert.equal(stoppedOver.suspicion, SUSPICION_MAX);
+  assert.equal(stoppedOver.outcome, "stopped");
 });
 
 test("a crowd gives cover, so the same pocket spots less", () => {
@@ -133,28 +177,32 @@ test("penalties follow the store consequence", () => {
   assert.equal(penaltyFor(storeNamed("jewelry"), 40, 0).kind, "jail");
 });
 
-test("a warning bans the player from that store for a day", () => {
-  const warning = penaltyFor(storeNamed("bodega"), 5, 0);
-  assert.deepEqual(warning, { kind: "warning", banMs: 86_400_000 });
+test("a warning bans the player from that store for a day per offense", () => {
+  const bodega = storeNamed("bodega");
+  assert.deepEqual(penaltyFor(bodega, 5, 0), {
+    kind: "warning",
+    banMs: 86_400_000,
+  });
+  assert.deepEqual(penaltyFor(bodega, 5, 2), {
+    kind: "warning",
+    banMs: 3 * 86_400_000,
+  });
 });
 
-test("fines are at least ten coins and rise with the item price", () => {
+test("fines are at least ten coins, round half up, and scale with price and prior offenses", () => {
   const mall = storeNamed("mall");
-  const cheap = penaltyFor(mall, 4, 0);
-  const pricey = penaltyFor(mall, 120, 0);
-  assert.ok(cheap.kind === "fine" && cheap.coins >= 10);
-  assert.ok(pricey.kind === "fine" && pricey.coins > cheap.coins);
+  assert.deepEqual(penaltyFor(mall, 4, 0), { kind: "fine", coins: 10 });
+  assert.deepEqual(penaltyFor(mall, 41, 0), { kind: "fine", coins: 21 });
+  assert.deepEqual(penaltyFor(mall, 120, 0), { kind: "fine", coins: 60 });
+  assert.deepEqual(penaltyFor(mall, 120, 2), { kind: "fine", coins: 180 });
 });
 
-test("jail time grows with the item value and with repeat offenses", () => {
+test("jail time floors price scaling, grows with repeat offenses, and caps at 15 minutes", () => {
   const jewelry = storeNamed("jewelry");
-  const cheap = penaltyFor(jewelry, 50, 0);
-  const pricey = penaltyFor(jewelry, 900, 0);
-  const again = penaltyFor(jewelry, 50, 2);
-  assert.ok(cheap.kind === "jail" && pricey.kind === "jail");
-  assert.ok(pricey.minutes > cheap.minutes);
-  assert.ok(again.kind === "jail" && again.minutes > cheap.minutes);
-  assert.ok(pricey.minutes <= 15, "sentences are capped");
+  assert.deepEqual(penaltyFor(jewelry, 50, 0), { kind: "jail", minutes: 2 });
+  assert.deepEqual(penaltyFor(jewelry, 900, 0), { kind: "jail", minutes: 6 });
+  assert.deepEqual(penaltyFor(jewelry, 50, 2), { kind: "jail", minutes: 6 });
+  assert.deepEqual(penaltyFor(jewelry, 5000, 2), { kind: "jail", minutes: 15 });
 });
 
 test("each watcher looks for `cone` beats of every `period`", () => {

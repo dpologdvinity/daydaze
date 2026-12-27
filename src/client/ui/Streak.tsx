@@ -1,7 +1,7 @@
 // The daily streak's store: whether the panel is open and the milestone to
 // celebrate. The HUD counter, panel and celebration are StreakPanel.tsx,
 // loaded on demand.
-// Rules live in src/game/streak.ts; motion stops under prefers-reduced-motion
+// Rules live in src/game/economy/streak.ts; motion stops under prefers-reduced-motion
 // (styles.css).
 
 import type { StreakReward } from "../../game/economy/streak.ts";

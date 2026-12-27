@@ -1,6 +1,6 @@
 // Daydaze Motors, the car showroom: white glass shell, each road car from the
 // roster on a spinning LED turntable, and Gia at the sales desk. Display
-// positions come from game/dealership.ts; buying happens in the UI panel.
+// positions come from game/venues/dining/dealership.ts; buying happens in the UI panel.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -18,7 +18,7 @@ import {
   TABLE,
 } from "../../game/venues/dining/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { buildDealership, H } from "./dealership/build.ts";

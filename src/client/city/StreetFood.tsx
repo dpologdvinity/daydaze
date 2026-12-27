@@ -13,7 +13,7 @@ import {
   canOrderFood,
   type FoodKind,
 } from "../../game/city/vendors.ts";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { jingleLevel } from "../../audio/iceCream.ts";
 import { setLoop } from "../../audio/soundFiles.ts";
 import { createVendorSoundPlayer } from "../../audio/streetFoodSound.ts";

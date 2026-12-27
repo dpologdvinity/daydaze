@@ -3,7 +3,11 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
-import { LIMB_SPOTS, type Limbs, type LimbSpot } from "../../../game/look.ts";
+import {
+  LIMB_SPOTS,
+  type Limbs,
+  type LimbSpot,
+} from "../../../game/avatar/look.ts";
 
 // The pylon and ankle adapter of the "leg prosthesis" by victorghys
 // (Sketchfab, CC-BY), cut and fitted by art/doll/blender/prosthesis.py: 1 m

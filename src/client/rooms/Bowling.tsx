@@ -1,6 +1,6 @@
 // Glow Bowl, the blacklit bowling alley (dressing in ./bowling/build.ts): four instanced lanes, the pin
 // geometry, the player's ten-frame game on lane three and looping fake games on
-// the other lanes. Lane positions come from game/bowlingAlley.ts; scratch
+// the other lanes. Lane positions come from game/venues/outdoors/bowlingAlley.ts; scratch
 // objects keep useFrame allocation-free.
 
 import { useFrame, useThree } from "@react-three/fiber";
@@ -586,7 +586,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
 
 /** The Strawberry Strike trophy (Meshy, 30 cm), fitted at 2.2x so it reads
  * from the lanes, on a lit plinth in the concourse. The plinth footprint is
- * TROPHY_DISPLAY (game/bowlingAlley.ts), the same square BLOCKERS keeps solid. */
+ * TROPHY_DISPLAY (game/venues/outdoors/bowlingAlley.ts), the same square BLOCKERS keeps solid. */
 const TROPHY = { width: 0.37, depth: 0.34, height: 0.66 } as const;
 const TROPHY_SHADE = hdr("#ffffff", 1.8);
 const PLINTH_H = 0.9;

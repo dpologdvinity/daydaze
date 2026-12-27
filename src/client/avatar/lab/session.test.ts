@@ -6,8 +6,8 @@ import {
   bodyWithBaseline,
   cleanAppearance,
 } from "../appearanceSettings.ts";
-import { DEFAULT_BODY } from "../../../game/body.ts";
-import { DEFAULT_FACE, encodeFace } from "../../../game/look.ts";
+import { DEFAULT_BODY } from "../../../game/avatar/body.ts";
+import { DEFAULT_FACE, encodeFace } from "../../../game/avatar/look.ts";
 import {
   cleanSession,
   newSession,

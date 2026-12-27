@@ -18,7 +18,7 @@ import {
   COUNTER,
   FIRE,
 } from "../../game/venues/dining/bookshop.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";

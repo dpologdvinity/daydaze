@@ -1,5 +1,5 @@
 // Whether a city point is on a sidewalk, for the places the street shows
-// (a rare trip, game/reactions.ts). The sidewalks are plain rectangles
+// (a rare trip, game/social/reactions.ts). The sidewalks are plain rectangles
 // (layout.ts), so each is kept as a box. Pure.
 
 import { CITY_SURFACES } from "./layout.ts";

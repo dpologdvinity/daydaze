@@ -1,5 +1,5 @@
 // What the regulars and the hosts say on the second batch of weekly nights
-// (src/game/events.ts): mall rave, UV glow, skate-off, silent disco, drag
+// (src/game/events/events.ts): mall rave, UV glow, skate-off, silent disco, drag
 // brunch, sapphic speed-friending, J-pop idol night, salsa lessons, poetry
 // slam, karaoke battle, boardwalk talent show, rooftop stargazing, haunted
 // late night, pajama party, runway night, night market, the beach bonfire

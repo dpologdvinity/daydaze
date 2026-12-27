@@ -16,7 +16,7 @@ import {
   type GardenCropId,
   type GardenPlotState,
 } from "../../game/venues/outdoors/garden.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useGardenState } from "./garden/gardenSession.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";

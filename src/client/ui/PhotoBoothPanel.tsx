@@ -2,9 +2,9 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
-import type { BodyShape } from "../../game/body.ts";
-import type { Look } from "../../game/look.ts";
-import { gaitOf } from "../../game/gaits.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { gaitOf } from "../../game/avatar/gaits.ts";
 import {
   BOOTH_PLACE,
   BOOTH_POSES,

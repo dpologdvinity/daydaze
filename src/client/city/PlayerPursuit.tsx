@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import {
   CAPTURE_MS,

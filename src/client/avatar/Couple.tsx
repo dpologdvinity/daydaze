@@ -4,7 +4,7 @@
 import type { ThreeElements } from "@react-three/fiber";
 import { coupleSpots } from "../../game/dance/couple.ts";
 import type { DanceMoveId } from "../../game/dance/moves.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { Doll } from "./Doll.tsx";
 
 type CoupleProps = {

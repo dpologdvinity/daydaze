@@ -1,5 +1,5 @@
 // The dealership's price list panel: shows the cars on display with prices and
-// lets the player buy one. The purchase rules are in `game/garage.ts`.
+// lets the player buy one. The purchase rules are in `game/venues/dining/garage.ts`.
 import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";

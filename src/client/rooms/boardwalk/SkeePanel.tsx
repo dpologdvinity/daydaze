@@ -1,6 +1,6 @@
 // The Skee-Ball panel at the Boardwalk Arcade: aim and power meters and the
 // press button, driven by the session in ./session.ts. Scoring comes from
-// src/game/skeeBall.ts.
+// src/game/minigames/skeeBall.ts.
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";

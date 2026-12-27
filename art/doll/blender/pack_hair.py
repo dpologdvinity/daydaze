@@ -17,7 +17,7 @@ For every style this module
     hairs, so bones and shape keys move it with the head.
 
 Each style is one object named Hair_<id> (ids match HAIR_STYLES in
-src/game/look.ts). `build(ctx)` returns the objects; HAIR_PACKS names the
+src/game/avatar/look.ts). `build(ctx)` returns the objects; HAIR_PACKS names the
 directory the packs were unzipped into (one folder per pack).
 """
 

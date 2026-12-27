@@ -64,8 +64,8 @@ import {
   validateSwim,
   type Look,
   type SwimLook,
-} from "./look.ts";
-import { cleanBody, DEFAULT_BODY, type BodyShape } from "./body.ts";
+} from "./avatar/look.ts";
+import { cleanBody, DEFAULT_BODY, type BodyShape } from "./avatar/body.ts";
 import {
   cleanChallenges,
   NO_CHALLENGES,

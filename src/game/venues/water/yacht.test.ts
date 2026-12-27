@@ -1,5 +1,5 @@
-// Tests for the Starlight yacht's cruise-route and timing logic (src/game/yacht.ts).
-// Run with: node --test src/game/yacht.test.ts
+// Tests for the Starlight yacht's cruise-route and timing logic (src/game/venues/water/yacht.ts).
+// Run with: node --test src/game/venues/water/yacht.test.ts
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

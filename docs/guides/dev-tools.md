@@ -354,8 +354,6 @@ npm run dev -- --port 5196 --strictPort
 npm run probe -- "room=city&at=-100,262&quality=low" --port 5195 --compare 5196
 ```
 
-> > > > > > > origin/main
-
 ## Browser extensions
 
 The panel registers the scene with the

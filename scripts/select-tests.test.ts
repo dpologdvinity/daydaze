@@ -782,7 +782,7 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
     files: [
       "src/client/avatar/human/HumanDoll.tsx",
       "src/client/avatar/human/faceCanvas.ts",
-      "src/game/look.ts",
+      "src/game/avatar/look.ts",
       "src/net/networkProtocol.ts",
       ...(i >= 35
         ? [
@@ -802,7 +802,7 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
   const pick = selectTests(
     [
       "src/client/avatar/human/faceCanvas.ts",
-      "src/game/look.ts",
+      "src/game/avatar/look.ts",
       "src/net/networkProtocol.ts",
     ],
     map,
@@ -823,7 +823,10 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
       .kind,
     "all",
   );
-  assert.equal(selectTests(["src/game/look.ts"], map, none, false).kind, "all");
+  assert.equal(
+    selectTests(["src/game/avatar/look.ts"], map, none, false).kind,
+    "all",
+  );
   assert.equal(
     selectTests(["src/net/networkProtocol.ts"], map, none, false).kind,
     "all",

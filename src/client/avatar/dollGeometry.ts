@@ -6,7 +6,7 @@ import {
   mergeVertices,
 } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FACE_H, FACE_W, FACE_X0, FACE_Y0 } from "./faceTexture.ts";
-import type { HairStyle } from "../../game/look.ts";
+import type { HairStyle } from "../../game/avatar/look.ts";
 
 // Head is sculpted directly from the template outline: 1 template px = S m.
 export const S = 0.00084;
