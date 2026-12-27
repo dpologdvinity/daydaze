@@ -4,7 +4,7 @@
 // leaving mid dance-off forfeits it.
 
 import { useEffect, useRef, useState } from "react";
-import { danceOffAt, danceOffIndex } from "../../../game/danceOff.ts";
+import { danceOffAt, danceOffIndex } from "../../../game/events/danceOff.ts";
 import {
   danceOffClock as clock,
   releaseDanceOffClock,

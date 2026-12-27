@@ -9,8 +9,8 @@
 import { isServiceId, type ServiceId } from "../../../game/city/schedules.ts";
 import { serviceIsOpen, useServiceStatus } from "../../city/daylight.ts";
 import { stateSituation } from "../../../game/effects/buzz.ts";
-import { eventSituation } from "../../../game/events.ts";
-import { PRIDE_CLUBS, prideNightOn } from "../../../game/prideNight.ts";
+import { eventSituation } from "../../../game/events/events.ts";
+import { PRIDE_CLUBS, prideNightOn } from "../../../game/events/prideNight.ts";
 import { isRoomId, type RoomId } from "../../../game/rooms.ts";
 import { dayOf } from "../../../game/challenges.ts";
 import {

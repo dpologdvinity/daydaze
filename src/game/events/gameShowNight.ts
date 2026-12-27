@@ -2,8 +2,8 @@
 // deck with a glowing pad in front that opens Buzzer & Wheel
 // (src/minigames/gameShow/). Off the night there is neither. One layout,
 // shared by the hotspots and the client scene.
-import type { RoomId } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import type { RoomId } from "../rooms.ts";
+import type { Vec2 } from "../walk.ts";
 
 /** Where the host stands (`at`, facing `rot` radians about Y) and where you
  * stand to play (`spot`), per venue. Both are on open floor. */

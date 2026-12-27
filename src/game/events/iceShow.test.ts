@@ -7,7 +7,7 @@ import {
   judgesScore,
   newRoutine,
   press,
-} from "./minigames/gymnastics.ts";
+} from "../minigames/gymnastics.ts";
 import { PROGRAM, PROGRAM_SECONDS } from "./iceShow.ts";
 
 test("the program's elements come in order, inside its length", () => {
