@@ -32,7 +32,7 @@ import {
   type Spawn,
 } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
-import { SLIDES } from "../../game/waterPark.ts";
+import { SLIDES } from "../../game/venues/water/waterPark.ts";
 import { NpcSolidScope } from "./npcSolids.ts";
 import { areaOf } from "../../game/area.ts";
 import { DrunkState } from "../effects/DrunkState.tsx";

@@ -7,7 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { SHELL_SPOTS } from "../../../game/mermaidCove.ts";
+import { SHELL_SPOTS } from "../../../game/venues/water/mermaidCove.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { SHELL_COLORS, siren } from "./session.ts";
 import { isMesh } from "../../world/guards.ts";

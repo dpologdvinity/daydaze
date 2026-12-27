@@ -13,7 +13,7 @@ import {
   MARINA_DECOR,
   PEDESTAL_SIDE,
   YACHTS,
-} from "../../game/marina.ts";
+} from "../../game/venues/water/marina.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { MARINA_FLEET } from "../../game/ships.ts";

@@ -16,7 +16,7 @@ import {
   FERRIS,
   trackPose,
   type Vec3,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import type { Box, Segment } from "./Instanced.tsx";
 
 const ORIGIN: Vec3 = [0, 0, 0];
