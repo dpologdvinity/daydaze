@@ -217,18 +217,14 @@ export type PendingShift = {
   tips: number;
 };
 
-/** Maximum failed shift settlements kept for retry; oldest are dropped first. */
-export const MAX_PENDING_SHIFTS = 20;
-
 /** Appends a shift settlement, preserving any existing entry for the same
- * account and settlementId so an immutable shift payload is never overwritten,
- * and dropping oldest entries when over `max`. */
+ * account and settlementId so an immutable shift payload is never overwritten.
+ * Never evicts unacknowledged settlements: each stays until success or a
+ * definitive server refusal. */
 export function enqueueShift(
   queue: readonly PendingShift[],
   entry: PendingShift,
-  max = MAX_PENDING_SHIFTS,
 ): PendingShift[] {
-  if (max <= 0) return [];
   if (
     queue.some(
       (item) =>
@@ -236,11 +232,8 @@ export function enqueueShift(
         item.settlementId === entry.settlementId,
     )
   )
-    return queue.length > max ? queue.slice(queue.length - max) : [...queue];
-  const next =
-    queue.length >= max ? queue.slice(queue.length - max + 1) : [...queue];
-  next.push(entry);
-  return next;
+    return [...queue];
+  return [...queue, entry];
 }
 
 /** Removes a specific shift settlement entry by identity. */

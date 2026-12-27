@@ -500,4 +500,125 @@ if (IN_ONLINE_CHILD) {
       progress.finishShift = origShift;
     }
   });
+
+  test("shift queue preserves unsaved entries when setItem fails while getItem stays readable, and serializes with Web Locks", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const otherTabEntry = {
+      accountId: "u_other_tab",
+      settlementId: "s_other_stale_1",
+      job: "patrol" as const,
+      right: 8,
+      tips: 0,
+    };
+    storage.set("daydaze.pendingShifts.v1", JSON.stringify([otherTabEntry]));
+    const origSetItem = globalThis.localStorage.setItem;
+    const origRemoveItem = globalThis.localStorage.removeItem;
+    const origLocksDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis.navigator,
+      "locks",
+    );
+    const progress = session.progress;
+    const origShift = progress.finishShift;
+    let blockWrites = true;
+    let lockCalls = 0;
+    let failLockAcquire = false;
+    Object.defineProperty(globalThis.navigator, "locks", {
+      configurable: true,
+      value: {
+        request: async <T>(
+          name: string,
+          callback: () => Promise<T> | T,
+        ): Promise<T> => {
+          assert.equal(name, "daydaze.pendingShifts.v1");
+          lockCalls++;
+          if (failLockAcquire) throw new Error("locks disabled");
+          return callback();
+        },
+      },
+    });
+    globalThis.localStorage.setItem = (k: string, v: string) => {
+      if (blockWrites) throw new Error("quota");
+      origSetItem(k, v);
+    };
+    globalThis.localStorage.removeItem = (k: string) => {
+      if (blockWrites) throw new Error("quota");
+      origRemoveItem(k);
+    };
+    const sent: string[] = [];
+    progress.finishShift = async (_job, _right, _tips, id) => {
+      assert.ok(id);
+      sent.push(id);
+      if (sent.length === 1) return { ok: false, status: 0, error: "network" };
+      return {
+        ok: true,
+        value: {
+          xp: { street: 0, fame: 0, hustle: 40 },
+          title: null,
+          dailyXpLeft: 4960,
+          rev: 2,
+          ladder: "hustle",
+          gained: 40,
+        },
+      };
+    };
+    try {
+      // setItem fails while getItem still returns [otherTabEntry].
+      await reportShift(
+        "barista",
+        { right: 8, tips: 0 },
+        () => {},
+        "s_stale_0001",
+      );
+      assert.ok(lockCalls >= 1);
+
+      // Locks unavailable before running callback still falls back safely.
+      failLockAcquire = true;
+      await flushShifts(() => {});
+      assert.deepEqual(sent, ["s_stale_0001", "s_stale_0001"]);
+
+      // A further flush while storage still returns stale data must not re-send s_stale_0001.
+      failLockAcquire = false;
+      storage.set(
+        "daydaze.pendingShifts.v1",
+        JSON.stringify([
+          otherTabEntry,
+          {
+            accountId: runner.id,
+            settlementId: "s_stale_0001",
+            job: "barista",
+            right: 8,
+            tips: 0,
+          },
+        ]),
+      );
+      await flushShifts(() => {});
+      assert.deepEqual(sent, ["s_stale_0001", "s_stale_0001"]);
+
+      // Once writes recover, a mutation flushes stale tracking cleanly.
+      blockWrites = false;
+      await reportShift(
+        "boba",
+        { right: 8, tips: 0 },
+        () => {},
+        "s_stale_0002",
+      );
+      const stored: unknown = JSON.parse(
+        storage.get("daydaze.pendingShifts.v1") ?? "[]",
+      );
+      assert.deepEqual(stored, [otherTabEntry]);
+    } finally {
+      blockWrites = false;
+      globalThis.localStorage.setItem = origSetItem;
+      globalThis.localStorage.removeItem = origRemoveItem;
+      progress.finishShift = origShift;
+      if (origLocksDescriptor)
+        Object.defineProperty(
+          globalThis.navigator,
+          "locks",
+          origLocksDescriptor,
+        );
+      else Reflect.deleteProperty(globalThis.navigator, "locks");
+    }
+  });
 }

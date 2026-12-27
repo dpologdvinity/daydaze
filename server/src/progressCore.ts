@@ -433,18 +433,19 @@ export function parseShiftReceiptRow(row: unknown): ShiftReceipt | null {
     !isShiftSettlementId(settlementId) ||
     !isJob(job) ||
     !isValidShiftResult(right, tips) ||
-    ladder !== GAME_LADDERS[job] ||
     !wholeNumber(xpAwarded) ||
     !wholeNumber(createdAt)
   )
     return null;
+  const expectedLadder = GAME_LADDERS[job];
+  if (ladder !== expectedLadder) return null;
   return {
     userId,
     settlementId,
     job,
     right: Number(right),
     tips: Number(tips),
-    ladder,
+    ladder: expectedLadder,
     xpAwarded,
     createdAt,
   };

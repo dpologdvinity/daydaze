@@ -854,13 +854,20 @@ export async function settleShiftResult(
   const week = weekOf(now);
   const oldest = week - KEEP_WEEKS;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    const from = await loadProgress(db, userId, name);
-    const receiptRow = await db
-      .prepare(
-        "SELECT * FROM progress_shift_receipts WHERE user_id = ? AND settlement_id = ?",
-      )
-      .bind(userId, settlementId)
-      .first();
+    await loadProgress(db, userId, name);
+    // Read progress and receipt in one batch snapshot so a concurrent commit
+    // can never pair a new receipt with an older progress state or revision.
+    const [progressRes, receiptRes] = await db.batch([
+      db.prepare("SELECT * FROM progress WHERE user_id = ?").bind(userId),
+      db
+        .prepare(
+          "SELECT * FROM progress_shift_receipts WHERE user_id = ? AND settlement_id = ?",
+        )
+        .bind(userId, settlementId),
+    ]);
+    const from = parseProgressRow(progressRes?.results[0] ?? null);
+    if (!from) throw new Error("progress row missing after load");
+    const receiptRow = receiptRes?.results[0] ?? null;
     const existing = parseShiftReceiptRow(receiptRow);
     if (receiptRow && !existing) return null;
     if (existing) {

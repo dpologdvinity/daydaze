@@ -2633,3 +2633,45 @@ test("shift receipts preserve all existing jobs, full-pay replay values, and dai
   assert.equal(nextDay.replayed, true);
   assert.equal(nextDay.result.gained, 0);
 });
+
+test("shift replay reads progress and receipt from one consistent snapshot", async () => {
+  const { sqlite, db } = database();
+  addUser(sqlite, "u_snap", "Snap");
+  const sid = "s_snapshot_race_01";
+  const clean = { right: 8, tips: 0 };
+  let injected = false;
+  // Simulate a concurrent settlement committing right after loadProgress reads
+  // the row and before the snapshot batch executes.
+  const racingDb: Db = {
+    prepare: (sql) => db.prepare(sql),
+    async batch(statements) {
+      if (!injected) {
+        injected = true;
+        await settleShiftResult(
+          db,
+          "u_snap",
+          "Snap",
+          "barista",
+          clean,
+          sid,
+          NOW,
+        );
+      }
+      return db.batch(statements);
+    },
+  };
+  const replay = await settleShiftResult(
+    racingDb,
+    "u_snap",
+    "Snap",
+    "barista",
+    clean,
+    sid,
+    NOW,
+  );
+  assert.ok(replay && replay !== "busy" && !("cooldown" in replay));
+  assert.equal(replay.replayed, true);
+  assert.equal(replay.result.gained, 40);
+  assert.equal(replay.state.xp.hustle, 40);
+  assert.equal(replay.rev, 1);
+});

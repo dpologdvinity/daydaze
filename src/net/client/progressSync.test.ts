@@ -21,7 +21,6 @@ import {
   isTransient,
   MAX_PENDING_COURIER,
   MAX_PENDING_SCORES,
-  MAX_PENDING_SHIFTS,
   NOT_IN_VENUE,
   retryBusy,
   scoreNote,
@@ -376,7 +375,7 @@ test("queued courier settlements dedupe by account and claimId, stay bounded, an
   );
 });
 
-test("queued shifts preserve immutable payload on duplicate ID, stay bounded, and dequeue by identity", () => {
+test("queued shifts preserve immutable payload on duplicate ID, never evict unpaid work, and dequeue by identity", () => {
   let queue: PendingShift[] = [];
   const first: PendingShift = {
     accountId: "acc-1",
@@ -391,8 +390,7 @@ test("queued shifts preserve immutable payload on duplicate ID, stay bounded, an
   assert.equal(queue.length, 1);
   assert.equal(queue[0]?.job, "barista");
   assert.equal(queue[0]?.right, 8);
-  assert.deepEqual(enqueueShift(queue, first, 0), []);
-  for (let i = 0; i < MAX_PENDING_SHIFTS + 2; i++) {
+  for (let i = 0; i < 25; i++) {
     queue = enqueueShift(queue, {
       accountId: "acc-1",
       settlementId: `s_fill_${String(i).padStart(4, "0")}`,
@@ -401,9 +399,10 @@ test("queued shifts preserve immutable payload on duplicate ID, stay bounded, an
       tips: 0,
     });
   }
-  assert.equal(queue.length, MAX_PENDING_SHIFTS);
-  assert.equal(queue[0]?.settlementId, "s_fill_0002");
+  assert.equal(queue.length, 26);
+  assert.equal(queue[0]?.settlementId, "s_00000001");
+  assert.equal(queue[25]?.settlementId, "s_fill_0024");
   const head = queue[0];
   assert.ok(head);
-  assert.equal(dequeueShift(queue, head).length, MAX_PENDING_SHIFTS - 1);
+  assert.equal(dequeueShift(queue, head).length, 25);
 });
