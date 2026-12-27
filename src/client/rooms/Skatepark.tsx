@@ -22,7 +22,7 @@ import {
   PIPE,
   pipeToRoom,
   TROPHY_SPOT,
-} from "../../game/skatepark.ts";
+} from "../../game/venues/outdoors/skatepark.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import type { Player } from "../world/PlayerController.tsx";

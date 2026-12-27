@@ -15,7 +15,7 @@ import {
   type GrowWallet,
 } from "../../game/home/grow.ts";
 import { homeVisit } from "../net/home.ts";
-import { dayOf } from "../../game/challenges.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import {
   buyItem,
   claimGift,
@@ -26,7 +26,7 @@ import {
   type ItemId,
   type Shop,
   type StrainCollection,
-} from "../../game/inventory.ts";
+} from "../../game/economy/inventory.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
 import { createStore } from "../rooms/shared/store.ts";

@@ -4,7 +4,7 @@
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/avatar/look.ts";
-import { DUGOUT_X, PITCH } from "../../../game/stadium.ts";
+import { DUGOUT_X, PITCH } from "../../../game/venues/outdoors/stadium.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

@@ -69,7 +69,7 @@ import { isSceneReady, setSceneReady } from "./ready.ts";
 import { CompileGate } from "./compileGate.ts";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import type { PetSave } from "../../game/pet.ts";
+import type { PetSave } from "../../game/venues/outdoors/pet.ts";
 import { useDaylight } from "../city/daylight.ts";
 
 const PetFollower = lazy(() =>

@@ -30,7 +30,7 @@ import {
   shopItem,
   startFinish,
   type PurchaseResult,
-} from "../../game/shop.ts";
+} from "../../game/economy/shop.ts";
 
 const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   unknown: "That isn't in the case.",

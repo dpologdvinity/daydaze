@@ -8,7 +8,7 @@ import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
 import { NPC_GAITS, gaitOf } from "../avatar/gaits.ts";
 import type { Vec2 } from "../walk.ts";
-import type { LandKind } from "../creatures.ts";
+import type { LandKind } from "../venues/outdoors/creatures.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { PARK, PARK_FOUNTAIN } from "./park.ts";
 import { daylightAt } from "./daylight.ts";

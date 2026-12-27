@@ -3,7 +3,12 @@
 // Positions come from src/game/arcadeBar.ts.
 
 import type { JSX } from "react";
-import { BAR, CABINET_XS, HOCKEY, PINBALL } from "../../../game/arcadeBar.ts";
+import {
+  BAR,
+  CABINET_XS,
+  HOCKEY,
+  PINBALL,
+} from "../../../game/venues/nightlife/arcadeBar.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/avatar/look.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";

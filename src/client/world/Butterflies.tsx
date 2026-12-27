@@ -18,7 +18,7 @@ import {
   wanderOf,
   type Flock,
   type Pose,
-} from "../../game/butterflies.ts";
+} from "../../game/venues/outdoors/butterflies.ts";
 import { hash } from "../../game/city/hash.ts";
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "./PlayerController.tsx";

@@ -13,7 +13,7 @@ import {
   FLOOR_BOUNDS,
   viewpoint,
   type ExhibitKind,
-} from "../../game/museum.ts";
+} from "../../game/venues/outdoors/museum.ts";
 import { meshyDir, type MeshyProp } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {

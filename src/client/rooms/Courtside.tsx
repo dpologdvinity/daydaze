@@ -12,7 +12,7 @@ import {
   FLOOR_BOUNDS,
   PRO,
   YOU,
-} from "../../game/courtside.ts";
+} from "../../game/venues/outdoors/courtside.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { sideOf } from "../../game/minigames/tennis.ts";

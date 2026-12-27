@@ -14,7 +14,7 @@ import {
   SPRING,
   TRAMPOLINE,
   VAULT,
-} from "../../game/gym.ts";
+} from "../../game/venues/outdoors/gym.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { ROOMS } from "../../game/rooms.ts";

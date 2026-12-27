@@ -4,7 +4,7 @@
 // the room copy's Durable Object with an identity header only this gateway
 // sets. Every response gets the security headers; error bodies are fixed codes.
 
-import { dayOf } from "../../../src/game/challenges.ts";
+import { dayOf } from "../../../src/game/economy/challenges.ts";
 import type { RoomId } from "../../../src/game/rooms.ts";
 import {
   createDefaultSave,

@@ -15,7 +15,7 @@ import {
   plotGrowth,
   type GardenCropId,
   type GardenPlotState,
-} from "../../game/garden.ts";
+} from "../../game/venues/outdoors/garden.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useGardenState } from "./garden/gardenSession.ts";
@@ -28,7 +28,7 @@ import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { StemCluster, type Placement } from "./florist/BouquetModel.tsx";
 import { GardenDressing, BED_OFFSETS } from "./garden/Dressing.tsx";
 import { Butterflies } from "../world/Butterflies.tsx";
-import { GARDEN_FLOCKS } from "../../game/butterflies.ts";
+import { GARDEN_FLOCKS } from "../../game/venues/outdoors/butterflies.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;

@@ -9,7 +9,7 @@ import {
   rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
 import { missingCraftRuns } from "../../game/crafting.ts";
-import { mergeStrainCollections } from "../../game/inventory.ts";
+import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { missingCookingRuns } from "../../game/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";

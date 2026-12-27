@@ -30,7 +30,7 @@ import {
 import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
 import { npcFightReaction } from "../fight/npcPose.ts";
 import { bodyScales, DEFAULT_BODY } from "../../game/avatar/body.ts";
-import { turnToward } from "../../game/creature.ts";
+import { turnToward } from "../../game/venues/outdoors/creature.ts";
 import { useReducedMotion } from "../motion.ts";
 import { driving } from "../world/driving.ts";
 import {

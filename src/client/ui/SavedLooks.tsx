@@ -9,7 +9,7 @@ import {
 } from "../../game/avatar/closet.ts";
 import type { BodyShape } from "../../game/avatar/body.ts";
 import type { Look, SwimLook } from "../../game/avatar/look.ts";
-import { unlockedLook } from "../../game/shop.ts";
+import { unlockedLook } from "../../game/economy/shop.ts";
 
 export function SavedLooks({
   closet,

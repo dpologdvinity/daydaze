@@ -1,5 +1,5 @@
 // The thrift restoration steps and their one-time placeable reward.
-import { spend } from "./wallet.ts";
+import { spend } from "./economy/wallet.ts";
 import type { Stash } from "./home/stash.ts";
 
 export const ANTIQUE_PRICE = 25;

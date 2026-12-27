@@ -28,7 +28,7 @@ import {
   plotGrowth,
   type CropId,
   type PlotState,
-} from "../../game/farm.ts";
+} from "../../game/venues/outdoors/farm.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {
   staticAssetDetail,

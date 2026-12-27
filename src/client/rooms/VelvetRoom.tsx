@@ -25,7 +25,7 @@ import {
   CROWN_MODEL,
   CROWN_SCALE,
   CROWN_Y,
-} from "../../game/velvetRoom.ts";
+} from "../../game/venues/nightlife/velvetRoom.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
 import { useDetail } from "../world/quality.ts";

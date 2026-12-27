@@ -1,8 +1,12 @@
 // The museum accepts discovered city objects and one certificate per rare
 // catch or harvest. Donations preserve the permanent discovery history.
 import { CITY_FINDS } from "./city/finds.ts";
-import { CROP_IDS, CROPS, type FarmSave } from "./farm.ts";
-import { GARDEN_CROP_IDS, GARDEN_CROPS, type GardenSave } from "./garden.ts";
+import { CROP_IDS, CROPS, type FarmSave } from "./venues/outdoors/farm.ts";
+import {
+  GARDEN_CROP_IDS,
+  GARDEN_CROPS,
+  type GardenSave,
+} from "./venues/outdoors/garden.ts";
 import type { FishJournal } from "./fishJournal.ts";
 
 type MuseumState = {

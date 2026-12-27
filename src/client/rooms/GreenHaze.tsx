@@ -15,7 +15,7 @@ import {
   GROW,
   NOOKS,
   PLANTERS,
-} from "../../game/greenHaze.ts";
+} from "../../game/venues/nightlife/greenHaze.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";

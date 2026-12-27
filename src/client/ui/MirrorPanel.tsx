@@ -125,7 +125,7 @@ import {
   shopName,
   startFinish,
   wearable,
-} from "../../game/shop.ts";
+} from "../../game/economy/shop.ts";
 import { openShop } from "./shopRequest.ts";
 import { GAITS, gaitOf } from "../../game/avatar/gaits.ts";
 import {

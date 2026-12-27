@@ -17,7 +17,7 @@ import {
   FIREPLACE,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/backRoom.ts";
+} from "../../game/venues/nightlife/backRoom.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";

@@ -11,7 +11,7 @@ import {
   DANCE,
   LOUNGE_CHAIRS,
   STAGE,
-} from "../../../game/orbit.ts";
+} from "../../../game/venues/nightlife/orbit.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

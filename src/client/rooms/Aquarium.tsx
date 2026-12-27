@@ -4,7 +4,7 @@ import { SealShow } from "./aquarium/SealShow.tsx";
 import { Caustics, HallLight, LightShafts } from "./aquarium/Glow.tsx";
 import { SwimmingCreature } from "../creatures/Swimmer.tsx";
 import type { CreaturePose } from "../creatures/Creature.tsx";
-import type { FishKind } from "../../game/creatures.ts";
+import type { FishKind } from "../../game/venues/outdoors/creatures.ts";
 import { useDetail } from "../world/quality.ts";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";

@@ -5,7 +5,12 @@
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look, Mood } from "../../../game/avatar/look.ts";
-import { BAR, DJ_BOOTH, FIRE, HIGH_TABLES } from "../../../game/rooftop.ts";
+import {
+  BAR,
+  DJ_BOOTH,
+  FIRE,
+  HIGH_TABLES,
+} from "../../../game/venues/nightlife/rooftop.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
 const CONTEXT: DialogueContext = {

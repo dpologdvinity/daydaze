@@ -24,7 +24,7 @@ import {
   garmentShopItem,
   ownsGarment,
   shopName,
-} from "../../game/shop.ts";
+} from "../../game/economy/shop.ts";
 import {
   COURIER_OUTFIT,
   GARMENTS,

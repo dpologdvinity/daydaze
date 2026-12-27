@@ -13,4 +13,7 @@ export const DANCE = new THREE.Vector3(-2.4, 0, 1.5);
 export const BAR_CX = -0.8;
 export const BAR_LEN = 6.2;
 export const BAR_Z = -4.7;
-export { STOOL_XS, STOOL_Z } from "../../../game/velvetRoom.ts";
+export {
+  STOOL_XS,
+  STOOL_Z,
+} from "../../../game/venues/nightlife/velvetRoom.ts";

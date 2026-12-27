@@ -21,11 +21,11 @@ import {
   withPhotoAssignments,
 } from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
-import { dayOf } from "../game/challenges.ts";
+import { dayOf } from "../game/economy/challenges.ts";
 import { meet } from "../game/social/npcMemory.ts";
 import { penaltyFor, type Penalty } from "../game/crime/shoplift.ts";
 import type { BodyShape } from "../game/avatar/body.ts";
-import { CAREER_DEFS } from "../game/careers.ts";
+import { CAREER_DEFS } from "../game/economy/careers.ts";
 import {
   DEFAULT_HOLDS,
   type DanceMoveId,
@@ -128,7 +128,7 @@ import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
 import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
-import { buyRecord } from "../game/records.ts";
+import { buyRecord } from "../game/economy/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
 import { DIVE_NOTICE, mayDive, wearsGear } from "../game/minigames/dive.ts";
@@ -144,8 +144,8 @@ import {
   serializeSave,
   type SaveV1,
 } from "../game/save.ts";
-import { earn, spend, type PayGrade } from "../game/wallet.ts";
-import { buyItem } from "../game/shop.ts";
+import { earn, spend, type PayGrade } from "../game/economy/wallet.ts";
+import { buyItem } from "../game/economy/shop.ts";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
@@ -188,7 +188,7 @@ import {
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/Progression.tsx";
 import { collectionsBook } from "./ui/collectionsBook.ts";
-import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
+import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";

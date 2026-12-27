@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buyItem, itemsIn, unlockedLook, wearItem } from "./shop.ts";
+import { buyItem, itemsIn, unlockedLook, wearItem } from "./economy/shop.ts";
 import { DEFAULT_LOOK, SHOES, shoesOf, validateLook } from "./avatar/look.ts";
 import {
   decodeWear,

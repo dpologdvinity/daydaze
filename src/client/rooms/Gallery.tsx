@@ -13,8 +13,11 @@ import {
   EASEL,
   OPEN_WALL,
   PLINTHS,
-} from "../../game/gallery.ts";
-import { ARTWORKS, type ArtworkId } from "../../game/artworks.ts";
+} from "../../game/venues/outdoors/gallery.ts";
+import {
+  ARTWORKS,
+  type ArtworkId,
+} from "../../game/venues/outdoors/artworks.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";

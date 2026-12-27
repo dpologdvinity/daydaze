@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_LOOK } from "../avatar/look.ts";
-import { wearItem, itemsIn } from "../shop.ts";
+import { wearItem, itemsIn } from "../economy/shop.ts";
 import { DEFAULT_CRIME, validateCrime } from "./record.ts";
 import {
   liftable,

@@ -6,7 +6,7 @@ import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { Look } from "../../../game/avatar/look.ts";
-import { HIKERS } from "../../../game/forest.ts";
+import { HIKERS } from "../../../game/venues/outdoors/forest.ts";
 import {
   loadDialogue,
   pickLine,

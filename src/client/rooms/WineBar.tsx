@@ -19,7 +19,7 @@ import {
   SOMMELIER,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/wineBar.ts";
+} from "../../game/venues/nightlife/wineBar.ts";
 import { WINES } from "../../game/minigames/winePour.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";

@@ -13,7 +13,7 @@ import {
   DINER,
   SCREEN,
   TABLES,
-} from "../../game/driveIn.ts";
+} from "../../game/venues/outdoors/driveIn.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";

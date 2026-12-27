@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync } from "node:fs";
 import { createDefaultSave, loadSave } from "../save.ts";
-import { ownsGarment, ownsOutfit, unlockedLook } from "../shop.ts";
+import { ownsGarment, ownsOutfit, unlockedLook } from "../economy/shop.ts";
 import {
   COURIER_OUTFIT,
   encodeWear,
