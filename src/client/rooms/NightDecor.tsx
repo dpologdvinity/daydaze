@@ -12,9 +12,17 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { type NightDecor as Decor } from "../../game/events/events.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { NIGHT_LOOKS } from "../../game/venues/nightlife/nightLook.ts";
+import {
+  clampAxis,
+  decorBox,
+  embeddedCloudBounds,
+  embeddedDecorAllowed,
+  NIGHT_LOOKS,
+  type DecorBox as Box,
+} from "../../game/venues/nightlife/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";
 import { useQuality } from "../world/quality.ts";
+import { useEmbedded } from "./shared/embedded.ts";
 import { hdr } from "./shared/materials.ts";
 import { useNight } from "./useNight.ts";
 import { StarDome } from "./StarDome.tsx";
@@ -191,25 +199,28 @@ const LOOKS: Record<
   },
 };
 
-type Box = { x0: number; x1: number; z0: number; z1: number; air: number };
-
-/** The room's floor extents and how much air it has above it. */
-function boxOf(room: RoomId): Box {
-  const xs = ROOMS[room].walkable.map(([x]) => x);
-  const zs = ROOMS[room].walkable.map(([, z]) => z);
-  return {
-    x0: Math.min(...xs),
-    x1: Math.max(...xs),
-    z0: Math.min(...zs),
-    z1: Math.max(...zs),
-    air: 4.2,
-  };
-}
-
 /** A cloud of little sprites floating through the room. */
-function Cloud({ look, box, low }: { look: Look; box: Box; low: boolean }) {
+function Cloud({
+  look,
+  box,
+  low,
+  embedded,
+}: {
+  look: Look;
+  box: Box;
+  low: boolean;
+  embedded: boolean;
+}) {
   const calm = useReducedMotion();
   const count = low ? Math.ceil(look.count / 2) : look.count;
+  const bounds = useMemo(
+    () =>
+      embedded
+        ? embeddedCloudBounds(box, look.size * 1.6, look.twinkle, look.y)
+        : null,
+    [embedded, box, look],
+  );
+  const baseSize = bounds ? bounds.size : look.size * 1.6;
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry();
     const colors = new Float32Array(count * 3);
@@ -231,7 +242,7 @@ function Cloud({ look, box, low }: { look: Look; box: Box; low: boolean }) {
     () =>
       new THREE.PointsMaterial({
         map: shapeTexture(look.shape),
-        size: look.size * 1.6,
+        size: baseSize,
         sizeAttenuation: true,
         vertexColors: true,
         transparent: true,
@@ -240,7 +251,7 @@ function Cloud({ look, box, low }: { look: Look; box: Box; low: boolean }) {
         blending: THREE.AdditiveBlending,
         toneMapped: false,
       }),
-    [look],
+    [look, baseSize],
   );
   useEffect(
     () => () => {
@@ -252,25 +263,33 @@ function Cloud({ look, box, low }: { look: Look; box: Box; low: boolean }) {
   useFrame(({ clock }) => {
     const t = clock.elapsedTime * (calm ? 0.25 : 1);
     const pos = geometry.getAttribute("position");
-    const w = box.x1 - box.x0;
-    const d = box.z1 - box.z0;
-    const band = (look.y[1] - look.y[0]) * box.air;
+    const x0 = bounds ? bounds.x0 : box.x0;
+    const x1 = bounds ? bounds.x1 : box.x1;
+    const z0 = bounds ? bounds.z0 : box.z0;
+    const z1 = bounds ? bounds.z1 : box.z1;
+    const y0 = bounds ? bounds.y0 : look.y[0] * box.air;
+    const y1 = bounds ? bounds.y1 : look.y[1] * box.air;
+    const w = x1 - x0;
+    const d = z1 - z0;
+    const band = y1 - y0;
     for (let i = 0; i < count; i++) {
       // rise or fall through the band, wrapping round
       const u =
         (((rand(i, 3) + (t * look.vy) / Math.max(band, 0.5)) % 1) + 1) % 1;
       const wob = look.drift * Math.sin(t * (0.4 + rand(i, 4) * 0.6) + i);
+      const x = x0 + rand(i, 1) * w + wob;
+      const z = z0 + rand(i, 2) * d + wob * 0.6;
       pos.setXYZ(
         i,
-        box.x0 + rand(i, 1) * w + wob,
-        look.y[0] * box.air + u * band,
-        box.z0 + rand(i, 2) * d + wob * 0.6,
+        bounds ? clampAxis(x, x0, x1) : x,
+        y0 + u * band,
+        bounds ? clampAxis(z, z0, z1) : z,
       );
     }
     pos.needsUpdate = true;
     // twinkle: the whole cloud's size breathes
     if (look.twinkle > 0)
-      material.size = look.size * 1.6 * (1 + look.twinkle * Math.sin(t * 3.1));
+      material.size = baseSize * (1 + look.twinkle * Math.sin(t * 3.1));
   });
   return (
     <points geometry={geometry} material={material} frustumCulled={false} />
@@ -278,9 +297,19 @@ function Cloud({ look, box, low }: { look: Look; box: Box; low: boolean }) {
 }
 
 /** Searchlight beams that swing over the room. */
-function Beams({ color, box }: { color: string; box: Box }) {
+function Beams({
+  color,
+  box,
+  embedded,
+}: {
+  color: string;
+  box: Box;
+  embedded: boolean;
+}) {
   const calm = useReducedMotion();
   const group = useRef<THREE.Group>(null);
+  const top = embedded ? box.air : box.air + 0.4;
+  const height = embedded ? box.air : box.air + 1;
   const material = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -295,8 +324,15 @@ function Beams({ color, box }: { color: string; box: Box }) {
     [color],
   );
   const cone = useMemo(
-    () => new THREE.ConeGeometry(1.1, box.air + 1, 18, 1, true),
-    [box],
+    () => new THREE.ConeGeometry(1.1, height, 18, 1, true),
+    [height],
+  );
+  useEffect(
+    () => () => {
+      cone.dispose();
+      material.dispose();
+    },
+    [cone, material],
   );
   useFrame(({ clock }) => {
     const g = group.current;
@@ -309,13 +345,13 @@ function Beams({ color, box }: { color: string; box: Box }) {
   });
   const mid = [(box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2] as const;
   return (
-    <group ref={group} position={[mid[0], box.air + 0.4, mid[1]]}>
+    <group ref={group} position={[mid[0], top, mid[1]]}>
       {[-0.35, -0.12, 0.12, 0.35].map((k, i) => (
         <mesh
           key={i}
           geometry={cone}
           material={material}
-          position={[k * (box.x1 - box.x0), -(box.air + 1) / 2, 0]}
+          position={[k * (box.x1 - box.x0), -height / 2, 0]}
           rotation-x={Math.PI}
         />
       ))}
@@ -378,25 +414,46 @@ const STAR_RADIUS: Partial<Record<RoomId, number>> = { "rooftop-bar": 150 };
  */
 const STAR_FLOOR: Partial<Record<RoomId, number>> = { "hotel-rooftop": -0.17 };
 
-/** The decor of the night on in a room, and the tint it gives the light. */
-export function NightDecor({ room }: { room: RoomId }) {
+/** The decor of the night on in a room, and the tint it gives the light.
+ * Embedded inside a walk-in storefront, it keeps zero real lights, leaves the
+ * city's sky/fog/grade alone, skips outdoor star domes, and clamps to the
+ * shell ceiling. */
+export function NightDecor({
+  room,
+  ceiling,
+}: {
+  room: RoomId;
+  ceiling?: number | undefined;
+}) {
   const night = useNight(room);
   const low = useQuality() === "low";
-  const box = useMemo(() => boxOf(room), [room]);
+  const embedded = useEmbedded();
+  const box = useMemo(
+    () => decorBox(ROOMS[room].walkable, embedded ? ceiling : undefined),
+    [room, embedded, ceiling],
+  );
   const hall = useMemo<Hall>(
-    () => ({ ...box, ceiling: CEILINGS[room] ?? box.air }),
-    [box, room],
+    () => ({
+      ...box,
+      ceiling:
+        CEILINGS[room] ??
+        (embedded && ceiling !== undefined ? ceiling : box.air),
+    }),
+    [box, room, embedded, ceiling],
   );
   if (!night?.decor) return null;
+  if (embedded && !embeddedDecorAllowed(night.decor)) return null;
   const kind = night.decor;
   const look = NIGHT_LOOKS[night.id];
   return (
-    <>
-      <hemisphereLight
-        args={[look?.tintColor ?? night.color, "#000000", look?.tint ?? 0.85]}
-        userData={{ nightKeep: true }}
-      />
-      {look && <NightGrade look={look} />}
+    <group name={`night-decor-${room}`}>
+      {!embedded && (
+        <hemisphereLight
+          args={[look?.tintColor ?? night.color, "#000000", look?.tint ?? 0.85]}
+          userData={{ nightKeep: true }}
+        />
+      )}
+      {!embedded && look && <NightGrade look={look} />}
       {look?.signature === "lasers" && (
         <>
           <Lasers hall={hall} />
@@ -404,7 +461,7 @@ export function NightDecor({ room }: { room: RoomId }) {
         </>
       )}
       {kind === "spotlights" ? (
-        <Beams color={night.color} box={box} />
+        <Beams color={night.color} box={box} embedded={embedded} />
       ) : kind === "bunting" ? (
         <Bunting box={box} />
       ) : kind === "stars" ? (
@@ -414,8 +471,8 @@ export function NightDecor({ room }: { room: RoomId }) {
           floor={STAR_FLOOR[room]}
         />
       ) : (
-        <Cloud look={LOOKS[kind]} box={box} low={low} />
+        <Cloud look={LOOKS[kind]} box={box} low={low} embedded={embedded} />
       )}
-    </>
+    </group>
   );
 }
