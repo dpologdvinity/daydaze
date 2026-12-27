@@ -48,6 +48,7 @@ describe("peerCard", () => {
 
   test("updates in-memory mutes even when localStorage writes throw", async () => {
     const mod = await import("./peerCard.ts");
+    mod.peerCard.set({ mutes: ["peer-b"] });
     failWrite = true;
     mod.mute("peer-c");
     assert.deepEqual(mod.peerCard.get().mutes, ["peer-b", "peer-c"]);
