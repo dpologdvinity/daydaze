@@ -2,7 +2,7 @@
 // buying takes the dealership price and adds a car once.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROAD_CARS } from "./driving/roster.ts";
+import { ROAD_CARS } from "../../driving/roster.ts";
 import { buyCar, cleanGarage, priceOf, STARTER } from "./garage.ts";
 
 test("a garage always has the starter, and only real road cars, once", () => {

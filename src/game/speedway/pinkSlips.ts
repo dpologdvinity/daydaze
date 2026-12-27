@@ -1,6 +1,6 @@
 // Rules for wagering cars in a Speedway pink-slip race.
 import { ROAD_CARS } from "../driving/roster.ts";
-import { STARTER } from "../garage.ts";
+import { STARTER } from "../venues/dining/garage.ts";
 
 export type PinkSlip = { garage: string[]; stake: string; prize: string };
 

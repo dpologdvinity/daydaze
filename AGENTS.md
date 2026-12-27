@@ -94,7 +94,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `npm test` shares one process), then dynamically imports React, Testing
   Library and the `.tsx` component (`scripts/register-tsx.mjs` compiles it).
   Use `createElement`; see `src/client/world/dev/widgets.test.ts`.
-- Every file starts with a header comment like its neighbors. American spelling.
+- Comments: American spelling. Start every file with a header comment covering
+  its purpose and place in the repo. Explain non-obvious exports, constants,
+  state, invariants, and branches inline so a reader can follow the file from
+  comments alone. Update comments when changing code.
+- Documentation: keep `.md` docs, issue descriptions/comments, and PR
+  descriptions/comments current with behavior, layout, paths, and decisions.
+  Name new `.md` files after their topic (e.g. `walk-in-design.md`,
+  `controls.md`); reserve `README.md` for directory overviews.
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
 - Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
@@ -394,7 +401,8 @@ first. Formatting and lint are CI's job; don't comment on them.
 - A new room missing any item of the checklist under Rules.
 - Pure logic in `src/game/` without a test, or a bug fix without a test that
   failed before it.
-- A code file without its header comment.
+- Sparse or stale comments: missing header comment, undocumented non-obvious
+  exports/state/branches, or `.md` docs left outdated by the change.
 
 ## Asset pipeline
 

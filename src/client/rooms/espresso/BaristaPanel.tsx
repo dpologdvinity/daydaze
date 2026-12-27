@@ -3,7 +3,7 @@
 // panel closing and reopening.
 
 import type { JSX } from "react";
-import { ESPRESSO } from "../../../game/barista.ts";
+import { ESPRESSO } from "../../../game/venues/dining/barista.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 

@@ -4,16 +4,21 @@ import type { RoomId } from "./rooms.ts";
 import { VENUE_FOLK } from "./social/venueFolk.ts";
 import { footprint, FURNITURE_CATALOG, type Furniture } from "./home/decor.ts";
 import { SOFA, STOOL_XS, STOOL_Z } from "./venues/nightlife/rooftop.ts";
-import { CHAIR_X, CHAIR_ZS, STOOL_X, STOOL_ZS } from "./sugarRush.ts";
+import {
+  CHAIR_X,
+  CHAIR_ZS,
+  STOOL_X,
+  STOOL_ZS,
+} from "./venues/dining/sugarRush.ts";
 import * as ARCADE from "./venues/nightlife/arcadeBar.ts";
 import * as LA_NOCHE from "./venues/nightlife/laNoche.ts";
 import * as HORN from "./venues/nightlife/jazzClub.ts";
 import * as BACK from "./venues/nightlife/backRoom.ts";
 import * as TIKI from "./venues/nightlife/tikiBar.ts";
-import * as LAB from "./espressoLab.ts";
+import * as LAB from "./venues/dining/espressoLab.ts";
 import * as ROOF from "./minigames/hotelRooftop.ts";
-import * as BOOKS from "./bookshop.ts";
-import * as SUCRE from "./patisserie.ts";
+import * as BOOKS from "./venues/dining/bookshop.ts";
+import * as SUCRE from "./venues/dining/patisserie.ts";
 import * as SURF from "./venues/water/surfShack.ts";
 import * as DRIVE from "./driveIn.ts";
 import * as CELLAR from "./venues/nightlife/wineBar.ts";
@@ -30,8 +35,8 @@ import * as GYM from "./gym.ts";
 import * as MARINA from "./venues/water/marina.ts";
 import * as COURTSIDE from "./courtside.ts";
 import * as COVE from "./venues/water/mermaidCove.ts";
-import * as DINER from "./skateDiner.ts";
-import { PARLOR, SALON } from "./salon.ts";
+import * as DINER from "./venues/dining/skateDiner.ts";
+import { PARLOR, SALON } from "./venues/dining/salon.ts";
 import * as STADIUM from "./stadium.ts";
 import { BENCH_SEATS as LINKS_BENCH } from "./venues/water/lagoonLinks.ts";
 import {

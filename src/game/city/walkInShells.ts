@@ -9,16 +9,16 @@
 import * as BOXING from "../fight/boxingGym.ts";
 import { INTERIOR_FLOOR } from "../food/interiors.ts";
 import * as KAMAYAN from "../kamayanHall.ts";
-import * as UBE_BAKERY from "../ubeBakery.ts";
+import * as UBE_BAKERY from "../venues/dining/ubeBakery.ts";
 import * as BOWLING from "../bowlingAlley.ts";
 import * as KARAOKE from "../karaoke/karaoke.ts";
 import * as LA_NOCHE from "../venues/nightlife/laNoche.ts";
 import * as WAREHOUSE from "../venues/nightlife/warehouse.ts";
-import * as BOOKS from "../bookshop.ts";
-import * as MOTORS from "../dealership.ts";
+import * as BOOKS from "../venues/dining/bookshop.ts";
+import * as MOTORS from "../venues/dining/dealership.ts";
 import * as GALLERY from "../gallery.ts";
 import * as MUSEUM from "../museum.ts";
-import { SALON_BLOCKERS, SALON_FLOOR } from "../salon.ts";
+import { SALON_BLOCKERS, SALON_FLOOR } from "../venues/dining/salon.ts";
 import {
   AQUARIUM_FLOOR,
   POTTERY_BLOCKERS,

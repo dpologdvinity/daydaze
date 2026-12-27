@@ -17,7 +17,7 @@ import {
   PODIUMS,
   STOOL_X,
   STOOL_ZS,
-} from "../../game/sugarRush.ts";
+} from "../../game/venues/dining/sugarRush.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { MirrorBall } from "./pulse/Decor.tsx";

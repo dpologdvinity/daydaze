@@ -3,8 +3,8 @@
 // pedestal, the counter and the fitting rooms stay reachable.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { ROOMS } from "../../rooms.ts";
 import {
   BOUNDS,
   CLERK,
@@ -17,7 +17,7 @@ import {
   ROUND_RACK_RADIUS,
   SPAWN,
 } from "./thriftTemple.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["thrift-temple"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

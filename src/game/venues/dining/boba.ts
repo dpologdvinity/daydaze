@@ -1,6 +1,6 @@
 // The boba bar at Boba & Matcha (orders.ts): teas, milks, sweeteners and
 // toppings, and the menu over the counter.
-import type { Station } from "./orders.ts";
+import type { Station } from "../../orders.ts";
 
 export const BOBA: Station = {
   ingredients: [

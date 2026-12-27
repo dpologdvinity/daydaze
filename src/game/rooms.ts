@@ -45,7 +45,7 @@ import {
   FLOOR as SUGAR_RUSH_FLOOR,
   SPAWN as SUGAR_RUSH_SPAWN,
   SUGAR_RUSH_DOOR,
-} from "./sugarRush.ts";
+} from "./venues/dining/sugarRush.ts";
 import {
   BLOCKERS as WAREHOUSE_BLOCKERS,
   EXIT as WAREHOUSE_EXIT,
@@ -90,7 +90,7 @@ import {
 } from "./venues/water/lagoonLinks.ts";
 import * as DOME from "./dome.ts";
 import * as KAMAYAN from "./kamayanHall.ts";
-import * as UBE_BAKERY from "./ubeBakery.ts";
+import * as UBE_BAKERY from "./venues/dining/ubeBakery.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RINK from "./rollerRink.ts";
 import * as SKATEPARK from "./skatepark.ts";
@@ -106,32 +106,32 @@ import * as COURTSIDE from "./courtside.ts";
 import * as CATWALK from "./events/catwalk.ts";
 import * as COVE from "./venues/water/mermaidCove.ts";
 import { POOL_BLOCKER } from "./events/sealShow.ts";
-import * as DINER from "./skateDiner.ts";
+import * as DINER from "./venues/dining/skateDiner.ts";
 import * as MUSEUM from "./museum.ts";
-import * as SALON from "./salon.ts";
+import * as SALON from "./venues/dining/salon.ts";
 import * as HAZE from "./venues/nightlife/greenHaze.ts";
 import * as TAG from "./minigames/laserTag.ts";
-import * as MARKET from "./market.ts";
+import * as MARKET from "./venues/dining/market.ts";
 import * as PAINT from "./minigames/paintball.ts";
 import * as STUDIO from "./studio.ts";
 import * as ZOO from "./zoo.ts";
-import * as MOTORS from "./dealership.ts";
+import * as MOTORS from "./venues/dining/dealership.ts";
 import * as HORN from "./venues/nightlife/jazzClub.ts";
-import * as VAULT from "./vinylVault.ts";
+import * as VAULT from "./venues/dining/vinylVault.ts";
 import * as BACK from "./venues/nightlife/backRoom.ts";
 import * as TIKI from "./venues/nightlife/tikiBar.ts";
-import * as THRIFT from "./thriftTemple.ts";
-import * as LAB from "./espressoLab.ts";
+import * as THRIFT from "./venues/dining/thriftTemple.ts";
+import * as LAB from "./venues/dining/espressoLab.ts";
 import * as ROOF from "./minigames/hotelRooftop.ts";
-import * as BOOKS from "./bookshop.ts";
-import * as SUCRE from "./patisserie.ts";
-import * as PETAL from "./floristShop.ts";
+import * as BOOKS from "./venues/dining/bookshop.ts";
+import * as SUCRE from "./venues/dining/patisserie.ts";
+import * as PETAL from "./venues/dining/floristShop.ts";
 import * as G44 from "./gallery.ts";
 import * as SURF from "./venues/water/surfShack.ts";
 import * as BOARDWALK from "./venues/water/boardwalkArcade.ts";
 import * as DRIVE from "./driveIn.ts";
 import * as CELLAR from "./venues/nightlife/wineBar.ts";
-import * as REWIND from "./videoStore.ts";
+import * as REWIND from "./venues/dining/videoStore.ts";
 import * as FARM from "./farm.ts";
 import * as YACHT from "./venues/water/yacht.ts";
 import * as GARDEN from "./garden.ts";

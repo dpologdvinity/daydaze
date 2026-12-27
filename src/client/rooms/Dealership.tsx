@@ -16,7 +16,7 @@ import {
   SALES,
   SHOWPIECES,
   TABLE,
-} from "../../game/dealership.ts";
+} from "../../game/venues/dining/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";

@@ -1,6 +1,6 @@
 // Espresso Lab's barista station (orders.ts): shots, milks, ice, syrups
 // and toppings, and the drinks on the chalkboard.
-import type { Station } from "./orders.ts";
+import type { Station } from "../../orders.ts";
 
 export const ESPRESSO: Station = {
   ingredients: [

@@ -14,7 +14,7 @@ import {
   CLERK,
   COUNTER_TOP,
   BOUQUET_SPOT,
-} from "../../game/floristShop.ts";
+} from "../../game/venues/dining/floristShop.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { isMesh } from "../world/guards.ts";

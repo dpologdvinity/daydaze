@@ -23,7 +23,7 @@ import {
   mergeCarMeetJournal,
   type CarMeetJournal,
 } from "./city/carMeets.ts";
-import { validateBouquet, type Bouquet } from "./florist.ts";
+import { validateBouquet, type Bouquet } from "./venues/dining/florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
   cleanGiftDay,
@@ -95,7 +95,7 @@ import {
   cleanParkedCar,
   type ParkedCar,
 } from "./city/drive.ts";
-import { cleanGarage, STARTER } from "./garage.ts";
+import { cleanGarage, STARTER } from "./venues/dining/garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
 import { cleanWardrobe, unlockedLook } from "./shop.ts";

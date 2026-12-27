@@ -15,7 +15,7 @@ import {
   SHELVES,
   WALL_SHELF,
   WEST_SHELF_END,
-} from "../../../game/videoStore.ts";
+} from "../../../game/venues/dining/videoStore.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

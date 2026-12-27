@@ -12,7 +12,7 @@ import {
   PLAYABLE,
   playSpot,
 } from "./venues/nightlife/arcadeBar.ts";
-import { TRIVIA_SPOT as REWIND_TRIVIA } from "./videoStore.ts";
+import { TRIVIA_SPOT as REWIND_TRIVIA } from "./venues/dining/videoStore.ts";
 import { nightsAt, type ClubNight } from "./events/events.ts";
 import { TRIVIA_HOSTS } from "./events/triviaNight.ts";
 import { GAME_SHOW_HOSTS } from "./events/gameShowNight.ts";

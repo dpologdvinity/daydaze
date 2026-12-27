@@ -3,7 +3,7 @@
 // door to the bouquet buckets and the counter front stays open.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import {
   BUCKETS,
   BOUQUET_SPOT,
@@ -13,8 +13,8 @@ import {
   FAN,
   SPAWN,
 } from "./floristShop.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS.florist);
 const clear = (a: Vec2, b: Vec2): boolean => {
