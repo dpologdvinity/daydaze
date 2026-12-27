@@ -1,4 +1,4 @@
-// The screenshot token language (scripts/screenshots.ts and screenshots.yml).
+// The screenshot token language (scripts/shots/screenshots.ts and screenshots.yml).
 // `shots` is a space-separated list of tokens, each one of:
 //
 //   yacht                       a registry name (SHOTS in screenshots.ts)
@@ -12,16 +12,16 @@
 //   turn=N        N shots at evenly spaced yaws, named <slug>-NN (needs at= or spot=)
 //   w=..&h=..     the viewport, e.g. w=1920&h=1080 with quality=high for docs
 //
-// For the workflow, `scripts/screenshots.ts --matrix "<tokens>" <shards>`
+// For the workflow, `scripts/shots/screenshots.ts --matrix "<tokens>" <shards>`
 // prints the shards (it owns the registry), and
-//   node --experimental-strip-types scripts/shot-plan.ts --gallery <dir> <ref> <sha> [base]
+//   node --experimental-strip-types scripts/shots/shot-plan.ts --gallery <dir> <ref> <sha> [base]
 //     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers;
 //     with a base URL, prints the grid with absolute links instead (run summary, PR comment)
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { mayEnter } from "../src/game/age.ts";
-import { BUILDINGS } from "../src/game/city/layout.ts";
-import { spotFor } from "../src/game/city/spots.ts";
-import { ROOMS, isRoomId } from "../src/game/rooms.ts";
+import { mayEnter } from "../../src/game/age.ts";
+import { BUILDINGS } from "../../src/game/city/layout.ts";
+import { spotFor } from "../../src/game/city/spots.ts";
+import { ROOMS, isRoomId } from "../../src/game/rooms.ts";
 
 /** One shot to take: a registry name, or a query with its own name. */
 export type PlannedShot = {
@@ -75,7 +75,7 @@ export function unknownSpot(id: string): string {
   );
   const hint = close.length
     ? `did you mean: ${close.join(", ")}?`
-    : "list ids with `node --experimental-strip-types scripts/screenshots.ts --list-spots`";
+    : "list ids with `node --experimental-strip-types scripts/shots/screenshots.ts --list-spots`";
   return `no building with id "${id}"; ${hint}`;
 }
 

@@ -27,7 +27,7 @@ download_approvals() {
   runs=$(mktemp)
   rm -rf "$approvals"
   gh api "repos/$GH_REPO/actions/runs?branch=${HEAD_REF:?}&event=pull_request&status=success&per_page=50" > "$runs" || return 0
-  for run in $(node --experimental-strip-types scripts/shot-carry-over.ts runs "$runs" "$GH_REPO" "$1" "${PR:?}"); do
+  for run in $(node --experimental-strip-types scripts/shots/shot-carry-over.ts runs "$runs" "$GH_REPO" "$1" "${PR:?}"); do
     gh run download "$run" -R "$GH_REPO" -n shot-approval -D "$approvals/$run" > /dev/null 2>&1 || true
   done
 }
@@ -54,7 +54,7 @@ lookup() {
   download_approvals "$p1"
   # the PR's file count: past the compare cap its diff may be cut off (shot-carry-over.ts)
   pr_files=$(bash scripts/pr-files.sh "${PR:?}" | wc -l) || return 0
-  run=$(node --experimental-strip-types scripts/shot-carry-over.ts "$id" "$shots" "$delta" "$approvals" "$pr_files") || return 0
+  run=$(node --experimental-strip-types scripts/shots/shot-carry-over.ts "$id" "$shots" "$delta" "$approvals" "$pr_files") || return 0
   [ -n "$run" ] && echo "carried=$run"
   return 0
 }

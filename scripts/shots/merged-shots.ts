@@ -6,11 +6,11 @@
 // folder and the repo root get an index. All the READMEs are rebuilt from what
 // is on disk, so a rerun or a backfill never needs state.
 //
-//   node --experimental-strip-types scripts/merged-shots.ts prepare raw.json <repo-dir>
+//   node --experimental-strip-types scripts/shots/merged-shots.ts prepare raw.json <repo-dir>
 //     raw.json is `gh pr view --json number,title,url,mergeCommit,mergedAt,headRefOid,body`;
 //     replaces the PR's folder with an empty one holding meta.json and
 //     description.md, and prints its path relative to <repo-dir>
-//   node --experimental-strip-types scripts/merged-shots.ts index <repo-dir>
+//   node --experimental-strip-types scripts/shots/merged-shots.ts index <repo-dir>
 //     rewrites every README under <repo-dir> from its shots/ folders
 
 import {

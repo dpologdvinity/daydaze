@@ -1,4 +1,4 @@
-// Tests for scripts/pr-shot-request.ts: reading the opt-in "Shots:" line from a PR description.
+// Tests for scripts/shots/pr-shot-request.ts: reading the opt-in "Shots:" line from a PR description.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -114,7 +114,10 @@ test("the CLI prints the request from PR_BODY and reports rejected tokens", () =
   const run = (body: string) =>
     spawnSync(
       process.execPath,
-      ["--experimental-strip-types", resolve("scripts/pr-shot-request.ts")],
+      [
+        "--experimental-strip-types",
+        resolve("scripts/shots/pr-shot-request.ts"),
+      ],
       { env: { ...process.env, PR_BODY: body }, encoding: "utf8" },
     );
   assert.equal(run("Shots: auto").stdout, "auto\n");
@@ -129,7 +132,10 @@ test("the CLI prints the request from PR_BODY and reports rejected tokens", () =
   assert.equal(
     spawnSync(
       process.execPath,
-      ["--experimental-strip-types", resolve("scripts/pr-shot-request.ts")],
+      [
+        "--experimental-strip-types",
+        resolve("scripts/shots/pr-shot-request.ts"),
+      ],
       { env: { PATH: process.env.PATH ?? "" }, encoding: "utf8" },
     ).stdout,
     "\n",

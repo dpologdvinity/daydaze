@@ -68,12 +68,12 @@ stop, for screenshots), `?debug=1` (room jump buttons), `?time=HH:MM` (pin the
 hour), `?night=<club-night-id>`, `?online=1` (multiplayer), `?adult=1`
 (dev-only 18+ preview), `?timescale=0.1` (slow the player and every doll to a
 tenth, so a frame strip on the slow software renderer catches a half-second
-move; the `walkStrip` shots in `scripts/screenshots.ts` use it).
+move; the `walkStrip` shots in `scripts/shots/screenshots.ts` use it).
 
 In development, `` ` `` opens the dev panel (stats, wireframe, free cam,
 room/game/event jumps, a live hour, inspector, scene tree) and `__dd` in the
 console holds the scene, renderer and player; every control, handle and URL
-flag is in `docs/dev-tools.md`. It is dev-only: keep its call sites behind
+flag is in `docs/guides/dev-tools.md`. It is dev-only: keep its call sites behind
 `import.meta.env.DEV` dynamic imports so production never ships it.
 
 ## Online
@@ -83,7 +83,7 @@ or when `/api` is unreachable, the game stays single-player, so offline tests
 never touch the network. In development run `npm run dev:server` next to Vite
 (`vite.config.ts` proxies `/api` and `/ws`; set `WORKER_PORT` if 8787 is taken).
 A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
-(`server/wrangler.jsonc`). Threat model and known gaps: `docs/security.md`.
+(`server/wrangler.jsonc`). Threat model and known gaps: `docs/guides/security.md`.
 
 ## Rules
 
@@ -216,15 +216,15 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
     (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>&view=full`,
-    or `tour`; see `docs/dev-tools.md`). The run's summary page shows every
+    or `tour`; see `docs/guides/dev-tools.md`). The run's summary page shows every
     shot inline; so does
     `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
     Same-repository PRs that ask for shots with a `Shots:` line in the
-    description (`pr-screenshots.yml`, read by `scripts/pr-shot-request.ts`;
-    `Shots: auto` uses `scripts/pr-shots.ts`) get a
+    description (`pr-screenshots.yml`, read by `scripts/shots/pr-shot-request.ts`;
+    `Shots: auto` uses `scripts/shots/pr-shots.ts`) get a
     comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
     artifact (kept 7 days) and the permanent copy linked. When a PR merges,
@@ -239,7 +239,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - Screen recordings of any scene or minigame (MP4):
     `gh workflow run record.yml -f scene="room=karaoke" -f seconds=30`, or
     `-f game=trivia -f clicks=Play`; then `gh run download <id> -n recording`.
-    Options are in `scripts/record.ts`.
+    Options are in `scripts/shots/record.ts`.
   - Artifacts expire, so `archive-sweep.yml` copies screenshots, recordings,
     Playwright reports and profiles to permanent releases on
     `dpologdvinity/daydaze-artifacts` daily (`scripts/archive-sweep.ts`);
@@ -286,7 +286,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   fast checks plus the browser tests both sides reach
   (`scripts/main-merged-only.sh`, `scripts/catch-up-tests.ts`), and keeps its
   screenshot approval when main brought in nothing that changes the PR's shots
-  (`scripts/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
+  (`scripts/shots/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
   before pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room

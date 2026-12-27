@@ -1,7 +1,7 @@
 // Tests for the screen recording script's option parsing and naming.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MINIGAME_IDS } from "../src/game/hotspots.ts";
+import { MINIGAME_IDS } from "../../src/game/hotspots.ts";
 import {
   concatList,
   parseOptions,

@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ADULT_ROOMS } from "../src/game/age.ts";
-import { BUILDINGS } from "../src/game/city/layout.ts";
-import { spotFor } from "../src/game/city/spots.ts";
+import { ADULT_ROOMS } from "../../src/game/age.ts";
+import { BUILDINGS } from "../../src/game/city/layout.ts";
+import { spotFor } from "../../src/game/city/spots.ts";
 import {
   LOW_CALL_BUDGET,
   LOW_TRI_BUDGET,
