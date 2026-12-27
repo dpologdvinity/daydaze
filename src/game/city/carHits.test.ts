@@ -16,7 +16,7 @@ import {
   stoppingDistance,
   type HitScene,
 } from "./carHits.ts";
-import { REACTIONS } from "../reactions.ts";
+import { REACTIONS } from "../social/reactions.ts";
 
 const kmh = (k: number) => k / 3.6;
 

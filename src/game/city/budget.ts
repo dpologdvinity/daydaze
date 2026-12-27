@@ -31,13 +31,13 @@ import {
 import { elBoxes } from "./el.ts";
 import { RESIDENTS, dogParkNear } from "./dogPark.ts";
 import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./bandShell.ts";
-import { SQUARE_FOLK, squareFolkNear } from "../venueFolk.ts";
+import { SQUARE_FOLK, squareFolkNear } from "../social/venueFolk.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
 import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
 import { PARK_FLOCKS, flockNear } from "../butterflies.ts";
-import { CROWD_TRIS } from "../crowd.ts";
+import { CROWD_TRIS } from "../social/crowd.ts";
 import { QUEUE_NEAR_LOW, QUEUE_PERSON_TRIS, QUEUE_SPOTS } from "./queues.ts";
 import {
   bats,

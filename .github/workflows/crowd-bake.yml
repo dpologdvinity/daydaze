@@ -18,7 +18,7 @@ on:
       - "art/crowd/*.ts"
       - "art/crowd/*.html"
       - "art/crowd/*.sh"
-      - "src/game/crowd.ts"
+      - "src/game/social/crowd.ts"
       - ".github/workflows/crowd-bake.yml"
 concurrency:
   group: crowd-bake-${{ github.ref }}
@@ -44,7 +44,7 @@ jobs:
             looks=$(printf '%s' "$LOOKS" | tr -s ' ' '\n' | jq -R . | jq -sc 'map(select(length > 0))')
           else
             looks=$(node --experimental-strip-types -e \
-              'import("./src/game/crowd.ts").then((m) => console.log(JSON.stringify(m.CROWD_LOOKS)))')
+              'import("./src/game/social/crowd.ts").then((m) => console.log(JSON.stringify(m.CROWD_LOOKS)))')
           fi
           echo "looks=$looks" >> "$GITHUB_OUTPUT"
         env:

@@ -12,7 +12,7 @@ import {
   encodeParty,
   parsePartyMessage,
   type PartyMessage,
-} from "../../game/party.ts";
+} from "../../game/social/party.ts";
 import type { RoomId } from "../../game/rooms.ts";
 
 runOnlineChild(import.meta.url);

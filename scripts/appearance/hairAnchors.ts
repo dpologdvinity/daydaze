@@ -14,7 +14,7 @@
 // Points are in the doll's model space (glTF, Y up, facing +Z), rounded to
 // 0.1 mm. Run after rebuilding hair:
 //
-//   node --experimental-strip-types scripts/hairAnchors.ts
+//   node --experimental-strip-types scripts/appearance/hairAnchors.ts
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import {
   Box3,
@@ -28,10 +28,13 @@ import {
   type Object3D,
 } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
-import { isSkinnedMesh } from "../src/client/world/guards.ts";
+import { isSkinnedMesh } from "../../src/client/world/guards.ts";
 
-const DOLL = new URL("../public/models/doll/", import.meta.url);
-const OUT = new URL("../public/models/doll/hair-anchors.json", import.meta.url);
+const DOLL = new URL("../../public/models/doll/", import.meta.url);
+const OUT = new URL(
+  "../../public/models/doll/hair-anchors.json",
+  import.meta.url,
+);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 
 /** A GLB without its images, textures and materials: the geometry is all

@@ -1,7 +1,7 @@
 // Checks that shard selection covers the catalog exactly once.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appearanceCases } from "../src/client/avatar/appearanceCases.ts";
+import { appearanceCases } from "../../src/client/avatar/appearanceCases.ts";
 import { selectCases } from "./appearance-shots.ts";
 
 test("shards cover both builds and every case once", () => {

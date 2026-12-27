@@ -6,7 +6,7 @@ import {
   VENUE_CONTEXT,
   VENUE_PEOPLE,
   type VenuePerson,
-} from "../../../game/venuePeople.ts";
+} from "../../../game/social/venuePeople.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import type { JSX } from "react";
