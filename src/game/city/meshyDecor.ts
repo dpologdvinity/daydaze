@@ -19,6 +19,8 @@ import type { Vec2 } from "../walk.ts";
 const NATIVE = {
   "little-manila-tagpi-market-canopy": [3, 1.219, 0.542],
   "little-manila-sari-sari-corner-awning": [3.4, 1.312, 1.669],
+  "little-manila-plaza-capiz-luminaire": [1.035, 2.8, 0.882],
+  "little-manila-mango-leaf-bandstand": [6, 5.261, 5.996],
   "east-district-jade-tile-moon-gate": [4.48, 3.19, 0.638],
   "east-district-celestial-lantern-finial": [1.12, 4, 1.116],
   "botanical-finial": [2.31, 4, 0.638],
@@ -434,6 +436,54 @@ const DECK_STONE = roofPiece(
   [DECK.x0 + 8, DECK_TOP, DECK.z0 + 8.6],
 );
 
+// Little Manila plaza and performance nook (docs/specs/2026-12-27-little-manila-plaza.md,
+// issue #1024): the open lot east of HALO-HALO on the south side of the main
+// avenue (x -216..-193, z 14..38, strictly inside Little Manila x < -192).
+// The mango-leaf bandstand canopies the performance nook with its wide 3.77 m
+// front bay facing the avenue sidewalk (-z), and the capiz luminaire stands
+// beside the gathering forecourt. Both keep native scale and baked textures.
+const PLAZA_REACH = { low: 60, high: 140 } as const;
+/** Measured from vertices below 0.25 m on little-manila-plaza-capiz-luminaire.glb. */
+const LUMINAIRE_BASE_RADIUS = 0.48;
+/** Measured post base centers and outer radius (y < 0.25 m) on little-manila-mango-leaf-bandstand.glb. */
+const BANDSTAND_POST_RADIUS = 0.34;
+const BANDSTAND_POSTS: readonly (readonly [number, number])[] = [
+  [-1.874, -1.619],
+  [1.885, -1.639],
+  [2.27, 0.818],
+  [1.112, 2.178],
+  [-1.118, 2.194],
+  [-2.251, 0.823],
+];
+
+const PLAZA_LUMINAIRE: DecorPiece = (() => {
+  const position = [-209.5, 0, 20.5] as const;
+  return {
+    id: "little-manila-plaza-capiz-luminaire",
+    model: "little-manila-plaza-capiz-luminaire",
+    scale: 1,
+    position,
+    yaw: SOUTH_YAW,
+    blockers: [disc(position, 1, LUMINAIRE_BASE_RADIUS)],
+    reach: PLAZA_REACH,
+  };
+})();
+
+const PLAZA_BANDSTAND: DecorPiece = (() => {
+  const position = [-204, 0, 29] as const;
+  return {
+    id: "little-manila-mango-leaf-bandstand",
+    model: "little-manila-mango-leaf-bandstand",
+    scale: 1,
+    position,
+    yaw: 0,
+    blockers: BANDSTAND_POSTS.map(([dx, dz]) =>
+      disc([position[0] + dx, 0, position[2] + dz], 1, BANDSTAND_POST_RADIUS),
+    ),
+    reach: PLAZA_REACH,
+  };
+})();
+
 /** Every piece of decor, drawn by MeshyDecor.tsx. */
 export const DECOR: readonly DecorPiece[] = [
   CANOPY,
@@ -452,6 +502,8 @@ export const DECOR: readonly DecorPiece[] = [
   ...HOTEL_PLANTERS,
   DECK_PAVILION,
   DECK_STONE,
+  PLAZA_LUMINAIRE,
+  PLAZA_BANDSTAND,
 ];
 
 /** Everything solid among the pieces, for layout.ts's walk rules. */

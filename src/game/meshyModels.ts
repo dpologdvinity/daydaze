@@ -33,6 +33,8 @@ export const MESHY_PROPS = {
   "purple-pandesal-ube-display": "purple-pandesal-bakery",
   "little-manila-tagpi-market-canopy": "little-manila-market-street",
   "little-manila-sari-sari-corner-awning": "little-manila-market-street",
+  "little-manila-plaza-capiz-luminaire": "little-manila-plaza",
+  "little-manila-mango-leaf-bandstand": "little-manila-plaza",
   "east-district-jade-tile-moon-gate": "east-district-gate",
   "east-district-celestial-lantern-finial": "east-district-roofline",
   "botanical-finial": "arcade-square",
@@ -94,6 +96,7 @@ export const MESHY_PROPS = {
   | "halo-halo-haus"
   | "purple-pandesal-bakery"
   | "little-manila-market-street"
+  | "little-manila-plaza"
   | "east-district-gate"
   | "east-district-roofline"
   | "arcade-square"
