@@ -7,7 +7,12 @@
 // ../BackRoom.tsx.
 
 import * as THREE from "three";
-import { BAR, BOOTHS, BOUNDS, PIANO } from "../../../game/backRoom.ts";
+import {
+  BAR,
+  BOOTHS,
+  BOUNDS,
+  PIANO,
+} from "../../../game/venues/nightlife/backRoom.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

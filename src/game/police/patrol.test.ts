@@ -2,8 +2,8 @@
 // outcome the player can reach settles as a valid paid shift.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TIP, ORDER_POINTS, TICKETS } from "../orders.ts";
-import { NO_SHIFTS, PASSING_ORDERS, settleShift } from "../shifts.ts";
+import { MAX_TIP, ORDER_POINTS, TICKETS } from "../economy/orders.ts";
+import { NO_SHIFTS, PASSING_ORDERS, settleShift } from "../economy/shifts.ts";
 import {
   ACTIONS,
   SITUATIONS,

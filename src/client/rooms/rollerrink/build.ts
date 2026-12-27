@@ -14,7 +14,7 @@ import {
   FLOOR_BOUNDS,
   LOCKERS,
   SNACK,
-} from "../../../game/rollerRink.ts";
+} from "../../../game/venues/outdoors/rollerRink.ts";
 import {
   DOWN,
   FACE,

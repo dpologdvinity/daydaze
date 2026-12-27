@@ -37,7 +37,7 @@ import {
 } from "../../../game/venues/water/amusementPark.ts";
 import type { Look } from "../../../game/look.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
-import type { Spot } from "../../../game/zoo.ts";
+import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
 import { InstancedModel, type PlaceCopy } from "./InstancedModel.tsx";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";

@@ -234,7 +234,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     (README galleries; an hourly sweep and every finished `ci` run catch auto-merged PRs; rerun
     one by hand with `-f pr=<n>`).
     With `ARTIFACTS_TOKEN` configured, every screenshot and recording run is also kept forever as a release on
-    `dpologdvinity/daydaze-artifacts` (`scripts/archive-run.sh`; the PR
+    `dpologdvinity/daydaze-artifacts` (`scripts/ci/archive-run.sh`; the PR
     comment and the run summary link it).
   - Screen recordings of any scene or minigame (MP4):
     `gh workflow run record.yml -f scene="room=karaoke" -f seconds=30`, or
@@ -242,11 +242,11 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     Options are in `scripts/shots/record.ts`.
   - Artifacts expire, so `archive-sweep.yml` copies screenshots, recordings,
     Playwright reports and profiles to permanent releases on
-    `dpologdvinity/daydaze-artifacts` daily (`scripts/archive-sweep.ts`);
+    `dpologdvinity/daydaze-artifacts` daily (`scripts/ci/archive-sweep.ts`);
     builds and coverage come back from any commit and are left to expire.
   - `ci.yml` and `playwright.yml` run on pushes and pull requests to `main`;
     `deploy.yml` runs only by hand. A PR that touches only docs or editor/lint
-    config skips the browser steps (`scripts/docs-only.ts`) and reports green.
+    config skips the browser steps (`scripts/ci/docs-only.ts`) and reports green.
     Other PRs run only the browser tests their changes reach: main's full
     runs record which files each test loads (`tests/test-map.ts`), and
     `scripts/select-tests.ts` picks the tests from that map, falling back to
@@ -284,7 +284,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   runs the full suite after every merge: if two PRs that are green alone
   break `main` together, fix it first. A main-only merge you push re-runs the
   fast checks plus the browser tests both sides reach
-  (`scripts/main-merged-only.sh`, `scripts/catch-up-tests.ts`), and keeps its
+  (`scripts/main-merged-only.sh`, `scripts/ci/catch-up-tests.ts`), and keeps its
   screenshot approval when main brought in nothing that changes the PR's shots
   (`scripts/shots/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
   before pushing: bots add commits.

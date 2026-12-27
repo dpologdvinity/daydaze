@@ -22,7 +22,7 @@ import {
   STOOL_X,
   STOOL_ZS,
   WINDOW_Z,
-} from "../../game/orbit.ts";
+} from "../../game/venues/nightlife/orbit.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { surface } from "../city/worldTexture.ts";

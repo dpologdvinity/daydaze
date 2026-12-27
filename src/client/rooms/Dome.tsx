@@ -7,7 +7,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playClick } from "../../audio/worldSounds.ts";
-import { BENCH_X, COURT, courtToRoom, HOOP } from "../../game/dome.ts";
+import {
+  BENCH_X,
+  COURT,
+  courtToRoom,
+  HOOP,
+} from "../../game/venues/outdoors/dome.ts";
 import {
   BALL_RADIUS,
   BOARD,

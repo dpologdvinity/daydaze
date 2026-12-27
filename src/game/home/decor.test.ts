@@ -2,7 +2,7 @@
 // staying in the grid, no overlaps, and rotation swapping the footprint.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARTWORKS } from "../artworks.ts";
+import { ARTWORKS } from "../venues/outdoors/artworks.ts";
 import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,

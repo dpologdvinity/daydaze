@@ -6,7 +6,7 @@
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { VOLLEYBALL } from "../../game/city/layout.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { TO_WIN } from "../../game/minigames/volleyball.ts";
 import {
   useNow,

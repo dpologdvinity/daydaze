@@ -7,7 +7,12 @@
 // once. The south side stays open for the camera.
 
 import * as THREE from "three";
-import { BAR, BOUNDS, FIRE, LOUNGES } from "../../../game/tikiBar.ts";
+import {
+  BAR,
+  BOUNDS,
+  FIRE,
+  LOUNGES,
+} from "../../../game/venues/nightlife/tikiBar.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

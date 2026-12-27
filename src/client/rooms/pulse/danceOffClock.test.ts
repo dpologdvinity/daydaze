@@ -1,11 +1,21 @@
-// Tests for the dance-off clock: it must load in Node unit tests, where there is
-// no `window` or `location` global, and fall back to the real clock.
-
+// Tests for danceOffClock: reads wall time, advances to a dance-off start via
+// devStartDanceOff, and tolerates release when no preview hold is active.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { describe, test } from "node:test";
+import { danceOffAt } from "../../../game/events/danceOff.ts";
+import {
+  danceOffClock,
+  devStartDanceOff,
+  releaseDanceOffClock,
+} from "./danceOffClock.ts";
 
-test("dance-off clock loads without a window global and reads a finite time", async () => {
-  assert.equal(typeof window, "undefined");
-  const { danceOffClock } = await import("./danceOffClock.ts");
-  assert.ok(Number.isFinite(danceOffClock()));
+describe("danceOffClock", () => {
+  test("advances to a dance-off start and tolerates release when unheld", () => {
+    const before = danceOffClock();
+    devStartDanceOff();
+    const after = danceOffClock();
+    assert.ok(after >= before);
+    assert.equal(danceOffAt(after).on, true);
+    releaseDanceOffClock();
+  });
 });

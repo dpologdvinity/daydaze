@@ -34,7 +34,7 @@ import {
   type Habitat,
   type Species,
   type Rect,
-} from "../../game/zoo.ts";
+} from "../../game/venues/outdoors/zoo.ts";
 import { surface } from "../city/worldTexture.ts";
 import {
   staticAssetDetail,
@@ -57,9 +57,9 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { tick, zooAnimals, zooView } from "./zoo/session.ts";
 import type { Vec2 } from "../../game/walk.ts";
-import type { LandKind } from "../../game/creatures.ts";
+import type { LandKind } from "../../game/venues/outdoors/creatures.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
-import { nextDelay, pickCall } from "../../game/zooSounds.ts";
+import { nextDelay, pickCall } from "../../game/venues/outdoors/zooSounds.ts";
 import { Creature } from "../creatures/Creature.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
