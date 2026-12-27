@@ -39,7 +39,7 @@ test("runs minigames for files in its import closure, src/minigames/, and config
     "src/audio/instrumentSynths.ts",
     "tests/minigames.spec.ts",
     "minigames.html",
-    "playwright.minigames.config.ts",
+    "tests/config/playwright.minigames.config.ts",
     "vite.config.ts",
     ".github/workflows/playwright.yml",
   ]) {

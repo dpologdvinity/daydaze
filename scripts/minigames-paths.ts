@@ -17,7 +17,7 @@ const ENTRY_FILES: readonly string[] = [
 
 const CONFIG_FILES = new Set([
   "minigames.html",
-  "playwright.minigames.config.ts",
+  "tests/config/playwright.minigames.config.ts",
   "package.json",
   "package-lock.json",
   "vite.config.ts",

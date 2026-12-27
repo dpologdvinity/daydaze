@@ -1,11 +1,15 @@
+// Playwright config for the service worker browser test suite.
+import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
+
+const repoRoot = resolve(import.meta.dirname, "../..");
 
 // The service worker only registers in a production build, so these tests run
 // against `vite preview` of a fresh build rather than the dev server.
 const PORT = Number(process.env.PORT ?? 5198);
 
 export default defineConfig({
-  testDir: "tests",
+  testDir: "..",
   testMatch: "sw.spec.ts",
   workers: 1,
   timeout: 300_000,
@@ -26,6 +30,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   webServer: {
     command: `npx vite build --logLevel warn && npx vite preview --port ${PORT} --strictPort`,
+    cwd: repoRoot,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 180_000,

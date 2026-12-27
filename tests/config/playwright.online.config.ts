@@ -1,7 +1,10 @@
+// Playwright config for the two-player online multiplayer test suite.
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 import base from "./playwright.config.ts";
+
+const repoRoot = resolve(import.meta.dirname, "../..");
 
 // Two players against a local Worker: wrangler dev (with a throwaway D1) on
 // WORKER_PORT, Vite proxying /api and /ws to it, the client at ?online=1.
@@ -16,7 +19,7 @@ const wrangler = (args: string) =>
 export default defineConfig({
   ...base,
   testMatch: "online.spec.ts",
-  globalTeardown: "./tests/online.teardown.ts",
+  globalTeardown: "../online.teardown.ts",
   workers: 1,
   timeout: 1_200_000,
   use: { ...base.use, baseURL: `http://localhost:${PORT}` },
@@ -30,12 +33,14 @@ export default defineConfig({
           `dev --ip 127.0.0.1 --port ${WORKER_PORT} --inspector-port 0 --var ALLOWED_ORIGINS:http://localhost:${PORT}`,
         ),
       ].join(" && "),
+      cwd: repoRoot,
       url: `http://127.0.0.1:${WORKER_PORT}/api/rooms/plaza`,
       reuseExistingServer: false,
       timeout: 180_000,
     },
     {
       command: `WORKER_PORT=${WORKER_PORT} npm run dev -- --port ${PORT} --strictPort`,
+      cwd: repoRoot,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: false,
       timeout: 60_000,

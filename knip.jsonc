@@ -16,7 +16,7 @@
     "scripts/shots/*.{ts,mjs}",
     "server/scripts/*.mjs",
     "tests/*.ts",
-    "playwright*.config.ts",
+    "tests/config/playwright*.config.ts",
     "**/*.test.ts",
   ],
   // art/, docs/, public/ and archive/ are outside this list on purpose.

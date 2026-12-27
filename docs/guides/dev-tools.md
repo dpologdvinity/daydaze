@@ -315,7 +315,7 @@ Notes:
 ## Local Playwright runs
 
 Because Playwright's default headless shell segfaults on this machine,
-`playwright.local.config.ts` runs full Chromium (`channel: "chromium"`) against
+`tests/config/playwright.local.config.ts` runs full Chromium (`channel: "chromium"`) against
 an already-running dev server (`PORT`, default `5195`, and `PW_GREP` for
 filtering):
 

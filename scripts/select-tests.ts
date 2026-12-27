@@ -6,7 +6,7 @@
 //   GH_REPO=owner/repo bash scripts/pr-files.sh 12 | node --experimental-strip-types scripts/select-tests.ts <map-dir>
 //
 // It prints "all", "none", or a regular expression for Playwright's grep
-// (PW_GREP in playwright.config.ts). Anything the map can't vouch for runs the
+// (PW_GREP in tests/config/playwright.config.ts). Anything the map can't vouch for runs the
 // full suite: no map, a changed file outside src/, public/ and server/, a
 // public/ file no recorded test loaded (except unmapped avatar assets when
 // smoke is on), a src/ file none loaded and no importer vouches for, a file a
@@ -134,9 +134,7 @@ const isDependencyFile = (f: string): boolean =>
 
 /** What runs or configures the browser tests: always worth the full suite. */
 const isTestInfra = (f: string): boolean =>
-  f.startsWith("tests/") ||
-  /^playwright[^/]*\.config\.ts$/.test(f) ||
-  f === ".github/workflows/playwright.yml";
+  f.startsWith("tests/") || f === ".github/workflows/playwright.yml";
 
 /** Docs and config the browser can't see, Node unit tests, nothing else. */
 function browserRelevant(changed: readonly string[]): string[] {

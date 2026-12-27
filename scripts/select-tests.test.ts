@@ -151,8 +151,8 @@ test("test infrastructure always runs the full suite", () => {
     "tests/client.spec.ts",
     "tests/test-map.ts",
     "tests/fixtures/data.json",
-    "playwright.config.ts",
-    "playwright.online.config.ts",
+    "tests/config/playwright.config.ts",
+    "tests/config/playwright.online.config.ts",
     ".github/workflows/playwright.yml",
   ])
     assert.equal(selectTests([f], MAP, none, false).kind, "all", f);
