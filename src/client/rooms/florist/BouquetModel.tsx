@@ -11,7 +11,7 @@ import {
   type Bouquet,
   type Stem,
   type StemPose,
-} from "../../../game/florist.ts";
+} from "../../../game/venues/dining/florist.ts";
 import { useFittedParts } from "../shared/Prop.tsx";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { STEM_IDS } from "./session.ts";

@@ -17,7 +17,7 @@ import {
   DISPLAY,
   TABLE,
   WAIT_TABLE,
-} from "../../../game/dealership.ts";
+} from "../../../game/venues/dining/dealership.ts";
 import { carById } from "../../../game/driving/roster.ts";
 import {
   contactShadows,

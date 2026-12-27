@@ -20,7 +20,7 @@ import {
   COUNTER,
   FURNITURE,
   PEDESTAL,
-} from "../../game/thriftTemple.ts";
+} from "../../game/venues/dining/thriftTemple.ts";
 import { useReducedMotion } from "../motion.ts";
 import { openShop } from "../ui/shopRequest.ts";
 import { isMesh } from "../world/guards.ts";

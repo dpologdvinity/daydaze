@@ -8,7 +8,7 @@ import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { SALON } from "../../game/salon.ts";
+import { SALON } from "../../game/venues/dining/salon.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { openShop } from "../ui/shopRequest.ts";
 import { isMesh } from "../world/guards.ts";

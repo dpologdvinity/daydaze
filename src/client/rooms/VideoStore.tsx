@@ -13,7 +13,7 @@ import type { MinigameId } from "../../game/hotspots.ts";
 import { hotspotsIn } from "../../game/hotspots.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { BOUNDS, CLERK, COUNTER } from "../../game/videoStore.ts";
+import { BOUNDS, CLERK, COUNTER } from "../../game/venues/dining/videoStore.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";

@@ -9,7 +9,12 @@
 // the butterflies and the sparkles stay the room's own components.
 
 import * as THREE from "three";
-import { BAR, CHAIR_X, CHAIR_ZS, DJ } from "../../../game/sugarRush.ts";
+import {
+  BAR,
+  CHAIR_X,
+  CHAIR_ZS,
+  DJ,
+} from "../../../game/venues/dining/sugarRush.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

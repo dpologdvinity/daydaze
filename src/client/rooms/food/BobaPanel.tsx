@@ -3,7 +3,7 @@
 // reopening.
 
 import type { JSX } from "react";
-import { BOBA } from "../../../game/boba.ts";
+import { BOBA } from "../../../game/venues/dining/boba.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 

@@ -574,9 +574,9 @@ export function CharacterLab() {
             </li>
           </ol>
           <p>
-            Full guide: <code>docs/character-lab.md</code>. This tool fits and
-            shades existing models; it does not sculpt, paint textures or edit
-            topology.
+            Full guide: <code>docs/guides/character-lab.md</code>. This tool
+            fits and shades existing models; it does not sculpt, paint textures
+            or edit topology.
           </p>
         </aside>
       )}

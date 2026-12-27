@@ -11,7 +11,7 @@ import {
   STEMS,
   type Bouquet,
   type Stem,
-} from "../../../game/florist.ts";
+} from "../../../game/venues/dining/florist.ts";
 import { createStore } from "../shared/store.ts";
 
 /** Every stem id, in the catalog's order (a guard, since keys are strings). */

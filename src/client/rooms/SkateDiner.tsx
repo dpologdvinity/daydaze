@@ -26,7 +26,7 @@ import {
   JUKEBOX,
   LOOP,
   STOOLS,
-} from "../../game/skateDiner.ts";
+} from "../../game/venues/dining/skateDiner.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useDaylight, useServiceStatus } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";

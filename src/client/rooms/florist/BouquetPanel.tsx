@@ -14,7 +14,7 @@ import {
   STEMS,
   WRAPS,
   validateBouquet,
-} from "../../../game/florist.ts";
+} from "../../../game/venues/dining/florist.ts";
 import {
   buyDraft,
   clearCounter,

@@ -19,7 +19,7 @@ import {
   RAIL_LENGTH,
   ROUND_RACKS,
   WALL_SHELF,
-} from "../../../game/thriftTemple.ts";
+} from "../../../game/venues/dining/thriftTemple.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

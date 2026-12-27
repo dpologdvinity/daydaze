@@ -17,7 +17,7 @@ import {
   CLERK,
   COUNTER,
   FIRE,
-} from "../../game/bookshop.ts";
+} from "../../game/venues/dining/bookshop.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -222,7 +222,7 @@
 - Create: `src/client/rooms/Speedway.tsx`. Lazy-load it with `React.lazy`.
 - Create: `src/client/rooms/speedway/`. Files: `Track.tsx` (instanced barriers and kerbs, lit by emissive strips), `Grandstand.tsx`, `PitGarage.tsx`, `BumperArena.tsx`, `CarMesh.tsx` (one low-poly body per `CarClass`, tinted per car), `ChaseCamera.tsx`, `DriveControls.tsx` (keys and on-screen pedals and steering), `RaceHud.tsx` (lap, position, time, best time).
 - Modify: the room switch in `src/client/world/World.tsx`, with one additive case.
-- Modify: `scripts/screenshots.ts`. Add the Speedway shots.
+- Modify: `scripts/shots/screenshots.ts`. Add the Speedway shots.
 - Test: `tests/client.spec.ts`. Add a Speedway case.
 
 **Interfaces:**
