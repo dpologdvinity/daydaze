@@ -7,7 +7,7 @@
 // the side walls are the room's own components. Built once in `useMemo`.
 
 import * as THREE from "three";
-import { PARLOR, PARLOR_COUNTERS } from "../../../game/salon.ts";
+import { PARLOR, PARLOR_COUNTERS } from "../../../game/venues/dining/salon.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

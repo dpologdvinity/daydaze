@@ -22,7 +22,7 @@ import {
   CHECKOUTS,
   GUARD,
   PRODUCE,
-} from "../../game/market.ts";
+} from "../../game/venues/dining/market.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { isMesh } from "../world/guards.ts";

@@ -22,7 +22,7 @@ import {
   COUNTER_ROASTER,
   EXIT as ESPRESSO_EXIT,
   TABLES as ESPRESSO_TABLES,
-} from "./espressoLab.ts";
+} from "./venues/dining/espressoLab.ts";
 import {
   CASE as SUCRE_CASE,
   EXIT as SUCRE_EXIT,
@@ -30,7 +30,7 @@ import {
   RIBBON_COUNTER,
   STAND as SUCRE_STAND,
   TABLES as SUCRE_TABLES,
-} from "./patisserie.ts";
+} from "./venues/dining/patisserie.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
 import {
   BOOTH,
@@ -38,7 +38,7 @@ import {
   CRATES,
   EXIT as VAULT_EXIT,
   SOUND_CROWN,
-} from "./vinylVault.ts";
+} from "./venues/dining/vinylVault.ts";
 import type { Vec2 } from "./walk.ts";
 
 /** Walks from the room's spawn through each `via` point to `at` (the walker

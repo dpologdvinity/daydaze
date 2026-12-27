@@ -2,8 +2,8 @@
 // blocks the way in: each room's spawn and exit stay on open floor.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as BOOKS from "./bookshop.ts";
-import * as DEALER from "./dealership.ts";
+import * as BOOKS from "./venues/dining/bookshop.ts";
+import * as DEALER from "./venues/dining/dealership.ts";
 import * as DOME from "./venues/outdoors/dome.ts";
 import * as GALLERIA from "./venues/outdoors/galleria.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
@@ -14,14 +14,19 @@ import * as SKATE from "./venues/outdoors/skatepark.ts";
 import * as HAZE from "./greenHaze.ts";
 import * as MUSEUM from "./venues/outdoors/museum.ts";
 import * as GALLERY from "./venues/outdoors/gallery.ts";
-import { PARLOR, PARLOR_BLOCKERS, SALON, SALON_BLOCKERS } from "./salon.ts";
-import * as MARKET from "./market.ts";
-import * as SUGAR from "./sugarRush.ts";
+import {
+  PARLOR,
+  PARLOR_BLOCKERS,
+  SALON,
+  SALON_BLOCKERS,
+} from "./venues/dining/salon.ts";
+import * as MARKET from "./venues/dining/market.ts";
+import * as SUGAR from "./venues/dining/sugarRush.ts";
 import * as SURF from "./venues/water/surfShack.ts";
-import * as THRIFT from "./thriftTemple.ts";
-import * as FLORIST from "./floristShop.ts";
-import * as VIDEO from "./videoStore.ts";
-import * as VINYL from "./vinylVault.ts";
+import * as THRIFT from "./venues/dining/thriftTemple.ts";
+import * as FLORIST from "./venues/dining/floristShop.ts";
+import * as VIDEO from "./venues/dining/videoStore.ts";
+import * as VINYL from "./venues/dining/vinylVault.ts";
 import { pointInPolygon } from "./walk.ts";
 
 const ROOMS = [

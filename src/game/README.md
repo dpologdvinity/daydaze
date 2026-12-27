@@ -125,9 +125,10 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`minigames/`](minigames/README.md)             | Deterministic rules for 33 minigames.           |
 | [`motion/`](motion/README.md)                   | Ball flight and particle bursts.                |
 | [`police/`](police/README.md)                   | The arrest script.                              |
-| [`social/`](social/README.md)                   | Crowds, NPC memory, parties and reactions.      |
 | [`progression/`](progression/README.md)         | Levels, ladders and streak rewards.             |
+| [`social/`](social/README.md)                   | Crowds, NPC memory, parties and reactions.      |
 | [`speedway/`](speedway/README.md)               | Speedway tracks, bots, bumper cars.             |
+| [`venues/dining/`](venues/dining/README.md)     | Cafes, bakeries, diners and retail shops.       |
 | [`venues/outdoors/`](venues/outdoors/README.md) | Sports, parks, zoo, farm, museum and studios.   |
 | [`venues/water/`](venues/water/README.md)       | Boardwalk, marina, beach and water venues.      |
 | [`wanted/`](wanted/README.md)                   | The wanted level.                               |
