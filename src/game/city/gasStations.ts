@@ -2,7 +2,7 @@
 // islands and a mini-mart at the back. Cars run on gas: a full tank drives
 // TANK_RANGE meters, and you fill up at a pump for coins. One layout, shared
 // by the city's walk area (layout.ts), the car (drive.ts) and the renderer.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 /** Meters a full tank drives. */
 export const TANK_RANGE = 3000;

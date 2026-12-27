@@ -8,7 +8,7 @@ import {
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
-import { isRecord } from "./typed.ts";
+import { isRecord } from "./core/typed.ts";
 
 export const TRICKS = ["sit", "stay", "come"] as const;
 export type Trick = (typeof TRICKS)[number];

@@ -2,8 +2,8 @@
 // fulfills shift tickets according to recipes so shifts qualify as passed.
 
 import { expect, type Locator } from "@playwright/test";
-import { ESPRESSO } from "../src/game/barista.ts";
-import { TICKETS } from "../src/game/orders.ts";
+import { ESPRESSO } from "../src/game/venues/dining/barista.ts";
+import { TICKETS } from "../src/game/economy/orders.ts";
 
 const ESPRESSO_LABELS = new Map(
   ESPRESSO.ingredients.map((i) => [i.id, i.label]),

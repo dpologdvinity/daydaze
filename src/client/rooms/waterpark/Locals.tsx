@@ -7,14 +7,14 @@ import { Html } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
-import type { Look, Mood, SwimLook } from "../../../game/look.ts";
+import type { Look, Mood, SwimLook } from "../../../game/avatar/look.ts";
 import {
   loadDialogue,
   pickLine,
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueRole } from "../../../game/dialogue/types.ts";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { SUNBED } from "../shared/beachProps.ts";
 import { useReducedMotion } from "../../motion.ts";

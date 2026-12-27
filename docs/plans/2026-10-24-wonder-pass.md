@@ -112,20 +112,20 @@ read early and the short window passed.
 
 **Files.** `src/client/rooms/pulse/danceOffClock.ts`,
 `src/client/city/eventClocks.ts`, `tests/client.spec.ts` (Pulse dance-off
-test), a new pure helper in `src/game/clock.ts` (+ test).
+test), a new pure helper in `src/game/core/clock.ts` (+ test).
 
 **Steps.**
 
-1. Write `src/game/clock.test.ts`: a `heldClock(every, intoSeconds)` stays
+1. Write `src/game/core/clock.test.ts`: a `heldClock(every, intoSeconds)` stays
    at the same value however much real time passes; a `shiftedClock`
    (current behavior) advances. RED.
-2. Implement `src/game/clock.ts` with both, header comment, docstrings.
+2. Implement `src/game/core/clock.ts` with both, header comment, docstrings.
 3. Make `?danceoff=<s>` hold the dance-off clock at `<s>` seconds into a
    dance-off until the player first dances, then run from there (so the test
    can never miss it); keep the real clock without the flag.
 4. Update the Pulse test to use the held clock; run it 3 times in a row.
 
-**Commands.** `node --test src/game/clock.test.ts` → pass;
+**Commands.** `node --test src/game/core/clock.test.ts` → pass;
 `PORT=5196 npx playwright test -g "dance-off" --workers=1 --repeat-each=3`
 → 3 passed.
 
@@ -250,7 +250,7 @@ budgets held; verify green.
 **Goal.** A real rally at the city beach net: the ball arcs over, two NPC
 opponents move to it, your doll digs and spikes, sand puffs on landings.
 
-**Files.** `src/game/volleyball.ts` (add ball targets per touch, tested),
+**Files.** `src/game/minigames/volleyball.ts` (add ball targets per touch, tested),
 `src/client/city/VolleyCourt.tsx` (new scene piece in the city), the kit
 from Task 3, `src/client/city/VolleyStop.tsx` (panel shows score only).
 
@@ -282,7 +282,7 @@ from Task 3, `src/client/city/VolleyStop.tsx` (panel shows score only).
 trick), and enters the water with a splash sized by the entry grade; a judge
 NPC holds up the score.
 
-**Files.** `src/game/cliffDive.ts` (trick rotation curves, tested),
+**Files.** `src/game/minigames/cliffDive.ts` (trick rotation curves, tested),
 `src/client/rooms/waterpark/DiveScene.tsx`, kit pieces, `DivePanel.tsx`.
 
 **Steps.** Test the rotation curve per trick (ends upright, total rotation
@@ -296,7 +296,7 @@ splash size from `entryOf`; judge card via `ScoreCard`.
 **Goal.** The player rides the slide (existing `startRide`) and tucks at
 bends; a rival NPC rides the twin; bend markers flash on time.
 
-**Files.** `src/game/speedSlide.ts` (bend positions along the slide path),
+**Files.** `src/game/minigames/speedSlide.ts` (bend positions along the slide path),
 `src/client/rooms/waterpark/SlideRace.tsx`, `slideSession.ts`.
 
 **Acceptance.** Bends flash in sync with the ride; finish splash; prize;
@@ -307,7 +307,7 @@ screenshot.
 **Goal.** Replace the Gallery dialog: floaties bob in the pool, the doll
 aims a water gun (hand-keyed pose), hits make floaties spin and splash.
 
-**Files.** `src/game/waterGuns.ts` (targets, hits; reuse Midway gallery math
+**Files.** `src/game/minigames/waterGuns.ts` (targets, hits; reuse Midway gallery math
 where it fits), `src/client/rooms/waterpark/WaterGuns.tsx`,
 `WaterGunPanel.tsx`.
 
@@ -343,7 +343,7 @@ Haunted House; wrong doors trigger an in-world scare (a doll head turns,
 candles out, a sheet slides) with a sound stinger.
 
 **Files.** `src/client/rooms/haunted/` (room sets, scares),
-`src/game/hauntedRun.ts` (unchanged engine), `EscapePanel.tsx`.
+`src/game/events/hauntedRun.ts` (unchanged engine), `EscapePanel.tsx`.
 
 **Acceptance.** Screenshots of two depths and one scare; reduced motion
 softens scares; no gore.
@@ -407,7 +407,7 @@ online spec step: A copies a link, B opens it and lands in A's copy.
 
 **Goal.** Name, a preset doll (3 presets plus "customize"), walking, the
 city map, one game, in under a minute, skippable, shown once (save flag).
-**Files.** `src/game/save.ts` (`onboarded`, tested), `src/client/ui/
+**Files.** `src/game/core/save.ts` (`onboarded`, tested), `src/client/ui/
 Onboarding.tsx`. **Acceptance.** Playwright: a fresh save sees it, a skip
 never shows it again.
 
@@ -422,7 +422,7 @@ config. **Acceptance.** Lighthouse-style lab numbers good; links work.
 **Goal.** Birthdate at signup, stored and locked server-side; under 16 can't
 sign up; 18+ unlocks automatically; guests never see 18+ rooms; the server
 checks every 18+ room join. **Files.** `server/migrations/0003_birthdate.sql`,
-`server/src/worker/index.ts`, `server/src/roomCore.ts`, `src/game/age.ts`,
+`server/src/worker/index.ts`, `server/src/roomCore.ts`, `src/game/core/age.ts`,
 signup UI. **Tests.** Server unit tests and smoke checks for each rule.
 
 ### Task 23: Deploy [OWNER-GATED: D1, billing, secrets]
@@ -442,13 +442,13 @@ the owner approves in writing.
 
 **Goal.** Invite friends to a party; the party moves together through doors
 (followers join the leader's room copy). **Files.** relay messages in
-`src/game/party.ts` (+ tests), `src/client/net/party.ts`, a panel.
+`src/game/social/party.ts` (+ tests), `src/client/net/party.ts`, a panel.
 **Tests.** Unit codec tests; online spec step.
 
 ### Task 26: Passengers
 
 **Goal.** A friend rides in your car: a passenger seat on the car; the
-driver's moves carry the passenger. **Files.** `src/game/peerAction.ts`
+driver's moves carry the passenger. **Files.** `src/game/social/peerAction.ts`
 (passenger code), `src/client/city/PlayerCar.tsx`, relay invite.
 **Tests.** Codec tests; online spec step.
 
@@ -480,21 +480,21 @@ the owner's answer); hits relayed.
 
 **Goal.** A weekly schedule of club nights (Pride, Y2K, Latin, chiptune) and
 city events, on the city map with countdowns; themed music, lights and NPC
-lines (`when: { event: ... }` in dialogue). **Files.** `src/game/events.ts`
+lines (`when: { event: ... }` in dialogue). **Files.** `src/game/events/events.ts`
 (+ tests), `CityMap.tsx`, club scenes, dialogue role files (handwritten
 lines, 10+ per event).
 
 ### Task 32: Collections
 
 **Goal.** A photo album (places visited, snapshots), closet sets with a
-reward, a sticker book for game grades. **Files.** `src/game/collections.ts`
+reward, a sticker book for game grades. **Files.** `src/game/economy/collections.ts`
 (+ tests), save fields, a panel.
 
 ### Task 33: Apartment visits online
 
 **Goal.** Per-owner apartment room copies (`apartment` keyed by owner id);
 friends can visit when unlocked (replaces the current solo rule).
-**Files.** `server/src/routes.ts`, `roomInstance.ts`, `src/game/rooms.ts`
+**Files.** `server/src/routes.ts`, `roomInstance.ts`, `src/game/core/rooms.ts`
 (`SOLO_ROOMS`), `online.ts`. **Tests.** Server unit tests, online step.
 
 ### Task 34: Server economy (A5) [OWNER-GATED: after Task 23]

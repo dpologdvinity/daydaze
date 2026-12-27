@@ -2,9 +2,14 @@
 // the rare fish players can find in each of the five waters.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FISHING_SPOTS, castDistance, strike, type Catch } from "./fishing.ts";
+import {
+  FISHING_SPOTS,
+  castDistance,
+  strike,
+  type Catch,
+} from "./minigames/fishing.ts";
 import { fishProgress, fullCastOdds, recordFish } from "./fishJournal.ts";
-import { typedKeys } from "./typed.ts";
+import { typedKeys } from "./core/typed.ts";
 
 test("a landing discovers a species and subsequent catches improve only its best", () => {
   const catchFish: Catch = { species: "Sea bass", kg: 2, outcome: "landed" };

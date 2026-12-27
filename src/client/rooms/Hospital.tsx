@@ -4,10 +4,10 @@
 // sofa under a news TV. The shell and fittings are one merged Kit
 // (./hospital/build.ts); the ward bed, sofa, chair, plant, wheelchair, crutches, medication, first-aid box, fire alarm and clipboard are models. Treatment runs in
 // the HUD, not here; the bed, counter and sofa keep the blockers in
-// src/game/rooms.ts.
+// src/game/core/rooms.ts.
 
 import { Suspense, useMemo } from "react";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildHospital } from "./hospital/build.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";

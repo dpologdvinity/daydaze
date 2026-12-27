@@ -74,7 +74,7 @@
 
 **Interfaces:**
 
-- Consumes: `Vec2` from `src/game/walk.ts`, and `TICK_HZ` from Task 1.
+- Consumes: `Vec2` from `src/game/world/walk.ts`, and `TICK_HZ` from Task 1.
 - Produces:
   - `export type CarClass = "beater" | "everyday" | "y2k" | "luxury" | "exotic" | "kart" | "bumper"`
   - `export type CarSpec = { id: string; name: string; basedOn: string; class: CarClass; topSpeed: number; accel: number; brake: number; turnRate: number; grip: number; length: number; width: number; seats: number; price: number }`. Units: m/s, m/s², rad/s, 0..1, m and coins. `basedOn` is a plain-words description for designers, such as "2000s compact sedan". It is never shown in the UI.
@@ -197,8 +197,8 @@
 
 **Files:**
 
-- Modify: `src/game/rooms.ts`. Add `"speedway"` to `RoomId`, add a `ROOMS.speedway` entry, and add a Plaza portal `to-speedway`. If `feat/city-core` has merged by then, add a city door or gate instead.
-- Test: `src/game/rooms.test.ts`. Add a case.
+- Modify: `src/game/core/rooms.ts`. Add `"speedway"` to `RoomId`, add a `ROOMS.speedway` entry, and add a Plaza portal `to-speedway`. If `feat/city-core` has merged by then, add a city door or gate instead.
+- Test: `src/game/core/rooms.test.ts`. Add a case.
 
 **Interfaces:**
 

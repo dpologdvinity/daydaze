@@ -1,6 +1,6 @@
 // Building styles, neighborhood ids, and surface geometry types for the city.
-import type { Vec2 } from "../walk.ts";
-import type { RoomId, Spawn } from "../roomTypes.ts";
+import type { Vec2 } from "../world/walk.ts";
+import type { RoomId, Spawn } from "../core/roomTypes.ts";
 
 export type Neighborhood =
   | "downtown"

@@ -3,15 +3,15 @@
 import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   COVE_DECOR,
   COVE_ROCKS,
   LOG_SEATS,
   SAND,
-} from "../../game/mermaidCove.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/venues/water/mermaidCove.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { hash } from "../../game/city/hash.ts";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { useReducedMotion } from "../motion.ts";

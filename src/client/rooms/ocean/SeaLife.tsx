@@ -1,4 +1,4 @@
-// Seaside Swim's wildlife (src/game/openWater.ts): schools of fish circling
+// Seaside Swim's wildlife (src/game/venues/water/openWater.ts): schools of fish circling
 // under the swimmers, a dolphin pod leaping offshore, gulls on the sand and
 // wheeling overhead, crabs scuttling along the waterline. All creature paths
 // are pure functions of time; none allocate inside a frame.
@@ -15,7 +15,7 @@ import {
   SCHOOLS,
   WHALES,
   type School,
-} from "../../../game/openWater.ts";
+} from "../../../game/venues/water/openWater.ts";
 import { Creature, type CreaturePose } from "../../creatures/Creature.tsx";
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import { useReducedMotion } from "../../motion.ts";

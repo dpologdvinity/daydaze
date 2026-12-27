@@ -8,10 +8,10 @@ import {
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
-import type { CropId, FarmSave } from "./farm.ts";
-import type { GardenCropId, GardenSave } from "./garden.ts";
-import { cleanPot, type FiredPot } from "./pottery.ts";
-import { isRecord, typedKeys } from "./typed.ts";
+import type { CropId, FarmSave } from "./venues/outdoors/farm.ts";
+import type { GardenCropId, GardenSave } from "./venues/outdoors/garden.ts";
+import { cleanPot, type FiredPot } from "./minigames/pottery.ts";
+import { isRecord, typedKeys } from "./core/typed.ts";
 
 type CraftRecipe = {
   title: string;

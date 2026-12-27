@@ -7,10 +7,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playClick } from "../../audio/worldSounds.ts";
-import type { Look } from "../../game/look.ts";
-import { BAR_Y, goals, KICKS, POST_X } from "../../game/penalty.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { DUGOUT_X, GOAL, goalToRoom, PITCH, SPOT } from "../../game/stadium.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { BAR_Y, goals, KICKS, POST_X } from "../../game/minigames/penalty.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import {
+  DUGOUT_X,
+  GOAL,
+  goalToRoom,
+  PITCH,
+  SPOT,
+} from "../../game/venues/outdoors/stadium.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";

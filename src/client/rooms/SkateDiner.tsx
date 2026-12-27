@@ -16,8 +16,8 @@ import * as THREE from "three";
 import { windowSky } from "../../game/city/daylight.ts";
 import { carById } from "../../game/driving/roster.ts";
 import { FOOD_VENUES } from "../../game/food/venues.ts";
-import type { MinigameId } from "../../game/hotspots.ts";
-import type { Look } from "../../game/look.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   BOOTHS,
   COOK,
@@ -26,7 +26,7 @@ import {
   JUKEBOX,
   LOOP,
   STOOLS,
-} from "../../game/skateDiner.ts";
+} from "../../game/venues/dining/skateDiner.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useDaylight, useServiceStatus } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";

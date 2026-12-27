@@ -5,9 +5,9 @@
 // carries, the follow rides on their back, each with a move of their own, and
 // the rider stays on wherever the lead walks. Pure.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
-import { allows, type ContentTier } from "../age.ts";
-import type { RoomId } from "../roomTypes.ts";
-import type { Vec2 } from "../walk.ts";
+import { allows, type ContentTier } from "../core/age.ts";
+import type { RoomId } from "../core/roomTypes.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { CoupleRole } from "./couple.ts";
 import type { DanceMoveId } from "./moves.ts";
 

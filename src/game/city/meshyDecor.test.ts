@@ -3,9 +3,9 @@
 // whatever is solid leaves every walking route open for the player's body.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isBlocked, stepInArea } from "../area.ts";
-import { MESHY_PROPS } from "../meshyModels.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { isBlocked, stepInArea } from "../world/area.ts";
+import { MESHY_PROPS } from "../world/meshyModels.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { MARKET_BLOCKERS, MARKET_PEOPLE } from "./nightMarket.ts";
 import { DECOR, DECOR_BLOCKERS, onWall, sizeOf } from "./meshyDecor.ts";

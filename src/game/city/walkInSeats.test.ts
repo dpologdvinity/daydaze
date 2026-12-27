@@ -2,8 +2,8 @@
 // placement, so a seat inside the shell is where the room's chair stands.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isBlocked } from "../area.ts";
-import { seatsIn } from "../seats.ts";
+import { isBlocked } from "../world/area.ts";
+import { seatsIn } from "../world/seats.ts";
 import { CITY_AREA } from "./layout.ts";
 import { WALK_IN_SEATS } from "./walkInSeats.ts";
 import { WALK_INS, cityPoint, walkInVenueAt } from "./walkIns.ts";

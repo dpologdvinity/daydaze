@@ -83,7 +83,7 @@ The registry lists both rooms. Unit tests check that every spawn and every porta
 
 ## Doll and look
 
-- The `Look` type and catalogs move from the prototype's `looks.ts` into `src/game/look.ts`. `validateLook(value: unknown): value is Look` accepts only catalog values.
+- The `Look` type and catalogs move from the prototype's `looks.ts` into `src/game/avatar/look.ts`. `validateLook(value: unknown): value is Look` accepts only catalog values.
 - The prototype's lavender default eyeshadow and brow choices stay. Outfits: crop and flares, slip mini, faux fur.
 - Face textures are built at runtime from `public/doll/` images. The prototype's canvas compositing stays.
 

@@ -7,16 +7,16 @@ import {
   harvestPlot,
   plantSeed,
   waterPlot,
-} from "./farm.ts";
+} from "./venues/outdoors/farm.ts";
 import {
   createDefaultGarden,
   harvestPlot as gardenHarvest,
   plantSeed as gardenPlant,
   waterPlot as gardenWater,
-} from "./garden.ts";
+} from "./venues/outdoors/garden.ts";
 import { MAX_RECEIPTS, addReceipt, cleanReceipts } from "./harvestLedger.ts";
 import { mergeCropRecords } from "./progression/hobbyMilestones.ts";
-import { must } from "./typed.ts";
+import { must } from "./core/typed.ts";
 
 const T0 = 1_000_000;
 const DAY = 24 * 60 * 60 * 1000;

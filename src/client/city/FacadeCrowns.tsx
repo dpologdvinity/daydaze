@@ -7,7 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState, type JSX } from "react";
 import { PLACED_CROWNS } from "../../game/city/facadeCrowns.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { PropSet } from "../rooms/shared/Prop.tsx";
 import type { Player } from "../world/PlayerController.tsx";

@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { endScore, STONES } from "../../../game/curling.ts";
+import { endScore, STONES } from "../../../game/minigames/curling.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import {
   aimNow,

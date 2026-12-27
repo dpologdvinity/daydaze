@@ -4,7 +4,7 @@ Real-world movement rules for Daydaze: players cannot walk through cars or solid
 
 ## Intent and the Why
 
-Today, pedestrian collision in `src/game/area.ts` is pure 2D ground-plane polygons (`WalkArea.blockers`). Buildings, trees, lamp posts, market stalls, park pieces, and gas stations block walking, while kerb-parked cars (`PARKED_CARS`), the player's own parked car, stopped traffic, and most street furniture/clutter (`FURNITURE`, `CLUTTER`) do not. Vertical movement does not exist on land: `player.pos.y` stays `0`, and `src/client/world/jump.ts` only plays an in-place animation clip. Seats (`src/game/seats.ts`) only trigger when clicked or tapped, and city benches/picnic tables are missing from `SEATS`.
+Today, pedestrian collision in `src/game/world/area.ts` is pure 2D ground-plane polygons (`WalkArea.blockers`). Buildings, trees, lamp posts, market stalls, park pieces, and gas stations block walking, while kerb-parked cars (`PARKED_CARS`), the player's own parked car, stopped traffic, and most street furniture/clutter (`FURNITURE`, `CLUTTER`) do not. Vertical movement does not exist on land: `player.pos.y` stays `0`, and `src/client/world/jump.ts` only plays an in-place animation clip. Seats (`src/game/world/seats.ts`) only trigger when clicked or tapped, and city benches/picnic tables are missing from `SEATS`.
 
 This breaks immersion immediately when walking down a street. This design gives the game consistent, real-world physical rules without sacrificing multiplayer determinism, Node unit testability, or the low-tier frame budget.
 
@@ -109,7 +109,7 @@ export type SolidVolume = {
 
 Key spatial operations:
 
-- **8 m bucketed spatial grid** (mirroring `src/game/area.ts`) cached per static list via `WeakMap`, so city queries only test nearby volumes.
+- **8 m bucketed spatial grid** (mirroring `src/game/world/area.ts`) cached per static list via `WeakMap`, so city queries only test nearby volumes.
 - **Dynamic query list** for cars (parked + player car + slow traffic) checked via a small reusable scratch buffer with zero per-frame allocations.
 - **Signed distance / push-out** helpers for circle-vs-OBB, circle-vs-cylinder, and circle-vs-polygon, returning minimum translation vector (MTV) and outward normal.
 - **Support height query** (`supportAt(solids, x, z, feetY, bodyRadius)`): returns the highest `topY` under the player's footprint where `topY <= feetY + KNEE_HEIGHT` (plus base ground level `groundY`).
@@ -156,7 +156,7 @@ Build oriented boxes per `BodyKey` (`sedan`, `hatch`, `suv`, `coupe`, `sports`, 
   - `SEATS`, `WALK_IN_SEATS`, and `homeSeats` generate `role: "seat"` volumes sized around each cushion footprint and height (`seat.height`, typically `0.45–0.50 m`).
   - Room-specific climbable furniture (e.g., apartment sofas/tables/beds, café tables) can opt into explicit `topY` heights in Phase 5 without changing the solver.
 
-### 4. Auto-Sit Rules (`src/game/seats.ts` & `src/client/world/Seats.tsx`)
+### 4. Auto-Sit Rules (`src/game/world/seats.ts` & `src/client/world/Seats.tsx`)
 
 - **Trigger (front/seat side only)**: Walking horizontally into a `role: "seat"` solid at feet elevation near `seat.baseY` (within `<= 0.30 m` vertically, so jumping/standing on top of a bench does **not** pull you into a sit) triggers auto-sit **only when approaching from the open front/seat side** — i.e., the contact vector from seat center to player aligns with `seatFacing` (dot product `> 0.35`, roughly `±70°` front arc; back and sides act as solid walls). This check runs **before** knee-high auto-step-up so walking into a `0.45–0.50 m` chair seats you instead of stepping onto it. Pressing jump/climb still lets you climb onto the bench/chair top.
 - **Eligible seat types**: Chairs, benches (`bench`, `boardbench`, `picnic-table` benches), sofas, bar stools (even `0.80 m` height, when approached from the open side), `chaise` loungers (auto-lie), and beds (`lie?: true`, auto-lie from an open side). Ground `BLANKET_SEATS` stay walkable (no auto-sit when crossing a blanket; click/button still sits).
@@ -166,7 +166,7 @@ Build oriented boxes per `BodyKey` (`sedan`, `hatch`, `suv`, `coupe`, `sports`, 
 - **Occupied seats**: Skip auto-sit on seats occupied by an NPC diner (`FOOD_DINERS`, `VENUE_FOLK`) or another player, falling back to plain solid blocking.
 - **Click-to-sit**: Continues working unchanged. Clicking a seat walks to `approach` and sits; walking straight into its front side also sits immediately.
 
-### 5. Fixed-Step 3D Solver (`src/game/walker.ts` + `src/game/solids.ts`)
+### 5. Fixed-Step 3D Solver (`src/game/world/walker.ts` + `src/game/solids.ts`)
 
 Extend `Walker` with minimal vertical state (defaults keep all existing tests passing):
 
@@ -247,7 +247,7 @@ Per fixed step (`SIM_STEP = 1 / SIM_HZ`):
 
 Each phase ships as its own small, reviewable PR:
 
-1. **Phase 1 — Pure 3D solid solver (`src/game/solids.ts`, `src/game/walker.ts`)**:
+1. **Phase 1 — Pure 3D solid solver (`src/game/solids.ts`, `src/game/world/walker.ts`)**:
    - `SolidVolume`, spatial grid, OBB/cylinder/polygon push-out, `supportAt`, `climbTarget`.
    - Extend `Walker` with `y`, `vy`, `grounded`, `climb`, gravity, knee auto-step, waist climb, unstick.
    - Unit tests covering all height tiers, diagonal sliding, tunneling prevention, and zero-overlap recovery.

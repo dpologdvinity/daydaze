@@ -2,11 +2,15 @@
 // interactive seats so PlayerController and Seats avoid pulling heavy city
 // data (dressing, clutter, vegetation, solidDimensions) into the initial bundle.
 import { useSyncExternalStore } from "react";
-import type { WalkArea } from "../../game/area.ts";
-import type { Seat } from "../../game/seats.ts";
+import type { WalkArea } from "../../game/world/area.ts";
+import type { Seat } from "../../game/world/seats.ts";
 import type { SolidVolume } from "../../game/solids.ts";
-import type { Vec2 } from "../../game/walk.ts";
-import type { Step3DOptions, Step3DResult, Walker } from "../../game/walker.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
+import type {
+  Step3DOptions,
+  Step3DResult,
+  Walker,
+} from "../../game/world/walker.ts";
 
 export type Step3DFn = (
   walker: Walker,

@@ -1,7 +1,7 @@
 // The source ledger in a scrollable menu sheet; the native dialog owns keyboard focus.
 import { useEffect, useRef, type JSX } from "react";
-import { activeTier } from "../../game/age.ts";
-import { creditsFor } from "../../game/credits.ts";
+import { activeTier } from "../../game/core/age.ts";
+import { creditsFor } from "../../game/core/credits.ts";
 
 export function CreditsPanel({
   onClose,

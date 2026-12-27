@@ -15,7 +15,7 @@ import {
   type JSX,
 } from "react";
 import * as THREE from "three";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   BOUNDS,
   PET_SHOW_DISPLAY,
@@ -34,12 +34,12 @@ import {
   type Habitat,
   type Species,
   type Rect,
-} from "../../game/zoo.ts";
+} from "../../game/venues/outdoors/zoo.ts";
 import { surface } from "../city/worldTexture.ts";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 import { useQuality } from "../world/quality.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
@@ -48,7 +48,7 @@ import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenueFolk } from "./shared/VenueFolk.tsx";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";
@@ -56,10 +56,10 @@ import { RoomSky } from "./shared/RoomSky.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { tick, zooAnimals, zooView } from "./zoo/session.ts";
-import type { Vec2 } from "../../game/walk.ts";
-import type { LandKind } from "../../game/creatures.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
+import type { LandKind } from "../../game/venues/outdoors/creatures.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
-import { nextDelay, pickCall } from "../../game/zooSounds.ts";
+import { nextDelay, pickCall } from "../../game/venues/outdoors/zooSounds.ts";
 import { Creature } from "../creatures/Creature.tsx";
 import { Scatter } from "./zoo/Scatter.tsx";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";

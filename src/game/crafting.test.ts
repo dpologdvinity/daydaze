@@ -6,8 +6,13 @@ import {
   loadSave,
   serializeSave,
   adoptStoredSave,
-} from "./save.ts";
-import { cleanPot, GLAZES, TARGETS, type FiredPot } from "./pottery.ts";
+} from "./core/save.ts";
+import {
+  cleanPot,
+  GLAZES,
+  TARGETS,
+  type FiredPot,
+} from "./minigames/pottery.ts";
 import { scorePrize, applyPrize } from "./progression/activities.ts";
 import { rebaseHobbyMaterials } from "./progression/hobbyMilestones.ts";
 import {

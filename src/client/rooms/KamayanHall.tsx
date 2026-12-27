@@ -26,8 +26,8 @@ import {
   SOFA,
   TABLE,
   VIDEOKE,
-} from "../../game/kamayanHall.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+} from "../../game/venues/outdoors/kamayanHall.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";

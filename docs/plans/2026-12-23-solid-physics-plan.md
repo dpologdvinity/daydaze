@@ -42,8 +42,8 @@
 
 - Create: `src/game/solids.ts` — `SolidShape`, `SolidRole`, `SolidVolume`, 8 m WeakMap-cached spatial index, circle-vs-OBB/cylinder/poly MTV push-out, `supportAt`, `climbTarget`, `autoSitCandidate`, `unstickFromSolids`.
 - Create: `src/game/solids.test.ts` — unit tests for shapes, grid indexing, support height, climb cone/headroom, auto-sit front-cone vs back/side, tunneling, unstick.
-- Modify: `src/game/walker.ts` — add optional/defaulted vertical & seat-exit fields (`y`, `vy`, `grounded`, `supportId`, `climb`, `lastSeatId`, `seatExitCooldown`) and `stepWalker3D` (keeping `stepWalker` backward compatible).
-- Modify: `src/game/walker.test.ts` — add tests for knee auto-step, waist climb, too-tall block, gravity landing, exit grace, and step subdivision.
+- Modify: `src/game/world/walker.ts` — add optional/defaulted vertical & seat-exit fields (`y`, `vy`, `grounded`, `supportId`, `climb`, `lastSeatId`, `seatExitCooldown`) and `stepWalker3D` (keeping `stepWalker` backward compatible).
+- Modify: `src/game/world/walker.test.ts` — add tests for knee auto-step, waist climb, too-tall block, gravity landing, exit grace, and step subdivision.
 
 ### Phase 2 (PR 2 — Measured bounds, ground heights, city static solids, parked cars, routing)
 
@@ -54,7 +54,7 @@
 - Modify: `src/game/city/furniture.ts` — promote `FURNITURE_RANGE.bicycle` from `[0, 50]` to `[22, 50]` (uses `bicycle-lo.glb`) + verify `src/game/city/budget.test.ts`.
 - Create: `src/game/city/citySolids.ts` — builds `CITY_SOLIDS` from `CITY_BLOCKERS`, `FURNITURE`, `CLUTTER`, and ground `STREET_FURNITURE` (excluding elevated props, `low: 0` ivy/herbs, arch centers, and duplicates) + `src/game/city/citySolids.test.ts` (spawn/doorway/arch audit).
 - Modify: `src/game/city/carRoute.ts` + `src/game/city/carRoute.test.ts` — consult `CITY_SOLIDS` + `PARKED_CAR_SOLIDS` so "Get in car" walks around parked cars and street props.
-- Modify: `src/game/seats.ts` (in `withOpenApproach`) — check `CITY_SOLIDS` for city seats so seat approach points never sit inside a parked prop.
+- Modify: `src/game/world/seats.ts` (in `withOpenApproach`) — check `CITY_SOLIDS` for city seats so seat approach points never sit inside a parked prop.
 
 ### Phase 3 (PR 3 — Client verticality, climbing, gravity, parked cars)
 
@@ -66,13 +66,13 @@
 ### Phase 4 (PR 4 — Auto-sit & city benches)
 
 - Create: `src/game/city/citySeats.ts` — generates `Seat` records from `FURNITURE` `bench`, `boardbench`, `picnic-table`, and `chaise` (multiple slots per 2 m bench; `lie: true` on `chaise`), plus `src/game/city/citySeats.test.ts`.
-- Modify: `src/game/seats.ts` — merge `CITY_FURNITURE_SEATS` into `seatsIn("city")`, exclude `BLANKET_SEATS` from auto-sit solid roles, build `seatSolidsOf(room, seats)` helper emitting `role: "seat"` with `seatFacing`.
+- Modify: `src/game/world/seats.ts` — merge `CITY_FURNITURE_SEATS` into `seatsIn("city")`, exclude `BLANKET_SEATS` from auto-sit solid roles, build `seatSolidsOf(room, seats)` helper emitting `role: "seat"` with `seatFacing`.
 - Modify: `src/client/world/Seats.tsx` & `src/client/world/PlayerController.tsx` — share `sitInSeat(seat)` helper; trigger auto-sit when `stepWalker3D` returns `autoSit`; set `lastSeatId` and `seatExitCooldown` on stand-up.
 
 ### Phase 5 (PR 5 — Stopped traffic & indoor furniture heights)
 
 - Modify: `src/client/city/Traffic.tsx` — publish slow/halted `TrafficCar` (`|speed| < MIN_HIT_SPEED`) into `carSolidStore` using reusable scratch arrays (zero per-frame allocations).
-- Modify: `src/game/walker.ts` — optional support horizontal delta carry for slow-moving car support (`< 3 m/s`) and knock-off callback when exceeding threshold.
+- Modify: `src/game/world/walker.ts` — optional support horizontal delta carry for slow-moving car support (`< 3 m/s`) and knock-off callback when exceeding threshold.
 - Modify: room/walk-in furniture definitions (`src/game/home/decor.ts`, walk-in interiors) to supply climbable `topY` heights and enable `stepWalker3D` + `JUMP_CODES` climbing in standalone rooms (e.g., `apartment`).
 
 ### Phase 6 (PR 6 — Driving parity #765 & online `y` sync)
@@ -119,7 +119,7 @@
       Expected: FAIL (`Cannot find module './solids.ts'`).
 
 - [ ] **Step 3: Implement `src/game/solids.ts`**
-      Use an 8 m bucketed WeakMap grid for `statics`, identical to `src/game/area.ts`. Transform circle centers into local OBB space (`dx = cx - obb.cx`, `dz = cz - obb.cz`, un-rotate by `obb.yaw`) for exact corner/face MTV. Keep scratch objects module-private and avoid allocations in `queryNearbySolids` and `circleVsSolidMtv`.
+      Use an 8 m bucketed WeakMap grid for `statics`, identical to `src/game/world/area.ts`. Transform circle centers into local OBB space (`dx = cx - obb.cx`, `dz = cz - obb.cz`, un-rotate by `obb.yaw`) for exact corner/face MTV. Keep scratch objects module-private and avoid allocations in `queryNearbySolids` and `circleVsSolidMtv`.
 
 - [ ] **Step 4: Run tests to verify pass**
       Run: `node --experimental-strip-types --test src/game/solids.test.ts`
@@ -128,12 +128,12 @@
 - [ ] **Step 5: Commit**
       `git add src/game/solids.ts src/game/solids.test.ts && git commit -m "feat(game): add pure 3D solid volume solver"`
 
-### Task 2: Extend `src/game/walker.ts` with `stepWalker3D`
+### Task 2: Extend `src/game/world/walker.ts` with `stepWalker3D`
 
 **Files:**
 
-- Modify: `src/game/walker.ts`
-- Modify: `src/game/walker.test.ts`
+- Modify: `src/game/world/walker.ts`
+- Modify: `src/game/world/walker.test.ts`
 
 **Interfaces:**
 
@@ -146,7 +146,7 @@
   - `JUMP_VY = 5.1` (apex `~0.65 m` at `GRAVITY = 20 m/s²`), `stepWalker3D(walker, area, intent, dt, speedScale, options): Step3DResult`.
   - `markSeatExit(walker: Walker, seatId: string): void` (sets `lastSeatId`, `seatExitCooldown = SEAT_EXIT_GRACE`).
 
-- [ ] **Step 1: Write failing tests in `src/game/walker.test.ts`**
+- [ ] **Step 1: Write failing tests in `src/game/world/walker.test.ts`**
       Cover:
   - Knee-high box (`topY = 0.40`): walking into it auto-steps `walker.y` up to `0.40` and `grounded === true`.
   - Curb step-down (`0.14 -> 0.04`): snaps cleanly to `0.04` while staying `grounded === true` (`<= STEP_DOWN_SNAP`).
@@ -158,18 +158,18 @@
   - Jumping onto a seat (`jumpPressed: true` near seat) climbs onto `y = 0.48` without triggering `autoSit`.
 
 - [ ] **Step 2: Run test to verify it fails**
-      Run: `node --experimental-strip-types --test src/game/walker.test.ts`
+      Run: `node --experimental-strip-types --test src/game/world/walker.test.ts`
       Expected: FAIL (`stepWalker3D` not exported).
 
-- [ ] **Step 3: Implement `stepWalker3D` and `markSeatExit` in `src/game/walker.ts`**
+- [ ] **Step 3: Implement `stepWalker3D` and `markSeatExit` in `src/game/world/walker.ts`**
       Follow the 6-step order from Spec §5: (1) advance active climb, (2) jump/climb press (`climbTarget` before normal hop), (3) subdivided horizontal step checking front-side seats before `[feetY + KNEE_HEIGHT, feetY + BODY_HEIGHT]` solid MTV + wall-slide, (4) knee step-up & `STEP_DOWN_SNAP`, (5) gravity & landing, (6) `unstickFromSolids` safety at step start. Leave existing `stepWalker` untouched so flat rooms keep passing until migrated.
 
 - [ ] **Step 4: Run tests to verify pass**
-      Run: `node --experimental-strip-types --test src/game/walker.test.ts src/game/solids.test.ts`
+      Run: `node --experimental-strip-types --test src/game/world/walker.test.ts src/game/solids.test.ts`
       Expected: PASS.
 
 - [ ] **Step 5: Commit**
-      `git add src/game/walker.ts src/game/walker.test.ts && git commit -m "feat(game): add stepWalker3D with gravity, climbing, and seat triggers"`
+      `git add src/game/world/walker.ts src/game/world/walker.test.ts && git commit -m "feat(game): add stepWalker3D with gravity, climbing, and seat triggers"`
 
 ---
 
@@ -253,7 +253,7 @@
 - Create: `src/game/city/citySolids.test.ts`
 - Modify: `src/game/city/carRoute.ts`
 - Modify: `src/game/city/carRoute.test.ts`
-- Modify: `src/game/seats.ts` (`withOpenApproach`)
+- Modify: `src/game/world/seats.ts` (`withOpenApproach`)
 
 **Interfaces:**
 
@@ -279,14 +279,14 @@
       Run: `node --experimental-strip-types --test src/game/city/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/carRoute.test.ts`
 
 - [ ] **Step 3: Implement `carSolids.ts`, `citySolids.ts`, update `carRoute.ts` and `seats.ts:withOpenApproach`**
-      Update `withOpenApproach` in `src/game/seats.ts` to reject approach points blocked by `CITY_SOLIDS` (at floor height) in addition to `isBlocked`.
+      Update `withOpenApproach` in `src/game/world/seats.ts` to reject approach points blocked by `CITY_SOLIDS` (at floor height) in addition to `isBlocked`.
 
 - [ ] **Step 4: Run tests to verify pass**
-      Run: `node --experimental-strip-types --test src/game/city/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/carRoute.test.ts src/game/seats.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/carRoute.test.ts src/game/world/seats.test.ts`
       Expected: PASS.
 
 - [ ] **Step 5: Commit**
-      `git add src/game/city/carSolids.ts src/game/city/carSolids.test.ts src/game/city/citySolids.ts src/game/city/citySolids.test.ts src/game/city/carRoute.ts src/game/city/carRoute.test.ts src/game/seats.ts && git commit -m "feat(city): add static city solids, car OBBs, and solid-aware routing"`
+      `git add src/game/city/carSolids.ts src/game/city/carSolids.test.ts src/game/city/citySolids.ts src/game/city/citySolids.test.ts src/game/city/carRoute.ts src/game/city/carRoute.test.ts src/game/world/seats.ts && git commit -m "feat(city): add static city solids, car OBBs, and solid-aware routing"`
 
 ---
 
@@ -337,7 +337,7 @@
 
 - Create: `src/game/city/citySeats.ts`
 - Create: `src/game/city/citySeats.test.ts`
-- Modify: `src/game/seats.ts`
+- Modify: `src/game/world/seats.ts`
 - Modify: `src/client/world/Seats.tsx`
 - Modify: `src/client/world/PlayerController.tsx`
 
@@ -348,7 +348,7 @@
   - `CITY_FURNITURE_SEATS: readonly Seat[]` (multiple seat slots per 2 m `bench`/`boardbench`, 2 opposing bench rows per `picnic-table`, `lie: true` on `chaise`).
   - `seatSolidsOf(seats: readonly Seat[]): SolidVolume[]` (skips `BLANKET_SEATS`; sets `role: "seat"`, `climbable: true`, `seatId`, `seatFacing: [Math.sin(yaw), Math.cos(yaw)]`, `baseY: groundHeightAt(...)` in city or `0` in rooms).
 
-- [ ] **Step 1: Write failing tests in `src/game/city/citySeats.test.ts` and `src/game/seats.test.ts`**
+- [ ] **Step 1: Write failing tests in `src/game/city/citySeats.test.ts` and `src/game/world/seats.test.ts`**
       Assert:
   - Every city `bench` and `boardbench` yields >= 2 seat slots facing outward along its rendered yaw.
   - `chaise` seats have `lie: true`.
@@ -356,13 +356,13 @@
   - `seatSolidsOf` attaches accurate unit `seatFacing` matching `seat.yaw`.
 
 - [ ] **Step 2: Run tests to verify failure**
-      Run: `node --experimental-strip-types --test src/game/city/citySeats.test.ts src/game/seats.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/citySeats.test.ts src/game/world/seats.test.ts`
 
 - [ ] **Step 3: Implement `citySeats.ts`, `seatSolidsOf`, shared `sitInSeat(seat)` helper in `Seats.tsx`, and hook `autoSit` + `markSeatExit` in `PlayerController.tsx`**
       Ensure standing up from any chair/bench via WASD calls `markSeatExit(player.walk, currentSeatId)` so the player never re-sits immediately.
 
 - [ ] **Step 4: Run tests to verify pass**
-      Run: `node --experimental-strip-types --test src/game/city/citySeats.test.ts src/game/seats.test.ts src/game/walker.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/citySeats.test.ts src/game/world/seats.test.ts src/game/world/walker.test.ts`
       Expected: PASS.
 
 - [ ] **Step 5: Push PR, verify CI screenshots of auto-sit on a city bench and jumping onto a bench top**
@@ -377,7 +377,7 @@
 
 - Modify: `src/client/city/Traffic.tsx`
 - Modify: `src/client/city/carSolidStore.ts`
-- Modify: `src/game/walker.ts`
+- Modify: `src/game/world/walker.ts`
 - Modify: `src/game/home/decor.ts` (and room solid lists for walk-in venues + `apartment`)
 - Modify: `src/client/world/PlayerController.tsx`
 

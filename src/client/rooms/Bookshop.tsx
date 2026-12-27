@@ -17,9 +17,9 @@ import {
   CLERK,
   COUNTER,
   FIRE,
-} from "../../game/bookshop.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/dining/bookshop.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { buildBookshop, ceilingMaterial, H } from "./bookshop/build.ts";

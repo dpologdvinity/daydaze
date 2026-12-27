@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { RUN_SECONDS } from "../../../game/skate.ts";
+import { RUN_SECONDS } from "../../../game/minigames/skate.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { bail, dropIn, runTime, skate, trick } from "./session.ts";
 

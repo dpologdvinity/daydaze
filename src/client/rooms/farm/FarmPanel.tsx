@@ -10,7 +10,7 @@ import {
   FARM_SPECIES,
   plotGrowth,
   type CropId,
-} from "../../../game/farm.ts";
+} from "../../../game/venues/outdoors/farm.ts";
 import { readFlags } from "../../flags.ts";
 import { useFarmState } from "./farmSession.ts";
 

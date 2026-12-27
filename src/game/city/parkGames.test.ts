@@ -5,9 +5,9 @@ import { CITY_AREA } from "./layout.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { groundHeightAt } from "./ground.ts";
 import { BODY_HEIGHT, KNEE_HEIGHT, circleVsSolidMtv } from "../solids.ts";
-import { BODY_RADIUS } from "../areaTypes.ts";
-import { clampToArea, isBlocked } from "../area.ts";
-import type { Vec2 } from "../walk.ts";
+import { BODY_RADIUS } from "../world/areaTypes.ts";
+import { clampToArea, isBlocked } from "../world/area.ts";
+import type { Vec2 } from "../world/walk.ts";
 import {
   FIELD_GATE,
   FIELD_GAMES,

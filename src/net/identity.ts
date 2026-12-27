@@ -1,5 +1,5 @@
 // Who a session belongs to, as the server reports it.
-import { isValidDisplayName } from "../game/save.ts";
+import { isValidDisplayName } from "../game/core/save.ts";
 import { isNetworkId } from "./networkProtocol.ts";
 
 /** Who a session belongs to, as the server reports it. */

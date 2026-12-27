@@ -3,7 +3,7 @@
 // (kamayan/Stove.tsx).
 
 import { cookOff } from "../../net/cookOff.ts";
-import { COOKOFF } from "../../../game/cookOff.ts";
+import { COOKOFF } from "../../../game/minigames/cookOff.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 
 /** The cook-off's order session. */

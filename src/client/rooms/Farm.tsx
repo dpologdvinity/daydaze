@@ -28,12 +28,12 @@ import {
   plotGrowth,
   type CropId,
   type PlotState,
-} from "../../game/farm.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/outdoors/farm.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 import { useQuality } from "../world/quality.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";

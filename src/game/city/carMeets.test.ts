@@ -9,7 +9,7 @@ import {
   cleanCarMeetJournal,
   mergeCarMeetJournal,
 } from "./carMeets.ts";
-import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "../core/save.ts";
 
 test("a shared 15-minute slot rotates sites and themes", () => {
   const first = meetAt(0),

@@ -13,7 +13,7 @@
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
-import { FOOD_TABLES } from "../../../game/seats.ts";
+import { FOOD_TABLES } from "../../../game/world/seats.ts";
 import { ADULT_OK } from "../../adult.ts";
 import { surface } from "../../city/worldTexture.ts";
 import type { PickHandler } from "../shared/Floor.tsx";

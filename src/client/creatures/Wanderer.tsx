@@ -9,10 +9,13 @@ import {
   newWanderer,
   stepWanderer,
   turnToward,
-} from "../../game/creature.ts";
-import { MOOD_CLIP, type LandKind } from "../../game/creatures.ts";
-import { loopAt, type Rect } from "../../game/zoo.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/venues/outdoors/creature.ts";
+import {
+  MOOD_CLIP,
+  type LandKind,
+} from "../../game/venues/outdoors/creatures.ts";
+import { loopAt, type Rect } from "../../game/venues/outdoors/zoo.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 

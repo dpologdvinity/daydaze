@@ -4,7 +4,7 @@
 // bus's music output; a controller without a context stays silent and never
 // throws.
 
-import type { TrackId } from "../game/trackId.ts";
+import type { TrackId } from "../game/world/trackId.ts";
 import { getAudioContextClass } from "./audioContextClass.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 import {

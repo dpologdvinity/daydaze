@@ -16,7 +16,7 @@ import {
   type DanceMove,
   type Pose,
 } from "./moves.ts";
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 
 const FRAME = 1 / 60;
 const EPS = 1e-9;

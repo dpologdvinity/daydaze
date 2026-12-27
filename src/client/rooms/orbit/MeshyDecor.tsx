@@ -6,8 +6,8 @@ import {
   ISLAND_BLOCKER,
   LOUNGE_ISLAND,
   ORRERY_SCALE,
-} from "../../../game/orbit.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+} from "../../../game/venues/nightlife/orbit.ts";
+import { meshyDir } from "../../../game/world/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";

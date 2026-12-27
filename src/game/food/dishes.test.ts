@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { DISHES, dishUrl, isDishId } from "./dishes.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 
 test("every dish has a model file and a table-sized fit box", () => {
   for (const id of typedKeys(DISHES)) {

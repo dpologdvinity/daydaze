@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { createElement, createRef, type RefObject } from "react";
-import type { WalkArea } from "../../game/areaTypes.ts";
+import type { WalkArea } from "../../game/world/areaTypes.ts";
 import { newWanderGoal, wanderGoal } from "../../game/idleWander.ts";
 import type { NpcBody } from "../../game/npcBodies.ts";
 import { mountR3f, type Mounted } from "../testing/mountR3f.test.ts";

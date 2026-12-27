@@ -9,7 +9,7 @@
 // Built once in `useMemo`.
 
 import * as THREE from "three";
-import { OUTFIT_COLORS } from "../../../game/look.ts";
+import { OUTFIT_COLORS } from "../../../game/avatar/look.ts";
 import {
   BOUNDS,
   COUNTER,
@@ -19,7 +19,7 @@ import {
   RAIL_LENGTH,
   ROUND_RACKS,
   WALL_SHELF,
-} from "../../../game/thriftTemple.ts";
+} from "../../../game/venues/dining/thriftTemple.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

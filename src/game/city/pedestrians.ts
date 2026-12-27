@@ -3,12 +3,12 @@
 // late joins do not restart it.
 // The renderer draws only the few nearest the player.
 import { quietAt } from "./weather.ts";
-import type { Look } from "../look.ts";
+import type { Look } from "../avatar/look.ts";
 import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
-import { NPC_GAITS, gaitOf } from "../gaits.ts";
-import type { Vec2 } from "../walk.ts";
-import type { LandKind } from "../creatures.ts";
+import { NPC_GAITS, gaitOf } from "../avatar/gaits.ts";
+import type { Vec2 } from "../world/walk.ts";
+import type { LandKind } from "../venues/outdoors/creatures.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { PARK, PARK_FOUNTAIN } from "./park.ts";
 import { daylightAt } from "./daylight.ts";
@@ -22,7 +22,7 @@ import {
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { BUS_STOPS } from "./transit.ts";
 import { QUEUE_SPOTS } from "./queues.ts";
-import { isBlocked } from "../area.ts";
+import { isBlocked } from "../world/area.ts";
 import {
   BUILDINGS,
   CITY_AREA,

@@ -7,20 +7,20 @@
 import { Sheet } from "./kit/index.ts";
 import { useEffect, useRef, type CSSProperties, type JSX } from "react";
 import { playStreakMilestone } from "../../audio/streakSound.ts";
-import { dayOf } from "../../game/challenges.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import {
   flameTier,
   liveStreak,
   STREAK_REWARDS,
   type StreakReward,
   type StreakSave,
-} from "../../game/streak.ts";
+} from "../../game/economy/streak.ts";
 import {
   calendar,
   freezeReady,
   nextMilestone,
   type DayState,
-} from "../../game/streakCalendar.ts";
+} from "../../game/economy/streakCalendar.ts";
 import { usePrefersReducedMotion } from "../motion.ts";
 import { streakDesk } from "./Streak.tsx";
 

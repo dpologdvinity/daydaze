@@ -30,7 +30,7 @@ This spec adds distinct procedural Web Audio synthesis for:
    - Park paths, sidewalks, streets -> `pavement` (maps to `hard`)
 
 2. **Room Floors:**
-   - Underfoot room surfaces are mapped via `roomSurface(roomId)` in `src/game/surface.ts` (`wood`, `tile`, `metal`, `gravel`, `soft`, `hard`, `puddle`), defaulting to `hard` pavement/flooring when unspecified.
+   - Underfoot room surfaces are mapped via `roomSurface(roomId)` in `src/game/core/surface.ts` (`wood`, `tile`, `metal`, `gravel`, `soft`, `hard`, `puddle`), defaulting to `hard` pavement/flooring when unspecified.
    - Beach areas such as `open-water` map to `soft` (dry sand), while submerged water venues (e.g. `mermaid-cove`) map to `puddle`.
 
 3. **Water Wading:**

@@ -7,7 +7,7 @@ import {
   type AppearanceCase,
 } from "../src/client/avatar/appearanceCases.ts";
 
-import { setActiveTier } from "../src/game/age.ts";
+import { setActiveTier } from "../src/game/core/age.ts";
 
 const TIMEOUT = 90_000;
 

@@ -1,5 +1,5 @@
 // The dome's Hot Shots session: a timed basketball shootout with aim and power
-// sweeps, scored by `game/hoops.ts`.
+// sweeps, scored by `game/minigames/hoops.ts`.
 import {
   AIM_LIMIT,
   GAME_SECONDS,
@@ -10,7 +10,7 @@ import {
   spotFor,
   type ShotKind,
   type ShotResult,
-} from "../../../game/hoops.ts";
+} from "../../../game/minigames/hoops.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";

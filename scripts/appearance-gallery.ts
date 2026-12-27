@@ -13,7 +13,7 @@ import {
   type AppearanceCase,
 } from "../src/client/avatar/appearanceCases.ts";
 
-import { setActiveTier } from "../src/game/age.ts";
+import { setActiveTier } from "../src/game/core/age.ts";
 
 function escapeHtml(text: string): string {
   return text

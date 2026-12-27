@@ -9,7 +9,10 @@ import { capRetryTimeout, recordTestMap, repoPath } from "../tests/test-map.ts";
 
 test("repoPath maps dev-server URLs to repo files", () => {
   const url = (p: string) => `http://localhost:5173${p}`;
-  assert.equal(repoPath(url("/src/game/zoo.ts?t=1")), "src/game/zoo.ts");
+  assert.equal(
+    repoPath(url("/src/game/venues/outdoors/zoo.ts?t=1")),
+    "src/game/venues/outdoors/zoo.ts",
+  );
   // the client imports server/src/chatFilter.ts, so select-tests can match it
   assert.equal(
     repoPath(url("/server/src/chatFilter.ts")),

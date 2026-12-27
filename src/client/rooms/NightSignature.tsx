@@ -1,4 +1,4 @@
-// The one strong visual each weekly night carries (src/game/nightLook.ts):
+// The one strong visual each weekly night carries (src/game/venues/nightlife/nightLook.ts):
 // - NightGrade darkens the room's own lights and sky, and (blacklight) makes
 //   saturated colors and whites fluoresce, so the room reads as that night.
 // - Lasers: a canopy of colored beams sweeping the hall from the ceiling.
@@ -14,7 +14,7 @@ import {
   confettiAt,
   laserAim,
   type NightLook,
-} from "../../game/nightLook.ts";
+} from "../../game/venues/nightlife/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";
 import { patchBlacklight, uvGlow } from "./shared/blacklight.ts";
 import { rand, shapeTexture } from "./shared/nightSprites.ts";

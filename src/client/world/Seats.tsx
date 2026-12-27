@@ -2,14 +2,14 @@
 // plays the sit-down clip.
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import type { RoomId } from "../../game/rooms.ts";
-import { homeSeats, seatsIn, type Seat } from "../../game/seats.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
+import { homeSeats, seatsIn, type Seat } from "../../game/world/seats.ts";
 import {
   getCityGroundHeightAt,
   useCitySeats,
 } from "../city/cityStaticStore.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import type { WalkArea } from "../../game/area.ts";
+import type { WalkArea } from "../../game/world/area.ts";
 import { sitInSeat, walkTo, type Player } from "./PlayerController.tsx";
 
 /** Set by the dock's "Take a seat" button: sit on the nearest seat. */

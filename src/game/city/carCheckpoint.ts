@@ -1,8 +1,8 @@
 // Throttled driving checkpoints and safe resume spawns for active city drives
 // (e.g. reloading mid-drive or resuming a timed courier contract). Pure.
 
-import { clampToArea, type WalkArea } from "../area.ts";
-import type { Spawn } from "../rooms.ts";
+import { clampToArea, type WalkArea } from "../world/area.ts";
+import type { Spawn } from "../core/rooms.ts";
 import { exitPoint, type ParkedCar } from "./drive.ts";
 
 /** Minimum milliseconds between periodic driving checkpoint writes. */

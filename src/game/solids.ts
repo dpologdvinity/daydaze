@@ -2,8 +2,8 @@
 // MTV push-out, support height queries, climb target selection, front-side
 // auto-sit detection, and unstick recovery. No React or three.js.
 
-import { BODY_RADIUS } from "./areaTypes.ts";
-import { nearestPointOnPolygon, type Vec2 } from "./walk.ts";
+import { BODY_RADIUS } from "./world/areaTypes.ts";
+import { nearestPointOnPolygon, type Vec2 } from "./world/walk.ts";
 
 /** Maximum height in meters the player steps up automatically. */
 export const KNEE_HEIGHT = 0.5;
@@ -82,7 +82,7 @@ export type ClimbCandidate = {
   landing: readonly [number, number, number];
 };
 
-// Static solids are bucketed on an 8 m grid, matching `src/game/area.ts`.
+// Static solids are bucketed on an 8 m grid, matching `src/game/world/area.ts`.
 const BUCKET = 8;
 type SolidIndex = {
   buckets: Map<number, number[]>;

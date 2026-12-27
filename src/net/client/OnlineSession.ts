@@ -1,8 +1,8 @@
 // The browser's online session: joins a room copy, sends movement at 12 Hz,
 // interpolates remote players 100 ms in the past and reports its status.
-import { syncServerClock } from "../../game/clock.ts";
-import { validateLook, type Look } from "../../game/look.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
+import { syncServerClock } from "../../game/core/clock.ts";
+import { validateLook, type Look } from "../../game/avatar/look.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
 import type { Identity } from "../identity.ts";
 import {
   CLOSE_CODES,
@@ -17,7 +17,7 @@ import {
   type NetworkTransport,
 } from "../roomNetworkSync.ts";
 import type { Api, ApiResult, Report, RoomCopies, RoomCopy } from "./api.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import type { SaveV1 } from "../../game/core/save.ts";
 import type { Schedule, TransportStatus } from "./WebSocketTransport.ts";
 
 /** 12 Hz stays under the server's 15/s movement bucket. */

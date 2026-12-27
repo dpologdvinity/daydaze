@@ -24,7 +24,7 @@ the fix is to make the clock and the starting state shared.
   non-negative integer within the `Date` range; anything else drops the field
   (older servers send none).
 - `OnlineSession` turns it into an offset (`time - local now`) and hands it to
-  `setClockOffset` in `src/game/clock.ts`. `wallSeconds()` is
+  `setClockOffset` in `src/game/core/clock.ts`. `wallSeconds()` is
   `(Date.now() + offset) / 1000`, so pedestrians, lights, dance-offs, fireworks
   and the parade all read server time with no other change. Offline the offset
   stays 0 and `clockSynced()` is false: the single-player path is untouched.

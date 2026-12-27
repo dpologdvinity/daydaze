@@ -5,8 +5,8 @@ import {
   cleanBody,
   clampTrait,
   type BodyShape,
-} from "../../game/body.ts";
-import { decodeFace } from "../../game/look.ts";
+} from "../../game/avatar/body.ts";
+import { decodeFace } from "../../game/avatar/look.ts";
 
 /** How a mesh is split into pieces: its disconnected islands, or body regions. */
 export type SplitMode = "islands" | "regions";

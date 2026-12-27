@@ -19,9 +19,9 @@ import {
   STALLS,
   STORES,
   TABLE_SEATS,
-} from "../../../game/galleria.ts";
-import type { Look } from "../../../game/look.ts";
-import { turnToward } from "../../../game/creature.ts";
+} from "../../../game/venues/outdoors/galleria.ts";
+import type { Look } from "../../../game/avatar/look.ts";
+import { turnToward } from "../../../game/venues/outdoors/creature.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useServiceStatus } from "../../city/daylight.ts";
 import { holdItem } from "../../food/store.ts";

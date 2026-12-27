@@ -7,6 +7,6 @@ useDefault = true
 [allowlist]
 description = "Reviewed false positives"
 regexes = [
-  # a localStorage key name, not a credential (src/game/painting.ts)
+  # a localStorage key name, not a credential (src/game/minigames/painting.ts)
   '''daydaze-painting-v1''',
 ]

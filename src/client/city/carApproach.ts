@@ -1,6 +1,6 @@
 // Track ownership of the walk requested when approaching the city car.
-import type { Walker } from "../../game/walker.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Walker } from "../../game/world/walker.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { carApproachRouteWith } from "../../game/city/carRouteCore.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
 import { getCityStatics } from "./cityStaticStore.ts";

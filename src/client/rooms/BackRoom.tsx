@@ -17,10 +17,10 @@ import {
   FIREPLACE,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/backRoom.ts";
-import type { Look } from "../../game/look.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/nightlife/backRoom.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Kit } from "./food/real/kit.ts";
 import { hexTileMap } from "./real/bar.ts";
 import { buildBackRoom, SHELVES } from "./backroom/build.ts";

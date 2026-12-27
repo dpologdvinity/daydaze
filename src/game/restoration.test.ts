@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { restoreFurniture, cleanRestoration } from "./restoration.ts";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./core/save.ts";
 
 test("buy, clean, sand and finish an antique with reload between stages", () => {
   const base = { ...createDefaultSave("Mango"), coins: 100 };

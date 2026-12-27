@@ -4,14 +4,14 @@
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import {
   BAR,
   DANCE,
   DJ,
   PODIUM_TOP,
   PODIUMS,
-} from "../../../game/sugarRush.ts";
+} from "../../../game/venues/dining/sugarRush.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

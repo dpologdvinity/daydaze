@@ -2,11 +2,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
-import type { CropId } from "../../../game/farm.ts";
+import type { CropId } from "../../../game/venues/outdoors/farm.ts";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
-} from "../../../game/graphics.ts";
+} from "../../../game/core/graphics.ts";
 import { useQuality } from "../../world/quality.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { PropSet } from "../shared/Prop.tsx";

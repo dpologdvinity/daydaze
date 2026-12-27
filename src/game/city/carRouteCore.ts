@@ -2,9 +2,9 @@
 // direct stride when clear, compact local A* detour around curb props/cars,
 // and road network waypoints for long trips. Takes solids as an argument so
 // client bundles can keep city solid data in the lazy CityScene chunk.
-import { clampToArea, isBlocked, type WalkArea } from "../area.ts";
-import { BODY_RADIUS } from "../areaTypes.ts";
-import { portalAt } from "../portals.ts";
+import { clampToArea, isBlocked, type WalkArea } from "../world/area.ts";
+import { BODY_RADIUS } from "../world/areaTypes.ts";
+import { portalAt } from "../world/portals.ts";
 import {
   BODY_HEIGHT,
   KNEE_HEIGHT,
@@ -12,7 +12,7 @@ import {
   queryNearbySolids,
   type SolidVolume,
 } from "../solids.ts";
-import { stepTowards, type Vec2 } from "../walk.ts";
+import { stepTowards, type Vec2 } from "../world/walk.ts";
 import { groundHeightAt } from "./ground.ts";
 import { CITY_AREA, ROAD_NODES } from "./layout.ts";
 import { shortest, snapToRoad } from "./taxi.ts";

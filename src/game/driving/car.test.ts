@@ -2,7 +2,7 @@
 // steering turns yaw at speed, and walls keep the car out.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { TICK_HZ } from "./fixedStep.ts";
 import { stepCar, type CarInput, type CarState } from "./car.ts";
 import { carById } from "./roster.ts";

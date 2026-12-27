@@ -1,6 +1,6 @@
 // The workbench panel reads the pantry and saves completed craft runs via App.
 import type { CraftRun } from "../../../game/crafting.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { createStore } from "../shared/store.ts";
 
 export const craftDesk = createStore<{

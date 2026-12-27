@@ -1,5 +1,5 @@
 // Passengers over the room's game relay (codec and seat geometry in
-// src/game/passenger.ts): a driver offers a friend a ride from their card;
+// src/game/world/passenger.ts): a driver offers a friend a ride from their card;
 // the friend gets in and is carried along. Each frame `keepSeat` (run by
 // OnlinePeers) puts the passenger in the driver's passenger seat, from the
 // driver's own moves; a driver who parks, leaves or stops the ride lets the
@@ -11,7 +11,7 @@ import {
   passengerSeat,
   stepOut,
   type RideMessage,
-} from "../../game/passenger.ts";
+} from "../../game/world/passenger.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { driving } from "../world/driving.ts";

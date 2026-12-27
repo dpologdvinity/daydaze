@@ -6,7 +6,7 @@
 
 import { useMemo, type JSX } from "react";
 import * as THREE from "three";
-import type { Spot } from "../../../game/zoo.ts";
+import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
 import { Batch } from "../shared/batch.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
 import { CURB_Z, LAMPS, PLANTERS } from "./layout.ts";

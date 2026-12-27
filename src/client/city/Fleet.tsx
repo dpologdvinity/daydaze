@@ -1,4 +1,4 @@
-// The offshore fleet (src/game/ships.ts): downloaded ships at anchor, rocking
+// The offshore fleet (src/game/world/ships.ts): downloaded ships at anchor, rocking
 // on the swell. Each ship is one mesh with one material (a palette strip for
 // color, a second strip lighting only the windows, art/marina/build_fleet.py),
 // so a ship costs one draw call. `night` (0 by day, 1 at night) dims the hull
@@ -16,7 +16,7 @@ import {
   shipModel,
   shipPose,
   type ShipSpec,
-} from "../../game/ships.ts";
+} from "../../game/world/ships.ts";
 import { useReducedMotion } from "../motion.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { isMesh } from "../world/guards.ts";

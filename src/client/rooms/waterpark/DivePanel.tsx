@@ -5,7 +5,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { DIVES, TRICKS, total } from "../../../game/cliffDive.ts";
+import { DIVES, TRICKS, total } from "../../../game/minigames/cliffDive.ts";
 import { useNow, useEndOnUnmount, usePressKeys } from "../shared/useNow.ts";
 import {
   diving,

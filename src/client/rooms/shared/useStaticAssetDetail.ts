@@ -5,7 +5,7 @@ import { Vector3, type Group } from "three";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
-} from "../../../game/graphics.ts";
+} from "../../../game/core/graphics.ts";
 import { useQuality } from "../../world/quality.ts";
 
 export function useStaticAssetDetail() {

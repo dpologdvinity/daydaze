@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useRef, type JSX, type ReactNode } from "react";
 import * as THREE from "three";
 import type { FoodVenue } from "../../../../game/food/venues.ts";
-import { ROOMS, type RoomId } from "../../../../game/rooms.ts";
+import { ROOMS, type RoomId } from "../../../../game/core/rooms.ts";
 import { holdItem } from "../../../food/store.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import { Floor, type PickHandler } from "../../shared/Floor.tsx";

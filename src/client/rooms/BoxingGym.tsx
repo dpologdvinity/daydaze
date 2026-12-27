@@ -11,7 +11,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Kit } from "./food/real/kit.ts";
 import { wallFrame } from "./real/bar.ts";
 import { wallShell, dropCeiling } from "./real/civic.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 
 const BAGS = [
   [-5.5, 0, -3, 0],

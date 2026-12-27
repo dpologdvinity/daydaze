@@ -2,18 +2,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { existsSync } from "node:fs";
-import { createDefaultSave, loadSave } from "../save.ts";
-import { ownsGarment, ownsOutfit, unlockedLook } from "../shop.ts";
+import { createDefaultSave, loadSave } from "../core/save.ts";
+import { ownsGarment, ownsOutfit, unlockedLook } from "../economy/shop.ts";
 import {
   COURIER_OUTFIT,
   encodeWear,
   garment,
   outfitWear,
-} from "../wardrobe.ts";
+} from "../avatar/wardrobe.ts";
 import { NOT_WANTED, starsOf } from "../wanted/wanted.ts";
 import { onRoad } from "./drive.ts";
 import { CITY_AREA, COURIER_PHONES } from "./layout.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../world/walk.ts";
 import {
   COURIER_DEPOSIT,
   COURIER_REWARD,

@@ -1,8 +1,8 @@
 // The shared plan of every food interior: a 8 m wide room with the counter
 // on the back wall, the entrance at the front and one exit to the street.
 // Pure numbers, so the rooms and the city's storefront doors agree.
-import type { Vec2 } from "../walk.ts";
-import { vec2 } from "../typed.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { vec2 } from "../core/typed.ts";
 
 /** The walkable floor; the counter's front edge is the back boundary. */
 export const INTERIOR_FLOOR: readonly Vec2[] = [

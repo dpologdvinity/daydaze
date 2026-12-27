@@ -3,7 +3,7 @@
 // (reset onboarding / wipe localStorage save), and live cold energy slider.
 // Development only.
 import { useEffect, useState } from "react";
-import { SAVE_KEY } from "../../../game/save.ts";
+import { SAVE_KEY } from "../../../game/core/save.ts";
 import { coldDesk } from "../cold.ts";
 import { react } from "../reaction.ts";
 import { Section, SliderRow } from "./widgets.tsx";

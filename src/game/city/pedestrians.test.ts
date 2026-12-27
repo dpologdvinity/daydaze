@@ -4,9 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { naturalPace } from "../dance/clips.ts";
 import { walkRate } from "../dance/stride.ts";
-import { gaitOf } from "../gaits.ts";
-import { modelSuffix, validateLook } from "../look.ts";
-import { GARMENTS, decodeWear, encodeWear, garment } from "../wardrobe.ts";
+import { gaitOf } from "../avatar/gaits.ts";
+import { modelSuffix, validateLook } from "../avatar/look.ts";
+import {
+  GARMENTS,
+  decodeWear,
+  encodeWear,
+  garment,
+} from "../avatar/wardrobe.ts";
 import { MEN_HAIR, WOMEN_HAIR, rand, streetLook } from "./streetLook.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { QUEUE_SPOTS } from "./queues.ts";
@@ -212,7 +217,7 @@ test("every pedestrian walks at her gait clip's own pace, so it plays near 1x", 
 });
 
 test("boardwalk strollers keep to the open deck, never through a shop, cart or the carousel", async () => {
-  const { isBlocked } = await import("../area.ts");
+  const { isBlocked } = await import("../world/area.ts");
   const { CITY_AREA } = await import("./layout.ts");
   const { SHOP_Z1 } = await import("./boardwalk.ts");
   const deck = PEDESTRIANS.filter((p) => p.a[1] > SHOP_Z1 && p.a[1] < 292);

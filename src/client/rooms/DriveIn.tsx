@@ -13,9 +13,9 @@ import {
   DINER,
   SCREEN,
   TABLES,
-} from "../../game/driveIn.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/outdoors/driveIn.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { CarMesh } from "./speedway/CarMesh.tsx";

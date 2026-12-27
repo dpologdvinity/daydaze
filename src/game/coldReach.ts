@@ -7,7 +7,7 @@ import {
   coughInfectionChance,
   sneezeInfectionChance,
 } from "./cold.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./world/walk.ts";
 
 export type ReachCharacter = {
   id: string;

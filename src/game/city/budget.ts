@@ -31,13 +31,13 @@ import {
 import { elBoxes } from "./el.ts";
 import { RESIDENTS, dogParkNear } from "./dogPark.ts";
 import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./bandShell.ts";
-import { SQUARE_FOLK, squareFolkNear } from "../venueFolk.ts";
+import { SQUARE_FOLK, squareFolkNear } from "../social/venueFolk.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
 import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
 import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
 import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
-import { PARK_FLOCKS, flockNear } from "../butterflies.ts";
-import { CROWD_TRIS } from "../crowd.ts";
+import { PARK_FLOCKS, flockNear } from "../venues/outdoors/butterflies.ts";
+import { CROWD_TRIS } from "../social/crowd.ts";
 import { QUEUE_NEAR_LOW, QUEUE_PERSON_TRIS, QUEUE_SPOTS } from "./queues.ts";
 import {
   bats,
@@ -48,7 +48,7 @@ import {
   treeLights,
   WARM_LIGHTS,
 } from "./seasonSpots.ts";
-import { CITY_FLEET, shipModel } from "../ships.ts";
+import { CITY_FLEET, shipModel } from "../world/ships.ts";
 import type { DreamSpot } from "./dream.ts";
 import { dreamTriangles } from "./dreamCosts.ts";
 import { BUILDINGS } from "./layout.ts";
@@ -91,7 +91,7 @@ import {
   createTraffic,
   laneMetersWithin,
 } from "./traffic.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 /** Triangles and primitives (one instanced mesh each) per model, by its
  * path under public/models/ without ".glb". */
@@ -268,7 +268,7 @@ export const MODEL_COST: Readonly<
   "park/blanket": { tris: 128, parts: 2 },
   "beach/carousel": { tris: 806, parts: 5 },
   "beach/chaise": { tris: 300, parts: 2 },
-  // the offshore fleet's far twins (src/game/ships.ts): the liner is two parts
+  // the offshore fleet's far twins (src/game/world/ships.ts): the liner is two parts
   // (hull, windows)
   "ships/cruise": { tris: 742, parts: 2 },
   "ships/sail-lo": { tris: 1072, parts: 1 },
@@ -618,7 +618,7 @@ export const FAR_HAIR_TRIS = 2_844;
  * About six draw calls a doll. */
 export const NPC_DOLL_TRIS = 8_300;
 const NPC_DOLL_CALLS = 6;
-/** A crowd figure: a far-tier baked walker's ceiling (src/game/crowd.ts). */
+/** A crowd figure: a far-tier baked walker's ceiling (src/game/social/crowd.ts). */
 export const CROWD_FIGURE_TRIS = CROWD_TRIS.far;
 
 /** The share of a walker's strip within `radius` of `at`, sampled at nine

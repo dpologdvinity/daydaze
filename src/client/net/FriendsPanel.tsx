@@ -5,13 +5,13 @@
 
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, type Dispatch, type JSX, type SetStateAction } from "react";
-import type { SaveV1 } from "../../game/save.ts";
+import type { SaveV1 } from "../../game/core/save.ts";
 import { AccountPanel } from "./AccountPanel.tsx";
 import { RoomCopies } from "./RoomCopies.tsx";
 import { ReportsPanel } from "./ReportsPanel.tsx";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { mayEnter } from "../../game/age.ts";
-import type { Spawn } from "../../game/roomTypes.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
+import { mayEnter } from "../../game/core/age.ts";
+import type { Spawn } from "../../game/core/roomTypes.ts";
 import { ADULT_OK } from "../adult.ts";
 import { friends, refreshFriends } from "./friends.ts";
 import { friendTrip } from "../../net/friends.ts";

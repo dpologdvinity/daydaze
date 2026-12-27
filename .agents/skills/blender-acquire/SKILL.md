@@ -112,10 +112,10 @@ Mixamo (project doll pipeline). Textures: ambientCG then Poly Haven. HDRIs: Poly
 ## Licensing ledger
 
 1. `acquire.py row <source:id> "what it is used for"` prints the exact `docs/assets.md` row
-   and `src/game/credits.ts` entry. CC0 still gets both (the ledger is the audit trail).
+   and `src/game/core/credits.ts` entry. CC0 still gets both (the ledger is the audit trail).
 2. Append the row under the right group in `docs/assets.md` and the entry in the matching
    group of `CREDITS` (3D models / Textures). All five fields must be identical, no pipes.
-3. Run only: `nice -n 19 node --experimental-strip-types --test src/game/credits.test.ts`
+3. Run only: `nice -n 19 node --experimental-strip-types --test src/game/core/credits.test.ts`
    (never the whole `npm test`).
 4. CC-BY: author, exact license ("CC-BY 4.0") and source URL are mandatory.
 

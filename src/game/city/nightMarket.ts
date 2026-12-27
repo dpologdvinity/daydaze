@@ -10,8 +10,8 @@ import {
   OUTFIT_COLORS,
   SKINS,
   type Look,
-} from "../look.ts";
-import type { Vec2 } from "../walk.ts";
+} from "../avatar/look.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { hash, pick } from "./hash.ts";
 
 /** The square: west of the cross street's west sidewalk (x 311). */

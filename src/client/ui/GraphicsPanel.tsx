@@ -18,7 +18,7 @@ import {
   type GraphicsPreset,
   type LodMode,
   type QualityTier,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 import { renderStats } from "../world/fps.ts";
 import { Segmented, Slider } from "./controls.tsx";
 

@@ -6,9 +6,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { inPocket, pocketAt } from "../../game/surf.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import { inPocket, pocketAt } from "../../game/minigames/surf.ts";
 import {
   BOUNDS,
   BREAK_Z,
@@ -16,7 +16,7 @@ import {
   RENTER,
   SHACK,
   TROPHY_SPOT,
-} from "../../game/surfShack.ts";
+} from "../../game/venues/water/surfShack.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
@@ -31,7 +31,7 @@ import { Palm } from "./shared/Palm.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenueFolk } from "./shared/VenueFolk.tsx";

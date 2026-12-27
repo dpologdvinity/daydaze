@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type * as THREE from "three";
-import type { RoomDefinition } from "../../../game/rooms.ts";
+import type { RoomDefinition } from "../../../game/core/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { hdr } from "./materials.ts";
 import { useEmbedded } from "./embedded.ts";

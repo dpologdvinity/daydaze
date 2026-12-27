@@ -1,9 +1,9 @@
 // Garden bouquets use harvested stems, with no shop cost or partial consumption.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./core/save.ts";
 import { arrangeGardenBouquet, gardenBouquetNeeds } from "./gardenBouquets.ts";
-import type { Bouquet } from "./florist.ts";
+import type { Bouquet } from "./venues/dining/florist.ts";
 
 const draft: Bouquet = {
   stems: ["sunflower", "rose", "daisy", "basil"],

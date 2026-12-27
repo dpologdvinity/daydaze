@@ -8,7 +8,7 @@ import {
 } from "./carCheckpoint.ts";
 import type { ParkedCar } from "./drive.ts";
 import { CITY_AREA } from "./layout.ts";
-import type { Spawn } from "../rooms.ts";
+import type { Spawn } from "../core/rooms.ts";
 
 const baseCar = (over: Partial<ParkedCar> = {}): ParkedCar => ({
   id: "sedan",

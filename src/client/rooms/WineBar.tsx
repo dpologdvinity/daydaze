@@ -10,8 +10,8 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   BAR,
   BARRELS,
@@ -19,8 +19,8 @@ import {
   SOMMELIER,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/wineBar.ts";
-import { WINES } from "../../game/winePour.ts";
+} from "../../game/venues/nightlife/wineBar.ts";
+import { WINES } from "../../game/minigames/winePour.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
 import { hexTileMap } from "./real/bar.ts";
@@ -31,7 +31,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { TriviaHost } from "./shared/TriviaHost.tsx";
-import type { MinigameId } from "../../game/hotspots.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
 import { cellar, levelNow } from "./cellar/session.ts";
 import { buildCellar, RACK_YS } from "./winebar/build.ts";
 

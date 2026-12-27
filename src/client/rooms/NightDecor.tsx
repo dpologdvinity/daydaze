@@ -1,4 +1,4 @@
-// What a weekly night does to its room while it's on (src/game/events.ts):
+// What a weekly night does to its room while it's on (src/game/events/events.ts):
 // the room's light takes on the night's color, and its decor fills the air:
 // glow sticks bobbing, confetti and petals falling, hearts and balloons
 // rising, stars twinkling overhead, lanterns, embers and fog drifting, a row
@@ -10,9 +10,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { type NightDecor as Decor } from "../../game/events.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { NIGHT_LOOKS } from "../../game/nightLook.ts";
+import { type NightDecor as Decor } from "../../game/events/events.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
+import { NIGHT_LOOKS } from "../../game/venues/nightlife/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";
 import { useQuality } from "../world/quality.ts";
 import { hdr } from "./shared/materials.ts";

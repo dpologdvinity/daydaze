@@ -10,8 +10,8 @@ import { playCachedSound } from "./soundFiles.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 
 export type Ambience = "city" | "beach" | "aquarium" | "rink" | "haunted";
-import type { Surface } from "../game/surface.ts";
-export type { Surface } from "../game/surface.ts";
+import type { Surface } from "../game/core/surface.ts";
+export type { Surface } from "../game/core/surface.ts";
 
 export function sfx(): { ctx: AudioContext; dest: AudioNode } | null {
   try {

@@ -13,7 +13,7 @@ Nothing here has been downloaded. Rows were read on each track's own page (licen
 - **Lyrics:** every row has published lyrics on the track's own page or a stated public-domain text. The lyrics are part of the song the uploader licensed under the track's CC license (Mr_Yesterday writes "(cc)BY" next to his), but no page states a separate license for them, and ccMixter's footer says its own site text is CC BY-NC 4.0. That footer covers ccMixter's pages, not an uploader's own song lyrics, but it means the license of the lyrics is inferred, not stated. So before any song ships, confirm the uploader wrote the lyrics (a lyric credited to someone else, or a sample, is a hold) and save the evidence (see the checklist at the end).
 - **13+ tier:** strong profanity, sex, drug and alcohol themes, and violence are excluded (see the rejected list). Mild notes are in the table.
 - **CC BY-SA:** the share-alike clause applies to adaptations. A melody chart and timed lyric lines transcribed from an SA song are an adaptation, so those data files would have to be shared under CC BY-SA too. Prefer CC BY and CC0 songs; SA rows are ranked lower and need the owner's sign-off on how the repo labels the derived data.
-- **Remixes:** a ccMixter remix carries its sources' licenses. Each remix row names its single source, which is also CC BY. Credit the whole chain in `docs/assets.md` and `src/game/credits.ts`.
+- **Remixes:** a ccMixter remix carries its sources' licenses. Each remix row names its single source, which is also CC BY. Credit the whole chain in `docs/assets.md` and `src/game/core/credits.ts`.
 - **Public domain rule (US, checked 2026-11-30):** sound recordings first published 1925 or earlier are public domain (Music Modernization Act: 100 years from publication for 1923-1946 recordings; 1926 recordings enter on 2027-01-01). Compositions published 1930 or earlier are public domain. Sources: Wikipedia "Public domain in the United States" and the Duke CSPD Public Domain Day 2026 page.
 - **Jamendo:** its interface steers commercial use toward a paid licensing service, even for CC BY tracks. The CC BY and CC BY-SA licenses themselves allow commercial use without paying, but Jamendo rows show no license version and no length, so they rank below FMA and ccMixter.
 - **Version numbers:** ccMixter is CC BY 3.0 unless noted. FMA shows the version on the track page.
@@ -56,7 +56,7 @@ Alternates if one of the 15 fails a check: Love Is My Road Back to You, Admiral 
 
 ## Follow-up issues (the #606 pipeline)
 
-Each batch follows the pipeline recorded in #606: `scripts/karaoke-transcribe.py` (vocal stem, line starts, pYIN melody), `scripts/build-karaoke-songs.sh` (trim and Opus encode), listen and fix the line mapping by ear, re-read the license on the track page, and add rows to `docs/assets.md` and `src/game/credits.ts`.
+Each batch follows the pipeline recorded in #606: `scripts/karaoke-transcribe.py` (vocal stem, line starts, pYIN melody), `scripts/build-karaoke-songs.sh` (trim and Opus encode), listen and fix the line mapping by ear, re-read the license on the track page, and add rows to `docs/assets.md` and `src/game/core/credits.ts`.
 
 - **Batch 1 (ranks 1-5), #626:** the five songs with stems or an instrumental, the cleanest vocal subtraction.
 - **Batch 2 (ranks 6-10), #627:** the vocal-led mixes without an instrumental (CC0 and CC BY from FMA and ccMixter), which test the pipeline's mix-only path.
@@ -212,5 +212,5 @@ Kevin MacLeod instrumentals with public-domain lyrics (Jingle Bells, Amazing Gra
 1. Re-open the track page and re-read the license text and version; copy the author name as shown.
 2. Record the lyrics evidence: who wrote the lyrics (the page's own credit), the page URL and the date read. For a CC song, if the lyric author is not the track's uploader, or the page says nothing about who wrote it, hold the song and ask the artist. Lyrics verified as public domain (for example a traditional text, or a named author whose work is public domain by date) can proceed without the uploader being the author; record the text source. Hold any lyric whose rights are unclear.
 3. Listen to the audio: confirm sung vocals, no explicit content the lyrics page hides, and no uncleared samples.
-4. Credit the track and its source chain in `docs/assets.md` and `src/game/credits.ts`.
+4. Credit the track and its source chain in `docs/assets.md` and `src/game/core/credits.ts`.
 5. For a CC BY-SA song, get the owner's decision on how the derived melody and line data are labeled.

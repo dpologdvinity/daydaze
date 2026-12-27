@@ -12,7 +12,7 @@ import {
   scorePrize,
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { accountHobby } from "../../net/account.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../food/store.ts";

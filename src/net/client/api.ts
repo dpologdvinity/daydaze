@@ -4,13 +4,13 @@
 // resolves to an ApiResult instead. Requests send cookies (credentials:
 // include) for the session.
 
-import { isRoomId, type RoomId } from "../../game/rooms.ts";
-import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
+import { isRoomId, type RoomId } from "../../game/core/rooms.ts";
+import { loadSave, serializeSave, type SaveV1 } from "../../game/core/save.ts";
 import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityEventKind } from "../../game/city/cityEventKinds.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
-import type { Job } from "../../game/shifts.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
+import type { Job } from "../../game/economy/shifts.ts";
 import type { Ladder } from "../../game/progression/progression.ts";
 import {
   PROGRESS_REV_HEADER,

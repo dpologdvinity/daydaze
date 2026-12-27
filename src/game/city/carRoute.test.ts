@@ -9,9 +9,9 @@ import { carObb } from "./carSolids.ts";
 import { ROAD_HEIGHT } from "./ground.ts";
 import { CAR_HEIGHTS } from "./solidDimensions.ts";
 import type { SolidVolume } from "../solids.ts";
-import { createWalker, stepWalker, type Walker } from "../walker.ts";
-import { portalAt } from "../portals.ts";
-import { stepTowards } from "../walk.ts";
+import { createWalker, stepWalker, type Walker } from "../world/walker.ts";
+import { portalAt } from "../world/portals.ts";
+import { stepTowards } from "../world/walk.ts";
 
 test("close proximity returns empty route", () => {
   const route = carApproachRoute([14, 5.4], [14, 5.4]);

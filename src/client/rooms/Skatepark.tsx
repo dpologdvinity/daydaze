@@ -3,9 +3,15 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { FLAT, HALF_WIDTH, LIP_Y, RADIUS, riderAt } from "../../game/skate.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import {
+  FLAT,
+  HALF_WIDTH,
+  LIP_Y,
+  RADIUS,
+  riderAt,
+} from "../../game/minigames/skate.ts";
 import {
   BLEACHER_SEATS,
   BLEACHER_Z,
@@ -16,7 +22,7 @@ import {
   PIPE,
   pipeToRoom,
   TROPHY_SPOT,
-} from "../../game/skatepark.ts";
+} from "../../game/venues/outdoors/skatepark.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import type { Player } from "../world/PlayerController.tsx";
@@ -33,7 +39,7 @@ import { buildSkatepark } from "./skatepark/build.ts";
 import { Batch } from "./shared/batch.ts";
 import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { GLOSS, painted, plant } from "./shared/details.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 

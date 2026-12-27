@@ -1,6 +1,6 @@
 // The dive's live state, shared by the reef scene (which fills it in every
 // few ticks) and the dive panel (which shows it): air, depth, what she has
-// spotted. Pure rules come from src/game/dive.ts; the score goes to the prize
+// spotted. Pure rules come from src/game/minigames/dive.ts; the score goes to the prize
 // desk once, when the dive ends.
 
 import {
@@ -11,7 +11,7 @@ import {
   spot,
   speciesLabel,
   type SpeciesId,
-} from "../../../game/dive.ts";
+} from "../../../game/minigames/dive.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

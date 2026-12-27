@@ -1,9 +1,9 @@
 # Catwalk fashion shows with a "rate my fit" vote (#211)
 
-The Catwalk (`src/game/catwalk.ts`, `src/client/rooms/Catwalk.tsx`) already
+The Catwalk (`src/game/events/catwalk.ts`, `src/client/rooms/Catwalk.tsx`) already
 has a show: Runway Walk, an 18-second cue routine judged like the gym's floor
 routine (`createRoutineSession` in `src/client/rooms/shared/routineSession.ts`,
-prize `runway` in `src/game/prizes.ts`). What it judges is timing, not the
+prize `runway` in `src/game/economy/prizes.ts`). What it judges is timing, not the
 outfit. This spec adds the half the dress-up pillar in `docs/VISION.md` wants:
 the crowd rates the fit, and a weekly theme gives a reason to get dressed.
 
@@ -45,7 +45,7 @@ marked **my call** is the planner's and can be overruled.
 2. **Walk.** Press "Walk the runway" as today. The eight cues, the doll on
    the runway (`strutAt`) and the judges' timing score are unchanged.
 3. **Crowd.** During the walk the audience figures cheer at a level that
-   follows the vote so far (the `cheer` crowd pose in `src/game/crowd.ts`,
+   follows the vote so far (the `cheer` crowd pose in `src/game/social/crowd.ts`,
    `playCheer` in `src/audio/worldSounds.ts`, and the photographers'
    `Flashes.burst`). Online, every other player in the room gets a "Rate the
    fit" strip on their HUD with two buttons, **Slay** and **Cute**, for each
@@ -64,14 +64,14 @@ marked **my call** is the planner's and can be overruled.
 
 ## The weekly theme
 
-**Data.** A new pure module `src/game/fashionShow.ts`:
+**Data.** A new pure module `src/game/events/fashionShow.ts`:
 
 ```ts
 export type FashionTheme = {
   id: string; // "y2k"
   label: string; // "Y2K"
   blurb: string; // one handwritten sentence for the card
-  styles: readonly Style[]; // from STYLES in src/game/closet.ts
+  styles: readonly Style[]; // from STYLES in src/game/avatar/closet.ts
   heroes: readonly GarmentId[]; // pieces that always count, e.g. "velour-hoodie"
 };
 export const THEMES: readonly FashionTheme[];
@@ -88,17 +88,17 @@ plan and are data, so adding a theme is one row.
 
 **Rotation.** `themeOfWeek(ms)` returns `THEMES[weekOf(ms) % THEMES.length]`.
 `weekOf` (Monday 00:00 UTC weeks) lives in `server/src/progressCore.ts`
-today; the plan lifts it into `src/game/challenges.ts` next to `dayOf`, with
+today; the plan lifts it into `src/game/economy/challenges.ts` next to `dayOf`, with
 the server importing it, so client and server agree. A Monday boundary keeps
 one theme across the whole of Runway night (23:00 Saturday to 05:00 Sunday
 UTC). Dev override: `?theme=<id>` in `src/client/city/eventClocks.ts` next to
 `?night=`, so tests and screenshots can pin a theme.
 
 **Matching.** `themeMatch(wear: Wear, theme: FashionTheme): number` in
-`src/game/fashionShow.ts`, 0 to 1:
+`src/game/events/fashionShow.ts`, 0 to 1:
 
-- For each worn slot (`Wear` from `src/game/wardrobe.ts`), the garment
-  matches if `GARMENT_STYLES[id]` (`src/game/closet.ts`) shares a style with
+- For each worn slot (`Wear` from `src/game/avatar/wardrobe.ts`), the garment
+  matches if `GARMENT_STYLES[id]` (`src/game/avatar/closet.ts`) shares a style with
   the theme, or the id is a hero, or (all black) `colorFamilyOf(color)` is the
   theme's color family.
 - Match = matching slots / worn slots (an empty `wear` is defined as 0, never
@@ -116,7 +116,7 @@ clause.
 
 ## The vote
 
-### Scoring (pure, `src/game/fashionShow.ts`)
+### Scoring (pure, `src/game/events/fashionShow.ts`)
 
 ```ts
 export type Verdict = { slay: number; cute: number; voters: number };
@@ -195,7 +195,7 @@ the catwalk keeps coming from `runway`.
 
 - Coins: `fit-check` joins `PRIZE_GAMES`, `PRIZE_TABLES` (label "Fit check",
   room `catwalk`, grades `[85, 70, 55]`, `format: (s) => String(s)`) and so
-  the prize desk, daily challenges (`src/game/challenges.ts`) and the weekly
+  the prize desk, daily challenges (`src/game/economy/challenges.ts`) and the weekly
   score board get it for free.
 - Fame XP: `runway` pays on the Fame ladder as before; `fit-check` has a
   ladder entry (the type needs one) but pays no Fame XP (see Trust); the progression spec already lists "catwalk" and "best-dressed
@@ -208,7 +208,7 @@ the catwalk keeps coming from `runway`.
 ## Persistence and failure modes
 
 - Save: only `bests["fit-check"]` (existing `Bests` map, cleaned by
-  `cleanBests` in `src/game/save.ts`). No new save fields, no migration.
+  `cleanBests` in `src/game/core/save.ts`). No new save fields, no migration.
 - Server: no D1 change. The tally is in-memory per room and per walk.
 - Rollout: a stale tab from before this ships drops `bests["fit-check"]`
   in `cleanBests` when it loads and saves. Accepted: ship the server and client
@@ -262,12 +262,12 @@ the existing moderated name tags.
 
 ## Testing
 
-- `src/game/fashionShow.test.ts`, written first: `themeOfWeek` boundaries
+- `src/game/events/fashionShow.test.ts`, written first: `themeOfWeek` boundaries
   (Sunday 23:59 and Monday 00:00 UTC pick different themes; a Saturday night
   spans one theme), `themeMatch` for a dress, a top plus bottom, a hero, all
   black, and an off-theme fit; `fitScore` bounds, the three-voter floor, and
   rounding; `npcVerdict` determinism and ranges.
-- `src/game/prizes.test.ts`: `fit-check` grades and the plausible range.
+- `src/game/economy/prizes.test.ts`: `fit-check` grades and the plausible range.
 - `src/net/networkProtocol.test.ts`: round-trips and rejections for `walk`,
   `vote`, `verdict`.
 - `server/src/roomCore.test.ts`: self-vote dropped, second vote dropped,
@@ -296,7 +296,7 @@ the existing moderated name tags.
 
 ## Slices (each its own PR)
 
-1. **Theme and scoring, offline** (`src/game/fashionShow.ts`, `weekOf` lift,
+1. **Theme and scoring, offline** (`src/game/events/fashionShow.ts`, `weekOf` lift,
    `fit-check` prize, NPC verdict, card result state, theme banner, hint,
    `?theme=`). Playable alone.
 2. **Crowd reaction** (cheer poses, flashes and `playCheer` driven by the

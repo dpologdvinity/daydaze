@@ -8,15 +8,19 @@ import { footprint, interacts, type Footprint } from "./interact.ts";
 const MAP: TestMapEntry[] = [
   {
     title: "Ramen Rush: a shift",
-    files: ["src/client/App.tsx", "src/game/ramen.ts"],
+    files: ["src/client/App.tsx", "src/game/minigames/ramen.ts"],
   },
   {
     title: "the zoo's gate",
-    files: ["src/client/App.tsx", "src/game/zoo.ts", "src/game/zoo2.ts"],
+    files: [
+      "src/client/App.tsx",
+      "src/game/venues/outdoors/zoo.ts",
+      "src/game/zoo2.ts",
+    ],
   },
   {
     title: "Lune: take a chair",
-    files: ["src/client/App.tsx", "src/game/lune.ts"],
+    files: ["src/client/App.tsx", "src/game/venues/nightlife/lune.ts"],
   },
   {
     title: "Vinyl Vault sells a record",
@@ -27,18 +31,27 @@ const none = new Set<string>();
 const fp = (...files: string[]) => footprint(files, none, MAP, none);
 
 test("interacts: disjoint game files with no shared test don't interact", () => {
-  assert.equal(interacts(fp("src/game/zoo.ts"), fp("src/game/lune.ts")), false);
+  assert.equal(
+    interacts(
+      fp("src/game/venues/outdoors/zoo.ts"),
+      fp("src/game/venues/nightlife/lune.ts"),
+    ),
+    false,
+  );
 });
 
 test("interacts: a file every test loads interacts with any game change", () => {
   assert.equal(
-    interacts(fp("src/client/App.tsx"), fp("src/game/zoo.ts")),
+    interacts(fp("src/client/App.tsx"), fp("src/game/venues/outdoors/zoo.ts")),
     true,
   );
 });
 
 test("interacts: different files that share a test interact", () => {
-  assert.equal(interacts(fp("src/game/zoo.ts"), fp("src/game/zoo2.ts")), true);
+  assert.equal(
+    interacts(fp("src/game/venues/outdoors/zoo.ts"), fp("src/game/zoo2.ts")),
+    true,
+  );
 });
 
 test("interacts: two PRs that each need every test interact", () => {
@@ -58,13 +71,16 @@ test("interacts: docs-only never interacts with game code", () => {
 });
 
 test("interacts: package.json interacts with every game change", () => {
-  assert.equal(interacts(fp("package.json"), fp("src/game/zoo.ts")), true);
+  assert.equal(
+    interacts(fp("package.json"), fp("src/game/venues/outdoors/zoo.ts")),
+    true,
+  );
   assert.equal(interacts(fp("package.json"), fp("docs/a.md")), false);
 });
 
 test("footprint: added files don't force the full suite", () => {
   const f = footprint(
-    ["src/game/new.ts", "src/game/zoo.ts"],
+    ["src/game/new.ts", "src/game/venues/outdoors/zoo.ts"],
     new Set(["src/game/new.ts"]),
     MAP,
     none,

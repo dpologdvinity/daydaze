@@ -1,7 +1,7 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
-// `src/game/walker.ts`) and the drawn pose is interpolated between steps.
+// `src/game/world/walker.ts`) and the drawn pose is interpolated between steps.
 import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
-import { isInjured, limpAngle } from "../../game/injury.ts";
+import { isInjured, limpAngle } from "../../game/social/injury.ts";
 import { coldDesk } from "./cold.ts";
 import { getDevWalkSpeed } from "./dev/store.ts";
 import { injuryDesk } from "./injury.ts";
@@ -23,8 +23,8 @@ import {
   type RefObject,
 } from "react";
 import * as THREE from "three";
-import { clampToArea, type WalkArea } from "../../game/area.ts";
-import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
+import { clampToArea, type WalkArea } from "../../game/world/area.ts";
+import { DEFAULT_BODY, type BodyShape } from "../../game/avatar/body.ts";
 import {
   stillClipsOf,
   type DanceMoveId,
@@ -39,20 +39,20 @@ import {
   type Look,
   type Mood,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   JUMP_CODES,
   moveAction,
   MOVE_CODES,
   SPRINT_CODES,
-} from "../../game/input.ts";
-import type { Portal, Spawn } from "../../game/rooms.ts";
+} from "../../game/core/input.ts";
+import type { Portal, Spawn } from "../../game/core/rooms.ts";
 import {
   pathLength,
   POOL,
   samplePath,
   type Slide,
-} from "../../game/waterPark.ts";
+} from "../../game/venues/water/waterPark.ts";
 import {
   createWalker,
   markSeatExit,
@@ -62,7 +62,7 @@ import {
   turnBetween,
   type Step3DOptions,
   type Walker,
-} from "../../game/walker.ts";
+} from "../../game/world/walker.ts";
 import { collectNpcBodies, syncNpcPlayerPosition } from "./npcSolids.ts";
 import {
   blocksNpcStep,
@@ -72,9 +72,9 @@ import {
 import type { SolidVolume } from "../../game/solids.ts";
 
 const KNEE_STEP_HEIGHT = 0.5;
-import type { Seat } from "../../game/seats.ts";
+import type { Seat } from "../../game/world/seats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
+import { WALK_SPEED, type Vec2 } from "../../game/world/walk.ts";
 import {
   riseFrom,
   seatPose,
@@ -82,9 +82,9 @@ import {
   stepSeatMove,
   type RootPose,
   type SeatMove,
-} from "../../game/seatMove.ts";
+} from "../../game/world/seatMove.ts";
 import { pickTransition } from "../../game/dance/transitions.ts";
-import { reactionClip, type ReactionId } from "../../game/reactions.ts";
+import { reactionClip, type ReactionId } from "../../game/social/reactions.ts";
 import {
   outsideFightReaction,
   reactingNow,
@@ -116,8 +116,12 @@ import {
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
-import { gaitOf } from "../../game/gaits.ts";
-import { paceIn, waterState, type WaterState } from "../../game/openWater.ts";
+import { gaitOf } from "../../game/avatar/gaits.ts";
+import {
+  paceIn,
+  waterState,
+  type WaterState,
+} from "../../game/venues/water/openWater.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import type { Water } from "./water.ts";
 import { useReducedMotion } from "../motion.ts";
@@ -140,8 +144,8 @@ import {
   getCityStatics,
   getCityStep3D,
 } from "../city/cityStaticStore.ts";
-import { roomSurface } from "../../game/surface.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import { roomSurface } from "../../game/core/surface.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { playCachedSound } from "../../audio/soundFiles.ts";
 import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
 import { useVenue } from "../city/here.ts";
@@ -207,15 +211,15 @@ export type Player = {
     /** Inside a closed vehicle (a taxi): out of sight, like her own car. */
     inside?: boolean;
     /** The clip she holds seated here instead of her own pick (a cafe table's
-     * idle, typing at a desk): a chair seat's, see game/seats.ts. */
+     * idle, typing at a desk): a chair seat's, see game/world/seats.ts. */
     hold?: string | undefined;
-    /** Id of the chair/bench seat (game/seats.ts), used for markSeatExit. */
+    /** Id of the chair/bench seat (game/world/seats.ts), used for markSeatExit. */
     seatId?: string | undefined;
   } | null;
   /** Set while seated on a chair (not a ride): the doll sits until she moves. */
   sitting: boolean;
   /** A chair seat's sit-down or stand-up: eases her root between the spot
-   * she walked to and the seat (game/seatMove.ts). Kept, settled, while she
+   * she walked to and the seat (game/world/seatMove.ts). Kept, settled, while she
    * sits, so standing up can run it back; null once she is on her feet. It
    * names the seat it moves, so a ride that takes her seat over is left be. */
   seatMove: { move: SeatMove; seat: NonNullable<Player["seat"]> } | null;

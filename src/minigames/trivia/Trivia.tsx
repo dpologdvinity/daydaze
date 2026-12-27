@@ -6,7 +6,7 @@
 // question worth double, and puts its points on the room's team scoreboard.
 
 import { useEffect, useRef, useState } from "react";
-import { payoutFor, type PayGrade } from "../../game/wallet.ts";
+import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { reportRound } from "../../client/net/triviaNight.ts";
 import { hostLine, hostMoment } from "./host.ts";

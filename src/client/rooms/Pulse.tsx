@@ -3,9 +3,9 @@
 // The bartender's default onDrink pours a cocktail into the buzz system.
 
 import { DanceOffSign } from "./pulse/DanceOffSign.tsx";
-import type { MinigameId } from "../../game/hotspots.ts";
-import { hotspotsIn } from "../../game/hotspots.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
+import { hotspotsIn } from "../../game/world/hotspots.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Beams, type Beam } from "./shared/Beams.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";

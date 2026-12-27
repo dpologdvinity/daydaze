@@ -2,8 +2,8 @@
 // public/textures/fabrics/<id>.webp (a grey color map, so the garment's dye
 // sets the hue) and <id>_n.webp (its normal map), 512 px each.
 //   node --experimental-strip-types scripts/fetch-fabrics.ts
-// Sources and credits: docs/assets.md, src/game/credits.ts. The fabric ids
-// are src/game/fabrics.ts's; the patterns it draws itself need no file.
+// Sources and credits: docs/assets.md, src/game/core/credits.ts. The fabric ids
+// are src/game/avatar/fabrics.ts's; the patterns it draws itself need no file.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

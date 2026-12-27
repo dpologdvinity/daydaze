@@ -3,7 +3,7 @@
 // (and hit her when she steps out too close), and turn at junctions. Pure
 // and allocation-free (but for the rare hit), so the scene can step it every
 // frame.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { hash } from "./hash.ts";
 import { ROAD_EDGES, ROAD_NODES, type RoadEdge } from "./layout.ts";

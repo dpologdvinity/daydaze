@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../scripts/pruneMorphs.ts";
-import { CREDITS } from "./credits.ts";
+import { CREDITS } from "./core/credits.ts";
 import { RECIPE_IDS, type RecipeId } from "./cooking.ts";
 
 type Dish = RecipeId | "plate";
-import { isRecord } from "./typed.ts";
+import { isRecord } from "./core/typed.ts";
 
 const SOURCES: Record<Dish, string> = {
   practice: "https://sketchfab.com/3d-models/15be001f296046aeb1d8908b3fe298a8",

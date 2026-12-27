@@ -1,12 +1,12 @@
 // Game-show night's host and floor pad: while the night is on in the venue
 // that runs it, a host stands on the deck (tap for a line from the night's
 // host bank) with a glowing pad in front that opens Buzzer & Wheel. The layout
-// is in src/game/gameShowNight.ts.
+// is in src/game/events/gameShowNight.ts.
 
-import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
-import { GAME_SHOW_HOSTS } from "../../../game/gameShowNight.ts";
-import type { Look } from "../../../game/look.ts";
-import type { RoomId } from "../../../game/rooms.ts";
+import { hotspotsIn, type MinigameId } from "../../../game/world/hotspots.ts";
+import { GAME_SHOW_HOSTS } from "../../../game/events/gameShowNight.ts";
+import type { Look } from "../../../game/avatar/look.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
 import { nightClock } from "../../city/eventClocks.ts";
 import { useNight } from "../useNight.ts";
 import { GamePad } from "./GamePad.tsx";

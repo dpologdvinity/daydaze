@@ -2,8 +2,8 @@
 // once per day, so a reload or a second tab cannot repay it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDefaultSave, type SaveV1 } from "../save.ts";
-import { STREAK_REWARDS } from "../streak.ts";
+import { createDefaultSave, type SaveV1 } from "../core/save.ts";
+import { STREAK_REWARDS } from "../economy/streak.ts";
 import { applyCheckIn } from "./streakReward.ts";
 
 // Days count from the epoch (dayOf); 0 means "never checked in".

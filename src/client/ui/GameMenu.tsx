@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import type { Graphics } from "../../game/graphics.ts";
+import type { Graphics } from "../../game/core/graphics.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import {
   BackIcon,

@@ -10,9 +10,9 @@ import {
   FLOOR_BOUNDS,
   rangeToRoom,
   TEE,
-} from "../../game/drivingRange.ts";
-import { RINGS, TARGETS } from "../../game/golfRange.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/minigames/drivingRange.ts";
+import { RINGS, TARGETS } from "../../game/venues/outdoors/golfRange.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { buildRange, fairwayTexture } from "./range/build.ts";

@@ -1,7 +1,11 @@
 // Development appearance workbench: edit the actual doll and save art settings.
 import { useCallback, useEffect, useRef, useState } from "react";
 import savedAppearance from "../appearance.json?raw";
-import { BODY_LABELS, BODY_TRAITS, clampTrait } from "../../../game/body.ts";
+import {
+  BODY_LABELS,
+  BODY_TRAITS,
+  clampTrait,
+} from "../../../game/avatar/body.ts";
 import {
   BODIES,
   bodyOf,
@@ -15,7 +19,7 @@ import {
   encodeFace,
   faceOf,
   validateLook,
-} from "../../../game/look.ts";
+} from "../../../game/avatar/look.ts";
 import {
   garmentsIn,
   SLOTS,
@@ -23,7 +27,7 @@ import {
   putOn,
   takeOff,
   wearOf,
-} from "../../../game/wardrobe.ts";
+} from "../../../game/avatar/wardrobe.ts";
 import {
   JEWELRY,
   JEWELRY_SLOTS,
@@ -32,7 +36,7 @@ import {
   encodeJewelry,
   jewelryOf,
   piecesFor,
-} from "../../../game/jewelry.ts";
+} from "../../../game/avatar/jewelry.ts";
 import {
   parseAppearance,
   defaultPartEdit,

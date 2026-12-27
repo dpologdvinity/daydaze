@@ -1,4 +1,4 @@
-// Butterflies over a place's flocks (game/butterflies.ts): one instanced mesh
+// Butterflies over a place's flocks (game/venues/outdoors/butterflies.ts): one instanced mesh
 // of the decimated monarch (public/models/butterfly/butterfly.glb). Each frame
 // the pure `flutter` writes every butterfly's pose into scratch objects and the
 // instance matrices; the wings flap in the vertex shader (the tips lift with
@@ -18,7 +18,7 @@ import {
   wanderOf,
   type Flock,
   type Pose,
-} from "../../game/butterflies.ts";
+} from "../../game/venues/outdoors/butterflies.ts";
 import { hash } from "../../game/city/hash.ts";
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "./PlayerController.tsx";

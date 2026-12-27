@@ -1,6 +1,6 @@
 // The Plaza's measurements and shopfront list, shared by the scene and the
 // shop pieces so doors, glass and the curb line up with `ROOMS.plaza`.
-import { ROOMS } from "../../../game/rooms.ts";
+import { ROOMS } from "../../../game/core/rooms.ts";
 
 // Plaza coordinates match ROOMS.plaza.walkable: the sidewalk runs x -12..12
 // and z -7..7. Shopfronts face +z with their glass at z = SHOP_Z, the curb sits

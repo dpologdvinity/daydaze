@@ -21,18 +21,18 @@ import {
   withPhotoAssignments,
 } from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
-import { dayOf } from "../game/challenges.ts";
-import { meet } from "../game/npcMemory.ts";
+import { dayOf } from "../game/economy/challenges.ts";
+import { meet } from "../game/social/npcMemory.ts";
 import { penaltyFor, type Penalty } from "../game/crime/shoplift.ts";
-import type { BodyShape } from "../game/body.ts";
-import { CAREER_DEFS } from "../game/careers.ts";
+import type { BodyShape } from "../game/avatar/body.ts";
+import { CAREER_DEFS } from "../game/economy/careers.ts";
 import {
   DEFAULT_HOLDS,
   type DanceMoveId,
   type Holds,
 } from "../game/dance/moves.ts";
 import { chatDistort, type Intensity } from "../game/effects/buzz.ts";
-import type { Graphics } from "../game/graphics.ts";
+import type { Graphics } from "../game/core/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
 import { LazyPanel } from "./ui/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
@@ -63,7 +63,7 @@ import {
   reportTitle,
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
-import type { MinigameId } from "../game/hotspots.ts";
+import type { MinigameId } from "../game/world/hotspots.ts";
 import { type ColdSave } from "../game/cold.ts";
 import type { SneezeArg } from "../game/coldArgs.ts";
 
@@ -107,11 +107,11 @@ import {
   tissueReady,
   toggleMask,
 } from "../game/cold.ts";
-import { injure, treatInjury } from "../game/injury.ts";
+import { injure, treatInjury } from "../game/social/injury.ts";
 import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
-import { hitDirection } from "../game/reactions.ts";
+import { hitDirection } from "../game/social/reactions.ts";
 import { react } from "./world/reaction.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
@@ -122,18 +122,18 @@ import {
   type Mood,
   type SwimLook,
   bodyOf,
-} from "../game/look.ts";
+} from "../game/avatar/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
-import { mayEnter } from "../game/age.ts";
-import { buyCar, repairPrice } from "../game/garage.ts";
-import { buyRecord } from "../game/records.ts";
+import { mayEnter } from "../game/core/age.ts";
+import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
+import { buyRecord } from "../game/economy/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
-import { arrive } from "../game/portals.ts";
-import { DIVE_NOTICE, mayDive, wearsGear } from "../game/dive.ts";
+import { arrive } from "../game/world/portals.ts";
+import { DIVE_NOTICE, mayDive, wearsGear } from "../game/minigames/dive.ts";
 import { afloat, scuba } from "./avatar/human/afloat.ts";
-import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
+import { ROOMS, type RoomId, type Spawn } from "../game/core/rooms.ts";
 import {
   generateGuestName,
   ensureProfileId,
@@ -143,9 +143,9 @@ import {
   SAVE_KEY,
   serializeSave,
   type SaveV1,
-} from "../game/save.ts";
-import { earn, spend, type PayGrade } from "../game/wallet.ts";
-import { buyItem } from "../game/shop.ts";
+} from "../game/core/save.ts";
+import { earn, spend, type PayGrade } from "../game/economy/wallet.ts";
+import { buyItem } from "../game/economy/shop.ts";
 import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
 import { failCourier } from "../game/city/courier.ts";
@@ -188,7 +188,7 @@ import {
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/Progression.tsx";
 import { collectionsBook } from "./ui/collectionsBook.ts";
-import { ALBUM_PLACES, claimSet } from "../game/collections.ts";
+import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
 import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
@@ -196,26 +196,26 @@ import { petDesk } from "./rooms/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/pottery.ts";
+import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
-import type { Bouquet } from "../game/florist.ts";
+import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   type ArrangementOutcome,
 } from "../game/gardenBouquets.ts";
 import { restoreFurniture } from "../game/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
-import { wallSeconds } from "../game/clock.ts";
+import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
-import type { ClosetSave } from "../game/closet.ts";
+import type { ClosetSave } from "../game/avatar/closet.ts";
 
 import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
 

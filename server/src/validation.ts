@@ -6,15 +6,23 @@ import {
   CITY_EVENT_KINDS,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
-import { validateLook, DEFAULT_LOOK, type Look } from "../../src/game/look.ts";
-import { isPrizeGame, type PrizeGame } from "../../src/game/prizes.ts";
-import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
-import { isJob, type Job, type ShiftResult } from "../../src/game/shifts.ts";
+import {
+  validateLook,
+  DEFAULT_LOOK,
+  type Look,
+} from "../../src/game/avatar/look.ts";
+import { isPrizeGame, type PrizeGame } from "../../src/game/economy/prizes.ts";
+import { isRoomId, type RoomId } from "../../src/game/core/rooms.ts";
+import {
+  isJob,
+  type Job,
+  type ShiftResult,
+} from "../../src/game/economy/shifts.ts";
 import {
   isValidDisplayName,
   loadSave,
   type SaveV1,
-} from "../../src/game/save.ts";
+} from "../../src/game/core/save.ts";
 import { parseIdentity, type Identity } from "../../src/net/identity.ts";
 import {
   decodeEntityDelta,

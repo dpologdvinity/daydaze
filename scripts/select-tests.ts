@@ -88,7 +88,7 @@ const SMOKE_AREAS: readonly SmokeArea[] = [
   {
     name: "avatar",
     tag: "@avatar",
-    match: ["src/client/avatar/", "src/game/look.ts"],
+    match: ["src/client/avatar/", "src/game/avatar/look.ts"],
     rank: [
       ...AVATAR_ASSET_DIRS,
       "src/client/ui/MirrorPanel.tsx",

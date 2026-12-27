@@ -4,7 +4,7 @@
 // numbers that feed the weekly boards. Pure: the D1 adapter lives in
 // progressStore.ts.
 
-import { mayEnter } from "../../src/game/age.ts";
+import { mayEnter } from "../../src/game/core/age.ts";
 import {
   cleanChallenges,
   completeChallenge,
@@ -12,9 +12,9 @@ import {
   weekOf,
   weekStartMs,
   type ChallengeSave,
-} from "../../src/game/challenges.ts";
+} from "../../src/game/economy/challenges.ts";
 export { weekOf, weekStartMs };
-import { schedule, type ClubNight } from "../../src/game/events.ts";
+import { schedule, type ClubNight } from "../../src/game/events/events.ts";
 import {
   cleanShifts,
   NO_SHIFTS,
@@ -22,10 +22,10 @@ import {
   type Job,
   type ShiftResult,
   type ShiftsSave,
-} from "../../src/game/shifts.ts";
-import { visit } from "../../src/game/collections.ts";
+} from "../../src/game/economy/shifts.ts";
+import { visit } from "../../src/game/economy/collections.ts";
 import { liftable } from "../../src/game/crime/lift.ts";
-import { shopItem } from "../../src/game/shop.ts";
+import { shopItem } from "../../src/game/economy/shop.ts";
 import {
   beats,
   cleanBests,
@@ -34,7 +34,7 @@ import {
   prizeFor,
   type Bests,
   type PrizeGame,
-} from "../../src/game/prizes.ts";
+} from "../../src/game/economy/prizes.ts";
 import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
@@ -43,7 +43,7 @@ import {
 } from "../../src/game/city/cityEventKinds.ts";
 import { JOIN_RADIUS, cityEventAt } from "../../src/game/city/cityEvents.ts";
 import { isWalkInVenue } from "../../src/game/city/walkIns.ts";
-import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
+import { isRoomId, type RoomId } from "../../src/game/core/rooms.ts";
 import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
@@ -65,8 +65,8 @@ import {
   cleanHobbyClaims,
   earnedHobbyMilestones,
 } from "../../src/game/progression/hobbyMilestones.ts";
-import type { SaveV1 } from "../../src/game/save.ts";
-import type { PayGrade } from "../../src/game/wallet.ts";
+import type { SaveV1 } from "../../src/game/core/save.ts";
+import type { PayGrade } from "../../src/game/economy/wallet.ts";
 
 /**
  * Most XP finished games pay in one UTC day. About twenty minutes of

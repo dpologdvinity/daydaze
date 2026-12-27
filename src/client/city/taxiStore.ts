@@ -1,9 +1,9 @@
 // What a taxi ride looks like to the HUD: the phase of the trip, the driver's
 // last line, and the requests the buttons and the map file. TaxiRide (in the
 // 3D scene) drives it; TaxiPanel (dock) and the Overlay's map read it.
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import type { TrafficCar } from "../../game/city/traffic.ts";
-import type { Spawn } from "../../game/rooms.ts";
+import type { Spawn } from "../../game/core/rooms.ts";
 import { loadDialogue, pickLine } from "../../game/dialogue/pick.ts";
 import type {
   DialogueContext,

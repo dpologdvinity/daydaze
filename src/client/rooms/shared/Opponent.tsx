@@ -7,7 +7,7 @@
 // Everything heavy is shared: drei caches each GLB, the skin JPEGs are cached,
 // and a figure costs one skeleton clone, one mixer and four team materials.
 // The caller's `drive` callback fills in where she stands and what the rival AI
-// says about her (game/opponents.ts turns that into a clip) every frame; no
+// says about her (game/social/opponents.ts turns that into a clip) every frame; no
 // allocation inside useFrame.
 //
 //   <Opponent look={...} drive={(dt, pose) => { pose.x = ...; }} />
@@ -28,7 +28,7 @@ import {
   opponentClip,
   type ClipPlan,
   type OpponentSense,
-} from "../../../game/opponents.ts";
+} from "../../../game/social/opponents.ts";
 import { useDetail } from "../../world/quality.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 

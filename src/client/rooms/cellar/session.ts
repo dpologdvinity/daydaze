@@ -1,5 +1,5 @@
 // The Cellar 214 pouring session: the flight state and the timed hold, over
-// the pure rules in `game/winePour.ts`, paying tickets at the prize desk.
+// the pure rules in `game/minigames/winePour.ts`, paying tickets at the prize desk.
 import {
   flightOver,
   flightScore,
@@ -7,7 +7,7 @@ import {
   newFlight,
   pour,
   type Flight,
-} from "../../../game/winePour.ts";
+} from "../../../game/minigames/winePour.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

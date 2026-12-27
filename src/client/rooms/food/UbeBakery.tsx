@@ -11,13 +11,13 @@
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
-import { FOOD_TABLES } from "../../../game/seats.ts";
+import { meshyDir } from "../../../game/world/meshyModels.ts";
+import { FOOD_TABLES } from "../../../game/world/seats.ts";
 import {
   DISPLAY_HEIGHT,
   DISPLAY_TREADS,
   WINDOW_DISPLAY,
-} from "../../../game/ubeBakery.ts";
+} from "../../../game/venues/dining/ubeBakery.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Bakes, type Bake } from "../shared/Bakes.tsx";
 import { Dishes, type DishAt } from "../shared/Dishes.tsx";

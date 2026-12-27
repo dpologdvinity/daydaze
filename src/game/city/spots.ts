@@ -4,9 +4,9 @@
 // a spot on the sidewalk of its nearest road. Either way she stands with her
 // back to the building: the "full" camera stands in front of her and looks
 // back (CameraRig's CLOSE), so the building fills the frame behind her.
-import type { Spawn } from "../rooms.ts";
-import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
-import { isBlocked } from "../area.ts";
+import type { Spawn } from "../core/rooms.ts";
+import { pointInPolygon, yawTowards, type Vec2 } from "../world/walk.ts";
+import { isBlocked } from "../world/area.ts";
 import {
   BUILDINGS,
   CITY_AREA,

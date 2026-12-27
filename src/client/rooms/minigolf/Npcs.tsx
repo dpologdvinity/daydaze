@@ -3,8 +3,8 @@
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import { HOLE_XS, HUT, TEE_Z } from "../../../game/lagoonLinks.ts";
-import type { Look } from "../../../game/look.ts";
+import { HOLE_XS, HUT, TEE_Z } from "../../../game/venues/water/lagoonLinks.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

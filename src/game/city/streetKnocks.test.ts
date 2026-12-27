@@ -27,8 +27,8 @@ import {
   type CarNow,
   type StreetPose,
 } from "./streetKnocks.ts";
-import { yawTowards } from "../walk.ts";
-import { isBlocked } from "../area.ts";
+import { yawTowards } from "../world/walk.ts";
+import { isBlocked } from "../world/area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hash } from "./hash.ts";
 

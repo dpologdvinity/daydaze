@@ -44,7 +44,7 @@ import {
   FLU_SHARE_OF_SICK,
   SEVERE_COLD_CHANCE,
 } from "./cold.ts";
-import { must } from "./typed.ts";
+import { must } from "./core/typed.ts";
 
 const NOW = 1_000_000;
 const SEVERITIES: readonly ColdSeverity[] = ["mild", "severe", "flu"];

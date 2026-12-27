@@ -11,11 +11,11 @@ import {
   switchable,
   toggled,
 } from "../../src/game/home/pieceUses.ts";
-import { validateLook, type Look } from "../../src/game/look.ts";
+import { validateLook, type Look } from "../../src/game/avatar/look.ts";
 import { walkInVenueAt } from "../../src/game/city/walkIns.ts";
-import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
-import { isValidDisplayName } from "../../src/game/save.ts";
-import { clampToWalkable, type Vec2 } from "../../src/game/walk.ts";
+import { isRoomId, ROOMS, type RoomId } from "../../src/game/core/rooms.ts";
+import { isValidDisplayName } from "../../src/game/core/save.ts";
+import { clampToWalkable, type Vec2 } from "../../src/game/world/walk.ts";
 import {
   CLOSE_CODES,
   decodeClientMessage,

@@ -1,5 +1,5 @@
 // Dressing types: instance buckets, fronts and placed props for the city.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { Instance, Kind } from "./instanceTypes.ts";
 
 export type Placed = { at: Vec2; kind: Kind; instance: Instance };

@@ -11,7 +11,7 @@ import {
   FLOOR_BOUNDS,
   VITRINES,
   type ExhibitKind,
-} from "../../../game/museum.ts";
+} from "../../../game/venues/outdoors/museum.ts";
 import {
   BOX,
   DOWN,

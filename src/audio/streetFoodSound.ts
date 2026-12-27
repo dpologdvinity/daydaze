@@ -2,7 +2,7 @@
 import { STREET_PROPS } from "../game/city/meshyStreet.ts";
 import { FOOD_CARTS } from "../game/city/vendors.ts";
 import { serviceOpen } from "../game/city/schedules.ts";
-import type { Vec2 } from "../game/walk.ts";
+import type { Vec2 } from "../game/world/walk.ts";
 import {
   playControlledSoundFile,
   setLoop,

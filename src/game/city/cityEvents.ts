@@ -6,7 +6,7 @@
 // chase themselves are scheduled and animated by heist.ts and chase.ts, so
 // every player sees, and is offered, the same one. Pure.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { CityEventKind } from "./cityEventKinds.ts";
 import {
   blankChase,

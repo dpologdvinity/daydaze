@@ -2,7 +2,7 @@
 // the copies a player can choose from and pick the one to join. Copies are
 // numbered from 1; copy 1 is always listed.
 
-import type { RoomId } from "../../src/game/rooms.ts";
+import type { RoomId } from "../../src/game/core/rooms.ts";
 
 /** How many players one room copy reported. */
 export type CopyCount = { copy: number; count: number };

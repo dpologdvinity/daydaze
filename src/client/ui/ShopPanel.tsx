@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import { playSoundFile } from "../../audio/soundFiles.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   itemLabel,
   itemsIn,
@@ -14,8 +14,8 @@ import {
   type PurchaseResult,
   type ShopId,
   type ShopItem,
-} from "../../game/shop.ts";
-import { dayOf } from "../../game/challenges.ts";
+} from "../../game/economy/shop.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import { liftStore, recognized, startLift } from "../../game/crime/lift.ts";
 import { isBanned, type CrimeSave } from "../../game/crime/record.ts";
 import {

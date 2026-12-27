@@ -5,9 +5,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { PARLOR } from "../../game/salon.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import { PARLOR } from "../../game/venues/dining/salon.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { hdr } from "./shared/materials.ts";

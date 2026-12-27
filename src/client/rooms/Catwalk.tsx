@@ -1,5 +1,5 @@
 // The Catwalk room: a runway show with a seated audience and judges, run on
-// the timed program in `game/catwalk.ts`.
+// the timed program in `game/events/catwalk.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -14,10 +14,10 @@ import {
   RUNWAY,
   strutAt,
   TROPHY_DISPLAY,
-} from "../../game/catwalk.ts";
+} from "../../game/events/catwalk.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
@@ -31,7 +31,7 @@ import { plant, poster } from "./shared/details.ts";
 import { GOLD } from "./shared/materials.ts";
 import { Prop } from "./shared/Prop.tsx";
 import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table

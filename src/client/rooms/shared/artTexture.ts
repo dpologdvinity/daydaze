@@ -6,7 +6,7 @@ import { useTexture } from "@react-three/drei";
 import { useLayoutEffect } from "react";
 import * as THREE from "three";
 
-/** The painting at `url` (see artworkUrl in game/artworks.ts) as a color texture. */
+/** The painting at `url` (see artworkUrl in game/venues/outdoors/artworks.ts) as a color texture. */
 export function useArtTexture(url: string): THREE.Texture {
   const tex = useTexture(url);
   // the texture is cached and shared; this runs before the frame that draws it

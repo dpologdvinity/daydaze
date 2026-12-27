@@ -3,11 +3,11 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DEFAULT_LOOK, type Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { DEFAULT_LOOK, type Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import { Doll } from "../avatar/Doll.tsx";
-import { PROGRAM } from "../../game/iceShow.ts";
+import { PROGRAM } from "../../game/events/iceShow.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { placePlayer } from "../world/PlayerController.tsx";
 import { cameraHold } from "../world/cameraHold.ts";

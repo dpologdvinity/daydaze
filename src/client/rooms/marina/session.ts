@@ -1,6 +1,6 @@
 // Reusable fishing session for all spots (marina, boardwalk, farm, forest,
 // open water): cast, wait for a bite, hook it in the window, tally the trip
-// by `game/fishing.ts`.
+// by `game/minigames/fishing.ts`.
 import {
   addCatch,
   biteDelay,
@@ -14,7 +14,7 @@ import {
   type Catch,
   type FishingSpotId,
   type Trip,
-} from "../../../game/fishing.ts";
+} from "../../../game/minigames/fishing.ts";
 import { fullCastOdds } from "../../../game/fishJournal.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";

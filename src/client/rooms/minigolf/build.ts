@@ -13,8 +13,8 @@ import {
   SCORE_POST,
   WINDMILL,
   holeToRoom,
-} from "../../../game/lagoonLinks.ts";
-import { HOLES } from "../../../game/minigolf.ts";
+} from "../../../game/venues/water/lagoonLinks.ts";
+import { HOLES } from "../../../game/minigames/minigolf.ts";
 import {
   CONE,
   CYL,

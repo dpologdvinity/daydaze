@@ -6,7 +6,7 @@
 // fraction of a second, and the clip crossfade in the doll hides the swap. Pure.
 
 import { RUN_SPEED, SPRINT_SPEED, type RunMode } from "../stamina.ts";
-import { WALK_SPEED } from "../walk.ts";
+import { WALK_SPEED } from "../world/walk.ts";
 import { MAX_TEMPO } from "./stride.ts";
 
 /** A stroll plays its clip a little fast (within the walk tempo clamp). */

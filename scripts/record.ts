@@ -24,7 +24,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { MINIGAME_IDS } from "../src/game/hotspots.ts";
+import { MINIGAME_IDS } from "../src/game/world/hotspots.ts";
 
 /** What to record, after validation. */
 export interface RecordOptions {

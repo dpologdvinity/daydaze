@@ -2,7 +2,7 @@
 // and baked crowds use the very same instance transforms as their renderer.
 import { createContext, useLayoutEffect, type RefObject } from "react";
 import * as THREE from "three";
-import { isBlocked, stepInArea, type WalkArea } from "../../game/area.ts";
+import { isBlocked, stepInArea, type WalkArea } from "../../game/world/area.ts";
 import {
   blocksNpcStep,
   createNpcBody,
@@ -15,7 +15,7 @@ import {
   queryNearbySolids,
   type SolidVolume,
 } from "../../game/solids.ts";
-import { stepTowards, type Vec2 } from "../../game/walk.ts";
+import { stepTowards, type Vec2 } from "../../game/world/walk.ts";
 import type { WalkState } from "../avatar/human/HumanDoll.tsx";
 
 export const NpcSolidScope = createContext(false);

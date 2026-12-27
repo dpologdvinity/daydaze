@@ -8,7 +8,7 @@ import {
   cleanTrailJournal,
   MUSEUM_TRAILS,
 } from "./museumTrails.ts";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./core/save.ts";
 
 test("trails follow ordered venues and permanently complete once", () => {
   assert.equal(startTrail(undefined, "craft", "garden"), null);

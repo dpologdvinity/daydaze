@@ -2,7 +2,7 @@
 // under string lights and a sunset/night sky. Players board from a gangway in
 // the Marina, ride the cruise, dance on the teak deck, hit the hot tub and
 // mocktail bar, and return to the dock. The deck bobs and rolls gently via
-// deckBob / deckRoll from src/game/yacht.ts (pure logic, tested).
+// deckBob / deckRoll from src/game/venues/water/yacht.ts (pure logic, tested).
 //
 // Draw calls: yacht GLB (1) + floor (1) + bar counter (1) + hot tub (1) +
 // skyline strip (1) + string-lights batch (1) + NPCs (3) = ~9 extra on this
@@ -14,16 +14,16 @@ import { Suspense, useMemo, useRef } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { byTier } from "../../game/age.ts";
+import { byTier } from "../../game/core/age.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   deckBob,
   deckRoll,
   yachtStateAt,
   type YachtState,
-} from "../../game/yacht.ts";
+} from "../../game/venues/water/yacht.ts";
 import { CitySky } from "../city/CitySky.tsx";
 import { useDaylight } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -616,11 +616,11 @@ function BarSign(): JSX.Element {
 /**
  * Starlight Yacht Party: a motor yacht cruising a loop around Starboard Bay.
  * The deck bobs (deckBob) and rolls (deckRoll) gently; pure route logic is in
- * src/game/yacht.ts. Players walk the teak deck, dance, use the hot tub and
+ * src/game/venues/water/yacht.ts. Players walk the teak deck, dance, use the hot tub and
  * mocktail bar, and disembark through the gangway portal.
  *
  * Uses public/models/marina/yacht.glb (CC-BY 3.0, credited in docs/assets.md
- * and src/game/credits.ts).
+ * and src/game/core/credits.ts).
  */
 export function Yacht({
   onPick,

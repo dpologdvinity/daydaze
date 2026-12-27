@@ -3,10 +3,10 @@
 // overlap, and the doors, spawns and counter stools are on open floor.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isBlocked, areaOf } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
-import type { RoomId } from "./roomTypes.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { isBlocked, areaOf } from "./world/area.ts";
+import { ROOMS } from "./core/rooms.ts";
+import type { RoomId } from "./core/roomTypes.ts";
+import { pointInPolygon, type Vec2 } from "./world/walk.ts";
 
 const HALLS: readonly RoomId[] = [
   "kamayan-hall",

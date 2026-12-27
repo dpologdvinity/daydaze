@@ -2,7 +2,7 @@
 // checkpoints and backward crossings do not, and the best lap is the fastest.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { TRACKS, type Track } from "./track.ts";
 import { initialLap, updateLap, type LapState } from "./laps.ts";
 

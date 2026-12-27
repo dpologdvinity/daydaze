@@ -1,7 +1,7 @@
 // The room relay carries a challenge handshake and numbered fight moves.
 // Consent belongs to a particular player and fresh bout, never to the room.
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 import { isFightMove, type FightMove } from "./combat.ts";
 
 export type Challenge = {

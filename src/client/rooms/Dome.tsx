@@ -1,13 +1,18 @@
 // The Dome basketball arena: court texture, hoop, scoreboard, the arc's
 // shooting spots and the Hot Shots shot animation with its follow camera. Court
-// and hoop coordinates come from game/dome.ts and are mapped to room space with
+// and hoop coordinates come from game/venues/outdoors/dome.ts and are mapped to room space with
 // courtToRoom.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playClick } from "../../audio/worldSounds.ts";
-import { BENCH_X, COURT, courtToRoom, HOOP } from "../../game/dome.ts";
+import {
+  BENCH_X,
+  COURT,
+  courtToRoom,
+  HOOP,
+} from "../../game/venues/outdoors/dome.ts";
 import {
   BALL_RADIUS,
   BOARD,
@@ -16,9 +21,9 @@ import {
   spotFor,
   SPOTS,
   type ShotResult,
-} from "../../game/hoops.ts";
+} from "../../game/minigames/hoops.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { BANKS, buildDome, ROOF, roofTextures } from "./dome/build.ts";

@@ -1,5 +1,5 @@
 // The Gridiron's field-goal panel: five kicks, each aimed against a crosswind
-// and struck on a power meter. Rules live in game/fieldGoal.ts and the state in
+// and struck on a power meter. Rules live in game/minigames/fieldGoal.ts and the state in
 // ./session.ts; this only reads and presses. Distances are meters, shown in
 // yards.
 
@@ -10,7 +10,7 @@ import {
   KICKS,
   made,
   type Result,
-} from "../../../game/fieldGoal.ts";
+} from "../../../game/minigames/fieldGoal.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import {
   aimAt,

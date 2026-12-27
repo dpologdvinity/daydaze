@@ -5,7 +5,7 @@
 // round of the visit, reported once on close.
 
 import { useEffect, useRef, useState } from "react";
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import { Dialog } from "../Dialog.tsx";
 import { playBarSound, type BarSound } from "../../audio/barSynths.ts";
 import {

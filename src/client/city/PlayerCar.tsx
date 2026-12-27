@@ -17,7 +17,7 @@ import {
 } from "./carApproach.ts";
 import { useEffect, useRef } from "react";
 import type { Group } from "three";
-import { clampToArea } from "../../game/area.ts";
+import { clampToArea } from "../../game/world/area.ts";
 import {
   exitPoint,
   modsOf,
@@ -25,7 +25,7 @@ import {
   type ParkedCar,
 } from "../../game/city/drive.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { playVehicleImpact } from "../../audio/vehicleImpact.ts";

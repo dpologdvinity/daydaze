@@ -1,11 +1,11 @@
 // A local fight or explicitly accepted room-relay challenge. Only move inputs
 // cross the relay. Each client applies the checked combat rules to its own doll.
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import {
   encodeStreet,
   type NpcFightReaction,
 } from "../../game/city/streetNote.ts";
-import { clockSynced, wallSeconds } from "../../game/clock.ts";
+import { clockSynced, wallSeconds } from "../../game/core/clock.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
@@ -30,7 +30,7 @@ import {
 } from "../city/streetHits.ts";
 import { cityHour } from "../city/daylight.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
-import { isOffFootAction } from "../../game/peerAction.ts";
+import { isOffFootAction } from "../../game/social/peerAction.ts";
 import {
   beginFight,
   canMove,
@@ -67,7 +67,7 @@ import {
   outsideFightReaction,
   reactForFight,
 } from "../world/reaction.ts";
-import type { ReactionId } from "../../game/reactions.ts";
+import type { ReactionId } from "../../game/social/reactions.ts";
 import { driving } from "../world/driving.ts";
 
 const RANGE = 1.65;

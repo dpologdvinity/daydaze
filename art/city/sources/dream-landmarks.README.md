@@ -39,4 +39,4 @@ disappearing during simplification. The lower bodies retain enough geometry
 to preserve windows and balconies within the measured city budget. Runtime
 placement uses a uniform scale so the downloaded architecture is not stretched.
 Parent integration owns the matching public
-credits in `docs/assets.md` and `src/game/credits.ts`.
+credits in `docs/assets.md` and `src/game/core/credits.ts`.

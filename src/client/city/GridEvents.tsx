@@ -13,7 +13,7 @@ import {
   blackoutInto,
   emergencyFlicker,
 } from "../../game/city/blackout.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { useReducedMotion } from "../motion.ts";
 import { blackoutClock } from "./eventClocks.ts";
 

@@ -4,9 +4,9 @@
 // plays the clips. Carrying small pieces is in carry.ts.
 
 import type { MenuItem } from "../food/venues.ts";
-import { ROOMS } from "../rooms.ts";
-import { centerOf, FACINGS, HOME_ORIGIN } from "../seats.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { ROOMS } from "../core/rooms.ts";
+import { centerOf, FACINGS, HOME_ORIGIN } from "../world/seats.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import {
   FURNITURE_CATALOG,
   footprint,

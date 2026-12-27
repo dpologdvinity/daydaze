@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../scripts/pruneMorphs.ts";
-import { CREDITS } from "./credits.ts";
-import { CROP_IDS, type CropId } from "./farm.ts";
-import { isRecord } from "./typed.ts";
+import { CREDITS } from "./core/credits.ts";
+import { CROP_IDS, type CropId } from "./venues/outdoors/farm.ts";
+import { isRecord } from "./core/typed.ts";
 
 const SOURCES: Record<CropId, string> = {
   carrot: "https://sketchfab.com/3d-models/70ce290a382f413fbc60ceb3fb4ffce2",

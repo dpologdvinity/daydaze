@@ -2,8 +2,8 @@
 // and saves go up only for an account whose cloud save has loaded.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createDefaultSave, loadSave } from "../../game/save.ts";
-import { cleanStrainCollection } from "../../game/inventory.ts";
+import { createDefaultSave, loadSave } from "../../game/core/save.ts";
+import { cleanStrainCollection } from "../../game/economy/inventory.ts";
 import {
   createSaveSync,
   mayPush,

@@ -13,7 +13,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playCreak, playStinger } from "../../../audio/worldSounds.ts";
-import { roomSet, type RoomSet } from "../../../game/hauntedSets.ts";
+import { roomSet, type RoomSet } from "../../../game/events/hauntedSets.ts";
 import type { Vec3 } from "../../../game/motion/ball.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";

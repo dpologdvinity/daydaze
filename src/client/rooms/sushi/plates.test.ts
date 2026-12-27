@@ -2,7 +2,7 @@
 // tier, tiers are distinct colors and their prices only go up.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PLATES } from "../../../game/sushiCatch.ts";
+import { PLATES } from "../../../game/minigames/sushiCatch.ts";
 import { TIERS, TIER_OF, plateColor } from "./plates.ts";
 
 test("every plate kind has a tier that exists", () => {

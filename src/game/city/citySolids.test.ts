@@ -8,7 +8,7 @@ import {
   circleVsSolidMtv,
   type SolidVolume,
 } from "../solids.ts";
-import { BODY_RADIUS } from "../areaTypes.ts";
+import { BODY_RADIUS } from "../world/areaTypes.ts";
 import { FURNITURE } from "./dressing.ts";
 import {
   CITY_AREA,

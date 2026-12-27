@@ -1,5 +1,5 @@
 // Where the Speedway's bumper arena and race tracks sit in the room.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 /** Where the bumper arena sits in the Speedway room. */
 export const ARENA_ORIGIN: Vec2 = [36, -2];

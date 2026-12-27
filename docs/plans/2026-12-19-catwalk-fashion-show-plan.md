@@ -23,43 +23,43 @@ anything online and can ship before launch).
 Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: S`.
 
 - Move `weekOf` and `weekStartMs` from `server/src/progressCore.ts`
-  (l.132-140) into `src/game/challenges.ts` next to `dayOf`; the server
+  (l.132-140) into `src/game/economy/challenges.ts` next to `dayOf`; the server
   imports them, and `progressCore.test.ts` (which imports them from
-  `progressCore.ts`) is updated to import from `src/game/challenges.ts`, or
+  `progressCore.ts`) is updated to import from `src/game/economy/challenges.ts`, or
   `progressCore.ts` re-exports them. Existing cases keep passing.
-- New `src/game/fashionShow.test.ts`, red first: `themeOfWeek` changes
+- New `src/game/events/fashionShow.test.ts`, red first: `themeOfWeek` changes
   between Sunday 23:59:59 and Monday 00:00 UTC and not across a Saturday
   night; `THEMES` has eight unique ids, every `styles` entry is in `STYLES`
   and every hero is a `GarmentId`; `themeMatch` returns 1 for a hero-only
   dress, 0 for a fully off-theme fit, 0.5 for one of two matching slots, 0 (finite, not `NaN`) for an empty `wear`, and
   the all-black theme matches by `colorFamilyOf`.
-- New `src/game/fashionShow.ts`: `FashionTheme`, `THEMES`, `themeOfWeek`,
+- New `src/game/events/fashionShow.ts`: `FashionTheme`, `THEMES`, `themeOfWeek`,
   `themeMatch` (spec section "The weekly theme"). Header comment like its
   neighbors.
-- Acceptance: `nice -n 19 node --experimental-strip-types --test src/game/fashionShow.test.ts src/game/challenges.test.ts server/src/progressCore.test.ts` green.
+- Acceptance: `nice -n 19 node --experimental-strip-types --test src/game/events/fashionShow.test.ts src/game/economy/challenges.test.ts server/src/progressCore.test.ts` green.
 
 ### 2. Fit score, NPC verdict and the `fit-check` prize (pure)
 
 Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: S`.
 
-- `src/game/fashionShow.test.ts`: `fitScore` is 0 with no votes and no
+- `src/game/events/fashionShow.test.ts`: `fitScore` is 0 with no votes and no
   match, 100 with all Slays, full match and an 11-point judges' score, and
   one Slay from one voter scores as if three voted; `npcVerdict` is
   deterministic for a seed, has `voters === 7`, and more theme match gives
   more Slays on average over 100 seeds.
-- `src/game/prizes.test.ts`: `fit-check` grades S at 85, A at 70, B at 55,
+- `src/game/economy/prizes.test.ts`: `fit-check` grades S at 85, A at 70, B at 55,
   C below; `server/src/progressCore.test.ts`: `isPlausibleScore("fit-check", 100)`
   is true and `1e4` is false; `applyScore` for `fit-check` records the best
   but pays no Fame XP (a forged 100 through `parseScoreSubmission` earns none).
-- Add `Verdict`, `fitScore`, `npcVerdict` to `src/game/fashionShow.ts`; add
-  `"fit-check"` to `PRIZE_GAMES` and `PRIZE_TABLES` in `src/game/prizes.ts`
+- Add `Verdict`, `fitScore`, `npcVerdict` to `src/game/events/fashionShow.ts`; add
+  `"fit-check"` to `PRIZE_GAMES` and `PRIZE_TABLES` in `src/game/economy/prizes.ts`
   (label "Fit check", room `catwalk`, grades `[85, 70, 55]`), plus a
   `fit-check` entry in the exhaustive `GAME_LADDERS`
   (`src/game/progression/activities.ts`, same ladder as `runway`) and
-  `GAME_LADDER` (`src/game/contracts.ts`) maps, or the type check fails and
+  `GAME_LADDER` (`src/game/economy/contracts.ts`) maps, or the type check fails and
   `applyPrize` reads an undefined ladder. In `applyScore`
   (`server/src/progressCore.ts`) skip the Fame payout for `fit-check`. Check
-  `src/game/challenges.ts` and the weekly board accept the new game without
+  `src/game/economy/challenges.ts` and the weekly board accept the new game without
   edits (they iterate `PRIZE_GAMES`).
 - Acceptance: the three test files green.
 

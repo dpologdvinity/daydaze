@@ -9,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { MIC, STAGE } from "../../game/karaoke/karaoke.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { KaraokeNpcs } from "./karaoke/Npcs.tsx";
@@ -26,7 +26,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Bottles, type ShelfRow } from "./shared/Bottles.tsx";
 import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 
 const WALL_X = 5.8;
 const BACK_Z = -6;

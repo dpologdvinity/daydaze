@@ -10,9 +10,9 @@ import {
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
 import { spotFor } from "../../../game/city/spots.ts";
-import { CLUB_NIGHTS } from "../../../game/events.ts";
-import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
-import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
+import { CLUB_NIGHTS } from "../../../game/events/events.ts";
+import { MINIGAME_IDS, type MinigameId } from "../../../game/world/hotspots.ts";
+import { ROOMS, isRoomId, type RoomId } from "../../../game/core/rooms.ts";
 import { searchCommands, type CommandEntry } from "./commandSearch.ts";
 import { actions, devState, patch, resetPrefs, type DevTab } from "./store.ts";
 

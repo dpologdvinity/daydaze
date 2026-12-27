@@ -3,8 +3,8 @@
 // to its low-poly body at a distance.
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
 import { crowdColdId } from "../../../game/cold.ts";
-import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
-import type { RoomId } from "../../../game/rooms.ts";
+import { bodyOf, type Look, type Mood } from "../../../game/avatar/look.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
 import { Doll, type WalkState } from "../../avatar/Doll.tsx";
 import { ColdNpc } from "../../world/ColdNpc.tsx";
 import { useWander } from "../../world/useWander.ts";

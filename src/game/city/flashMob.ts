@@ -3,8 +3,8 @@
 // every 50-minute slot, at a different minute each time, on one of a few
 // spots round the plaza. Pure and deterministic on the clock, so every player
 // is offered, and sees, the same one.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { hash } from "./hash.ts";
 
 /** Seconds in each slot; one mob forms somewhere inside every slot. */

@@ -4,7 +4,11 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { judgesScore, LEAD, type Mark } from "../../../game/gymnastics.ts";
+import {
+  judgesScore,
+  LEAD,
+  type Mark,
+} from "../../../game/minigames/gymnastics.ts";
 import type { RoutineSession } from "../shared/routineSession.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { floor } from "./session.ts";

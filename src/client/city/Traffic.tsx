@@ -5,9 +5,9 @@ import * as THREE from "three";
 import { SIGNAL } from "../../game/city/furniture.ts";
 import { MIN_HIT_SPEED } from "../../game/city/carHits.ts";
 import { ROAD_HEIGHT } from "../../game/city/ground.ts";
-import { clockSynced, wallSeconds } from "../../game/clock.ts";
+import { clockSynced, wallSeconds } from "../../game/core/clock.ts";
 import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
-import { stepSupportMotion } from "../../game/walker.ts";
+import { stepSupportMotion } from "../../game/world/walker.ts";
 import {
   carPose,
   createTraffic,
@@ -68,7 +68,7 @@ import {
   type TrafficCarSolidInput,
 } from "./carSolidStore.ts";
 import { onlineSession } from "../net/session.ts";
-import { isOffFootAction } from "../../game/peerAction.ts";
+import { isOffFootAction } from "../../game/social/peerAction.ts";
 
 /** A car stops for another player's hit only if it is this close (meters) to
  * her: the cars are the same fleet, but not to the meter. */

@@ -2,9 +2,9 @@
 // milestone's coins and day-30 cosmetic, and its XP on the Street ladder (the
 // ladder for showing up in the city) all land together, so a milestone that
 // pays always counts toward progression. Loaded with the streak code, on demand.
-import type { SaveV1 } from "../save.ts";
-import { checkIn } from "../streak.ts";
-import { earn } from "../wallet.ts";
+import type { SaveV1 } from "../core/save.ts";
+import { checkIn } from "../economy/streak.ts";
+import { earn } from "../economy/wallet.ts";
 import { rewardXp } from "./activities.ts";
 
 /** Counts `day` for the streak; returns `s` itself when the day already counted. */

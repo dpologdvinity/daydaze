@@ -3,7 +3,7 @@
 // at it without pulling the synthesis code into the first load. The controller
 // types live here too, so this file never imports proceduralJukebox.ts back.
 
-import type { TrackId } from "../game/trackId.ts";
+import type { TrackId } from "../game/world/trackId.ts";
 
 /**
  * Plays one track at a time. Volume is 0 to 1; playTrack returns false when

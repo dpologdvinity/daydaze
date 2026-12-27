@@ -7,15 +7,15 @@ import {
   PRIZE_GAMES,
   PRIZE_TABLES,
   type PrizeGame,
-} from "../../game/prizes.ts";
+} from "../../game/economy/prizes.ts";
 import {
   LADDERS,
   selectTitle,
   type Ladder,
 } from "../../game/progression/progression.ts";
 import { isWalkInVenue } from "../../game/city/walkIns.ts";
-import type { RoomId } from "../../game/rooms.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
+import type { SaveV1 } from "../../game/core/save.ts";
 import type { ScoreOutcome, ServerProgress } from "../progress.ts";
 import type { ApiFailure, ApiResult } from "./api.ts";
 

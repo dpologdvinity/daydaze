@@ -2,7 +2,7 @@
 // bookmarks, shareable URL builder, time scale, season date preview, and city
 // schedule overrides (farmers market, band shell, El train). Development only.
 import { useState, useSyncExternalStore } from "react";
-import { isRoomId, type RoomId } from "../../../game/rooms.ts";
+import { isRoomId, type RoomId } from "../../../game/core/rooms.ts";
 import {
   getDevBandSeconds,
   setDevBandSeconds,

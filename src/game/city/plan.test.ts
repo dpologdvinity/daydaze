@@ -1,7 +1,7 @@
 // The active city plan uses dream architecture, preserving streets and trees.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { ALL_CELLS, cellAt, cellsWithin, VIEW_RADIUS } from "./cells.ts";
 import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";

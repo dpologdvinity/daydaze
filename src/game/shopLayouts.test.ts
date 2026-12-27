@@ -2,27 +2,32 @@
 // blocks the way in: each room's spawn and exit stay on open floor.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as BOOKS from "./bookshop.ts";
-import * as DEALER from "./dealership.ts";
-import * as DOME from "./dome.ts";
-import * as GALLERIA from "./galleria.ts";
-import * as RANGE from "./drivingRange.ts";
-import * as GYM from "./gym.ts";
-import * as LINKS from "./lagoonLinks.ts";
-import * as ROLLER from "./rollerRink.ts";
-import * as SKATE from "./skatepark.ts";
-import * as HAZE from "./greenHaze.ts";
-import * as MUSEUM from "./museum.ts";
-import * as GALLERY from "./gallery.ts";
-import { PARLOR, PARLOR_BLOCKERS, SALON, SALON_BLOCKERS } from "./salon.ts";
-import * as MARKET from "./market.ts";
-import * as SUGAR from "./sugarRush.ts";
-import * as SURF from "./surfShack.ts";
-import * as THRIFT from "./thriftTemple.ts";
-import * as FLORIST from "./floristShop.ts";
-import * as VIDEO from "./videoStore.ts";
-import * as VINYL from "./vinylVault.ts";
-import { pointInPolygon } from "./walk.ts";
+import * as BOOKS from "./venues/dining/bookshop.ts";
+import * as DEALER from "./venues/dining/dealership.ts";
+import * as DOME from "./venues/outdoors/dome.ts";
+import * as GALLERIA from "./venues/outdoors/galleria.ts";
+import * as RANGE from "./minigames/drivingRange.ts";
+import * as GYM from "./venues/outdoors/gym.ts";
+import * as LINKS from "./venues/water/lagoonLinks.ts";
+import * as ROLLER from "./venues/outdoors/rollerRink.ts";
+import * as SKATE from "./venues/outdoors/skatepark.ts";
+import * as HAZE from "./venues/nightlife/greenHaze.ts";
+import * as MUSEUM from "./venues/outdoors/museum.ts";
+import * as GALLERY from "./venues/outdoors/gallery.ts";
+import {
+  PARLOR,
+  PARLOR_BLOCKERS,
+  SALON,
+  SALON_BLOCKERS,
+} from "./venues/dining/salon.ts";
+import * as MARKET from "./venues/dining/market.ts";
+import * as SUGAR from "./venues/dining/sugarRush.ts";
+import * as SURF from "./venues/water/surfShack.ts";
+import * as THRIFT from "./venues/dining/thriftTemple.ts";
+import * as FLORIST from "./venues/dining/floristShop.ts";
+import * as VIDEO from "./venues/dining/videoStore.ts";
+import * as VINYL from "./venues/dining/vinylVault.ts";
+import { pointInPolygon } from "./world/walk.ts";
 
 const ROOMS = [
   ["bookshop", BOOKS],

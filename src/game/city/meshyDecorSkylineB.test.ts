@@ -5,9 +5,9 @@
 // roof inside its footprint, clear of the roof units realFacade.ts puts there.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isBlocked } from "../area.ts";
-import { MESHY_PROPS } from "../meshyModels.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { isBlocked } from "../world/area.ts";
+import { MESHY_PROPS } from "../world/meshyModels.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { roofSpots } from "../../client/city/realFacade.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { DECOR, DECOR_BLOCKERS, sizeOf } from "./meshyDecor.ts";

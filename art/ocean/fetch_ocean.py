@@ -4,7 +4,7 @@ Seaside Swim and the reef dive use into art/ocean/.cache/glb/.
     python3 art/ocean/fetch_ocean.py
 
 Each model's page names its GLB (the page's preview id plus .glb). Licenses and
-authors are recorded in docs/assets.md and src/game/credits.ts; this script
+authors are recorded in docs/assets.md and src/game/core/credits.ts; this script
 prints what each page reports so a change of terms shows up on a re-run.
 """
 

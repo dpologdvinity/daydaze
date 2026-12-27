@@ -11,7 +11,7 @@ import {
   type Drink,
   type DrunkLook,
 } from "../../game/effects/buzz.ts";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 
 const bar = soberBar();
 const listeners = new Set<() => void>();

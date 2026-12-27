@@ -2,7 +2,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import type { RecipeId } from "../../../game/cooking.ts";
-import type { StaticAssetDetail } from "../../../game/graphics.ts";
+import type { StaticAssetDetail } from "../../../game/core/graphics.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { useStaticAssetDetail } from "../shared/useStaticAssetDetail.ts";

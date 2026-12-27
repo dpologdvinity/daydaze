@@ -8,7 +8,7 @@ import {
   counterAt,
   counterOf,
 } from "./gasStations.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../world/walk.ts";
 
 test("each counter is reachable on open ground in front of its mart", () => {
   for (const s of GAS_STATIONS) {

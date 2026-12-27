@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { BUILDINGS, CITY_SURFACES } from "./layout.ts";
 import { fits } from "./infill.ts";
 import {

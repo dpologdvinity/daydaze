@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { collectFind, findById } from "../../game/city/finds.ts";
 import { payHobbyMilestones } from "../../game/progression/activities.ts";
-import type { Vec2 } from "../../game/walk.ts";
-import type { SaveV1 } from "../../game/save.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
+import type { SaveV1 } from "../../game/core/save.ts";
 import { cityFindDesk } from "./cityFindDesk.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 

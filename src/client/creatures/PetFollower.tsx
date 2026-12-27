@@ -7,7 +7,7 @@
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
-import { isBlocked, type WalkArea } from "../../game/area.ts";
+import { isBlocked, type WalkArea } from "../../game/world/area.ts";
 import {
   DOG_Y,
   inDogPark,
@@ -21,9 +21,9 @@ import {
   sleeping,
   type Follower,
   type PetSave,
-} from "../../game/pet.ts";
-import type { RoomId } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/venues/outdoors/pet.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { parkDesk, parkWorld } from "../city/parkDesk.ts";
 import { petCue } from "../rooms/zoo/petDesk.ts";

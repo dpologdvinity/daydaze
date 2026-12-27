@@ -9,7 +9,7 @@ import {
   scorePrize,
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { account, accountHobby } from "../../net/account.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 import { petDesk, type ShowEntry } from "./petDesk.ts";

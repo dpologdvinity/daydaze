@@ -1,5 +1,5 @@
 // App owns donations; the museum's panel and display share the current save.
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { createStore } from "../shared/store.ts";
 
 export const donationDesk = createStore<{

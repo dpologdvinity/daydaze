@@ -5,12 +5,12 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, type JSX } from "react";
 import { FURNITURE } from "../../game/city/dressing.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import {
   ROOM_MACHINES,
   machineNear,
   type Machine,
-} from "../../game/vending.ts";
+} from "../../game/economy/vending.ts";
 import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { vendingNear } from "./vendingNear.ts";

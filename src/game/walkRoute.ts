@@ -1,9 +1,9 @@
 // Find a short, clear detour via aisle and doorway points around furniture.
 // Plans only within opted-in venues, once per target, so long city walks and
 // key movement continue to use the ordinary collision step.
-import { isBlocked, type WalkArea } from "./area.ts";
-import { portalAt } from "./portals.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { isBlocked, type WalkArea } from "./world/area.ts";
+import { portalAt } from "./world/portals.ts";
+import { pointInPolygon, type Vec2 } from "./world/walk.ts";
 
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 

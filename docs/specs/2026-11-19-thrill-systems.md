@@ -19,7 +19,7 @@ Per `docs/VISION.md`, Daydaze is "GTA meets IMVU": an open city to drive, explor
 2. **Skill-based evasion:** Players outdrive and outmaneuver pursuers using road geography, alleyways, drift maneuvers, and drafting—not combat or weapons on city streets.
 3. **No guns on the street:** Guns remain restricted to game zones (Laser Tag, etc.) and personal apartments. Police enforce via interceptors, pit maneuvers, roadblocks, and physical apprehension.
 4. **Networked parity:** Chases, street duels, and courier runs sync to room peers at 12 Hz with standard interpolation and peer delta framing.
-5. **Age-tier safety:** All core driving, chases, heat, courier missions, and duels are available on 13+ servers. Illicit substance cargo and sensory chemical rushes remain strictly behind `ADULT_OK` (`src/game/age.ts`).
+5. **Age-tier safety:** All core driving, chases, heat, courier missions, and duels are available on 13+ servers. Illicit substance cargo and sensory chemical rushes remain strictly behind `ADULT_OK` (`src/game/core/age.ts`).
 
 ---
 

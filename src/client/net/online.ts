@@ -2,8 +2,8 @@
 // room; everything else in `net/` reaches the server through it.
 import { useEffect, useRef } from "react";
 import { refreshAccount } from "./account.ts";
-import type { Look } from "../../game/look.ts";
-import { SOLO_ROOMS, type RoomId } from "../../game/rooms.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { SOLO_ROOMS, type RoomId } from "../../game/core/rooms.ts";
 import { beforeTravel } from "./party.ts";
 import { enterApartment, homeVisit } from "./home.ts";
 import type { HomeSave } from "../../game/home/home.ts";

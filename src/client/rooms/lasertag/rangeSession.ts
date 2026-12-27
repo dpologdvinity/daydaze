@@ -2,7 +2,7 @@
 // clock, plus where the player is aiming on the wall and the last shot, so
 // the range scene (Range.tsx) can draw the beam and the lit target.
 
-import { ARENA } from "../../../game/laserTag.ts";
+import { ARENA } from "../../../game/minigames/laserTag.ts";
 import {
   drillOver,
   type Drill,
@@ -12,7 +12,7 @@ import {
   RAIL_Y,
   type Gun,
   type Target,
-} from "../../../game/targetRange.ts";
+} from "../../../game/minigames/targetRange.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

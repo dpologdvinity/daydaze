@@ -1,12 +1,12 @@
 // The macaron tower session: a sliding macaron dropped onto the stack, over
-// the pure rules in `game/macaronTower.ts`, paying tickets at the prize desk.
+// the pure rules in `game/minigames/macaronTower.ts`, paying tickets at the prize desk.
 import { serviceIsOpen } from "../../city/daylight.ts";
 import {
   drop,
   newTower,
   sliderAt,
   towerScore,
-} from "../../../game/macaronTower.ts";
+} from "../../../game/minigames/macaronTower.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

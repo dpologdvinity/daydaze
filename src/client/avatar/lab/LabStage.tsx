@@ -19,7 +19,7 @@ import type {
   TransformControls as TransformImpl,
 } from "three-stdlib";
 import * as THREE from "three";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { HumanDoll } from "../human/HumanDoll.tsx";
 import { useKeyPan } from "../useKeyPan.ts";
 import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";

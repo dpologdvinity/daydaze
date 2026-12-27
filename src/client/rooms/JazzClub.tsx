@@ -4,7 +4,7 @@
 // velvet drapes, round candlelit tables with bentwood chairs and a marble bar
 // with a wall of bottles. The shell, stage, band gear and bar are one merged
 // Kit (./jazz/build.ts); tables, chairs, stools and a radio are Poly Haven
-// models. Positions come from src/game/jazzClub.ts. Only the candle glow
+// models. Positions come from src/game/venues/nightlife/jazzClub.ts. Only the candle glow
 // light animates. The back wall carries a Meshy brass sculpture behind the band.
 
 import { useFrame } from "@react-three/fiber";
@@ -19,10 +19,10 @@ import {
   STOOL_X,
   STOOL_ZS,
   TABLES,
-} from "../../game/jazzClub.ts";
-import type { Look } from "../../game/look.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/nightlife/jazzClub.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildJazz } from "./jazz/build.ts";

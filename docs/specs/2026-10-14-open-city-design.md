@@ -4,7 +4,7 @@ Approved by the user on 2026-10-14. The walk-in design and the outdoor grounds d
 
 ## Intent
 
-The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous outdoor city that players walk and drive through. The IMVU and Fantage parts need dressed-up interiors and minigames. The original city was built around separate rooms joined by portals (`src/game/rooms.ts`). The target world joins those interiors and their surrounding streets in one continuous city.
+The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous outdoor city that players walk and drive through. The IMVU and Fantage parts need dressed-up interiors and minigames. The original city was built around separate rooms joined by portals (`src/game/core/rooms.ts`). The target world joins those interiors and their surrounding streets in one continuous city.
 
 ## The model: one city, many interiors
 
@@ -43,7 +43,7 @@ The pitch is "GTA meets IMVU meets Fantage". The GTA part needs a continuous out
 
 ## Moving around
 
-- **Walking.** Tap or click to walk. WASD or arrow keys and an on-screen joystick also move the player. Collision uses the same polygon rules as `src/game/walk.ts`, extended to building footprints.
+- **Walking.** Tap or click to walk. WASD or arrow keys and an on-screen joystick also move the player. Collision uses the same polygon rules as `src/game/world/walk.ts`, extended to building footprints.
 - **Cars.** An arcade kinematic model with a bicycle steering model, acceleration, braking, drift and a top speed per car class. It is pure TypeScript in `src/game/` and Node-tested, with no physics engine. Cars collide with footprints, other cars and the curb. Each class's handling numbers come from the car roster in the world content spec.
 - **Camera.**
   - On foot: the current orbit camera.

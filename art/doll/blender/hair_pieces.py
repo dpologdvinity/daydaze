@@ -1,5 +1,5 @@
 """The shapes of the hair pieces (JEWELRY's crown, hairBack and hairSide kinds
-in src/game/jewelry.ts): claw clips, bows, a scrunchie, barrettes, hair
+in src/game/avatar/jewelry.ts): claw clips, bows, a scrunchie, barrettes, hair
 sticks, butterflies, flowers, stars, pins, snap clips, a rhinestone slide and
 a tiara's front, one object each in public/models/doll/hair-pieces.glb.
 

@@ -1,5 +1,5 @@
 // The boardwalk's Skee-Ball session: aim, power and roll phases over the pure
-// rules in `game/skeeBall.ts`, paying tickets at the prize desk.
+// rules in `game/minigames/skeeBall.ts`, paying tickets at the prize desk.
 import {
   aimAt,
   gameOver,
@@ -10,7 +10,7 @@ import {
   roll,
   total,
   type Ring,
-} from "../../../game/skeeBall.ts";
+} from "../../../game/minigames/skeeBall.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

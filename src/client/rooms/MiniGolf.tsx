@@ -1,5 +1,5 @@
 // The Mini Golf room: the course's holes, putting and the clubhouse hut, with
-// the shot rules in `game/minigolf.ts`.
+// the shot rules in `game/minigames/minigolf.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -12,16 +12,16 @@ import {
   PEARL_SHELL,
   SCORE_CUP,
   TEE_Z,
-} from "../../game/lagoonLinks.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+} from "../../game/venues/water/lagoonLinks.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import {
   BALL_RADIUS,
   CUP_RADIUS,
   HOLES,
   holeIndex,
   type PuttResult,
-} from "../../game/minigolf.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/minigames/minigolf.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";

@@ -81,7 +81,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   - `interacts: docs-only PRs group unless they share a file`: `docs/a.md` vs `docs/b.md` gives `false`; `docs/a.md` vs `docs/a.md` gives `true`.
   - `interacts: docs-only never interacts with game code`: `README.md` vs `App.tsx` gives `false`.
   - `interacts: package.json interacts with every game change`: it gives `true` against `zoo.ts` and `false` against `docs/a.md`.
-  - `footprint: added files don't force the full suite`: changed `[src/game/new.ts, src/game/zoo.ts]` with `new.ts` added gives `tests` equal to `{"the zoo's gate"}`.
+  - `footprint: added files don't force the full suite`: changed `[src/game/new.ts, src/game/venues/outdoors/zoo.ts]` with `new.ts` added gives `tests` equal to `{"the zoo's gate"}`.
   - `footprint: spec edits alone are not game code`: `[tests/client.spec.ts]` gives `game === false`.
   - `footprint: a spec helper still means all`: `[tests/test-map.ts]` gives `tests === "all"`.
 - [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/merge-train/interact.test.ts`. Expected: FAIL (module missing).

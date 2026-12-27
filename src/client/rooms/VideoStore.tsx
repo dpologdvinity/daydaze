@@ -3,17 +3,17 @@
 // new releases, fluorescent troffers in a drop ceiling over checker vinyl, a
 // counter with a till, candy and a CRT rolling color bars, a popcorn machine
 // and Tasha at the register, plus the store's minigame hotspot pads. Layout
-// comes from src/game/videoStore.ts; the static fit-out is one merged group
+// comes from src/game/venues/dining/videoStore.ts; the static fit-out is one merged group
 // (video/build.ts) and the cases are one instanced mesh.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
-import type { MinigameId } from "../../game/hotspots.ts";
-import { hotspotsIn } from "../../game/hotspots.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { BOUNDS, CLERK, COUNTER } from "../../game/videoStore.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
+import { hotspotsIn } from "../../game/world/hotspots.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import { BOUNDS, CLERK, COUNTER } from "../../game/venues/dining/videoStore.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";

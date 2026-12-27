@@ -1,7 +1,7 @@
 // The amusement park's main rides: Ferris wheel, carousel, the Comet and
 // Starlight coasters, drop tower, swing ride, teacups, pirate ship, log flume
 // and the Haunted House front. Ride motion comes from the pure helpers in
-// src/game/amusementPark.ts; a module-level scratch object keeps useFrame from
+// src/game/venues/water/amusementPark.ts; a module-level scratch object keeps useFrame from
 // allocating. `coasterRiders` is how the scene moves a train under a riding
 // player.
 
@@ -34,10 +34,10 @@ import {
   teacupTurns,
   trackPose,
   type Track,
-} from "../../../game/amusementPark.ts";
-import type { Look } from "../../../game/look.ts";
+} from "../../../game/venues/water/amusementPark.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
-import type { Spot } from "../../../game/zoo.ts";
+import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
 import { InstancedModel, type PlaceCopy } from "./InstancedModel.tsx";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";

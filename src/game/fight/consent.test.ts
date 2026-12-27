@@ -1,7 +1,11 @@
 // A challenge is scoped to the selected opponent and a fresh match identity.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { resetServerClock, syncServerClock, wallSeconds } from "../clock.ts";
+import {
+  resetServerClock,
+  syncServerClock,
+  wallSeconds,
+} from "../core/clock.ts";
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import {
   parseFightMessage,

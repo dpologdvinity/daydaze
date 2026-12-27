@@ -15,7 +15,7 @@ import {
   type CookingRun,
   type RecipeId,
 } from "../../../game/cooking.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account, accountHobby } from "../../net/account.ts";

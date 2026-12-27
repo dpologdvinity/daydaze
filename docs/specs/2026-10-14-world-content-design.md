@@ -11,7 +11,7 @@ This spec lists what the world contains and how the shared systems behave. Each 
 
 ## World structure
 
-The world is a set of districts joined by portals, with Downtown Plaza as the hub. Each place is a 3D room defined as data in `src/game/rooms.ts`, the same way the Plaza and the lounge are today. Every room has a cap and splits into numbered copies, as in the online foundation spec.
+The world is a set of districts joined by portals, with Downtown Plaza as the hub. Each place is a 3D room defined as data in `src/game/core/rooms.ts`, the same way the Plaza and the lounge are today. Every room has a cap and splits into numbered copies, as in the online foundation spec.
 
 ### Districts and places
 

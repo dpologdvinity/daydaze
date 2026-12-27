@@ -19,7 +19,7 @@ import {
   spillAt,
 } from "../rooms/shared/interiorFill.ts";
 import { SKY_UNIFORMS, useDaylight } from "./daylight.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { mountedInteriors } from "./WalkInInteriors.tsx";
 
 /** The floor's top sits a centimeter under the room's own floor (y = 0),

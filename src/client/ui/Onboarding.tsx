@@ -1,6 +1,6 @@
 // The first-visit walkthrough: a name, a ready-made doll (or the closet),
 // how to walk, the city map and where the games are, in five short cards. The
-// doll step is a scrollable grid of starter looks (src/game/starterLooks.ts)
+// doll step is a scrollable grid of starter looks (src/game/avatar/starterLooks.ts)
 // with filters by build and hair texture.
 // It never blocks the world: the card sits at the side, everything around it
 // stays playable, and Skip ends it at any step. App shows it until the save's
@@ -8,7 +8,7 @@
 
 import { Panel, Button } from "./kit/index.ts";
 import { useId, useState } from "react";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   HAIR_TEXTURES,
   STARTER_LOOKS,
@@ -17,8 +17,8 @@ import {
   wearsStarter,
   type BuildFilter,
   type HairTexture,
-} from "../../game/starterLooks.ts";
-import { isValidDisplayName } from "../../game/save.ts";
+} from "../../game/avatar/starterLooks.ts";
+import { isValidDisplayName } from "../../game/core/save.ts";
 import { LookChip } from "./LookChip.tsx";
 import { requestCityMap } from "./cityMapRequest.ts";
 

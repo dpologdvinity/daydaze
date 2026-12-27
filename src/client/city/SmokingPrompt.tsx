@@ -4,8 +4,8 @@
 
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
-import { activeTier, allows } from "../../game/age.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import {
   smokingSpotAt,
   isAfterDark,
@@ -17,7 +17,7 @@ import { driving } from "../world/driving.ts";
 import { pouchDesk, takeFromPouch } from "../inventory/pouchDesk.ts";
 import { take } from "../effects/high.ts";
 import { triggerSmoke } from "../effects/smokeEffect.ts";
-import { ITEMS, itemOf, type ItemId } from "../../game/inventory.ts";
+import { ITEMS, itemOf, type ItemId } from "../../game/economy/inventory.ts";
 
 export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   const [spot, setSpot] = useState<SmokingSpot | null>(null);

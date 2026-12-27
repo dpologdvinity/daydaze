@@ -1,7 +1,7 @@
 // Stable public sidewalk locations for the permanent city collection.
 // Persistent IDs follow the order here; add new locations at the end.
 import type { Neighborhood } from "./buildingTypes.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 export const FIND_LOCATIONS: Readonly<Record<Neighborhood, readonly Vec2[]>> = {
   downtown: [

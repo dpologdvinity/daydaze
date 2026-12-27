@@ -7,7 +7,7 @@ import {
   type DanceMove,
   type DanceMoveId,
 } from "./moves.ts";
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 
 export type DanceGroup = {
   id: string;

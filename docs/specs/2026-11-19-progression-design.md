@@ -138,7 +138,7 @@ progress. Each is its own issue (see the tracking issue).
 - **Relationships:** friendship levels with players and NPCs, dating
   (consent-based, 13+-appropriate), becoming partners, a wedding at the chapel
   or beach, moving in together; break-ups too.
-- **Social media and fame:** an in-game feed for photos (`src/game/photo.ts`),
+- **Social media and fame:** an in-game feed for photos (`src/game/core/photo.ts`),
   likes and followers that feed the Fame ladder, trending looks, influencer
   sponsorships with clothing brands (made up).
 - **Fashion:** runway contests and best-dressed votes at event nights, a

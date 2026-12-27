@@ -13,7 +13,7 @@ import {
   FLOOR_BOUNDS,
   FOAM_PIT,
   RINGS,
-} from "../../../game/gym.ts";
+} from "../../../game/venues/outdoors/gym.ts";
 import { canvasTex, hdr } from "../shared/materials.ts";
 import { CYL, DOWN, Kit, UP, seeded } from "../food/real/kit.ts";
 

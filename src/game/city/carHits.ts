@@ -4,8 +4,8 @@
 // slows on contact, and when driving off from a hit is a hit-and-run.
 // Pure; traffic.ts brakes with it, the client plays the outcome.
 
-import type { ReactionId } from "../reactions.ts";
-import type { Vec2 } from "../walk.ts";
+import type { ReactionId } from "../social/reactions.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 /** Seconds from a driver seeing someone to the brakes biting. */
 export const DRIVER_REACTION = 0.8;
@@ -49,7 +49,7 @@ const REACTION_OF: Readonly<Record<HitOutcome, ReactionId>> = {
   "hard-fall": "hard-landing",
 };
 
-/** The reaction (game/reactions.ts) an outcome plays; each ends with her back
+/** The reaction (game/social/reactions.ts) an outcome plays; each ends with her back
  * on her feet. */
 export const hitReaction = (o: HitOutcome): ReactionId => REACTION_OF[o];
 

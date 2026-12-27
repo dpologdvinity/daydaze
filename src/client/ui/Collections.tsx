@@ -1,6 +1,6 @@
 // Collections: the photo album (every place you've been, and your latest
 // snapshots), closet sets you can complete for a reward, and a sticker book
-// with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
+// with your best grade in each game, and the fishing journal. Rules in src/game/economy/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
 import { CityFindJournal } from "./CityFindJournal.tsx";
@@ -12,29 +12,33 @@ import {
   CLOSET_SETS,
   setProgress,
   stickers,
-} from "../../game/collections.ts";
+} from "../../game/economy/collections.ts";
 import type { CraftSave } from "../../game/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
 import type { CookingSave } from "../../game/cooking.ts";
 import { RecipeRecords } from "./RecipeRecords.tsx";
-import type { PetSave } from "../../game/pet.ts";
+import type { PetSave } from "../../game/venues/outdoors/pet.ts";
 import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
-import { CROP_IDS, CROPS, type FarmSave } from "../../game/farm.ts";
+import {
+  CROP_IDS,
+  CROPS,
+  type FarmSave,
+} from "../../game/venues/outdoors/farm.ts";
 import {
   GARDEN_CROP_IDS,
   GARDEN_CROPS,
   type GardenSave,
-} from "../../game/garden.ts";
+} from "../../game/venues/outdoors/garden.ts";
 import { CropMasteryList } from "./CropMasteryList.tsx";
 import {
   fishProgress,
   fullCastOdds,
   type FishJournal,
 } from "../../game/fishJournal.ts";
-import { FISHING_SPOTS } from "../../game/fishing.ts";
-import { typedKeys } from "../../game/typed.ts";
-import type { Bests } from "../../game/prizes.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
+import { FISHING_SPOTS } from "../../game/minigames/fishing.ts";
+import { typedKeys } from "../../game/core/typed.ts";
+import type { Bests } from "../../game/economy/prizes.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
 import {
   PHOTO_ASSIGNMENTS,
   PHOTO_SETS,

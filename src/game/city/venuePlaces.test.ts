@@ -1,7 +1,7 @@
 // The city map's directory: each venue listed once, landing on open street.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isBlocked } from "../area.ts";
+import { isBlocked } from "../world/area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { VENUE_PLACES } from "./places.ts";
 

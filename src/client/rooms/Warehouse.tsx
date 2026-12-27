@@ -1,13 +1,13 @@
 // Bassline, the Nightlife Row techno warehouse: brick shell under steel
 // trusses, the DJ in a shipping container, speaker stacks, LED bars on the back
 // wall, a pallet bar and crate benches. Repeated boxes go through the instanced
-// `Boxes` helper to save draw calls; layout comes from src/game/warehouse.ts.
+// `Boxes` helper to save draw calls; layout comes from src/game/venues/nightlife/warehouse.ts.
 // The bar NPC's drink order calls drink("cocktail").
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   BAR,
   BENCH_X,
@@ -16,7 +16,7 @@ import {
   DANCE,
   STOOL_X,
   STOOL_ZS,
-} from "../../game/warehouse.ts";
+} from "../../game/venues/nightlife/warehouse.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { type Beam, Beams } from "./shared/Beams.tsx";

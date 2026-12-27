@@ -1,5 +1,5 @@
 // The Amusement Park room: the midway and its rides, with each ride's state
-// stepped by the pure rules in `game/amusementPark.ts`.
+// stepped by the pure rules in `game/venues/water/amusementPark.ts`.
 import { Environment, Html, Lightformer } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -17,10 +17,10 @@ import {
   type RideEvent,
   type RideId,
   type RideState,
-} from "../../game/amusementPark.ts";
-import { areaOf } from "../../game/area.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/venues/water/amusementPark.ts";
+import { areaOf } from "../../game/world/area.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";

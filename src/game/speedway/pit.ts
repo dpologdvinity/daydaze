@@ -2,7 +2,7 @@
 // holding at low speed services the car (fresh tires and refueling), resetting
 // tire wear. Pure and deterministic.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { CarState } from "../driving/car.ts";
 
 /** Duration required stopped in pit box to complete a pit stop, in ms. */

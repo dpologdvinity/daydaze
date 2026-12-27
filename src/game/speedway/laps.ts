@@ -2,7 +2,7 @@
 // forward; checkpoint 0 is the start line, so crossing it starts lap 1 and then
 // closes each lap.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { Track } from "./track.ts";
 
 /**

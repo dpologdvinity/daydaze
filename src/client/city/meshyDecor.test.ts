@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BUILDINGS } from "../../game/city/layout.ts";
 import { DECOR, sizeOf } from "../../game/city/meshyDecor.ts";
-import { pointInPolygon } from "../../game/walk.ts";
+import { pointInPolygon } from "../../game/world/walk.ts";
 import { roofSpots, waterTowerSpots } from "./realFacade.ts";
 
 /** A roof unit's roof slab sits this far under the building's height (realFacade.ts). */

@@ -1,12 +1,12 @@
 // The seated diners the rebuilt food rooms share (real/RealFoodRoom.tsx):
 // a fixed cast of looks on the venue's chairs.
-import type { Look } from "../../../game/look.ts";
-import type { RoomId } from "../../../game/rooms.ts";
+import type { Look } from "../../../game/avatar/look.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
 import {
   FOOD_CHAIR_HEIGHT,
   FOOD_DINERS,
   FOOD_TABLES,
-} from "../../../game/seats.ts";
+} from "../../../game/world/seats.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 
 /** Regulars at the tables; each room seats a different pair. */

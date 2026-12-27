@@ -1,6 +1,6 @@
 // The responding unit needs a clear spawn and a walkable approach to an arrest.
-import { clampToArea, type WalkArea } from "../area.ts";
-import type { Vec2 } from "../walk.ts";
+import { clampToArea, type WalkArea } from "../world/area.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { hasPoliceSight } from "./wanted.ts";
 
 export const OFFICER_STOP_DISTANCE = 2.4;

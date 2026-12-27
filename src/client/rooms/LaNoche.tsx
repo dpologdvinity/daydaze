@@ -3,7 +3,7 @@
 // raised stage under a neon name, a tiled bar of rum and mezcal with a lit
 // bar-back, and bottle-service tables. The shell, stage, bar and tables are
 // merged into one Kit (see ./lanoche/build.ts); the stools, chairs, pillows,
-// pendants and chandelier are models. Positions come from src/game/laNoche.ts;
+// pendants and chandelier are models. Positions come from src/game/venues/nightlife/laNoche.ts;
 // ordering a drink calls the buzz system via drink("cocktail"). Four real
 // lights: a dim fill, the stage, the dance floor and the bar.
 
@@ -15,11 +15,11 @@ import {
   STOOL_X,
   STOOL_ZS,
   TABLE_SEATS,
-} from "../../game/laNoche.ts";
-import { activeTier, allows } from "../../game/age.ts";
+} from "../../game/venues/nightlife/laNoche.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import { BAR_OPPONENT } from "../../game/fight/boxingGym.ts";
 import { FightOpponent } from "../fight/FightOpponent.tsx";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildNoche, HEIGHT, IN_X, IN_Z } from "./lanoche/build.ts";

@@ -23,7 +23,7 @@ Where this file and the master roadmap disagree on status, this file is newer.
 - No trademarked doll brand name; say "doll". No AI-generated NPC dialogue:
   new lines must be handwritten (none were added recently; staff use existing
   role banks via `pickLine`).
-- 18+ content stays behind the age gate (`src/game/age.ts`; dev-only
+- 18+ content stays behind the age gate (`src/game/core/age.ts`; dev-only
   `?adult=1`). Not for children: no child-safety framing, but adult
   moderation (block, mute, report) everywhere.
 - All audio is procedural Web Audio. American spelling in all copy and code.
@@ -40,10 +40,10 @@ Where this file and the master roadmap disagree on status, this file is newer.
 - **City**: streamed, 8 neighborhoods, traffic, pedestrians, doors, city map
   fast travel (free), your own car (12 road cars, fuel, paint, rims,
   underglow, window tint behind a "Customize" toggle in `CarPicker`).
-- **~66 rooms**: `node --experimental-strip-types -e 'import("./src/game/rooms.ts").then(m=>console.log(Object.keys(m.ROOMS)))'`.
+- **~66 rooms**: `node --experimental-strip-types -e 'import("./src/game/core/rooms.ts").then(m=>console.log(Object.keys(m.ROOMS)))'`.
   Newest: `ramen-shop`, `sushi-bar`, `bistro` (food counter kit), `lune`
-  (custom candlelit date room, `src/game/lune.ts`).
-- **Games with prizes and daily challenges** (`src/game/prizes.ts`): most
+  (custom candlelit date room, `src/game/venues/nightlife/lune.ts`).
+- **Games with prizes and daily challenges** (`src/game/economy/prizes.ts`): most
   scored games, including (B11, done) the Speedway and jet-ski races (graded
   on finishing place, lower is better), bumper cars (bumps, cashed when you
   climb out), the four Midway booths, Gem Glam, Star Siege and Trivia (the
@@ -111,14 +111,14 @@ default (it is a URL flag today; the comment there says so).
 ### Adding a room (checklist)
 
 1. `src/game/<room>.ts`: BOUNDS, FLOOR, BLOCKERS, SPAWN, EXIT, door.
-2. `src/game/rooms.ts`: `RoomId` union + `ROOMS` entry; `rooms.test.ts` key
+2. `src/game/core/rooms.ts`: `RoomId` union + `ROOMS` entry; `rooms.test.ts` key
    list is **alphabetically sorted** (e.g. `back-room` < `bistro`,
    `laser-tag` < `lune`).
 3. A door: city `venue: {id, door}` building, or a food venue's `room`
    field in `src/game/food/venues.ts` (food rooms get their street door
    automatically via `FOOD_ROOM_EXITS`; custom-floor food rooms spread
    `foodRoom(...)` and override `walkable`/`blockers`, see `lune`).
-4. Seats in `src/game/seats.ts` via `seat(id, room, at, height, facing, from)`;
+4. Seats in `src/game/world/seats.ts` via `seat(id, room, at, height, facing, from)`;
    approach points sit 0.5 m out and must clear blockers by 0.35 m.
 5. Client: `World.tsx` lazy import + `SCENES`; `CameraRig.tsx` `ROOM_SHOTS`
    and `MAX_DISTANCE`; `Overlay.tsx` `ROOM_HINTS`; `RoomAudio.tsx` track
@@ -134,7 +134,7 @@ default (it is a URL flag today; the comment there says so).
 - Client session: `createStore` (`src/client/rooms/shared/store.ts`); timers
   via `useNow`/`usePressKeys` (`shared/useNow.ts`); never set state during
   render: tick from the scene's `useFrame` or an effect.
-- Order-style games reuse `src/game/orders.ts` + `createOrderSession` +
+- Order-style games reuse `src/game/economy/orders.ts` + `createOrderSession` +
   `OrderPanel` (props `vessel`, `serveLabel`, `wrong`, `tipWord`, `tipsWord`).
 - Prizes: add to `PRIZE_GAMES` and `PRIZE_TABLES` in `prizes.ts`, call
   `award(game, score)` from `src/client/ui/prizeDesk.ts`; daily challenges
@@ -287,13 +287,13 @@ piggyback, hug, slow dance; offline with nobody, online between two players.
   `{k:"emote-invite", e}` / accept / stop), placement in
   `src/game/dance/couple.ts` (today it only places dancers): the follower's
   doll snaps to an offset from the leader. Sync over the action codec
-  (`src/game/peerAction.ts`, 24 chars): e.g. `pair:<emote>:<role>`; add
+  (`src/game/social/peerAction.ts`, 24 chars): e.g. `pair:<emote>:<role>`; add
   tests. Note the action already holds buzz suffix `~N`.
 - UI: PeerCard button "Do something together" with a short menu.
 - Tests: codec units; online spec step (A invites, B accepts, both see the
   pose attribute on the peer tag `data-doing`).
 
-**A2. Filipino cook-off (M). Done 2026-10-23:** `src/game/cookOff.ts`
+**A2. Filipino cook-off (M). Done 2026-10-23:** `src/game/minigames/cookOff.ts`
 (`COOKOFF` station, `ghostScore`, `cook-*` relay messages), Kamayan Hall's
 `CookOffPanel` (vs Tita Baby's ghost score, or a matched player with the same
 seed; scores swap at the end), the invite anywhere (`CookOffInvite`, PeerCard
@@ -307,7 +307,7 @@ Prize `cook-off`. Tests: station validity in `orders.test.ts`, codec units,
 online spec step.
 
 **A3. Multiplayer versions of existing games (M each).** The relay makes
-turn-based ones cheap: bowling (alternate frames, `src/game/bowling.ts`),
+turn-based ones cheap: bowling (alternate frames, `src/game/minigames/bowling.ts`),
 mini golf, curling (alternate stones; add stone collisions first, see the
 `shortcut:` in `curling.ts`), tennis. Real-time races (kart, jet ski) need
 the server to tick or at least relay car states: send race car states in the
@@ -331,14 +331,14 @@ test within free-plan CPU.
 ### B. Content gaps (roster and wishlist)
 
 **B1. Water Park expansion (L). In progress:** cliff dives done
-2026-10-23 (`src/game/cliffDive.ts`, `rooms/waterpark/DivePanel.tsx`,
+2026-10-23 (`src/game/minigames/cliffDive.ts`, `rooms/waterpark/DivePanel.tsx`,
 prize `cliff-dive`; panel only, no dive animation) and the speed slide race
-(`src/game/speedSlide.ts`, `SlidePanel.tsx`, prize `speed-slide`, lower is
+(`src/game/minigames/speedSlide.ts`, `SlidePanel.tsx`, prize `speed-slide`, lower is
 better) and pool volleyball (`VolleyGame` shared with the beach, prize
 `pool-volleyball`) and a water-gun battle (the Midway `Gallery`, prize
 `water-guns`), as tabs. Left: grow the floor, the lazy river ride.
 Original note: The park floor is about 21 m × 10 m
-(`WATER_PARK_FLOOR` in `rooms.ts`, `src/game/waterPark.ts`); too small.
+(`WATER_PARK_FLOOR` in `rooms.ts`, `src/game/venues/water/waterPark.ts`); too small.
 Grow it (walkable polygon, gate, camera shots), then add: lazy river (a tube
 ride: `player.seat` along a loop, like the slide rides), speed slide race
 (two slides, a timing "tuck" game vs a rival), cliff-dive tricks (meter
@@ -347,13 +347,13 @@ multi in the roadmap; ship solo vs NPCs first).
 
 **B2. Beach volleyball (M). Done 2026-10-23:** a contextual panel at the
 city net (`src/client/city/VolleyStop.tsx`, shown within 9 m on foot via the
-new `playerSpot`), engine `src/game/volleyball.ts` (dig then spike, first to
+new `playerSpot`), engine `src/game/minigames/volleyball.ts` (dig then spike, first to
 seven), prize `volleyball`, and "Beach volleyball" under Beachside in the
 city map's directory (`OUTDOOR_SPOTS`). No 3D ball or opponents yet.
 Original note: The city beach already has nets
 (`BeachLife.tsx`, `layout.ts`). The city's panel slot is `CityDrivePanel`;
 either a beach gate room (cleaner; like Lagoon Links) or a contextual city
-panel when near the net. Timing rally engine like `src/game/tennis.ts`.
+panel when near the net. Timing rally engine like `src/game/minigames/tennis.ts`.
 
 **B3. Shooting range (M, M7). Done 2026-10-23 (lean):** a "Target range"
 tab at Photon Zone (`RangePanel.tsx`): pistol and rifle drills in light, the
@@ -382,7 +382,7 @@ done 2026-10-23: `look.pronouns` from `PRONOUNS` (a fixed list, validated by
 `validateLook`, so they ride the look online), picked under Body in the
 closet, shown on the peer card. Missing: vitiligo, birthmarks
 and monolid eyes (face canvas/sliders, like freckles in `faceCanvas.ts`),
-a plus-size body range (`src/game/body.ts` scales only about ±6–10%),
+a plus-size body range (`src/game/avatar/body.ts` scales only about ±6–10%),
 hijab, head wraps, turbans, bindis, hearing aids, prosthetics (Blender
 parts or anchors like `Glasses.tsx`), hair: locs, cornrows, bantu knots,
 twist-outs, puffs, buzz cut, shaved sides, bald, edges/baby hair (strand
@@ -392,7 +392,7 @@ locomotion; M11 wants it in every place). Pronouns and face paint are S;
 bodies, parts, hair and the wheelchair are L.
 
 **B8. More stores (S–M each).** Galleria's "Track 99" has no shop
-(`src/game/galleria.ts`); a swimwear shop at the beach; more jewelry. Shoe
+(`src/game/venues/outdoors/galleria.ts`); a swimwear shop at the beach; more jewelry. Shoe
 models: only sneakers, platforms, boots exist in `public/models/doll/`;
 new shoes need Blender work (`art/doll/blender/`).
 
@@ -406,7 +406,7 @@ canvas-texture livery on the paint material in `CarMesh.tsx`; add to
 digit fits only if the id is ≤ 10 chars with a buzz suffix; check limits).
 
 **B10. Haunted house as a game (M). Done 2026-10-23:** find the way out
-(`src/game/hauntedRun.ts`: 8 rooms, 3 doors, 3 nerve; `rooms/haunted/
+(`src/game/events/hauntedRun.ts`: 8 rooms, 3 doors, 3 nerve; `rooms/haunted/
 EscapePanel.tsx` with 12 handwritten scares, no gore; prize `haunted`).
 Panel only: the 3D rooms don't change as you go deeper. Original note: `HauntedHouse.tsx` is a walk-through
 with no score; the roster wants a solo horror game (jump-scare timing or a
@@ -433,11 +433,11 @@ them in the table talk). The online duel already works in any room from
 NPC, and the online duel) at a Back Room table (`back-room`).
 
 **B14. Club events and sapphic touches (M, M3). Partly done 2026-10-23:**
-Pride night (`src/game/prideNight.ts`, every 15 min for 4 min, in
+Pride night (`src/game/events/prideNight.ts`, every 15 min for 4 min, in
 `PRIDE_CLUBS`; `PrideTicker` in the room card with a rainbow glow; preview
 with `?pride=20`). Left: lights in the 3D clubs, beat-tile streak glow,
 couple skating, pride-flag prints. Original note: Pride night event at the
-clubs (timed like `src/game/danceOff.ts`, the HUD ticker pattern), beat-tile
+clubs (timed like `src/game/events/danceOff.ts`, the HUD ticker pattern), beat-tile
 streak glow on dance floors, couple skating at the ice rink (with A1),
 pride-flag clothing prints (an outfit pattern option).
 
@@ -468,7 +468,7 @@ need Blender parts; accessories like hats and bags need new `Look` slots).
 **B18. Places from the M7/M8 checklist (M each).** Park and Gardens: boating
 lake, night-sky lookout, the Lanmaoa grove (18+, D2). Zoo: monkey canopy
 walk, reptile house, petting area, safari tram (habitats in
-`src/game/zoo.ts`). Aquarium: underwater cafe, otter show. Mermaid Cove:
+`src/game/venues/outdoors/zoo.ts`). Aquarium: underwater cafe, otter show. Mermaid Cove:
 sunken ship, swimming. Marina: rowboats, speedboat rentals. Water Park:
 night swim, pool bar (with B1). Amusement Park: photo booth. Neighborhoods
 not built: Hillside Winter Town, the Fashion District (`cells.ts`); one bus
@@ -567,7 +567,7 @@ load speed, social play, reasons to return, doll diversity, and launch as
 the owner unblocks it. The list below is kept for history.
 
 Wonder pass log: Phase 0 (2026-10-24) done: held event clocks
-(`src/game/clock.ts`, `?danceoff=<s>` holds until the player dances),
+(`src/game/core/clock.ts`, `?danceoff=<s>` holds until the player dances),
 twelve game clips (`GAME_CLIP_IDS` in `moves.ts`; Mixamo dig, spike and
 sing, the rest hand-keyed with `groove: false`), the in-world game kit
 (`src/game/motion/`, `src/client/rooms/shared/game3d/`), and lazy NPC
@@ -621,7 +621,7 @@ and the order at the splash matches the result. `waterpark/SlideRace.tsx`:
 ring markers at the bends (flash on the beat, then the tuck's grade color),
 the tuck clip, glide hiss, whoosh per tuck, splashes, a high fixed camera.
 
-Task 10 (water-gun battle): `src/game/waterGuns.ts` wraps the Midway
+Task 10 (water-gun battle): `src/game/minigames/waterGuns.ts` wraps the Midway
 gallery math (its lanes are the pool's three rows, its corks your
 squirts); `waterpark/WaterGuns.tsx` puts rubber ducks, ring and star floats
 on the pool, an aim ring on the water, the doll on the deck aiming a toy
@@ -643,14 +643,14 @@ background NPCs farther than that from the camera; the player's own doll
 keeps full detail. Live stats need ~10 s of waiting under SwiftShader
 (they refresh every 30 frames).
 
-Task 12 (target range lanes): `src/game/targetRange.ts` puts the Midway
+Task 12 (target range lanes): `src/game/minigames/targetRange.ts` puts the Midway
 gallery's lanes on three neon rails along Photon Zone's north wall
 (pistol: medium, rifle: hard); `lasertag/Range.tsx` draws the glowing
 targets, a crosshair, a beam per shot, spark bursts and spin-away hits,
 with the doll at the line aiming a light pistol or rifle. Prizes stay
 `range-pistol` / `range-rifle`.
 
-Task 13 (haunted escape, walked): `src/game/hauntedSets.ts` gives each
+Task 13 (haunted escape, walked): `src/game/events/hauntedSets.ts` gives each
 depth a room set (never the same twice in a row) and each wrong door a
 scare kind with its line; `haunted/escapeSession.ts` adds the beats (pick,
 walk, scare or fade through); `haunted/EscapeSet.tsx` dresses the front

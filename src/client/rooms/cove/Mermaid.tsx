@@ -14,7 +14,7 @@ import {
   SWIM_LOOPS,
   swimPose,
   WATER_Y,
-} from "../../../game/mermaidCove.ts";
+} from "../../../game/venues/water/mermaidCove.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { useQuality } from "../../world/quality.ts";
 import { siren } from "./session.ts";

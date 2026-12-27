@@ -15,8 +15,8 @@
 import * as BOXING from "../fight/boxingGym.ts";
 import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { FOOD_VENUES } from "../food/venues.ts";
-import type { RoomId, Spawn } from "../roomTypes.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import type { RoomId, Spawn } from "../core/roomTypes.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { WALK_IN_SHELLS, type ShellSpec } from "./walkInShells.ts";
 
 /** One floor of a venue in the city. */

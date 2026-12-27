@@ -13,13 +13,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { playSplash, playSquirt } from "../../../audio/worldSounds.ts";
 import { ballAt, type Vec3 } from "../../../game/motion/ball.ts";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import {
   floatieAt,
   jetContact,
   TANK,
   type Target,
-} from "../../../game/waterGuns.ts";
+} from "../../../game/minigames/waterGuns.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import type { BurstHandle } from "../shared/game3d/Burst.tsx";

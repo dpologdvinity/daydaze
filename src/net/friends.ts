@@ -3,9 +3,9 @@
 // you've sent. Shared by the Worker, which builds it, and the client, which
 // validates it.
 import { walkInArrival } from "../game/city/walkIns.ts";
-import { isRoomId, type RoomId } from "../game/rooms.ts";
-import type { Spawn } from "../game/roomTypes.ts";
-import { isValidDisplayName } from "../game/save.ts";
+import { isRoomId, type RoomId } from "../game/core/rooms.ts";
+import type { Spawn } from "../game/core/roomTypes.ts";
+import { isValidDisplayName } from "../game/core/save.ts";
 import { isNetworkId } from "./networkProtocol.ts";
 
 /** `venue` is the walk-in venue inside that room (the city), when in one. */

@@ -2,7 +2,7 @@
 // stable identity (its plot and planted time), so a harvest seen by two tabs or
 // devices, or retried after a failed save, is paid into the stock exactly once
 // and consumes its plot exactly once.
-import { isRecord } from "./typed.ts";
+import { isRecord } from "./core/typed.ts";
 
 export type HarvestReceipt<T extends string> = {
   plot: number;

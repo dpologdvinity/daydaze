@@ -4,8 +4,8 @@
 // night starting while you are there shows up.
 
 import { useEffect, useState } from "react";
-import { nightsAt, type ClubNight } from "../../game/events.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { nightsAt, type ClubNight } from "../../game/events/events.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { nightClock, onNightSkip } from "../city/eventClocks.ts";
 
 /** The night on in `room` right now, or null. */

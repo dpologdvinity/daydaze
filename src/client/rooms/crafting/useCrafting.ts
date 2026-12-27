@@ -11,7 +11,7 @@ import {
   scorePrize,
   type ScoredPrize,
 } from "../../../game/progression/activities.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { postPrize } from "../../ui/prizeDesk.ts";
 import { craftDesk } from "./craftDesk.ts";
 

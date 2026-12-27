@@ -2,7 +2,7 @@
 // bubble, tap for their card) and sends your own position and action to the
 // session. Renders nothing offline.
 
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -15,8 +15,8 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { DanceMoveId } from "../../game/dance/moves.ts";
-import { decodeSwim, type Look, type Mood } from "../../game/look.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
+import { decodeSwim, type Look, type Mood } from "../../game/avatar/look.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
 import {
   buzzTier,
   decodeAction,
@@ -24,7 +24,7 @@ import {
   shownUnder,
   encodeAction,
   type Doing,
-} from "../../game/peerAction.ts";
+} from "../../game/social/peerAction.ts";
 import { stillClipsOf } from "../../game/dance/moves.ts";
 import { jumping } from "../world/jump.ts";
 import { carById } from "../../game/driving/roster.ts";
@@ -45,12 +45,12 @@ import {
   type Pair,
 } from "../../game/dance/together.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
-import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
+import { DEFAULT_BODY, type BodyShape } from "../../game/avatar/body.ts";
 import { pairUp, stopTogether } from "./together.ts";
 import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
-import { reactionClip } from "../../game/reactions.ts";
+import { reactionClip } from "../../game/social/reactions.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { fighting } from "../fight/state.ts";
 import { coldDesk } from "../world/cold.ts";

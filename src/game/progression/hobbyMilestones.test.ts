@@ -2,7 +2,7 @@
 // and account progress use the same allowlisted claims and reward amounts.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave, type SaveV1 } from "../save.ts";
+import { createDefaultSave, type SaveV1 } from "../core/save.ts";
 import {
   cleanHobbyClaims,
   confirmHobbyScores,

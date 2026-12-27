@@ -1,7 +1,7 @@
 // The Boardwalk Arcade on Shore Boulevard: room shell, canvas ring-board and
 // carpet textures, the three Skee-Ball lanes with the animated ball on the
 // playable middle lane, claw machine, pinball and Pia at the prize counter.
-// Lane geometry comes from game/boardwalkArcade.ts.
+// Lane geometry comes from game/venues/water/boardwalkArcade.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -17,9 +17,9 @@ import {
   PINBALLS,
   SHELVES,
   TROPHY_SPOT,
-} from "../../game/boardwalkArcade.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/water/boardwalkArcade.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
@@ -33,7 +33,7 @@ import { VendingMachines } from "./shared/VendingMachines.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { ROLL_TIME, skee, tick } from "./boardwalk/session.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;

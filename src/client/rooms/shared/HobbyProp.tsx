@@ -1,6 +1,6 @@
 // Source-detail hobby models with distance-based quality and a loading fallback.
 import type { ReactNode } from "react";
-import type { StaticAssetDetail } from "../../../game/graphics.ts";
+import type { StaticAssetDetail } from "../../../game/core/graphics.ts";
 import { AssetSlot } from "./AssetBoundary.tsx";
 import { Prop, PropSet } from "./Prop.tsx";
 import { useStaticAssetDetail } from "./useStaticAssetDetail.ts";

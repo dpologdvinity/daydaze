@@ -3,11 +3,11 @@
 // of seats.ts so Overlay's initial chunk does not pull in CITY_SOLIDS.
 // Pure; no React or three.js.
 
-import { areaOf, BODY_RADIUS, isBlocked } from "../area.ts";
-import { portalAt } from "../portals.ts";
-import { ROOMS } from "../rooms.ts";
-import { openApproach, walkClear } from "../seatApproach.ts";
-import { seatsIn, type Seat } from "../seats.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "../world/area.ts";
+import { portalAt } from "../world/portals.ts";
+import { ROOMS } from "../core/rooms.ts";
+import { openApproach, walkClear } from "../world/seatApproach.ts";
+import { seatsIn, type Seat } from "../world/seats.ts";
 import {
   BODY_HEIGHT,
   KNEE_HEIGHT,
@@ -15,7 +15,7 @@ import {
   queryNearbySolids,
   type SolidVolume,
 } from "../solids.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { FURNITURE } from "./dressing.ts";
 import { groundHeightAt } from "./ground.ts";

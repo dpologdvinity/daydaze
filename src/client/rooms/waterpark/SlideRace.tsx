@@ -16,7 +16,7 @@ import {
   playWhoosh,
 } from "../../../audio/worldSounds.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
-import type { Look, SwimLook } from "../../../game/look.ts";
+import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import type { Vec3 } from "../../../game/motion/ball.ts";
 import {
   BENDS,
@@ -26,8 +26,12 @@ import {
   RIDE_SECONDS,
   rivalRideSeconds,
   slideProgress,
-} from "../../../game/speedSlide.ts";
-import { POOL, SLIDES, samplePath } from "../../../game/waterPark.ts";
+} from "../../../game/minigames/speedSlide.ts";
+import {
+  POOL,
+  SLIDES,
+  samplePath,
+} from "../../../game/venues/water/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";

@@ -13,10 +13,10 @@
 
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense, useEffect, useMemo } from "react";
-import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
-import { DEFAULT_LOOK, NPC_LOOKS } from "../../game/look.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { hotspotsIn, type MinigameId } from "../../game/world/hotspots.ts";
+import { DEFAULT_LOOK, NPC_LOOKS } from "../../game/avatar/look.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   BANQUETTE_AT,
   BANQUETTE_MODEL,
@@ -25,7 +25,7 @@ import {
   CROWN_MODEL,
   CROWN_SCALE,
   CROWN_Y,
-} from "../../game/velvetRoom.ts";
+} from "../../game/venues/nightlife/velvetRoom.ts";
 import { Couple } from "../avatar/Couple.tsx";
 import { Doll } from "../avatar/Doll.tsx";
 import { useDetail } from "../world/quality.ts";

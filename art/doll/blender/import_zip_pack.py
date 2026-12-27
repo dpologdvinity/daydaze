@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extracts a MakeHuman clothes asset-pack .zip into .cache/mhassets/clothes/
 and prints starter entries for garments.json, wardrobe.ts, closet.ts,
-docs/assets.md, and src/game/credits.ts.
+docs/assets.md, and src/game/core/credits.ts.
 
 Usage:
     python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/underwear01_cc0.zip
@@ -182,7 +182,7 @@ def register_items(items: list[dict[str, object]], pack_name: str) -> int:
         for it in new_items
     )
     CREDITS_TS.write_text(credits.replace(cr_marker, cr_lines + cr_marker, 1))
-    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/credits.ts")
+    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/core/credits.ts")
     return len(new_items)
 
 

@@ -15,9 +15,9 @@ import {
   PLAYABLE,
   STOOL_X,
   STOOL_ZS,
-} from "../../game/arcadeBar.ts";
-import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/nightlife/arcadeBar.ts";
+import { hotspotsIn, type MinigameId } from "../../game/world/hotspots.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { ArcadeNpcs } from "./arcadebar/Npcs.tsx";

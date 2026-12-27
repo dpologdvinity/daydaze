@@ -138,10 +138,10 @@ white_planks_clean, grey_roof_01, roof_slates_02, road_damaged, clean_asphalt,
 asphalt_04, cracked_concrete, concrete_pavement_02, pavement_05. They are in
 `docs/assets.md` under the Poly Haven texture rows only if the later model
 adds them (not done this session: `docs/assets.md` lists sets by family, check
-`src/game/credits.ts` too).
+`src/game/core/credits.ts` too).
 
 Models and their credits: the trees and Meshy agents recorded theirs in
-`docs/assets.md` and `src/game/credits.ts`.
+`docs/assets.md` and `src/game/core/credits.ts`.
 
 ## Screenshots
 
@@ -199,8 +199,8 @@ waits for ten frames and a settle, then screenshots a `?cam=` view).
 - Chunk geometry is built on the main thread when the player nears it: a
   dense chunk takes tens of milliseconds.
 - The sky dome unmounts by day; the `CitySky` shader still compiles.
-- `src/game/credits.test.ts` fails: the new Meshy rows in `docs/assets.md`
-  and `src/game/credits.ts` do not match exactly (quotes or backticks in the
+- `src/game/core/credits.test.ts` fails: the new Meshy rows in `docs/assets.md`
+  and `src/game/core/credits.ts` do not match exactly (quotes or backticks in the
   "used for" text); the Poly Haven texture rows match.
 - `SUN_NOON_INTENSITY` and `hdriDayIntensity` have tests in
   `src/game/city/daylight.test.ts` that may now fail; the credits test and
@@ -351,7 +351,7 @@ Costs added this session (for the cleanup model):
   textured, matte) under its strands, with baby hairs along the hairline, so
   the hair grows out of the head instead of floating over it. The cap adds
   about 135 triangles to each `-lo` file (budget rows updated).
-- **18 new styles** (`HAIR_STYLES` in `src/game/look.ts`): italian-bob,
+- **18 new styles** (`HAIR_STYLES` in `src/game/avatar/look.ts`): italian-bob,
   french-bob, butterfly, wolf-cut, bixie, collarbone-lob, claw-clip,
   messy-top-bun, low-bun, slick-pony, half-up-pony, two-braids, short-curls,
   curtains, messy-fringe, ivy-league, short-locs, man-bun. Built with
@@ -367,7 +367,7 @@ Costs added this session (for the cleanup model):
   (0.07, 0.6, 0.08). `docs/screenshots/real-city/session2-hair-sun.png` is
   the result; `session2-hairline.png` the scalp cap. Untested: blonde and
   dyed colors under the same sun, and the night look after this change.
-- **Fabrics** (`src/game/fabrics.ts`, `fabricTextures.ts`,
+- **Fabrics** (`src/game/avatar/fabrics.ts`, `fabricTextures.ts`,
   `public/textures/fabrics/`, `scripts/fetch-fabrics.ts`): 17 fabric ids
   (denim, cotton, knit, plaid, tweed, terry, leather, satin, corduroy, lace,
   stripes, polka, gingham, camo, tiedye, houndstooth, floral); six are
@@ -530,7 +530,7 @@ Costs added this session (for the cleanup model):
   `data-walk-in` instead of key-walking (her facing decides where a key
   takes her). Then Dog-Ear Books' seat test stuck: the click-to-walk to the
   nearer armchair met the front table's corner on the diagonal, where both
-  axis slides of `shortStep` (`src/game/area.ts`) are blocked, so she stood
+  axis slides of `shortStep` (`src/game/world/area.ts`) are blocked, so she stood
   still; the step is now also tried turned 45 and 90 degrees either way
   (`area.test.ts` "rounds it"). Measuring recipe that found both: a script
   inside the repo launching full Chromium (`channel: "chromium"`, the

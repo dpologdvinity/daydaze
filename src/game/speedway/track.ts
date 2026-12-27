@@ -3,7 +3,7 @@
 // barrier walls. Coordinates are meters on the x/z ground plane, with yaw 0
 // facing +z.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import type { PitBox } from "./pit.ts";
 
 /**

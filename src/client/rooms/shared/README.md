@@ -1,6 +1,6 @@
 # src/client/rooms/shared
 
-Pieces shared by many rooms: the floor, portals, batching helpers, neon, crowds and NPCs, props and food. They are built to keep rooms inside the low-tier budget (static geometry batched per material, repeated pieces instanced). Room data (portals, pads, NPCs) comes from `src/game/rooms.ts` and friends. Used by every scene in [`../`](../README.md).
+Pieces shared by many rooms: the floor, portals, batching helpers, neon, crowds and NPCs, props and food. They are built to keep rooms inside the low-tier budget (static geometry batched per material, repeated pieces instanced). Room data (portals, pads, NPCs) comes from `src/game/core/rooms.ts` and friends. Used by every scene in [`../`](../README.md).
 
 ## Files
 
@@ -48,7 +48,7 @@ Pieces shared by many rooms: the floor, portals, batching helpers, neon, crowds 
 | `CrowdFigure.tsx`  | A background doll for club crowds, dancing or idling                                        |
 | `useCrowdMove.ts`  | The move a venue's dancer is doing right now                                                |
 | `ChatGroup.tsx`    | A standing conversation of two to four dolls                                                |
-| `VenueChats.tsx`   | A venue's standing conversations from `game/chatSpots.ts`                                   |
+| `VenueChats.tsx`   | A venue's standing conversations from `game/world/chatSpots.ts`                             |
 | `Opponent.tsx`     | One Paintball or Laser Tag opponent in a team kit                                           |
 | `Stands.tsx`       | Bleachers with their crowds, shared by the arenas                                           |
 | `GameShowHost.tsx` | Game-show night's host and floor pad on the Hotel Rooftop while the night is on             |

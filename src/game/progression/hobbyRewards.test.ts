@@ -2,7 +2,7 @@
 // local progression. Delayed account responses cannot undo newer prizes.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave, type SaveV1 } from "../save.ts";
+import { createDefaultSave, type SaveV1 } from "../core/save.ts";
 import { adoptHobbyPrizeState, payHobbyMilestones } from "./hobbyRewards.ts";
 
 test("guest milestones pay locally, and account milestones await settlement", () => {

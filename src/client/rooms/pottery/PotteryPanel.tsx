@@ -7,7 +7,7 @@ import {
   scorePot,
   shapeClay,
   type PotTarget,
-} from "../../../game/pottery.ts";
+} from "../../../game/minigames/pottery.ts";
 import { finishFiring, pottery, startPot } from "./session.ts";
 import "./pottery.css";
 

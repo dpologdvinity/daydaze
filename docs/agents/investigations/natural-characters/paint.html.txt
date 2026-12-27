@@ -1,6 +1,6 @@
 <!doctype html><html><head><title>Crowd face bake</title></head><body><script type="module">
 import { acquireFace, acquireIris, readMarks } from '/src/client/avatar/human/faceCanvas.ts';
-import { DEFAULT_LOOK } from '/src/game/look.ts';
+import { DEFAULT_LOOK } from '/src/game/avatar/look.ts';
 const marks = await fetch('/tmp/crowd-study/marks.json').then(r => r.json());
 const colors = {
  'male-a': ['masculine','#d4ac8a','#241710'],

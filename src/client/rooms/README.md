@@ -1,6 +1,6 @@
 # src/client/rooms
 
-One 3D scene per room. Each loose `<Room>.tsx` here is the scene `World.tsx` loads (lazily) for a `RoomId` from `src/game/rooms.ts`; the room's data (portals, pads, NPCs, hints) lives in `src/game/`. A room's lowercase folder holds its extras: game panels, `session.ts` state for its minigame, NPCs and sub-scenes. `shared/` is the kit every room uses. Adding a room needs the checklist in `AGENTS.md` (`RoomId`, `ROOMS`, `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, a city door).
+One 3D scene per room. Each loose `<Room>.tsx` here is the scene `World.tsx` loads (lazily) for a `RoomId` from `src/game/core/rooms.ts`; the room's data (portals, pads, NPCs, hints) lives in `src/game/`. A room's lowercase folder holds its extras: game panels, `session.ts` state for its minigame, NPCs and sub-scenes. `shared/` is the kit every room uses. Adding a room needs the checklist in `AGENTS.md` (`RoomId`, `ROOMS`, `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, a city door).
 
 For the corresponding pure layout data and venue rules, see [Venue layouts in src/game](../../game/README.md#venue-layouts).
 
@@ -101,5 +101,5 @@ Rooms with no folder of their own, and the weekly-night helpers.
 
 ## Notes
 
-- Drinks and 18+ venues (`GreenHaze.tsx`, `RooftopBar.tsx`, `VioletHour.tsx`) go through the buzz and age rules in `src/game/age.ts` and `../adult.ts`; this folder does not decide who may enter.
+- Drinks and 18+ venues (`GreenHaze.tsx`, `RooftopBar.tsx`, `VioletHour.tsx`) go through the buzz and age rules in `src/game/core/age.ts` and `../adult.ts`; this folder does not decide who may enter.
 - Low-tier budget: batch static geometry per material (`shared/batch.ts`), instance repeats and allocate nothing in `useFrame`.

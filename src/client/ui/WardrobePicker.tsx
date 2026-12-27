@@ -15,16 +15,16 @@ import {
   toggleFavorite,
   type ClosetSave,
   type Style,
-} from "../../game/closet.ts";
-import type { Look } from "../../game/look.ts";
-import { FABRICS } from "../../game/fabrics.ts";
-import { OUTFIT_COLORS } from "../../game/look.ts";
+} from "../../game/avatar/closet.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { FABRICS } from "../../game/avatar/fabrics.ts";
+import { OUTFIT_COLORS } from "../../game/avatar/look.ts";
 import {
   garmentPrice,
   garmentShopItem,
   ownsGarment,
   shopName,
-} from "../../game/shop.ts";
+} from "../../game/economy/shop.ts";
 import {
   COURIER_OUTFIT,
   GARMENTS,
@@ -34,7 +34,7 @@ import {
   takeOff,
   wearOf,
   type Slot,
-} from "../../game/wardrobe.ts";
+} from "../../game/avatar/wardrobe.ts";
 import { Chips, ColorPicker, Tiles } from "./controls.tsx";
 import { openShop } from "./shopRequest.ts";
 

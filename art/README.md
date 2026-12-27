@@ -1,6 +1,6 @@
 # art/
 
-Blender and Python scripts that build or convert every 3D asset the game ships, so each model in `public/` can be rebuilt from its downloaded source. Sources are free downloads (Quaternius, Kenney, Poly Pizza, Sketchfab, Poly Haven); the scripts normalize them (size, origin, facing, vertex colors) and the optimize step compresses them into `public/models/`. Every source is credited in `docs/assets.md` and `src/game/credits.ts`.
+Blender and Python scripts that build or convert every 3D asset the game ships, so each model in `public/` can be rebuilt from its downloaded source. Sources are free downloads (Quaternius, Kenney, Poly Pizza, Sketchfab, Poly Haven); the scripts normalize them (size, origin, facing, vertex colors) and the optimize step compresses them into `public/models/`. Every source is credited in `docs/assets.md` and `src/game/core/credits.ts`.
 
 ## Run a script
 
@@ -70,4 +70,4 @@ Only these folders have their own README:
 
 - Set Blender shape keys to `value = 0` before exporting.
 - Downloaded files are untrusted data: never run scripts shipped inside a pack.
-- Record every new asset in `docs/assets.md` and `src/game/credits.ts`; a test checks they match.
+- Record every new asset in `docs/assets.md` and `src/game/core/credits.ts`; a test checks they match.

@@ -3,7 +3,7 @@
 // the room. Used as the `fallback` of an AssetBoundary (not of its Suspense,
 // so the boxes never flash while the model loads).
 import type { JSX } from "react";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/world/walk.ts";
 
 /** One box of `height` meters per footprint (its bounding box), in `color`. */
 export function FootprintFallback({

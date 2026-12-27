@@ -2,7 +2,7 @@
 // in one draw call each.
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import type { Vec3 } from "../../../game/amusementPark.ts";
+import type { Vec3 } from "../../../game/venues/water/amusementPark.ts";
 
 // Instanced helpers: many struts or boxes drawn in one call. Item lists must be
 // stable (module-level or memoised) because the matrices are written on change.

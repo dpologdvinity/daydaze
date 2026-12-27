@@ -3,7 +3,7 @@
 import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { height, towerScore } from "../../../game/macaronTower.ts";
+import { height, towerScore } from "../../../game/minigames/macaronTower.ts";
 import { usePressKeys } from "../shared/useNow.ts";
 import { leave, press, start, tower } from "./session.ts";
 

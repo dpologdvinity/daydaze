@@ -1,6 +1,6 @@
 // Keyboard-accessible shortcuts to venue activities.
-import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { hotspotsIn, type MinigameId } from "../../game/world/hotspots.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { booth, requestBoothVisit } from "../net/photoBoothStore.ts";
 import { nightClock } from "../city/eventClocks.ts";
 import { useNight } from "../rooms/useNight.ts";

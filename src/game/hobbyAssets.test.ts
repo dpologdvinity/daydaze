@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../scripts/pruneMorphs.ts";
-import { CREDITS } from "./credits.ts";
+import { CREDITS } from "./core/credits.ts";
 import { CITY_FINDS } from "./city/finds.ts";
 import { FIND_MODELS } from "../client/rooms/shared/hobbyModels.ts";
-import { isRecord } from "./typed.ts";
+import { isRecord } from "./core/typed.ts";
 
 // The model stems used by HobbyProp, the farm basket, kitchen tomato and zoo trophy.
 const PROPS = [

@@ -10,13 +10,18 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import { ARENA, COVER, DOWN_SECONDS, rivalAt } from "../../game/laserTag.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import {
+  ARENA,
+  COVER,
+  DOWN_SECONDS,
+  rivalAt,
+} from "../../game/minigames/laserTag.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { react } from "../world/reaction.ts";
-import { hitDirection } from "../../game/reactions.ts";
+import { hitDirection } from "../../game/social/reactions.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Batch } from "./shared/batch.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
@@ -231,7 +236,7 @@ type RivalTrack = {
 /** A tag game's rivals, each a Universal Base Character in her team's colors
  * with a pistol, running between cover and her peek spot. The AI
  * (laserTag.ts) says where she is, when she fires and when she goes down;
- * game/opponents.ts turns that into a clip. A tap target rides along. */
+ * game/social/opponents.ts turns that into a clip. A tap target rides along. */
 export function Rivals({
   game,
   glow = true,

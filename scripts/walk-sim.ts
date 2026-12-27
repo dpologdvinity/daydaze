@@ -1,18 +1,18 @@
 // Reproduce one click-to-walk with the game's fixed-step simulation.
-import { areaOf } from "../src/game/area.ts";
+import { areaOf } from "../src/game/world/area.ts";
 import {
   isRoomId,
   ROOMS,
   type RoomDefinition,
   type Spawn,
-} from "../src/game/rooms.ts";
-import type { Vec2 } from "../src/game/walk.ts";
+} from "../src/game/core/rooms.ts";
+import type { Vec2 } from "../src/game/world/walk.ts";
 import {
   createWalker,
   setTarget,
   SIM_STEP,
   stepWalker,
-} from "../src/game/walker.ts";
+} from "../src/game/world/walker.ts";
 
 const LIMIT = 60;
 const ARRIVAL_RADIUS = 0.25;

@@ -12,8 +12,8 @@ import {
   FLOOR_BOUNDS,
   rangeToRoom,
   TEE_Z,
-} from "../../../game/drivingRange.ts";
-import type { Look } from "../../../game/look.ts";
+} from "../../../game/minigames/drivingRange.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { hdr } from "../shared/materials.ts";

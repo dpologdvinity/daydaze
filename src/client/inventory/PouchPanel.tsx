@@ -3,12 +3,12 @@
 
 import { Panel } from "../ui/kit/index.ts";
 import { useState, type JSX } from "react";
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import {
   NAMED_STRAIN_IDS,
   NAMED_STRAINS,
 } from "../../game/effects/substances.ts";
-import { ITEMS, totalOf, usable } from "../../game/inventory.ts";
+import { ITEMS, totalOf, usable } from "../../game/economy/inventory.ts";
 import { pouchDesk, takeFromPouch } from "./pouchDesk.ts";
 
 export function PouchPanel(): JSX.Element | null {

@@ -2,7 +2,7 @@
 // world position; the low tier swaps in flat stand-ins to save bandwidth.
 // cspell:words aomap
 import * as THREE from "three";
-import { SAVE_KEY } from "../../game/save.ts";
+import { SAVE_KEY } from "../../game/core/save.ts";
 import { bootTier } from "../flags.ts";
 
 /**

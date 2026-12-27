@@ -2,9 +2,9 @@
 // whether she is diving (always afloat, a body's height off the seabed) or at
 // the surface (wading until she is out of her depth, then swimming).
 
-import { depthAt as reefDepth, terrainY } from "../../game/dive.ts";
-import { depthAt as seaDepth } from "../../game/openWater.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { depthAt as reefDepth, terrainY } from "../../game/minigames/dive.ts";
+import { depthAt as seaDepth } from "../../game/venues/water/openWater.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 
 export type Water = {
   /** Meters of water over the floor at x, z (0 on dry sand). */

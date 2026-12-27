@@ -1,6 +1,6 @@
 // Where skates can go on (the streets, the rink, the skatepark) and how much
 // faster she rolls than she walks.
-import type { RoomId } from "../../game/rooms.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
 /** Where skates can go on: out on the streets, the rink and the skatepark. */

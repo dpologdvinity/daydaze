@@ -12,6 +12,6 @@ the written permission of the copyright holder.
 
 Third-party assets and dependencies are not covered by this notice. They remain
 under their own licenses and belong to their authors, as listed in
-docs/assets.md, src/game/credits.ts, .agents/skills/NOTICE.md and the package manifests.
+docs/assets.md, src/game/core/credits.ts, .agents/skills/NOTICE.md and the package manifests.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

@@ -1,6 +1,6 @@
 // The dock's contextual actions as the action bar. Each action (the El to a
 // station, Hail a taxi, Drive your car, Take a seat) registers itself with
-// <DockAction>; <ActionDock> ranks them (game/dockActions.ts), shows the first
+// <DockAction>; <ActionDock> ranks them (game/world/dockActions.ts), shows the first
 // three in a row (two on a phone), the first as the primary button, and folds
 // the rest into a "More actions" disclosure with a count badge: a popover
 // above the bar on a desktop, a bottom sheet on a phone. Every action keeps
@@ -22,7 +22,7 @@ import {
   type JSX,
   type ReactNode,
 } from "react";
-import { dockSlots, layoutActions } from "../../game/dockActions.ts";
+import { dockSlots, layoutActions } from "../../game/world/dockActions.ts";
 import { Button, Count, Sheet, usePhoneLayout } from "./kit/index.ts";
 
 type Spec = {

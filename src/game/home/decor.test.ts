@@ -2,7 +2,7 @@
 // staying in the grid, no overlaps, and rotation swapping the footprint.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARTWORKS } from "../artworks.ts";
+import { ARTWORKS } from "../venues/outdoors/artworks.ts";
 import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,
@@ -19,12 +19,12 @@ import {
   type Furniture,
 } from "./decor.ts";
 import { homeSolids } from "./decorSolids.ts";
-import { typedKeys } from "../typed.ts";
-import { homeSeats } from "../seats.ts";
+import { typedKeys } from "../core/typed.ts";
+import { homeSeats } from "../world/seats.ts";
 import { seatSolidsOf } from "../seatSolids.ts";
-import { createWalker, SIM_STEP } from "../walker.ts";
+import { createWalker, SIM_STEP } from "../world/walker.ts";
 import { stepWalker3D } from "../walker3d.ts";
-import type { WalkArea } from "../areaTypes.ts";
+import type { WalkArea } from "../world/areaTypes.ts";
 
 test("the starter catalog has named pieces with sizes in grid cells", () => {
   const ids = typedKeys(FURNITURE_CATALOG);

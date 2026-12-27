@@ -6,7 +6,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   CHAIR_X,
   CHAIR_ZS,
@@ -17,7 +17,7 @@ import {
   PODIUMS,
   STOOL_X,
   STOOL_ZS,
-} from "../../game/sugarRush.ts";
+} from "../../game/venues/dining/sugarRush.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { MirrorBall } from "./pulse/Decor.tsx";

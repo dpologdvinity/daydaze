@@ -1,6 +1,6 @@
 // Permanent harvest records shared by the farm and community garden. A rare
 // variety is determined by planting, so leaving or reloading cannot reroll it.
-import { isRecord } from "./typed.ts";
+import { isRecord } from "./core/typed.ts";
 
 export const RARE_HARVEST_CHANCE = 0.1;
 const MAX_HARVESTS = 100_000;

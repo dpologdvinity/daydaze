@@ -1,9 +1,9 @@
 // Default city-solid wrapper for carApproachRoute. Tests and pure callers use
 // this directly; client bundles call carApproachRouteWith from carRouteCore.ts
 // with lazy-loaded solids from cityStaticStore.ts.
-import type { WalkArea } from "../area.ts";
+import type { WalkArea } from "../world/area.ts";
 import type { SolidVolume } from "../solids.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { PARKED_CAR_SOLIDS } from "./carSolids.ts";
 import { carApproachRouteWith } from "./carRouteCore.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";

@@ -1,12 +1,12 @@
 // Mounts the open minigame. Each one is lazy-loaded, since they are big and
 // rarely opened.
 import { lazy, Suspense, useState } from "react";
-import type { MinigameId } from "../../game/hotspots.ts";
-import type { RoomId } from "../../game/rooms.ts";
-import { hostedTrivia } from "../../game/triviaNight.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
+import { hostedTrivia } from "../../game/events/triviaNight.ts";
 import { themeOfWeek } from "../../minigames/trivia/themes.ts";
-import type { PayGrade } from "../../game/wallet.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PayGrade } from "../../game/economy/wallet.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import type { BoothId } from "../../minigames/midway/engine.ts";
 import { award } from "./prizeDesk.ts";
 import { useReducedMotion } from "../motion.ts";

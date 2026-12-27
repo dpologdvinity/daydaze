@@ -11,7 +11,7 @@ it is on, a host stands on the open deck with a glowing pad in front; the pad
 opens **Buzzer & Wheel**, a 2D minigame. Off the night there is no host and no
 pad. Nothing here is age-gated: no alcohol, drugs or real brands.
 
-## The round (pure logic: `src/game/gameShow.ts`)
+## The round (pure logic: `src/game/events/gameShow.ts`)
 
 Eight rounds. Each round deals one handwritten prompt (`gameShowClues.ts`, 35
 across five categories) with three clues, shown one at a time, and four answer
@@ -38,7 +38,7 @@ handwritten lines.
 
 ## Layout
 
-- `src/game/gameShowNight.ts`: host position and pad spot on open floor
+- `src/game/events/gameShowNight.ts`: host position and pad spot on open floor
   (east of the loungers, clear of the cabanas and the pool).
 - `HOTSPOTS` gets a night-gated pad (`night: "game-show-night"`) so
   `hotspotsIn(room, ms)` lists it only while the night is on.

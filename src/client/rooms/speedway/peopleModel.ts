@@ -1,4 +1,4 @@
-// The crowd's people (src/game/crowd.ts): doll looks baked by art/crowd/ into
+// The crowd's people (src/game/social/crowd.ts): doll looks baked by art/crowd/ into
 // one textured, posed mesh each (public/models/crowd/), at real size, so a
 // crowd of them is a few InstancedMeshes.
 
@@ -7,7 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { isMesh } from "../../world/guards.ts";
-import { CREW_LOOK, FAN_LOOKS, crowdUrl } from "../../../game/crowd.ts";
+import { CREW_LOOK, FAN_LOOKS, crowdUrl } from "../../../game/social/crowd.ts";
 
 /** Fans: four looks, standing or cheering (look-major: idle, then cheer). */
 export const FAN_MODELS = FAN_LOOKS.flatMap((look) => [

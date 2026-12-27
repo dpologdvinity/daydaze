@@ -33,7 +33,7 @@ every room gets:
   existing `surface()` materials, albedo in real ranges, wear where feet and
   hands go;
 - furniture and fixtures from CC0 models (Poly Haven first), instanced,
-  recorded in `docs/assets.md` and `src/game/credits.ts`;
+  recorded in `docs/assets.md` and `src/game/core/credits.ts`;
 - practical lighting that matches the venue (warm pendants over tables,
   cool fluorescents in a bodega, neon only where a real one hangs), within
   the four-light cap: emissive fixtures plus baked-looking fill, one or two

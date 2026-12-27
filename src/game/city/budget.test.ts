@@ -21,10 +21,10 @@ import {
 } from "./streetLook.ts";
 import { TRANSIT_MACHINES } from "./transit.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
-import { SHOES } from "../look.ts";
-import { garment, garmentAsset, decodeWear } from "../wardrobe.ts";
+import { SHOES } from "../avatar/look.ts";
+import { garment, garmentAsset, decodeWear } from "../avatar/wardrobe.ts";
 import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./queues.ts";
-import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../crowd.ts";
+import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../social/crowd.ts";
 import {
   worstViewDreamTriangles,
   BAYS_CAMERA,
@@ -47,8 +47,8 @@ import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
-import type { Vec2 } from "../walk.ts";
-import { vec2 } from "../typed.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { vec2 } from "../core/typed.ts";
 
 type Gltf = {
   meshes: {

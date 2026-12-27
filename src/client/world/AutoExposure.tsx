@@ -14,7 +14,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { FullScreenQuad } from "three-stdlib";
-import { EXPOSURE_DEFAULTS } from "../../game/exposure.ts";
+import { EXPOSURE_DEFAULTS } from "../../game/core/exposure.ts";
 
 const VERT = /* glsl */ `
 varying vec2 vUv;

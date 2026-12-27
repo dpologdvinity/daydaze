@@ -2,7 +2,7 @@
 // stand on open ground inside their neighborhood.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampToArea, isBlocked } from "../area.ts";
+import { clampToArea, isBlocked } from "../world/area.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { CITY_AREA } from "./layout.ts";
 import { CITY_PLACES, OUTDOOR_SPOTS } from "./places.ts";

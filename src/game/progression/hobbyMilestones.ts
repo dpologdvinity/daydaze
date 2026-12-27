@@ -16,22 +16,29 @@ import {
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
-import { SHELF_CAP, type FiredPot } from "../pottery.ts";
+import { SHELF_CAP, type FiredPot } from "../minigames/pottery.ts";
 import {
   confirmEveryReceipt,
   expiredReceipt,
   historyCheckpoint,
 } from "./hobbyHistory.ts";
-import type { PetSave } from "../pet.ts";
+import type { PetSave } from "../venues/outdoors/pet.ts";
 import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
 import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
-import { mergeStrainCollections, type StrainCollection } from "../inventory.ts";
-import { CROP_IDS, type CropId, type FarmSave } from "../farm.ts";
+import {
+  mergeStrainCollections,
+  type StrainCollection,
+} from "../economy/inventory.ts";
+import {
+  CROP_IDS,
+  type CropId,
+  type FarmSave,
+} from "../venues/outdoors/farm.ts";
 import {
   GARDEN_CROP_IDS,
   type GardenCropId,
   type GardenSave,
-} from "../garden.ts";
+} from "../venues/outdoors/garden.ts";
 import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
 import { mergeLedger } from "../harvestLedger.ts";
 import {

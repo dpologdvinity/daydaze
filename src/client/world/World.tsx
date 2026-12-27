@@ -13,7 +13,7 @@ import {
   type ComponentType,
   type RefObject,
 } from "react";
-import type { BodyShape } from "../../game/body.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
@@ -24,19 +24,19 @@ import {
   type Look,
   type Mood,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   ROOMS,
   type Portal,
   type RoomId,
   type Spawn,
-} from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
-import { SLIDES } from "../../game/waterPark.ts";
+} from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
+import { SLIDES } from "../../game/venues/water/waterPark.ts";
 import { NpcSolidScope } from "./npcSolids.ts";
-import { areaOf } from "../../game/area.ts";
+import { areaOf } from "../../game/world/area.ts";
 import { DrunkState } from "../effects/DrunkState.tsx";
-import type { MinigameId } from "../../game/hotspots.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
 import type { PickHandler } from "../rooms/shared/Floor.tsx";
 import { CameraRig, type View } from "./CameraRig.tsx";
 import { useFreeCam } from "./dev/store.ts";
@@ -56,7 +56,7 @@ import {
   DRAW_FAR,
   forcedGraphics,
   type Graphics,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 import {
   GraphicsContext,
   QualityContext,
@@ -69,7 +69,7 @@ import { isSceneReady, setSceneReady } from "./ready.ts";
 import { CompileGate } from "./compileGate.ts";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
-import type { PetSave } from "../../game/pet.ts";
+import type { PetSave } from "../../game/venues/outdoors/pet.ts";
 import { useDaylight } from "../city/daylight.ts";
 
 const PetFollower = lazy(() =>

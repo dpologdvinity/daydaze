@@ -1,5 +1,5 @@
 // A rare trip on the sidewalk: every few hundred meters she walks along the
-// city's sidewalks, her foot catches (game/reactions.ts decides when and
+// city's sidewalks, her foot catches (game/social/reactions.ts decides when and
 // which: a stumble when jogging, a trip, now and then a fall and get-up).
 // Never while driving, skating, swimming, seated, in a game, mid-reaction or
 // with a dialog open; cosmetic only, she is held a moment and carries on.
@@ -7,7 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { onSidewalk } from "../../game/city/sidewalk.ts";
-import { newTrips, stepTrips } from "../../game/reactions.ts";
+import { newTrips, stepTrips } from "../../game/social/reactions.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
 import { driving } from "../world/driving.ts";

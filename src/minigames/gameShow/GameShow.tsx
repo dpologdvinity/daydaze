@@ -1,5 +1,5 @@
 // Buzzer & Wheel, game-show night's minigame on the Hotel Rooftop. The rules
-// and scoring live in src/game/gameShow.ts; this owns the clue timer (a new
+// and scoring live in src/game/events/gameShow.ts; this owns the clue timer (a new
 // clue every few seconds), the buzzer, the answer reveal, the wheel's sweep
 // and the host's patter. The best total of the visit is reported on close.
 
@@ -16,9 +16,9 @@ import {
   total,
   wedgeLabel,
   type Show,
-} from "../../game/gameShow.ts";
-import { gradeFor } from "../../game/prizes.ts";
-import { payoutFor, type PayGrade } from "../../game/wallet.ts";
+} from "../../game/events/gameShow.ts";
+import { gradeFor } from "../../game/economy/prizes.ts";
+import { payoutFor, type PayGrade } from "../../game/economy/wallet.ts";
 import { Dialog } from "../Dialog.tsx";
 import { hostClosing, hostLine, wheelMoment, type HostMoment } from "./host.ts";
 import "./GameShow.css";

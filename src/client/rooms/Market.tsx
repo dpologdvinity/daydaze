@@ -14,7 +14,7 @@ import {
   type JSX,
 } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   AISLES,
   BOUNDS,
@@ -22,9 +22,9 @@ import {
   CHECKOUTS,
   GUARD,
   PRODUCE,
-} from "../../game/market.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/dining/market.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { HdriLight } from "./shared/HdriLight.tsx";

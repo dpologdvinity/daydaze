@@ -17,7 +17,7 @@ import {
 } from "three";
 import { FullScreenQuad } from "three-stdlib";
 import { tracerDamp } from "../../game/effects/tracer.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { liveDrunk } from "./drunk.ts";
 import { liveHigh } from "./high.ts";
 

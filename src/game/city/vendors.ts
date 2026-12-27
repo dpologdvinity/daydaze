@@ -1,8 +1,8 @@
 // City street-food stops, menus and walk-up rules. No renderer or wallet side effects.
 import { serviceOpen } from "./schedules.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
-import type { Vec2 } from "../walk.ts";
-import { isCoins, spend } from "../wallet.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { isCoins, spend } from "../economy/wallet.ts";
 
 export const ICE_CREAM_STOPS = [
   {

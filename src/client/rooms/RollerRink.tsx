@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   BENCH_Z,
   COUNTER,
@@ -14,8 +14,8 @@ import {
   RINK,
   SNACK,
   ARCADE,
-} from "../../game/rollerRink.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/outdoors/rollerRink.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { setSkates } from "../world/skates.ts";

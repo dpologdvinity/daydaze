@@ -2,7 +2,7 @@
 // another copy on request. Loads once per session; refreshes after a switch.
 
 import { useEffect, useState, type JSX } from "react";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { onlineSession } from "./online.ts";
 
 type Listing = Awaited<

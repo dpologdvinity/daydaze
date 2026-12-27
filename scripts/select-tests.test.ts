@@ -23,14 +23,21 @@ const MAP: TestMapEntry[] = [
     title: "Ramen Rush: a shift",
     files: [
       "src/client/App.tsx",
-      "src/game/ramen.ts",
+      "src/game/minigames/ramen.ts",
       "public/models/bowl.glb",
     ],
   },
-  { title: "the zoo's gate", files: ["src/client/App.tsx", "src/game/zoo.ts"] },
+  {
+    title: "the zoo's gate",
+    files: ["src/client/App.tsx", "src/game/venues/outdoors/zoo.ts"],
+  },
   {
     title: "Lune: take a chair",
-    files: ["src/client/App.tsx", "src/game/lune.ts", "server/src/chat.ts"],
+    files: [
+      "src/client/App.tsx",
+      "src/game/venues/nightlife/lune.ts",
+      "server/src/chat.ts",
+    ],
   },
   {
     title: "Vinyl Vault sells a record",
@@ -40,13 +47,16 @@ const MAP: TestMapEntry[] = [
 const none = new Set<string>();
 
 test("a change to files only some tests load runs just those tests", () => {
-  assert.deepEqual(selectTests(["src/game/ramen.ts"], MAP, none, false), {
-    kind: "some",
-    titles: ["Ramen Rush: a shift"],
-  });
+  assert.deepEqual(
+    selectTests(["src/game/minigames/ramen.ts"], MAP, none, false),
+    {
+      kind: "some",
+      titles: ["Ramen Rush: a shift"],
+    },
+  );
   assert.deepEqual(
     selectTests(
-      ["src/game/zoo.ts", "public/models/bowl.glb"],
+      ["src/game/venues/outdoors/zoo.ts", "public/models/bowl.glb"],
       MAP,
       none,
       false,
@@ -68,7 +78,7 @@ test("docs and unit tests alone run no browser tests", () => {
   // the unit test is ignored, the module it tests still selects
   assert.deepEqual(
     selectTests(
-      ["src/game/ramen.test.ts", "src/game/ramen.ts"],
+      ["src/game/ramen.test.ts", "src/game/minigames/ramen.ts"],
       MAP,
       none,
       false,
@@ -83,13 +93,19 @@ test("docs and unit tests alone run no browser tests", () => {
 test("anything the map cannot vouch for runs the full suite", () => {
   const all = (changed: string[], specImports = none) =>
     selectTests(changed, MAP, specImports, false).kind;
-  assert.equal(selectTests(["src/game/ramen.ts"], [], none, false).kind, "all"); // no map yet
+  assert.equal(
+    selectTests(["src/game/minigames/ramen.ts"], [], none, false).kind,
+    "all",
+  ); // no map yet
   assert.equal(all(["src/game/new-thing.ts"]), "all"); // no recorded test loaded it
   assert.equal(all(["index.html"]), "all");
-  assert.equal(all(["src/game/ramen.ts", "vite.config.ts"]), "all");
+  assert.equal(all(["src/game/minigames/ramen.ts", "vite.config.ts"]), "all");
   // a spec imports it directly, so its expectations can change with it
   assert.equal(
-    all(["src/game/ramen.ts"], new Set(["src/game/ramen.ts"])),
+    all(
+      ["src/game/minigames/ramen.ts"],
+      new Set(["src/game/minigames/ramen.ts"]),
+    ),
     "all",
   );
 });
@@ -106,13 +122,19 @@ test("a dependency-only change runs no browser tests, like Dependabot", () => {
     kind: "none",
   });
   // mixed with game code, only the game code selects
-  assert.deepEqual(pick(["package-lock.json", "src/game/zoo.ts"]), {
-    kind: "some",
-    titles: ["the zoo's gate"],
-  });
+  assert.deepEqual(
+    pick(["package-lock.json", "src/game/venues/outdoors/zoo.ts"]),
+    {
+      kind: "some",
+      titles: ["the zoo's gate"],
+    },
+  );
   // a Playwright or Vite bump changes how the tests run
   assert.equal(pick(["package-lock.json"], true).kind, "all");
-  assert.equal(pick(["package.json", "src/game/zoo.ts"], true).kind, "all");
+  assert.equal(
+    pick(["package.json", "src/game/venues/outdoors/zoo.ts"], true).kind,
+    "all",
+  );
 });
 
 test("server files select by the test map, not a hand-written list", () => {
@@ -288,7 +310,10 @@ test("isDependencyOnly is true for a lockfile bump alone", () => {
   );
   assert.equal(isDependencyOnly(["package-lock.json"], true), false);
   assert.equal(
-    isDependencyOnly(["package-lock.json", "src/game/zoo.ts"], false),
+    isDependencyOnly(
+      ["package-lock.json", "src/game/venues/outdoors/zoo.ts"],
+      false,
+    ),
     false,
   );
   assert.equal(isDependencyOnly(["docs/x.md"], false), false);
@@ -342,7 +367,7 @@ const importersOf =
 test("a new module runs the tests of the modules that import it", () => {
   const ctx = {
     importers: importersOf({
-      "src/game/new.ts": ["src/game/zoo.ts"],
+      "src/game/new.ts": ["src/game/venues/outdoors/zoo.ts"],
     }),
   };
   assert.deepEqual(selectTests(["src/game/new.ts"], MAP, none, false, ctx), {
@@ -355,7 +380,7 @@ test("a new module looks through new importers, and nobody importing it runs not
   const ctx = {
     importers: importersOf({
       "src/game/a.ts": ["src/game/b.ts"],
-      "src/game/b.ts": ["src/game/ramen.ts"],
+      "src/game/b.ts": ["src/game/minigames/ramen.ts"],
     }),
   };
   assert.deepEqual(selectTests(["src/game/a.ts"], MAP, none, false, ctx), {
@@ -392,7 +417,7 @@ test("an edited browser spec runs its own tests plus the mapped ones", () => {
   const ctx = { specTitles: () => ["a brand new test"] };
   assert.deepEqual(
     selectTests(
-      ["tests/dream-city.spec.ts", "src/game/zoo.ts"],
+      ["tests/dream-city.spec.ts", "src/game/venues/outdoors/zoo.ts"],
       MAP,
       none,
       false,
@@ -443,25 +468,32 @@ test("importersIn maps relative imports to the modules that make them", () => {
 });
 
 test("a file a browser spec imports runs that spec's tests and the page users'", () => {
-  const specImports = new Set(["src/game/zoo.ts"]);
+  const specImports = new Set(["src/game/venues/outdoors/zoo.ts"]);
   const ctx = {
     specsImporting: () => ["tests/dream-city.spec.ts"],
     specTitles: () => ["a dream city test"],
   };
   assert.deepEqual(
-    selectTests(["src/game/zoo.ts"], MAP, specImports, false, ctx),
+    selectTests(
+      ["src/game/venues/outdoors/zoo.ts"],
+      MAP,
+      specImports,
+      false,
+      ctx,
+    ),
     { kind: "some", titles: ["a dream city test", "the zoo's gate"] },
   );
   // imported by a spec outside the selection, or no way to tell: full suite
   assert.equal(
-    selectTests(["src/game/zoo.ts"], MAP, specImports, false, {
+    selectTests(["src/game/venues/outdoors/zoo.ts"], MAP, specImports, false, {
       ...ctx,
       specsImporting: () => ["tests/online.spec.ts"],
     }).kind,
     "all",
   );
   assert.equal(
-    selectTests(["src/game/zoo.ts"], MAP, specImports, false).kind,
+    selectTests(["src/game/venues/outdoors/zoo.ts"], MAP, specImports, false)
+      .kind,
     "all",
   );
 });
@@ -512,7 +544,7 @@ test("a city change every test loads runs a smoke set of the tests that reach mo
 test("a new server module follows its importers like a src one", () => {
   const ctx = {
     importers: importersOf({
-      "server/src/newFilter.ts": ["src/game/zoo.ts"],
+      "server/src/newFilter.ts": ["src/game/venues/outdoors/zoo.ts"],
       "server/src/workerOnly.ts": ["server/src/worker/index.ts"],
     }),
   };
@@ -546,12 +578,18 @@ test("a new city module under an importer every test loads runs the smoke set", 
 
 test("selection says why, one line per changed file", () => {
   const lines: string[] = [];
-  selectTests(["src/game/zoo.ts", "src/game/ramen.ts"], MAP, none, false, {
-    log: (l) => lines.push(l),
-  });
+  selectTests(
+    ["src/game/venues/outdoors/zoo.ts", "src/game/minigames/ramen.ts"],
+    MAP,
+    none,
+    false,
+    {
+      log: (l) => lines.push(l),
+    },
+  );
   assert.deepEqual(lines, [
-    "src/game/zoo.ts: loaded by 1 of 4 tests",
-    "src/game/ramen.ts: loaded by 1 of 4 tests",
+    "src/game/venues/outdoors/zoo.ts: loaded by 1 of 4 tests",
+    "src/game/minigames/ramen.ts: loaded by 1 of 4 tests",
   ]);
 });
 
@@ -588,7 +626,7 @@ test("art/ scripts are excluded by docs-only filtering", () => {
   // paired with a game file, only the game file selects tests
   assert.deepEqual(
     selectTests(
-      ["art/doll/blender/refit_hair.py", "src/game/ramen.ts"],
+      ["art/doll/blender/refit_hair.py", "src/game/minigames/ramen.ts"],
       MAP,
       none,
       false,
@@ -782,7 +820,7 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
     files: [
       "src/client/avatar/human/HumanDoll.tsx",
       "src/client/avatar/human/faceCanvas.ts",
-      "src/game/look.ts",
+      "src/game/avatar/look.ts",
       "src/net/networkProtocol.ts",
       ...(i >= 35
         ? [
@@ -802,7 +840,7 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
   const pick = selectTests(
     [
       "src/client/avatar/human/faceCanvas.ts",
-      "src/game/look.ts",
+      "src/game/avatar/look.ts",
       "src/net/networkProtocol.ts",
     ],
     map,
@@ -823,7 +861,10 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
       .kind,
     "all",
   );
-  assert.equal(selectTests(["src/game/look.ts"], map, none, false).kind, "all");
+  assert.equal(
+    selectTests(["src/game/avatar/look.ts"], map, none, false).kind,
+    "all",
+  );
   assert.equal(
     selectTests(["src/net/networkProtocol.ts"], map, none, false).kind,
     "all",

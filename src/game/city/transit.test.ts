@@ -13,7 +13,7 @@ import {
   canGetOff,
   type BusPose,
 } from "./transit.ts";
-import { pointInPolygon as contains } from "../walk.ts";
+import { pointInPolygon as contains } from "../world/walk.ts";
 import { CITY_AREA, CITY_SURFACES } from "./layout.ts";
 
 const pose: BusPose = { x: 0, z: 0, yaw: 0, stop: -1, next: 0 };

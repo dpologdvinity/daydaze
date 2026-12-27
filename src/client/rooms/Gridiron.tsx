@@ -1,6 +1,6 @@
 // The Gridiron football field: field texture, goalposts, scoreboard and the
 // field-goal kick animation with its follow camera. Goal and field coordinates
-// come from game/gridiron.ts and are mapped to room space with fieldToRoom.
+// come from game/minigames/gridiron.ts and are mapped to room space with fieldToRoom.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -11,9 +11,9 @@ import {
   made,
   UPRIGHT_TOP,
   UPRIGHT_X,
-} from "../../game/fieldGoal.ts";
-import { BENCH_X, fieldToRoom, GOAL } from "../../game/gridiron.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/minigames/fieldGoal.ts";
+import { BENCH_X, fieldToRoom, GOAL } from "../../game/minigames/gridiron.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { BANKS, buildGridiron } from "./gridiron/build.ts";

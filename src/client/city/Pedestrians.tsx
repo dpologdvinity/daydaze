@@ -19,7 +19,7 @@ import {
   PED_DOLL_COUNT,
   PED_DOLL_RADIUS,
 } from "../../game/city/lod.ts";
-import { bodyOf } from "../../game/look.ts";
+import { bodyOf } from "../../game/avatar/look.ts";
 import {
   heldForFight,
   streetPose,
@@ -29,15 +29,15 @@ import {
 } from "../../game/city/streetKnocks.ts";
 import { fighting as fightStatus, fightWitness } from "../fight/state.ts";
 import { npcFightReaction } from "../fight/npcPose.ts";
-import { bodyScales, DEFAULT_BODY } from "../../game/body.ts";
-import { turnToward } from "../../game/creature.ts";
+import { bodyScales, DEFAULT_BODY } from "../../game/avatar/body.ts";
+import { turnToward } from "../../game/venues/outdoors/creature.ts";
 import { useReducedMotion } from "../motion.ts";
 import { driving } from "../world/driving.ts";
 import {
   reactionClip,
   reactionSeconds,
   type ReactionId,
-} from "../../game/reactions.ts";
+} from "../../game/social/reactions.ts";
 import {
   coldRoll,
   coughInfectionChance,
@@ -80,7 +80,7 @@ import {
   FAN_LOOKS,
   RIDER_LOOKS,
   crowdUrl,
-} from "../../game/crowd.ts";
+} from "../../game/social/crowd.ts";
 import { createNpcBody, NpcBodyGrid } from "../../game/npcBodies.ts";
 import {
   currentNpcBodies,

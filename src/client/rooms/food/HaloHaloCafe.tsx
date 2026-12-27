@@ -11,7 +11,7 @@
 import { Suspense, useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
-import { FOOD_TABLES } from "../../../game/seats.ts";
+import { FOOD_TABLES } from "../../../game/world/seats.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Dishes, type DishAt } from "../shared/Dishes.tsx";

@@ -7,9 +7,9 @@ import {
   resolveModelDetail,
   presetGraphics,
   type Graphics,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 
-export type { QualityTier } from "../../game/graphics.ts";
+export type { QualityTier } from "../../game/core/graphics.ts";
 
 const BALANCED = presetGraphics("balanced");
 

@@ -6,9 +6,9 @@ import {
   clockSynced,
   resetServerClock,
   wallSeconds,
-} from "../../game/clock.ts";
-import { DEFAULT_LOOK } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/core/clock.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   decodeClientMessage,
   encodeServerMessage,

@@ -9,7 +9,7 @@ import {
   confirmHobbyScores,
   rebaseHobbyMaterials,
 } from "./progression/hobbyMilestones.ts";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./core/save.ts";
 import {
   RECIPES,
   beginRecipe,

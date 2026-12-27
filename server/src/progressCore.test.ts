@@ -2,7 +2,7 @@
 // personal bests, weekly boards and the first import of a local save.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/prizes.ts";
+import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
 import {
   CHALLENGE_XP,
   EVENT_NIGHT_XP,
@@ -20,16 +20,16 @@ import {
 } from "../../src/game/city/blackout.ts";
 import { chaseStart } from "../../src/game/city/chase.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
-import { challengesFor, dayOf } from "../../src/game/challenges.ts";
-import { schedule } from "../../src/game/events.ts";
-import { createDefaultSave } from "../../src/game/save.ts";
-import { itemsIn } from "../../src/game/shop.ts";
+import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
+import { schedule } from "../../src/game/events/events.ts";
+import { createDefaultSave } from "../../src/game/core/save.ts";
+import { itemsIn } from "../../src/game/economy/shop.ts";
 import {
   FULL_PAY_SHIFTS,
   PASSING_ORDERS,
   XP_PER_ORDER,
-} from "../../src/game/shifts.ts";
-import { TICKETS } from "../../src/game/orders.ts";
+} from "../../src/game/economy/shifts.ts";
+import { TICKETS } from "../../src/game/economy/orders.ts";
 import {
   applyCityEvent,
   cityEventReachable,

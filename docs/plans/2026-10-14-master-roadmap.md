@@ -49,16 +49,16 @@ The look is maximalist: dense, layered, glowing, colourful, with constant small 
 
 ### Landed since (2026-10-15 to 2026-10-16)
 
-| Area              | What exists                                                                                                                                                                                   | Evidence                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| City              | Downtown and Nightlife Row (384 m square), cell streaming, traffic, doors into every room; Poly Haven asphalt and concrete; night-street HDRI on the high tier                                | `src/game/city/`, `src/client/city/`                           |
-| 3D doll           | MakeHuman CC0 doll built in Blender: strand-card hair (12 styles), face presets, makeup, piercings, hourglass figure with sliders, six outfits and two swimsuits, LOD body                    | `art/doll/blender/`, `src/client/avatar/human/`                |
-| Character creator | Full-screen closet with picture tiles for hair, face, outfits and swimsuits                                                                                                                   | `src/client/ui/Overlay.tsx`, `public/closet/`                  |
-| Motion            | CMU and Mixamo motion capture: walk styles (natural, catwalk, sexy, feminine, casual), captured dances, held poses for Pose and Sit, lying on beds                                            | `art/doll/blender/mocap.py`, `src/game/dance/`                 |
-| Seating           | Chairs, stools, banquettes, the apartment sofa and bed                                                                                                                                        | `src/game/seats.ts`                                            |
-| Amusement Park    | Nine rideable rides: ferris wheel, Comet coaster, Starlight hyper coaster (20 m, back lot), carousel, teacups, swings, drop tower, pirate ship, log flume (water-ride lot); the Midway booths | `src/game/amusementPark.ts`, `src/client/rooms/amusementpark/` |
-| Rooms             | Velvet Room, Plaza, Pulse, The Violet Hour, three food rooms, shops, apartment, jail, Water Park, Speedway                                                                                    | `src/client/rooms/`                                            |
-| Props             | 14 Meshy-generated furniture and venue props                                                                                                                                                  | `public/models/props/`, `art/props/`                           |
+| Area              | What exists                                                                                                                                                                                   | Evidence                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| City              | Downtown and Nightlife Row (384 m square), cell streaming, traffic, doors into every room; Poly Haven asphalt and concrete; night-street HDRI on the high tier                                | `src/game/city/`, `src/client/city/`                                        |
+| 3D doll           | MakeHuman CC0 doll built in Blender: strand-card hair (12 styles), face presets, makeup, piercings, hourglass figure with sliders, six outfits and two swimsuits, LOD body                    | `art/doll/blender/`, `src/client/avatar/human/`                             |
+| Character creator | Full-screen closet with picture tiles for hair, face, outfits and swimsuits                                                                                                                   | `src/client/ui/Overlay.tsx`, `public/closet/`                               |
+| Motion            | CMU and Mixamo motion capture: walk styles (natural, catwalk, sexy, feminine, casual), captured dances, held poses for Pose and Sit, lying on beds                                            | `art/doll/blender/mocap.py`, `src/game/dance/`                              |
+| Seating           | Chairs, stools, banquettes, the apartment sofa and bed                                                                                                                                        | `src/game/world/seats.ts`                                                   |
+| Amusement Park    | Nine rideable rides: ferris wheel, Comet coaster, Starlight hyper coaster (20 m, back lot), carousel, teacups, swings, drop tower, pirate ship, log flume (water-ride lot); the Midway booths | `src/game/venues/water/amusementPark.ts`, `src/client/rooms/amusementpark/` |
+| Rooms             | Velvet Room, Plaza, Pulse, The Violet Hour, three food rooms, shops, apartment, jail, Water Park, Speedway                                                                                    | `src/client/rooms/`                                                         |
+| Props             | 14 Meshy-generated furniture and venue props                                                                                                                                                  | `public/models/props/`, `art/props/`                                        |
 
 ---|---|---|
 | `feat/water-park` | Water Park room, Plaza gate, auto-swimsuit slot in the save, slide ride, lifeguard, cashier and swimmers, screenshots | Being finished: rebasing onto `main`, carrying the Velvet rename, tests and screenshots. Merges first. |
@@ -139,7 +139,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - **Dialogue system**, from "a ton of different lines they could say in each possible situation" and "no AI": `src/game/dialogue/` with banks per role and situation, placeholders, weights, conditions and recent-line skipping. About 1500 lines to start.
   - **City core (city phase 1)**, from "GTA": the Downtown and Nightlife Row slice, cell streaming, a modular facade kit with LOD, WASD/arrows/touch joystick, footprint collision and the Velvet Room door on the street.
 - **Dependencies:** M0.
-- **Modules:** `src/game/waterPark.ts`, `src/game/amusementPark.ts`, `src/game/dialogue/`, `src/game/city/`, `src/client/rooms/WaterPark.tsx` and `waterpark/`, `src/client/rooms/AmusementPark.tsx` and `amusementpark/`, `src/client/city/`.
+- **Modules:** `src/game/venues/water/waterPark.ts`, `src/game/venues/water/amusementPark.ts`, `src/game/dialogue/`, `src/game/city/`, `src/client/rooms/WaterPark.tsx` and `waterpark/`, `src/client/rooms/AmusementPark.tsx` and `amusementpark/`, `src/client/city/`.
 - **Tests:**
   - Unit: room data, ride paths, swimsuit save migration, line banks (no empty situations, valid placeholders, banned words), picker determinism, city graph integrity (doors target real rooms, roads connect, no overlaps).
   - Playwright: reach each venue, swimsuit is on, ride starts, city walk with keys.
@@ -207,7 +207,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
   - Car shop and customization garage (paint, rims, wraps including pride wraps, tint, underglow) for the M2 cars.
   - Pets go home from the pet shop. Pets and the lion theme are low priority, so pets stay cosmetic companions.
 - **Dependencies:** M1 (city, dialogue), M2 (cars).
-- **Modules:** `src/game/economy/` (wallet, prices, receipts), `src/game/shop/` (catalogue, try-on, restock seeded by date), `src/game/look.ts` (body and identity fields), `src/game/save.ts` (v2 migration), `src/client/rooms/shops/`, `src/client/rooms/salon/`, `src/client/ui/Closet*`, `src/minigames/nailPainting/`.
+- **Modules:** `src/game/economy/` (wallet, prices, receipts), `src/game/shop/` (catalogue, try-on, restock seeded by date), `src/game/avatar/look.ts` (body and identity fields), `src/game/core/save.ts` (v2 migration), `src/client/rooms/shops/`, `src/client/rooms/salon/`, `src/client/ui/Closet*`, `src/minigames/nailPainting/`.
 - **Tests:**
   - Unit: coin balance can never go negative; a purchase adds ownership exactly once; the thrift restock is deterministic per day; save v1→v2 migration and round trip; body slider clamping; every catalogue item has an original name and no banned brand.
   - Playwright: buy, see it in the closet, wear it; salon preview then pay; axe on every shop dialog.

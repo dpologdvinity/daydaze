@@ -1,11 +1,11 @@
 // Tests for server/src/validation.ts: request body, attachment and parameter validation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_LOOK } from "../../src/game/look.ts";
-import { presetGraphics } from "../../src/game/graphics.ts";
+import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
+import { presetGraphics } from "../../src/game/core/graphics.ts";
 import { CITY_FINDS } from "../../src/game/city/finds.ts";
 import { MUSEUM_ITEMS } from "../../src/game/museumDonations.ts";
-import { adopt } from "../../src/game/pet.ts";
+import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
   answerShowCue,
@@ -20,14 +20,14 @@ import {
 import { beginCraft, finishCraft } from "../../src/game/crafting.ts";
 import { confirmHobbyScores } from "../../src/game/progression/hobbyMilestones.ts";
 import { HOBBY_HISTORY_LIMIT } from "../../src/game/progression/hobbyHistory.ts";
-import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
+import { createDefaultSave, serializeSave } from "../../src/game/core/save.ts";
 import {
   cleanPot,
   freshClay,
   GLAZES,
   scorePot,
   TARGETS,
-} from "../../src/game/pottery.ts";
+} from "../../src/game/minigames/pottery.ts";
 import {
   MAX_SAVE_BYTES,
   parseAttachment,

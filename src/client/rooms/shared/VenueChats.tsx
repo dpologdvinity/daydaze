@@ -1,11 +1,11 @@
-// The standing conversations of a venue (game/chatSpots.ts): each spot a
+// The standing conversations of a venue (game/world/chatSpots.ts): each spot a
 // ChatGroup of street-looking people, dressed from the street wardrobe.
 
 import { isServiceId } from "../../../game/city/schedules.ts";
 import { useServiceStatus } from "../../city/daylight.ts";
-import { CHAT_SPOTS } from "../../../game/chatSpots.ts";
+import { CHAT_SPOTS } from "../../../game/world/chatSpots.ts";
 import { ambientLook } from "../../../game/city/streetLook.ts";
-import type { RoomId } from "../../../game/rooms.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
 import { ChatGroup } from "./ChatGroup.tsx";
 
 export function VenueChats({ room }: { room: RoomId }) {

@@ -1,8 +1,8 @@
 // City photography assignments match the game world at the moment of capture.
 import type { Neighborhood } from "./city/layout.ts";
-import type { RoomId } from "./rooms.ts";
+import type { RoomId } from "./core/rooms.ts";
 import { addXp, type Progression } from "./progression/progression.ts";
-import { earn } from "./wallet.ts";
+import { earn } from "./economy/wallet.ts";
 
 export const PHOTO_SET_XP = 40;
 

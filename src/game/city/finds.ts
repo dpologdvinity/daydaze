@@ -1,8 +1,8 @@
 // Permanent city finds. Stable district/index IDs are saved, with names and
 // locations supplied by the fixed catalog and all interaction checked in reach.
 import type { Neighborhood } from "./buildingTypes.ts";
-import type { Vec2 } from "../walk.ts";
-import { typedKeys } from "../typed.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { typedKeys } from "../core/typed.ts";
 import { FIND_LOCATIONS } from "./findLocations.ts";
 
 export const FIND_SETS = {

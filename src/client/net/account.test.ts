@@ -7,7 +7,7 @@ import {
   pretendOnline,
   runOnlineChild,
 } from "./online.harness.test.ts";
-import { createDefaultSave, type SaveV1 } from "../../game/save.ts";
+import { createDefaultSave, type SaveV1 } from "../../game/core/save.ts";
 import type { Identity } from "../../net/identity.ts";
 
 runOnlineChild(import.meta.url);

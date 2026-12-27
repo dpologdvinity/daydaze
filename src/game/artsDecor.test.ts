@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateWalk } from "../../scripts/walk-sim.ts";
-import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "./world/area.ts";
 import {
   ATRIUM_BENCHES,
   clerkSpot,
@@ -14,7 +14,7 @@ import {
   HALO_PEDESTALS,
   RUNWAY_ARCH,
   STORES,
-} from "./galleria.ts";
+} from "./venues/outdoors/galleria.ts";
 import {
   BACK_COUNTER,
   BACK_SHELF_Y,
@@ -22,7 +22,7 @@ import {
   COUNTER_ROASTER,
   EXIT as ESPRESSO_EXIT,
   TABLES as ESPRESSO_TABLES,
-} from "./espressoLab.ts";
+} from "./venues/dining/espressoLab.ts";
 import {
   CASE as SUCRE_CASE,
   EXIT as SUCRE_EXIT,
@@ -30,16 +30,16 @@ import {
   RIBBON_COUNTER,
   STAND as SUCRE_STAND,
   TABLES as SUCRE_TABLES,
-} from "./patisserie.ts";
-import { ROOMS, type RoomId } from "./rooms.ts";
+} from "./venues/dining/patisserie.ts";
+import { ROOMS, type RoomId } from "./core/rooms.ts";
 import {
   BOOTH,
   CLERK as VAULT_CLERK,
   CRATES,
   EXIT as VAULT_EXIT,
   SOUND_CROWN,
-} from "./vinylVault.ts";
-import type { Vec2 } from "./walk.ts";
+} from "./venues/dining/vinylVault.ts";
+import type { Vec2 } from "./world/walk.ts";
 
 /** Walks from the room's spawn through each `via` point to `at` (the walker
  * heads straight for its target, as a player's clicks do); each leg must arrive. */

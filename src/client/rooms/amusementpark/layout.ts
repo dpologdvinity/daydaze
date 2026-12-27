@@ -1,5 +1,5 @@
 // Amusement Park decor coordinates. Ride tuning and paths live in
-// src/game/amusementPark.ts; the midway walks x -9..9 and z -8..7.5, and the
+// src/game/venues/water/amusementPark.ts; the midway walks x -9..9 and z -8..7.5, and the
 // rides stand just behind its back edge at z -8.
 
 // the turning rides stand where the game logic puts them (their seats too)
@@ -8,7 +8,7 @@ export {
   DROP_TOWER_AT,
   SWING_AT,
   TEACUPS_AT,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 
 // The entrance arch stands just outside the exit portal at z 6.9.
 export const ENTRANCE_Z = 7.4;

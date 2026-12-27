@@ -4,7 +4,7 @@
 // green strobe pools, a violet blacklight, a hand-lettered "enter at your
 // own risk" sign and a few scary-fair set pieces (a gothic bed, a cabinet,
 // a statue and a dead tree) placed in ../HauntedHouse.tsx. Walls come from
-// the blockers in src/game/rooms.ts, so the route stays the same.
+// the blockers in src/game/core/rooms.ts, so the route stays the same.
 
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";

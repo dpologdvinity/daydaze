@@ -3,7 +3,7 @@
 // with a short clip. Same walk-then-act shape as the seats (world/Seats.tsx).
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { areaOf } from "../../game/area.ts";
+import { areaOf } from "../../game/world/area.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import {
   MEALS,
@@ -16,8 +16,8 @@ import {
   type HomeUse,
 } from "../../game/home/uses.ts";
 import { mayUse } from "../../game/home/pieceUses.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { holdItem, showToast } from "../food/store.ts";
 import { homeVisit } from "../net/home.ts";
 import { onlineSession } from "../net/session.ts";

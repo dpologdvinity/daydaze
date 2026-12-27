@@ -1,19 +1,19 @@
-// Parties over the room's game relay (rules and codec in src/game/party.ts):
+// Parties over the room's game relay (rules and codec in src/game/social/party.ts):
 // the store the UI reads, invites and answers, and the trip. When the leader
 // goes through a door, useOnlineRoom calls `beforeTravel` while the session
 // is still in the old copy: the leader picks the next copy and tells every
 // member; a member who heads off alone leaves the party. Members follow with
 // the same `joinCopy` a "Go to friend" uses.
 
-import { mayEnter } from "../../game/age.ts";
+import { mayEnter } from "../../game/core/age.ts";
 import {
   encodeParty,
   MAX_PARTY,
   parsePartyMessage,
   partyCanGo,
   type PartyMessage,
-} from "../../game/party.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
+} from "../../game/social/party.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
 import { ADULT_OK } from "../adult.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";

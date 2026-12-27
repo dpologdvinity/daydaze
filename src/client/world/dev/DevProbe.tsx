@@ -7,7 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
-import { clampToArea, type WalkArea } from "../../../game/area.ts";
+import { clampToArea, type WalkArea } from "../../../game/world/area.ts";
 import { placePlayer, type Player } from "../PlayerController.tsx";
 import {
   clearCamOverride,

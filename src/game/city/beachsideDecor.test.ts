@@ -5,9 +5,14 @@
 // sidewalk to the sand and along the deck open.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY_RADIUS, isBlocked } from "../area.ts";
-import { createWalker, setTarget, SIM_STEP, stepWalker } from "../walker.ts";
-import type { Vec2 } from "../walk.ts";
+import { BODY_RADIUS, isBlocked } from "../world/area.ts";
+import {
+  createWalker,
+  setTarget,
+  SIM_STEP,
+  stepWalker,
+} from "../world/walker.ts";
+import type { Vec2 } from "../world/walk.ts";
 import {
   BEACH_ACCESS_XS,
   BENCH_ROW_XS,
@@ -24,7 +29,7 @@ import {
   SHOWER_MODEL,
   SHOWERS,
 } from "./beachsideDecor.ts";
-import { FISHING_SPOTS } from "../fishing.ts";
+import { FISHING_SPOTS } from "../minigames/fishing.ts";
 import { FURNITURE } from "./dressing.ts";
 import { BONFIRES, CITY_AREA, PIER, PROPS, VOLLEYBALL } from "./layout.ts";
 

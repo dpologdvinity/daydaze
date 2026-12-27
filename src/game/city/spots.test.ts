@@ -3,7 +3,7 @@
 // ids are null.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
+import { pointInPolygon, yawTowards, type Vec2 } from "../world/walk.ts";
 import {
   BUILDINGS,
   CITY_SURFACES,

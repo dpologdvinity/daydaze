@@ -97,13 +97,13 @@ test("catchUpPick: tests both sides load, from the raw file lists", () => {
 
 test("catchUpPick: main editing a spec re-runs the tests the PR's code reaches", () => {
   const map = [
-    { title: "the zoo's gate", files: ["src/game/zoo.ts"] },
+    { title: "the zoo's gate", files: ["src/game/venues/outdoors/zoo.ts"] },
     { title: "t2", files: ["src/game/other.ts"] },
     { title: "t3", files: ["src/game/third.ts"] },
     { title: "t4", files: ["src/game/fourth.ts"] },
   ];
   const got = catchUpPick(
-    ["src/game/zoo.ts"],
+    ["src/game/venues/outdoors/zoo.ts"],
     new Set(),
     ["tests/client.spec.ts"],
     map,

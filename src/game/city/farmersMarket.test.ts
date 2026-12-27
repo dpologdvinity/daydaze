@@ -2,7 +2,12 @@
 // vendors, finding a stall from the lane, and buying produce for coins.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CROPS, createDefaultFarm, sellProduce, type CropId } from "../farm.ts";
+import {
+  CROPS,
+  createDefaultFarm,
+  sellProduce,
+  type CropId,
+} from "../venues/outdoors/farm.ts";
 import { pickLine, seededRng } from "../dialogue/pick.ts";
 import { LINE_BANKS } from "../dialogue/index.ts";
 import {
@@ -18,8 +23,8 @@ import {
   stallNear,
 } from "./farmersMarket.ts";
 import { MARKET_GREEN, PATH_NS } from "./park.ts";
-import type { Vec2 } from "../walk.ts";
-import { typedKeys } from "../typed.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { typedKeys } from "../core/typed.ts";
 
 test("the market opens on weekends from 8 to 4 on the player's clock", () => {
   // Date.getDay: 0 Sunday .. 6 Saturday

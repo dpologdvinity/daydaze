@@ -1,7 +1,7 @@
 // Check the walk simulator's exit status, input validation, and path summaries.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ROOMS } from "../src/game/rooms.ts";
+import { ROOMS } from "../src/game/core/rooms.ts";
 import { runWalkSim, simulateWalk } from "./walk-sim.ts";
 
 test("walk-sim reports an arrival", () => {

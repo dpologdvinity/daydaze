@@ -2,8 +2,8 @@
 // walk up to, snacks and meals, and which pieces are switched off.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointInPolygon } from "../walk.ts";
-import { ROOMS } from "../rooms.ts";
+import { pointInPolygon } from "../world/walk.ts";
+import { ROOMS } from "../core/rooms.ts";
 import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,

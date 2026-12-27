@@ -2,7 +2,7 @@
 // pickup and the destination to their nearest road edge and runs the shortest
 // path over ROAD_NODES/ROAD_EDGES between them. Pure; the client only samples
 // `routePose` once per frame.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { ROAD_EDGES, ROAD_NODES } from "./layout.ts";
 
 /** Coins: the flag drop, one more per stretch driven, and a ceiling. */

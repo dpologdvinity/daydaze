@@ -7,10 +7,10 @@ import {
   ASIA_X,
   MANILA_X,
 } from "./layout.ts";
-import type { Vec2 } from "../walk.ts";
-import type { QualityTier } from "../graphics.ts";
-import { isRecord } from "../typed.ts";
-import { earn, spend } from "../wallet.ts";
+import type { Vec2 } from "../world/walk.ts";
+import type { QualityTier } from "../core/graphics.ts";
+import { isRecord } from "../core/typed.ts";
+import { earn, spend } from "../economy/wallet.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import {
   addHeat,
@@ -19,7 +19,7 @@ import {
   starsOf,
   type WantedState,
 } from "../wanted/wanted.ts";
-import { COURIER_OUTFIT } from "../wardrobe.ts";
+import { COURIER_OUTFIT } from "../avatar/wardrobe.ts";
 
 export const COURIER_DEPOSIT = 50;
 export const COURIER_REWARD = 250;

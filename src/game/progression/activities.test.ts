@@ -2,15 +2,19 @@
 // or scheduled event visits cannot replay their one-time rewards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRIZE_GAMES, PRIZE_TABLES } from "../prizes.ts";
-import { challengesFor, dayOf } from "../challenges.ts";
-import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
+import { PRIZE_GAMES, PRIZE_TABLES } from "../economy/prizes.ts";
+import { challengesFor, dayOf } from "../economy/challenges.ts";
+import { createDefaultSave, loadSave, serializeSave } from "../core/save.ts";
 import { cityEventAt } from "../city/cityEvents.ts";
 import { heistStart } from "../city/heist.ts";
 import { flashMobStart } from "../city/flashMob.ts";
 import { stormSlotFrom, stormStart } from "../city/storm.ts";
 import { blackoutSlotFrom, blackoutStart } from "../city/blackout.ts";
-import { CLEAN_BONUS, PASSING_ORDERS, WAGE_PER_ORDER } from "../shifts.ts";
+import {
+  CLEAN_BONUS,
+  PASSING_ORDERS,
+  WAGE_PER_ORDER,
+} from "../economy/shifts.ts";
 import { freshProgression, totalXp } from "./progression.ts";
 import {
   GAME_LADDERS,
@@ -25,7 +29,7 @@ import {
   rewardXp,
   prizeXp,
 } from "./activities.ts";
-import { PROMOTION_BONUS, RANK_SHIFTS, raised } from "../careers.ts";
+import { PROMOTION_BONUS, RANK_SHIFTS, raised } from "../economy/careers.ts";
 
 test("every scored activity has a ladder and grades increase XP", () => {
   for (const game of PRIZE_GAMES) assert.ok(GAME_LADDERS[game]);

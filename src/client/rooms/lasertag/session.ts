@@ -1,5 +1,5 @@
 // The laser tag and paintball session: a timed round on either field, with
-// shots stepped by `game/laserTag.ts` and tickets paid at the prize desk.
+// shots stepped by `game/minigames/laserTag.ts` and tickets paid at the prize desk.
 import {
   LASER_FIELD,
   newRound,
@@ -10,10 +10,10 @@ import {
   type Field,
   type Round,
   type Shot,
-} from "../../../game/laserTag.ts";
-import { PAINT_FIELD } from "../../../game/paintball.ts";
-import type { PrizeGame } from "../../../game/prizes.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+} from "../../../game/minigames/laserTag.ts";
+import { PAINT_FIELD } from "../../../game/minigames/paintball.ts";
+import type { PrizeGame } from "../../../game/economy/prizes.ts";
+import type { Vec2 } from "../../../game/world/walk.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

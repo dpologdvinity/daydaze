@@ -1,5 +1,5 @@
 // The gridiron's field-goal session: a series of kicks with aim and power,
-// scored by `game/fieldGoal.ts`, with the crowd reacting.
+// scored by `game/minigames/fieldGoal.ts`, with the crowd reacting.
 import {
   AIM_LIMIT,
   kick,
@@ -10,7 +10,7 @@ import {
   seriesOver,
   type Series,
   type KickResult,
-} from "../../../game/fieldGoal.ts";
+} from "../../../game/minigames/fieldGoal.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";

@@ -40,7 +40,7 @@ Blender modules import each other with `sys.path.insert(0, <art/lib/blender>)`.
 7. **Look at it** (`render_rig.py`): `studio_render(objs, out, views=((35,25),(215,25)))`,
    `turntable_contact_sheet(objs, out, n=8)`, `compare_sheet(blender_png, game_png, out)`. Read the PNGs. High vs low
    must look nearly identical. For the in-game look, screenshot the prop in the game and use `compare_sheet`.
-8. Record the asset in `docs/assets.md` and `src/game/credits.ts` if it is third-party; own work needs no entry.
+8. Record the asset in `docs/assets.md` and `src/game/core/credits.ts` if it is third-party; own work needs no entry.
 
 Low mesh without UVs: `bake_high_to_low` calls `bake_pipeline.auto_uv(low)` (smart project, `angle_limit=1.15`,
 `island_margin=0.003`); call it yourself to tune the margin, or author UVs for hero assets. For a bevelled low-poly

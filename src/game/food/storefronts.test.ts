@@ -12,7 +12,7 @@ import {
   CITY_SURFACES,
   PROPS,
 } from "../city/layout.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 
 function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

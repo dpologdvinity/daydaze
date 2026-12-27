@@ -4,7 +4,7 @@
 // directory of places per neighborhood, and today's challenges.
 
 import { meetAt } from "../../game/city/carMeets.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { COURIER_DROPS, COURIER_PICKUPS } from "../../game/city/courier.ts";
 import { courierDesk } from "../city/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
@@ -47,9 +47,9 @@ import {
   challengesFor,
   dayOf,
   type ChallengeSave,
-} from "../../game/challenges.ts";
-import { PRIZE_TABLES } from "../../game/prizes.ts";
-import { ROOMS, type Spawn } from "../../game/rooms.ts";
+} from "../../game/economy/challenges.ts";
+import { PRIZE_TABLES } from "../../game/economy/prizes.ts";
+import { ROOMS, type Spawn } from "../../game/core/rooms.ts";
 
 const [X0, Z0] = CITY_BOUNDS[0];
 const [X1, Z1] = CITY_BOUNDS[2];

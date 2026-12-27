@@ -1,6 +1,6 @@
 // A celestial garden city's architectural vocabulary, fitted to the existing
 // collision footprints. Fronts face +z in the source models, at ground y=0.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { BUILDINGS, type Building, type Neighborhood } from "./layout.ts";
 import { facingOf } from "./dressing.ts";
 import { hash } from "./hash.ts";

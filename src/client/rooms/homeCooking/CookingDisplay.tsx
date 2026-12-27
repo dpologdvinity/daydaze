@@ -2,9 +2,9 @@
 // kitchen counter while they use the portable cooking station.
 import type { JSX } from "react";
 import { recipeIngredients } from "../../../game/cooking.ts";
-import type { StaticAssetDetail } from "../../../game/graphics.ts";
+import type { StaticAssetDetail } from "../../../game/core/graphics.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../../game/home/decor.ts";
-import { centerOf } from "../../../game/seats.ts";
+import { centerOf } from "../../../game/world/seats.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { HobbyProp } from "../shared/HobbyProp.tsx";

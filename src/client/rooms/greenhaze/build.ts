@@ -5,10 +5,14 @@
 // the required notices by the door (age placard, ID, please enjoy
 // responsibly). The screens show layout only (category chips and price bars),
 // no product wording: every substance reference stays where Green Haze.tsx
-// already has it, behind the age gate in game/age.ts. Built once in `useMemo`.
+// already has it, behind the age gate in game/core/age.ts. Built once in `useMemo`.
 
 import type * as THREE from "three";
-import { BOUNDS, COUNTER, WALL_CASES } from "../../../game/greenHaze.ts";
+import {
+  BOUNDS,
+  COUNTER,
+  WALL_CASES,
+} from "../../../game/venues/nightlife/greenHaze.ts";
 import {
   BOX,
   DOWN,

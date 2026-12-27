@@ -1,6 +1,6 @@
 // Device-local sky journal, keyed by the current player's stable save profile.
 import { account } from "../../net/account.ts";
-import { cleanProfileId, SAVE_KEY } from "../../../game/save.ts";
+import { cleanProfileId, SAVE_KEY } from "../../../game/core/save.ts";
 import {
   cleanSkyJournal,
   SKY_TARGETS,

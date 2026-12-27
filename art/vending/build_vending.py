@@ -7,7 +7,7 @@ The source's texture is a photo: brown woodgrain and chip bags with real-looking
 labels. It is repainted here, on the same UV layout: the body becomes pure white
 (the client multiplies those near-white texels by a candy color per machine,
 vendingLook.ts) and the stock window becomes rows of cans and bottles in the
-three made-up soda brands' colors (game/vending.ts DRINKS), with a matching
+three made-up soda brands' colors (game/economy/vending.ts DRINKS), with a matching
 emission map so the front glows at night.
 
     SRC=<vending .glb> OUT=<out .glb> \\

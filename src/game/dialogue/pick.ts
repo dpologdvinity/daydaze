@@ -4,7 +4,7 @@
 // deterministic given the rng. The line banks (~200 KB) are a separate chunk:
 // loadDialogue() fetches them, and until then every NPC says "...".
 
-import { activeTier, type ContentTier } from "../age.ts";
+import { activeTier, type ContentTier } from "../core/age.ts";
 import {
   PLACEHOLDER_IDS,
   type DialogueContext,
@@ -16,7 +16,7 @@ import {
   type PlaceholderId,
   type RoleBank,
 } from "./types.ts";
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 
 /**
  * How many recently said line keys pickLine remembers, and so avoids repeating.

@@ -29,8 +29,8 @@ football jersey, track, bomber and varsity jackets).
 `../import_zip_pack.py` extracts a downloaded MakeHuman clothes pack (only
 `.mhclo`, `.obj`, `.mhmat`, and the diffuse texture) into
 `../.cache/mhassets/clothes/`, optionally registers entries in
-`garments.json`, `src/game/wardrobe.ts`, `src/game/closet.ts`,
-`docs/assets.md`, and `src/game/credits.ts`, and can trigger the Blender
+`garments.json`, `src/game/avatar/wardrobe.ts`, `src/game/avatar/closet.ts`,
+`docs/assets.md`, and `src/game/core/credits.ts`, and can trigger the Blender
 build, GLB optimization, and closet thumbnail render:
 
 ```bash
@@ -48,7 +48,7 @@ python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/dress01_cc0.z
 
 After running, verify each guessed `slot` (`Top`, `Bottom`, `Dress`, `Outer`)
 and closet style tag, then run
-`node --experimental-strip-types --test src/game/credits.test.ts`.
+`node --experimental-strip-types --test src/game/core/credits.test.ts`.
 
 ## Notes
 

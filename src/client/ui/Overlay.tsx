@@ -4,9 +4,9 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { activeTier, allows, byTier } from "../../game/age.ts";
-import type { ClosetSave } from "../../game/closet.ts";
-import type { ShiftsSave } from "../../game/shifts.ts";
+import { activeTier, allows, byTier } from "../../game/core/age.ts";
+import type { ClosetSave } from "../../game/avatar/closet.ts";
+import type { ShiftsSave } from "../../game/economy/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
@@ -18,10 +18,10 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
+import { type Look, type Mood, type SwimLook } from "../../game/avatar/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
-import type { Graphics } from "../../game/graphics.ts";
+import type { Graphics } from "../../game/core/graphics.ts";
 import { driving } from "../world/driving.ts";
 import { collectionsBook } from "./collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
@@ -33,15 +33,15 @@ import { VendingPanel } from "../vending/VendingPanel.tsx";
 import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
-import type { RoomId, Spawn } from "../../game/rooms.ts";
-import { type BodyShape } from "../../game/body.ts";
-import { type PurchaseResult, type ShopId } from "../../game/shop.ts";
+import type { RoomId, Spawn } from "../../game/core/rooms.ts";
+import { type BodyShape } from "../../game/avatar/body.ts";
+import { type PurchaseResult, type ShopId } from "../../game/economy/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
-import { PRICES } from "../../game/market.ts";
+import { PRICES } from "../../game/venues/dining/market.ts";
 import { take } from "../effects/high.ts";
-import type { MinigameId } from "../../game/hotspots.ts";
+import type { MinigameId } from "../../game/world/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";
 import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
@@ -49,9 +49,9 @@ import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import type { PhotoContext } from "../../game/photoAssignments.ts";
 import { cityHour, readWeather } from "../city/daylight.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
-import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
+import { STORES as GALLERIA_STORES } from "../../game/venues/outdoors/galleria.ts";
 import {
   CocktailIcon,
   CollectionsIcon,
@@ -67,10 +67,10 @@ import {
 } from "./icons.tsx";
 import { holdChatSlot } from "./ChatBar.tsx";
 import { MoodSwitch } from "./MoodSwitch.tsx";
-import type { ChallengeSave } from "../../game/challenges.ts";
+import type { ChallengeSave } from "../../game/economy/challenges.ts";
 import type { MirrorTab } from "./MirrorPanel.tsx";
 
-import { seatsIn } from "../../game/seats.ts";
+import { seatsIn } from "../../game/world/seats.ts";
 import { seatRequest } from "../world/Seats.tsx";
 import { NEIGHBORHOOD_NAMES, useNeighborhood, useVenue } from "../city/here.ts";
 import { Segmented } from "./controls.tsx";

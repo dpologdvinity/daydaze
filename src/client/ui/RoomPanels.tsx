@@ -4,7 +4,7 @@
 
 import { Button } from "./kit/index.ts";
 import { lazy, Suspense, useState, type ComponentType } from "react";
-import type { RoomId } from "../../game/rooms.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 
 const panel = <K extends string>(
   load: () => Promise<Record<K, ComponentType>>,

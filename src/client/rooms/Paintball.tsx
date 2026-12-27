@@ -6,8 +6,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, type JSX } from "react";
-import { PAINT_ARENA } from "../../game/paintball.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { PAINT_ARENA } from "../../game/minigames/paintball.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { Beams, Rivals } from "./LaserTag.tsx";
 import { paintball } from "./lasertag/session.ts";

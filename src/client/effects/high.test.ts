@@ -2,7 +2,7 @@
 // lands after its onset, shows in the body, and is dropped once spent.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setActiveTier } from "../../game/age.ts";
+import { setActiveTier } from "../../game/core/age.ts";
 import { stateSituation } from "../../game/effects/buzz.ts";
 import { DOSES, gameSeconds } from "../../game/effects/substances.ts";
 import { ageBuzz, drink, getBuzz } from "./drunk.ts";

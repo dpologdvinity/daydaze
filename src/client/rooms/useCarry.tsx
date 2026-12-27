@@ -15,7 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import type * as THREE from "three";
-import { areaOf } from "../../game/area.ts";
+import { areaOf } from "../../game/world/area.ts";
 import { FURNITURE_CATALOG, type Furniture } from "../../game/home/decor.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import {
@@ -25,9 +25,9 @@ import {
   setDown,
 } from "../../game/home/carry.ts";
 import { pieceKey, walkProgress } from "../../game/home/uses.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { centerOf, HOME_ORIGIN } from "../../game/seats.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import { centerOf, HOME_ORIGIN } from "../../game/world/seats.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { showToast } from "../food/store.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import type { PickHandler } from "./shared/Floor.tsx";

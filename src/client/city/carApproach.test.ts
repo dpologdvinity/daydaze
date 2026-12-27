@@ -1,8 +1,8 @@
 // A canceled car approach must not leave an old walk target behind.
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Walker } from "../../game/walker.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Walker } from "../../game/world/walker.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import {
   advanceCarApproach,
   approachStillOwned,

@@ -15,4 +15,4 @@ Shots: none
 - [ ] `npm run verify` is green
 - [ ] Playwright tests for the touched feature are green
 - [ ] Screenshots looked at (requested or attached, for visual changes)
-- [ ] New assets recorded in `docs/assets.md` and `src/game/credits.ts`
+- [ ] New assets recorded in `docs/assets.md` and `src/game/core/credits.ts`

@@ -1,4 +1,4 @@
-// The Larkspur Forest Trail (game/forest.ts): a dirt path winding north
+// The Larkspur Forest Trail (game/venues/outdoors/forest.ts): a dirt path winding north
 // through the woods from the trailhead, a creek under a plank bridge, benches,
 // clearings with deer, a fox and rabbits, and a lookout deck. The trees,
 // undergrowth and props are instanced downloads (Quaternius' Ultimate Nature
@@ -30,16 +30,16 @@ import {
   creekZ,
   type PlantId,
   type TreeId,
-} from "../../game/forest.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/venues/outdoors/forest.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import { surface } from "../city/worldTexture.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { useDetail } from "../world/quality.ts";
 import { Butterflies } from "../world/Butterflies.tsx";
-import { FOREST_FLOCKS } from "../../game/butterflies.ts";
+import { FOREST_FLOCKS } from "../../game/venues/outdoors/butterflies.ts";
 import { Batch } from "./shared/batch.ts";
 import type { PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";

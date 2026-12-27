@@ -4,7 +4,7 @@ shows options instead of words.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/thumbs.py [-- outfits hair figures garments]
     ... -- hair crop buzz    renders only those hair tiles (the ids come from
-    HAIR_STYLES in src/game/look.ts; DOLL_OUT=public/models/doll reads the
+    HAIR_STYLES in src/game/avatar/look.ts; DOLL_OUT=public/models/doll reads the
     published GLBs, which have every style, instead of the build cache)
 
 Run after build_doll.py, then convert to WebP (192 px) with sharp, as the
@@ -36,7 +36,7 @@ LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "look.ts"
 
 def hair_styles():
     """The closet's hair ids, in order, read from HAIR_STYLES in
-    src/game/look.ts so a new style gets a tile without touching this script.
+    src/game/avatar/look.ts so a new style gets a tile without touching this script.
     Archived styles (ARCHIVED_HAIR) are skipped: their tiles live in
     archive/hair/."""
     text = LOOK_TS.read_text()
@@ -59,7 +59,7 @@ PRESETS = {
 }
 FIGURES = ["classic", "curvy", "slim", "athletic", "plus"]
 # outfit id -> (garment files, shoes, linear colour); ids match OUTFITS in
-# src/game/look.ts, and the garments its OUTFIT_WEAR in src/game/wardrobe.ts
+# src/game/avatar/look.ts, and the garments its OUTFIT_WEAR in src/game/avatar/wardrobe.ts
 OUTFITS = {
     "flares": (["top-sport-crop", "bottom-flares"], "sneakers", (0.02, 0.6, 0.55, 1)),
     "mini": (["top-bandeau", "bottom-satin-mini"], "platforms", (0.3, 0.1, 0.9, 1)),

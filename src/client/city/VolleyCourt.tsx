@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playCheer, playSplash, playThump } from "../../audio/worldSounds.ts";
 import type { GameClipId } from "../../game/dance/moves.ts";
-import type { Look, SwimLook } from "../../game/look.ts";
+import type { Look, SwimLook } from "../../game/avatar/look.ts";
 import {
   ballAt,
   bounce,
@@ -19,14 +19,14 @@ import {
   type Vec3,
 } from "../../game/motion/ball.ts";
 import { VOLLEYBALL } from "../../game/city/layout.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
 import {
   digSpot,
   opponentSpots,
   shotFlight,
   spikeSpot,
   type Court,
-} from "../../game/volleyball.ts";
+} from "../../game/minigames/volleyball.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { stepSceneNpcActor } from "../world/npcSolids.ts";
 import { Ball } from "../rooms/shared/game3d/Ball.tsx";

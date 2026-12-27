@@ -3,8 +3,8 @@
 // wave. One sighting in every hour-long slot, at a different minute each
 // time, on one of two short routes. Pure and deterministic on the clock, so
 // every player finds her in the same place.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { hash } from "./hash.ts";
 
 /** Seconds in each slot; one sighting happens somewhere inside every slot. */

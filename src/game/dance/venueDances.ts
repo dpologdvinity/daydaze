@@ -5,8 +5,8 @@
 // minute or so. Everything is a function of the shared clock, so every player
 // sees the same crowd. Pure.
 
-import { nightsAt, type ClubNight } from "../events.ts";
-import type { RoomId } from "../rooms.ts";
+import { nightsAt, type ClubNight } from "../events/events.ts";
+import type { RoomId } from "../core/rooms.ts";
 import type { DanceMoveId } from "./moves.ts";
 import { mix } from "./idlePlan.ts";
 

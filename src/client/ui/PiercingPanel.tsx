@@ -12,8 +12,12 @@ import {
   piercingsOf,
   type Look,
   type PiercingSpot,
-} from "../../game/look.ts";
-import { itemsIn, pierce, type PurchaseResult } from "../../game/shop.ts";
+} from "../../game/avatar/look.ts";
+import {
+  itemsIn,
+  pierce,
+  type PurchaseResult,
+} from "../../game/economy/shop.ts";
 import { Chips } from "./controls.tsx";
 import { LazyPanel } from "./ReloadBoundary.tsx";
 

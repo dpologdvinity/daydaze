@@ -8,8 +8,8 @@ import {
   type TrailId,
   type TrailJournal,
 } from "../../../game/museumTrails.ts";
-import type { RoomId } from "../../../game/rooms.ts";
-import { ROOMS } from "../../../game/rooms.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
+import { ROOMS } from "../../../game/core/rooms.ts";
 
 export function TrailPanel({
   venue,

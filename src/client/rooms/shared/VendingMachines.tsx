@@ -1,4 +1,4 @@
-// The vending machines standing in a venue (game/vending.ts ROOM_MACHINES):
+// The vending machines standing in a venue (game/economy/vending.ts ROOM_MACHINES):
 // the shared 262-triangle model, one clone per machine, its lit front a soft
 // glow. The avenue's machines are instanced furniture instead (CityFurniture).
 
@@ -9,7 +9,7 @@ import {
   ROOM_MACHINES,
   machineColor,
   type VendingRoom,
-} from "../../../game/vending.ts";
+} from "../../../game/economy/vending.ts";
 import { paintVending } from "../../vending/vendingLook.ts";
 import { isMesh } from "../../world/guards.ts";
 

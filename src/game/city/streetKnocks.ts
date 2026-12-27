@@ -13,11 +13,11 @@ import {
   startReaction,
   type Playing,
   type ReactionId,
-} from "../reactions.ts";
-import { yawTowards, type Vec2 } from "../walk.ts";
+} from "../social/reactions.ts";
+import { yawTowards, type Vec2 } from "../world/walk.ts";
 import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
 import type { SolidVolume } from "../solids.ts";
-import { isBlocked, stepInArea } from "../area.ts";
+import { isBlocked, stepInArea } from "../world/area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";
 import { hash } from "./hash.ts";

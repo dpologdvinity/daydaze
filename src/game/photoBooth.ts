@@ -1,6 +1,6 @@
 // The fairground photo booth's approach, portrait poses and compact room relay.
-import type { Vec2 } from "./walk.ts";
-import { cleanBody, type BodyShape } from "./body.ts";
+import type { Vec2 } from "./world/walk.ts";
+import { cleanBody, type BodyShape } from "./avatar/body.ts";
 
 export const BOOTH_AT: Vec2 = [-10.5, -7.4];
 export const BOOTH_WIDTH = 2.95;

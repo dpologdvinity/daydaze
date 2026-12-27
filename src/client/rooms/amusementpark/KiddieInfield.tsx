@@ -5,7 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { KIDDIE, type Vec3 } from "../../../game/amusementPark.ts";
+import { KIDDIE, type Vec3 } from "../../../game/venues/water/amusementPark.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { Bulbs } from "./Bulbs.tsx";
 import { Segments, type Segment } from "./Instanced.tsx";

@@ -11,7 +11,7 @@ audience, tone, age tiers, platform and open decisions.
 
 ## Where the work is
 
-- What exists: the rooms in `src/game/rooms.ts`, the city in
+- What exists: the rooms in `src/game/core/rooms.ts`, the city in
   `src/game/city/layout.ts`, and `git log`.
 - What to build next: `docs/plans/2026-11-14-next.md` (the current plan;
   item 1, the red CI on `main`, is done), then the "Use next" list in
@@ -98,7 +98,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
 - Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
-  behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/age.ts`) until
+  behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/core/age.ts`) until
   the age check and 18+ servers ship. No real alcohol or tobacco brands.
 - No AI-generated dialogue. NPC lines are handwritten in `src/game/dialogue/`
   (10+ per situation; venue lines use `when: { venue: "<room-id>" }`).
@@ -108,7 +108,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   falls short. Search [Freesound.org](https://freesound.org/) for suitable CC0
   or CC-BY recordings, using the tools in `docs/agents/TOOLS.md`.
 - Record every downloaded 3D model, texture, animation or sound in
-  `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
+  `docs/assets.md` and `src/game/core/credits.ts` (a test checks they match).
 - Clothes fit the body, never the other way around: no garment may move,
   shrink or reshape the doll's skin, and nothing may hide skin a garment does
   not cover. Fit the garment to the body in Blender (ease, weights) and hide
@@ -379,7 +379,7 @@ For reviewers (`@codex review`, `@claude`, people): flag these, most serious
 first. Formatting and lint are CI's job; don't comment on them.
 
 - Age gating: alcohol, drunk effects, drugs or 18+ venues reachable without
-  `ADULT_OK` (`src/client/adult.ts`, `src/game/age.ts`); real alcohol or
+  `ADULT_OK` (`src/client/adult.ts`, `src/game/core/age.ts`); real alcohol or
   tobacco brands anywhere.
 - Trust boundaries: data from the network, the server or `localStorage` used
   without validation; secrets or keys in code, logs or issues.
@@ -390,7 +390,7 @@ first. Formatting and lint are CI's job; don't comment on them.
   triangles).
 - Content rules: AI-generated NPC dialogue, or fewer than 10 handwritten lines
   for a situation; an asset missing from `docs/assets.md` and
-  `src/game/credits.ts`.
+  `src/game/core/credits.ts`.
 - A new room missing any item of the checklist under Rules.
 - Pure logic in `src/game/` without a test, or a bug fix without a test that
   failed before it.

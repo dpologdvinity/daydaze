@@ -4,8 +4,8 @@
 // chance per 3-hour slot, so a storm is rare, and a different minute each time.
 // Pure and deterministic on the shared clock, so every player has the same
 // storm, and the server can tell whether one was live.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { hash, hash2 } from "./hash.ts";
 
 /** Seconds in each slot; a storm breaks in some of them. */

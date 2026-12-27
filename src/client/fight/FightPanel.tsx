@@ -1,6 +1,6 @@
 // Player-facing fight controls and the sampled city/gym interaction clock.
 import { useEffect, useRef } from "react";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
@@ -14,7 +14,7 @@ import {
   opponentOf,
   type FightMove,
 } from "../../game/fight/combat.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { Button, Panel } from "../ui/kit/index.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { driving } from "../world/driving.ts";

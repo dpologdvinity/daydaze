@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { account } from "../../net/account.ts";
-import { SAVE_KEY } from "../../../game/save.ts";
+import { SAVE_KEY } from "../../../game/core/save.ts";
 import { keepSkySighting, readSkyJournal, skyProfileKey } from "./journal.ts";
 
 test("different local profiles retain independent sky journals", () => {

@@ -1,5 +1,5 @@
 // The active lane roster thins overnight, with changes outside the player bubble.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import { carPose, type Traffic, type TrafficCar } from "./traffic.ts";
 
 const pose = { x: 0, z: 0, yaw: 0 };

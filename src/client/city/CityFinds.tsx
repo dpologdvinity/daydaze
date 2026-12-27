@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import {
   staticAssetDetail,
   type StaticAssetDetail,
-} from "../../game/graphics.ts";
+} from "../../game/core/graphics.ts";
 import { useQuality } from "../world/quality.ts";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { HobbyPropSet } from "../rooms/shared/HobbyProp.tsx";
@@ -18,7 +18,7 @@ import {
   type FindSet,
   type FindName,
 } from "../../game/city/finds.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { driving } from "../world/driving.ts";
 import { useWalkInVenue } from "./here.ts";

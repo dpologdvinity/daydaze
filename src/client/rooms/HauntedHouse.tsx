@@ -3,11 +3,11 @@
 // drifting ghosts and the escape-room set. The walls, floor paint, signs and
 // light pools are one merged Kit (./hauntedhouse/build.ts); the gothic bed,
 // cabinet, commode, statue, dead tree, rocking chair and lantern are Poly
-// Haven models. Positions come from src/game/rooms.ts, so the route is as it was.
+// Haven models. Positions come from src/game/core/rooms.ts, so the route is as it was.
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { HAUNTED_WALLS, ROOMS } from "../../game/rooms.ts";
+import { HAUNTED_WALLS, ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 

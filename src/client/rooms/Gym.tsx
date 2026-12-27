@@ -1,9 +1,9 @@
 // The Gym room: vault, bars, beam and trampoline with judges and a crowd,
-// scored by `game/gymnastics.ts`.
+// scored by `game/minigames/gymnastics.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { judgesScore, ROUTINE } from "../../game/gymnastics.ts";
+import { judgesScore, ROUTINE } from "../../game/minigames/gymnastics.ts";
 import {
   BARS,
   BEAM,
@@ -14,10 +14,10 @@ import {
   SPRING,
   TRAMPOLINE,
   VAULT,
-} from "../../game/gym.ts";
-import type { Look } from "../../game/look.ts";
+} from "../../game/venues/outdoors/gym.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import type { Player } from "../world/PlayerController.tsx";

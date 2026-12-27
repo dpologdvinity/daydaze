@@ -4,10 +4,10 @@
 // App.tsx so the streak rules stay out of the first download.
 
 import type { MutableRefObject } from "react";
-import { dayOf } from "../game/challenges.ts";
-import type { SaveV1 } from "../game/save.ts";
+import { dayOf } from "../game/economy/challenges.ts";
+import type { SaveV1 } from "../game/core/save.ts";
 import { applyCheckIn } from "../game/progression/streakReward.ts";
-import { checkIn } from "../game/streak.ts";
+import { checkIn } from "../game/economy/streak.ts";
 import { postCheckIn } from "./ui/Streak.tsx";
 
 /** Counts today for the streak; a no-op when today is already counted. */

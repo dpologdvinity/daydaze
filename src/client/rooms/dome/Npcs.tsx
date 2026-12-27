@@ -1,14 +1,14 @@
 // The Dome's people: Bree the snack seller, dancers on the baseline and two
 // players warming up on the sideline, one of them dribbling. Positions come
-// from src/game/dome.ts.
+// from src/game/venues/outdoors/dome.ts.
 
 import { useFrame } from "@react-three/fiber";
 import { useRef, type JSX } from "react";
 import * as THREE from "three";
-import { BENCH_X, COURT } from "../../../game/dome.ts";
+import { BENCH_X, COURT } from "../../../game/venues/outdoors/dome.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look } from "../../../game/look.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Look } from "../../../game/avatar/look.ts";
+import type { Vec2 } from "../../../game/world/walk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";

@@ -10,7 +10,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Vec3 } from "../../game/amusementPark.ts";
+import type { Vec3 } from "../../game/venues/water/amusementPark.ts";
 import {
   BAR,
   DJ_BOOTH,
@@ -23,9 +23,9 @@ import {
   SOFA,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/rooftop.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/nightlife/rooftop.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";

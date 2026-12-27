@@ -1,7 +1,7 @@
 // Green Haze, the 18+ weed and shroom lounge: a warm white shell with a wood
 // slat back wall and white ceiling (./greenhaze/build.ts), jar counter, grow
 // wall, couch nooks with regulars, a canvas mushroom mural and the budtender.
-// 18+ only: game/age.ts keeps the door shut, so never route real players here
+// 18+ only: game/core/age.ts keeps the door shut, so never route real players here
 // before the age check ships.
 
 import { useFrame } from "@react-three/fiber";
@@ -15,9 +15,9 @@ import {
   GROW,
   NOOKS,
   PLANTERS,
-} from "../../game/greenHaze.ts";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/nightlife/greenHaze.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { buildGreenHazeShop } from "./greenhaze/build.ts";

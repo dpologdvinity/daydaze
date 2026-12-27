@@ -3,9 +3,12 @@
 // Each model is optional: AssetBoundary lets the room carry on without it. The
 // booth falls back to a plain desk so the decks never float, and the portal to
 // plain footings so its blockers are never invisible.
-import { BLOCKERS, PULSE_DECOR } from "../../../game/pulseDecor.ts";
+import {
+  BLOCKERS,
+  PULSE_DECOR,
+} from "../../../game/venues/nightlife/pulseDecor.ts";
 import { Color } from "three";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/world/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";

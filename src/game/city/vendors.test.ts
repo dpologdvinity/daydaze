@@ -10,7 +10,7 @@ import {
   buyStreetFood,
 } from "./vendors.ts";
 import { CITY_AREA, CITY_SURFACES } from "./layout.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../world/walk.ts";
 
 const pose = { x: 0, z: 0, yaw: 0, stop: -1, next: 0 };
 test("ice-cream loop dwells thirty seconds at park and beach and repeats continuously", () => {

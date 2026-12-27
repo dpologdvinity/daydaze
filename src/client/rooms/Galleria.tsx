@@ -1,12 +1,12 @@
 // The Starlight Galleria mall: terrazzo hall, the storefront row with its
 // clerks, the balcony and always-running escalators, cinema marquee, food
 // court, fountain and shoppers walking laps. Positions come from
-// game/galleria.ts; scratch objects keep useFrame allocation-free.
+// game/venues/outdoors/galleria.ts; scratch objects keep useFrame allocation-free.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Vec3 } from "../../game/amusementPark.ts";
+import type { Vec3 } from "../../game/venues/water/amusementPark.ts";
 import {
   ATRIUM_BENCHES,
   CINEMA,
@@ -25,9 +25,9 @@ import {
   TABLES,
   SEATING_ISLAND,
   WET_FLOOR,
-} from "../../game/galleria.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/outdoors/galleria.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";
 import { disposeGroup } from "./food/real/kit.ts";

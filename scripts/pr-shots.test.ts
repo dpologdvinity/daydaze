@@ -233,7 +233,7 @@ test("the shared order panel and the shift rules map to the pay-slip shot", () =
   for (const file of [
     "src/client/rooms/shared/OrderPanel.tsx",
     "src/client/rooms/shared/orderSession.ts",
-    "src/game/shifts.ts",
+    "src/game/economy/shifts.ts",
   ])
     assert.deepEqual(pickShots([file], known), ["barista-pay-slip"], file);
 });
@@ -241,7 +241,7 @@ test("the shared order panel and the shift rules map to the pay-slip shot", () =
 test("the closet's wardrobe code maps to the closet shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/client/ui/WardrobePicker.tsx", "src/game/wardrobe.ts"],
+      ["src/client/ui/WardrobePicker.tsx", "src/game/avatar/wardrobe.ts"],
       [...KNOWN, "closet-wardrobe"],
     ),
     ["closet-wardrobe"],
@@ -250,7 +250,10 @@ test("the closet's wardrobe code maps to the closet shot", () => {
 
 test("the Green Haze couches map to the seated couch shot", () => {
   assert.deepEqual(
-    pickShots(["src/game/greenHaze.ts"], [...KNOWN, "green-haze-couch-sit"]),
+    pickShots(
+      ["src/game/venues/nightlife/greenHaze.ts"],
+      [...KNOWN, "green-haze-couch-sit"],
+    ),
     ["green-haze-couch-sit"],
   );
 });
@@ -309,7 +312,9 @@ test("PrizeCard and prizeDesk map to prize-card", () => {
   assert.deepEqual(pickShots(["src/client/ui/prizeDesk.ts"], known), [
     "prize-card",
   ]);
-  assert.deepEqual(pickShots(["src/game/prizes.ts"], known), ["prize-card"]);
+  assert.deepEqual(pickShots(["src/game/economy/prizes.ts"], known), [
+    "prize-card",
+  ]);
 });
 
 test("GameMenu maps to menu-ladders and city-menu", () => {
@@ -328,7 +333,9 @@ test("ShopPanel and shopRequest map to shop-panel", () => {
   assert.deepEqual(pickShots(["src/client/ui/shopRequest.ts"], known), [
     "shop-panel",
   ]);
-  assert.deepEqual(pickShots(["src/game/shop.ts"], known), ["shop-panel"]);
+  assert.deepEqual(pickShots(["src/game/economy/shop.ts"], known), [
+    "shop-panel",
+  ]);
 });
 
 test("on-demand UI panels map to their respective shots", () => {
@@ -693,10 +700,10 @@ test("single-file room components map to their room shots", () => {
     "skatepark",
     "skatepark-trophy",
   ]);
-  assert.deepEqual(pickShots(["src/game/skatepark.ts"], known), [
-    "skatepark",
-    "skatepark-trophy",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/game/venues/outdoors/skatepark.ts"], known),
+    ["skatepark", "skatepark-trophy"],
+  );
 });
 
 test("UI stylesheets and avatar sub-areas map to what they style or render", () => {
@@ -728,7 +735,10 @@ test("UI stylesheets and avatar sub-areas map to what they style or render", () 
 test("test-only files do not attach screenshots", () => {
   const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
   assert.deepEqual(pickShots(["src/game/city/spots.test.ts"], known), []);
-  assert.deepEqual(pickShots(["src/game/ubeBakery.test.ts"], known), []);
+  assert.deepEqual(
+    pickShots(["src/game/venues/dining/ubeBakery.test.ts"], known),
+    [],
+  );
   assert.deepEqual(pickShots(["art/doll/blender/test_outfits.py"], known), []);
 });
 

@@ -6,8 +6,8 @@
 import { useServiceStatus } from "../../city/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, type JSX } from "react";
-import { ghostScore, outcome } from "../../../game/cookOff.ts";
-import { score, shiftOver } from "../../../game/orders.ts";
+import { ghostScore, outcome } from "../../../game/minigames/cookOff.ts";
+import { score, shiftOver } from "../../../game/economy/orders.ts";
 import { cookOff, endCookOff, sendScore } from "../../net/cookOff.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 import { cookOffSession as session } from "./cookOffSession.ts";

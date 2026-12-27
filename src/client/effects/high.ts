@@ -5,7 +5,7 @@
 // game/effects/substances.ts.
 
 import { playSoundFile } from "../../audio/soundFiles.ts";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import {
   readMeters,
   soberMeters,

@@ -3,7 +3,7 @@
 // across it, with splashes instead of sand.
 
 import * as THREE from "three";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import { VolleyCourt, type CourtSpot } from "../../city/VolleyCourt.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { POOL_CENTER } from "./Pool.tsx";

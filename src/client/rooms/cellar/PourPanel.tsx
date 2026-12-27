@@ -1,7 +1,7 @@
 // The Cellar 214 overlay: hold to pour each wine to its line and score the
 // flight. Wording differs by age tier.
 import { Panel } from "../../ui/kit/index.ts";
-import { byTier } from "../../../game/age.ts";
+import { byTier } from "../../../game/core/age.ts";
 import { useEffect, type JSX } from "react";
 import {
   flightIntro,
@@ -10,7 +10,7 @@ import {
   GLASSES,
   LINE,
   WINES,
-} from "../../../game/winePour.ts";
+} from "../../../game/minigames/winePour.ts";
 import { typing, useNow } from "../shared/useNow.ts";
 import { claimSpace } from "../../world/jump.ts";
 import { cellar, hold, leave, levelNow, release, start } from "./session.ts";

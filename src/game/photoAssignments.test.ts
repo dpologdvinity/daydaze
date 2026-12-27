@@ -1,6 +1,6 @@
 // Photography assignments only advance for a qualifying shot, once per ID.
 import assert from "node:assert/strict";
-import { createDefaultSave } from "./save.ts";
+import { createDefaultSave } from "./core/save.ts";
 import test from "node:test";
 import {
   PHOTO_ASSIGNMENTS,

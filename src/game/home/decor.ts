@@ -1,8 +1,12 @@
 // Apartment decorating: a starter catalog placed on a grid of 1 m cells.
 // Pure data and rules; the room renders whatever these functions return.
 
-import { ARTWORKS, type ArtGroup, type ArtworkId } from "../artworks.ts";
-import { isOneOf, typedKeys } from "../typed.ts";
+import {
+  ARTWORKS,
+  type ArtGroup,
+  type ArtworkId,
+} from "../venues/outdoors/artworks.ts";
+import { isOneOf, typedKeys } from "../core/typed.ts";
 
 export const HOME_GRID = { columns: 8, rows: 6 } as const;
 
@@ -33,7 +37,7 @@ export type FurnitureGroup = (typeof FURNITURE_GROUPS)[number];
 export const TINT_NAMES = ["Natural", "Pink velvet", "Cream", "Teal"] as const;
 const NEON_NAMES = ["Pink", "Teal", "Amber", "Violet"] as const;
 // Prints: the first six looks are drawn in code (the shared poster atlas); the
-// rest are paintings (src/game/artworks.ts). Saved homes store the index, so
+// rest are paintings (src/game/venues/outdoors/artworks.ts). Saved homes store the index, so
 // new paintings only ever go on the end of PRINT_ARTWORKS.
 const DRAWN_PRINTS = ["Sunset", "Palm", "Heart", "Stars", "Moon", "Wave"];
 const PRINT_ARTWORKS = [

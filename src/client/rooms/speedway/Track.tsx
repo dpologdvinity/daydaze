@@ -9,7 +9,7 @@ import {
   trackWalls,
   type Track,
 } from "../../../game/speedway/track.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/world/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { neonCycle, NEON } from "./neon.ts";

@@ -6,7 +6,7 @@
 // chandelier, round marble tables with tea sets and the marble stand where the
 // macaron tower minigame builds. The tower draws at most MAX_LAYERS layers;
 // tower units become meters through UNIT. Layout numbers (bounds, case, stand,
-// tables, baker) are the game's, in game/patisserie.ts.
+// tables, baker) are the game's, in game/venues/dining/patisserie.ts.
 
 import { useFrame } from "@react-three/fiber";
 import {
@@ -18,9 +18,9 @@ import {
   type JSX,
 } from "react";
 import * as THREE from "three";
-import { height, WIDTH } from "../../game/macaronTower.ts";
-import type { Look } from "../../game/look.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { height, WIDTH } from "../../game/minigames/macaronTower.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import {
   BAKER,
   BOUNDS,
@@ -29,8 +29,8 @@ import {
   RIBBON_COUNTER,
   STAND,
   TABLES,
-} from "../../game/patisserie.ts";
-import { ROOMS } from "../../game/rooms.ts";
+} from "../../game/venues/dining/patisserie.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
 import { FootprintFallback } from "./shared/FootprintFallback.tsx";

@@ -22,14 +22,14 @@ import {
 } from "../real/bar.ts";
 import { Bottles } from "../shared/Bottles.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/world/meshyModels.ts";
 import {
   BAR_MODEL,
   BAR_SCALE,
   BAR_X,
   BAR_Z as MODEL_Z,
   barFrontZ,
-} from "../../../game/velvetRoom.ts";
+} from "../../../game/venues/nightlife/velvetRoom.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { BAR_CX, BAR_LEN, BAR_Z, HEIGHT, STOOL_XS, STOOL_Z } from "./layout.ts";
 import { MIRROR } from "./materials.ts";

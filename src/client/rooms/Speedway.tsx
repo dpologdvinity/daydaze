@@ -6,7 +6,7 @@ import { Vector3, type Group } from "three";
 import { TICK_HZ, advance } from "../../game/driving/fixedStep.ts";
 import type { CarState } from "../../game/driving/car.ts";
 import { BUMPER_CAR, carById, STOCK_CAR } from "../../game/driving/roster.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import type { BotSkill } from "../../game/speedway/bots.ts";
 import {
   startBumpers,
@@ -31,7 +31,7 @@ import {
   bankRoll,
   type Track,
 } from "../../game/speedway/track.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/world/walk.ts";
 import {
   driving,
   releaseControls,
@@ -70,7 +70,7 @@ import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 
 /** The Turbine Trophy (Meshy, 34 cm) fitted at 2.6x on a podium plinth on the
  * apron, between the race spots and the grandstand. */

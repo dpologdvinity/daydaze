@@ -5,7 +5,7 @@
 // The slot's metal and stone pick their colors, and the roles fall into four
 // buckets (shine, gem, pearl, matte) that WornJewelry merges into one mesh
 // each, so a doll's whole set costs at most four draw calls.
-import { isColor } from "../../../game/color.ts";
+import { isColor } from "../../../game/core/color.ts";
 import {
   JEWELRY_SLOTS,
   type Jewelry,
@@ -14,7 +14,7 @@ import {
   type Metal,
   type Stone,
   type Worn,
-} from "../../../game/jewelry.ts";
+} from "../../../game/avatar/jewelry.ts";
 
 /** The merged meshes: polished metal, faceted stones, pearls' soft luster,
  * and the matte parts (velvet ribbon, watch dials, straps and screens). */

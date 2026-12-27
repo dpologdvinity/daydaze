@@ -1,6 +1,6 @@
 // Trivia night's team scoreboard over the room's game relay: a finished hosted
 // round sends its points to everyone in the room, and the triviaBoard store
-// holds the room's board for the night (game/triviaTeams.ts has the rules).
+// holds the room's board for the night (game/events/triviaTeams.ts has the rules).
 // Someone who just came in says hello and the others send their scores again.
 // Scores from a muted player are ignored. Memory only: nothing is saved, and
 // offline there is just you.
@@ -14,7 +14,7 @@ import {
   teamOf,
   type Board,
   type TriviaMessage,
-} from "../../game/triviaTeams.ts";
+} from "../../game/events/triviaTeams.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";

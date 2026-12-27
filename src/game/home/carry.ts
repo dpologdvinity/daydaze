@@ -4,8 +4,8 @@
 // A carried piece stays in the saved layout (the room just hides it), so
 // setting down is an ordinary `moveFurniture` and nothing new is saved.
 
-import { HOME_ORIGIN, centerOf } from "../seats.ts";
-import type { Vec2 } from "../walk.ts";
+import { HOME_ORIGIN, centerOf } from "../world/seats.ts";
+import type { Vec2 } from "../world/walk.ts";
 import {
   HOME_GRID,
   moveFurniture,

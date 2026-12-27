@@ -23,7 +23,7 @@ is in [CONTRIBUTING.md](../CONTRIBUTING.md); what changed is in
 ## Assets
 
 - [assets.md](assets.md): every third-party asset with its license and
-  credit (kept in step with `src/game/credits.ts` by a test).
+  credit (kept in step with `src/game/core/credits.ts` by a test).
 - [asset-inventory.md](asset-inventory.md): what's been found, what's in
   use, and the "Use next" list.
 

@@ -4,7 +4,7 @@ Status: approved direction from the owner on 2026-11-17 ("more natural movement;
 a doll should only look like it's on something when it is; add more
 substances; research it so it's accurate"). Research with sources:
 `docs/research/substances.md`. Everything here exists only at the adult tier
-(`allows(tier, "drugs")`, `src/game/age.ts`), today the dev-only `?adult=1`.
+(`allows(tier, "drugs")`, `src/game/core/age.ts`), today the dev-only `?adult=1`.
 
 ## Principles
 

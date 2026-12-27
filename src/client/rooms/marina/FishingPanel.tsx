@@ -1,5 +1,5 @@
 // Reusable fishing panel for all spots: five casts, each set on a power meter
-// and then struck when the bobber dips. Rules live in game/fishing.ts and state
+// and then struck when the bobber dips. Rules live in game/minigames/fishing.ts and state
 // in ./session.ts; this only reads and presses.
 
 import { Panel } from "../../ui/kit/index.ts";
@@ -10,7 +10,7 @@ import {
   tripKg,
   type Catch,
   type FishingSpotId,
-} from "../../../game/fishing.ts";
+} from "../../../game/minigames/fishing.ts";
 import { fishProgress } from "../../../game/fishJournal.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
 import { collectionsBook } from "../../ui/collectionsBook.ts";

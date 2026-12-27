@@ -3,11 +3,11 @@
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
 import type { CityEvent } from "../../game/city/cityEvents.ts";
-import { mayEnter } from "../../game/age.ts";
-import { schedule } from "../../game/events.ts";
-import type { PrizeGame } from "../../game/prizes.ts";
-import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import type { Job, ShiftResult } from "../../game/shifts.ts";
+import { mayEnter } from "../../game/core/age.ts";
+import { schedule } from "../../game/events/events.ts";
+import type { PrizeGame } from "../../game/economy/prizes.ts";
+import { ROOMS, type RoomId } from "../../game/core/rooms.ts";
+import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {

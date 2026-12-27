@@ -2,10 +2,10 @@
 // ground, roads connect, and no footprint overlaps a road or another building.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { areaOf, clampToArea, isBlocked, stepInArea } from "../area.ts";
-import { isRoomId, ROOMS } from "../rooms.ts";
-import { portalAt } from "../portals.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { areaOf, clampToArea, isBlocked, stepInArea } from "../world/area.ts";
+import { isRoomId, ROOMS } from "../core/rooms.ts";
+import { portalAt } from "../world/portals.ts";
+import { pointInPolygon, type Vec2 } from "../world/walk.ts";
 import { deckGaps, SHOP_Z1 } from "./boardwalk.ts";
 import { cityPoint, walkInFor, walkInVenueAt } from "./walkIns.ts";
 import {

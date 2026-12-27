@@ -1,4 +1,4 @@
-// The Amusement Park's Meshy decor (src/game/amusementParkDecor.ts holds where
+// The Amusement Park's Meshy decor (src/game/venues/water/amusementParkDecor.ts holds where
 // each piece stands and its footprint): the Starlight's station roof with its
 // crest, and the queue portal. Every model sits in its own AssetBoundary, with
 // a plain stand-in the size of its footprint, so a failed load never hides the
@@ -14,8 +14,8 @@ import {
   STARLIGHT_STATION,
   STARSHIP_SCULPTURE,
   type DecorSize,
-} from "../../../game/amusementParkDecor.ts";
-import { meshyDir, type MeshyProp } from "../../../game/meshyModels.ts";
+} from "../../../game/venues/water/amusementParkDecor.ts";
+import { meshyDir, type MeshyProp } from "../../../game/world/meshyModels.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { hdr } from "../shared/materials.ts";
 import { Prop } from "../shared/Prop.tsx";

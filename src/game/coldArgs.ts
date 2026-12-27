@@ -3,7 +3,7 @@
 // apology, escalate into a heated back-and-forth, or lead to a hit. Pure.
 
 import type { ColdSeverity } from "./cold.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./world/walk.ts";
 
 export type ArgSide = "player-sneezed" | "npc-sneezed";
 export type ArgChoiceTone = "calm" | "firm" | "heated";

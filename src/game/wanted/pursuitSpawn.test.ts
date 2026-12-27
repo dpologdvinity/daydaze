@@ -1,7 +1,7 @@
 // Police dispatch must find a clear approach as well as an unoccupied spawn.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isBlocked } from "../area.ts";
+import { isBlocked } from "../world/area.ts";
 import { CITY_SOLIDS } from "../city/citySolids.ts";
 import { CITY_AREA, CITY_SPAWN } from "../city/layout.ts";
 import {
@@ -9,7 +9,7 @@ import {
   queryNearbySolids,
   type SolidVolume,
 } from "../solids.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 import {
   findPursuitSpawn,
   STALL_REDISPATCH_MS,

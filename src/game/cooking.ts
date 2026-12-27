@@ -8,13 +8,17 @@ import {
   confirmHistory,
   type HobbyReceipt,
 } from "./progression/hobbyHistory.ts";
-import { isCropId, type CropId, type FarmSave } from "./farm.ts";
+import {
+  isCropId,
+  type CropId,
+  type FarmSave,
+} from "./venues/outdoors/farm.ts";
 import {
   isGardenCropId,
   type GardenCropId,
   type GardenSave,
-} from "./garden.ts";
-import { isRecord, typedKeys } from "./typed.ts";
+} from "./venues/outdoors/garden.ts";
+import { isRecord, typedKeys } from "./core/typed.ts";
 
 export type Ingredient =
   "carrot" | "tomato" | "corn" | "wheat" | "strawberry" | "pepper" | "herb";

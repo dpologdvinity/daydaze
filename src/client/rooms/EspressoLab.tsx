@@ -7,11 +7,11 @@
 // a drum roaster in the back corner on a pallet of green coffee, a window bar
 // facing a bright street, cafe tables with bentwood chairs and laptops.
 // Rafi pulls the shots and the player can take a shift (barista.ts). The plan
-// is game/espressoLab.ts; the barista panel is espresso/BaristaPanel.tsx.
+// is game/venues/dining/espressoLab.ts; the barista panel is espresso/BaristaPanel.tsx.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
-import { ESPRESSO } from "../../game/barista.ts";
+import { ESPRESSO } from "../../game/venues/dining/barista.ts";
 import {
   BACK_COUNTER,
   BACK_SHELF_Y,
@@ -23,10 +23,10 @@ import {
   ROASTER,
   TABLES,
   WINDOW_BAR,
-} from "../../game/espressoLab.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+} from "../../game/venues/dining/espressoLab.ts";
+import { meshyDir } from "../../game/world/meshyModels.ts";
 import { windowSky } from "../../game/city/daylight.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { surface } from "../city/worldTexture.ts";
 import { FoodSet } from "./food/real/FoodSet.tsx";

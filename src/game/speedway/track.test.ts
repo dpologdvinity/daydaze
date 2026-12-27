@@ -2,7 +2,11 @@
 // grid slots clear of barriers, and checkpoints that span the road.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nearestPointOnPolygon, pointInPolygon, type Vec2 } from "../walk.ts";
+import {
+  nearestPointOnPolygon,
+  pointInPolygon,
+  type Vec2,
+} from "../world/walk.ts";
 import {
   HARBOR_RUN,
   TRACKS,

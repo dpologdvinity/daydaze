@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, type JSX, type ReactNode } from "react";
 import * as THREE from "three";
-import { ROOMS, type RoomId } from "../../../../game/rooms.ts";
+import { ROOMS, type RoomId } from "../../../../game/core/rooms.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import { isMesh } from "../../../world/guards.ts";
 import { Floor, type PickHandler } from "../../shared/Floor.tsx";

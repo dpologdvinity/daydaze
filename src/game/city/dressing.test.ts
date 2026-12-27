@@ -15,7 +15,7 @@ import {
   type Buckets,
 } from "./dressing.ts";
 import { BUILDINGS, CITY_AREA, CITY_SURFACES, PROPS } from "./layout.ts";
-import { isBlocked } from "../area.ts";
+import { isBlocked } from "../world/area.ts";
 import { emptyInstances, type Instance, type Kind } from "./plan.ts";
 
 type Box = { x0: number; z0: number; x1: number; z1: number };

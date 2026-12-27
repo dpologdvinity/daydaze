@@ -1,4 +1,4 @@
-// The staff and patrons of a dressed venue (game/venuePeople.ts): each a
+// The staff and patrons of a dressed venue (game/social/venuePeople.ts): each a
 // tappable TalkingNpc speaking from its role's lines, so a quiet room has
 // people at their posts, waiting, browsing and chatting.
 
@@ -6,9 +6,9 @@ import {
   VENUE_CONTEXT,
   VENUE_PEOPLE,
   type VenuePerson,
-} from "../../../game/venuePeople.ts";
+} from "../../../game/social/venuePeople.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { RoomId } from "../../../game/rooms.ts";
+import type { RoomId } from "../../../game/core/rooms.ts";
 import type { JSX } from "react";
 import { TalkingNpc } from "./TalkingNpc.tsx";
 

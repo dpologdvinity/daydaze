@@ -1,8 +1,8 @@
 // Person-shaped collision volumes shared by the 2D room walk and the city's
 // 3D capsule solver. They retain their identity as their owners move.
-import { BODY_RADIUS } from "./areaTypes.ts";
+import { BODY_RADIUS } from "./world/areaTypes.ts";
 import type { SolidVolume } from "./solids.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./world/walk.ts";
 
 export type NpcBody = SolidVolume & {
   shape: { kind: "cylinder"; cx: number; cz: number; r: number };

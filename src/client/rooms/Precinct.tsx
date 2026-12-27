@@ -1,11 +1,11 @@
 // Daydaze Precinct: a small station house. A front desk with the desk
 // sergeant beside it, a bench, a notice board, a flag, a clock and a filing
 // cabinet. Primitive room; the desk
-// blocker is in src/game/rooms.ts and the patrol shift runs in the HUD panel
+// blocker is in src/game/core/rooms.ts and the patrol shift runs in the HUD panel
 // (./precinct/PatrolPanel.tsx).
 
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";

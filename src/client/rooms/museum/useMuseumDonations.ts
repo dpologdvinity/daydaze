@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { donateItem } from "../../../game/museumDonations.ts";
 import { payHobbyMilestones } from "../../../game/progression/activities.ts";
-import type { SaveV1 } from "../../../game/save.ts";
+import type { SaveV1 } from "../../../game/core/save.ts";
 import { playSoundFile } from "../../../audio/soundFiles.ts";
 import { donationDesk } from "./donationDesk.ts";
 

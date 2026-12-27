@@ -63,7 +63,7 @@ the old eight variables stay as aliases of the new ones):
 **Fonts.** Two self-hosted OFL webfonts in `public/fonts/`, each one
 variable `woff2`, `font-display: swap`: Inter for `--sans`, Instrument
 Serif (regular and italic) for `--display`. Record both in
-`docs/assets.md` and `src/game/credits.ts` (the credits test). The system
+`docs/assets.md` and `src/game/core/credits.ts` (the credits test). The system
 stacks stay as fallbacks. If the bundle budget (`npm run perf:budget`)
 objects, Inter is subset to Latin.
 

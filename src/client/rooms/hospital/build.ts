@@ -5,7 +5,7 @@
 // to the patient rooms, a window with blinds, wayfinding signs, an AED, a
 // hand sanitizer and a wet-floor sign. The south side stays open for the
 // camera. Positions that matter to play (the bed, the counter, the waiting
-// sofa) match the blockers in src/game/rooms.ts; models (sofa, chair,
+// sofa) match the blockers in src/game/core/rooms.ts; models (sofa, chair,
 // plant, wheelchair, crutches, medical box, fire alarm, clipboard) are
 // placed in ../Hospital.tsx.
 

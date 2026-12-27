@@ -21,8 +21,8 @@ import {
   SCARECROW_POS,
   TOOL_RACK_POS,
   type GardenPlotState,
-} from "../../../game/garden.ts";
-import type { Spot } from "../../../game/zoo.ts";
+} from "../../../game/venues/outdoors/garden.ts";
+import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { Batch } from "../shared/batch.ts";
 import { Scatter } from "../zoo/Scatter.tsx";

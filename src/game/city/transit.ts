@@ -2,7 +2,7 @@
 // arc-length path, so signs stay exact even after a tab sleeps or frames drop.
 import { hash2 } from "./hash.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 export const BUS_DWELL = 10;
 const SPEED = 9;

@@ -5,7 +5,7 @@
 import { useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
 import { askFight } from "../fight/session.ts";

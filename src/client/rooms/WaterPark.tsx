@@ -3,8 +3,8 @@
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense } from "react";
 import { useQuality } from "../world/quality.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { POOL } from "../../game/waterPark.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import { POOL } from "../../game/venues/water/waterPark.ts";
 import { useReducedMotion } from "../motion.ts";
 import type { PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";

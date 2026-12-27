@@ -9,7 +9,7 @@ import { walkInArrival } from "../src/game/city/walkIns.ts";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
-import { BROWS, DEFAULT_LOOK } from "../src/game/look.ts";
+import { BROWS, DEFAULT_LOOK } from "../src/game/avatar/look.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
   COURIER_SOUND_IDS,

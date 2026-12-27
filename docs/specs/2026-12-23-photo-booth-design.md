@@ -69,7 +69,7 @@ Keep booth placement and walkable approach coordinates together with the
 Amusement Park layout. Use the existing walk and pose controllers and the
 room's world interaction conventions. Source licensed camera, booth and small prop models, starting with Sketchfab.
 Build detailed geometry for components whose suitable models are unavailable. Record every
-downloaded asset in `docs/assets.md` and `src/game/credits.ts`, preserve the
+downloaded asset in `docs/assets.md` and `src/game/core/credits.ts`, preserve the
 original source archives and licenses on `original-assets`, and retain the
 full model detail for close views. Fit the booth
 and gallery within the low-tier render budget.

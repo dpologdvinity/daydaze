@@ -1,7 +1,7 @@
 // Finds and rare discovery certificates can be donated exactly once.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
+import { createDefaultSave, loadSave, serializeSave } from "./core/save.ts";
 import {
   donateItem,
   eligibleMuseumItems,

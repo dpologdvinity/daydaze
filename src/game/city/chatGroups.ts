@@ -5,10 +5,10 @@
 // each person moves is game/dance/conversation.ts. Their looks use the same street wardrobe as the walkers.
 
 import { mix } from "../dance/idlePlan.ts";
-import type { Look } from "../look.ts";
-import type { Vec2 } from "../walk.ts";
-import { CHAT_RING } from "../chatSpots.ts";
-import { isBlocked } from "../area.ts";
+import type { Look } from "../avatar/look.ts";
+import type { Vec2 } from "../world/walk.ts";
+import { CHAT_RING } from "../world/chatSpots.ts";
+import { isBlocked } from "../world/area.ts";
 import { quietAt } from "./weather.ts";
 import { daylightAt } from "./daylight.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";

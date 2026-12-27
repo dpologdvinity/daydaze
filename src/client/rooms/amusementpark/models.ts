@@ -1,6 +1,6 @@
 // Merged geometry for the amusement park: gondolas, coaster cars, flume logs,
 // carousel horses and poles, plus the rails, ties, trough and lattice towers
-// built from the tracks in src/game/amusementPark.ts. Gotcha: `merged` applies
+// built from the tracks in src/game/venues/water/amusementPark.ts. Gotcha: `merged` applies
 // each part's matrix to its geometry in place, so always pass a fresh geometry
 // per part.
 
@@ -16,7 +16,7 @@ import {
   FERRIS,
   trackPose,
   type Vec3,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import type { Box, Segment } from "./Instanced.tsx";
 
 const ORIGIN: Vec3 = [0, 0, 0];

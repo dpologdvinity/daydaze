@@ -1,5 +1,5 @@
 // Pure selection of the ambience appropriate to a place and its daylight.
-import type { RoomId } from "../game/rooms.ts";
+import type { RoomId } from "../game/core/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   COURIER_SOUND_IDS,
@@ -11,7 +11,7 @@ import {
   type OneShotId,
 } from "./soundIds.ts";
 import { footstepsFor } from "./footstepIds.ts";
-import { allows, type ContentTier } from "../game/age.ts";
+import { allows, type ContentTier } from "../game/core/age.ts";
 import { daylightAt } from "../game/city/daylight.ts";
 
 /** Every looped sound file (public/audio/<id>.ogg). */

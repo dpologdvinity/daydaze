@@ -8,7 +8,7 @@ description: One-call optimizer that turns any downloaded or built 3D model into
 `art/lib/blender/optimize_model.py` does the whole job in one call.
 
 Workflow: download (blender-acquire) -> `kitbash.normalize` -> `optimize_to_budget` -> QA -> ledger row
-(`docs/assets.md` and `src/game/credits.ts`). Never commit downloads or generated GLBs.
+(`docs/assets.md` and `src/game/core/credits.ts`). Never commit downloads or generated GLBs.
 
 ```bash
 nice -n 19 timeout 900 blender --background --factory-startup --python-exit-code 1 \

@@ -1,17 +1,17 @@
 // Orbit 9's cast: Vesper on the airlock, Nova behind the soda bar (a tap pours
 // a drink), DJ Kepler on the stage, two regulars and four non-talking dancers.
-// Positions come from the layout in src/game/orbit.ts.
+// Positions come from the layout in src/game/venues/nightlife/orbit.ts.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import {
   BAR,
   BARTENDER,
   DANCE,
   LOUNGE_CHAIRS,
   STAGE,
-} from "../../../game/orbit.ts";
+} from "../../../game/venues/nightlife/orbit.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

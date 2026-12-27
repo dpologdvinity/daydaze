@@ -2,7 +2,7 @@
 
 Hairstyles taken out of the closet because their models looked wrong and couldn't be fixed by refitting. They are kept here in case a better build can save them later. Not shipped or loaded by the game.
 
-Each id still exists in `HAIR_STYLES` (`src/game/look.ts`), so saved and online looks that wear one stay valid; `ARCHIVED_HAIR` there maps it to the style it now renders as, and the closet (`CLOSET_HAIR_STYLES`) no longer offers it.
+Each id still exists in `HAIR_STYLES` (`src/game/avatar/look.ts`), so saved and online looks that wear one stay valid; `ARCHIVED_HAIR` there maps it to the style it now renders as, and the closet (`CLOSET_HAIR_STYLES`) no longer offers it.
 
 | Style (id)                  | Built by                                     | Now renders as                          | Why it was archived                                                    |
 | --------------------------- | -------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |

@@ -11,12 +11,12 @@ saved record.
 
 ## Tasks
 
-- [ ] Extend `src/game/save.test.ts` for old saves, round-trips and malformed
+- [ ] Extend `src/game/core/save.test.ts` for old saves, round-trips and malformed
       species and weights; watch the tests fail before implementing the field.
 - [ ] In `src/game/fishJournal.test.ts`, exercise true landings, duplicates,
       records, missed fish and rare odds across all five spots. Implement
       `recordFish`, `cleanFishJournal`, `fishProgress` and `fullCastOdds`,
-      adding reachable rare species in `src/game/fishing.ts`.
+      adding reachable rare species in `src/game/minigames/fishing.ts`.
 - [ ] Wire the landing in `src/client/rooms/marina/session.ts` through a
       save-owned callback in App. Keep the record if the session is interrupted,
       and do not repeat a completion reward. Exercise this in `session.test.ts`.

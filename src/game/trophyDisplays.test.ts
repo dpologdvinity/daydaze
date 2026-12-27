@@ -5,16 +5,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { simulateWalk } from "../../scripts/walk-sim.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { COUNTER, TROPHY_SPOT as ARCADE_TROPHY } from "./boardwalkArcade.ts";
-import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./catwalk.ts";
-import { ROOMS, type RoomId } from "./rooms.ts";
+import { areaOf, isBlocked } from "./world/area.ts";
+import {
+  COUNTER,
+  TROPHY_SPOT as ARCADE_TROPHY,
+} from "./venues/water/boardwalkArcade.ts";
+import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./events/catwalk.ts";
+import { ROOMS, type RoomId } from "./core/rooms.ts";
 import { MIC } from "./karaoke/karaoke.ts";
-import { DROP_IN, TROPHY_SPOT as SKATE_TROPHY } from "./skatepark.ts";
+import {
+  DROP_IN,
+  TROPHY_SPOT as SKATE_TROPHY,
+} from "./venues/outdoors/skatepark.ts";
 import { TROPHY_DISPLAY as SPEEDWAY_TROPHY } from "./speedway/layout.ts";
 import { SPEEDWAY_SPOTS } from "./speedway/spots.ts";
-import { SHACK, TROPHY_SPOT as SURF_TROPHY } from "./surfShack.ts";
-import type { Vec2 } from "./walk.ts";
+import { SHACK, TROPHY_SPOT as SURF_TROPHY } from "./venues/water/surfShack.ts";
+import type { Vec2 } from "./world/walk.ts";
 
 type Plinth = { x: number; z: number; half: number };
 

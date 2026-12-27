@@ -2,7 +2,7 @@
 // baked, nothing plays before its file loads, and walk and jog switching.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GAIT_LIST, gaitOf } from "../gaits.ts";
+import { GAIT_LIST, gaitOf } from "../avatar/gaits.ts";
 import {
   IDLE_CLIPS,
   LEAN_CLIP,
@@ -23,7 +23,7 @@ import { MOCAP_CLIPS } from "./mocap.ts";
 import { MOCAP_PACKS } from "./mocapTypes.ts";
 import { DANCE_MOVE_IDS, GAME_CLIP_IDS, stillClipsOf } from "./moves.ts";
 import { MAX_RUN_TEMPO, MAX_TEMPO, MIN_TEMPO, RUN_CLIP } from "./stride.ts";
-import { WALK_SPEED } from "../walk.ts";
+import { WALK_SPEED } from "../world/walk.ts";
 
 const base: DollState = {
   loaded: true,

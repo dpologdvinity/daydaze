@@ -318,7 +318,7 @@ header.venue {
 }
 
 /* a weekly club night on: the room card glows the night's color (the
-   color comes inline, from src/game/events.ts) */
+   color comes inline, from src/game/events/events.ts) */
 .night-glow {
   position: absolute;
   inset: -4px;

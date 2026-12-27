@@ -97,7 +97,7 @@ under 250 draw calls, 300k triangles and 4 real lights. The tiers are the
 presets of the Graphics menu (`ui/GraphicsPanel.tsx`): Performance is low,
 Balanced is high, Realistic is ultra, and Auto starts on Balanced and steps
 down by frame rate. The settings are one validated object in
-`save.settings.graphics` (`game/graphics.ts`: presets, advanced switches,
+`save.settings.graphics` (`game/core/graphics.ts`: presets, advanced switches,
 migration of the old `quality` value). `World.tsx` applies them live and
 provides them through `GraphicsContext`; scenes branch on `tier !== "low"` for
 detail, or on a single switch (`reflections`, `shadows`) where it is one.
@@ -253,7 +253,7 @@ it (and Quaternius' CC0 Universal Animation Library) into
 `src/game/dance/mocap.ts`. Sources and licenses: `docs/assets.md`.
 
 Crowds (club queues, the street's far walkers and cyclists, stands, the pit
-crew) are the same doll, baked: `src/game/crowd.ts` names nine looks and
+crew) are the same doll, baked: `src/game/social/crowd.ts` names nine looks and
 their poses, and `art/crowd/build-crowd.sh` paints their faces with the
 game's own painter, poses each from the doll's clips, rebuilds it as one
 closed low-poly surface (3,000 triangles near, 880 far) and Cycles-bakes its

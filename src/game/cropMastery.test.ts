@@ -8,7 +8,7 @@ import {
   waterPlot as waterFarm,
   CROPS,
   cleanFarm,
-} from "./farm.ts";
+} from "./venues/outdoors/farm.ts";
 import {
   createDefaultGarden,
   harvestPlot as harvestGarden,
@@ -16,8 +16,8 @@ import {
   waterPlot as waterGarden,
   GARDEN_CROPS,
   cleanGarden,
-} from "./garden.ts";
-import { must } from "./typed.ts";
+} from "./venues/outdoors/garden.ts";
+import { must } from "./core/typed.ts";
 import {
   cleanCropMastery,
   mergeCropMastery,

@@ -14,9 +14,9 @@ import {
   SIM_STEP,
   stepAroundPeople,
   stepWalker,
-} from "./walker.ts";
+} from "./world/walker.ts";
 import { stepWalker3D } from "./walker3d.ts";
-import type { WalkArea } from "./areaTypes.ts";
+import type { WalkArea } from "./world/areaTypes.ts";
 
 const area: WalkArea = {
   surfaces: [

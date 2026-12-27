@@ -1,17 +1,17 @@
 // The pouch action reads the latest wallet and inventory before consuming an item.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setActiveTier } from "../../game/age.ts";
+import { setActiveTier } from "../../game/core/age.ts";
 import { clearDoses, dosesOnboard } from "../effects/high.ts";
 import { smokeStore } from "../effects/smokeEffect.ts";
-import { dayOf } from "../../game/challenges.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import { emptyGrow, type GrowWallet } from "../../game/home/grow.ts";
 import {
   MAX_TOTAL,
   MENUS,
   dealerStock,
   giftFor,
-} from "../../game/inventory.ts";
+} from "../../game/economy/inventory.ts";
 import { endVisit, visitFriend } from "../net/home.ts";
 import {
   buy,

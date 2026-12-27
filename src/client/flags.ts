@@ -7,9 +7,9 @@ import {
   SOLO_ROOMS,
   type RoomId,
   type Spawn,
-} from "../game/rooms.ts";
+} from "../game/core/rooms.ts";
 import { spotFor } from "../game/city/spots.ts";
-import { loadSave } from "../game/save.ts";
+import { loadSave } from "../game/core/save.ts";
 import { VIEW_IDS, type View } from "./world/view.ts";
 import type { QualityTier } from "./world/quality.ts";
 

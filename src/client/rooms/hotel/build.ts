@@ -4,7 +4,12 @@
 // an hotel-name script on the pool bar's fascia, planter boxes with brick
 // coping and the pool's depth markers. The sky, sun and skyline are RoofSky.
 
-import { BAR, LOUNGER_Z, LOUNGERS, POOL } from "../../../game/hotelRooftop.ts";
+import {
+  BAR,
+  LOUNGER_Z,
+  LOUNGERS,
+  POOL,
+} from "../../../game/minigames/hotelRooftop.ts";
 import { BOX, FACE, Kit, PRINT, sign } from "../food/real/kit.ts";
 import { boardSign, candle, coupe, tumbler } from "../real/bar.ts";
 import { hdr } from "../shared/materials.ts";

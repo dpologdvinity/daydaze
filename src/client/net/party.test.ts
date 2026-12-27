@@ -12,8 +12,8 @@ import {
   encodeParty,
   parsePartyMessage,
   type PartyMessage,
-} from "../../game/party.ts";
-import type { RoomId } from "../../game/rooms.ts";
+} from "../../game/social/party.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 
 runOnlineChild(import.meta.url);
 

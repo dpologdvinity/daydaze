@@ -1,5 +1,5 @@
 // Creates and holds the singleton OnlineSession.
-import type { RoomId } from "../../game/rooms.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { createApi } from "../../net/client/api.ts";
 import { OnlineSession } from "../../net/client/OnlineSession.ts";
 import { WebSocketTransport } from "../../net/client/WebSocketTransport.ts";

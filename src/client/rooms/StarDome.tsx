@@ -1,4 +1,4 @@
-// The stargazing night's sky (src/game/starfield.ts): a dome of small points
+// The stargazing night's sky (src/game/core/starfield.ts): a dome of small points
 // far behind everything, so the buildings and the deck cover them and none
 // float in the room. Many tiny stars of varied size and warmth that twinkle
 // gently (still under reduced motion), a faint Milky Way band, and now and
@@ -8,7 +8,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { shootingStarPoint, starField } from "../../game/starfield.ts";
+import { shootingStarPoint, starField } from "../../game/core/starfield.ts";
 import { useReducedMotion } from "../motion.ts";
 
 /** How far out the dome sits: past every building, inside the sky sphere. */

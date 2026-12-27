@@ -5,11 +5,11 @@
 // third, and a flat ground-tie skirt round the base. The panels, seams, dirt
 // and marks are painted into one small canvas texture per palette and shape
 // (cached, shared by every bunker of that palette). Shapes come from
-// `BUNKERS` in game/paintball.ts, which also holds the collision boxes, so
+// `BUNKERS` in game/minigames/paintball.ts, which also holds the collision boxes, so
 // only the look lives here. Built once in `useMemo` by Paintball.tsx.
 
 import * as THREE from "three";
-import { BUNKERS, type Bunker } from "../../../game/paintball.ts";
+import { BUNKERS, type Bunker } from "../../../game/minigames/paintball.ts";
 import { seeded } from "../food/real/kit.ts";
 import { Batch } from "../shared/batch.ts";
 import { canvasTex } from "../shared/materials.ts";

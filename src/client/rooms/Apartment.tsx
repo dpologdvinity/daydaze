@@ -9,7 +9,7 @@ import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
 import { pottery } from "./pottery/session.ts";
 import { PotMesh } from "./pottery/PotMesh.tsx";
-import { ROOMS } from "../../game/rooms.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
 import {
   FURNITURE_CATALOG,
   footprint,
@@ -17,11 +17,15 @@ import {
   type Furniture,
 } from "../../game/home/decor.ts";
 import { homeSolids } from "../../game/home/decorSolids.ts";
-import { homeSeats } from "../../game/seats.ts";
+import { homeSeats } from "../../game/world/seats.ts";
 import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setApartmentStaticData } from "../city/cityStaticStore.ts";
-import { artworkUrl, fitInside, type ArtworkId } from "../../game/artworks.ts";
+import {
+  artworkUrl,
+  fitInside,
+  type ArtworkId,
+} from "../../game/venues/outdoors/artworks.ts";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Batch } from "./shared/batch.ts";

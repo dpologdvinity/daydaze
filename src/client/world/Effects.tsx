@@ -10,8 +10,8 @@ import {
   Noise,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { aoLook, type QualityTier } from "../../game/graphics.ts";
-import type { RoomId } from "../../game/rooms.ts";
+import { aoLook, type QualityTier } from "../../game/core/graphics.ts";
+import type { RoomId } from "../../game/core/rooms.ts";
 import { sunMeshStore } from "../city/sunShaftsState.ts";
 import { ColorGrading } from "../effects/ColorGrading.tsx";
 import { DrunkPost } from "../effects/DrunkPost.tsx";

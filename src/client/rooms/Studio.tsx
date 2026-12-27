@@ -9,9 +9,13 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
-import { ROOMS } from "../../game/rooms.ts";
-import { BOUNDS, STATIONS, stationNear } from "../../game/studio.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import { ROOMS } from "../../game/core/rooms.ts";
+import {
+  BOUNDS,
+  STATIONS,
+  stationNear,
+} from "../../game/venues/outdoors/studio.ts";
 import { surface } from "../city/worldTexture.ts";
 import { Kit } from "./food/real/kit.ts";
 import { buildStudio } from "./studiobuild/build.ts";

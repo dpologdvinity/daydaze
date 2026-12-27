@@ -13,7 +13,7 @@ import {
   standInSectorFromChunk,
   standInTriangles,
 } from "./standIn.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../world/walk.ts";
 
 const square = (ring: readonly Vec2[]): Building => ({
   id: "t",

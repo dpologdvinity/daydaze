@@ -425,7 +425,7 @@ site forbids scripted download.
 
 ## Recommended first set (about 20)
 
-Cover every `HAIR_STYLES` id in `src/game/look.ts`. "Look-alike" is the new model
+Cover every `HAIR_STYLES` id in `src/game/avatar/look.ts`. "Look-alike" is the new model
 that replaces the current style. MakeHuman proxies come first because they fit
 the base mesh as-is.
 
