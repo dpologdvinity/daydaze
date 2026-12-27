@@ -18,7 +18,7 @@ import {
 import type { GameClipId } from "../../../game/dance/moves.ts";
 import type { Look, SwimLook } from "../../../game/look.ts";
 import { ballAt, lobIn, type Vec3 } from "../../../game/motion/ball.ts";
-import { POOL, TOWER } from "../../../game/waterPark.ts";
+import { POOL, TOWER } from "../../../game/venues/water/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";

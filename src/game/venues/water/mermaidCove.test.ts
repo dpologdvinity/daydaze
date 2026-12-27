@@ -2,7 +2,7 @@
 // swimPose fills the object it is given, and the singer sits by the shells.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import {
   COVE_ROCKS,
   EXIT,
@@ -14,8 +14,8 @@ import {
   SWIM_LOOPS,
   swimPose,
 } from "./mermaidCove.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => Math.abs(a - b) < eps;
 

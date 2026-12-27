@@ -7,7 +7,7 @@
 import * as PULSE_DECOR from "./pulseDecor.ts";
 import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./violetHourDecor.ts";
 import * as LUNE from "./lune.ts";
-import * as OPEN_WATER from "./openWater.ts";
+import * as OPEN_WATER from "./venues/water/openWater.ts";
 import * as REEF from "./minigames/dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
 import {
@@ -32,7 +32,7 @@ import {
   STARSHIP_AT,
   SWING_AT,
   TEACUPS_AT,
-} from "./amusementPark.ts";
+} from "./venues/water/amusementPark.ts";
 import {
   BLOCKERS as ROOFTOP_BLOCKERS,
   FLOOR as ROOFTOP_FLOOR,
@@ -87,7 +87,7 @@ import {
   FLOOR as LINKS_FLOOR,
   LINKS_DOOR,
   SPAWN as LINKS_SPAWN,
-} from "./lagoonLinks.ts";
+} from "./venues/water/lagoonLinks.ts";
 import * as DOME from "./dome.ts";
 import * as KAMAYAN from "./kamayanHall.ts";
 import * as UBE_BAKERY from "./venues/dining/ubeBakery.ts";
@@ -100,11 +100,11 @@ import * as RANGE from "./minigames/drivingRange.ts";
 import * as GYM from "./gym.ts";
 import * as BOXING from "./fight/boxingGym.ts";
 import * as STADIUM from "./stadium.ts";
-import * as MARINA from "./marina.ts";
-import { PARK_DECOR_BLOCKERS } from "./amusementParkDecor.ts";
+import * as MARINA from "./venues/water/marina.ts";
+import { PARK_DECOR_BLOCKERS } from "./venues/water/amusementParkDecor.ts";
 import * as COURTSIDE from "./courtside.ts";
 import * as CATWALK from "./catwalk.ts";
-import * as COVE from "./mermaidCove.ts";
+import * as COVE from "./venues/water/mermaidCove.ts";
 import { POOL_BLOCKER } from "./sealShow.ts";
 import * as DINER from "./venues/dining/skateDiner.ts";
 import * as MUSEUM from "./museum.ts";
@@ -127,13 +127,13 @@ import * as BOOKS from "./venues/dining/bookshop.ts";
 import * as SUCRE from "./venues/dining/patisserie.ts";
 import * as PETAL from "./venues/dining/floristShop.ts";
 import * as G44 from "./gallery.ts";
-import * as SURF from "./surfShack.ts";
-import * as BOARDWALK from "./boardwalkArcade.ts";
+import * as SURF from "./venues/water/surfShack.ts";
+import * as BOARDWALK from "./venues/water/boardwalkArcade.ts";
 import * as DRIVE from "./driveIn.ts";
 import * as CELLAR from "./wineBar.ts";
 import * as REWIND from "./venues/dining/videoStore.ts";
 import * as FARM from "./farm.ts";
-import * as YACHT from "./yacht.ts";
+import * as YACHT from "./venues/water/yacht.ts";
 import * as GARDEN from "./garden.ts";
 import {
   BLOCKERS as ORBIT_BLOCKERS,

@@ -12,7 +12,7 @@ import {
   PEARL_SHELL,
   SCORE_CUP,
   TEE_Z,
-} from "../../game/lagoonLinks.ts";
+} from "../../game/venues/water/lagoonLinks.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import {
   BALL_RADIUS,

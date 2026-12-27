@@ -127,4 +127,5 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`progression/`](progression/README.md)     | Levels, ladders and streak rewards.            |
 | [`speedway/`](speedway/README.md)           | Speedway tracks, bots, bumper cars.            |
 | [`venues/dining/`](venues/dining/README.md) | Cafes, bakeries, diners and retail shops.      |
+| [`venues/water/`](venues/water/README.md)   | Boardwalk, marina, beach and water venues.     |
 | [`wanted/`](wanted/README.md)               | The wanted level.                              |

@@ -2,8 +2,8 @@
 // slides run downhill into the wave pool, and riders climb out onto the deck.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROOMS } from "./rooms.ts";
-import { pointInPolygon } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import { pointInPolygon } from "../../walk.ts";
 import {
   pathLength,
   POOL,

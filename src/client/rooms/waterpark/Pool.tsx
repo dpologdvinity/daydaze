@@ -5,7 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { useDetail } from "../../world/quality.ts";
 import { instanced, Props } from "./build.ts";

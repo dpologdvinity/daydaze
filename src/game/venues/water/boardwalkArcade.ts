@@ -3,8 +3,8 @@
 // skeeBall.ts), a claw machine, a row of pinball tables and the prize
 // counter by the door. One layout, shared by the room's floor and blockers
 // (rooms.ts) and the client's scene.
-import { ROOM_MACHINES, machineBox } from "./vending.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOM_MACHINES, machineBox } from "../../vending.ts";
+import type { Vec2 } from "../../walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

@@ -3,7 +3,10 @@
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { stringPoints, type Vec3 } from "../../../game/amusementPark.ts";
+import {
+  stringPoints,
+  type Vec3,
+} from "../../../game/venues/water/amusementPark.ts";
 import { BOOTHS, type Booth as BoothSpec } from "./layout.ts";
 import { Bulbs } from "./Bulbs.tsx";
 import { Copies, type Copy } from "./Instanced.tsx";

@@ -77,6 +77,8 @@ It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
 
 Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and `gltf-transform` to write optimized GLBs into `public/models/`. Sources, licenses and credits are recorded in `docs/assets.md` and `src/game/credits.ts`; several scripts expect downloaded packs under `/tmp` (see each header).
 
+The [asset scripts](assets/README.md) fetch textures, fabrics and Freesound previews, generate infill and audio, and post-process garden crops.
+
 The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
 
 | File                                            | What it does                                                                                                                         |
@@ -89,7 +91,7 @@ The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloa
 | `import-farm.sh`                                | Farm crops, soil plots, buildings and props into `public/models/farm/`                                                               |
 | `import-forest.sh`                              | Forest trail trees, logs, rocks and plants into `public/models/forest/`                                                              |
 | `import-garden.sh`, `import-garden-dressing.sh` | Community garden crops and props into `public/models/garden/`; the dressing script downloads from Poly Pizza and needs `with-env.sh` |
-| `fix-garden-crop-alpha.py`                      | Makes the garden crop GLBs opaque by rewriting each material's base color alpha (run after `import-garden.sh`)                       |
+| `assets/fix-garden-crop-alpha.py`               | Makes the garden crop GLBs opaque by rewriting each material's base color alpha (run after `import-garden.sh`)                       |
 | `import-home.sh`                                | Apartment furniture into `public/models/home/`                                                                                       |
 | `import-marina.sh`                              | Marina ships and props into `public/models/marina/`                                                                                  |
 | `import-motels.sh`                              | Beachside cottages and Suburbia homes                                                                                                |
@@ -106,11 +108,11 @@ The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloa
 | `trimClips.ts`                                  | Drops redundant bone channels from an animation GLB; run by `optimize-opponents.sh`                                                  |
 | `mocap-metas.ts`                                | Writes per-pack mocap metadata from the committed catalog so `art/doll/blender/mocap.py` can re-bake one pack                        |
 | `mixamo-gait.mjs`                               | Measures a Mixamo walk's knee flex and thigh pitch from its FBX, to pick walks                                                       |
-| `gen-infill.ts`                                 | Writes `src/game/city/infill.generated.ts`, the plan that fills the city's empty blocks; rerun after changing the city layout        |
+| `assets/gen-infill.ts`                          | Writes `src/game/city/infill.generated.ts`, the plan that fills the city's empty blocks; rerun after changing the city layout        |
 | `prepare-city-copper.ts`                        | Converts collected CC0 copper textures into shared roof textures                                                                     |
-| `fetch-textures.ts`                             | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                                                       |
-| `gen-sounds.mjs`                                | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)               |
-| `freesound.mjs`                                 | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                            |
+| `assets/fetch-textures.ts`                      | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                                                       |
+| `assets/gen-sounds.mjs`                         | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)               |
+| `assets/freesound.mjs`                          | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                            |
 | `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                    |
 | `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                              |
 

@@ -8,7 +8,7 @@ import * as DOME from "./dome.ts";
 import * as GALLERIA from "./galleria.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
 import * as GYM from "./gym.ts";
-import * as LINKS from "./lagoonLinks.ts";
+import * as LINKS from "./venues/water/lagoonLinks.ts";
 import * as ROLLER from "./rollerRink.ts";
 import * as SKATE from "./skatepark.ts";
 import * as HAZE from "./greenHaze.ts";
@@ -22,7 +22,7 @@ import {
 } from "./venues/dining/salon.ts";
 import * as MARKET from "./venues/dining/market.ts";
 import * as SUGAR from "./venues/dining/sugarRush.ts";
-import * as SURF from "./surfShack.ts";
+import * as SURF from "./venues/water/surfShack.ts";
 import * as THRIFT from "./venues/dining/thriftTemple.ts";
 import * as FLORIST from "./venues/dining/floristShop.ts";
 import * as VIDEO from "./venues/dining/videoStore.ts";
