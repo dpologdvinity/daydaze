@@ -235,10 +235,10 @@ overwrites the cloud one; logout pushes the last changes first; an admin-only
 "Ban (admin)" on the peer card (`api.ban`, `session.ban`; not browser-tested,
 needs `is_admin` in D1); the room-copy list in the Friends panel
 (`RoomCopies.tsx`, `session.copies()`, hop with `switchCopy`);
-`docs/security.md` refreshed; an admin report viewer (`GET
+`docs/guides/security.md` refreshed; an admin report viewer (`GET
 /api/admin/reports`, latest 50, `ReportsPanel.tsx` in the Friends panel,
 smoke-tested). Still open: online leaderboards (wait for a server economy:
-scores are client-owned, see `docs/security.md`), jail and store bans in D1
+scores are client-owned, see `docs/guides/security.md`), jail and store bans in D1
 (with A5).
 
 - Account UI and cloud saves: login, signup, logout screens; load the save
@@ -256,12 +256,12 @@ scores are client-owned, see `docs/security.md`), jail and store bans in D1
   `crime.bans`); move them to D1 with server checks (with A5).
 - Moderation tools: an admin menu on `PeerCard` (kick, ban via
   `/api/admin/ban`, today only callable from devtools), a report viewer,
-  and the M11 threat-model review against `docs/security.md`.
+  and the M11 threat-model review against `docs/guides/security.md`.
 - A strict personal chat filter setting (`filterChat` strict mode exists,
   unused by the client).
 - A room-copy list ("Plaza #1, 12 people") from `api.rooms`.
 - Online leaderboards for bests (today client-only).
-- Refresh `docs/security.md`: it says there's no admin route (there is) and
+- Refresh `docs/guides/security.md`: it says there's no admin route (there is) and
   that rate limits are in memory (they're in DO SQL storage). Its known
   gaps (no account recovery, no 2FA, no breached-password check, a short
   slur list) need a user decision.
@@ -505,7 +505,7 @@ are beat-based, `watchersFacing`).
 
 ### D. Needs the user's approval or decisions
 
-**D1. Deploy.** See §2 "Not deployed" and `docs/deploy.md`: `wrangler
+**D1. Deploy.** See §2 "Not deployed" and `docs/guides/deploy.md`: `wrangler
 login`, `wrangler d1 create`, replace the placeholder `database_id`
 (`00000000-…`) in `server/wrangler.jsonc`, apply migrations remotely, set
 `ALLOWED_ORIGINS`, measure PBKDF2 against the free plan's 10 ms CPU limit

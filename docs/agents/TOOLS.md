@@ -8,7 +8,7 @@ when something seems missing; update this file when the owner changes them.
 
 | Server | Use | Notes |
 | --- | --- | --- |
-| `threejs-devtools-mcp` | inspect the live three.js scene: scene tree, draw-call breakdown, materials, textures, instanced meshes, skeletons, perf snapshot | one shared HTTP server for all three agents: `bash scripts/threejs-devtools-server.sh` (:9231), pointed at Vite on :5173 (`set_dev_port` to change); for a specific page open its proxy with `scripts/threejs-bridge.ts` (full Chromium; the headless shell segfaults here): steps and the `__dd` / `window.labScene` fallback in `docs/dev-tools.md`. LIVE PREVIEW tools change the browser only, never source. Claude, Codex and Antigravity |
+| `threejs-devtools-mcp` | inspect the live three.js scene: scene tree, draw-call breakdown, materials, textures, instanced meshes, skeletons, perf snapshot | one shared HTTP server for all three agents: `bash scripts/threejs-devtools-server.sh` (:9231), pointed at Vite on :5173 (`set_dev_port` to change); for a specific page open its proxy with `scripts/threejs-bridge.ts` (full Chromium; the headless shell segfaults here): steps and the `__dd` / `window.labScene` fallback in `docs/guides/dev-tools.md`. LIVE PREVIEW tools change the browser only, never source. Claude, Codex and Antigravity |
 | `chrome-devtools` | live Chrome on 127.0.0.1:9222: perf traces, console, network, screenshots | Claude, Codex and Antigravity |
 | `context7` (plugin + standalone) | library docs (three, drei, R3F, Vite, Playwright…) | duplicate entries, harmless |
 | `meshy` | AI 3D generation | Claude only; costs the owner credits: ask first; subscription ends ~2026-11-16 |
@@ -94,7 +94,7 @@ threejs-shaders, threejs-3d-generator (Tripo), threejs-audio-generator
 - ffmpeg (Homebrew) for audio transcoding.
 - `cloudflare` SDK: Python only (in the uv `.venv`; the npm package was dropped, use `npx cloudflare@7` if needed), owner-installed 2026-10-27, for future R2/infra scripts. Any call that creates, uploads, deploys or changes Cloudflare resources needs the owner's explicit approval first.
 - `scripts/with-env.sh <command>`: runs a command with the .env keys loaded (owner permission rule in .claude/settings.json).
-- `npm run probe -- "<query>" [--port 5195] [--compare <port>] [--seconds 20]`: dev-only CLI scene cost probe (`scripts/probe.ts`, full Chromium on SwiftShader); measures fps, `__dd.gl.info`, and top `InstancedMesh` / scene-group triangles, with optional two-server comparison (`docs/dev-tools.md`).
+- `npm run probe -- "<query>" [--port 5195] [--compare <port>] [--seconds 20]`: dev-only CLI scene cost probe (`scripts/probe.ts`, full Chromium on SwiftShader); measures fps, `__dd.gl.info`, and top `InstancedMesh` / scene-group triangles, with optional two-server comparison (`docs/guides/dev-tools.md`).
 
 ## Claude Code GitHub Action (`@claude`)
 
