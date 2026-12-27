@@ -22,12 +22,7 @@
     "tests",
     "scripts",
     "art/crowd",
-    "vite.config.ts",
-    "playwright.config.ts",
-    "playwright.local.config.ts",
-    "playwright.minigames.config.ts",
-    "playwright.online.config.ts",
-    "playwright.sw.config.ts"
+    "vite.config.ts"
   ],
   "exclude": ["server/src/worker", "server/worker-configuration.d.ts"]
 }

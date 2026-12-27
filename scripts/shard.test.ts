@@ -218,7 +218,14 @@ async function listShard(
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const { stdout } = await promisify(execFile)(
     process.execPath,
-    [cli, "test", "--list", "--reporter=json"],
+    [
+      cli,
+      "test",
+      "-c",
+      "tests/config/playwright.config.ts",
+      "--list",
+      "--reporter=json",
+    ],
     {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,

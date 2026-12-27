@@ -104,7 +104,7 @@ hooks with `LEFTHOOK=0 git commit` / `git push` or `--no-verify`.
 
 Browser and server suites are slower; run the parts you touched:
 
-- `PORT=5196 npx playwright test -g "<name>" --workers=1` for the client
+- `PORT=5196 npx playwright test -c tests/config/playwright.config.ts -g "<name>" --workers=1` for the client
   (headless WebGL runs on the CPU; a first-load failure under heavy load is
   usually a flake, so rerun it alone once before debugging).
 - `npm run test:e2e:online` (two browsers against a local Worker) after

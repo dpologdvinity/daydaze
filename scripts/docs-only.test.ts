@@ -57,7 +57,7 @@ test("any source, asset or workflow file makes the change code", () => {
   // the client imports server/src/chatFilter.ts, so server code can break the suites
   assert.equal(isDocsOnly(["server/src/chatFilter.ts"]), false);
   assert.equal(isDocsOnly(["tests/city.spec.ts"]), false);
-  assert.equal(isDocsOnly(["playwright.config.ts"]), false);
+  assert.equal(isDocsOnly(["tests/config/playwright.config.ts"]), false);
   assert.equal(isDocsOnly(["vite.config.ts"]), false);
   assert.equal(isDocsOnly(["tsconfig.json"]), false);
 });

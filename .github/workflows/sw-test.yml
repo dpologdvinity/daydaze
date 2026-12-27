@@ -8,7 +8,7 @@ on:
     paths:
       - public/sw.js
       - tests/sw.spec.ts
-      - playwright.sw.config.ts
+      - tests/config/playwright.sw.config.ts
       - vite.config.ts
       - package.json
       - package-lock.json
@@ -20,7 +20,7 @@ on:
     paths:
       - public/sw.js
       - tests/sw.spec.ts
-      - playwright.sw.config.ts
+      - tests/config/playwright.sw.config.ts
       - vite.config.ts
       - package.json
       - package-lock.json

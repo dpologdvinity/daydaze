@@ -11,7 +11,7 @@ on:
       - server/**
       - tests/online.spec.ts
       - tests/online.teardown.ts
-      - playwright.online.config.ts
+      - tests/config/playwright.online.config.ts
       - package.json
       - package-lock.json
       - .nvmrc
