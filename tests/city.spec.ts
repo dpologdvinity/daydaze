@@ -1,5 +1,5 @@
 // Playwright end-to-end tests for the open city, transit, driving, shops and street life.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BUS_STOPS } from "../src/game/city/transit.ts";
 import { STALLS } from "../src/game/city/nightMarket.ts";
 import { walkInArrival } from "../src/game/city/walkIns.ts";
@@ -1533,6 +1533,14 @@ async function waitCityFrames(page: Page) {
     .toBe("10");
 }
 
+async function guardIfIncoming(bout: Locator, guard: Locator) {
+  if ((await bout.count()) === 0) return;
+  const text = (await bout.textContent()) ?? "";
+  if (text.includes("Incoming!") && (await guard.isEnabled())) {
+    await guard.click();
+  }
+}
+
 async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
   const fighter = findStreetFighter(epoch.getTime());
   await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
@@ -1583,25 +1591,32 @@ test("street fight knockdown injures the player and persists through reload and 
   await seedSave(page, { coins: 100 });
   const { bout } = await startStreetFight(page);
   const recovery = page.getByRole("region", { name: "Recovery" });
+  const encounter = page.getByRole("region", { name: "Street encounter" });
 
   // Advance the bout faster than the responding officer can close 11m
   // (fastForward clamps PlayerPursuit dt to 150ms per step while advancing
   // combat by the full 500ms) until the NPC lands a real knockdown.
   let injuredEndsAt: number | null = null;
+  let sawKnockdown = false;
   for (let step = 0; step < 24; step++) {
     await page.clock.fastForward(500);
+    if ((await bout.count()) > 0) {
+      const text = (await bout.textContent()) ?? "";
+      if (/Knockdowns [12] \/ \d/.test(text)) sawKnockdown = true;
+    } else if ((await encounter.count()) > 0) {
+      const text = (await encounter.textContent()) ?? "";
+      if (text.includes("Your opponent won the bout.")) sawKnockdown = true;
+    }
     const saved = (await readSave(page)).injury?.endsAt ?? null;
     if (saved !== null) {
       injuredEndsAt = saved;
       break;
     }
   }
+  expect(sawKnockdown).toBe(true);
   expect(injuredEndsAt).toEqual(expect.any(Number));
   expect(injuredEndsAt ?? 0).toBeGreaterThan(FIGHT_EPOCH.getTime());
   await expect(recovery).toContainText("Recovering");
-  if ((await bout.count()) > 0) {
-    await expect(bout).toContainText(/Knockdowns [12] \/ \d/);
-  }
 
   // Reload with the mocked clock still inside the 3-minute recovery window.
   await page.reload();
@@ -1667,12 +1682,7 @@ test("police break up a street fight and fleeing adds heat exactly once", async 
         break;
       }
     }
-    if ((await bout.count()) > 0) {
-      const text = (await bout.textContent()) ?? "";
-      if (text.includes("Incoming!") && (await guard.isEnabled())) {
-        await guard.click();
-      }
-    }
+    await guardIfIncoming(bout, guard);
   }
   expect(brokenUp).toBe(true);
   await expect(encounter).toContainText("Police broke up the fight.");
@@ -1807,10 +1817,95 @@ test("street fight opponent stays visible during a longer bout and exits when in
         typeof mountedWalkers === "object" && mountedWalkers !== null
           ? Reflect.get(mountedWalkers, "has")
           : null;
+      const getWalkerFn: unknown =
+        typeof mountedWalkers === "object" && mountedWalkers !== null
+          ? Reflect.get(mountedWalkers, "get")
+          : null;
       const mounted =
         typeof hasFn === "function"
           ? Boolean(Reflect.apply(hasFn, mountedWalkers, [idx]))
           : false;
+      const walkerPos: unknown =
+        typeof getWalkerFn === "function"
+          ? Reflect.apply(getWalkerFn, mountedWalkers, [idx])
+          : null;
+      const wx: unknown =
+        typeof walkerPos === "object" && walkerPos !== null
+          ? Reflect.get(walkerPos, "x")
+          : undefined;
+      const wz: unknown =
+        typeof walkerPos === "object" && walkerPos !== null
+          ? Reflect.get(walkerPos, "z")
+          : undefined;
+      // Positive rendering check: confirm a visible Three.js walker group
+      // with visible mesh descendants sits at the mounted walker's world pose.
+      let visible = false;
+      const dd: unknown = Reflect.get(window, "__dd");
+      const scene: unknown =
+        typeof dd === "object" && dd !== null ? Reflect.get(dd, "scene") : null;
+      const traverse: unknown =
+        typeof scene === "object" && scene !== null
+          ? Reflect.get(scene, "traverse")
+          : null;
+      if (
+        typeof wx === "number" &&
+        typeof wz === "number" &&
+        typeof traverse === "function"
+      ) {
+        const isChainVisible = (node: unknown): boolean => {
+          let cur: unknown = node;
+          while (typeof cur === "object" && cur !== null) {
+            if (Reflect.get(cur, "visible") === false) return false;
+            cur = Reflect.get(cur, "parent");
+          }
+          return true;
+        };
+        const hasVisibleMesh = (root: unknown): boolean => {
+          let found = false;
+          const walk: unknown =
+            typeof root === "object" && root !== null
+              ? Reflect.get(root, "traverse")
+              : null;
+          if (typeof walk === "function") {
+            Reflect.apply(walk, root, [
+              (child: unknown) => {
+                if (
+                  !found &&
+                  typeof child === "object" &&
+                  child !== null &&
+                  Reflect.get(child, "isMesh") === true &&
+                  isChainVisible(child)
+                )
+                  found = true;
+              },
+            ]);
+          }
+          return found;
+        };
+        Reflect.apply(traverse, scene, [
+          (obj: unknown) => {
+            if (visible || typeof obj !== "object" || obj === null) return;
+            const pos: unknown = Reflect.get(obj, "position");
+            if (typeof pos !== "object" || pos === null) return;
+            const ox: unknown = Reflect.get(pos, "x");
+            const oy: unknown = Reflect.get(pos, "y");
+            const oz: unknown = Reflect.get(pos, "z");
+            if (
+              typeof ox !== "number" ||
+              typeof oy !== "number" ||
+              typeof oz !== "number"
+            )
+              return;
+            if (
+              Math.abs(oy - 0.14) < 0.1 &&
+              Math.hypot(ox - wx, oz - wz) < 0.25 &&
+              isChainVisible(obj) &&
+              hasVisibleMesh(obj)
+            )
+              visible = true;
+          },
+        ]);
+      }
       const walkerStateFn: unknown = Reflect.get(hitsMod, "walkerState");
       const streetSecondsFn: unknown = Reflect.get(hitsMod, "streetSeconds");
       const heldForFightFn: unknown = Reflect.get(knocksMod, "heldForFight");
@@ -1825,28 +1920,26 @@ test("street fight opponent stays visible during a longer bout and exits when in
               ]),
             )
           : false;
-      return { npc, mounted, held };
+      return { npc, mounted, held, visible };
     }, index);
 
   // Stay in the bout across multiple Pedestrians.tsx REPICK cycles (0.75s).
   for (let step = 0; step < 20; step++) {
     await page.clock.fastForward(150);
-    if ((await bout.count()) > 0) {
-      const text = (await bout.textContent()) ?? "";
-      if (text.includes("Incoming!") && (await guard.isEnabled())) {
-        await guard.click();
-      }
-    }
+    await guardIfIncoming(bout, guard);
     const status = await inspectOpponent(fighter.index);
     expect(status).toEqual({
       npc: fighter.index,
       mounted: true,
       held: true,
+      visible: true,
     });
   }
   await expect(bout).toBeVisible();
 
-  // Interrupt the opponent with a real car knock event (streetKnocks.knock).
+  // Directly apply a streetKnocks.knock event to verify how the active bout
+  // and opponent handle interruption (vehicle collision physics is covered
+  // separately from this sidewalk bout).
   await page.evaluate(async (idx) => {
     const hitsSource = "/src/client/city/streetHits.ts";
     const knocksSource = "/src/game/city/streetKnocks.ts";
