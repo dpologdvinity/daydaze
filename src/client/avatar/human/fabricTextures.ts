@@ -1,4 +1,4 @@
-// The closet's fabrics as three.js textures (catalog: src/game/fabrics.ts).
+// The closet's fabrics as three.js textures (catalog: src/game/avatar/fabrics.ts).
 // File fabrics load their grey color map and normal map from
 // public/textures/fabrics/; the rest are painted here on a canvas, in greys
 // so the garment's dye sets the hue. Each fabric is built once and shared by

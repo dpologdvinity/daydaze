@@ -3,7 +3,7 @@
 // tap cylinder, a speech bubble for six seconds, and lines from pickLine for
 // its role. Remembers its recent lines so taps rarely repeat; greets once per
 // mount, as a stranger, a regular or someone back from afar by what it
-// remembers of the player (game/npcMemory.ts), and uses their name once it
+// remembers of the player (game/social/npcMemory.ts), and uses their name once it
 // knows them.
 
 import { isServiceId, type ServiceId } from "../../../game/city/schedules.ts";

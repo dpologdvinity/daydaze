@@ -1,6 +1,6 @@
 // Merged geometry for the amusement park: gondolas, coaster cars, flume logs,
 // carousel horses and poles, plus the rails, ties, trough and lattice towers
-// built from the tracks in src/game/amusementPark.ts. Gotcha: `merged` applies
+// built from the tracks in src/game/venues/water/amusementPark.ts. Gotcha: `merged` applies
 // each part's matrix to its geometry in place, so always pass a fresh geometry
 // per part.
 

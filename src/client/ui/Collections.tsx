@@ -1,6 +1,6 @@
 // Collections: the photo album (every place you've been, and your latest
 // snapshots), closet sets you can complete for a reward, and a sticker book
-// with your best grade in each game, and the fishing journal. Rules in src/game/collections.ts; the
+// with your best grade in each game, and the fishing journal. Rules in src/game/economy/collections.ts; the
 // snapshots live on this device (albumSnaps.ts).
 
 import { CityFindJournal } from "./CityFindJournal.tsx";

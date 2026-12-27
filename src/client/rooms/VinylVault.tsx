@@ -2,7 +2,7 @@
 // collage, three long bins of record sleeves with hand-lettered dividers, wall
 // racks of covers under track spots, a counter with two decks (the left one
 // spins), a glass listening booth and Nico behind the counter. Layout comes
-// from src/game/vinylVault.ts; the static fit-out is one merged group
+// from src/game/venues/dining/vinylVault.ts; the static fit-out is one merged group
 // (vinyl/build.ts) and the sleeves are one instanced mesh.
 
 import { useFrame } from "@react-three/fiber";

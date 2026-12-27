@@ -236,7 +236,7 @@ type RivalTrack = {
 /** A tag game's rivals, each a Universal Base Character in her team's colors
  * with a pistol, running between cover and her peek spot. The AI
  * (laserTag.ts) says where she is, when she fires and when she goes down;
- * game/opponents.ts turns that into a clip. A tap target rides along. */
+ * game/social/opponents.ts turns that into a clip. A tap target rides along. */
 export function Rivals({
   game,
   glow = true,

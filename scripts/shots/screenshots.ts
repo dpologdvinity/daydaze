@@ -1299,7 +1299,7 @@ const SHOTS: {
     dist: 3.2,
     height: 1.4,
   }),
-  // a doll sitting down on a Green Haze nook couch (game/greenHaze.ts)
+  // a doll sitting down on a Green Haze nook couch (game/venues/nightlife/greenHaze.ts)
   // from the north, high enough to see over the front couch's back at the doll
   seatStrip("green-haze-couch-sit", "green-haze-nook0-back-a", "sit", 1, {
     dist: 4.5,
@@ -2430,7 +2430,7 @@ const SHOTS: {
     query: "room=espresso-lab&cam=-1.2,2.3,1.4,1,1.5,-5.6",
   },
   // a finished barista shift: empty cups count as wrong orders, so the shift
-  // ends after eight and the panel shows the pay slip (game/shifts.ts)
+  // ends after eight and the panel shows the pay slip (game/economy/shifts.ts)
   {
     name: "barista-pay-slip",
     query: "room=espresso-lab&time=12:00&date=2026-12-23",
@@ -2445,7 +2445,7 @@ const SHOTS: {
     },
   },
   // the shift that reaches a new rank (barista 2 worked, the third promotes):
-  // the slip adds the promotion line (game/careers.ts)
+  // the slip adds the promotion line (game/economy/careers.ts)
   {
     name: "barista-promotion",
     query: "room=espresso-lab&time=12:00&date=2026-12-23",
@@ -6060,7 +6060,7 @@ const SHOTS: {
     "men=1&styles=quiff,quiff,quiff,quiff&colors=1b1014,4a2a1c,b77a3e,c0c0c8&cam=0,1.62,1.3",
   ),
   // a man in the suit, up close and in motion: skin must not show through
-  // the first-visit starter looks, four to a shot (src/game/starterLooks.ts)
+  // the first-visit starter looks, four to a shot (src/game/avatar/starterLooks.ts)
   ...[0, 4, 8, 12, 16, 20].map((from) =>
     lineupShot(
       `starter-looks-${from / 4 + 1}`,

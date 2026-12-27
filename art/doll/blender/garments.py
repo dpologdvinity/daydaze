@@ -6,7 +6,7 @@ src/garments-community.json, fetched by fetch_footwear.py) and how to wear
 it:
 
 - "slot": "Top", "Bottom", "Dress" (a dress or a one-piece) or "Outer", the
-  object name's prefix (<Slot>_<id>, GARMENTS in src/game/wardrobe.ts).
+  object name's prefix (<Slot>_<id>, GARMENTS in src/game/avatar/wardrobe.ts).
 - "skirt": the garment hangs loose below the hips (a skirt, a dress): its
   hem swings between the thighs (doll_outfits.ease_skirt).
 - "ratio": decimate a proxy denser than a worn garment needs (1 keeps all).
@@ -22,7 +22,7 @@ it:
   such as the barong's embroidery.
 - "fit": the garment whose body tuck key this one shares: a repainted proxy
   has the very same cloth, so a second key would only repeat the first
-  (garmentAsset in src/game/wardrobe.ts maps it on the client).
+  (garmentAsset in src/game/avatar/wardrobe.ts maps it on the client).
 
 The proxy's own texture becomes a grey detail map the chosen color tints;
 the few community proxies that ship without one are plain cloth.

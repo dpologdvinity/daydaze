@@ -1,4 +1,4 @@
-// What a weekly night does to its room while it's on (src/game/events.ts):
+// What a weekly night does to its room while it's on (src/game/events/events.ts):
 // the room's light takes on the night's color, and its decor fills the air:
 // glow sticks bobbing, confetti and petals falling, hearts and balloons
 // rising, stars twinkling overhead, lanterns, embers and fog drifting, a row

@@ -238,7 +238,7 @@ export type WalkState = {
   /** True when a standing jump should cancel if she walks off (default true). */
   jumpStay?: boolean;
   /** A reaction (a flinch, a trip): each new `n` plays the baked clip `id`
-   * once, where she stands (game/reactions.ts). */
+   * once, where she stands (game/social/reactions.ts). */
   react?: { id: string; n: number };
 };
 

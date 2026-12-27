@@ -7,7 +7,7 @@
 // a drum roaster in the back corner on a pallet of green coffee, a window bar
 // facing a bright street, cafe tables with bentwood chairs and laptops.
 // Rafi pulls the shots and the player can take a shift (barista.ts). The plan
-// is game/espressoLab.ts; the barista panel is espresso/BaristaPanel.tsx.
+// is game/venues/dining/espressoLab.ts; the barista panel is espresso/BaristaPanel.tsx.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";

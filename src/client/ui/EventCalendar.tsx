@@ -1,7 +1,7 @@
 // The event calendar on screen: in a club that hosts a weekly night, the room
 // card says when it's on (and glows the night's color while it is); on the
 // city map, the week's club nights plus Pride night, the fireworks and the
-// parade, each with its countdown. Schedules come from src/game/events.ts and
+// parade, each with its countdown. Schedules come from src/game/events/events.ts and
 // the quick cycles' own modules, on the shared event clocks.
 
 import { useEffect, useState } from "react";

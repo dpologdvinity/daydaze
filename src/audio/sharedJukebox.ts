@@ -46,7 +46,7 @@ export interface JukeboxController {
   endSong(): void;
 }
 
-/** What a karaoke song's band plays (bandPlan in src/game/karaokeSongs.ts):
+/** What a karaoke song's band plays (bandPlan in src/game/karaoke/karaokeSongs.ts):
  * beats a bar, the pickup before the first downbeat, the count-in beats
  * before the melody, and a triad a bar as pitch classes (0 = C). */
 export type KaraokeBand = {

@@ -1,5 +1,5 @@
 // What the regulars and the DJs say on the weekly club nights added on
-// 2026-10-26 (src/game/events.ts): disco, foam party, speakeasy, '80s, goth,
+// 2026-10-26 (src/game/events/events.ts): disco, foam party, speakeasy, '80s, goth,
 // rave, K-pop, trivia, open mic, drag, cosmic bowling, ladies' night, house
 // and luau. Handwritten, ten or more a night for each role; spread into
 // regular.ts and dj.ts. Roles without lines for a night fall back to their

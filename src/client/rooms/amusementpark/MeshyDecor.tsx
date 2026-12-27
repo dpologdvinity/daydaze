@@ -1,4 +1,4 @@
-// The Amusement Park's Meshy decor (src/game/amusementParkDecor.ts holds where
+// The Amusement Park's Meshy decor (src/game/venues/water/amusementParkDecor.ts holds where
 // each piece stands and its footprint): the Starlight's station roof with its
 // crest, and the queue portal. Every model sits in its own AssetBoundary, with
 // a plain stand-in the size of its footprint, so a failed load never hides the

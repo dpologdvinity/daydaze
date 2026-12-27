@@ -1,7 +1,7 @@
 // The Blowout Bar salon scene on Gallery Row: a Flatiron-style blow-dry bar.
 // Styling chairs at LED-framed mirrors, a product wall and reception. Tapping
 // the stylist opens the salon shop through openShop; chairs and desk come from
-// SALON in src/game/salon.ts. The static fit-out is one merged group
+// SALON in src/game/venues/dining/salon.ts. The static fit-out is one merged group
 // (salon/build.ts); the chairs are a downloaded model drawn instanced.
 
 import { useEffect, useMemo, type JSX } from "react";

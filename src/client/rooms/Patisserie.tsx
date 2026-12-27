@@ -6,7 +6,7 @@
 // chandelier, round marble tables with tea sets and the marble stand where the
 // macaron tower minigame builds. The tower draws at most MAX_LAYERS layers;
 // tower units become meters through UNIT. Layout numbers (bounds, case, stand,
-// tables, baker) are the game's, in game/patisserie.ts.
+// tables, baker) are the game's, in game/venues/dining/patisserie.ts.
 
 import { useFrame } from "@react-three/fiber";
 import {

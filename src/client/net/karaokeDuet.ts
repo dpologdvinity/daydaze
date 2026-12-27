@@ -1,5 +1,5 @@
 // Karaoke duets over the room's game relay (rules and codec in
-// src/game/karaokeDuet.ts): ask another singer from their card, they say
+// src/game/karaoke/karaokeDuet.ts): ask another singer from their card, they say
 // yes, and both sing the asker's chart, trading lines; each part's score
 // goes over the relay when the song ends.
 

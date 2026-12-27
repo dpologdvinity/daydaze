@@ -652,7 +652,7 @@ function hairsLooks(): Look[] {
 
 /**
  * `?shot=starters&from=0&count=4`: a window of the first-visit starter looks
- * (src/game/starterLooks.ts), standing in a row, for judging each one.
+ * (src/game/avatar/starterLooks.ts), standing in a row, for judging each one.
  */
 function startersLooks(): Look[] {
   const q = new URLSearchParams(location.search);
