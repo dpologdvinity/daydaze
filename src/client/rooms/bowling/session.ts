@@ -12,7 +12,7 @@ import {
   THROW_LIMITS,
   type Game,
   type Roll,
-} from "../../../game/bowling.ts";
+} from "../../../game/minigames/bowling.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { minigameAssist } from "../../effects/minigameAssist.ts";
 import { sweepDuration } from "../../../game/effects/minigameModifiers.ts";

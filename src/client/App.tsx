@@ -131,7 +131,7 @@ import { buyCar, repairPrice } from "../game/garage.ts";
 import { buyRecord } from "../game/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
-import { DIVE_NOTICE, mayDive, wearsGear } from "../game/dive.ts";
+import { DIVE_NOTICE, mayDive, wearsGear } from "../game/minigames/dive.ts";
 import { afloat, scuba } from "./avatar/human/afloat.ts";
 import { ROOMS, type RoomId, type Spawn } from "../game/rooms.ts";
 import {
@@ -196,7 +196,7 @@ import { petDesk } from "./rooms/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
-import { SHELF_CAP } from "../game/pottery.ts";
+import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/pottery/session.ts";
 import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";

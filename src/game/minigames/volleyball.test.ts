@@ -16,7 +16,7 @@ import {
   type Rally,
   type Shot,
 } from "./volleyball.ts";
-import { ballAt, type Vec3 } from "./motion/ball.ts";
+import { ballAt, type Vec3 } from "../motion/ball.ts";
 
 test("a dig, then a perfect spike, is your point", () => {
   let m: Rally = NEW_RALLY;

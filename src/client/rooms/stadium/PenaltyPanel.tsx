@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { goals, KICKS, type Outcome } from "../../../game/penalty.ts";
+import { goals, KICKS, type Outcome } from "../../../game/minigames/penalty.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import {
   directionAt,

@@ -5,7 +5,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import type { Gun } from "../../../game/targetRange.ts";
+import type { Gun } from "../../../game/minigames/targetRange.ts";
 import {
   typing,
   useNow,

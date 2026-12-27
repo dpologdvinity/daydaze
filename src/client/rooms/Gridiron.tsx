@@ -11,8 +11,8 @@ import {
   made,
   UPRIGHT_TOP,
   UPRIGHT_X,
-} from "../../game/fieldGoal.ts";
-import { BENCH_X, fieldToRoom, GOAL } from "../../game/gridiron.ts";
+} from "../../game/minigames/fieldGoal.ts";
+import { BENCH_X, fieldToRoom, GOAL } from "../../game/minigames/gridiron.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";

@@ -4,8 +4,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lobIn } from "./motion/ball.ts";
-import { POOL } from "./waterPark.ts";
+import { lobIn } from "../motion/ball.ts";
+import { POOL } from "../waterPark.ts";
 import {
   BATTLE_SECONDS,
   battleOver,

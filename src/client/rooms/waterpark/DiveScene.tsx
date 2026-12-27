@@ -10,7 +10,11 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { playSplash, playWhoosh } from "../../../audio/worldSounds.ts";
-import { diveTurn, splashSize, type TrickId } from "../../../game/cliffDive.ts";
+import {
+  diveTurn,
+  splashSize,
+  type TrickId,
+} from "../../../game/minigames/cliffDive.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
 import type { Look, SwimLook } from "../../../game/look.ts";
 import { ballAt, lobIn, type Vec3 } from "../../../game/motion/ball.ts";

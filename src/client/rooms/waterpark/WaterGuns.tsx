@@ -19,7 +19,7 @@ import {
   jetContact,
   TANK,
   type Target,
-} from "../../../game/waterGuns.ts";
+} from "../../../game/minigames/waterGuns.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import type { BurstHandle } from "../shared/game3d/Burst.tsx";

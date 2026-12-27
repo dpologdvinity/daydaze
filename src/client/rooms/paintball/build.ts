@@ -7,7 +7,7 @@
 // The bunkers, rivals and beams are Paintball.tsx's. Built once in `useMemo`.
 
 import * as THREE from "three";
-import { BUNKERS, PAINT_ARENA } from "../../../game/paintball.ts";
+import { BUNKERS, PAINT_ARENA } from "../../../game/minigames/paintball.ts";
 import {
   CONE,
   CYL,

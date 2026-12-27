@@ -27,7 +27,7 @@ import {
   GLAZES,
   scorePot,
   TARGETS,
-} from "../../src/game/pottery.ts";
+} from "../../src/game/minigames/pottery.ts";
 import {
   MAX_SAVE_BYTES,
   parseAttachment,

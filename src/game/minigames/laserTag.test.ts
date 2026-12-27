@@ -18,7 +18,7 @@ import {
   stepRound,
   type Round,
 } from "./laserTag.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { pointInPolygon, type Vec2 } from "../walk.ts";
 
 const inBox = (p: Vec2) =>
   COVER.some((c) => p[0] > c.x0 && p[0] < c.x1 && p[1] > c.z0 && p[1] < c.z1);

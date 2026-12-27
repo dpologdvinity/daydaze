@@ -5,7 +5,13 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { FLAT, HALF_WIDTH, LIP_Y, RADIUS, riderAt } from "../../game/skate.ts";
+import {
+  FLAT,
+  HALF_WIDTH,
+  LIP_Y,
+  RADIUS,
+  riderAt,
+} from "../../game/minigames/skate.ts";
 import {
   BLEACHER_SEATS,
   BLEACHER_Z,

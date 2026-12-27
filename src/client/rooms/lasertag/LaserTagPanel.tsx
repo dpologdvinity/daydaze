@@ -8,7 +8,7 @@ import {
   ROUND_SECONDS,
   roundScore,
   type Shot,
-} from "../../../game/laserTag.ts";
+} from "../../../game/minigames/laserTag.ts";
 import { useSceneReady } from "../../world/ready.ts";
 import { laserTag, paintball, type TagGame } from "./session.ts";
 

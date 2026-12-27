@@ -14,7 +14,7 @@ import {
   type Catch,
   type FishingSpotId,
   type Trip,
-} from "../../../game/fishing.ts";
+} from "../../../game/minigames/fishing.ts";
 import { fullCastOdds } from "../../../game/fishJournal.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";

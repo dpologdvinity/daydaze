@@ -11,7 +11,7 @@ import {
   airShare,
   gaugeOf,
   scoreOf,
-} from "../../../game/dive.ts";
+} from "../../../game/minigames/dive.ts";
 import { dive } from "./session.ts";
 
 export function DivePanel(): JSX.Element {

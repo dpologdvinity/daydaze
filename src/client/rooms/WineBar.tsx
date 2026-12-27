@@ -20,7 +20,7 @@ import {
   STOOL_XS,
   STOOL_Z,
 } from "../../game/wineBar.ts";
-import { WINES } from "../../game/winePour.ts";
+import { WINES } from "../../game/minigames/winePour.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kit } from "./food/real/kit.ts";
 import { hexTileMap } from "./real/bar.ts";

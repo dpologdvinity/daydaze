@@ -10,7 +10,7 @@ import {
   type Match,
   type Outcome,
   type Swing,
-} from "../../../game/tennis.ts";
+} from "../../../game/minigames/tennis.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { crowd } from "../shared/Stands.tsx";
 import { createStore } from "../shared/store.ts";

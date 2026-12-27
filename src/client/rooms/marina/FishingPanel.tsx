@@ -10,7 +10,7 @@ import {
   tripKg,
   type Catch,
   type FishingSpotId,
-} from "../../../game/fishing.ts";
+} from "../../../game/minigames/fishing.ts";
 import { fishProgress } from "../../../game/fishJournal.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
 import { collectionsBook } from "../../ui/collectionsBook.ts";

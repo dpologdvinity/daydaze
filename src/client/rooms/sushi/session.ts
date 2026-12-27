@@ -9,7 +9,7 @@ import {
   PLATES,
   roundOver,
   type Round,
-} from "../../../game/sushiCatch.ts";
+} from "../../../game/minigames/sushiCatch.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

@@ -10,7 +10,7 @@ import {
 } from "./progression/hobbyHistory.ts";
 import type { CropId, FarmSave } from "./farm.ts";
 import type { GardenCropId, GardenSave } from "./garden.ts";
-import { cleanPot, type FiredPot } from "./pottery.ts";
+import { cleanPot, type FiredPot } from "./minigames/pottery.ts";
 import { isRecord, typedKeys } from "./typed.ts";
 
 type CraftRecipe = {

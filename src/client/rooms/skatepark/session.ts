@@ -5,7 +5,7 @@ import {
   type Run,
   press as pressRun,
   RUN_SECONDS,
-} from "../../../game/skate.ts";
+} from "../../../game/minigames/skate.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";

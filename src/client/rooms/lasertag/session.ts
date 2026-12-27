@@ -10,8 +10,8 @@ import {
   type Field,
   type Round,
   type Shot,
-} from "../../../game/laserTag.ts";
-import { PAINT_FIELD } from "../../../game/paintball.ts";
+} from "../../../game/minigames/laserTag.ts";
+import { PAINT_FIELD } from "../../../game/minigames/paintball.ts";
 import type { PrizeGame } from "../../../game/prizes.ts";
 import type { Vec2 } from "../../../game/walk.ts";
 import { award } from "../../ui/prizeDesk.ts";

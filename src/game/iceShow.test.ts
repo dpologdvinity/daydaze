@@ -2,7 +2,12 @@
 // it's judged like a floor routine (stuck elements add their difficulty).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closeOut, judgesScore, newRoutine, press } from "./gymnastics.ts";
+import {
+  closeOut,
+  judgesScore,
+  newRoutine,
+  press,
+} from "./minigames/gymnastics.ts";
 import { PROGRAM, PROGRAM_SECONDS } from "./iceShow.ts";
 
 test("the program's elements come in order, inside its length", () => {

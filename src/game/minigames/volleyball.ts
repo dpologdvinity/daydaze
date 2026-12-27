@@ -7,7 +7,7 @@
 // The ball's flight for each touch is here too, in court coordinates (the
 // net along x at z = 0, your side z < 0, theirs z > 0), so the beach and the
 // pool draw the same rally.
-import { lobIn, type Flight, type Vec3 } from "./motion/ball.ts";
+import { lobIn, type Flight, type Vec3 } from "../motion/ball.ts";
 import type { Swing } from "./tennis.ts";
 
 export const TO_WIN = 7;

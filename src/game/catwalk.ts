@@ -4,7 +4,7 @@
 // end, by the door. Runway Walk is a show judged like the gym's floor
 // routine (gymnastics.ts): eight cues down the runway and back. One layout,
 // shared by the room's floor and blockers (rooms.ts) and the client's scene.
-import type { Element } from "./gymnastics.ts";
+import type { Element } from "./minigames/gymnastics.ts";
 import type { Vec2 } from "./walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -11, z1: 9 } as const;
