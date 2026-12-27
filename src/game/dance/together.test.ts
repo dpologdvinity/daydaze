@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setActiveTier } from "../age.ts";
-import { decodeAction, encodeAction } from "../peerAction.ts";
+import { decodeAction, encodeAction } from "../social/peerAction.ts";
 import { danceMove, eyesShut, PICKER_DANCE_MOVES } from "./moves.ts";
 import {
   availableTogether,

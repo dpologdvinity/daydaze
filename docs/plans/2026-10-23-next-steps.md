@@ -102,7 +102,7 @@ default (it is a URL flag today; the comment there says so).
 - `npm run smoke:server`: server end to end (guests, rooms, chat, friends,
   blocks, reconnects, accounts, bans).
 - Screenshots: dev server on 5195 (`npm run dev -- --port 5195 --strictPort`),
-  then `node --experimental-strip-types scripts/screenshots.ts <name>`; look
+  then `node --experimental-strip-types scripts/shots/screenshots.ts <name>`; look
   at every image before committing it to `docs/screenshots/`.
 - Ad-hoc Playwright scripts (two-browser checks, captures) live in the
   git-ignored `art/textures/.cache/*.mjs` (e.g. `online.mjs`, `car.mjs`,
@@ -122,7 +122,7 @@ default (it is a URL flag today; the comment there says so).
    approach points sit 0.5 m out and must clear blockers by 0.35 m.
 5. Client: `World.tsx` lazy import + `SCENES`; `CameraRig.tsx` `ROOM_SHOTS`
    and `MAX_DISTANCE`; `Overlay.tsx` `ROOM_HINTS`; `RoomAudio.tsx` track
-   (ids in `src/audio/proceduralJukebox.ts`); `scripts/screenshots.ts`;
+   (ids in `src/audio/proceduralJukebox.ts`); `scripts/shots/screenshots.ts`;
    the budget list in `tests/client.spec.ts`; `RoomPanels.tsx` for games;
    `DebugPanel.tsx` jump button; the city map's `VENUE_PLACES` in
    `src/game/city/places.ts`.

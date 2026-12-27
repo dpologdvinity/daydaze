@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { chooseBase, COMPARE_CAP } from "../ci/catch-up-tests.ts";
-import { trustedRuns } from "../shot-carry-over.ts";
+import { trustedRuns } from "../shots/shot-carry-over.ts";
 
 /** Runs `gh` with the arguments and resolves to its stdout; rejects on failure. */
 export type Gh = (args: readonly string[]) => Promise<string>;

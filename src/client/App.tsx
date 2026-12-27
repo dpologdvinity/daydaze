@@ -22,7 +22,7 @@ import {
 } from "../game/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/challenges.ts";
-import { meet } from "../game/npcMemory.ts";
+import { meet } from "../game/social/npcMemory.ts";
 import { penaltyFor, type Penalty } from "../game/crime/shoplift.ts";
 import type { BodyShape } from "../game/body.ts";
 import { CAREER_DEFS } from "../game/careers.ts";
@@ -107,11 +107,11 @@ import {
   tissueReady,
   toggleMask,
 } from "../game/cold.ts";
-import { injure, treatInjury } from "../game/injury.ts";
+import { injure, treatInjury } from "../game/social/injury.ts";
 import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
 import { playerSpot } from "./world/playerSpot.ts";
-import { hitDirection } from "../game/reactions.ts";
+import { hitDirection } from "../game/social/reactions.ts";
 import { react } from "./world/reaction.ts";
 import { isJailed, jailAllowsTravel } from "../game/jail/jail.ts";
 import { loadDialogue, pickLine } from "../game/dialogue/pick.ts";
@@ -127,7 +127,7 @@ import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
-import { buyCar, repairPrice } from "../game/garage.ts";
+import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
 import { buyRecord } from "../game/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
@@ -202,7 +202,7 @@ import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
-import type { Bouquet } from "../game/florist.ts";
+import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   type ArrangementOutcome,

@@ -6,7 +6,7 @@ import {
   TREATMENT_COST,
   TREATMENT_MS,
   type Injury,
-} from "../../game/injury.ts";
+} from "../../game/social/injury.ts";
 
 export function InjuryHud({
   injury,

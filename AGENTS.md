@@ -68,7 +68,7 @@ stop, for screenshots), `?debug=1` (room jump buttons), `?time=HH:MM` (pin the
 hour), `?night=<club-night-id>`, `?online=1` (multiplayer), `?adult=1`
 (dev-only 18+ preview), `?timescale=0.1` (slow the player and every doll to a
 tenth, so a frame strip on the slow software renderer catches a half-second
-move; the `walkStrip` shots in `scripts/screenshots.ts` use it).
+move; the `walkStrip` shots in `scripts/shots/screenshots.ts` use it).
 
 In development, `` ` `` opens the dev panel (stats, wireframe, free cam,
 room/game/event jumps, a live hour, inspector, scene tree) and `__dd` in the
@@ -94,7 +94,14 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   `npm test` shares one process), then dynamically imports React, Testing
   Library and the `.tsx` component (`scripts/register-tsx.mjs` compiles it).
   Use `createElement`; see `src/client/world/dev/widgets.test.ts`.
-- Every file starts with a header comment like its neighbors. American spelling.
+- Comments: American spelling. Start every file with a header comment covering
+  its purpose and place in the repo. Explain non-obvious exports, constants,
+  state, invariants, and branches inline so a reader can follow the file from
+  comments alone. Update comments when changing code.
+- Documentation: keep `.md` docs, issue descriptions/comments, and PR
+  descriptions/comments current with behavior, layout, paths, and decisions.
+  Name new `.md` files after their topic (e.g. `walk-in-design.md`,
+  `controls.md`); reserve `README.md` for directory overviews.
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
 - Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
@@ -216,8 +223,8 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     Look at every screenshot. `tree/screenshots/main` is the whole game as of
     the last game-affecting push to `main`.
     Same-repository PRs that ask for shots with a `Shots:` line in the
-    description (`pr-screenshots.yml`, read by `scripts/pr-shot-request.ts`;
-    `Shots: auto` uses `scripts/pr-shots.ts`) get a
+    description (`pr-screenshots.yml`, read by `scripts/shots/pr-shot-request.ts`;
+    `Shots: auto` uses `scripts/shots/pr-shots.ts`) get a
     comment showing them inline, a `<pr>-<branch-with-dashes>` folder on the
     `screenshots` branch, a `README.md` link in the PR description, the
     artifact (kept 7 days) and the permanent copy linked. When a PR merges,
@@ -232,7 +239,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - Screen recordings of any scene or minigame (MP4):
     `gh workflow run record.yml -f scene="room=karaoke" -f seconds=30`, or
     `-f game=trivia -f clicks=Play`; then `gh run download <id> -n recording`.
-    Options are in `scripts/record.ts`.
+    Options are in `scripts/shots/record.ts`.
   - Artifacts expire, so `archive-sweep.yml` copies screenshots, recordings,
     Playwright reports and profiles to permanent releases on
     `dpologdvinity/daydaze-artifacts` daily (`scripts/ci/archive-sweep.ts`);
@@ -279,7 +286,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   fast checks plus the browser tests both sides reach
   (`scripts/main-merged-only.sh`, `scripts/ci/catch-up-tests.ts`), and keeps its
   screenshot approval when main brought in nothing that changes the PR's shots
-  (`scripts/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
+  (`scripts/shots/shot-carry-over.ts`). Pull your branch (`git pull --no-rebase`)
   before pushing: bots add commits.
 - Playwright: no `waitForTimeout`; wait on `data-*` attributes on the canvas
   (`data-frames` reaches `10`). Use role locators and the `?debug=1` room
@@ -394,7 +401,8 @@ first. Formatting and lint are CI's job; don't comment on them.
 - A new room missing any item of the checklist under Rules.
 - Pure logic in `src/game/` without a test, or a bug fix without a test that
   failed before it.
-- A code file without its header comment.
+- Sparse or stale comments: missing header comment, undocumented non-obvious
+  exports/state/branches, or `.md` docs left outdated by the change.
 
 ## Asset pipeline
 

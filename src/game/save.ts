@@ -6,7 +6,7 @@
 import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
-import { cleanContests, type ContestsSave } from "./contests.ts";
+import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";
 import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {
@@ -23,7 +23,7 @@ import {
   mergeCarMeetJournal,
   type CarMeetJournal,
 } from "./city/carMeets.ts";
-import { validateBouquet, type Bouquet } from "./florist.ts";
+import { validateBouquet, type Bouquet } from "./venues/dining/florist.ts";
 import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
 import {
   cleanGiftDay,
@@ -43,7 +43,11 @@ import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
 import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
-import { DEFAULT_INJURY, validateInjury, type Injury } from "./injury.ts";
+import {
+  DEFAULT_INJURY,
+  validateInjury,
+  type Injury,
+} from "./social/injury.ts";
 import { DEFAULT_JAIL, validateJail, type JailSave } from "./jail/jail.ts";
 import {
   DEFAULT_LOOK,
@@ -84,14 +88,14 @@ import {
   mergeHobbyUpload,
 } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./prizes.ts";
-import { cleanNpcMemories, type NpcMemories } from "./npcMemory.ts";
+import { cleanNpcMemories, type NpcMemories } from "./social/npcMemory.ts";
 import { validatePet, type PetSave } from "./pet.ts";
 import {
   cleanGarageDamage,
   cleanParkedCar,
   type ParkedCar,
 } from "./city/drive.ts";
-import { cleanGarage, STARTER } from "./garage.ts";
+import { cleanGarage, STARTER } from "./venues/dining/garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./records.ts";
 import { cleanWardrobe, unlockedLook } from "./shop.ts";

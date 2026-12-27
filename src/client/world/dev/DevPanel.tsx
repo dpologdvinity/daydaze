@@ -40,7 +40,7 @@ import {
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
 import { spotFor } from "../../../game/city/spots.ts";
-import { CLUB_NIGHTS } from "../../../game/events.ts";
+import { CLUB_NIGHTS } from "../../../game/events/events.ts";
 import {
   DOSES,
   STRAINS,
@@ -50,7 +50,7 @@ import {
   type Strain,
 } from "../../../game/effects/substances.ts";
 import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
-import { REACTIONS, type ReactionId } from "../../../game/reactions.ts";
+import { REACTIONS, type ReactionId } from "../../../game/social/reactions.ts";
 import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
 import {
   clearCamOverride,

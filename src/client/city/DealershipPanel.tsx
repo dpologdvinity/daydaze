@@ -3,9 +3,9 @@
 import { serviceIsOpen, useServiceStatus } from "./daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
-import { DISPLAY } from "../../game/dealership.ts";
+import { DISPLAY } from "../../game/venues/dining/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
-import { priceOf, repairPrice } from "../../game/garage.ts";
+import { priceOf, repairPrice } from "../../game/venues/dining/garage.ts";
 
 /** The showroom's price list: buy a car, and it's yours to drive. */
 export function DealershipPanel({

@@ -1,7 +1,7 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
 import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
-import { isInjured, limpAngle } from "../../game/injury.ts";
+import { isInjured, limpAngle } from "../../game/social/injury.ts";
 import { coldDesk } from "./cold.ts";
 import { getDevWalkSpeed } from "./dev/store.ts";
 import { injuryDesk } from "./injury.ts";
@@ -84,7 +84,7 @@ import {
   type SeatMove,
 } from "../../game/seatMove.ts";
 import { pickTransition } from "../../game/dance/transitions.ts";
-import { reactionClip, type ReactionId } from "../../game/reactions.ts";
+import { reactionClip, type ReactionId } from "../../game/social/reactions.ts";
 import {
   outsideFightReaction,
   reactingNow,

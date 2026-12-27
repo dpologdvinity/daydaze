@@ -48,7 +48,7 @@ import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
 import { heistStart } from "../../src/game/city/heist.ts";
 import type { PrizeGame } from "../../src/game/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/challenges.ts";
-import { schedule } from "../../src/game/events.ts";
+import { schedule } from "../../src/game/events/events.ts";
 import {
   applyCityEvent,
   applyEventNight,

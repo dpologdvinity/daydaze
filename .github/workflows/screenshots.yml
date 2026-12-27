@@ -6,7 +6,7 @@ run-name: "Screenshots: ${{ github.head_ref || github.ref_name }} (${{ inputs.sh
 # By hand (also from mobile web: Actions > Screenshots > Run workflow):
 #   gh workflow run screenshots.yml --ref feat/x -f shots="yacht spot=pulse room=city&at=10,5&turn=4"
 #   gh run download <id> -n screenshots -D /tmp/shots-<id>
-# Tokens (scripts/shot-plan.ts): registry names from scripts/screenshots.ts,
+# Tokens (scripts/shots/shot-plan.ts): registry names from scripts/shots/screenshots.ts,
 # raw queries of client URL flags, and the presets all-rooms, all-spots, tour.
 # A push to main that can change the game reshoots the tour.
 on:
@@ -99,7 +99,7 @@ jobs:
           node-version-file: .nvmrc
       - id: plan
         run: |
-          matrix=$(node --experimental-strip-types scripts/screenshots.ts --matrix "$SHOTS" "$SHARDS")
+          matrix=$(node --experimental-strip-types scripts/shots/screenshots.ts --matrix "$SHOTS" "$SHARDS")
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
         env:
           SHOTS: ${{ inputs.shots || 'tour' }}
@@ -140,7 +140,7 @@ jobs:
           read -r -a shot_args <<< "$SHOTS"
           failed=0
           if [ "${#shot_args[@]}" -gt 0 ]; then
-            node --experimental-strip-types scripts/screenshots.ts "${shot_args[@]}" || failed=1
+            node --experimental-strip-types scripts/shots/screenshots.ts "${shot_args[@]}" || failed=1
           fi
           # every PNG this run wrote, strips and lineup shots included
           find docs/screenshots -name '*.png' -newer /tmp/started -exec cp {} shots-out/ \;
@@ -208,7 +208,7 @@ jobs:
       - env:
           REF: ${{ github.head_ref || github.ref_name }}
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA"
+        run: node --experimental-strip-types scripts/shots/shot-plan.ts --gallery shots "$REF" "$SHA"
       - name: Require captured images
         run: compgen -G 'shots/*.png' > /dev/null
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -265,7 +265,7 @@ jobs:
           for p in pathlib.Path(sys.argv[1]).glob("*.png"):
               Image.open(p).convert("RGB").save(p.with_suffix(".jpg"), quality=85)
               p.unlink()' "site/$slug"
-            node --experimental-strip-types scripts/shot-plan.ts --gallery "site/$slug" "$REF" "$SHA"
+            node --experimental-strip-types scripts/shots/shot-plan.ts --gallery "site/$slug" "$REF" "$SHA"
             rm -f "site/$slug/stats.jsonl"
             # drop the folders of branches that are gone
             branches=$(git ls-remote --heads origin | sed 's|.*refs/heads/||' | slugify)
@@ -313,7 +313,7 @@ jobs:
           if [ "$IS_PR" = "true" ] && [ -d /tmp/pil ] && git fetch --depth 1 origin screenshots 2>/dev/null; then
             rm -rf /tmp/baseline && mkdir -p /tmp/baseline
             git archive FETCH_HEAD main 2>/dev/null | tar -x -C /tmp/baseline --strip-components=1 2>/dev/null || true
-            if /tmp/pil/bin/python scripts/shot-diff.py shots /tmp/baseline > shots/diff.json; then
+            if /tmp/pil/bin/python scripts/shots/shot-diff.py shots /tmp/baseline > shots/diff.json; then
               diff_args=(--diff shots/diff.json)
               all_unchanged=$(node -e '
                 const d = JSON.parse(require("fs").readFileSync("shots/diff.json", "utf8"));
@@ -323,7 +323,7 @@ jobs:
               echo "all-unchanged=$all_unchanged" >> "$GITHUB_OUTPUT"
             fi
           fi
-          node --experimental-strip-types scripts/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" "${diff_args[@]}" > gallery.md
+          node --experimental-strip-types scripts/shots/shot-plan.ts --gallery shots "$REF" "$SHA" "$base" "${diff_args[@]}" > gallery.md
           cat gallery.md >> "$GITHUB_STEP_SUMMARY"
           { echo "gallery<<__GALLERY__"; cat gallery.md; echo "__GALLERY__"; } >> "$GITHUB_OUTPUT"
       # A PR re-run reuses shard artifacts from the earlier attempt. If one
