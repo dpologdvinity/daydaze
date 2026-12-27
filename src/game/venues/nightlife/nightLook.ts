@@ -218,3 +218,49 @@ export function activeWalkInDecorVenue(
   if (!embeddedDecorAllowed(decor)) return null;
   return mountedVenue;
 }
+
+/** Clamped sprite size and center bounds for cloud particles inside a walk-in. */
+export type CloudBounds = {
+  size: number;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z0: number;
+  z1: number;
+};
+
+/**
+ * Keeps an embedded walk-in's cloud sprites (including twinkle scale and
+ * sprite radius) inside `box` so particles cannot appear through storefront
+ * walls, the floor, or the ceiling.
+ */
+export function embeddedCloudBounds(
+  box: DecorBox,
+  baseSize: number,
+  twinkle: number,
+  yRange: readonly [number, number],
+): CloudBounds {
+  const width = Math.max(0, box.x1 - box.x0);
+  const depth = Math.max(0, box.z1 - box.z0);
+  const scale = 1 + Math.max(0, twinkle);
+  const maxSpan = Math.min(width, depth, Math.max(0, box.air));
+  const size = Math.min(Math.max(0, baseSize), maxSpan / scale);
+  const half = (size * scale) / 2;
+  const xMid = (box.x0 + box.x1) / 2;
+  const zMid = (box.z0 + box.z1) / 2;
+  const x0 = Math.min(xMid, box.x0 + half);
+  const x1 = Math.max(xMid, box.x1 - half);
+  const z0 = Math.min(zMid, box.z0 + half);
+  const z1 = Math.max(zMid, box.z1 - half);
+  const yFloor = Math.min(box.air / 2, half);
+  const yCeil = Math.max(yFloor, box.air - half);
+  const y0 = Math.min(yCeil, Math.max(yFloor, yRange[0] * box.air));
+  const y1 = Math.max(y0, Math.min(yCeil, yRange[1] * box.air));
+  return { size, x0, x1, y0, y1, z0, z1 };
+}
+
+/** Clamps `v` into `[min, max]`. */
+export function clampAxis(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}

@@ -8,9 +8,11 @@ import {
   activeWalkInDecorVenue,
   CANNON_PERIOD,
   cannonAge,
+  clampAxis,
   confettiAt,
   DEFAULT_DECOR_AIR,
   decorBox,
+  embeddedCloudBounds,
   embeddedDecorAllowed,
   laserAim,
   NIGHT_LOOKS,
@@ -169,4 +171,42 @@ test("activeWalkInDecorVenue requires standing inside the mounted venue with all
   assert.equal(activeWalkInDecorVenue("karaoke", "karaoke", undefined), null);
   // outdoor star dome stays out of walk-ins
   assert.equal(activeWalkInDecorVenue("karaoke", "karaoke", "stars"), null);
+});
+
+test("embeddedCloudBounds keeps sprite dimensions and vertical band inside the walk-in box", () => {
+  const boba = WALK_INS.find((w) => w.venue === "boba-matcha");
+  assert.ok(boba);
+  const box = decorBox(boba.floor.walk, boba.shell.height);
+  // petals (baseSize 0.17 * 1.6 = 0.272, no twinkle, y: [0.1, 1])
+  const petals = embeddedCloudBounds(box, 0.17 * 1.6, 0, [0.1, 1]);
+  assert.ok(Math.abs(petals.size - 0.272) < 1e-9);
+  const pHalf = petals.size / 2;
+  assert.ok(petals.x0 >= box.x0 + pHalf - 1e-9);
+  assert.ok(petals.x1 <= box.x1 - pHalf + 1e-9);
+  assert.ok(petals.z0 >= box.z0 + pHalf - 1e-9);
+  assert.ok(petals.z1 <= box.z1 - pHalf + 1e-9);
+  assert.ok(petals.y0 >= pHalf - 1e-9);
+  assert.ok(petals.y1 <= box.air - pHalf + 1e-9);
+
+  // fireflies with twinkle (0.2 * 1.6 = 0.32, twinkle 0.7) keep peak radius inside
+  const fireflies = embeddedCloudBounds(box, 0.2 * 1.6, 0.7, [0.1, 0.7]);
+  const fHalf = (fireflies.size * 1.7) / 2;
+  assert.ok(fireflies.x0 >= box.x0 + fHalf - 1e-9);
+  assert.ok(fireflies.x1 <= box.x1 - fHalf + 1e-9);
+  assert.ok(fireflies.y0 >= fHalf - 1e-9);
+  assert.ok(fireflies.y1 <= box.air - fHalf + 1e-9);
+
+  // oversized fog sprites (3.2 * 1.6 = 5.12) shrink to fit inside the 2.65m air height
+  const fog = embeddedCloudBounds(box, 3.2 * 1.6, 0, [0, 0.14]);
+  assert.equal(fog.size, box.air);
+  assert.equal(fog.y0, box.air / 2);
+  assert.equal(fog.y1, box.air / 2);
+  assert.ok(fog.x0 >= box.x0 + fog.size / 2 - 1e-9);
+  assert.ok(fog.x1 <= box.x1 - fog.size / 2 + 1e-9);
+});
+
+test("clampAxis constrains drifted particle coordinates to bounds", () => {
+  assert.equal(clampAxis(-5, -3.5, 3.5), -3.5);
+  assert.equal(clampAxis(5, -3.5, 3.5), 3.5);
+  assert.equal(clampAxis(1.2, -3.5, 3.5), 1.2);
 });
