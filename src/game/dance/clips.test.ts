@@ -2,7 +2,7 @@
 // baked, nothing plays before its file loads, and walk and jog switching.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GAIT_LIST, gaitOf } from "../gaits.ts";
+import { GAIT_LIST, gaitOf } from "../avatar/gaits.ts";
 import {
   IDLE_CLIPS,
   LEAN_CLIP,

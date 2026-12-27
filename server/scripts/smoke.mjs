@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { cityPoint, WALK_INS } from "../../src/game/city/walkIns.ts";
-import { DEFAULT_LOOK } from "../../src/game/look.ts";
+import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
 import { createApi } from "../../src/net/client/api.ts";
 import { OnlineSession } from "../../src/net/client/OnlineSession.ts";

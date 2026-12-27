@@ -20,7 +20,7 @@ import {
   STOOL_ZS,
   TABLES,
 } from "../../game/venues/nightlife/jazzClub.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";

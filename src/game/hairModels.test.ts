@@ -13,7 +13,7 @@ import {
   hairModelOf,
   hasOriginalHairColor,
   hairColorForStyle,
-} from "./look.ts";
+} from "./avatar/look.ts";
 
 test("every hair style has all four model files", () => {
   const missing: string[] = [];

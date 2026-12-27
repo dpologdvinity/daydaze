@@ -6,7 +6,7 @@
 // timing and release live in the HUD and src/game/crime/.
 
 import { Suspense, useMemo } from "react";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import { Kit } from "./food/real/kit.ts";

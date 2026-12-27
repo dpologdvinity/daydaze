@@ -4,7 +4,7 @@
 // doll's own mocap clips. Pure data: the bake reads it through
 // art/crowd/paint.ts, the client draws the files it names.
 
-import type { Figure, Look } from "../look.ts";
+import type { Figure, Look } from "../avatar/look.ts";
 
 export const CROWD_LOOKS = [
   "female-a",

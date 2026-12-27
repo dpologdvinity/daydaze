@@ -13,7 +13,7 @@ import {
   depthAt,
 } from "../../game/venues/water/openWater.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";

@@ -17,8 +17,8 @@ import {
   DEFAULT_LOOK,
   encodeFace,
   type Face,
-} from "../../src/game/look.ts";
-import { GARMENTS } from "../../src/game/wardrobe.ts";
+} from "../../src/game/avatar/look.ts";
+import { GARMENTS } from "../../src/game/avatar/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import { SEATS, homeSeats } from "../../src/game/seats.ts";
 import { CHAT_GROUPS } from "../../src/game/city/chatGroups.ts";

@@ -8,7 +8,7 @@ import {
   EYE_SHAPES,
   LIP_SHAPES,
   encodeFace,
-} from "../../src/game/look.ts";
+} from "../../src/game/avatar/look.ts";
 
 const base = process.env.BASE_URL ?? "http://localhost:5195";
 const output = new URL("../../public/closet/", import.meta.url);

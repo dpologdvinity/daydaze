@@ -6,9 +6,9 @@ import {
   MAX_NAME,
   saveLook,
   type ClosetSave,
-} from "../../game/closet.ts";
-import type { BodyShape } from "../../game/body.ts";
-import type { Look, SwimLook } from "../../game/look.ts";
+} from "../../game/avatar/closet.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
+import type { Look, SwimLook } from "../../game/avatar/look.ts";
 import { unlockedLook } from "../../game/economy/shop.ts";
 
 export function SavedLooks({

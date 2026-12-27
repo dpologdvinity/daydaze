@@ -22,7 +22,7 @@ import {
   TUB,
   TUB_RIM,
 } from "../../game/minigames/hotelRooftop.ts";
-import type { Look, SwimLook } from "../../game/look.ts";
+import type { Look, SwimLook } from "../../game/avatar/look.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";

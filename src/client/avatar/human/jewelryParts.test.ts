@@ -2,7 +2,7 @@
 // every part role gets a bucket and color (a stoneless stone part is metal).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NO_JEWELRY, wearPiece } from "../../../game/jewelry.ts";
+import { NO_JEWELRY, wearPiece } from "../../../game/avatar/jewelry.ts";
 import {
   METAL_COLORS,
   STONE_COLORS,

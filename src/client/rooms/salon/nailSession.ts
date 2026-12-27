@@ -8,7 +8,7 @@ import {
   sessionOver,
   type Nail,
   type Session,
-} from "../../../game/nails.ts";
+} from "../../../game/avatar/nails.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

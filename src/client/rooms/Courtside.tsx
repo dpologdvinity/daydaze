@@ -13,7 +13,7 @@ import {
   PRO,
   YOU,
 } from "../../game/venues/outdoors/courtside.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { sideOf } from "../../game/minigames/tennis.ts";
 import { useReducedMotion } from "../motion.ts";

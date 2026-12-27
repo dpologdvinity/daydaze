@@ -2,8 +2,8 @@
 // nose, lips), tinted to the look's skin and lip colors.
 import * as THREE from "three";
 import { makeCanvas } from "../canvas.ts";
-import { BROWS, DEFAULT_LOOK, LIPS, isColor } from "../../game/look.ts";
-import { BROW_DESIGNS, browRise } from "../../game/brows.ts";
+import { BROWS, DEFAULT_LOOK, LIPS, isColor } from "../../game/avatar/look.ts";
+import { BROW_DESIGNS, browRise } from "../../game/avatar/brows.ts";
 
 // The face canvas is a window onto the 1024px template's coordinate space.
 // Head UVs are planar-projected into the same window (see Doll.tsx), so

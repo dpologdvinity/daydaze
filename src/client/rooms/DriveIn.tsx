@@ -14,7 +14,7 @@ import {
   SCREEN,
   TABLES,
 } from "../../game/venues/outdoors/driveIn.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";

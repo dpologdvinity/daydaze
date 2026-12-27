@@ -1,6 +1,10 @@
 // Eyebrow silhouettes use the same curves as the character's painted brows.
-import { BROW_DESIGNS, browRise, type BrowDesign } from "../../game/brows.ts";
-import { BROWS, type Look } from "../../game/look.ts";
+import {
+  BROW_DESIGNS,
+  browRise,
+  type BrowDesign,
+} from "../../game/avatar/brows.ts";
+import { BROWS, type Look } from "../../game/avatar/look.ts";
 import { onRadioKeyDown } from "./controls.tsx";
 
 function outline(brow: BrowDesign): string {

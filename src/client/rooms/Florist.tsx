@@ -15,7 +15,7 @@ import {
   COUNTER_TOP,
   BOUQUET_SPOT,
 } from "../../game/venues/dining/floristShop.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { isMesh } from "../world/guards.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";

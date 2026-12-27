@@ -3,7 +3,7 @@
 import { Stars } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense } from "react";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   COVE_DECOR,
   COVE_ROCKS,
