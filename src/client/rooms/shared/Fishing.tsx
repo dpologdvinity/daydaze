@@ -6,7 +6,7 @@ import {
   FISHING_SPOTS,
   type FishingSpotId,
 } from "../../../game/minigames/fishing.ts";
-import type { FishKind } from "../../../game/creatures.ts";
+import type { FishKind } from "../../../game/venues/outdoors/creatures.ts";
 import { Creature } from "../../creatures/Creature.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";

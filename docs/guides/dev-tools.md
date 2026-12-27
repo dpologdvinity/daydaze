@@ -254,7 +254,7 @@ The gallery keeps only each live branch's latest shots, as JPEGs, and the
 release on
 [`dpologdvinity/daydaze-artifacts`](https://github.com/dpologdvinity/daydaze-artifacts/releases),
 tagged `<screenshots|recording>-<branch>-<sha>-<run>-<attempt>`
-(`scripts/archive-run.sh`). The upload needs the `ARTIFACTS_TOKEN` repo
+(`scripts/ci/archive-run.sh`). The upload needs the `ARTIFACTS_TOKEN` repo
 secret; without it, the step warns and skips.
 
 ## Character appearance gallery

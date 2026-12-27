@@ -51,7 +51,7 @@ import type { PhotoContext } from "../../game/photoAssignments.ts";
 import { cityHour, readWeather } from "../city/daylight.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
-import { STORES as GALLERIA_STORES } from "../../game/galleria.ts";
+import { STORES as GALLERIA_STORES } from "../../game/venues/outdoors/galleria.ts";
 import {
   CocktailIcon,
   CollectionsIcon,

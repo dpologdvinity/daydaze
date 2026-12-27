@@ -16,7 +16,7 @@ import {
   type GardenStem,
   type ArrangementOutcome,
 } from "../../../game/gardenBouquets.ts";
-import type { GardenSave } from "../../../game/garden.ts";
+import type { GardenSave } from "../../../game/venues/outdoors/garden.ts";
 
 const stems = Object.keys(GARDEN_STEMS).filter((stem): stem is GardenStem =>
   Object.hasOwn(GARDEN_STEMS, stem),

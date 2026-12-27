@@ -5,7 +5,11 @@
 // glasses, a distant water tower. The sky, light and skyline are RoofSky.
 // Models (stools, tables, planters) and the fire pit are in ../RooftopBar.tsx.
 
-import { BAR, HIGH_TABLES, KIOSK } from "../../../game/rooftop.ts";
+import {
+  BAR,
+  HIGH_TABLES,
+  KIOSK,
+} from "../../../game/venues/nightlife/rooftop.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

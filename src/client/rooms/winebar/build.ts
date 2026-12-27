@@ -6,7 +6,11 @@
 // barrels, cheese box, chairs) are placed in ../WineBar.tsx.
 
 import * as THREE from "three";
-import { BAR, BARRELS, BOUNDS } from "../../../game/wineBar.ts";
+import {
+  BAR,
+  BARRELS,
+  BOUNDS,
+} from "../../../game/venues/nightlife/wineBar.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

@@ -7,7 +7,7 @@
 // are Dome.tsx's.
 
 import * as THREE from "three";
-import { COURT, SCORER } from "../../../game/dome.ts";
+import { COURT, SCORER } from "../../../game/venues/outdoors/dome.ts";
 import { CYL, Kit } from "../food/real/kit.ts";
 import { canvasTex, hdr } from "../shared/materials.ts";
 import type { Bank } from "../shared/Stands.tsx";

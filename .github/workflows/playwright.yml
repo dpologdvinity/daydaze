@@ -63,7 +63,7 @@ jobs:
               run=false
               run_minigames=false
               echo "Dependabot PR: skipping browser tests on PR branch; will run on main after merge."
-            elif [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
+            elif [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               run_minigames=false
               echo "Docs-only change: skipping the browser tests."
@@ -79,7 +79,7 @@ jobs:
               [ -n "$map_run" ] && gh run download "$map_run" -p 'test-map-*' -D /tmp/test-map || echo "No test map from main yet."
               if [ "$(bash scripts/main-merged-only.sh "$HEAD_SHA")" = true ]; then
                 echo "Browser tests passed before the merge from main: checking catch-up selection."
-                pick=$(bash scripts/catch-up-pick.sh "$HEAD_SHA" /tmp/test-map "$GITHUB_SHA")
+                pick=$(bash scripts/ci/catch-up-pick.sh "$HEAD_SHA" /tmp/test-map "$GITHUB_SHA")
                 { echo '### Browser test selection (catch-up)'; echo "Only the tests both this PR and the newly merged main reach: \`$(echo "$pick" | cut -c1-200)\`"; } >> "$GITHUB_STEP_SUMMARY"
               else
                 pick=$(BASE_REV=HEAD^1 node --experimental-strip-types scripts/select-tests.ts /tmp/test-map < /tmp/changed.txt 2> /tmp/why.txt)

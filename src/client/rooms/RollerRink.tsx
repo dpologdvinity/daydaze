@@ -14,7 +14,7 @@ import {
   RINK,
   SNACK,
   ARCADE,
-} from "../../game/rollerRink.ts";
+} from "../../game/venues/outdoors/rollerRink.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";

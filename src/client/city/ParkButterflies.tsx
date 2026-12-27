@@ -2,7 +2,7 @@
 // park's lawns, out only by day and only while the player is near a flock.
 
 import type { JSX } from "react";
-import { PARK_FLOCKS } from "../../game/butterflies.ts";
+import { PARK_FLOCKS } from "../../game/venues/outdoors/butterflies.ts";
 import { Butterflies } from "../world/Butterflies.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDaylight } from "./daylight.ts";

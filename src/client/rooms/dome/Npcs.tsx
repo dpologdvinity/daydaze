@@ -5,7 +5,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, type JSX } from "react";
 import * as THREE from "three";
-import { BENCH_X, COURT } from "../../../game/dome.ts";
+import { BENCH_X, COURT } from "../../../game/venues/outdoors/dome.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/look.ts";
 import type { Vec2 } from "../../../game/walk.ts";

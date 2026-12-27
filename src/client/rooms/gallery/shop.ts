@@ -6,7 +6,7 @@
 // labels, bench and plinths are drawn by Gallery.tsx.
 
 import * as THREE from "three";
-import { BOUNDS, DESK } from "../../../game/gallery.ts";
+import { BOUNDS, DESK } from "../../../game/venues/outdoors/gallery.ts";
 import { CYL, DOWN, FACE, HAND, Kit, PRINT, seeded } from "../food/real/kit.ts";
 import { canvasTex, hdr } from "../shared/materials.ts";
 import { atlas, fit, STICK } from "../real/shop.ts";

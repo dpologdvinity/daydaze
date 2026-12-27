@@ -15,7 +15,11 @@ import {
   withPhotoAssignments,
   type PhotoAssignmentId,
 } from "./photoAssignments.ts";
-import { cleanFarm, createDefaultFarm, type FarmSave } from "./farm.ts";
+import {
+  cleanFarm,
+  createDefaultFarm,
+  type FarmSave,
+} from "./venues/outdoors/farm.ts";
 import { cleanTrailJournal, type TrailJournal } from "./museumTrails.ts";
 import { cleanRestoration, type Restoration } from "./restoration.ts";
 import {
@@ -24,7 +28,11 @@ import {
   type CarMeetJournal,
 } from "./city/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./venues/dining/florist.ts";
-import { cleanGarden, createDefaultGarden, type GardenSave } from "./garden.ts";
+import {
+  cleanGarden,
+  createDefaultGarden,
+  type GardenSave,
+} from "./venues/outdoors/garden.ts";
 import {
   cleanGiftDay,
   cleanInventory,
@@ -93,7 +101,7 @@ import {
 } from "./progression/hobbyMilestones.ts";
 import { cleanBests, type Bests } from "./economy/prizes.ts";
 import { cleanNpcMemories, type NpcMemories } from "./social/npcMemory.ts";
-import { validatePet, type PetSave } from "./pet.ts";
+import { validatePet, type PetSave } from "./venues/outdoors/pet.ts";
 import {
   cleanGarageDamage,
   cleanParkedCar,

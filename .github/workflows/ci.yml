@@ -130,7 +130,7 @@ jobs:
           run=true
           if [ -n "$PR" ]; then
             bash scripts/pr-files.sh "$PR" > /tmp/changed.txt
-            if [ "$(node --experimental-strip-types scripts/docs-only.ts < /tmp/changed.txt)" = true ]; then
+            if [ "$(node --experimental-strip-types scripts/ci/docs-only.ts < /tmp/changed.txt)" = true ]; then
               run=false
               echo "Docs-only change: skipping build."
             fi

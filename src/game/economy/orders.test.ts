@@ -7,7 +7,7 @@ import { BOBA } from "../venues/dining/boba.ts";
 import { HALO_HALO } from "../minigames/haloHalo.ts";
 import { COOKOFF } from "../minigames/cookOff.ts";
 import { RAMEN } from "../minigames/ramen.ts";
-import { FEEDING } from "../feeding.ts";
+import { FEEDING } from "../venues/outdoors/feeding.ts";
 import {
   dump,
   MAX_TIP,
