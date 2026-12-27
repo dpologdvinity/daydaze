@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the crowd people (src/game/crowd.ts) end to end into
+# Builds the crowd people (src/game/social/crowd.ts) end to end into
 # public/models/crowd/: paints their faces with the game's own painter
 # (paint-run.ts), bakes each look and pose in Blender (build_crowd.py), then
 # compresses each bake (meshopt geometry, WebP texture: 512 px near, 256 far).
