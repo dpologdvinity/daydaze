@@ -158,6 +158,10 @@ test("at 13+ a gas-station counter is closed and a pouch in the save is hidden, 
   expect(errors).toEqual([]);
 });
 
+// Stand beside Dex on the sidewalk: teleporting onto DEALER_AT puts the
+// player inside her NPC solid (0.35 + 0.35 m), pushing x by 0.7 m.
+const DEALER_STAND_AT = [DEALER_AT[0], DEALER_AT[1] + 1.5] as const;
+
 test("the street dealer sells to an 18+ player into the pouch", async ({
   page,
 }) => {
@@ -169,7 +173,7 @@ test("the street dealer sells to an 18+ player into the pouch", async ({
     timeout: 240_000,
   });
   await expect(canvas).toHaveAttribute("data-player-x", /-?\d/);
-  await placeInCity(page, DEALER_AT);
+  await placeInCity(page, DEALER_STAND_AT);
   const shop = page.getByRole("region", { name: "Street dealer" });
   // a few strains a day: some of the day's four, whichever they are
   await expect(shop.getByRole("button", { name: /^Buy / })).toHaveCount(4);
@@ -187,7 +191,7 @@ test("at 13+ the street dealer's corner has no shop", async ({ page }) => {
     timeout: 240_000,
   });
   await expect(canvas).toHaveAttribute("data-player-x", /-?\d/);
-  await placeInCity(page, DEALER_AT);
+  await placeInCity(page, DEALER_STAND_AT);
   await expect(page.getByRole("region", { name: "Street dealer" })).toHaveCount(
     0,
   );
