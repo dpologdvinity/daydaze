@@ -16,7 +16,6 @@ import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
-  dequeueCourierSettle,
   dequeueScore,
   enqueueCourierSettle,
   enqueueScore,
@@ -336,14 +335,14 @@ function isPendingCourierSettle(v: unknown): v is PendingCourierSettle {
   );
 }
 
-function loadPendingCourier(): PendingCourierSettle[] {
+function loadPendingCourier(): PendingCourierSettle[] | null {
   try {
     const raw = localStorage.getItem(PENDING_COURIER_STORAGE);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter(isPendingCourierSettle) : [];
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -356,13 +355,35 @@ function savePendingCourier(queue: readonly PendingCourierSettle[]): void {
   }
 }
 
-let pendingCourier: PendingCourierSettle[] = loadPendingCourier();
+let pendingCourier: PendingCourierSettle[] = loadPendingCourier() ?? [];
 let flushingCourier = false;
 const inFlightCourierStarts = new Set<number>();
 const finishedBeforeClaim = new Map<
   number,
   { accountId: string; outcome: CourierResult; health: number }
 >();
+
+/** Reloads the persisted queue before mutating so concurrent tabs and
+ * overlapping enqueue/flush calls do not overwrite each other's entries. */
+function updatePendingCourier(
+  update: (queue: PendingCourierSettle[]) => PendingCourierSettle[],
+): PendingCourierSettle[] {
+  const latest = loadPendingCourier() ?? pendingCourier;
+  const next = update(latest);
+  pendingCourier = next;
+  savePendingCourier(next);
+  return next;
+}
+
+function withoutCourierClaim(
+  queue: readonly PendingCourierSettle[],
+  accountId: string,
+  claimId: string,
+): PendingCourierSettle[] {
+  return queue.filter(
+    (entry) => !(entry.accountId === accountId && entry.claimId === claimId),
+  );
+}
 
 /** Requests a server-issued contract id for a newly accepted courier run. If
  * the run already finished before the id returned, settles it immediately. */
@@ -396,8 +417,9 @@ export async function startCourierContract(
   }
 }
 
-/** Settles a server-issued courier contract for Street XP. Transient failures
- * are persisted and retried safely because settlement is idempotent. */
+/** Settles a server-issued courier contract for Street XP. The settlement is
+ * persisted before sending and removed only after a definitive response, so
+ * reloads or transient failures stay recoverable and idempotent. */
 export async function reportCourierSettle(
   claimId: string,
   outcome: CourierResult,
@@ -407,6 +429,9 @@ export async function reportCourierSettle(
   const session = onlineSession();
   const id = current();
   if (!session || !id || !isCourierClaimId(claimId)) return;
+  updatePendingCourier((queue) =>
+    enqueueCourierSettle(queue, { accountId: id, claimId, outcome, health }),
+  );
   const adoptNow = inOrder(id, adopt);
   const reply = await forAccount(id, () =>
     session.progress.settleCourier(claimId, outcome, health),
@@ -414,19 +439,13 @@ export async function reportCourierSettle(
   if (current() !== id) return;
   if (reply.ok) {
     adoptNow(reply.value);
-    pendingCourier = pendingCourier.filter(
-      (entry) => !(entry.accountId === id && entry.claimId === claimId),
+    const remaining = updatePendingCourier((queue) =>
+      withoutCourierClaim(queue, id, claimId),
     );
-    savePendingCourier(pendingCourier);
-    if (pendingCourier.length > 0) void flushCourierSettlements(adopt);
-  } else if (isTransient(reply)) {
-    pendingCourier = enqueueCourierSettle(pendingCourier, {
-      accountId: id,
-      claimId,
-      outcome,
-      health,
-    });
-    savePendingCourier(pendingCourier);
+    if (remaining.some((entry) => entry.accountId === id))
+      void flushCourierSettlements(adopt);
+  } else if (!isTransient(reply)) {
+    updatePendingCourier((queue) => withoutCourierClaim(queue, id, claimId));
   }
 }
 
@@ -451,11 +470,13 @@ export function reportCourierFinish(
 export async function flushCourierSettlements(adopt: Adopt): Promise<void> {
   const session = onlineSession();
   const id = current();
-  if (!session || !id || flushingCourier || pendingCourier.length === 0) return;
+  if (!session || !id || flushingCourier) return;
+  pendingCourier = loadPendingCourier() ?? pendingCourier;
+  const snapshot = pendingCourier.filter((entry) => entry.accountId === id);
+  if (snapshot.length === 0) return;
   flushingCourier = true;
   try {
-    for (const next of [...pendingCourier]) {
-      if (next.accountId !== id) continue;
+    for (const next of snapshot) {
       const adoptNow = inOrder(id, adopt);
       const reply = await forAccount(id, () =>
         session.progress.settleCourier(next.claimId, next.outcome, next.health),
@@ -463,8 +484,9 @@ export async function flushCourierSettlements(adopt: Adopt): Promise<void> {
       if (current() !== id) return;
       if (reply.ok) adoptNow(reply.value);
       else if (isTransient(reply)) return;
-      pendingCourier = dequeueCourierSettle(pendingCourier, next);
-      savePendingCourier(pendingCourier);
+      updatePendingCourier((queue) =>
+        withoutCourierClaim(queue, next.accountId, next.claimId),
+      );
     }
   } finally {
     flushingCourier = false;

@@ -256,4 +256,42 @@ if (IN_ONLINE_CHILD) {
       progress.settleCourier = origSettle;
     }
   });
+
+  test("settlements persist before send, survive cross-tab writes, and clear on final refusal", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const claimId = "c_1111222233334444";
+    const otherTabEntry = {
+      accountId: "u_other_tab",
+      claimId: "c_9999888877776666",
+      outcome: "delivered" as const,
+      health: 90,
+    };
+    const progress = session.progress;
+    const origSettle = progress.settleCourier;
+    let sawPersistedInFlight = false;
+    progress.settleCourier = async (id) => {
+      const raw = storage.get("daydaze.pendingCourier.v1");
+      sawPersistedInFlight = typeof raw === "string" && raw.includes(id);
+      // Simulate another tab persisting its own entry while our request is in flight.
+      storage.set(
+        "daydaze.pendingCourier.v1",
+        JSON.stringify([
+          { accountId: runner.id, claimId, outcome: "delivered", health: 60 },
+          otherTabEntry,
+        ]),
+      );
+      return { ok: false, status: 422, error: "refused" };
+    };
+    try {
+      await reportCourierSettle(claimId, "delivered", 60, () => {});
+      assert.equal(sawPersistedInFlight, true);
+      const remaining: unknown = JSON.parse(
+        storage.get("daydaze.pendingCourier.v1") ?? "[]",
+      );
+      assert.deepEqual(remaining, [otherTabEntry]);
+    } finally {
+      progress.settleCourier = origSettle;
+    }
+  });
 }

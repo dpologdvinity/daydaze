@@ -2235,21 +2235,49 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   );
   assert.equal((await loadProgress(db, "u_race", "Racer")).state.xp.street, 50);
 
-  // Starting a new contract abandons the prior active contract.
-  const old = await issueCourierContract(db, "u_race", 0, drop, NOW + 10_000);
+  // Starting a new contract preserves an unexpired prior contract whose
+  // settlement may still be queued, and abandons only expired contracts.
+  const recent = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 10_000,
+  );
   const fresh = await issueCourierContract(db, "u_race", 0, drop, NOW + 11_000);
-  assert.ok(old && fresh);
-  const abandoned = await settleCourierContract(
+  assert.ok(recent && fresh);
+  const stillPending = await settleCourierContract(
     db,
     "u_race",
     "Racer",
-    old.id,
+    recent.id,
     "delivered",
-    100,
+    20,
     NOW + 12_000,
   );
-  assert.ok(abandoned && abandoned !== "busy");
-  assert.equal(abandoned.result.gained, 0);
+  assert.ok(stillPending && stillPending !== "busy");
+  assert.equal(stillPending.result.gained, 10);
+
+  const expiredOld = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 15_000,
+  );
+  assert.ok(expiredOld);
+  const replacement = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    expiredOld.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.ok(replacement);
+  const abandonedRow = sqlite
+    .prepare("SELECT status FROM courier_contracts WHERE id = ?")
+    .get(expiredOld.id);
+  assert.equal(abandonedRow?.status, "abandoned");
 
   // Delivery past grace settles expired with 0 XP and cannot be replayed.
   const late = await settleCourierContract(

@@ -30,6 +30,7 @@ import {
   applyCourierSettle,
   applyHobbyMilestones,
   applyScore,
+  COURIER_SETTLE_GRACE_MS,
   importGuestProgress,
   progressionOf,
   parseCourierContractRow,
@@ -638,8 +639,9 @@ export async function persistAccountSave(
   return result === "busy" ? "busy" : result.save;
 }
 
-/** Issues a unique server-owned contract id for a valid courier route. Any
- * previous active contract for the same account is marked abandoned. */
+/** Issues a unique server-owned contract id for a valid courier route. Only
+ * expired active contracts are marked abandoned so pending settlements for
+ * recently finished contracts can still resolve. */
 export async function issueCourierContract(
   db: Db,
   userId: string,
@@ -655,9 +657,9 @@ export async function issueCourierContract(
       .prepare(
         `UPDATE courier_contracts
             SET status = 'abandoned', settled_at = ?
-          WHERE user_id = ? AND status = 'active'`,
+          WHERE user_id = ? AND status = 'active' AND ends_at + ? < ?`,
       )
-      .bind(now, userId),
+      .bind(now, userId, COURIER_SETTLE_GRACE_MS, now),
     db
       .prepare(
         `INSERT INTO courier_contracts
