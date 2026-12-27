@@ -10,7 +10,7 @@ import {
   COUNTER,
   TROPHY_SPOT as ARCADE_TROPHY,
 } from "./venues/water/boardwalkArcade.ts";
-import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./catwalk.ts";
+import { TROPHY_DISPLAY as CATWALK_TROPHY } from "./events/catwalk.ts";
 import { ROOMS, type RoomId } from "./rooms.ts";
 import { MIC } from "./karaoke/karaoke.ts";
 import { DROP_IN, TROPHY_SPOT as SKATE_TROPHY } from "./skatepark.ts";

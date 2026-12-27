@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { DEPTH, NERVE, runScore } from "../../../game/hauntedRun.ts";
+import { DEPTH, NERVE, runScore } from "../../../game/events/hauntedRun.ts";
 import { useNow } from "../shared/useNow.ts";
 import { escape, leave, pick, start, tick } from "./escapeSession.ts";
 

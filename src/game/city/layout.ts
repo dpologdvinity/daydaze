@@ -43,7 +43,7 @@ import {
   ARCADE_DOOR,
   SPAWN as ARCADE_SPAWN,
 } from "../venues/nightlife/arcadeBar.ts";
-import { CATWALK_DOOR, SPAWN as CATWALK_SPAWN } from "../catwalk.ts";
+import { CATWALK_DOOR, SPAWN as CATWALK_SPAWN } from "../events/catwalk.ts";
 import {
   LINKS_DOOR,
   SPAWN as LINKS_SPAWN,

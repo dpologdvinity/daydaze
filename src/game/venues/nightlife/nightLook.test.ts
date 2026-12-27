@@ -2,7 +2,7 @@
 // UV night get signatures, and lasers, cannons and confetti behave.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLUB_NIGHTS } from "../../events.ts";
+import { CLUB_NIGHTS } from "../../events/events.ts";
 import {
   CANNON_PERIOD,
   cannonAge,

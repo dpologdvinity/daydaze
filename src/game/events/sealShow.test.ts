@@ -6,9 +6,9 @@ import {
   judgesScore,
   newRoutine,
   press,
-} from "./minigames/gymnastics.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
+} from "../minigames/gymnastics.ts";
+import { areaOf, isBlocked } from "../area.ts";
+import { ROOMS } from "../rooms.ts";
 import { POOL, SEAL_SPOT, SHOW, SHOW_SECONDS } from "./sealShow.ts";
 
 test("the show's tricks come in order, inside its length", () => {

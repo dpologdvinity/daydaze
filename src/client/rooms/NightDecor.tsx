@@ -10,7 +10,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { type NightDecor as Decor } from "../../game/events.ts";
+import { type NightDecor as Decor } from "../../game/events/events.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { NIGHT_LOOKS } from "../../game/venues/nightlife/nightLook.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -3,7 +3,7 @@
 // pick of any index finds a line.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { WEDGES } from "../../game/gameShow.ts";
+import { WEDGES } from "../../game/events/gameShow.ts";
 import {
   HOST_LINES,
   HOST_MOMENTS,

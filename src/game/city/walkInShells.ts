@@ -26,7 +26,7 @@ import {
   PULSE_FLOOR,
   VELVET_ROOM_FLOOR,
 } from "../venues/nightlife/clubFloors.ts";
-import { POOL_BLOCKER } from "../sealShow.ts";
+import { POOL_BLOCKER } from "../events/sealShow.ts";
 import type { RoomId } from "../roomTypes.ts";
 import type { Vec2 } from "../walk.ts";
 
