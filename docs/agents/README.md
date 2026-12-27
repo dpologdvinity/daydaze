@@ -67,9 +67,9 @@ Right after a PR opens, in this order:
 
 The required `screenshot-review` check runs on every PR to `main`. Captures
 are opt-in: the PR description's `Shots:` line picks them (`Shots: none` or no
-line: nothing; `Shots: auto`: the file-based pick in `scripts/pr-shots.ts`;
+line: nothing; `Shots: auto`: the file-based pick in `scripts/shots/pr-shots.ts`;
 otherwise the listed registry names or raw queries, at most eight, parsed by
-`scripts/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
+`scripts/shots/pr-shot-request.ts`; the last `Shots:` line wins, and an unsafe or
 extra token fails selection so the mistake shows on the PR). Editing the
 description re-runs the workflow.
 A PR with no requested shots passes after selection; attach your own
@@ -79,7 +79,7 @@ armed while the check is pending. A new head needs a new capture and
 approval, except a catch-up merge from `main` that leaves the PR's own diff
 unchanged and brings in no file that maps to one of the PR's shots: that head
 passes with "Approval carried over from run N" and posts no new comment
-(`scripts/shot-carry-over.ts`). Every passing run with shots uploads a
+(`scripts/shots/shot-carry-over.ts`). Every passing run with shots uploads a
 `shot-approval` artifact (the PR's patch id and shots) for the next catch-up
 to compare against. If the lookup fails or anything is unsure, the PR gets a
 fresh capture and approval.

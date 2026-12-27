@@ -2,8 +2,8 @@
 # Publishes one merged PR's screenshots to the artifacts repo
 # (dpologdvinity/daydaze-artifacts) as JPEGs under
 # shots/<ISO week>/pr-<n>-<slug>/, with the README galleries rebuilt by
-# scripts/merged-shots.ts (#812). Called by merged-shots.yml:
-#   bash scripts/merged-shots.sh <pr-number>
+# scripts/shots/merged-shots.ts (#812). Called by merged-shots.yml:
+#   bash scripts/shots/merged-shots.sh <pr-number>
 # Runs inside GitHub Actions. Env:
 #   GH_TOKEN, GH_REPO   the workflow's token (actions and pull-requests read)
 #   ARTIFACTS_TOKEN     contents write on the artifacts repo; unset warns and skips

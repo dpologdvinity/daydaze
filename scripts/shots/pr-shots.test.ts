@@ -35,9 +35,9 @@ test("the picker reads both NUL-delimited and newline-delimited paths on stdin",
   for (const delimiter of ["\0", "\n"]) {
     const shots = execFileSync(
       process.execPath,
-      ["--experimental-strip-types", "scripts/pr-shots.ts"],
+      ["--experimental-strip-types", "scripts/shots/pr-shots.ts"],
       {
-        cwd: new URL("../", import.meta.url),
+        cwd: new URL("../../", import.meta.url),
         encoding: "utf8",
         input: ["README.md", "src/client/ui/CityMap.tsx", ""].join(delimiter),
       },
@@ -143,8 +143,8 @@ test("knownShots expands a list mapped into a templated name", () => {
   ]);
 });
 
-test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () => {
-  const src = readFileSync("scripts/screenshots.ts", "utf8");
+test("knownShots extracts helper-defined shots from scripts/shots/screenshots.ts", () => {
+  const src = readFileSync("scripts/shots/screenshots.ts", "utf8");
   const shots = knownShots(src);
   assert.ok(shots.includes("dance-headspin"));
   assert.ok(shots.includes("apartment-furnished"));
@@ -158,7 +158,9 @@ test("knownShots extracts helper-defined shots from scripts/screenshots.ts", () 
 });
 
 test("the imported food vendor models select their dedicated street views", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(
     pickShots(["public/models/meshy/street/ny-hotdog-cart-lo.glb"], known),
     ["street-food-cart", "street-food-cart-high"],
@@ -196,7 +198,9 @@ test("the imported food vendor models select their dedicated street views", () =
 });
 
 test("the grow station's models select the normal, closer and higher-quality shots", () => {
-  const shots = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const shots = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   const picked = pickShots(
     [
       "public/models/home-grow/cannabis-mature-hq.glb",
@@ -221,7 +225,9 @@ test("the grow station's models select the normal, closer and higher-quality sho
 });
 
 test("the fruit stand distance model selects a close street view", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(
     pickShots(["public/models/meshy/street/fruit-stand-lo.glb"], known),
     ["fruit-stand-detail", "fruit-stand-detail-high"],
@@ -410,7 +416,9 @@ test("on-demand UI panels map to their respective shots", () => {
 });
 
 test("every component under src/client/ui/ has a mapped shot or is explicitly allowlisted", () => {
-  const allKnown = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const allKnown = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
 
   function findTsxFiles(dir: string): string[] {
     const entries = readdirSync(dir, { withFileTypes: true });
@@ -455,7 +463,7 @@ test("pickableShots keeps the known names pickShots can attach", () => {
 
 test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
   // the shot must really exist, or the CLI filters it out
-  const real = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const real = knownShots(readFileSync("scripts/shots/screenshots.ts", "utf8"));
   assert.ok(real.includes("city-walk-in-karaoke"));
   for (const f of [
     "src/game/city/walkIns.ts",
@@ -467,7 +475,9 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
 });
 
 test("a change to spot placement attaches the registered spot shots", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   for (const file of ["spots", "layout", "poles", "clutter", "streetPieces"]) {
     const got = pickShots([`src/game/city/${file}.ts`], known);
     assert.ok(got.includes("spot-pulse"), file);
@@ -476,7 +486,9 @@ test("a change to spot placement attaches the registered spot shots", () => {
 });
 
 test("the vending menu maps to a capture standing at the machine", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(pickShots(["src/client/vending/VendingMenu.tsx"], known), [
     "vending-menu",
   ]);
@@ -492,7 +504,9 @@ test("real facade code adds storefront window shots", () => {
 });
 
 test("doll body GLBs and build scripts pick shots matching their asset category", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   const bodyExpected = [
     "doll-straight-jeans-boots",
     "jewelry-sets-men",
@@ -541,7 +555,9 @@ test("doll body GLBs and build scripts pick shots matching their asset category"
 });
 
 test("specialized doll build scripts select the shots for their asset category", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   for (const [script, expected] of [
     [
       "jewelry.py",
@@ -576,7 +592,9 @@ test("specialized doll build scripts select the shots for their asset category",
 });
 
 test("specific doll GLBs emit targeted front and back lineup shots", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   const hair = pickShots(["public/models/doll/hair-bangs-top-knot.glb"], known);
   assert.deepEqual(hair, [
     "name=item-hair-bangs-top-knot-front&lineup=1&asset=hair-bangs-top-knot&adult=1&studio=1&cam=0,1.50,1.25&target=0,1.45,0",
@@ -657,7 +675,9 @@ test("specific doll GLBs emit targeted front and back lineup shots", () => {
 });
 
 test("courier jacket variants select their fitted outfit captures", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(
     pickShots(
       [
@@ -673,7 +693,9 @@ test("courier jacket variants select their fitted outfit captures", () => {
 });
 
 test("single-file room components map to their room shots", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
     "aquarium",
   ]);
@@ -700,7 +722,9 @@ test("single-file room components map to their room shots", () => {
 });
 
 test("UI stylesheets and avatar sub-areas map to what they style or render", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(pickShots(["src/client/ui/styles/closet.css"], known), [
     "closet-mirror",
     "closet-wardrobe",
@@ -726,14 +750,18 @@ test("UI stylesheets and avatar sub-areas map to what they style or render", () 
 });
 
 test("test-only files do not attach screenshots", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   assert.deepEqual(pickShots(["src/game/city/spots.test.ts"], known), []);
   assert.deepEqual(pickShots(["src/game/ubeBakery.test.ts"], known), []);
   assert.deepEqual(pickShots(["art/doll/blender/test_outfits.py"], known), []);
 });
 
 test("model, room and client visual directories are covered by PR screenshots", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   for (const [file, expected] of [
     ["public/models/doll/textures/doll-face.png", "doll-face"],
     ["public/models/doll/fishnet-mask.webp", "doll-tights"],
@@ -757,7 +785,9 @@ test("model, room and client visual directories are covered by PR screenshots", 
 });
 
 test("pickShots round-robins across files so one file does not crowd out another", () => {
-  const known = knownShots(readFileSync("scripts/screenshots.ts", "utf8"));
+  const known = knownShots(
+    readFileSync("scripts/shots/screenshots.ts", "utf8"),
+  );
   const got = pickShots(
     ["src/game/city/layout.ts", "src/client/rooms/Aquarium.tsx"],
     known,

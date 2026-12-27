@@ -3,7 +3,7 @@ name: merged-shots
 # (dpologdvinity/daydaze-artifacts) as JPEGs under
 # shots/<ISO week>/pr-<n>-<slug>/, with READMEs for the PR, the week and the
 # repo root, so the shots can be browsed on GitHub without downloading
-# anything (#812). scripts/merged-shots.sh does the work for one PR. A PR with
+# anything (#812). scripts/shots/merged-shots.sh does the work for one PR. A PR with
 # no screenshot run is logged and skipped. Run it by hand with a PR number to
 # backfill or redo one: it replaces that PR's folder.
 # Merges made by auto-merge (GITHUB_TOKEN) start no pull_request_target run,
@@ -76,6 +76,6 @@ jobs:
           fi
           status=0
           for pr in $prs; do
-            bash scripts/merged-shots.sh "$pr" || status=1
+            bash scripts/shots/merged-shots.sh "$pr" || status=1
           done
           exit $status
