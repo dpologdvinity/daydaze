@@ -10,13 +10,16 @@ import {
 import {
   COURIER_DEPOSIT,
   COURIER_DROPS,
+  COURIER_DURATION,
   COURIER_PICKUPS,
   COURIER_REWARD,
   acceptCourier,
+  attachCourierClaim,
   damageCourier,
   failCourier,
   finishCourier,
   nearCourierPickup,
+  pickCourierDrop,
 } from "../../game/city/courier.ts";
 import { playCourierCue } from "../../audio/courierSounds.ts";
 import { neighborhoodAt } from "../../game/city/cells.ts";
@@ -28,6 +31,12 @@ import { driving } from "../world/driving.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { courierHeat, lowerCourierHeat, crashHeat } from "../world/heat.ts";
 import { CloseIcon } from "../ui/icons.tsx";
+import { account } from "../net/account.ts";
+import {
+  reportCourierFinish,
+  startCourierContract,
+  type Adopt,
+} from "../net/progress.ts";
 import { courierDesk, courierImpact } from "./courierDesk.ts";
 
 const MESSAGES = {
@@ -48,14 +57,18 @@ export function CourierHud({
   setSave,
   inCity,
   fading,
+  adoptProgress,
 }: {
   save: SaveV1;
   setSave: Dispatch<SetStateAction<SaveV1>>;
   inCity: boolean;
   fading: boolean;
+  adoptProgress: Adopt;
 }) {
   const { run, result, reputation } = save.courier;
   const previousRun = useRef(run);
+  const previousAccount = useRef<string | null>(account.get().me?.id ?? null);
+  const acceptedRef = useRef(false);
   const warnedRun = useRef<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const [hidden, setHidden] = useState(false);
@@ -63,6 +76,22 @@ export function CourierHud({
 
   useEffect(() => {
     courierDesk.set({ run: inCity ? run : null });
+    if (run) acceptedRef.current = false;
+    const prev = previousRun.current;
+    const accountId = account.get().me?.id ?? null;
+    // Settle server-issued contracts even if the run ended outside the city
+    // (leaving the city abandons cargo; arrest seizes it), unless the active
+    // account switched underneath the previous run.
+    if (prev && !run && result && previousAccount.current === accountId) {
+      reportCourierFinish(
+        prev.endsAt,
+        prev.claimId,
+        result,
+        prev.health,
+        adoptProgress,
+      );
+    }
+    previousAccount.current = accountId;
     // A save can be restored in a different room or received from another tab.
     // Only actual city travel should abandon the cargo.
     if (!inCity) {
@@ -72,24 +101,23 @@ export function CourierHud({
     }
     if (run) {
       courierHeat();
-      if (!previousRun.current || previousRun.current.endsAt !== run.endsAt) {
+      if (!prev || prev.endsAt !== run.endsAt) {
         const car = currentCar();
         const pickup =
           car && nearCourierPickup(vec2(car.position[0], car.position[1]));
         void playCourierCue(
           pickup && pickup !== COURIER_PICKUPS[0] ? "accepted" : "handoff",
         );
-      } else if (run.health < previousRun.current.health)
-        void playCourierCue("damage");
-    } else if (previousRun.current && result) {
+      } else if (run.health < prev.health) void playCourierCue("damage");
+    } else if (prev && result) {
       if (result === "delivered") {
         lowerCourierHeat();
         void playCourierCue("delivered");
       } else void playCourierCue(result === "seized" ? "seized" : "failed");
     }
-    if (!run || !previousRun.current) lastDistrict.current = null;
+    if (!run || !prev) lastDistrict.current = null;
     previousRun.current = run;
-  }, [inCity, run, result]);
+  }, [inCity, run, result, adoptProgress]);
 
   useEffect(() => {
     if (!inCity) return;
@@ -167,11 +195,32 @@ export function CourierHud({
 
   const accept = () => {
     const current = currentCar();
-    if (!current || fading || !inCity) return;
+    if (
+      !current ||
+      fading ||
+      !inCity ||
+      save.courier.run ||
+      acceptedRef.current
+    )
+      return;
     const time = Date.now();
     const random = seededRng(time)();
     const position = vec2(current.position[0], current.position[1]);
+    const contact = nearCourierPickup(position);
+    const pickupIndex = contact ? COURIER_PICKUPS.indexOf(contact) : -1;
+    const dropIndex = contact ? pickCourierDrop(contact.at, random) : null;
+    if (save.coins < COURIER_DEPOSIT || pickupIndex < 0 || dropIndex === null)
+      return;
+    acceptedRef.current = true;
     setSave((s) => acceptCourier(s, position, time, random));
+    void startCourierContract(
+      pickupIndex,
+      dropIndex,
+      time + COURIER_DURATION,
+      (endsAt, claimId) =>
+        setSave((s) => attachCourierClaim(s, endsAt, claimId)),
+      adoptProgress,
+    );
   };
   if (hidden) {
     return (

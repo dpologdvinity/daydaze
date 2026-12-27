@@ -297,6 +297,7 @@ def plaits(
     jitter=0.0,
     sides=5,
     seed=1,
+    steps=26,
 ):
     """Hanging tubes from rows round the back and sides of the hairline, falling
     behind the shoulders. `pulse` and `cycles` make the tube's radius swell
@@ -322,7 +323,6 @@ def plaits(
             thick = radius * (1 + jitter * (rng.random() - 0.3))
             phase = rng.random() * 6.28
             prev = None
-            steps = 26
             for i in range(steps):
                 t = i / (steps - 1)
                 zz = start.z - t * reach
@@ -360,6 +360,24 @@ def box_braids(ctx, mat):
     )
 
 
+def box_braids_lo(ctx, mat):
+    """Hand-made far twin for box braids within the street far-hair budget."""
+    return plaits(
+        ctx,
+        mat,
+        "Hair_box-braids@lo",
+        count=48,
+        length=0.66,
+        radius=0.0105,
+        pulse=0.35,
+        cycles=8,
+        rows=4,
+        sides=4,
+        steps=6,
+        seed=3,
+    )
+
+
 def locs(ctx, mat):
     """Locs: thick ropes of uneven length and thickness, a soft irregular
     swell rather than a weave."""
@@ -375,6 +393,25 @@ def locs(ctx, mat):
         rows=4,
         jitter=0.9,
         sides=6,
+        seed=5,
+    )
+
+
+def locs_lo(ctx, mat):
+    """Hand-made far twin for locs within the street far-hair budget."""
+    return plaits(
+        ctx,
+        mat,
+        "Hair_locs@lo",
+        count=48,
+        length=0.42,
+        radius=0.010,
+        pulse=0.12,
+        cycles=4,
+        rows=4,
+        jitter=0.9,
+        sides=4,
+        steps=6,
         seed=5,
     )
 
@@ -745,8 +782,8 @@ def builders():
     make |= {
         "afro": lambda ctx, m: [afro(ctx, m["solid"])],
         "braids": lambda ctx, m: [braids(ctx, m["solid"])],
-        "box-braids": lambda ctx, m: [box_braids(ctx, m["solid"])],
-        "locs": lambda ctx, m: [locs(ctx, m["solid"])],
+        "box-braids": lambda ctx, m: [box_braids(ctx, m["solid"]), box_braids_lo(ctx, m["solid"])],
+        "locs": lambda ctx, m: [locs(ctx, m["solid"]), locs_lo(ctx, m["solid"])],
         "head-wrap": lambda ctx, m: [head_wrap(ctx, m["solid"])],
     }
     make |= {

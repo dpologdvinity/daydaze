@@ -3,15 +3,16 @@ import { useState } from "react";
 import { Panel } from "../../ui/kit/index.ts";
 import {
   addStem,
+  bouquetHarmonyLabel,
   emptyBouquet,
   MAX_STEMS,
   STEMS,
   removeLastStem,
-  harmonyLabel,
   type Bouquet,
 } from "../../../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
+  bouquetPairingNote,
   GARDEN_STEMS,
   type GardenStem,
   type ArrangementOutcome,
@@ -56,8 +57,9 @@ export function GardenBouquetPanel({
         Close bouquet builder
       </button>
       <p>
-        {draft.stems.length} stems · {harmonyLabel(draft)}
+        {draft.stems.length} stems · {bouquetHarmonyLabel(draft)}
       </p>
+      <p>{bouquetPairingNote(draft)}</p>
       <div className="game-row" role="group" aria-label="Harvested stems">
         {stems.map((stem) => {
           const remaining =

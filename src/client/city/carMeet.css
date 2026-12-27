@@ -6,8 +6,125 @@
   bottom: 5rem;
   z-index: 12;
 }
+
 .car-meet-board {
-  width: min(18rem, calc(100vw - 2rem));
-  max-height: 43vh;
-  overflow: auto;
+  width: min(21rem, calc(100vw - 2rem));
+  max-height: min(52vh, 28rem);
+}
+
+.car-meet-current {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.car-meet-current-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-size: var(--fs-2);
+}
+
+.car-meet-meta,
+.car-meet-stats p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-1);
+}
+
+.car-meet-hint,
+.car-meet-stats small {
+  color: var(--text-dim);
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+.car-meet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.car-meet-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.car-meet-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--hairline);
+}
+
+.car-meet-schedule h3 {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.car-meet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.car-meet-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-m);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.car-meet-slot[data-active="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--hairline));
+  background: var(--accent-soft);
+}
+
+.car-meet-slot[data-attended="true"] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--hairline));
+}
+
+.car-meet-slot-head,
+.car-meet-slot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.car-meet-slot-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--fs-2);
+  line-height: 1.25;
+}
+
+.car-meet-slot-title span {
+  color: var(--text-dim);
+  font-size: var(--fs-1);
+}
+
+.car-meet-slot-meta {
+  color: var(--text-dim);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
 }

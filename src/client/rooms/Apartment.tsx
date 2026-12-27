@@ -53,6 +53,7 @@ import { PortalPads } from "./shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { BouquetModel } from "./florist/BouquetModel.tsx";
 import { floristDesk } from "./florist/session.ts";
+import { bouquetDisplaySpot } from "../../game/gardenBouquets.ts";
 import {
   groupApartmentFurniture,
   pieceKey,
@@ -153,7 +154,7 @@ export function Apartment({
       {onHome && <ApartmentPhotos />}
       {onHome && <StarChart />}
       <PotteryShelf />
-      <BouquetVase />
+      <BouquetVase furniture={standing.furniture} />
       {wall.map(({ item, lit, key }) => (
         <WallPiece key={key} item={item} lit={lit} />
       ))}
@@ -676,22 +677,38 @@ function PotteryShelf() {
   );
 }
 
-/** The bouquet from Petal & Stem, in a glass vase on the window sill. */
-function BouquetVase() {
+const SILL_BOUQUET_SPOT = [-0.9, 1.14, -2.8] as const;
+
+/** The bouquet from Petal & Stem or the garden, inside a placed `vase`
+ * furniture piece when one stands on the grid, or on the window sill. */
+function BouquetVase({ furniture }: { furniture: readonly Furniture[] }) {
   const { bouquet } = floristDesk.use();
   const { gl } = useThree();
+  const spot = useMemo(
+    () => bouquetDisplaySpot(furniture, SILL_BOUQUET_SPOT),
+    [furniture],
+  );
   useEffect(() => {
-    if (bouquet)
+    if (bouquet) {
       gl.domElement.dataset.bouquetVase = String(bouquet.stems.length);
+      gl.domElement.dataset.bouquetSpot = spot.inFurnitureVase
+        ? "vase"
+        : "sill";
+    }
     return () => {
       delete gl.domElement.dataset.bouquetVase;
+      delete gl.domElement.dataset.bouquetSpot;
     };
-  }, [bouquet, gl]);
+  }, [bouquet, spot.inFurnitureVase, gl]);
   if (!bouquet) return null;
   return (
-    <group position={[-0.9, 1.14, -2.8]} scale={0.9} name="apartment-bouquet">
+    <group position={spot.position} scale={spot.scale} name="apartment-bouquet">
       <Suspense fallback={null}>
-        <BouquetModel bouquet={bouquet} vase />
+        <BouquetModel
+          bouquet={bouquet}
+          vase={!spot.inFurnitureVase}
+          bare={spot.inFurnitureVase}
+        />
       </Suspense>
     </group>
   );

@@ -239,6 +239,8 @@ export class OnlineSession {
     | "joinEventNight"
     | "finishShift"
     | "lift"
+    | "startCourier"
+    | "settleCourier"
     | "setTitle"
     | "scoreBoard"
     | "ladderBoard"

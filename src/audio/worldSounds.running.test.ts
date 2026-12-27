@@ -41,6 +41,8 @@ test("every one-shot effect plays and schedules sources", () => {
       ["cheer3", () => world.playCheer(3)],
       ["door", () => world.playDoorThunk()],
       ["can", () => world.playCanDrop()],
+      ["thunder distant", () => world.playThunder(0.4)],
+      ["thunder close", () => world.playThunder(1)],
     ];
     for (const [name, play] of shots) {
       const started = rec.started;
@@ -199,5 +201,47 @@ test("ambience stop tolerates sources that throw on stop", () => {
     };
     const stop = world.startAmbience("city");
     assert.doesNotThrow(stop);
+  });
+});
+
+test("startRainLoop adjusts levels, stops every source, and tolerates errors", () => {
+  withRunningAudio((rec) => {
+    const started = rec.started;
+    const stopped = rec.stopped;
+    const loop = world.startRainLoop();
+    assert.ok(loop);
+    assert.ok(rec.started > started, "rain loop starts noise and LFO sources");
+    loop.setLevel(0.6, 0, false);
+    loop.setLevel(1, 1, false);
+    loop.setLevel(1, 1, true);
+    loop.stop();
+    assert.equal(rec.stopped - stopped, rec.started - started);
+  });
+
+  withRunningAudio(() => {
+    const ctx = world.sfx()?.ctx;
+    assert.ok(ctx);
+    const original = ctx.createBufferSource;
+    ctx.createBufferSource = () => {
+      throw new Error("boom");
+    };
+    assert.equal(world.startRainLoop(), null);
+    ctx.createBufferSource = original;
+  });
+});
+
+test("playThunder loops every noise buffer source so full envelopes never cut out", () => {
+  withRunningAudio((rec) => {
+    const before = rec.nodes.length;
+    assert.equal(world.playThunder(1), true);
+    const created = rec.nodes.slice(before);
+    const buffers = created.filter((_, idx) => {
+      const kind = rec.created[before + idx];
+      return kind === "buffer";
+    });
+    assert.ok(buffers.length >= 3, "thunder uses body + echo noise sources");
+    for (const src of buffers) {
+      assert.equal(src.loop, true, "noise buffer source must loop");
+    }
   });
 });

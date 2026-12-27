@@ -92,9 +92,7 @@ test("no hairstyle's far twin costs more than the street budget prices", () => {
     new URL("../../../public/models/doll/", import.meta.url),
   ).filter((f) => /^hair-.+-lo\.glb$/.test(f));
   assert.ok(twins.length > 100);
-  // already past it when this test came, until #1167 rebuilds them
-  const over = /^hair-(locs|box-braids|crown-braid-curls)(-m)?-lo\.glb$/;
-  for (const f of twins.filter((t) => !over.test(t))) {
+  for (const f of twins) {
     const { tris } = glbCost(`doll/${f.slice(0, -4)}`);
     assert.ok(tris <= FAR_HAIR_TRIS, `${f}: ${tris} triangles`);
   }

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   parseBoard,
+  parseCourierClaim,
   parseProgress,
   parseProgressRev,
   parseScoreOutcome,
@@ -75,6 +76,24 @@ test("a visit outcome adds the ladder and what was paid", () => {
   assert.deepEqual(parseVisitOutcome(fame), fame);
   assert.equal(parseVisitOutcome(progress), null);
   assert.equal(parseVisitOutcome({ ...outcome, ladder: "x" }), null);
+});
+
+test("a courier claim carries a valid id, drop index and expiry timestamp", () => {
+  const claim = { id: "c_0123456789abcdef", drop: 1, endsAt: 150_000 };
+  assert.deepEqual(parseCourierClaim(claim), claim);
+  for (const bad of [
+    null,
+    {},
+    { ...claim, id: "short" },
+    { ...claim, id: "bad id!" },
+    { ...claim, drop: -1 },
+    { ...claim, drop: 999 },
+    { ...claim, drop: 1.5 },
+    { ...claim, endsAt: 0 },
+    { ...claim, endsAt: -5 },
+    { ...claim, endsAt: "150000" },
+  ])
+    assert.equal(parseCourierClaim(bad), null, JSON.stringify(bad));
 });
 
 test("a board has ranked entries and the caller's own line", () => {

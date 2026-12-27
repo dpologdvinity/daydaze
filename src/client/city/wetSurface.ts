@@ -11,14 +11,21 @@ const colors = positions.map(() => new Color(0));
 const wetUniforms = {
   uWetness: { value: 0 },
   uWetNeon: { value: 0 },
+  uWetStorm: { value: 0 },
+  uWetLightning: { value: 0 },
   uWetSignCount: { value: 0 },
   uWetSigns: { value: positions },
   uWetSignColors: { value: colors },
 };
 
-export function setWetWeather(rain: number, neon: number): void {
+export function setWetWeather(rain: number, neon: number, storm = 0): void {
   wetUniforms.uWetness.value = rain;
   wetUniforms.uWetNeon.value = neon;
+  wetUniforms.uWetStorm.value = storm;
+}
+
+export function setWetLightning(flash: number): void {
+  wetUniforms.uWetLightning.value = flash;
 }
 
 export function setWetSigns(signs: readonly Light[]): void {
@@ -64,6 +71,8 @@ export function wetSurface(
         /* glsl */ `
 uniform float uWetness;
 uniform float uWetNeon;
+uniform float uWetStorm;
+uniform float uWetLightning;
 uniform int uWetSignCount;
 uniform vec3 uWetSigns[${POINT_LIGHTS.high}];
 uniform vec3 uWetSignColors[${POINT_LIGHTS.high}];
@@ -96,8 +105,14 @@ normal = normalize(mix(normal, nonPerturbedNormal, puddle * 0.92));
 #include <emissivemap_fragment>
 if (uWetness > 0.0) {
   vec2 eye = cameraPosition.xz - vWorldXZ;
-  float grazing = 1.0 - abs(cameraPosition.y) / max(length(vec3(eye, cameraPosition.y)), 0.01);
-  totalEmissiveRadiance += vec3(0.045, 0.057, 0.072) * grazing * grazing * uWetness * (1.0 + 0.75 * puddle) * ${neonGain.toFixed(3)};
+  float grazing = max(0.0, 1.0 - abs(cameraPosition.y) / max(length(vec3(eye, cameraPosition.y)), 0.01));
+  float sheenBase = 0.025 + 0.045 * uWetStorm;
+  float puddleSpec = grazing * grazing * (0.45 + 1.45 * puddle);
+  vec3 skySheen = mix(vec3(0.025, 0.034, 0.048), vec3(0.075, 0.095, 0.135), puddle) * (0.45 + 0.55 * uWetStorm);
+  totalEmissiveRadiance += (skySheen + vec3(sheenBase, sheenBase * 1.18, sheenBase * 1.42)) * puddleSpec * uWetness * (0.65 + 0.35 * ${neonGain.toFixed(3)});
+  if (uWetLightning > 0.0) {
+    totalEmissiveRadiance += vec3(0.24, 0.29, 0.40) * uWetLightning * puddleSpec * uWetness;
+  }
   if (uWetNeon > 0.0) {
     for (int i = 0; i < ${POINT_LIGHTS.high}; i++) {
       if (i >= uWetSignCount) break;

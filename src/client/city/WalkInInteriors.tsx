@@ -14,6 +14,7 @@
 // also hides a mounted room while the camera cannot see through an opening.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
+  lazy,
   Suspense,
   useEffect,
   useLayoutEffect,
@@ -25,6 +26,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import type { RoomId } from "../../game/roomTypes.ts";
+import { activeWalkInDecorVenue } from "../../game/venues/nightlife/nightLook.ts";
 import { streetRoomFits } from "../../game/city/interiorBudget.ts";
 import {
   InteriorStreamer,
@@ -41,9 +43,15 @@ import {
   filled,
 } from "../rooms/shared/interiorFill.ts";
 import { createStore } from "../rooms/shared/store.ts";
+import { useNight } from "../rooms/useNight.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail } from "../world/quality.ts";
+import { useWalkInVenue } from "./here.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
+
+const NightDecor = lazy(() =>
+  import("../rooms/NightDecor.tsx").then((m) => ({ default: m.NightDecor })),
+);
 
 /** The venues whose rooms have loaded and are drawn right now; WalkInShells
  * hides their furnishing proxies (RoomReady). */
@@ -151,12 +159,38 @@ function RoomReady({ venue }: { venue: RoomId }): null {
   return null;
 }
 
+/** Mounts a walk-in venue's weekly-night decor in room-local coordinates
+ * while the player stands inside it and its night allows indoor decor. Its
+ * own Suspense boundary keeps loading decor from hiding the room. */
+function WalkInNightDecor({
+  venue,
+  insideVenue,
+  ceiling,
+}: {
+  venue: RoomId;
+  insideVenue: RoomId | null;
+  ceiling: number;
+}): JSX.Element | null {
+  const night = useNight(venue);
+  const target = activeWalkInDecorVenue(venue, insideVenue, night?.decor);
+  if (!target) return null;
+  return (
+    <AssetBoundary>
+      <Suspense fallback={null}>
+        <NightDecor room={target} ceiling={ceiling} />
+      </Suspense>
+    </AssetBoundary>
+  );
+}
+
 /** One venue's room at its placement, readied for the city each frame. */
 function Interior({
   venue,
+  insideVenue,
   children,
 }: {
   venue: RoomId;
+  insideVenue: RoomId | null;
   children: ReactNode;
 }): JSX.Element | null {
   const group = useRef<THREE.Group>(null);
@@ -178,6 +212,13 @@ function Interior({
           <RoomReady venue={venue} />
         </Suspense>
       </AssetBoundary>
+      {insideVenue === venue && (
+        <WalkInNightDecor
+          venue={venue}
+          insideVenue={insideVenue}
+          ceiling={w.shell.height}
+        />
+      )}
     </group>
   );
 }
@@ -192,6 +233,7 @@ export function WalkInInteriors({
   renderRoom: (venue: RoomId) => ReactNode;
 }): JSX.Element {
   const tier = useDetail();
+  const insideVenue = useWalkInVenue();
   const max = NO_INTERIORS ? 0 : tier === "low" ? ROOM_CAP.low : ROOM_CAP.high;
   const [venues, setVenues] = useState<readonly RoomId[]>([]);
   const frame = useRef(0);
@@ -311,7 +353,7 @@ export function WalkInInteriors({
     <EmbeddedRoom.Provider value>
       <group ref={rooms}>
         {venues.map((venue) => (
-          <Interior key={venue} venue={venue}>
+          <Interior key={venue} venue={venue} insideVenue={insideVenue}>
             {renderRoom(venue)}
           </Interior>
         ))}

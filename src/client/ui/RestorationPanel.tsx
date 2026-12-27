@@ -1,9 +1,11 @@
 // Thrift projects are bought in the shop and finished at the player's apartment.
 import { useState } from "react";
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
-import { Panel } from "./kit/index.ts";
+import { Chip, Panel } from "./kit/index.ts";
 import {
   ANTIQUE_PRICE,
+  formatProvenance,
+  formatRestorationStage,
   type Restoration,
   type RestorationAction,
 } from "../../game/restoration.ts";
@@ -21,6 +23,8 @@ export function RestorationPanel({
 }) {
   const [hidden, setHidden] = useState(false);
   const closed = useServiceStatus("thrift-temple");
+  const provenance = project ? formatProvenance(project) : "";
+  const stageLabel = project ? formatRestorationStage(project) : "";
   if (atShop) {
     if (hidden) {
       return (
@@ -52,11 +56,21 @@ export function RestorationPanel({
           Buy worn table · {ANTIQUE_PRICE} coins
         </button>
         {project && (
-          <p>
-            {project.stage === "finished"
-              ? "Your restoration is finished."
-              : "Project acquired. Continue in your apartment."}
-          </p>
+          <>
+            <Chip
+              tone={project.stage === "finished" ? "ok" : "accent"}
+              dot
+              aria-label="Restoration progress"
+            >
+              {stageLabel}
+            </Chip>
+            <p aria-label="Provenance">{provenance || "Origin not recorded"}</p>
+            <p>
+              {project.stage === "finished"
+                ? "Your restoration is finished."
+                : "Project acquired. Continue in your apartment."}
+            </p>
+          </>
         )}
       </Panel>
     );
@@ -82,7 +96,15 @@ export function RestorationPanel({
       onClose={() => setHidden(true)}
       closeLabel="Hide restoration workbench"
     >
-      <p>Thrift Temple · Drum bookcase table</p>
+      <p>Drum bookcase table</p>
+      <Chip
+        tone={project.stage === "finished" ? "ok" : "accent"}
+        dot
+        aria-label="Restoration progress"
+      >
+        {stageLabel}
+      </Chip>
+      <p aria-label="Provenance">{provenance || "Origin not recorded"}</p>
       {project.stage === "worn" && (
         <button type="button" onClick={() => onAction("clean")}>
           Clean the table

@@ -9,6 +9,7 @@ export type Rec = {
   created: string[];
   /** Every node made, so a test can fire its onended by hand. */
   nodes: {
+    loop: boolean;
     onended: (() => void) | null;
     frequency: { target: number };
   }[];
