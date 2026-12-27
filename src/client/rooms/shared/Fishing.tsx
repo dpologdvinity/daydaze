@@ -89,7 +89,7 @@ export function Fishing({
     if (player.seat === seat.current) player.seat = null;
     if (cameraHold.by === "fishing") cameraHold.by = null;
   }, [player]);
-  useEndOnUnmount(end);
+  useEndOnUnmount(end, fishing);
   useFrame(({ clock }, dt) => {
     const now = performance.now();
     tick(now);
