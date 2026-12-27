@@ -40,7 +40,7 @@ import {
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
 import { spotFor } from "../../../game/city/spots.ts";
-import { CLUB_NIGHTS } from "../../../game/events.ts";
+import { CLUB_NIGHTS } from "../../../game/events/events.ts";
 import {
   DOSES,
   STRAINS,

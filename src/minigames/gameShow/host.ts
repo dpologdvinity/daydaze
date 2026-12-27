@@ -3,7 +3,7 @@
 // on, and the closing word by score. Each bank has ten or more; hostLine walks
 // a bank by index so neighboring rounds never repeat a line. Pure.
 
-import { WEDGES } from "../../game/gameShow.ts";
+import { WEDGES } from "../../game/events/gameShow.ts";
 
 export const HOST_MOMENTS = [
   "open",

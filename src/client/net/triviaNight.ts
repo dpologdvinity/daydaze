@@ -14,7 +14,7 @@ import {
   teamOf,
   type Board,
   type TriviaMessage,
-} from "../../game/triviaTeams.ts";
+} from "../../game/events/triviaTeams.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";

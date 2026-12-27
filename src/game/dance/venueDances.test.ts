@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLUB_NIGHTS, nightsAt } from "../events.ts";
+import { CLUB_NIGHTS, nightsAt } from "../events/events.ts";
 import { isDanceMoveId } from "./moves.ts";
 import {
   CALL_CYCLE_MS,
