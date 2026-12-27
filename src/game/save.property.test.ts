@@ -1,9 +1,11 @@
-// Property-based tests for save loading, validation, persistence planning and
-// display-name helpers using fast-check.
+// src/game/save.property.test.ts: Property-based tests for save loading,
+// validation, persistence planning and display-name helpers using fast-check.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
 import { INTENSITIES, isIntensity } from "./effects/buzz.ts";
+import { ALBUM_PLACES, CLOSET_SETS } from "./economy/collections.ts";
+import { RECORD_IDS } from "./economy/records.ts";
 import { isCoins } from "./economy/wallet.ts";
 import { unlockedLook } from "./economy/shop.ts";
 import {
@@ -93,6 +95,21 @@ const validSaveArb: fc.Arbitrary<SaveV1> = fc
       onboarded: fc.boolean(),
       giftDay: fc.integer({ min: 0, max: 100_000 }),
       profileId: fc.option(validProfileIdArb, { nil: undefined }),
+      xp: fc.record(
+        {
+          street: fc.integer({ min: 0, max: 100_000 }),
+          fame: fc.integer({ min: 0, max: 100_000 }),
+          hustle: fc.integer({ min: 0, max: 100_000 }),
+        },
+        { noNullPrototype: true },
+      ),
+      visited: fc.uniqueArray(fc.constantFrom(...ALBUM_PLACES), {
+        maxLength: 6,
+      }),
+      sets: fc.uniqueArray(fc.constantFrom(...CLOSET_SETS.map((s) => s.id)), {
+        maxLength: 3,
+      }),
+      records: fc.uniqueArray(fc.constantFrom(...RECORD_IDS), { maxLength: 5 }),
     },
     { noNullPrototype: true },
   )
@@ -103,6 +120,10 @@ const validSaveArb: fc.Arbitrary<SaveV1> = fc
       look: fields.look,
       swim: fields.swim,
       coins: fields.coins,
+      progression: { ...base.progression, xp: fields.xp },
+      visited: fields.visited,
+      sets: fields.sets,
+      records: fields.records,
       settings: {
         ...base.settings,
         muted: fields.muted,
@@ -162,6 +183,10 @@ test("valid saves round-trip through serializeSave and loadSave", async () => {
         look: unlockedLook(save.look, save.wardrobe),
       };
       const loaded = loadSave(serializeSave(save), "Fallback");
+      assert.deepEqual(loaded.progression.xp, save.progression.xp);
+      assert.deepEqual(loaded.visited, save.visited);
+      assert.deepEqual(loaded.sets, save.sets);
+      assert.deepEqual(loaded.records, save.records);
       assert.deepEqual(loaded, expected);
       assert.deepEqual(loadSave(serializeSave(loaded), "Fallback"), loaded);
     }),

@@ -1,5 +1,5 @@
-// Property-based tests for network protocol codecs and validators using
-// fast-check.
+// src/net/networkProtocol.property.test.ts: Property-based tests for network
+// protocol codecs and validators using fast-check.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
