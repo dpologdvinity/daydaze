@@ -393,11 +393,24 @@ test("a city event join names a kind and a whole slot", () => {
     assert.equal(parseCityEvent(bad), null, JSON.stringify(bad));
 });
 
-test("a shift report names a job and whole right and tip counts", () => {
+test("a shift report names a job, whole right and tip counts, and optional valid settlementId", () => {
   assert.deepEqual(parseShift({ job: "boba", right: 8, tips: 12 }), {
     job: "boba",
     result: { right: 8, tips: 12 },
   });
+  assert.deepEqual(
+    parseShift({
+      job: "patrol",
+      right: 6,
+      tips: 4,
+      settlementId: "s_0123456789abcdef",
+    }),
+    {
+      job: "patrol",
+      result: { right: 6, tips: 4 },
+      settlementId: "s_0123456789abcdef",
+    },
+  );
   for (const bad of [
     null,
     {},
@@ -407,6 +420,13 @@ test("a shift report names a job and whole right and tip counts", () => {
     { job: "boba", right: "8", tips: 0 },
     { job: "boba", right: 8, tips: Number.NaN },
     { job: "boba", right: 8, tips: 2 ** 60 },
+    { job: "boba", right: 8, tips: 0, settlementId: "" },
+    { job: "boba", right: 8, tips: 0, settlementId: "short" },
+    { job: "boba", right: 8, tips: 0, settlementId: "x".repeat(65) },
+    { job: "boba", right: 8, tips: 0, settlementId: "bad id!" },
+    { job: "boba", right: 8, tips: 0, settlementId: null },
+    { job: "boba", right: 8, tips: 0, settlementId: 12345678 },
+    { job: "boba", right: 8, tips: 0, settlementId: undefined },
   ])
     assert.equal(parseShift(bad), null, JSON.stringify(bad));
 });

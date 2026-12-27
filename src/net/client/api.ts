@@ -324,12 +324,21 @@ export function createApi({
         JSON.stringify({ roomId }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
-    /** A finished order-station shift: the server pays its Hustle XP. */
-    finishShift: (job: Job, right: number, tips: number) =>
+    /** A finished order-station shift: the server pays its job-ladder XP. */
+    finishShift: (
+      job: Job,
+      right: number,
+      tips: number,
+      settlementId?: string,
+    ) =>
       call(
         "POST",
         "/api/progress/shift",
-        JSON.stringify({ job, right, tips }),
+        JSON.stringify(
+          settlementId !== undefined
+            ? { job, right, tips, settlementId }
+            : { job, right, tips },
+        ),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
     /** An item lifted from a shop counter: the server pays its Street XP once. */

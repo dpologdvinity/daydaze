@@ -22,6 +22,7 @@ import { isPrizeGame, type PrizeGame } from "../../src/game/economy/prizes.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
   isJob,
+  isShiftSettlementId,
   type Job,
   type ShiftResult,
 } from "../../src/game/economy/shifts.ts";
@@ -226,17 +227,31 @@ export function parseCityEvent(
     : null;
 }
 
-/** A finished shift: its job and counts. Whether a station could have produced
- * the counts is settleShift's call; this only shapes them. */
+/** A finished shift: its job, counts, and optional account-scoped settlement ID.
+ * Whether a station could have produced the counts is settleShift's call; this
+ * only shapes them and rejects any malformed settlementId. */
 export function parseShift(
   body: unknown,
-): { job: Job; result: ShiftResult } | null {
+): { job: Job; result: ShiftResult; settlementId?: string } | null {
   const f = fields(body);
   const job = f.get("job");
   const right = f.get("right");
   const tips = f.get("tips");
-  return isJob(job) && Number.isSafeInteger(right) && Number.isSafeInteger(tips)
-    ? { job, result: { right: Number(right), tips: Number(tips) } }
+  if (
+    !isJob(job) ||
+    !Number.isSafeInteger(right) ||
+    !Number.isSafeInteger(tips)
+  )
+    return null;
+  if (!f.has("settlementId"))
+    return { job, result: { right: Number(right), tips: Number(tips) } };
+  const settlementId = f.get("settlementId");
+  return isShiftSettlementId(settlementId)
+    ? {
+        job,
+        result: { right: Number(right), tips: Number(tips) },
+        settlementId,
+      }
     : null;
 }
 

@@ -211,6 +211,10 @@ test("progress routes use the right method, path and body, and validate replies"
   assert.equal(visit.ok, false, "a visit reply without its ladder is refused");
   assert.equal((await api.joinEventNight("pulse")).ok, false);
   assert.equal((await api.finishShift("boba", 8, 12)).ok, false);
+  assert.equal(
+    (await api.finishShift("patrol", 6, 4, "s_0123456789abcdef")).ok,
+    false,
+  );
   assert.equal((await api.lift("boots", "mall")).ok, false);
   assert.equal((await api.startCourier(0, 1)).ok, false);
   assert.equal(
@@ -227,6 +231,11 @@ test("progress routes use the right method, path and body, and validate replies"
       ["POST", "/api/progress/visit", '{"roomId":"plaza"}'],
       ["POST", "/api/progress/event-night", '{"roomId":"pulse"}'],
       ["POST", "/api/progress/shift", '{"job":"boba","right":8,"tips":12}'],
+      [
+        "POST",
+        "/api/progress/shift",
+        '{"job":"patrol","right":6,"tips":4,"settlementId":"s_0123456789abcdef"}',
+      ],
       ["POST", "/api/progress/lift", '{"item":"boots","store":"mall"}'],
       ["POST", "/api/progress/courier/start", '{"pickup":0,"drop":1}'],
       [
@@ -241,7 +250,7 @@ test("progress routes use the right method, path and body, and validate replies"
   );
   const score = await api.submitScore("bowling", 150);
   assert.equal(score.ok, false, "a score reply without its grade is refused");
-  assert.equal(calls[10]?.init.body, '{"game":"bowling","score":150}');
+  assert.equal(calls.at(-1)?.init.body, '{"game":"bowling","score":150}');
 });
 
 test("journal retries request the journal-only save mode and keep progress revision header", async () => {

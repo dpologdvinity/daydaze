@@ -12,19 +12,27 @@ import { mayEnter } from "../../game/age.ts";
 import { schedule } from "../../game/events/events.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
+import {
+  isJob,
+  isShiftSettlementId,
+  isValidShiftResult,
+  type Job,
+  type ShiftResult,
+} from "../../game/economy/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
   dequeueScore,
   enqueueCourierSettle,
   enqueueScore,
+  enqueueShift,
   isTransient,
   NOT_IN_VENUE,
   retryBusy,
   scoreNote,
   type PendingCourierSettle,
   type PendingScore,
+  type PendingShift,
   visitsToSend,
 } from "../../net/client/progressSync.ts";
 import type { ServerProgress } from "../../net/progress.ts";
@@ -277,24 +285,233 @@ export async function reportEventNights(
   if (current() === id && result.ok) adoptNow(result.value);
 }
 
+const PENDING_SHIFTS_STORAGE = "daydaze.pendingShifts.v1";
+
+function newShiftSettlementId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `s_${btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "")}`;
+}
+
+function isPendingShift(v: unknown): v is PendingShift {
+  if (typeof v !== "object" || v === null) return false;
+  const f = new Map<string, unknown>(Object.entries(v));
+  const accountId = f.get("accountId");
+  const settlementId = f.get("settlementId");
+  const job = f.get("job");
+  const right = f.get("right");
+  const tips = f.get("tips");
+  return (
+    typeof accountId === "string" &&
+    accountId.length > 0 &&
+    isShiftSettlementId(settlementId) &&
+    isJob(job) &&
+    isValidShiftResult(right, tips)
+  );
+}
+
+function loadPendingShifts(): PendingShift[] | null {
+  try {
+    const raw = localStorage.getItem(PENDING_SHIFTS_STORAGE);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPendingShift) : [];
+  } catch {
+    return null;
+  }
+}
+
+function savePendingShifts(queue: readonly PendingShift[]): boolean {
+  try {
+    if (queue.length === 0) localStorage.removeItem(PENDING_SHIFTS_STORAGE);
+    else localStorage.setItem(PENDING_SHIFTS_STORAGE, JSON.stringify(queue));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const shiftKey = (accountId: string, settlementId: string) =>
+  `${accountId}\0${settlementId}`;
+
+let pendingShifts: PendingShift[] = loadPendingShifts() ?? [];
+const unsavedShiftUpserts = new Map<string, PendingShift>();
+const unsavedShiftDeletes = new Set<string>();
+let flushingShifts = false;
+
+type ShiftMutation =
+  | { kind: "upsert"; entry: PendingShift }
+  | { kind: "delete"; accountId: string; settlementId: string };
+
+/** Merges stored entries with any local mutations whose write failed, so a
+ * readable but non-writable storage cannot roll back unsaved settlements. */
+function loadAndMergeShifts(): PendingShift[] {
+  const stored = loadPendingShifts();
+  let merged = stored ?? [...pendingShifts];
+  if (unsavedShiftDeletes.size > 0)
+    merged = merged.filter(
+      (entry) =>
+        !unsavedShiftDeletes.has(shiftKey(entry.accountId, entry.settlementId)),
+    );
+  for (const entry of unsavedShiftUpserts.values())
+    merged = enqueueShift(merged, entry);
+  pendingShifts = merged;
+  return merged;
+}
+
+/** Coordinates synchronous queue read-modify-write mutations across tabs via
+ * Web Locks when available; falls back cleanly in restricted sandboxes. */
+async function withShiftQueueLock<T>(run: () => T): Promise<T> {
+  const locks =
+    typeof navigator === "object" && navigator !== null
+      ? navigator.locks
+      : undefined;
+  if (typeof locks?.request !== "function") return run();
+  let ran = false;
+  try {
+    return await locks.request(PENDING_SHIFTS_STORAGE, () => {
+      ran = true;
+      return run();
+    });
+  } catch (error) {
+    if (ran) throw error;
+    return run();
+  }
+}
+
+/** Atomically reloads, merges unsaved local mutations, applies `mutation`, and
+ * persists. Failed writes stay tracked in memory so later reloads preserve them. */
+function mutatePendingShifts(mutation: ShiftMutation): Promise<PendingShift[]> {
+  return withShiftQueueLock(() => {
+    const latest = loadAndMergeShifts();
+    const next =
+      mutation.kind === "upsert"
+        ? enqueueShift(latest, mutation.entry)
+        : withoutShiftSettlement(
+            latest,
+            mutation.accountId,
+            mutation.settlementId,
+          );
+    pendingShifts = next;
+    if (savePendingShifts(next)) {
+      unsavedShiftUpserts.clear();
+      unsavedShiftDeletes.clear();
+    } else if (mutation.kind === "upsert") {
+      const key = shiftKey(
+        mutation.entry.accountId,
+        mutation.entry.settlementId,
+      );
+      unsavedShiftDeletes.delete(key);
+      unsavedShiftUpserts.set(key, mutation.entry);
+    } else {
+      const key = shiftKey(mutation.accountId, mutation.settlementId);
+      unsavedShiftUpserts.delete(key);
+      unsavedShiftDeletes.add(key);
+    }
+    return next;
+  });
+}
+
+function withoutShiftSettlement(
+  queue: readonly PendingShift[],
+  accountId: string,
+  settlementId: string,
+): PendingShift[] {
+  return queue.filter(
+    (entry) =>
+      !(entry.accountId === accountId && entry.settlementId === settlementId),
+  );
+}
+
 /** A finished shift: the server judges the result, pays the job-ladder XP (half
- * past the day's third shift) and spaces shifts apart. Paid locally first; a
- * shift that can't be sent is lost and the next save sync drops its XP. Not
- * retried: a second send of the same shift would be refused as too soon, or
- * pay a shift that wasn't worked. */
+ * past the day's third shift) and deduplicates by account-scoped settlementId.
+ * Persisted before sending and retained across reloads, failed writes, parallel
+ * tabs, and shift-cooldown responses until a definitive reply arrives. */
 export async function reportShift(
   job: Job,
   result: ShiftResult,
   adopt: Adopt,
+  settlementId?: string,
 ): Promise<void> {
   const session = onlineSession();
   const id = current();
   if (!session || !id) return;
+  const sid = settlementId ?? newShiftSettlementId();
+  if (
+    !isShiftSettlementId(sid) ||
+    !isValidShiftResult(result.right, result.tips)
+  )
+    return;
+  await mutatePendingShifts({
+    kind: "upsert",
+    entry: {
+      accountId: id,
+      settlementId: sid,
+      job,
+      right: result.right,
+      tips: result.tips,
+    },
+  });
   const adoptNow = inOrder(id, adopt);
   const reply = await forAccount(id, () =>
-    session.progress.finishShift(job, result.right, result.tips),
+    session.progress.finishShift(job, result.right, result.tips, sid),
   );
-  if (current() === id && reply.ok) adoptNow(reply.value);
+  if (current() !== id) return;
+  if (reply.ok) {
+    adoptNow(reply.value);
+    const remaining = await mutatePendingShifts({
+      kind: "delete",
+      accountId: id,
+      settlementId: sid,
+    });
+    if (remaining.some((entry) => entry.accountId === id))
+      void flushShifts(adopt);
+  } else if (!isTransient(reply)) {
+    await mutatePendingShifts({
+      kind: "delete",
+      accountId: id,
+      settlementId: sid,
+    });
+  }
+}
+
+/** Retries persisted shift settlements for the currently signed-in account.
+ * Stops on the next transient failure (including shift-cooldown) so remaining
+ * shifts stay queued without wasting requests. */
+export async function flushShifts(adopt: Adopt): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id || flushingShifts) return;
+  const snapshot = (await withShiftQueueLock(loadAndMergeShifts)).filter(
+    (entry) => entry.accountId === id,
+  );
+  if (snapshot.length === 0) return;
+  flushingShifts = true;
+  try {
+    for (const next of snapshot) {
+      const adoptNow = inOrder(id, adopt);
+      const reply = await forAccount(id, () =>
+        session.progress.finishShift(
+          next.job,
+          next.right,
+          next.tips,
+          next.settlementId,
+        ),
+      );
+      if (current() !== id) return;
+      if (reply.ok) adoptNow(reply.value);
+      else if (isTransient(reply)) return;
+      await mutatePendingShifts({
+        kind: "delete",
+        accountId: next.accountId,
+        settlementId: next.settlementId,
+      });
+    }
+  } finally {
+    flushingShifts = false;
+  }
 }
 
 /** An item lifted from a shop counter: the server checks the counter sells

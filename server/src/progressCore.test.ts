@@ -49,8 +49,10 @@ import {
   importGuestProgress,
   IMPORT_XP_CAP,
   isPlausibleScore,
+  matchesShiftReceipt,
   parseCourierContractRow,
   parseProgressRow,
+  parseShiftReceiptRow,
   progressionOf,
   seedState,
   SHIFT_GAP_MS,
@@ -926,4 +928,57 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
   assert.equal(parseCourierContractRow({ ...row, status: "unknown" }), null);
   assert.equal(parseCourierContractRow({ ...row, health: 150 }), null);
   assert.equal(parseCourierContractRow({ ...row, xp_awarded: -1 }), null);
+});
+
+test("shift receipt row parsing and payload matching reject damaged or mismatched records", () => {
+  const row = {
+    user_id: "u_1",
+    settlement_id: "s_0123456789abcdef",
+    job: "patrol",
+    right_count: TICKETS,
+    tips: 5,
+    ladder: "street",
+    xp_awarded: 40,
+    created_at: NOW,
+  };
+  const receipt = parseShiftReceiptRow(row);
+  assert.deepEqual(receipt, {
+    userId: "u_1",
+    settlementId: "s_0123456789abcdef",
+    job: "patrol",
+    right: TICKETS,
+    tips: 5,
+    ladder: "street",
+    xpAwarded: 40,
+    createdAt: NOW,
+  });
+  assert.ok(receipt);
+  assert.equal(
+    matchesShiftReceipt(receipt, "patrol", { right: TICKETS, tips: 5 }),
+    true,
+  );
+  assert.equal(
+    matchesShiftReceipt(receipt, "barista", { right: TICKETS, tips: 5 }),
+    false,
+  );
+  assert.equal(
+    matchesShiftReceipt(receipt, "patrol", { right: TICKETS - 1, tips: 5 }),
+    false,
+  );
+  assert.equal(
+    matchesShiftReceipt(receipt, "patrol", { right: TICKETS, tips: 4 }),
+    false,
+  );
+  for (const bad of [
+    null,
+    { ...row, user_id: "" },
+    { ...row, settlement_id: "bad" },
+    { ...row, job: "sushi" },
+    { ...row, right_count: TICKETS + 1 },
+    { ...row, tips: -1 },
+    { ...row, ladder: "hustle" },
+    { ...row, xp_awarded: -1 },
+    { ...row, created_at: -1 },
+  ])
+    assert.equal(parseShiftReceiptRow(bad), null, JSON.stringify(bad));
 });

@@ -15,6 +15,7 @@ import {
 } from "../../game/progression/progression.ts";
 import { isWalkInVenue } from "../../game/city/walkIns.ts";
 import type { CourierResult } from "../../game/city/courier.ts";
+import type { Job } from "../../game/economy/shifts.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { ScoreOutcome, ServerProgress } from "../progress.ts";
@@ -204,6 +205,42 @@ export function dequeueCourierSettle(
   queue: readonly PendingCourierSettle[],
   entry: PendingCourierSettle,
 ): PendingCourierSettle[] {
+  return queue.filter((item) => item !== entry);
+}
+
+/** A finished shift waiting to settle after a transient failure or cooldown. */
+export type PendingShift = {
+  accountId: string;
+  settlementId: string;
+  job: Job;
+  right: number;
+  tips: number;
+};
+
+/** Appends a shift settlement, preserving any existing entry for the same
+ * account and settlementId so an immutable shift payload is never overwritten.
+ * Never evicts unacknowledged settlements: each stays until success or a
+ * definitive server refusal. */
+export function enqueueShift(
+  queue: readonly PendingShift[],
+  entry: PendingShift,
+): PendingShift[] {
+  if (
+    queue.some(
+      (item) =>
+        item.accountId === entry.accountId &&
+        item.settlementId === entry.settlementId,
+    )
+  )
+    return [...queue];
+  return [...queue, entry];
+}
+
+/** Removes a specific shift settlement entry by identity. */
+export function dequeueShift(
+  queue: readonly PendingShift[],
+  entry: PendingShift,
+): PendingShift[] {
   return queue.filter((item) => item !== entry);
 }
 
