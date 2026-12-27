@@ -4,16 +4,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as BOOKS from "./venues/dining/bookshop.ts";
 import * as DEALER from "./venues/dining/dealership.ts";
-import * as DOME from "./dome.ts";
-import * as GALLERIA from "./galleria.ts";
+import * as DOME from "./venues/outdoors/dome.ts";
+import * as GALLERIA from "./venues/outdoors/galleria.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
-import * as GYM from "./gym.ts";
+import * as GYM from "./venues/outdoors/gym.ts";
 import * as LINKS from "./venues/water/lagoonLinks.ts";
-import * as ROLLER from "./rollerRink.ts";
-import * as SKATE from "./skatepark.ts";
+import * as ROLLER from "./venues/outdoors/rollerRink.ts";
+import * as SKATE from "./venues/outdoors/skatepark.ts";
 import * as HAZE from "./venues/nightlife/greenHaze.ts";
-import * as MUSEUM from "./museum.ts";
-import * as GALLERY from "./gallery.ts";
+import * as MUSEUM from "./venues/outdoors/museum.ts";
+import * as GALLERY from "./venues/outdoors/gallery.ts";
 import {
   PARLOR,
   PARLOR_BLOCKERS,

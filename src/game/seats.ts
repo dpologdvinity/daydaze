@@ -20,24 +20,24 @@ import * as ROOF from "./minigames/hotelRooftop.ts";
 import * as BOOKS from "./venues/dining/bookshop.ts";
 import * as SUCRE from "./venues/dining/patisserie.ts";
 import * as SURF from "./venues/water/surfShack.ts";
-import * as DRIVE from "./driveIn.ts";
+import * as DRIVE from "./venues/outdoors/driveIn.ts";
 import * as CELLAR from "./venues/nightlife/wineBar.ts";
-import * as DOME from "./dome.ts";
-import * as KAMAYAN from "./kamayanHall.ts";
+import * as DOME from "./venues/outdoors/dome.ts";
+import * as KAMAYAN from "./venues/outdoors/kamayanHall.ts";
 import * as LUNE from "./venues/nightlife/lune.ts";
-import * as GALLERIA from "./galleria.ts";
-import * as RINK from "./rollerRink.ts";
+import * as GALLERIA from "./venues/outdoors/galleria.ts";
+import * as RINK from "./venues/outdoors/rollerRink.ts";
 import { COUCH_SEATS } from "./venues/nightlife/greenHaze.ts";
-import * as SKATEPARK from "./skatepark.ts";
+import * as SKATEPARK from "./venues/outdoors/skatepark.ts";
 import * as GRIDIRON from "./minigames/gridiron.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
-import * as GYM from "./gym.ts";
+import * as GYM from "./venues/outdoors/gym.ts";
 import * as MARINA from "./venues/water/marina.ts";
-import * as COURTSIDE from "./courtside.ts";
+import * as COURTSIDE from "./venues/outdoors/courtside.ts";
 import * as COVE from "./venues/water/mermaidCove.ts";
 import * as DINER from "./venues/dining/skateDiner.ts";
 import { PARLOR, SALON } from "./venues/dining/salon.ts";
-import * as STADIUM from "./stadium.ts";
+import * as STADIUM from "./venues/outdoors/stadium.ts";
 import { BENCH_SEATS as LINKS_BENCH } from "./venues/water/lagoonLinks.ts";
 import {
   FOUNTAIN,
@@ -45,7 +45,7 @@ import {
   SQUARE_BENCH_HEIGHT,
 } from "./city/layout.ts";
 import { BLANKET_SEATS } from "./city/blankets.ts";
-import { BENCH_SEATS } from "./bowlingAlley.ts";
+import { BENCH_SEATS } from "./venues/outdoors/bowlingAlley.ts";
 import { BOOTH_SEATS, MIC } from "./karaoke/karaoke.ts";
 import * as WAREHOUSE from "./venues/nightlife/warehouse.ts";
 import * as ORBIT from "./venues/nightlife/orbit.ts";

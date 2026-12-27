@@ -66,7 +66,7 @@ import {
   EXIT as BOWLING_EXIT,
   FLOOR as BOWLING_FLOOR,
   SPAWN as BOWLING_SPAWN,
-} from "./bowlingAlley.ts";
+} from "./venues/outdoors/bowlingAlley.ts";
 import {
   ARCADE_DOOR,
   BLOCKERS as ARCADE_BLOCKERS,
@@ -88,33 +88,33 @@ import {
   LINKS_DOOR,
   SPAWN as LINKS_SPAWN,
 } from "./venues/water/lagoonLinks.ts";
-import * as DOME from "./dome.ts";
-import * as KAMAYAN from "./kamayanHall.ts";
+import * as DOME from "./venues/outdoors/dome.ts";
+import * as KAMAYAN from "./venues/outdoors/kamayanHall.ts";
 import * as UBE_BAKERY from "./venues/dining/ubeBakery.ts";
-import * as GALLERIA from "./galleria.ts";
-import * as RINK from "./rollerRink.ts";
-import * as SKATEPARK from "./skatepark.ts";
+import * as GALLERIA from "./venues/outdoors/galleria.ts";
+import * as RINK from "./venues/outdoors/rollerRink.ts";
+import * as SKATEPARK from "./venues/outdoors/skatepark.ts";
 import { TROPHY_BLOCKER as SPEEDWAY_TROPHY_BLOCKER } from "./speedway/layout.ts";
 import * as GRIDIRON from "./minigames/gridiron.ts";
 import * as RANGE from "./minigames/drivingRange.ts";
-import * as GYM from "./gym.ts";
+import * as GYM from "./venues/outdoors/gym.ts";
 import * as BOXING from "./fight/boxingGym.ts";
-import * as STADIUM from "./stadium.ts";
+import * as STADIUM from "./venues/outdoors/stadium.ts";
 import * as MARINA from "./venues/water/marina.ts";
 import { PARK_DECOR_BLOCKERS } from "./venues/water/amusementParkDecor.ts";
-import * as COURTSIDE from "./courtside.ts";
+import * as COURTSIDE from "./venues/outdoors/courtside.ts";
 import * as CATWALK from "./events/catwalk.ts";
 import * as COVE from "./venues/water/mermaidCove.ts";
 import { POOL_BLOCKER } from "./events/sealShow.ts";
 import * as DINER from "./venues/dining/skateDiner.ts";
-import * as MUSEUM from "./museum.ts";
+import * as MUSEUM from "./venues/outdoors/museum.ts";
 import * as SALON from "./venues/dining/salon.ts";
 import * as HAZE from "./venues/nightlife/greenHaze.ts";
 import * as TAG from "./minigames/laserTag.ts";
 import * as MARKET from "./venues/dining/market.ts";
 import * as PAINT from "./minigames/paintball.ts";
-import * as STUDIO from "./studio.ts";
-import * as ZOO from "./zoo.ts";
+import * as STUDIO from "./venues/outdoors/studio.ts";
+import * as ZOO from "./venues/outdoors/zoo.ts";
 import * as MOTORS from "./venues/dining/dealership.ts";
 import * as HORN from "./venues/nightlife/jazzClub.ts";
 import * as VAULT from "./venues/dining/vinylVault.ts";
@@ -126,15 +126,15 @@ import * as ROOF from "./minigames/hotelRooftop.ts";
 import * as BOOKS from "./venues/dining/bookshop.ts";
 import * as SUCRE from "./venues/dining/patisserie.ts";
 import * as PETAL from "./venues/dining/floristShop.ts";
-import * as G44 from "./gallery.ts";
+import * as G44 from "./venues/outdoors/gallery.ts";
 import * as SURF from "./venues/water/surfShack.ts";
 import * as BOARDWALK from "./venues/water/boardwalkArcade.ts";
-import * as DRIVE from "./driveIn.ts";
+import * as DRIVE from "./venues/outdoors/driveIn.ts";
 import * as CELLAR from "./venues/nightlife/wineBar.ts";
 import * as REWIND from "./venues/dining/videoStore.ts";
-import * as FARM from "./farm.ts";
+import * as FARM from "./venues/outdoors/farm.ts";
 import * as YACHT from "./venues/water/yacht.ts";
-import * as GARDEN from "./garden.ts";
+import * as GARDEN from "./venues/outdoors/garden.ts";
 import {
   BLOCKERS as ORBIT_BLOCKERS,
   EXIT as ORBIT_EXIT,
@@ -142,7 +142,7 @@ import {
   ORBIT_DOOR,
   SPAWN as ORBIT_SPAWN,
 } from "./venues/nightlife/orbit.ts";
-import * as FOREST from "./forest.ts";
+import * as FOREST from "./venues/outdoors/forest.ts";
 import type { Vec2 } from "./walk.ts";
 
 export {

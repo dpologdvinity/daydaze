@@ -7,7 +7,11 @@
 // rocking chairs (a model) and a rail. Built once in `useMemo`.
 
 import * as THREE from "three";
-import { BENCH_X, COURT, FLOOR_BOUNDS } from "../../../game/courtside.ts";
+import {
+  BENCH_X,
+  COURT,
+  FLOOR_BOUNDS,
+} from "../../../game/venues/outdoors/courtside.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

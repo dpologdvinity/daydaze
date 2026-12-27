@@ -2,7 +2,7 @@
 // them, with the keyboard or the buttons.
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { EXHIBITS } from "../../../game/museum.ts";
+import { EXHIBITS } from "../../../game/venues/outdoors/museum.ts";
 import { useEndOnUnmount } from "../shared/useNow.ts";
 import { look, tour } from "./tour.ts";
 

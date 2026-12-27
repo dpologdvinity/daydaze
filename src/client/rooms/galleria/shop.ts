@@ -18,7 +18,7 @@ import {
   STORE_WIDTH,
   STORES,
   TRASH_CANS,
-} from "../../../game/galleria.ts";
+} from "../../../game/venues/outdoors/galleria.ts";
 import {
   BOX,
   CYL,
