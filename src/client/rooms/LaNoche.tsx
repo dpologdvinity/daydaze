@@ -15,7 +15,7 @@ import {
   STOOL_X,
   STOOL_ZS,
   TABLE_SEATS,
-} from "../../game/laNoche.ts";
+} from "../../game/venues/nightlife/laNoche.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import { BAR_OPPONENT } from "../../game/fight/boxingGym.ts";
 import { FightOpponent } from "../fight/FightOpponent.tsx";

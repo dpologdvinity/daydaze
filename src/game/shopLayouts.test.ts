@@ -11,7 +11,7 @@ import * as GYM from "./venues/outdoors/gym.ts";
 import * as LINKS from "./venues/water/lagoonLinks.ts";
 import * as ROLLER from "./venues/outdoors/rollerRink.ts";
 import * as SKATE from "./venues/outdoors/skatepark.ts";
-import * as HAZE from "./greenHaze.ts";
+import * as HAZE from "./venues/nightlife/greenHaze.ts";
 import * as MUSEUM from "./venues/outdoors/museum.ts";
 import * as GALLERY from "./venues/outdoors/gallery.ts";
 import {

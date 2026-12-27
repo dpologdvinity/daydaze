@@ -1,6 +1,6 @@
 // Music rooms where being high gives a subtle audio lift (reverb bloom, low-pass
 // roll-off) to the room track: vinyl vault, karaoke loft, and DJ clubs/stages.
-import type { RoomId } from "./rooms.ts";
+import type { RoomId } from "../../rooms.ts";
 
 /** Rooms with music focus: record store, karaoke, and clubs/venues with a DJ booth or stage. */
 export const MUSIC_ROOMS: readonly RoomId[] = [

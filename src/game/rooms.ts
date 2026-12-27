@@ -4,9 +4,9 @@
 // agents: keep edits small and additive. A new room also needs its key in
 // rooms.test.ts, ROOM_HINTS, ROOM_SHOTS, SCENES and a city door.
 
-import * as PULSE_DECOR from "./pulseDecor.ts";
-import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./violetHourDecor.ts";
-import * as LUNE from "./lune.ts";
+import * as PULSE_DECOR from "./venues/nightlife/pulseDecor.ts";
+import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./venues/nightlife/violetHourDecor.ts";
+import * as LUNE from "./venues/nightlife/lune.ts";
 import * as OPEN_WATER from "./venues/water/openWater.ts";
 import * as REEF from "./minigames/dive.ts";
 import { CITY_AREA, CITY_BOUNDS, CITY_SPAWN } from "./city/layout.ts";
@@ -16,7 +16,7 @@ import {
   POTTERY_FLOOR,
   PULSE_FLOOR,
   VELVET_ROOM_FLOOR,
-} from "./clubFloors.ts";
+} from "./venues/nightlife/clubFloors.ts";
 import { FOOD_ROOM_EXITS } from "./food/storefronts.ts";
 import {
   INTERIOR_EXIT,
@@ -38,7 +38,7 @@ import {
   FLOOR as ROOFTOP_FLOOR,
   LIFT,
   SKYLARK_DOOR,
-} from "./rooftop.ts";
+} from "./venues/nightlife/rooftop.ts";
 import {
   BLOCKERS as SUGAR_RUSH_BLOCKERS,
   EXIT as SUGAR_RUSH_EXIT,
@@ -52,7 +52,7 @@ import {
   FLOOR as WAREHOUSE_FLOOR,
   SPAWN as WAREHOUSE_SPAWN,
   WAREHOUSE_DOOR,
-} from "./warehouse.ts";
+} from "./venues/nightlife/warehouse.ts";
 import {
   EXIT as KARAOKE_EXIT,
   FLOOR as KARAOKE_FLOOR,
@@ -73,14 +73,14 @@ import {
   EXIT as ARCADE_EXIT,
   FLOOR as ARCADE_FLOOR,
   SPAWN as ARCADE_SPAWN,
-} from "./arcadeBar.ts";
+} from "./venues/nightlife/arcadeBar.ts";
 import {
   BLOCKERS as LA_NOCHE_BLOCKERS,
   EXIT as LA_NOCHE_EXIT,
   FLOOR as LA_NOCHE_FLOOR,
   LA_NOCHE_DOOR,
   SPAWN as LA_NOCHE_SPAWN,
-} from "./laNoche.ts";
+} from "./venues/nightlife/laNoche.ts";
 import {
   BLOCKERS as LINKS_BLOCKERS,
   EXIT as LINKS_EXIT,
@@ -109,17 +109,17 @@ import { POOL_BLOCKER } from "./events/sealShow.ts";
 import * as DINER from "./venues/dining/skateDiner.ts";
 import * as MUSEUM from "./venues/outdoors/museum.ts";
 import * as SALON from "./venues/dining/salon.ts";
-import * as HAZE from "./greenHaze.ts";
+import * as HAZE from "./venues/nightlife/greenHaze.ts";
 import * as TAG from "./minigames/laserTag.ts";
 import * as MARKET from "./venues/dining/market.ts";
 import * as PAINT from "./minigames/paintball.ts";
 import * as STUDIO from "./venues/outdoors/studio.ts";
 import * as ZOO from "./venues/outdoors/zoo.ts";
 import * as MOTORS from "./venues/dining/dealership.ts";
-import * as HORN from "./jazzClub.ts";
+import * as HORN from "./venues/nightlife/jazzClub.ts";
 import * as VAULT from "./venues/dining/vinylVault.ts";
-import * as BACK from "./backRoom.ts";
-import * as TIKI from "./tikiBar.ts";
+import * as BACK from "./venues/nightlife/backRoom.ts";
+import * as TIKI from "./venues/nightlife/tikiBar.ts";
 import * as THRIFT from "./venues/dining/thriftTemple.ts";
 import * as LAB from "./venues/dining/espressoLab.ts";
 import * as ROOF from "./minigames/hotelRooftop.ts";
@@ -130,7 +130,7 @@ import * as G44 from "./venues/outdoors/gallery.ts";
 import * as SURF from "./venues/water/surfShack.ts";
 import * as BOARDWALK from "./venues/water/boardwalkArcade.ts";
 import * as DRIVE from "./venues/outdoors/driveIn.ts";
-import * as CELLAR from "./wineBar.ts";
+import * as CELLAR from "./venues/nightlife/wineBar.ts";
 import * as REWIND from "./venues/dining/videoStore.ts";
 import * as FARM from "./venues/outdoors/farm.ts";
 import * as YACHT from "./venues/water/yacht.ts";
@@ -141,7 +141,7 @@ import {
   FLOOR as ORBIT_FLOOR,
   ORBIT_DOOR,
   SPAWN as ORBIT_SPAWN,
-} from "./orbit.ts";
+} from "./venues/nightlife/orbit.ts";
 import * as FOREST from "./venues/outdoors/forest.ts";
 import type { Vec2 } from "./walk.ts";
 

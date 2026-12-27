@@ -23,7 +23,7 @@ import {
   SOFA,
   STOOL_XS,
   STOOL_Z,
-} from "../../game/rooftop.ts";
+} from "../../game/venues/nightlife/rooftop.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useDaylight } from "../city/daylight.ts";

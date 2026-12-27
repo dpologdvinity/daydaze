@@ -2,10 +2,10 @@
 // door, the dance floor, the bar approach and the DJ's front stay reachable.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import { BLOCKERS, PULSE_DECOR } from "./pulseDecor.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const room = ROOMS.pulse;
 const area = areaOf(room);
