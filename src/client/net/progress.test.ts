@@ -210,9 +210,9 @@ if (IN_ONLINE_CHILD) {
     setAccount(runner, true);
     storage.clear();
     const claimId = "c_fedcba9876543210";
-    let releaseStart: (() => void) | null = null;
+    const gate: { release: () => void } = { release: () => undefined };
     const startGate = new Promise<void>((resolve) => {
-      releaseStart = resolve;
+      gate.release = resolve;
     });
     const settled: { id: string; outcome: CourierResult; health: number }[] =
       [];
@@ -246,7 +246,7 @@ if (IN_ONLINE_CHILD) {
         () => {},
       );
       reportCourierFinish(350_000, undefined, "delivered", 80, () => {});
-      releaseStart?.();
+      gate.release();
       await startPromise;
       assert.deepEqual(settled, [
         { id: claimId, outcome: "delivered", health: 80 },
