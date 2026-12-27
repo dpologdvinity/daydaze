@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   listCopies,
+  shouldFlushRestoredRoom,
   shouldReportRoom,
   withVenueCounts,
 } from "./directoryCore.ts";
@@ -174,5 +175,74 @@ test("shouldReportRoom refreshes a restored venue revision without a transition 
       now: 10_001,
     }),
     true,
+  );
+  // Unconfirmed wake/restore at revision 0 still reports until confirmed.
+  assert.equal(
+    shouldReportRoom({
+      isListed: true,
+      occupancyChanged: false,
+      venueBefore: 0,
+      venueAfter: 0,
+      reportedVenueRevision: null,
+      reportFailedAt: null,
+      now: 10_000,
+    }),
+    true,
+  );
+  // While a report for revision 1 is in flight, identical state does not queue
+  // another write, while newer venue revisions or occupancy changes do.
+  assert.equal(
+    shouldReportRoom({
+      isListed: true,
+      occupancyChanged: false,
+      venueBefore: 1,
+      venueAfter: 1,
+      reportedVenueRevision: 0,
+      inFlightVenueRevision: 1,
+      reportFailedAt: null,
+      now: 10_000,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldReportRoom({
+      isListed: true,
+      occupancyChanged: false,
+      venueBefore: 1,
+      venueAfter: 2,
+      reportedVenueRevision: 0,
+      inFlightVenueRevision: 1,
+      reportFailedAt: null,
+      now: 10_000,
+    }),
+    true,
+  );
+  assert.equal(
+    shouldReportRoom({
+      isListed: true,
+      occupancyChanged: true,
+      venueBefore: 1,
+      venueAfter: 1,
+      reportedVenueRevision: 0,
+      inFlightVenueRevision: 1,
+      reportFailedAt: null,
+      now: 10_000,
+    }),
+    true,
+  );
+});
+
+test("shouldFlushRestoredRoom flushes listed rooms with restored sockets", () => {
+  assert.equal(
+    shouldFlushRestoredRoom({ isListed: true, restoredCount: 1 }),
+    true,
+  );
+  assert.equal(
+    shouldFlushRestoredRoom({ isListed: true, restoredCount: 0 }),
+    false,
+  );
+  assert.equal(
+    shouldFlushRestoredRoom({ isListed: false, restoredCount: 2 }),
+    false,
   );
 });

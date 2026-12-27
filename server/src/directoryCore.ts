@@ -64,11 +64,25 @@ export function listCopies(
 }
 
 /**
+ * Whether a room host should flush restored presence to the Directory when
+ * waking from hibernation before any later WebSocket message arrives (#1426).
+ */
+export function shouldFlushRestoredRoom({
+  isListed,
+  restoredCount,
+}: {
+  isListed: boolean;
+  restoredCount: number;
+}): boolean {
+  return isListed && restoredCount > 0;
+}
+
+/**
  * Whether a room host should send a fresh Directory report after handling a
- * socket message. Compares `venueAfter` against `reportedVenueRevision` so a
- * revision bump from `RoomCore.restore()` after hibernation (or a report lost
- * before hibernation) is still flushed even when the message itself makes no
- * venue transition (#1426).
+ * socket message. Compares `venueAfter` against `inFlightVenueRevision ??
+ * reportedVenueRevision` so an unconfirmed wake/restore revision is flushed
+ * without queuing redundant writes while a report for the same state is in
+ * flight (#1426).
  */
 export function shouldReportRoom({
   isListed,
@@ -76,6 +90,7 @@ export function shouldReportRoom({
   venueBefore,
   venueAfter,
   reportedVenueRevision,
+  inFlightVenueRevision = null,
   reportFailedAt,
   now,
   retryAfterMs = 5000,
@@ -84,13 +99,18 @@ export function shouldReportRoom({
   occupancyChanged: boolean;
   venueBefore: number;
   venueAfter: number;
-  reportedVenueRevision: number;
+  reportedVenueRevision: number | null;
+  inFlightVenueRevision?: number | null;
   reportFailedAt: number | null;
   now: number;
   retryAfterMs?: number;
 }): boolean {
   if (!isListed) return false;
+  const targetRevision = inFlightVenueRevision ?? reportedVenueRevision;
+  if (inFlightVenueRevision !== null) {
+    return occupancyChanged || venueAfter !== targetRevision;
+  }
   if (occupancyChanged || venueAfter !== venueBefore) return true;
   if (reportFailedAt !== null) return now - reportFailedAt > retryAfterMs;
-  return venueAfter !== reportedVenueRevision;
+  return venueAfter !== targetRevision;
 }

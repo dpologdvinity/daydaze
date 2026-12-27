@@ -2,7 +2,7 @@
 // copy or apartment. The rules live in `roomCore.ts`; this adapter only wires
 // sockets, identity and the Directory to them.
 import { DurableObject } from "cloudflare:workers";
-import { shouldReportRoom } from "../directoryCore.ts";
+import { shouldFlushRestoredRoom, shouldReportRoom } from "../directoryCore.ts";
 import {
   CLOSE_CODES,
   REPORT_CHAT_LINES,
@@ -61,8 +61,10 @@ export class RoomInstance extends DurableObject<Env> {
   private core: RoomCore | null = null;
   private reporting: Promise<void> | null = null;
   private reportDirty = false;
-  /** Last `core.venueRevision()` confirmed written to the Directory. */
-  private reportedVenueRevision = 0;
+  /** Last `core.venueRevision()` confirmed written to the Directory, or null until confirmed. */
+  private reportedVenueRevision: number | null = null;
+  /** `core.venueRevision()` captured by the currently in-flight Directory report, if any. */
+  private inFlightVenueRevision: number | null = null;
   /** When the last directory report failed; null while the last one landed. */
   private reportFailedAt: number | null = null;
   private room: RoomCopy | null = null;
@@ -95,6 +97,13 @@ export class RoomInstance extends DurableObject<Env> {
           ids.push(identity.id);
       }
       await this.applyBlocks(ids);
+      if (
+        shouldFlushRestoredRoom({
+          isListed: this.home === null,
+          restoredCount: ids.length,
+        })
+      )
+        void this.reportOccupancy();
     });
   }
 
@@ -181,6 +190,7 @@ export class RoomInstance extends DurableObject<Env> {
         venueBefore: venues,
         venueAfter: core.venueRevision(),
         reportedVenueRevision: this.reportedVenueRevision,
+        inFlightVenueRevision: this.inFlightVenueRevision,
         reportFailedAt: this.reportFailedAt,
         now: Date.now(),
       })
@@ -283,6 +293,7 @@ export class RoomInstance extends DurableObject<Env> {
       this.reportDirty = false;
       if (!this.core || !this.room || this.home) return;
       const venueRevision = this.core.venueRevision();
+      this.inFlightVenueRevision = venueRevision;
       try {
         await this.env.DIRECTORY.getByName(DIRECTORY_NAME).report(
           this.room.roomId,
@@ -299,6 +310,8 @@ export class RoomInstance extends DurableObject<Env> {
         console.error("directory report failed", error);
         this.reportFailedAt = Date.now();
         return;
+      } finally {
+        this.inFlightVenueRevision = null;
       }
     }
   }
