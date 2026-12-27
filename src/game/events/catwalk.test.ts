@@ -2,7 +2,7 @@
 // the judges, and the runway is solid.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked, stepInArea } from "./area.ts";
+import { areaOf, isBlocked, stepInArea } from "../area.ts";
 import {
   AUDIENCE,
   PROGRAM,
@@ -10,9 +10,9 @@ import {
   RUNWAY,
   strutAt,
 } from "./catwalk.ts";
-import { closeOut, judgesScore, newRoutine, press } from "./gymnastics.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { closeOut, judgesScore, newRoutine, press } from "../gymnastics.ts";
+import { ROOMS } from "../rooms.ts";
+import type { Vec2 } from "../walk.ts";
 
 test("Runway Walk's cues come in order, inside the show", () => {
   PROGRAM.forEach((e, i) => {

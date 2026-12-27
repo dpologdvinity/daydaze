@@ -3,7 +3,7 @@
 // from src/game/prideNight.ts on the shared event clock.
 
 import { useEffect, useState } from "react";
-import { nextPrideNightIn } from "../../game/prideNight.ts";
+import { nextPrideNightIn } from "../../game/events/prideNight.ts";
 import { prideClock } from "../city/eventClocks.ts";
 
 const mmss = (s: number) =>

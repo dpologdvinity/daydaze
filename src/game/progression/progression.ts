@@ -5,7 +5,7 @@ import {
   CITY_EVENT_KINDS,
   type CityEventKind,
 } from "../city/cityEventKinds.ts";
-import { CLUB_NIGHTS, type ClubNight } from "../events.ts";
+import { CLUB_NIGHTS, type ClubNight } from "../events/events.ts";
 import { cleanHobbyClaims } from "./hobbyMilestones.ts";
 
 export const LADDERS = ["street", "fame", "hustle"] as const;

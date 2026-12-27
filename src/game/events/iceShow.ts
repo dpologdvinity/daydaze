@@ -2,7 +2,7 @@
 // floor routine (gymnastics.ts), eight elements on the music. Each is a
 // jump (she leaps and turns in the air), a spin (she spins on the spot)
 // or a glide (a spiral or a pose on one blade).
-import type { Element } from "./gymnastics.ts";
+import type { Element } from "../gymnastics.ts";
 
 export type SkateKind = "jump" | "spin" | "glide";
 

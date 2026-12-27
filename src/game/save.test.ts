@@ -29,7 +29,7 @@ import { createDefaultGarden } from "./garden.ts";
 import { emptyGrow } from "./home/grow.ts";
 import { freshClay, GLAZES, scorePot } from "./pottery.ts";
 import { cleanConsigned } from "./consign.ts";
-import { cleanContests } from "./contests.ts";
+import { cleanContests } from "./events/contests.ts";
 import { changeAdvanced, defaultGraphics, presetGraphics } from "./graphics.ts";
 import {
   SAVE_KEY,

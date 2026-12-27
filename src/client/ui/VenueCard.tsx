@@ -4,7 +4,7 @@
 // one line (name and coins); a tap on it shows the rest for four seconds, and
 // a second tap hides it at once. The name stays live while collapsed.
 import { useEffect, useState } from "react";
-import { PRIDE_CLUBS } from "../../game/prideNight.ts";
+import { PRIDE_CLUBS } from "../../game/events/prideNight.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { ClubNightTicker } from "./EventCalendar.tsx";

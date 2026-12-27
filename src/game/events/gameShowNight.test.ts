@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CLUB_NIGHTS, nightsAt } from "./events.ts";
 import { GAME_SHOW_HOSTS } from "./gameShowNight.ts";
-import { BLOCKERS } from "./hotelRooftop.ts";
-import { hotspotsIn } from "./hotspots.ts";
-import { ROOMS } from "./rooms.ts";
-import { pointInPolygon } from "./walk.ts";
-import { must } from "./typed.ts";
+import { BLOCKERS } from "../hotelRooftop.ts";
+import { hotspotsIn } from "../hotspots.ts";
+import { ROOMS } from "../rooms.ts";
+import { pointInPolygon } from "../walk.ts";
+import { must } from "../typed.ts";
 
 // Wednesday 2026-12-16 at 23:30 UTC: game-show night is on, and nothing else is in the rooftop
 const ON = Date.parse("2026-12-16T23:30:00Z");

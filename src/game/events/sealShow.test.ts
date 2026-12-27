@@ -1,9 +1,9 @@
 // The seal show: its program, a solid pool, and a hall that still walks round it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closeOut, judgesScore, newRoutine, press } from "./gymnastics.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
+import { closeOut, judgesScore, newRoutine, press } from "../gymnastics.ts";
+import { areaOf, isBlocked } from "../area.ts";
+import { ROOMS } from "../rooms.ts";
 import { POOL, SEAL_SPOT, SHOW, SHOW_SECONDS } from "./sealShow.ts";
 
 test("the show's tricks come in order, inside its length", () => {
