@@ -16,7 +16,7 @@ import {
   missingCookingRuns,
   type CookingSave,
 } from "../cooking.ts";
-import { SHELF_CAP, type FiredPot } from "../pottery.ts";
+import { SHELF_CAP, type FiredPot } from "../minigames/pottery.ts";
 import {
   confirmEveryReceipt,
   expiredReceipt,

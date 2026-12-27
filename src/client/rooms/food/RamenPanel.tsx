@@ -3,7 +3,7 @@
 // survives the panel unmounting.
 
 import type { JSX } from "react";
-import { RAMEN } from "../../../game/ramen.ts";
+import { RAMEN } from "../../../game/minigames/ramen.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 

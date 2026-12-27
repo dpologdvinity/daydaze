@@ -26,7 +26,7 @@ import {
   shotFlight,
   spikeSpot,
   type Court,
-} from "../../game/volleyball.ts";
+} from "../../game/minigames/volleyball.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { stepSceneNpcActor } from "../world/npcSolids.ts";
 import { Ball } from "../rooms/shared/game3d/Ball.tsx";

@@ -13,11 +13,11 @@ import {
   STALLS as GALLERIA_STALLS,
   STORES as GALLERIA_STORES,
 } from "./galleria.ts";
-import { SPOTS as HOOP_SPOTS } from "./hoops.ts";
+import { SPOTS as HOOP_SPOTS } from "./minigames/hoops.ts";
 import { hotspotsIn } from "./hotspots.ts";
 import { RENTAL as RINK_RENTAL } from "./rollerRink.ts";
 import { DROP_IN } from "./skatepark.ts";
-import { TEE as RANGE_TEE } from "./drivingRange.ts";
+import { TEE as RANGE_TEE } from "./minigames/drivingRange.ts";
 import { SPOT as PENALTY_SPOT } from "./stadium.ts";
 import { HOLE_XS as LINKS_HOLE_XS } from "./lagoonLinks.ts";
 import { MIC } from "./karaoke/karaoke.ts";

@@ -7,7 +7,11 @@ import {
   pretendOnline,
   runOnlineChild,
 } from "./online.harness.test.ts";
-import { encodeCook, parseCook, type CookMessage } from "../../game/cookOff.ts";
+import {
+  encodeCook,
+  parseCook,
+  type CookMessage,
+} from "../../game/minigames/cookOff.ts";
 
 runOnlineChild(import.meta.url);
 

@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 import {
+  CLIENT_SPECS,
   computeShardGrep,
-  extractTestTitles,
+  extractAllClientTestTitles,
   readTestDurations,
 } from "./scripts/shard.ts";
 
@@ -17,10 +18,7 @@ function resolveGrep(): RegExp | undefined {
     Number.isInteger(total) &&
     total >= 1
   ) {
-    const titles = [
-      ...extractTestTitles("tests/client.spec.ts"),
-      ...extractTestTitles("tests/dream-city.spec.ts"),
-    ];
+    const titles = extractAllClientTestTitles();
     const mapDir = process.env.TEST_MAP_DIR;
     const durations = mapDir ? readTestDurations(mapDir) : undefined;
     return computeShardGrep(
@@ -40,7 +38,7 @@ const grep = resolveGrep();
 // timeouts are generous and only two browsers run at once.
 export default defineConfig({
   testDir: "tests",
-  testMatch: ["client.spec.ts", "dream-city.spec.ts"],
+  testMatch: [...CLIENT_SPECS],
   // a pull request runs only the tests its changes reach (scripts/select-tests.ts)
   // or distributes tests modulo runner shard in CI
   ...(grep ? { grep } : {}),

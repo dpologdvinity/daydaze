@@ -8,8 +8,8 @@ import {
   runOver,
   tuck,
   type Run,
-} from "../../../game/speedSlide.ts";
-import { gradeSwing, type Swing } from "../../../game/tennis.ts";
+} from "../../../game/minigames/speedSlide.ts";
+import { gradeSwing, type Swing } from "../../../game/minigames/tennis.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

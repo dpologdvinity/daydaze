@@ -6,7 +6,7 @@
 // rules. Pure data; the rows are picked by index (the test checks each one
 // is clear of the other beach furniture and the sand's fixtures).
 import { BODY_RADIUS } from "../areaTypes.ts";
-import { FISHING_SPOTS } from "../fishing.ts";
+import { FISHING_SPOTS } from "../minigames/fishing.ts";
 import type { Vec2 } from "../walk.ts";
 import {
   BEACH_ACCESS_XS,

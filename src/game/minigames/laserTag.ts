@@ -4,7 +4,7 @@
 // Each time one pops out with a clear line to you she fires back, and some
 // shots land (-50, and your blaster is out for a moment). Pure and
 // deterministic: the seed fixes every rival's timing and every shot.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../walk.ts";
 
 export const ROUND_SECONDS = 60;
 export const TAG_POINTS = 100;

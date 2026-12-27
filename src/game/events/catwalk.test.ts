@@ -10,7 +10,12 @@ import {
   RUNWAY,
   strutAt,
 } from "./catwalk.ts";
-import { closeOut, judgesScore, newRoutine, press } from "../gymnastics.ts";
+import {
+  closeOut,
+  judgesScore,
+  newRoutine,
+  press,
+} from "../minigames/gymnastics.ts";
 import { ROOMS } from "../rooms.ts";
 import type { Vec2 } from "../walk.ts";
 

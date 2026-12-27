@@ -7,7 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type JSX } from "react";
 import { InstancedMesh2 } from "@three.ez/instanced-mesh";
 import * as THREE from "three";
-import type { Placed } from "../../../game/dive.ts";
+import type { Placed } from "../../../game/minigames/dive.ts";
 import { isMesh } from "../../world/guards.ts";
 
 export const REEF_URL = "/models/ocean/reef.glb";

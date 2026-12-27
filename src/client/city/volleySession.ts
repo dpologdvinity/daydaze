@@ -9,8 +9,8 @@ import {
   type Outcome,
   type Rally,
   type Shot,
-} from "../../game/volleyball.ts";
-import { gradeSwing, type Swing } from "../../game/tennis.ts";
+} from "../../game/minigames/volleyball.ts";
+import { gradeSwing, type Swing } from "../../game/minigames/tennis.ts";
 import type { PrizeGame } from "../../game/prizes.ts";
 import { award } from "../ui/prizeDesk.ts";
 import { createStore } from "../rooms/shared/store.ts";

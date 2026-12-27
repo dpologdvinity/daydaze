@@ -5,7 +5,7 @@
 // shift reports, so wages, ranks and the server's judging (shifts.ts) apply
 // unchanged. Pure and seeded: the same seed gives the same calls.
 import { MAX_TIP, ORDER_POINTS, TICKETS } from "../orders.ts";
-import { seeded } from "../penalty.ts";
+import { seeded } from "../minigames/penalty.ts";
 import type { ShiftResult } from "../shifts.ts";
 
 export const ACTIONS = ["warn", "ticket", "escort", "help"] as const;

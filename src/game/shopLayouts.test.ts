@@ -6,7 +6,7 @@ import * as BOOKS from "./bookshop.ts";
 import * as DEALER from "./dealership.ts";
 import * as DOME from "./dome.ts";
 import * as GALLERIA from "./galleria.ts";
-import * as RANGE from "./drivingRange.ts";
+import * as RANGE from "./minigames/drivingRange.ts";
 import * as GYM from "./gym.ts";
 import * as LINKS from "./lagoonLinks.ts";
 import * as ROLLER from "./rollerRink.ts";

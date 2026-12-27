@@ -1,7 +1,7 @@
 // Skyline Driving Range: a two-level range of tee bays in the Arts
 // District, looking out over a floodlit range of target greens
 // (golfRange.ts) to the city skyline.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../walk.ts";
 
 /** Tee bays along the front of the range; you hit from the middle one. */
 export const BAY_XS: readonly number[] = [-6, -3, 0, 3, 6];

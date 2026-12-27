@@ -10,7 +10,7 @@ import {
   KICKS,
   made,
   type Result,
-} from "../../../game/fieldGoal.ts";
+} from "../../../game/minigames/fieldGoal.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import {
   aimAt,

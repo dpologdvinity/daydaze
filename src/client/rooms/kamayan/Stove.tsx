@@ -12,7 +12,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playChop, playGong, playSizzle } from "../../../audio/worldSounds.ts";
-import { COOKOFF, myStove } from "../../../game/cookOff.ts";
+import { COOKOFF, myStove } from "../../../game/minigames/cookOff.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
 import { STOVES } from "../../../game/kamayanHall.ts";
 import type { Look } from "../../../game/look.ts";

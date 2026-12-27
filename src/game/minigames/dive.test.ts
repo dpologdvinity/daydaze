@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { LENGTH, type CreatureKind } from "./creatures.ts";
-import { pointInPolygon } from "./walk.ts";
+import { LENGTH, type CreatureKind } from "../creatures.ts";
+import { pointInPolygon } from "../walk.ts";
 import {
   AIR_SECONDS,
   FLOOR,

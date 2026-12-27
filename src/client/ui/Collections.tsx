@@ -31,7 +31,7 @@ import {
   fullCastOdds,
   type FishJournal,
 } from "../../game/fishJournal.ts";
-import { FISHING_SPOTS } from "../../game/fishing.ts";
+import { FISHING_SPOTS } from "../../game/minigames/fishing.ts";
 import { typedKeys } from "../../game/typed.ts";
 import type { Bests } from "../../game/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";

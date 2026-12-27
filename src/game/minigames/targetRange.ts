@@ -13,7 +13,7 @@ import {
   targetX,
   type Level,
   type Target,
-} from "../minigames/midway/engine.ts";
+} from "../../minigames/midway/engine.ts";
 import { ARENA } from "./laserTag.ts";
 
 export type { Target };

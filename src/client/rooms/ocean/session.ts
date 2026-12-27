@@ -11,7 +11,7 @@ import {
   spot,
   speciesLabel,
   type SpeciesId,
-} from "../../../game/dive.ts";
+} from "../../../game/minigames/dive.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

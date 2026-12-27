@@ -7,7 +7,7 @@
 // rivals and beams are LaserTag.tsx's.
 
 import * as THREE from "three";
-import { ARENA } from "../../../game/laserTag.ts";
+import { ARENA } from "../../../game/minigames/laserTag.ts";
 import {
   DOWN,
   FACE,

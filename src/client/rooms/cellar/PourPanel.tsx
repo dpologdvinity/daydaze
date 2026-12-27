@@ -10,7 +10,7 @@ import {
   GLASSES,
   LINE,
   WINES,
-} from "../../../game/winePour.ts";
+} from "../../../game/minigames/winePour.ts";
 import { typing, useNow } from "../shared/useNow.ts";
 import { claimSpace } from "../../world/jump.ts";
 import { cellar, hold, leave, levelNow, release, start } from "./session.ts";

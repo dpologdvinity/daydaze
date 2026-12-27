@@ -36,6 +36,6 @@
     "src/game/effects/substances.ts": ["exports"],
     // intentional aliases of one value
     "src/game/gaits.ts": ["duplicates"],
-    "src/game/skate.ts": ["duplicates"],
+    "src/game/minigames/skate.ts": ["duplicates"],
   },
 }

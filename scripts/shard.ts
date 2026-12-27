@@ -7,6 +7,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as ts from "typescript";
+import { CLIENT_SPECS, isClientSpec } from "./client-specs.ts";
+
+export { CLIENT_SPECS, isClientSpec };
 
 /** Every name a binding declares, through nested `[a, [b]]` and `{ a, b: c }` patterns. */
 function bindingNames(name: ts.BindingName): string[] {
@@ -90,6 +93,11 @@ function isTestCall(
     body !== undefined &&
     (ts.isArrowFunction(body) || ts.isFunctionExpression(body))
   );
+}
+
+/** Extracts test titles across every spec file in CLIENT_SPECS, in spec order. */
+export function extractAllClientTestTitles(): string[] {
+  return CLIENT_SPECS.flatMap((name) => extractTestTitles(`tests/${name}`));
 }
 
 /** Extracts test titles from a Playwright spec file in file definition order. */

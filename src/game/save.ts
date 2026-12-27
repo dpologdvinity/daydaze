@@ -4,7 +4,7 @@
 // display-name rules and random guest names.
 
 import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
-import { cleanPots, type FiredPot } from "./pottery.ts";
+import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./collections.ts";

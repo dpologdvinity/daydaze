@@ -1,4 +1,4 @@
-// Picks which browser tests (tests/client.spec.ts, tests/dream-city.spec.ts)
+// Picks which browser tests (CLIENT_SPECS in scripts/client-specs.ts)
 // a pull request runs, from the files it changed and the test map: the source
 // modules and public assets each test loaded, recorded by tests/test-map.ts on
 // main's full runs. The Tests workflow pipes the PR's changed files in:
@@ -32,6 +32,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { isClientSpec } from "./client-specs.ts";
 import { isDocsOnly } from "./docs-only.ts";
 
 /** One recorded test: its title and the repo paths it loaded. */
@@ -130,9 +131,6 @@ function topByReach(
 /** Dependency manifests: a bump rarely changes what the browser renders. */
 const isDependencyFile = (f: string): boolean =>
   f === "package.json" || f === "package-lock.json";
-
-/** The specs the selection greps (playwright.config.ts testMatch). */
-const BROWSER_SPEC = /^tests\/(client|dream-city)\.spec\.ts$/;
 
 /** What runs or configures the browser tests: always worth the full suite. */
 const isTestInfra = (f: string): boolean =>
@@ -290,7 +288,7 @@ export function selectTests(
         return { kind: "all", reason: `${f} moves the test toolchain` };
       continue; // like a Dependabot PR: main's full run catches a break
     }
-    if (BROWSER_SPEC.test(f)) {
+    if (isClientSpec(f)) {
       // an edited spec runs all of its own tests, new titles included
       const own = ctx.specTitles?.(f);
       if (own === undefined)
@@ -323,7 +321,7 @@ export function selectTests(
       const own = owners.map((o) => ctx.specTitles?.(o));
       if (
         owners.length === 0 ||
-        !owners.every((o) => BROWSER_SPEC.test(o)) ||
+        !owners.every((o) => isClientSpec(o)) ||
         own.includes(undefined)
       )
         return { kind: "all", reason: `${f} is imported by a spec` };

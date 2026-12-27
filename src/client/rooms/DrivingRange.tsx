@@ -10,7 +10,7 @@ import {
   FLOOR_BOUNDS,
   rangeToRoom,
   TEE,
-} from "../../game/drivingRange.ts";
+} from "../../game/minigames/drivingRange.ts";
 import { RINGS, TARGETS } from "../../game/golfRange.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";

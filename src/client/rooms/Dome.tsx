@@ -16,7 +16,7 @@ import {
   spotFor,
   SPOTS,
   type ShotResult,
-} from "../../game/hoops.ts";
+} from "../../game/minigames/hoops.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -10,7 +10,7 @@ import {
   total,
   type Dives,
   type TrickId,
-} from "../../../game/cliffDive.ts";
+} from "../../../game/minigames/cliffDive.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

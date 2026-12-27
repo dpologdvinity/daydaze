@@ -9,7 +9,7 @@ import {
   rest,
   slide,
   weightAt,
-} from "../../../game/curling.ts";
+} from "../../../game/minigames/curling.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

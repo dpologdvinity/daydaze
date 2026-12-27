@@ -3,7 +3,7 @@
 // progress survives the panel unmounting.
 
 import type { JSX } from "react";
-import { HALO_HALO } from "../../../game/haloHalo.ts";
+import { HALO_HALO } from "../../../game/minigames/haloHalo.ts";
 import { createOrderSession } from "../shared/orderSession.ts";
 import { OrderPanel } from "../shared/OrderPanel.tsx";
 

@@ -6,7 +6,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import { BUTTON_X, HACK_X, STONES } from "../../../game/curling.ts";
+import { BUTTON_X, HACK_X, STONES } from "../../../game/minigames/curling.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";

@@ -8,7 +8,7 @@ import {
   shootoutOver,
   type KickResult,
   type Shootout,
-} from "../../../game/penalty.ts";
+} from "../../../game/minigames/penalty.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";

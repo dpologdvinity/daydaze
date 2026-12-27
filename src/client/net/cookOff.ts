@@ -3,7 +3,11 @@
 // player's invite, or one during a match, is turned down automatically.
 
 import { serviceIsOpen } from "../city/daylight.ts";
-import { encodeCook, parseCook, type CookMessage } from "../../game/cookOff.ts";
+import {
+  encodeCook,
+  parseCook,
+  type CookMessage,
+} from "../../game/minigames/cookOff.ts";
 import type { OnlineSession } from "../../net/client/OnlineSession.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";

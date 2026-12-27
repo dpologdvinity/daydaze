@@ -21,7 +21,7 @@ import {
   STOOL_ZS,
   TUB,
   TUB_RIM,
-} from "../../game/hotelRooftop.ts";
+} from "../../game/minigames/hotelRooftop.ts";
 import type { Look, SwimLook } from "../../game/look.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
 import { ROOMS } from "../../game/rooms.ts";

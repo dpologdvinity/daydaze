@@ -8,7 +8,7 @@ import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { inPocket, pocketAt } from "../../game/surf.ts";
+import { inPocket, pocketAt } from "../../game/minigames/surf.ts";
 import {
   BOUNDS,
   BREAK_Z,
