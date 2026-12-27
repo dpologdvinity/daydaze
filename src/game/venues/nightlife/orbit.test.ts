@@ -2,7 +2,7 @@
 // walkers keep clear of it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import {
   BAR,
   BARTENDER,
@@ -19,8 +19,8 @@ import {
   STOOL_X,
   STOOL_ZS,
 } from "./orbit.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 test("the bartender stands in an aisle between the bar and the back shelf", () => {
   const [x] = BARTENDER;

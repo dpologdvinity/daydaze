@@ -3,7 +3,7 @@
 // measurements are in client/rooms/violethour/layout.ts (walls at x = ±6); this
 // module repeats only what the walker needs, so rooms.ts can import it without
 // three.js.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /**
  * The vitrine's middle on the floor and its yaw: the model is 1 m wide, 0.6 m

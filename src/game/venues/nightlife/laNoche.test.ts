@@ -2,7 +2,7 @@
 // blockers, and the floor, the bar and the performers' places stay clear.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import {
   BAR,
   DANCE,
@@ -15,8 +15,8 @@ import {
   STOOL_ZS,
   TABLE_SEATS,
 } from "./laNoche.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["la-noche"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

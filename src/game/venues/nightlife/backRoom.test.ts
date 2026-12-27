@@ -3,7 +3,7 @@
 // the floor stays walkable from the entrance to the bar, booths and lounge.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, BODY_RADIUS, isBlocked } from "./area.ts";
+import { areaOf, BODY_RADIUS, isBlocked } from "../../area.ts";
 import {
   ARMCHAIR,
   BAR,
@@ -15,11 +15,11 @@ import {
   STOOL_XS,
   STOOL_Z,
 } from "./backRoom.ts";
-import { CHAT_SPOTS } from "./chatSpots.ts";
-import { reachableFrom } from "./reachFill.ts";
-import { ROOMS } from "./rooms.ts";
-import { VENUE_FOLK } from "./social/venueFolk.ts";
-import type { Vec2 } from "./walk.ts";
+import { CHAT_SPOTS } from "../../chatSpots.ts";
+import { reachableFrom } from "../../reachFill.ts";
+import { ROOMS } from "../../rooms.ts";
+import { VENUE_FOLK } from "../../social/venueFolk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["back-room"]);
 const half = FIREPLACE.width / 2;

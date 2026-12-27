@@ -1,7 +1,7 @@
 // The walkable floors of two clubs, Clay Day and the Aquarium, shared by their
 // rooms (rooms.ts) and their walk-in shells in the city (city/walkInShells.ts),
 // which cannot import rooms.ts without a cycle through city/layout.ts.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 // Velvet Room (prototype lounge): walls at x = +-6 and z = -6, open towards the
 // camera at z = +6. The prototype clamped walking to x +-5.3, z -3.9..5.5,
