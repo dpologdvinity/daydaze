@@ -99,6 +99,26 @@ export function validFightMoveTime(
   return at >= simulated && at <= serverNow + 250 && at >= serverNow - delay;
 }
 
+/**
+ * Align a delayed move onto the receiver's clock when it still falls within
+ * the allowed lag window. Returns null if the move or simulation clock is out
+ * of bounds.
+ */
+export function rebaseFightMoveTime(
+  at: number,
+  simulated: number,
+  serverNow: number,
+  maxLag: number,
+): number | null {
+  if (
+    at > serverNow + 250 ||
+    at < serverNow - maxLag ||
+    simulated > serverNow + 250
+  )
+    return null;
+  return Math.max(at, simulated);
+}
+
 /** Commit a proposed move only for the active peer and identical input. */
 export function acceptsFightCommit(
   challenge: Challenge | null,
@@ -106,6 +126,7 @@ export function acceptsFightCommit(
   message: FightMessage,
   pending: { at: number; inRange: boolean } | null,
   sequence: number,
+  maxRebase = 0,
 ): boolean {
   return (
     challenge?.phase === "active" &&
@@ -114,7 +135,8 @@ export function acceptsFightCommit(
     message.k === "fight-commit" &&
     pending !== null &&
     message.n === sequence &&
-    message.at === pending.at &&
+    message.at >= pending.at &&
+    message.at <= pending.at + maxRebase &&
     (!message.inRange || pending.inRange)
   );
 }

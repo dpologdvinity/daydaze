@@ -6,6 +6,7 @@ import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 import {
   parseFightMessage,
   acceptsFightCommit,
+  rebaseFightMoveTime,
   validFightMoveTime,
   receiveChallenge,
   type Challenge,
@@ -178,4 +179,76 @@ test("both fighters use the receiving peer's committed range, after consent and 
     ),
     false,
   );
+  // Bounded forward rebase lets the receiver align a delayed move without
+  // allowing backdating or unbounded future jumps.
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 1500 },
+      pending,
+      0,
+      2_000,
+    ),
+  );
+  assert.ok(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 3000 },
+      pending,
+      0,
+      2_000,
+    ),
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 3001 },
+      pending,
+      0,
+      2_000,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 999 },
+      pending,
+      0,
+      2_000,
+    ),
+    false,
+  );
+  assert.equal(
+    acceptsFightCommit(
+      active,
+      "alice",
+      { ...commit, at: 1500, inRange: true },
+      { ...pending, inRange: false },
+      0,
+      2_000,
+    ),
+    false,
+  );
+});
+
+test("rebaseFightMoveTime tolerates bounded lag and advances stale timestamps forward", () => {
+  const serverNow = 10_000;
+  const maxLag = 2_000;
+  // In window and ahead of simulated time: keeps original timestamp.
+  assert.equal(rebaseFightMoveTime(9_800, 9_500, serverNow, maxLag), 9_800);
+  // Exact boundaries.
+  assert.equal(rebaseFightMoveTime(8_000, 9_500, serverNow, maxLag), 9_500);
+  assert.equal(rebaseFightMoveTime(10_250, 9_500, serverNow, maxLag), 10_250);
+  assert.equal(rebaseFightMoveTime(9_800, 10_250, serverNow, maxLag), 10_250);
+  // Older than simulated time but within maxLag: rebases forward to simulated.
+  assert.equal(rebaseFightMoveTime(9_000, 9_500, serverNow, maxLag), 9_500);
+  // Rejected when older than maxLag, too far ahead, or simulated clock is ahead.
+  assert.equal(rebaseFightMoveTime(7_999, 9_500, serverNow, maxLag), null);
+  assert.equal(rebaseFightMoveTime(10_251, 9_500, serverNow, maxLag), null);
+  assert.equal(rebaseFightMoveTime(9_800, 10_251, serverNow, maxLag), null);
 });
