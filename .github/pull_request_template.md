@@ -5,7 +5,7 @@
 ## Screenshots
 
 <!-- Opt-in. Leave "none" unless a capture would show the change. List registry
-names or raw queries (see docs/dev-tools.md), use "auto" for the file-based
+names or raw queries (see docs/guides/dev-tools.md), use "auto" for the file-based
 pick, or attach your own images below instead. -->
 
 Shots: none
