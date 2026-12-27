@@ -108,6 +108,12 @@ test("progress and leaderboard routes match by method and path", () => {
   assert.deepEqual(matchRoute("POST", "/api/progress/lift"), {
     kind: "progress-lift",
   });
+  assert.deepEqual(matchRoute("POST", "/api/progress/courier/start"), {
+    kind: "progress-courier-start",
+  });
+  assert.deepEqual(matchRoute("POST", "/api/progress/courier/settle"), {
+    kind: "progress-courier-settle",
+  });
   assert.deepEqual(matchRoute("POST", "/api/progress/title"), {
     kind: "progress-title",
   });
@@ -129,6 +135,8 @@ test("leaderboards name only real games and ladders, and only read", () => {
     ["GET", "/api/leaderboard/ladder/toString"],
     ["POST", "/api/leaderboard/score/bowling"],
     ["GET", "/api/progress/score"],
+    ["GET", "/api/progress/courier/start"],
+    ["GET", "/api/progress/courier/settle"],
     ["PUT", "/api/progress"],
   ])
     assert.equal(matchRoute(method, path), null, `${method} ${path}`);

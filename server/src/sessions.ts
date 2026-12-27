@@ -29,6 +29,11 @@ export function newPlayerId(kind: "g" | "u"): string {
   return `${kind}_${base64Url(crypto.getRandomValues(new Uint8Array(16)))}`;
 }
 
+/** Unique server-issued courier contract identifier (`c_` + 22 base64url chars). */
+export function newCourierClaimId(): string {
+  return `c_${base64Url(crypto.getRandomValues(new Uint8Array(16)))}`;
+}
+
 /** A crypto-random number in [0, 1). */
 export function randomUnit(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;

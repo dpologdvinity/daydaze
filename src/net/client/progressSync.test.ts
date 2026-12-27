@@ -12,15 +12,19 @@ import {
   createProgressRevisionGate,
   boardChoice,
   boardValue,
+  dequeueCourierSettle,
   dequeueScore,
+  enqueueCourierSettle,
   enqueueScore,
   isTransient,
+  MAX_PENDING_COURIER,
   MAX_PENDING_SCORES,
   NOT_IN_VENUE,
   retryBusy,
   scoreNote,
   visitsToSend,
   weekCountdown,
+  type PendingCourierSettle,
   type PendingScore,
 } from "./progressSync.ts";
 
@@ -332,4 +336,38 @@ test("progress revision gate adopts only newest server revision and resets on ac
   assert.equal(gate.currentRev(), 0);
   gate.reset();
   assert.equal(gate.currentRev(), null);
+});
+
+test("queued courier settlements dedupe by account and claimId, stay bounded, and dequeue by identity", () => {
+  let queue: PendingCourierSettle[] = [];
+  const first: PendingCourierSettle = {
+    accountId: "acc-1",
+    claimId: "c_00000001",
+    outcome: "delivered",
+    health: 80,
+  };
+  queue = enqueueCourierSettle(queue, first);
+  // Duplicate claimId for same account replaces/dedupes instead of growing.
+  const updated: PendingCourierSettle = { ...first, health: 75 };
+  queue = enqueueCourierSettle(queue, updated);
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0]?.health, 75);
+  assert.deepEqual(enqueueCourierSettle(queue, first, 0), []);
+  // Fill past bound -> oldest evicted.
+  for (let i = 0; i < MAX_PENDING_COURIER + 2; i++) {
+    queue = enqueueCourierSettle(queue, {
+      accountId: "acc-1",
+      claimId: `c_fill_${String(i).padStart(4, "0")}`,
+      outcome: "delivered",
+      health: 100,
+    });
+  }
+  assert.equal(queue.length, MAX_PENDING_COURIER);
+  assert.equal(queue[0]?.claimId, "c_fill_0002");
+  const head = queue[0];
+  assert.ok(head);
+  assert.equal(
+    dequeueCourierSettle(queue, head).length,
+    MAX_PENDING_COURIER - 1,
+  );
 });

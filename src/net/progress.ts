@@ -3,6 +3,7 @@
 // the rest of the API (see client/api.ts); anything off is refused as null.
 
 import { LADDERS, type Ladder } from "../game/progression/progression.ts";
+import { COURIER_DROPS, isCourierClaimId } from "../game/city/courier.ts";
 import type { PayGrade } from "../game/economy/wallet.ts";
 
 /** The server's numbers for the signed-in account. */
@@ -125,6 +126,24 @@ export function parseVisitOutcome(value: unknown): VisitOutcome | null {
   const gained = f.get("gained");
   return progress && isLadder(ladder) && whole(gained)
     ? { ...progress, ladder, gained }
+    : null;
+}
+
+/** A server-issued courier contract handle used to settle Street XP once. */
+export type CourierClaim = { id: string; drop: number; endsAt: number };
+
+/** `POST /api/progress/courier/start`. */
+export function parseCourierClaim(value: unknown): CourierClaim | null {
+  const f = fields(value);
+  const id = f.get("id");
+  const drop = f.get("drop");
+  const endsAt = f.get("endsAt");
+  return isCourierClaimId(id) &&
+    whole(drop) &&
+    drop < COURIER_DROPS.length &&
+    whole(endsAt) &&
+    endsAt > 0
+    ? { id, drop, endsAt }
     : null;
 }
 

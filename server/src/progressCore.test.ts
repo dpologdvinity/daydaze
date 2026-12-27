@@ -32,6 +32,7 @@ import {
 import { TICKETS } from "../../src/game/economy/orders.ts";
 import {
   applyCityEvent,
+  applyCourierSettle,
   cityEventReachable,
   applyEventNight,
   applyLift,
@@ -42,11 +43,13 @@ import {
   applyVisit,
   visitVerified,
   CITY_JOIN_GRACE,
+  COURIER_SETTLE_GRACE_MS,
   DAILY_XP_CAP,
   freshState,
   importGuestProgress,
   IMPORT_XP_CAP,
   isPlausibleScore,
+  parseCourierContractRow,
   parseProgressRow,
   progressionOf,
   seedState,
@@ -790,4 +793,137 @@ test("a city event pays only a player the server saw near it (#950)", () => {
   assert.equal(cityEventReachable("heist", 8, now, near(0)), false);
   // long after the event and its join grace, nothing is reachable
   assert.equal(cityEventReachable("heist", 7, heistMs(7, 600), near(0)), false);
+});
+
+test("courier settlement validates outcome, health, expiry, daily cap and replay", () => {
+  const contract = {
+    id: "c_0123456789abcdef",
+    userId: "u_1",
+    drop: 0,
+    endsAt: NOW + 150_000,
+    status: "active" as const,
+    health: null,
+    xpAwarded: null,
+  };
+  // Invalid outcome or health refused.
+  assert.equal(
+    applyCourierSettle(freshState(), contract, "delivered", -1, NOW),
+    null,
+  );
+  assert.equal(
+    applyCourierSettle(freshState(), contract, "delivered", 101, NOW),
+    null,
+  );
+  assert.equal(
+    applyCourierSettle(freshState(), contract, "delivered", 50.5, NOW),
+    null,
+  );
+
+  // Delivered within window awards Street XP = floor(health / 2) under daily cap.
+  const delivered = applyCourierSettle(
+    freshState(),
+    contract,
+    "delivered",
+    81,
+    NOW + 10_000,
+  );
+  assert.ok(delivered);
+  assert.equal(delivered.alreadySettled, false);
+  assert.equal(delivered.status, "delivered");
+  assert.equal(delivered.ladder, "street");
+  assert.equal(delivered.xp, 40);
+  assert.equal(delivered.state.xp.street, 40);
+  assert.equal(delivered.state.dayXp, 40);
+
+  // Delivered within grace window past endsAt still counts.
+  const grace = applyCourierSettle(
+    freshState(),
+    contract,
+    "delivered",
+    100,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS,
+  );
+  assert.ok(grace);
+  assert.equal(grace.status, "delivered");
+  assert.equal(grace.xp, 50);
+
+  // Past grace window settles as expired with 0 XP.
+  const late = applyCourierSettle(
+    freshState(),
+    contract,
+    "delivered",
+    100,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.ok(late);
+  assert.equal(late.status, "expired");
+  assert.equal(late.xp, 0);
+  assert.equal(late.state.xp.street, 0);
+
+  // Zero-health delivery settles as delivered with 0 XP.
+  const zero = applyCourierSettle(freshState(), contract, "delivered", 0, NOW);
+  assert.ok(zero);
+  assert.equal(zero.status, "delivered");
+  assert.equal(zero.xp, 0);
+
+  // Failure outcomes settle with 0 XP.
+  for (const reason of ["expired", "seized", "abandoned"] as const) {
+    const failed = applyCourierSettle(freshState(), contract, reason, 80, NOW);
+    assert.ok(failed);
+    assert.equal(failed.status, reason);
+    assert.equal(failed.xp, 0);
+  }
+
+  // Daily XP cap limits award.
+  const nearlyFull = {
+    ...freshState(),
+    day: dayOf(NOW),
+    dayXp: DAILY_XP_CAP - 15,
+  };
+  const capped = applyCourierSettle(
+    nearlyFull,
+    contract,
+    "delivered",
+    100,
+    NOW,
+  );
+  assert.ok(capped);
+  assert.equal(capped.xp, 15);
+  assert.equal(capped.state.dayXp, DAILY_XP_CAP);
+
+  // Already-settled contract is an idempotent no-op.
+  const settledContract = {
+    ...contract,
+    status: "delivered" as const,
+    health: 81,
+    xpAwarded: 40,
+  };
+  const replay = applyCourierSettle(
+    delivered.state,
+    settledContract,
+    "delivered",
+    100,
+    NOW + 20_000,
+  );
+  assert.ok(replay);
+  assert.equal(replay.alreadySettled, true);
+  assert.equal(replay.xp, 0);
+  assert.equal(replay.state, delivered.state);
+
+  // Contract row parser handles valid and damaged rows.
+  const row = {
+    id: contract.id,
+    user_id: "u_1",
+    drop_index: 0,
+    ends_at: contract.endsAt,
+    status: "active",
+    health: null,
+    xp_awarded: null,
+  };
+  assert.deepEqual(parseCourierContractRow(row), contract);
+  assert.equal(parseCourierContractRow(null), null);
+  assert.equal(parseCourierContractRow({ ...row, id: "bad" }), null);
+  assert.equal(parseCourierContractRow({ ...row, status: "unknown" }), null);
+  assert.equal(parseCourierContractRow({ ...row, health: 150 }), null);
+  assert.equal(parseCourierContractRow({ ...row, xp_awarded: -1 }), null);
 });

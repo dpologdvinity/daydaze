@@ -7,6 +7,13 @@ import {
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
 import {
+  COURIER_DROPS,
+  COURIER_PICKUPS,
+  isCourierClaimId,
+  isCourierResult,
+  type CourierResult,
+} from "../../src/game/city/courier.ts";
+import {
   validateLook,
   DEFAULT_LOOK,
   type Look,
@@ -244,6 +251,43 @@ export function parseLift(
   const ok = (v: unknown): v is string =>
     typeof v === "string" && v.length > 0 && v.length <= 64;
   return ok(item) && ok(store) ? { item, store } : null;
+}
+
+/** Starting a courier contract: pickup and drop indices. */
+export function parseCourierStart(
+  body: unknown,
+): { pickup: number; drop: number } | null {
+  const f = fields(body);
+  const pickup = f.get("pickup");
+  const drop = f.get("drop");
+  return typeof pickup === "number" &&
+    Number.isInteger(pickup) &&
+    pickup >= 0 &&
+    pickup < COURIER_PICKUPS.length &&
+    typeof drop === "number" &&
+    Number.isInteger(drop) &&
+    drop >= 0 &&
+    drop < COURIER_DROPS.length
+    ? { pickup, drop }
+    : null;
+}
+
+/** Settling a courier contract: server-issued claim id, outcome and cargo integrity. */
+export function parseCourierSettle(
+  body: unknown,
+): { claimId: string; outcome: CourierResult; health: number } | null {
+  const f = fields(body);
+  const claimId = f.get("claimId");
+  const outcome = f.get("outcome");
+  const health = f.get("health");
+  return isCourierClaimId(claimId) &&
+    isCourierResult(outcome) &&
+    typeof health === "number" &&
+    Number.isInteger(health) &&
+    health >= 0 &&
+    health <= 100
+    ? { claimId, outcome, health }
+    : null;
 }
 
 /** The title to show: "<ladder>:<rank 0-9>", or null to show none. */

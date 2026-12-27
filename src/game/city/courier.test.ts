@@ -20,6 +20,7 @@ import {
   COURIER_PICKUPS,
   COURIER_DROPS,
   acceptCourier,
+  attachCourierClaim,
   nearCourierPickup,
   damageCourier,
   finishCourier,
@@ -28,6 +29,12 @@ import {
   courierHeatFloor,
   courierPhoneDetail,
   courierDeliveryHeat,
+  courierXpForHealth,
+  isCourierClaimId,
+  isCourierResult,
+  pickCourierDrop,
+  validCourierRoute,
+  COURIER_DURATION,
 } from "./courier.ts";
 
 const now = 100_000;
@@ -177,4 +184,65 @@ test("each phone booth ships distant, near, and ultra models", () => {
       assert.ok(existsSync(file), file.pathname);
     }
   }
+});
+
+test("server-issued courier claim ids validate, attach to the active run, and survive reload", () => {
+  assert.equal(COURIER_DURATION, 150_000);
+  assert.equal(isCourierClaimId("c_abc12345"), true);
+  assert.equal(isCourierClaimId("short"), false);
+  assert.equal(isCourierClaimId("bad spaces here"), false);
+  assert.equal(isCourierClaimId(123), false);
+
+  for (const outcome of ["delivered", "expired", "seized", "abandoned"])
+    assert.equal(isCourierResult(outcome), true);
+  assert.equal(isCourierResult("lost"), false);
+
+  assert.equal(courierXpForHealth(100), 50);
+  assert.equal(courierXpForHealth(81), 40);
+  assert.equal(courierXpForHealth(0), 0);
+  assert.equal(courierXpForHealth(-1), 0);
+  assert.equal(courierXpForHealth(101), 0);
+  assert.equal(courierXpForHealth(50.5), 0);
+
+  const chosen = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(chosen !== null);
+  assert.equal(validCourierRoute(0, chosen), true);
+  assert.equal(validCourierRoute(-1, chosen), false);
+  assert.equal(validCourierRoute(COURIER_PICKUPS.length, chosen), false);
+  assert.equal(validCourierRoute(0, COURIER_DROPS.length), false);
+
+  const active = start();
+  const run = active.courier.run;
+  assert.ok(run);
+  const claimId = "c_0123456789abcdef";
+  assert.equal(attachCourierClaim(active, run.endsAt + 1, claimId), active);
+  assert.equal(attachCourierClaim(active, run.endsAt, "bad"), active);
+  const attached = attachCourierClaim(active, run.endsAt, claimId);
+  assert.equal(attached.courier.run?.claimId, claimId);
+  assert.equal(attachCourierClaim(attached, run.endsAt, claimId), attached);
+  assert.equal(
+    loadSave(JSON.stringify(attached), "Runner").courier.run?.claimId,
+    claimId,
+  );
+  // Corrupt claimId is stripped on reload while keeping the valid run.
+  const corruptClaim = {
+    ...attached,
+    courier: {
+      ...attached.courier,
+      run: { ...run, claimId: "bad claim id!" },
+    },
+  };
+  assert.equal(
+    loadSave(JSON.stringify(corruptClaim), "Runner").courier.run?.claimId,
+    undefined,
+  );
+  // Finishing a run keeps offline/guest Street XP and drops claimId with run.
+  const paid = finishCourier(
+    attached,
+    COURIER_DROPS[run.drop].at,
+    0,
+    now + 1000,
+  );
+  assert.equal(paid.courier.run, null);
+  assert.equal(paid.progression.xp.street, 50);
 });

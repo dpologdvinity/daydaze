@@ -38,6 +38,8 @@ import {
   parseScoreSubmission,
   parseTitleChoice,
   parseCityEvent,
+  parseCourierSettle,
+  parseCourierStart,
   parseLift,
   parseShift,
   parseVisit,
@@ -425,6 +427,43 @@ test("a lift report names an item and a store by id", () => {
     { item: "boots", store: "x".repeat(65) },
   ])
     assert.equal(parseLift(bad), null, JSON.stringify(bad));
+});
+
+test("courier start and settle bodies are validated strictly", () => {
+  assert.deepEqual(parseCourierStart({ pickup: 0, drop: 1 }), {
+    pickup: 0,
+    drop: 1,
+  });
+  for (const bad of [
+    null,
+    {},
+    { pickup: 0 },
+    { drop: 1 },
+    { pickup: -1, drop: 1 },
+    { pickup: 0.5, drop: 1 },
+    { pickup: 0, drop: 999 },
+    { pickup: 999, drop: 0 },
+  ])
+    assert.equal(parseCourierStart(bad), null, JSON.stringify(bad));
+
+  const good = {
+    claimId: "c_0123456789abcdef",
+    outcome: "delivered",
+    health: 80,
+  };
+  assert.deepEqual(parseCourierSettle(good), good);
+  for (const bad of [
+    null,
+    {},
+    { ...good, claimId: "bad" },
+    { ...good, claimId: "bad id!" },
+    { ...good, outcome: "stolen" },
+    { ...good, health: -1 },
+    { ...good, health: 101 },
+    { ...good, health: 50.5 },
+    { ...good, health: "80" },
+  ])
+    assert.equal(parseCourierSettle(bad), null, JSON.stringify(bad));
 });
 
 test("a title choice is a ladder rank or null to clear", () => {
