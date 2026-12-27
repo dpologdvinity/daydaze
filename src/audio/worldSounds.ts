@@ -68,6 +68,7 @@ export function burst(
   const now = ctx.currentTime + offset;
   const source = ctx.createBufferSource();
   source.buffer = noiseBuffer(ctx);
+  source.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = type;
   filter.frequency.setValueAtTime(frequency, now);
@@ -1145,6 +1146,8 @@ export function playThunder(strength = 1): boolean {
   // main rolling roar sweeping down from mid-lows into deep rumble
   const body = ctx.createBufferSource();
   body.buffer = noiseBuffer(ctx);
+  // noiseBuffer is 2 s; loop so the full 2.2-3.4 s envelope stays populated
+  body.loop = true;
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.setValueAtTime(190 + 180 * s, now);

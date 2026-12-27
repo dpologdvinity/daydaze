@@ -9,7 +9,11 @@ import {
   startRainLoop,
   type RainLoop,
 } from "../../audio/worldSounds.ts";
-import { lightningWindow, thunderStrikeAt } from "../../game/city/storm.ts";
+import {
+  createThunderTracker,
+  pollThunder,
+  type ThunderTracker,
+} from "../../game/city/storm.ts";
 import { stormClock } from "./eventClocks.ts";
 import { useVenue } from "./here.ts";
 
@@ -17,7 +21,7 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
   const venue = useVenue("city");
   const sheltered = venue !== "city";
   const loopRef = useRef<RainLoop | null>(null);
-  const lastThunderWindow = useRef(lightningWindow(stormClock()));
+  const trackerRef = useRef<ThunderTracker | null>(null);
   const stormRef = useRef(storm);
   const rainRef = useRef(rain);
   const shelteredRef = useRef(sheltered);
@@ -25,6 +29,10 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
   rainRef.current = rain;
   stormRef.current = storm;
   shelteredRef.current = sheltered;
+
+  useEffect(() => {
+    trackerRef.current = createThunderTracker(stormClock());
+  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -65,15 +73,15 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
     [],
   );
 
-  // Sync thunder to the exact clock window of lightning flashes.
+  // Sync thunder to the exact clock window of lightning flashes without per-frame allocation.
   useFrame(() => {
     if (stormRef.current <= 0) return;
-    const t = stormClock();
-    const due = thunderStrikeAt(t, lastThunderWindow.current);
-    if (!due) return;
-    lastThunderWindow.current = due.window;
+    const tracker = trackerRef.current;
+    if (!tracker) return;
+    const strength = pollThunder(tracker, stormClock());
+    if (strength <= 0) return;
     const scale = shelteredRef.current ? 0.55 : 1;
-    playThunder(due.strength * stormRef.current * scale);
+    playThunder(strength * stormRef.current * scale);
   });
 
   return null;

@@ -17,6 +17,7 @@ import {
   POINT_LIGHTS,
   RELOAD_DISTANCE,
 } from "../../game/city/tuning.ts";
+import { updateSignLights } from "./signLights.ts";
 import {
   STORM_FOG_COLOR,
   STORM_HEMI_GROUND,
@@ -496,13 +497,16 @@ export function CityScene({
   useEffect(() => {
     const litNeon = Math.max(day.neon, stormAmt * 0.42);
     night.current = litNeon;
-    // the signs' lights follow the hour between stream-ins too
-    lights.current.forEach((light, i) => {
-      const lit = (lightBase.current[i] ?? 0) > 0;
-      if (!light || !lit) return;
-      lightBase.current[i] = LIGHT_INTENSITY * litNeon;
-      light.intensity = lightBase.current[i] * powerNow.current;
-    });
+    SKY_UNIFORMS.uStorm.value = stormAmt;
+    // the signs' lights follow planned presence, not prior intensity, so a
+    // storm beginning while stationary still brings signs online
+    updateSignLights(
+      lights.current,
+      lightSigns.current,
+      lightBase.current,
+      litNeon,
+      powerNow.current,
+    );
     const bgTint = stormTint(day.horizon, STORM_FOG_COLOR, stormAmt * 0.92);
     background.setRGB(bgTint[0], bgTint[1], bgTint[2]);
     if (fog.current) {

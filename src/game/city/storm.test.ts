@@ -11,9 +11,11 @@ import {
   STORM_RAMP,
   STORM_SLOT,
   STORM_SUN_COLOR,
+  createThunderTracker,
   lightningAt,
   lightningWindow,
   nextStormIn,
+  pollThunder,
   rainAudioLevels,
   stormHemiFactor,
   stormInto,
@@ -25,7 +27,6 @@ import {
   stormStrike,
   stormSunFactor,
   stormTint,
-  thunderStrikeAt,
 } from "./storm.ts";
 
 const SLOT = stormSlotFrom(1000);
@@ -112,17 +113,27 @@ test("stormStrike produces deterministic strikes with delayed thunder", () => {
   assert.ok(strikes > 60 && strikes < 160, `${strikes} strikes in 200 windows`);
 });
 
-test("thunderStrikeAt fires once per strike after its acoustic delay", () => {
+test("createThunderTracker and pollThunder play future strikes once and skip past ones", () => {
   let sample = 0;
   while (!stormStrike(sample)) sample++;
   const strike = stormStrike(sample);
   assert.ok(strike);
-  assert.equal(thunderStrikeAt(strike.at, sample - 1), null);
-  assert.equal(thunderStrikeAt(strike.thunderAt - 0.01, sample - 1), null);
-  const due = thunderStrikeAt(strike.thunderAt + 0.01, sample - 1);
-  assert.deepEqual(due, { window: sample, strength: strike.strength });
-  assert.equal(thunderStrikeAt(strike.thunderAt + 0.1, sample), null);
-  // a strike whose thunder arrives just past the next window boundary still fires
+
+  // Mounting before thunder inside the SAME window still catches that strike once.
+  const sameWindow = createThunderTracker(strike.at);
+  assert.equal(pollThunder(sameWindow, strike.at), 0);
+  assert.equal(pollThunder(sameWindow, strike.thunderAt - 0.01), 0);
+  assert.equal(
+    pollThunder(sameWindow, strike.thunderAt + 0.01),
+    strike.strength,
+  );
+  assert.equal(pollThunder(sameWindow, strike.thunderAt + 0.1), 0);
+
+  // Mounting after thunder inside the same window must NOT replay it.
+  const afterStrike = createThunderTracker(strike.thunderAt + 0.01);
+  assert.equal(pollThunder(afterStrike, strike.thunderAt + 0.05), 0);
+
+  // A strike whose thunder arrives just past the next window boundary still fires.
   let cross = -1;
   for (let w = 0; w < 2000; w++) {
     const s = stormStrike(w);
@@ -134,10 +145,18 @@ test("thunderStrikeAt fires once per strike after its acoustic delay", () => {
   assert.ok(cross >= 0, "found a strike crossing a window boundary");
   const late = stormStrike(cross);
   assert.ok(late);
-  assert.deepEqual(thunderStrikeAt(late.thunderAt + 0.05, cross - 1), {
-    window: cross,
-    strength: late.strength,
-  });
+  const crossTracker = createThunderTracker(late.at);
+  assert.equal(pollThunder(crossTracker, late.thunderAt - 0.05), 0);
+  assert.equal(pollThunder(crossTracker, late.thunderAt + 0.05), late.strength);
+
+  // Forward jump skips stale cached strikes; backward clock jump resets cleanly.
+  const jumped = createThunderTracker(strike.at);
+  assert.equal(pollThunder(jumped, strike.thunderAt + 600), 0);
+  assert.ok(
+    jumped.checkedWindow >= lightningWindow(strike.thunderAt + 600) - 1,
+  );
+  assert.equal(pollThunder(jumped, strike.at), 0);
+  assert.equal(pollThunder(jumped, strike.thunderAt + 0.01), strike.strength);
 });
 
 test("stormTint, sun and hemi factors darken daytime lighting smoothly", () => {

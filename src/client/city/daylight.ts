@@ -130,12 +130,13 @@ const readPower = () => Math.round(blackoutPower(blackoutClock()) * 20) / 20;
 /** The grid's power: 1 except during a blackout. Scales only lit things. */
 export const useCityPower = () => useCityClockReading(readPower, 1000);
 
-/** Sky colors, shared by the dome's shader (CitySky.tsx). */
+/** Sky colors, shared by the dome's shader (CitySky.tsx) and Ocean.tsx. */
 export const SKY_UNIFORMS = {
   uZenith: { value: new THREE.Color() },
   uHorizon: { value: new THREE.Color() },
   uGlow: { value: new THREE.Color() },
   uNeon: { value: 1 },
+  uStorm: { value: 0 },
   uLightning: { value: 0 },
 };
 

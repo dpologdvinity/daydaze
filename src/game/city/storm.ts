@@ -127,24 +127,79 @@ export function lightningAt(t: number): number {
   return 0;
 }
 
+/** Reusable, zero-allocation state for tracking upcoming thunder strikes. */
+export type ThunderTracker = {
+  /** Clock time at mount (s); strikes whose thunder arrived earlier are skipped. */
+  nextAfter: number;
+  /** Latest window already inspected (no re-reads between window boundaries). */
+  checkedWindow: number;
+  /** Cached thunder arrival time (s) for the upcoming strike, or Infinity. */
+  pendingAt: number;
+  /** Cached strength (0.55..1) for the upcoming strike. */
+  pendingStrength: number;
+};
+
 /**
- * Returns the next due thunder strike (after `lastWindow`) at clock time `t`,
- * or null when none has arrived yet. Checks the previous window too so a
- * thunder delay that crosses a 6 s boundary still fires.
+ * Creates a thunder tracker anchored at clock time `t`: strikes whose thunder
+ * already arrived at or before `t` are skipped, while a future strike still
+ * inside the current window will play on time.
  */
-export function thunderStrikeAt(
-  t: number,
-  lastWindow: number,
-): { window: number; strength: number } | null {
+export function createThunderTracker(t: number): ThunderTracker {
+  const tracker: ThunderTracker = {
+    nextAfter: t,
+    checkedWindow: lightningWindow(t) - 2,
+    pendingAt: Infinity,
+    pendingStrength: 0,
+  };
+  advanceThunderWindow(tracker, t);
+  return tracker;
+}
+
+function advanceThunderWindow(tracker: ThunderTracker, t: number): void {
   const now = lightningWindow(t);
-  for (let w = now - 1; w <= now; w++) {
-    if (w <= lastWindow) continue;
+  if (tracker.checkedWindow < now - 2) {
+    tracker.checkedWindow = now - 2;
+    tracker.pendingAt = Infinity;
+  }
+  while (tracker.pendingAt === Infinity && tracker.checkedWindow < now) {
+    const w = tracker.checkedWindow + 1;
+    tracker.checkedWindow = w;
     const strike = stormStrike(w);
-    if (strike && t >= strike.thunderAt) {
-      return { window: w, strength: strike.strength };
+    if (strike && strike.thunderAt > tracker.nextAfter) {
+      tracker.pendingAt = strike.thunderAt;
+      tracker.pendingStrength = strike.strength;
     }
   }
-  return null;
+}
+
+/**
+ * Polls `tracker` at clock time `t` with zero allocations while waiting
+ * between strikes. Returns the strike strength (0.55..1) once when thunder
+ * arrives, or 0 otherwise.
+ */
+export function pollThunder(tracker: ThunderTracker, t: number): number {
+  const now = lightningWindow(t);
+  if (t < tracker.nextAfter - 1) {
+    tracker.nextAfter = t;
+    tracker.checkedWindow = now - 2;
+    tracker.pendingAt = Infinity;
+    tracker.pendingStrength = 0;
+  } else if (tracker.checkedWindow < now - 2) {
+    // Forward clock jump: drop any stale cached strike before advancing.
+    tracker.nextAfter = t;
+    tracker.checkedWindow = now - 2;
+    tracker.pendingAt = Infinity;
+    tracker.pendingStrength = 0;
+  }
+  if (tracker.pendingAt === Infinity) {
+    advanceThunderWindow(tracker, t);
+  }
+  if (t < tracker.pendingAt) return 0;
+  const strength = tracker.pendingStrength;
+  tracker.pendingAt = Infinity;
+  tracker.pendingStrength = 0;
+  advanceThunderWindow(tracker, t);
+  return strength;
 }
 
 /** Linearly mixes `base` toward `target` by clamped `amount` (0..1). */

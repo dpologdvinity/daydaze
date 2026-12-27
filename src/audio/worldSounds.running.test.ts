@@ -229,3 +229,19 @@ test("startRainLoop adjusts levels, stops every source, and tolerates errors", (
     ctx.createBufferSource = original;
   });
 });
+
+test("playThunder loops every noise buffer source so full envelopes never cut out", () => {
+  withRunningAudio((rec) => {
+    const before = rec.nodes.length;
+    assert.equal(world.playThunder(1), true);
+    const created = rec.nodes.slice(before);
+    const buffers = created.filter((_, idx) => {
+      const kind = rec.created[before + idx];
+      return kind === "buffer";
+    });
+    assert.ok(buffers.length >= 3, "thunder uses body + echo noise sources");
+    for (const src of buffers) {
+      assert.equal(src.loop, true, "noise buffer source must loop");
+    }
+  });
+});
