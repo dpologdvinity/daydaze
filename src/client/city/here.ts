@@ -80,14 +80,37 @@ export function useWalkInVenue(): RoomId | null {
   );
 }
 
+// Whether the city camera is pulled out to the overview (bays off): indoor
+// walk-in culling turns off there so layers visible from above stay drawn.
+const overviewListeners = new Set<() => void>();
+let overviewNow = false;
+
+export function setCityOverview(next: boolean): void {
+  if (next === overviewNow) return;
+  overviewNow = next;
+  overviewListeners.forEach((l) => l());
+}
+
+export function useCityOverview(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      overviewListeners.add(listener);
+      return () => overviewListeners.delete(listener);
+    },
+    () => overviewNow,
+  );
+}
+
 /**
- * The walk-in placement she stands inside when `active` is true (used by the
- * low tier to drop distant/occluded city detail while keeping front-facade
- * sightlines), else null.
+ * The walk-in placement she stands inside when `active` is true and the
+ * camera is not in overview mode (used by the low tier to drop
+ * distant/occluded city detail while keeping front-facade sightlines), else
+ * null.
  */
 export function useIndoorWalkIn(active: boolean): WalkIn | null {
   const venue = useWalkInVenue();
-  if (!active || venue === null) return null;
+  const overview = useCityOverview();
+  if (!active || overview || venue === null) return null;
   return WALK_INS.find((w) => w.venue === venue) ?? null;
 }
 

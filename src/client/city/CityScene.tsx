@@ -57,6 +57,7 @@ import { SidewalkTrips } from "./SidewalkTrips.tsx";
 import { CarHits } from "./CarHits.tsx";
 import { NightMarket } from "./NightMarket.tsx";
 import {
+  setCityOverview,
   setInPark,
   setNeighborhood,
   setWalkInVenue,
@@ -375,6 +376,7 @@ export function CityScene({
     setCityStaticData(CITY_STATIC_DATA);
     return () => {
       setWalkInVenue(null);
+      setCityOverview(false);
       setPlayerParkedCar(null);
       setCityStaticData(null);
     };
@@ -596,6 +598,7 @@ export function CityScene({
         writeKind(meshes[kind], kind, plan.instances[kind]);
       cityTrees.set({ spots: plan.trees, at });
       cityFurniture.set({ spots: plan.furniture, at, overview: !bays });
+      setCityOverview(!bays);
       cityDream.set({ spots: plan.dream });
       cityReal.set({ at });
       cityStreet.set({ pieces: plan.street });
