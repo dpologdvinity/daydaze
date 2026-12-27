@@ -4,7 +4,7 @@ An in-game panel for testing, debugging and poking around the game while it
 runs. It only exists in development (`npm run dev`); production builds
 leave it out entirely.
 
-![The dev panel over the Plaza at night, with a wall picked and outlined in yellow](screenshots/dev-panel.png)
+![The dev panel over the Plaza at night, with a wall picked and outlined in yellow](../screenshots/dev-panel.png)
 
 ## Open it
 
