@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDefaultSave, loadSave, serializeSave } from "./save.ts";
-import { arrangeGardenBouquet, gardenBouquetNeeds } from "./gardenBouquets.ts";
+import {
+  arrangeGardenBouquet,
+  bouquetDisplaySpot,
+  bouquetPairingNote,
+  gardenBouquetNeeds,
+} from "./gardenBouquets.ts";
+import type { Furniture } from "./home/decor.ts";
 import type { Bouquet } from "./venues/dining/florist.ts";
 
 const draft: Bouquet = {
@@ -50,4 +56,67 @@ test("all ceramic vase detail files are shipped at the runtime paths", async () 
     assert.ok(
       existsSync(`public/models/city-hobbies/baluster-vase-${tier}.glb`),
     );
+});
+
+test("bouquetDisplaySpot prefers the first placed furniture vase and falls back to the sill", () => {
+  const sill = [-0.9, 1.14, -2.8] as const;
+  assert.deepEqual(bouquetDisplaySpot([], sill), {
+    position: sill,
+    scale: 0.9,
+    inFurnitureVase: false,
+  });
+  const withoutVase: Furniture[] = [
+    { id: "sofa", cell: [1, 2], rotation: 0 },
+    { id: "plant", cell: [5, 1], rotation: 0 },
+  ];
+  assert.deepEqual(bouquetDisplaySpot(withoutVase, sill), {
+    position: sill,
+    scale: 0.9,
+    inFurnitureVase: false,
+  });
+  const withVases: Furniture[] = [
+    { id: "sofa", cell: [1, 2], rotation: 0 },
+    { id: "vase", cell: [2, 1], rotation: 1 },
+    { id: "vase", cell: [6, 4], rotation: 0 },
+  ];
+  const placed = bouquetDisplaySpot(withVases, sill);
+  assert.equal(placed.inFurnitureVase, true);
+  assert.equal(placed.scale, 1);
+  assert.deepEqual(placed.position, [-1.5, 0.11, -1.5]);
+});
+
+test("bouquetPairingNote names garden stem recipes and nudges partial mixes", () => {
+  const withStems = (stems: Bouquet["stems"]): Bouquet => ({ ...draft, stems });
+  assert.equal(
+    bouquetPairingNote(withStems([])),
+    "Mix sunflowers, roses, daisies, and basil for higher harmony.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["rose", "rose"])),
+    "Mix sunflowers, roses, daisies, and basil for higher harmony.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["rose", "daisy"])),
+    "Pair another bloom or basil leaf for a full garden recipe.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["sunflower", "daisy", "basil"])),
+    "Meadow bundle: Bright blooms balanced with fresh basil.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["rose", "daisy", "basil"])),
+    "Cottage classic: Soft petals paired with garden greens.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["sunflower", "rose", "daisy"])),
+    "Sunlit trio: Warm yellow, pink, and crisp white.",
+  );
+  assert.equal(
+    bouquetPairingNote(withStems(["sunflower", "rose", "basil"])),
+    "Warm harvest: Bold blooms softened with green basil.",
+  );
+  assert.equal(
+    bouquetPairingNote(draft),
+    "Garden showcase: All four garden stems for peak color harmony.",
+  );
 });
