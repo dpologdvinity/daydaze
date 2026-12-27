@@ -5,12 +5,12 @@
 // and the way back to the plaza stays open for the player's body.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
-import { hotspotsIn } from "./hotspots.ts";
-import { NPC_LOOKS } from "./look.ts";
-import { ROOMS } from "./rooms.ts";
-import { seatsIn } from "./seats.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { hotspotsIn } from "../../hotspots.ts";
+import { NPC_LOOKS } from "../../look.ts";
+import { ROOMS } from "../../rooms.ts";
+import { seatsIn } from "../../seats.ts";
+import { pointInPolygon, type Vec2 } from "../../walk.ts";
 import {
   BANQUETTE_AT,
   BANQUETTE_SEAT_Y,

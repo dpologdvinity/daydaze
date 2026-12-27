@@ -1,7 +1,7 @@
 // Tests for high audio lift in music rooms under ADULT_OK and highAudio setting.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isMusicRoom } from "../../game/musicRooms.ts";
+import { isMusicRoom } from "../../game/venues/nightlife/musicRooms.ts";
 
 test("music rooms get high audio lift while non-music rooms do not", () => {
   assert.equal(isMusicRoom("vinyl-vault"), true);

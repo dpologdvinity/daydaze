@@ -11,7 +11,7 @@ import * as GYM from "./gym.ts";
 import * as LINKS from "./lagoonLinks.ts";
 import * as ROLLER from "./rollerRink.ts";
 import * as SKATE from "./skatepark.ts";
-import * as HAZE from "./greenHaze.ts";
+import * as HAZE from "./venues/nightlife/greenHaze.ts";
 import * as MUSEUM from "./museum.ts";
 import * as GALLERY from "./gallery.ts";
 import { PARLOR, PARLOR_BLOCKERS, SALON, SALON_BLOCKERS } from "./salon.ts";

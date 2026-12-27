@@ -5,7 +5,12 @@
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/look.ts";
-import { BAR, BENCH_X, CONTAINER, DANCE } from "../../../game/warehouse.ts";
+import {
+  BAR,
+  BENCH_X,
+  CONTAINER,
+  DANCE,
+} from "../../../game/venues/nightlife/warehouse.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

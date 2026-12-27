@@ -3,8 +3,8 @@
 // minigames), pinball along the left, the bar on the right and an air
 // hockey table on the floor. One layout, shared by the room's floor and
 // blockers (rooms.ts), its seats, hotspots and the client's scene.
-import { ROOM_MACHINES, machineBox } from "./vending.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOM_MACHINES, machineBox } from "../../vending.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /** The walkable floor: the cabinets' fronts at the back, the door at the front. */
 export const FLOOR_BOUNDS = { x0: -6, x1: 5.6, z0: -4.4, z1: 5.6 } as const;

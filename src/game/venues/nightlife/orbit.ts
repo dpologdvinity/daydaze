@@ -4,7 +4,7 @@
 // wall, a lounge along the west and a Star Siege cabinet. One layout, shared
 // by the room's floor and blockers (rooms.ts), its seats, its hotspots and
 // the client's scene.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /** The walkable floor: the DJ stage at the back (z = -5.6), the door at the front. */
 export const FLOOR_BOUNDS = { x0: -7.6, x1: 7.6, z0: -5.6, z1: 6.6 } as const;

@@ -6,7 +6,7 @@
 // side stays open for the camera.
 
 import * as THREE from "three";
-import { BAR, WINDOW_Z } from "../../../game/orbit.ts";
+import { BAR, WINDOW_Z } from "../../../game/venues/nightlife/orbit.ts";
 import {
   CYL,
   DOWN,

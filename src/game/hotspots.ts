@@ -2,9 +2,16 @@
 // world. Tapping the spot and the keyboard button both launch the same game.
 import { isRoomId, type RoomId } from "./rooms.ts";
 import type { Vec2 } from "./walk.ts";
-import { DECKS_SPOT } from "./warehouse.ts";
-import { CABINET_SPOT, DECKS_SPOT as ORBIT_DECKS } from "./orbit.ts";
-import { LAST_CALL_SPOT, PLAYABLE, playSpot } from "./arcadeBar.ts";
+import { DECKS_SPOT } from "./venues/nightlife/warehouse.ts";
+import {
+  CABINET_SPOT,
+  DECKS_SPOT as ORBIT_DECKS,
+} from "./venues/nightlife/orbit.ts";
+import {
+  LAST_CALL_SPOT,
+  PLAYABLE,
+  playSpot,
+} from "./venues/nightlife/arcadeBar.ts";
 import { TRIVIA_SPOT as REWIND_TRIVIA } from "./videoStore.ts";
 import { nightsAt, type ClubNight } from "./events.ts";
 import { TRIVIA_HOSTS } from "./triviaNight.ts";

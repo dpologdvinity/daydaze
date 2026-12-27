@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as MARKET from "./market.ts";
-import * as BAR from "./arcadeBar.ts";
+import * as BAR from "./venues/nightlife/arcadeBar.ts";
 import * as ARCADE from "./boardwalkArcade.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
 import {
