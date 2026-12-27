@@ -2,7 +2,7 @@
 // the wave's pocket.
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { RIDE, surfScore } from "../../../game/surf.ts";
+import { RIDE, surfScore } from "../../../game/minigames/surf.ts";
 import { typing } from "../shared/useNow.ts";
 import { claimSpace } from "../../world/jump.ts";
 import { leave, setLean, start, surfing, tryTrick } from "./session.ts";

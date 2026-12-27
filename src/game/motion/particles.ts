@@ -2,7 +2,7 @@
 // bursts on a hit. A burst is data (one direction, speed and lifetime per
 // particle); a scene samples it each frame into its instanced mesh.
 
-import { seeded } from "../penalty.ts";
+import { seeded } from "../minigames/penalty.ts";
 
 /** A point in meters: x, y (up), z. */
 export type Vec3 = [number, number, number];

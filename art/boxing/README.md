@@ -29,4 +29,4 @@ second). Run `ONLY='anims-fight(-m)?' bash scripts/optimize-doll.sh` afterward.
 
 Fight effects are CC0 Freesound previews: 348243 (punch), 673424 (fall),
 494789 (clothing movement), 777621 (guard impact), 763988 (crowd gasp), 871008 (boxing bell), and 752708 (small crowd cheer).
-Fetch with `bash scripts/with-env.sh node scripts/freesound.mjs get ID OUTPUT`.
+Fetch with `bash scripts/with-env.sh node scripts/assets/freesound.mjs get ID OUTPUT`.

@@ -6,7 +6,7 @@ import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { DEFAULT_LOOK } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { freshClay, scorePot, GLAZES } from "../../game/pottery.ts";
+import { freshClay, scorePot, GLAZES } from "../../game/minigames/pottery.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { ShopSet } from "./real/ShopSet.tsx";

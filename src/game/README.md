@@ -121,6 +121,7 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`home/`](home/README.md)                 | The player's apartment.                        |
 | [`jail/`](jail/README.md)                 | Sentences and bail.                            |
 | [`karaoke/book/`](karaoke/book/README.md) | The public-domain songbook.                    |
+| [`minigames/`](minigames/README.md)       | Deterministic rules for 33 minigames.          |
 | [`motion/`](motion/README.md)             | Ball flight and particle bursts.               |
 | [`police/`](police/README.md)             | The arrest script.                             |
 | [`progression/`](progression/README.md)   | Levels, ladders and streak rewards.            |

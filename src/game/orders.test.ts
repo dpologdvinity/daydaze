@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ESPRESSO } from "./barista.ts";
 import { BOBA } from "./boba.ts";
-import { HALO_HALO } from "./haloHalo.ts";
-import { COOKOFF } from "./cookOff.ts";
-import { RAMEN } from "./ramen.ts";
+import { HALO_HALO } from "./minigames/haloHalo.ts";
+import { COOKOFF } from "./minigames/cookOff.ts";
+import { RAMEN } from "./minigames/ramen.ts";
 import { FEEDING } from "./feeding.ts";
 import {
   dump,

@@ -6,7 +6,7 @@ import {
   surfScore,
   trick,
   type Surf,
-} from "../../../game/surf.ts";
+} from "../../../game/minigames/surf.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

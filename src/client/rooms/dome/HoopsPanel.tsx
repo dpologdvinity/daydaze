@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { AIM_LIMIT, spotFor } from "../../../game/hoops.ts";
+import { AIM_LIMIT, spotFor } from "../../../game/minigames/hoops.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import {
   aimAt,

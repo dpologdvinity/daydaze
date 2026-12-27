@@ -14,7 +14,7 @@ import {
   WINDMILL,
   holeToRoom,
 } from "../../../game/lagoonLinks.ts";
-import { HOLES } from "../../../game/minigolf.ts";
+import { HOLES } from "../../../game/minigames/minigolf.ts";
 import {
   CONE,
   CYL,

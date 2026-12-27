@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { BENDS, finishTenths } from "../../../game/speedSlide.ts";
+import { BENDS, finishTenths } from "../../../game/minigames/speedSlide.ts";
 import { useNow, useEndOnUnmount, usePressKeys } from "../shared/useNow.ts";
 import { leave, press, rivalNow, slide, start, tick } from "./slideSession.ts";
 

@@ -2,7 +2,7 @@
 // Four lanes run away from the concourse (towards -z); you bowl on one of
 // them. One layout, shared by the room's floor and blockers (rooms.ts), its
 // seats and the client's scene.
-import { HEADPIN_Z, PIT_Z } from "./bowling.ts";
+import { HEADPIN_Z, PIT_Z } from "./minigames/bowling.ts";
 import type { Vec2 } from "./walk.ts";
 
 /** Lane centers across the room; PLAY_LANE is the one you bowl on. */

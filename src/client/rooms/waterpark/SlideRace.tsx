@@ -26,7 +26,7 @@ import {
   RIDE_SECONDS,
   rivalRideSeconds,
   slideProgress,
-} from "../../../game/speedSlide.ts";
+} from "../../../game/minigames/speedSlide.ts";
 import { POOL, SLIDES, samplePath } from "../../../game/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";

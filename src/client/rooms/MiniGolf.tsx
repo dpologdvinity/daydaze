@@ -20,7 +20,7 @@ import {
   HOLES,
   holeIndex,
   type PuttResult,
-} from "../../game/minigolf.ts";
+} from "../../game/minigames/minigolf.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useDaylight } from "../city/daylight.ts";
 import { useReducedMotion } from "../motion.ts";

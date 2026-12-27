@@ -10,7 +10,7 @@ import {
   seriesOver,
   type Series,
   type KickResult,
-} from "../../../game/fieldGoal.ts";
+} from "../../../game/minigames/fieldGoal.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";

@@ -15,7 +15,7 @@ import {
   PLATES,
   ROUND_SECONDS,
   SEAT_X,
-} from "../../../game/sushiCatch.ts";
+} from "../../../game/minigames/sushiCatch.ts";
 import { secondsIn, sushi, tick } from "./session.ts";
 import { BELT_Y, BELT_Z, PLATE_D, plateColor } from "./plates.ts";
 

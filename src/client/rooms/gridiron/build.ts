@@ -7,7 +7,7 @@
 // scoreboard are Gridiron.tsx's.
 
 import * as THREE from "three";
-import { BENCH_X, GOAL } from "../../../game/gridiron.ts";
+import { BENCH_X, GOAL } from "../../../game/minigames/gridiron.ts";
 import { CYL, DOWN, FACE, Kit, PRINT, UP, sign } from "../food/real/kit.ts";
 import { hdr } from "../shared/materials.ts";
 import type { Bank } from "../shared/Stands.tsx";

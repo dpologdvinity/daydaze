@@ -14,7 +14,7 @@ import {
   FLOOR_BOUNDS,
   rangeToRoom,
   TEE,
-} from "../../../game/drivingRange.ts";
+} from "../../../game/minigames/drivingRange.ts";
 import {
   CYL,
   DOWN,

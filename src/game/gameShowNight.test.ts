@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CLUB_NIGHTS, nightsAt } from "./events.ts";
 import { GAME_SHOW_HOSTS } from "./gameShowNight.ts";
-import { BLOCKERS } from "./hotelRooftop.ts";
+import { BLOCKERS } from "./minigames/hotelRooftop.ts";
 import { hotspotsIn } from "./hotspots.ts";
 import { ROOMS } from "./rooms.ts";
 import { pointInPolygon } from "./walk.ts";

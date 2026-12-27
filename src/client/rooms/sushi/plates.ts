@@ -3,7 +3,7 @@
 // price legend on the wall all agree. Real kaiten shops price by plate color;
 // each Sushi Catch kind rides on one tier.
 
-import type { Plate } from "../../../game/sushiCatch.ts";
+import type { Plate } from "../../../game/minigames/sushiCatch.ts";
 
 /** Top surface of the belt, meters above the floor. */
 export const BELT_Y = 0.93;

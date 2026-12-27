@@ -24,7 +24,7 @@ import {
   SHOWER_MODEL,
   SHOWERS,
 } from "./beachsideDecor.ts";
-import { FISHING_SPOTS } from "../fishing.ts";
+import { FISHING_SPOTS } from "../minigames/fishing.ts";
 import { FURNITURE } from "./dressing.ts";
 import { BONFIRES, CITY_AREA, PIER, PROPS, VOLLEYBALL } from "./layout.ts";
 

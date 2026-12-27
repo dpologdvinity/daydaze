@@ -6,7 +6,7 @@
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { claimSpace } from "../../world/jump.ts";
-import { HOLES, holeIndex, totals } from "../../../game/minigolf.ts";
+import { HOLES, holeIndex, totals } from "../../../game/minigames/minigolf.ts";
 import {
   leaveCourse,
   powerAt,

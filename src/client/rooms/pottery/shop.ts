@@ -7,7 +7,7 @@
 // Built once in `useMemo`; the vases and planters are downloaded models.
 
 import * as THREE from "three";
-import { GLAZES } from "../../../game/pottery.ts";
+import { GLAZES } from "../../../game/minigames/pottery.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

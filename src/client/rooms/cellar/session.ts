@@ -7,7 +7,7 @@ import {
   newFlight,
   pour,
   type Flight,
-} from "../../../game/winePour.ts";
+} from "../../../game/minigames/winePour.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { judgesScore, ROUTINE } from "../../game/gymnastics.ts";
+import { judgesScore, ROUTINE } from "../../game/minigames/gymnastics.ts";
 import {
   BARS,
   BEAM,

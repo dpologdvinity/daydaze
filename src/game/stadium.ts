@@ -3,7 +3,7 @@
 // and floodlights at the corners; in from the forecourt down the players'
 // tunnel. One layout, shared by the room's floor and blockers (rooms.ts)
 // and the client.
-import { POST_X, SPOT_Z } from "./penalty.ts";
+import { POST_X, SPOT_Z } from "./minigames/penalty.ts";
 import type { Vec2 } from "./walk.ts";
 
 /** The goal line's center: goal space's origin. */

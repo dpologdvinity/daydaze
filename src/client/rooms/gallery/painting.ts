@@ -5,7 +5,10 @@
 
 import { useEffect, useState } from "react";
 import * as THREE from "three";
-import { cleanPainting, PAINTING_KEY } from "../../../game/painting.ts";
+import {
+  cleanPainting,
+  PAINTING_KEY,
+} from "../../../game/minigames/painting.ts";
 import { createStore } from "../shared/store.ts";
 
 function load(): string | null {

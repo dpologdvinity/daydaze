@@ -1,5 +1,5 @@
 // Gallery 44 pottery consignment save types and validator. Pure.
-import { cleanPot, type FiredPot } from "./pottery.ts";
+import { cleanPot, type FiredPot } from "./minigames/pottery.ts";
 
 /** Most pieces on consignment at Gallery 44 at once. */
 export const CONSIGN_SLOTS = 3;
