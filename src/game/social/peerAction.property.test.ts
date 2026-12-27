@@ -1,5 +1,5 @@
-// Property-based tests for peer action encoding/decoding and 13+ content tier
-// filtering using fast-check.
+// src/game/social/peerAction.property.test.ts: Property-based tests for peer
+// action encoding/decoding and 13+ content tier filtering using fast-check.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";

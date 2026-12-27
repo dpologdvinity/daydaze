@@ -1,5 +1,5 @@
-// Property-based tests for URL flag parsing and numeric bounds using
-// fast-check.
+// src/client/flags.property.test.ts: Property-based tests for URL flag parsing
+// and numeric bounds using fast-check.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
@@ -154,4 +154,90 @@ test("valid flags and invite links round-trip through readFlags", async () => {
     ),
     { numRuns: RUNS, seed: SEED + 2 },
   );
+});
+
+const RECOGNIZED_FLAG_KEYS = [
+  "quality",
+  "still",
+  "debug",
+  "adult",
+  "room",
+  "view",
+  "slide",
+  "at",
+  "yaw",
+  "join",
+  "fov",
+  "dist",
+  "pitch",
+  "height",
+  "cam",
+  "heistend",
+] as const;
+
+const flagValueArb = fc.oneof(
+  fc.constantFrom(
+    "-1000",
+    "-0.01",
+    "0",
+    "1.01",
+    "100",
+    "121",
+    "9999",
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    "0.5",
+    "1",
+    "15",
+    "120",
+    "-85",
+    "85",
+    "-20",
+    "60",
+    "plaza.0",
+    "plaza.1",
+    "plaza.99",
+    "plaza.100",
+    "1,2",
+    "1,2,3",
+    "1,2,3,4,5,6",
+    "1,NaN,3",
+    "low",
+    "invalid",
+    "",
+  ),
+  fc.double({ noDefaultInfinity: false, noNaN: false }).map(String),
+  fc.string({ maxLength: 16 }),
+);
+
+test("readFlags enforces numeric bounds and valid enums on structured flag queries", async () => {
+  await fc.assert(
+    fc.property(
+      fc.array(
+        fc.tuple(fc.constantFrom(...RECOGNIZED_FLAG_KEYS), flagValueArb),
+        { minLength: 1, maxLength: 8 },
+      ),
+      (pairs) => {
+        const params = new URLSearchParams(pairs);
+        assertValidFlags(`?${params.toString()}`);
+      },
+    ),
+    { numRuns: RUNS, seed: SEED + 3 },
+  );
+
+  assert.equal(readFlags("?fov=14").fov, null);
+  assert.equal(readFlags("?fov=121").fov, null);
+  assert.equal(readFlags("?fov=NaN").fov, null);
+  assert.equal(readFlags("?slide=-0.01").slide, null);
+  assert.equal(readFlags("?slide=1.5").slide, null);
+  assert.equal(readFlags("?dist=0.49").dist, null);
+  assert.equal(readFlags("?dist=100.01").dist, null);
+  assert.equal(readFlags("?pitch=-85.1").pitch, null);
+  assert.equal(readFlags("?pitch=85.1").pitch, null);
+  assert.equal(readFlags("?height=-20.1").height, null);
+  assert.equal(readFlags("?height=60.1").height, null);
+  assert.equal(readFlags("?join=plaza.0").join, null);
+  assert.equal(readFlags("?join=plaza.100").join, null);
+  assert.equal(readFlags("?cam=1,NaN,3").cam, null);
 });

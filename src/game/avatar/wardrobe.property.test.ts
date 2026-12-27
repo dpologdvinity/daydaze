@@ -1,5 +1,6 @@
-// Property-based tests for wardrobe wear encoding/decoding, slot rules, and
-// look validation using fast-check.
+// src/game/avatar/wardrobe.property.test.ts: Property-based tests for
+// wardrobe wear encoding/decoding, slot rules, and look validation using
+// fast-check.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
