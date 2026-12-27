@@ -4,11 +4,11 @@
 // way from the spawn to every seat, the counter and the street exit stays open.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { simulateWalk } from "../../scripts/walk-sim.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { WALK_IN_SHELLS } from "./city/walkInShells.ts";
-import { ROOMS } from "./rooms.ts";
-import { seatsIn } from "./seats.ts";
+import { simulateWalk } from "../../../../scripts/walk-sim.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { WALK_IN_SHELLS } from "../../city/walkInShells.ts";
+import { ROOMS } from "../../rooms.ts";
+import { seatsIn } from "../../seats.ts";
 import {
   BLOCKERS,
   DISPLAY_HEIGHT,

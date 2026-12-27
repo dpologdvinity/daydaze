@@ -3,8 +3,8 @@
 // the aisles, the counter, the trivia spot and the browsers' places stay open.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { ROOMS } from "../../rooms.ts";
 import {
   BOUNDS,
   CLERK,
@@ -15,7 +15,7 @@ import {
   SPAWN,
   TRIVIA_SPOT,
 } from "./videoStore.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["video-store"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

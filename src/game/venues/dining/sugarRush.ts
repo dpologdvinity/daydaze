@@ -1,7 +1,7 @@
 // Sugar Rush: a Y2K pop club on Nightlife Row's south side, two doors east
 // of Pulse. One layout, shared by the room's floor and blockers (rooms.ts),
 // its seats and the client's scene.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /** The walkable floor: back wall at z = -6, the street door at the front. */
 export const FLOOR_BOUNDS = { x0: -5.6, x1: 5.6, z0: -5.6, z1: 6.2 } as const;

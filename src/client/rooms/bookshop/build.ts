@@ -17,7 +17,7 @@ import {
   WALL_SHELF,
   WEST_SHELF_SOUTH,
   EAST_SHELF_END,
-} from "../../../game/bookshop.ts";
+} from "../../../game/venues/dining/bookshop.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

@@ -5,7 +5,7 @@ import type { Vec2 } from "./walk.ts";
 import { DECKS_SPOT } from "./warehouse.ts";
 import { CABINET_SPOT, DECKS_SPOT as ORBIT_DECKS } from "./orbit.ts";
 import { LAST_CALL_SPOT, PLAYABLE, playSpot } from "./arcadeBar.ts";
-import { TRIVIA_SPOT as REWIND_TRIVIA } from "./videoStore.ts";
+import { TRIVIA_SPOT as REWIND_TRIVIA } from "./venues/dining/videoStore.ts";
 import { nightsAt, type ClubNight } from "./events/events.ts";
 import { TRIVIA_HOSTS } from "./events/triviaNight.ts";
 import { GAME_SHOW_HOSTS } from "./events/gameShowNight.ts";

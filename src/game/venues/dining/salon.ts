@@ -3,8 +3,8 @@
 // chairs face mirrors along the back wall, the parlor's piercing chair sits
 // by its glass jewelry cases. One layout each, shared by the rooms' floors
 // and blockers (rooms.ts), their seats and the client's scenes.
-import type { Vec2 } from "./walk.ts";
-import { vec2 } from "./typed.ts";
+import type { Vec2 } from "../../walk.ts";
+import { vec2 } from "../../typed.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
