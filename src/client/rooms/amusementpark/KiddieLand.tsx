@@ -17,7 +17,7 @@ import {
   newPose,
   trackPose,
   type Vec3,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { MARQUEE, Neon, NeonText } from "../shared/Neon.tsx";
 import { Bulbs } from "./Bulbs.tsx";

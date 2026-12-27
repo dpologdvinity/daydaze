@@ -14,7 +14,7 @@ import {
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueRole } from "../../../game/dialogue/types.ts";
-import { POOL } from "../../../game/waterPark.ts";
+import { POOL } from "../../../game/venues/water/waterPark.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { SUNBED } from "../shared/beachProps.ts";
 import { useReducedMotion } from "../../motion.ts";

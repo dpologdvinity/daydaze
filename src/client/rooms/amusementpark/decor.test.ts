@@ -2,7 +2,7 @@
 // the gap in the west line of booths, turned the way they are.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MIDWAY_CART } from "../../../game/amusementParkDecor.ts";
+import { MIDWAY_CART } from "../../../game/venues/water/amusementParkDecor.ts";
 import { BOOTHS } from "./layout.ts";
 
 /** Kenney's stalls, 2.3x (Midway.tsx): 2.4 m across the counter, 2.76 m deep. */

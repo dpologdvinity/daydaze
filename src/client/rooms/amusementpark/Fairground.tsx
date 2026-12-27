@@ -7,7 +7,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { surface } from "../../city/worldTexture.ts";
-import type { Vec3 } from "../../../game/amusementPark.ts";
+import type { Vec3 } from "../../../game/venues/water/amusementPark.ts";
 import { LACQUER } from "../shared/materials.ts";
 import { Copies, Segments, type Copy, type Segment } from "./Instanced.tsx";
 import { ball, cube, cylinder, merged } from "./models.ts";

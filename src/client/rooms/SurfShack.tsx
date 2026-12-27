@@ -16,7 +16,7 @@ import {
   RENTER,
   SHACK,
   TROPHY_SPOT,
-} from "../../game/surfShack.ts";
+} from "../../game/venues/water/surfShack.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";

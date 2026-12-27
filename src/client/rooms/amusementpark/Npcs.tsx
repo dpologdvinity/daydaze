@@ -9,7 +9,7 @@ import {
   PARK_CONTEXT,
   PARK_NPC_ROLES,
   type ParkNpcId,
-} from "../../../game/amusementPark.ts";
+} from "../../../game/venues/water/amusementPark.ts";
 import {
   loadDialogue,
   pickLine,

@@ -1,7 +1,7 @@
 // The room registry: every room is under its own id, isRoomId accepts only
 // registered rooms, shapes like the Plaza and Velvet Room, and every room has portals.
 import { areaOf, isBlocked, stepInArea } from "./area.ts";
-import { CAROUSEL_AT, RIDE_IDS, RIDES } from "./amusementPark.ts";
+import { CAROUSEL_AT, RIDE_IDS, RIDES } from "./venues/water/amusementPark.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROOMS, SOLO_ROOMS, isRoomId } from "./rooms.ts";
@@ -19,12 +19,12 @@ import { RENTAL as RINK_RENTAL } from "./rollerRink.ts";
 import { DROP_IN } from "./skatepark.ts";
 import { TEE as RANGE_TEE } from "./minigames/drivingRange.ts";
 import { SPOT as PENALTY_SPOT } from "./stadium.ts";
-import { HOLE_XS as LINKS_HOLE_XS } from "./lagoonLinks.ts";
+import { HOLE_XS as LINKS_HOLE_XS } from "./venues/water/lagoonLinks.ts";
 import { MIC } from "./karaoke/karaoke.ts";
-import { FISH_SPOT as MARINA_FISH_SPOT } from "./marina.ts";
+import { FISH_SPOT as MARINA_FISH_SPOT } from "./venues/water/marina.ts";
 import { FARM_FISH_SPOT } from "./farm.ts";
 import { FOREST_FISH_SPOT } from "./forest.ts";
-import { OPEN_WATER_FISH_SPOT } from "./openWater.ts";
+import { OPEN_WATER_FISH_SPOT } from "./venues/water/openWater.ts";
 import { seatsIn } from "./seats.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
 import { vec2 } from "./typed.ts";

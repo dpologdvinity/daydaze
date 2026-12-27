@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as MARKET from "./market.ts";
 import * as BAR from "./arcadeBar.ts";
-import * as ARCADE from "./boardwalkArcade.ts";
+import * as ARCADE from "./venues/water/boardwalkArcade.ts";
 import { pointInPolygon, type Vec2 } from "./walk.ts";
 import {
   DRINKS,
