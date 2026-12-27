@@ -12,11 +12,13 @@ import {
   serializeSave,
 } from "../../src/game/save.ts";
 import {
+  issueCourierContract,
   ladderBoard,
   loadProgress,
   persistAccountSave,
   scoreBoard,
   persistAccountSaveWithRev,
+  settleCourierContract,
   updateProgress,
   type Db,
   type Statement,
@@ -50,6 +52,10 @@ import type { PrizeGame } from "../../src/game/economy/prizes.ts";
 import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
 import { schedule } from "../../src/game/events/events.ts";
 import {
+  COURIER_PICKUPS,
+  pickCourierDrop,
+} from "../../src/game/city/courier.ts";
+import {
   applyCityEvent,
   applyEventNight,
   applyLift,
@@ -57,6 +63,8 @@ import {
   applyHobbyMilestones,
   applyShift,
   applyVisit,
+  COURIER_SETTLE_GRACE_MS,
+  DAILY_XP_CAP,
   parseProgressRow,
 } from "./progressCore.ts";
 
@@ -2097,4 +2105,220 @@ test("a hobbies-only upload without a stored save is refused as busy", async () 
     true,
   );
   assert.equal(result, "busy");
+});
+
+test("courier delivery settles server Street XP once, survives later progress reads, and blocks duplicates", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_runner", "Runner");
+  addUser(sqlite, "u_other", "Other");
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
+
+  // Invalid route rejected.
+  assert.equal(await issueCourierContract(db, "u_runner", 0, 999, NOW), null);
+
+  const claim = await issueCourierContract(db, "u_runner", 0, drop, NOW);
+  assert.ok(claim);
+  assert.equal(claim.drop, drop);
+  assert.equal(claim.endsAt, NOW + 150_000);
+
+  // Another user cannot settle this claim.
+  assert.equal(
+    await settleCourierContract(
+      db,
+      "u_other",
+      "Other",
+      claim.id,
+      "delivered",
+      100,
+      NOW + 5000,
+    ),
+    null,
+  );
+
+  // Unknown claim rejected.
+  assert.equal(
+    await settleCourierContract(
+      db,
+      "u_runner",
+      "Runner",
+      "c_missing0000000",
+      "delivered",
+      100,
+      NOW + 5000,
+    ),
+    null,
+  );
+
+  // Settle delivery with integrity 80 -> 40 Street XP.
+  const first = await settleCourierContract(
+    db,
+    "u_runner",
+    "Runner",
+    claim.id,
+    "delivered",
+    80,
+    NOW + 10_000,
+  );
+  assert.ok(first && first !== "busy");
+  assert.equal(first.rev, 1);
+  assert.equal(first.result.gained, 40);
+  assert.equal(first.state.xp.street, 40);
+
+  // Regression: later server progress update / save PUT retains courier Street XP.
+  const read = await loadProgress(db, "u_runner", "Runner");
+  assert.equal(read.state.xp.street, 40);
+  assert.equal(read.rev, 1);
+  const saved = await persistAccountSaveWithRev(
+    db,
+    "u_runner",
+    "Runner",
+    createDefaultSave("Runner"),
+    NOW + 11_000,
+  );
+  assert.notEqual(saved, "busy");
+  if (saved === "busy") return;
+  assert.equal(saved.save.progression.xp.street, 40);
+
+  // Duplicate settlement returns gained: 0 and does not bump rev or weekly XP.
+  const dup = await settleCourierContract(
+    db,
+    "u_runner",
+    "Runner",
+    claim.id,
+    "delivered",
+    100,
+    NOW + 12_000,
+  );
+  assert.ok(dup && dup !== "busy");
+  assert.equal(dup.result.gained, 0);
+  assert.equal(dup.state.xp.street, 40);
+  assert.equal(dup.rev, saved.rev);
+  const board = await ladderBoard(db, "street", "u_runner", NOW + 12_000);
+  assert.equal(board.you?.value, 40);
+});
+
+test("concurrent courier settlements cannot pay twice, and failed/capped/expired claims cannot replay", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_race", "Racer");
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
+
+  const claim = await issueCourierContract(db, "u_race", 0, drop, NOW);
+  assert.ok(claim);
+  const results = await Promise.all([
+    settleCourierContract(
+      db,
+      "u_race",
+      "Racer",
+      claim.id,
+      "delivered",
+      100,
+      NOW + 5000,
+    ),
+    settleCourierContract(
+      db,
+      "u_race",
+      "Racer",
+      claim.id,
+      "delivered",
+      100,
+      NOW + 5000,
+    ),
+  ]);
+  const gained = results.map((r) =>
+    r && r !== "busy" ? Number(r.result.gained) : -1,
+  );
+  assert.equal(
+    gained.reduce((sum, n) => sum + n, 0),
+    50,
+  );
+  assert.equal((await loadProgress(db, "u_race", "Racer")).state.xp.street, 50);
+
+  // Starting a new contract abandons the prior active contract.
+  const old = await issueCourierContract(db, "u_race", 0, drop, NOW + 10_000);
+  const fresh = await issueCourierContract(db, "u_race", 0, drop, NOW + 11_000);
+  assert.ok(old && fresh);
+  const abandoned = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    old.id,
+    "delivered",
+    100,
+    NOW + 12_000,
+  );
+  assert.ok(abandoned && abandoned !== "busy");
+  assert.equal(abandoned.result.gained, 0);
+
+  // Delivery past grace settles expired with 0 XP and cannot be replayed.
+  const late = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    fresh.id,
+    "delivered",
+    100,
+    fresh.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.ok(late && late !== "busy");
+  assert.equal(late.result.gained, 0);
+
+  // Failure outcome settles without bumping progress rev.
+  const beforeFail = await loadProgress(db, "u_race", "Racer");
+  const seized = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 20_000,
+  );
+  assert.ok(seized);
+  const failRes = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    seized.id,
+    "seized",
+    100,
+    NOW + 21_000,
+  );
+  assert.ok(failRes && failRes !== "busy");
+  assert.equal(failRes.result.gained, 0);
+  assert.equal(failRes.rev, beforeFail.rev);
+
+  // Daily cap hit: claim is settled with 0 XP so a retry the next day cannot pay it.
+  sqlite
+    .prepare("UPDATE progress SET day = ?, day_xp = ? WHERE user_id = ?")
+    .run(dayOf(NOW), DAILY_XP_CAP, "u_race");
+  const cappedClaim = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 30_000,
+  );
+  assert.ok(cappedClaim);
+  const capped = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    cappedClaim.id,
+    "delivered",
+    100,
+    NOW + 31_000,
+  );
+  assert.ok(capped && capped !== "busy");
+  assert.equal(capped.result.gained, 0);
+  const nextDay = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    cappedClaim.id,
+    "delivered",
+    100,
+    NOW + 86_400_000,
+  );
+  assert.ok(nextDay && nextDay !== "busy");
+  assert.equal(nextDay.result.gained, 0);
 });

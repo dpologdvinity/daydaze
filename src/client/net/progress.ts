@@ -3,6 +3,11 @@
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
 import type { CityEvent } from "../../game/city/cityEvents.ts";
+import {
+  isCourierClaimId,
+  isCourierResult,
+  type CourierResult,
+} from "../../game/city/courier.ts";
 import { mayEnter } from "../../game/age.ts";
 import { schedule } from "../../game/events/events.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
@@ -11,12 +16,15 @@ import type { Job, ShiftResult } from "../../game/economy/shifts.ts";
 import { mayPush } from "../../net/client/saveSync.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import {
+  dequeueCourierSettle,
   dequeueScore,
+  enqueueCourierSettle,
   enqueueScore,
   isTransient,
   NOT_IN_VENUE,
   retryBusy,
   scoreNote,
+  type PendingCourierSettle,
   type PendingScore,
   visitsToSend,
 } from "../../net/client/progressSync.ts";
@@ -305,6 +313,162 @@ export async function reportLift(
   const adoptNow = inOrder(id, adopt);
   const reply = await forAccount(id, () => session.progress.lift(item, store));
   if (current() === id && reply.ok) adoptNow(reply.value);
+}
+
+const PENDING_COURIER_STORAGE = "daydaze.pendingCourier.v1";
+
+function isPendingCourierSettle(v: unknown): v is PendingCourierSettle {
+  if (typeof v !== "object" || v === null) return false;
+  const f = new Map<string, unknown>(Object.entries(v));
+  const accountId = f.get("accountId");
+  const claimId = f.get("claimId");
+  const outcome = f.get("outcome");
+  const health = f.get("health");
+  return (
+    typeof accountId === "string" &&
+    accountId.length > 0 &&
+    isCourierClaimId(claimId) &&
+    isCourierResult(outcome) &&
+    typeof health === "number" &&
+    Number.isInteger(health) &&
+    health >= 0 &&
+    health <= 100
+  );
+}
+
+function loadPendingCourier(): PendingCourierSettle[] {
+  try {
+    const raw = localStorage.getItem(PENDING_COURIER_STORAGE);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPendingCourierSettle) : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePendingCourier(queue: readonly PendingCourierSettle[]): void {
+  try {
+    if (queue.length === 0) localStorage.removeItem(PENDING_COURIER_STORAGE);
+    else localStorage.setItem(PENDING_COURIER_STORAGE, JSON.stringify(queue));
+  } catch {
+    // ignore storage failures (e.g. private mode or quota)
+  }
+}
+
+let pendingCourier: PendingCourierSettle[] = loadPendingCourier();
+let flushingCourier = false;
+const inFlightCourierStarts = new Set<number>();
+const finishedBeforeClaim = new Map<
+  number,
+  { accountId: string; outcome: CourierResult; health: number }
+>();
+
+/** Requests a server-issued contract id for a newly accepted courier run. If
+ * the run already finished before the id returned, settles it immediately. */
+export async function startCourierContract(
+  pickup: number,
+  drop: number,
+  localEndsAt: number,
+  onClaim: (endsAt: number, claimId: string) => void,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  inFlightCourierStarts.add(localEndsAt);
+  try {
+    const reply = await forAccount(id, () =>
+      session.progress.startCourier(pickup, drop),
+    );
+    if (current() !== id || !reply.ok) return;
+    const claimId = reply.value.id;
+    const early = finishedBeforeClaim.get(localEndsAt);
+    if (early && early.accountId === id) {
+      finishedBeforeClaim.delete(localEndsAt);
+      await reportCourierSettle(claimId, early.outcome, early.health, adopt);
+      return;
+    }
+    onClaim(localEndsAt, claimId);
+  } finally {
+    inFlightCourierStarts.delete(localEndsAt);
+    finishedBeforeClaim.delete(localEndsAt);
+  }
+}
+
+/** Settles a server-issued courier contract for Street XP. Transient failures
+ * are persisted and retried safely because settlement is idempotent. */
+export async function reportCourierSettle(
+  claimId: string,
+  outcome: CourierResult,
+  health: number,
+  adopt: Adopt,
+): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id || !isCourierClaimId(claimId)) return;
+  const adoptNow = inOrder(id, adopt);
+  const reply = await forAccount(id, () =>
+    session.progress.settleCourier(claimId, outcome, health),
+  );
+  if (current() !== id) return;
+  if (reply.ok) {
+    adoptNow(reply.value);
+    pendingCourier = pendingCourier.filter(
+      (entry) => !(entry.accountId === id && entry.claimId === claimId),
+    );
+    savePendingCourier(pendingCourier);
+    if (pendingCourier.length > 0) void flushCourierSettlements(adopt);
+  } else if (isTransient(reply)) {
+    pendingCourier = enqueueCourierSettle(pendingCourier, {
+      accountId: id,
+      claimId,
+      outcome,
+      health,
+    });
+    savePendingCourier(pendingCourier);
+  }
+}
+
+/** Reports the end of a courier run, waiting for an in-flight start if needed. */
+export function reportCourierFinish(
+  localEndsAt: number,
+  claimId: string | undefined,
+  outcome: CourierResult,
+  health: number,
+  adopt: Adopt,
+): void {
+  if (claimId) {
+    void reportCourierSettle(claimId, outcome, health, adopt);
+    return;
+  }
+  const id = current();
+  if (id && inFlightCourierStarts.has(localEndsAt))
+    finishedBeforeClaim.set(localEndsAt, { accountId: id, outcome, health });
+}
+
+/** Retries persisted courier settlements for the currently signed-in account. */
+export async function flushCourierSettlements(adopt: Adopt): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id || flushingCourier || pendingCourier.length === 0) return;
+  flushingCourier = true;
+  try {
+    for (const next of [...pendingCourier]) {
+      if (next.accountId !== id) continue;
+      const adoptNow = inOrder(id, adopt);
+      const reply = await forAccount(id, () =>
+        session.progress.settleCourier(next.claimId, next.outcome, next.health),
+      );
+      if (current() !== id) return;
+      if (reply.ok) adoptNow(reply.value);
+      else if (isTransient(reply)) return;
+      pendingCourier = dequeueCourierSettle(pendingCourier, next);
+      savePendingCourier(pendingCourier);
+    }
+  } finally {
+    flushingCourier = false;
+  }
 }
 
 /** Counts title picks, so a retry of one that a newer pick replaced is

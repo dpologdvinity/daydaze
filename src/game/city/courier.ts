@@ -23,7 +23,7 @@ import { COURIER_OUTFIT } from "../avatar/wardrobe.ts";
 
 export const COURIER_DEPOSIT = 50;
 export const COURIER_REWARD = 250;
-const COURIER_DURATION = 150_000;
+export const COURIER_DURATION = 150_000;
 const PICKUP_REACH = 12;
 export const DROP_REACH = 8;
 
@@ -39,12 +39,18 @@ export const COURIER_DROPS: readonly Contact[] = [
   { label: "Nightlife Row", at: [174, 3] },
 ];
 
-export type CourierRun = { drop: number; endsAt: number; health: number };
+export type CourierRun = {
+  drop: number;
+  endsAt: number;
+  health: number;
+  /** Server-issued contract id used to settle Street XP for signed-in accounts. */
+  claimId?: string;
+};
 type Failure = "expired" | "seized" | "abandoned";
-type Result = Failure | "delivered";
+export type CourierResult = Failure | "delivered";
 export type CourierSave = {
   run: CourierRun | null;
-  result: Result | null;
+  result: CourierResult | null;
   /** Street cred from courier contracts, kept with the local wallet. */
   reputation: number;
 };
@@ -59,6 +65,51 @@ export const NO_COURIER: CourierSave = {
   result: null,
   reputation: 0,
 };
+
+export function isCourierResult(value: unknown): value is CourierResult {
+  return (
+    value === "delivered" ||
+    value === "expired" ||
+    value === "seized" ||
+    value === "abandoned"
+  );
+}
+
+export function isCourierClaimId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(value);
+}
+
+/** Street XP and reputation earned for a delivery with the given cargo integrity. */
+export function courierXpForHealth(health: number): number {
+  return Number.isInteger(health) && health >= 0 && health <= 100
+    ? Math.floor(health / 2)
+    : 0;
+}
+
+/** Chooses a drop index at least 150m from the given pickup point. */
+export function pickCourierDrop(pickupAt: Vec2, random: number): number | null {
+  const choices = COURIER_DROPS.map((drop, index) => ({ drop, index })).filter(
+    ({ drop }) =>
+      Math.hypot(drop.at[0] - pickupAt[0], drop.at[1] - pickupAt[1]) >= 150,
+  );
+  return choices[Math.floor(random * choices.length)]?.index ?? null;
+}
+
+/** Whether a pickup and drop index pair forms a valid >= 150m contract route. */
+export function validCourierRoute(pickup: number, drop: number): boolean {
+  if (
+    !Number.isInteger(pickup) ||
+    pickup < 0 ||
+    pickup >= COURIER_PICKUPS.length ||
+    !Number.isInteger(drop) ||
+    drop < 0 ||
+    drop >= COURIER_DROPS.length
+  )
+    return false;
+  const from = COURIER_PICKUPS[pickup].at;
+  const to = COURIER_DROPS[drop].at;
+  return Math.hypot(to[0] - from[0], to[1] - from[1]) >= 150;
+}
 
 export function nearCourierPickup(at: Vec2): Contact | undefined {
   return COURIER_PICKUPS.find(
@@ -76,21 +127,29 @@ export function acceptCourier<T extends CourierWallet>(
   if (s.courier.run || !pickup) return s;
   const coins = spend(s.coins, COURIER_DEPOSIT);
   if (coins === null) return s;
-  const choices = COURIER_DROPS.map((drop, index) => ({ drop, index })).filter(
-    ({ drop }) =>
-      Math.hypot(drop.at[0] - pickup.at[0], drop.at[1] - pickup.at[1]) >= 150,
-  );
-  const chosen = choices[Math.floor(random * choices.length)];
-  if (!chosen) return s;
+  const drop = pickCourierDrop(pickup.at, random);
+  if (drop === null) return s;
   return {
     ...s,
     coins,
     courier: {
       ...s.courier,
-      run: { drop: chosen.index, endsAt: now + COURIER_DURATION, health: 100 },
+      run: { drop, endsAt: now + COURIER_DURATION, health: 100 },
       result: null,
     },
   };
+}
+
+/** Attaches a server-issued contract claim id to the matching active run. */
+export function attachCourierClaim<T extends CourierWallet>(
+  s: T,
+  endsAt: number,
+  claimId: string,
+): T {
+  const run = s.courier.run;
+  if (!run || run.endsAt !== endsAt || !isCourierClaimId(claimId)) return s;
+  if (run.claimId === claimId) return s;
+  return { ...s, courier: { ...s.courier, run: { ...run, claimId } } };
 }
 
 /** Damage percentage from the change in velocity in one vehicle impact. */
@@ -135,7 +194,7 @@ export function finishCourier<T extends CourierWallet>(
   )
     return s;
   const payout = Math.floor((COURIER_REWARD * run.health) / 100);
-  const reputation = Math.floor(run.health / 2);
+  const reputation = courierXpForHealth(run.health);
   const xp = addXp(s.progression, "street", reputation);
   return {
     ...s,
@@ -177,16 +236,15 @@ export function cleanCourier(value: unknown): CourierSave {
       health >= 0 &&
       health <= 100
     ) {
-      return { run: { drop, endsAt, health }, result: null, reputation };
+      const claimId = isCourierClaimId(run.claimId) ? run.claimId : undefined;
+      return {
+        run: { drop, endsAt, health, ...(claimId ? { claimId } : {}) },
+        result: null,
+        reputation,
+      };
     }
   }
-  if (
-    result === "delivered" ||
-    result === "expired" ||
-    result === "seized" ||
-    result === "abandoned"
-  )
-    return { run: null, result, reputation };
+  if (isCourierResult(result)) return { run: null, result, reputation };
   return { ...NO_COURIER, reputation };
 }
 

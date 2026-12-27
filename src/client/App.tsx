@@ -52,6 +52,7 @@ import { useCrafting } from "./rooms/crafting/useCrafting.ts";
 import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
+  flushCourierSettlements,
   flushScores,
   flushVisits,
   queueVisit,
@@ -648,6 +649,7 @@ export function App() {
       setSave((s) => rewardVisit(s, venue, now, ADULT_OK));
       void reportEventNights(venue, now, adoptProgress);
       void flushScores(adoptProgress);
+      void flushCourierSettlements(adoptProgress);
       // a walk-in's visit waits for the server to see her inside: retry
       void flushVisits(adoptProgress, venue);
     };
@@ -663,6 +665,7 @@ export function App() {
     const onOnline = () => {
       void flushVisits(adoptProgress, venue);
       void flushScores(adoptProgress);
+      void flushCourierSettlements(adoptProgress);
     };
     window.addEventListener("online", onOnline);
     const timer = window.setInterval(check, 30_000);
@@ -1809,6 +1812,7 @@ export function App() {
               setSave={setSave}
               inCity={here.room === "city"}
               fading={fading}
+              adoptProgress={adoptProgress}
             />
           </LazyPanel>
         )}

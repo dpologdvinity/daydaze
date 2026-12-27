@@ -3,6 +3,11 @@
 // reading the boards. The rules live in ../progressCore.ts; this only moves
 // them to and from D1 (anything shaped like `Db`, so Node tests run it on SQLite). Guests have no row (their progress is local).
 
+import {
+  COURIER_DURATION,
+  validCourierRoute,
+  type CourierResult,
+} from "../../src/game/city/courier.ts";
 import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
 import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/economy/prizes.ts";
@@ -12,7 +17,7 @@ import { earn } from "../../src/game/economy/wallet.ts";
 import { addXp, LADDERS } from "../../src/game/progression/progression.ts";
 import { PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
 import { type Ladder } from "../../src/game/progression/progression.ts";
-import type { Board } from "../../src/net/progress.ts";
+import type { Board, CourierClaim } from "../../src/net/progress.ts";
 import {
   earnedHobbyScores,
   freeHobbyPractices,
@@ -22,16 +27,19 @@ import {
 } from "../../src/game/progression/hobbyMilestones.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../src/game/save.ts";
 import {
+  applyCourierSettle,
   applyHobbyMilestones,
   applyScore,
   importGuestProgress,
   progressionOf,
+  parseCourierContractRow,
   parseProgressRow,
   seedState,
   weekOf,
   weekStartMs,
   type ProgressState,
 } from "./progressCore.ts";
+import { newCourierClaimId } from "./sessions.ts";
 
 /** The slice of D1 this module uses; `env.DB` fits, and so does a test shim. */
 export type Statement = {
@@ -628,4 +636,175 @@ export async function persistAccountSave(
     hobbiesOnly,
   );
   return result === "busy" ? "busy" : result.save;
+}
+
+/** Issues a unique server-owned contract id for a valid courier route. Any
+ * previous active contract for the same account is marked abandoned. */
+export async function issueCourierContract(
+  db: Db,
+  userId: string,
+  pickup: number,
+  drop: number,
+  now: number,
+): Promise<CourierClaim | null> {
+  if (!validCourierRoute(pickup, drop)) return null;
+  const id = newCourierClaimId();
+  const endsAt = now + COURIER_DURATION;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE courier_contracts
+            SET status = 'abandoned', settled_at = ?
+          WHERE user_id = ? AND status = 'active'`,
+      )
+      .bind(now, userId),
+    db
+      .prepare(
+        `INSERT INTO courier_contracts
+           (id, user_id, drop_index, ends_at, status, created_at)
+         VALUES (?, ?, ?, ?, 'active', ?)`,
+      )
+      .bind(id, userId, drop, endsAt, now),
+  ]);
+  return { id, drop, endsAt };
+}
+
+/** Atomically settles a server-issued courier contract once. Retries, replays
+ * and concurrent requests see the committed non-active status and pay 0 XP. */
+export async function settleCourierContract(
+  db: Db,
+  userId: string,
+  name: string,
+  claimId: string,
+  outcome: CourierResult,
+  health: number,
+  now: number,
+): Promise<
+  { state: ProgressState; rev: number; result: Outcome } | null | "busy"
+> {
+  const week = weekOf(now);
+  const oldest = week - KEEP_WEEKS;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const from = await loadProgress(db, userId, name);
+    const row = await db
+      .prepare("SELECT * FROM courier_contracts WHERE id = ? AND user_id = ?")
+      .bind(claimId, userId)
+      .first();
+    const contract = parseCourierContractRow(row);
+    if (!contract) return null;
+    const settled = applyCourierSettle(
+      from.state,
+      contract,
+      outcome,
+      health,
+      now,
+    );
+    if (!settled) return null;
+    if (settled.alreadySettled)
+      return {
+        state: from.state,
+        rev: from.rev,
+        result: { ladder: "street", gained: 0 },
+      };
+    const progressChanged =
+      settled.state.xp.street !== from.state.xp.street ||
+      settled.state.day !== from.state.day ||
+      settled.state.dayXp !== from.state.dayXp;
+    if (!progressChanged) {
+      const [updated] = await db.batch([
+        db
+          .prepare(
+            `UPDATE courier_contracts
+                SET status = ?, health = ?, xp_awarded = 0, settled_at = ?
+              WHERE id = ? AND user_id = ? AND status = 'active'`,
+          )
+          .bind(settled.status, health, now, claimId, userId),
+      ]);
+      if (updated?.meta.changes === 1)
+        return {
+          state: from.state,
+          rev: from.rev,
+          result: { ladder: "street", gained: 0 },
+        };
+      continue;
+    }
+    const progressAtRev =
+      "EXISTS (SELECT 1 FROM progress WHERE user_id = ? AND rev = ?)";
+    const contractActive =
+      "EXISTS (SELECT 1 FROM courier_contracts WHERE id = ? AND user_id = ? AND status = 'active')";
+    const statements: Statement[] = [];
+    if (settled.xp > 0)
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO weekly_xp (week, ladder, user_id, xp, at)
+             SELECT ?, 'street', ?, ?, ? WHERE ${progressAtRev} AND ${contractActive}
+             ON CONFLICT (week, ladder, user_id) DO UPDATE SET
+               xp = xp + excluded.xp, at = excluded.at`,
+          )
+          .bind(
+            week,
+            userId,
+            settled.xp,
+            now,
+            userId,
+            from.rev,
+            claimId,
+            userId,
+          ),
+      );
+    statements.push(
+      db
+        .prepare(
+          `UPDATE courier_contracts
+              SET status = ?, health = ?, xp_awarded = ?, settled_at = ?
+            WHERE id = ? AND user_id = ? AND status = 'active' AND ${progressAtRev}`,
+        )
+        .bind(
+          settled.status,
+          health,
+          settled.xp,
+          now,
+          claimId,
+          userId,
+          userId,
+          from.rev,
+        ),
+    );
+    const updateAt = statements.length;
+    statements.push(
+      db
+        .prepare(
+          `UPDATE progress
+              SET street_xp = ?, day = ?, day_xp = ?, rev = rev + 1, updated_at = ?
+            WHERE user_id = ? AND rev = ?
+              AND EXISTS (SELECT 1 FROM courier_contracts
+                           WHERE id = ? AND user_id = ? AND status = ? AND settled_at = ?)`,
+        )
+        .bind(
+          settled.state.xp.street,
+          settled.state.day,
+          settled.state.dayXp,
+          now,
+          userId,
+          from.rev,
+          claimId,
+          userId,
+          settled.status,
+          now,
+        ),
+    );
+    if (settled.xp > 0)
+      statements.push(
+        db.prepare("DELETE FROM weekly_xp WHERE week < ?").bind(oldest),
+      );
+    const results = await db.batch(statements);
+    if (results[updateAt]?.meta.changes === 1)
+      return {
+        state: settled.state,
+        rev: from.rev + 1,
+        result: { ladder: "street", gained: settled.xp },
+      };
+  }
+  return "busy";
 }
