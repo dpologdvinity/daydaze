@@ -9,7 +9,7 @@ import {
   encodeWear,
   garment,
   outfitWear,
-} from "../wardrobe.ts";
+} from "../avatar/wardrobe.ts";
 import { NOT_WANTED, starsOf } from "../wanted/wanted.ts";
 import { onRoad } from "./drive.ts";
 import { CITY_AREA, COURIER_PHONES } from "./layout.ts";

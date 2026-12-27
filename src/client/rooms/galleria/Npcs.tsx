@@ -20,7 +20,7 @@ import {
   STORES,
   TABLE_SEATS,
 } from "../../../game/galleria.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { turnToward } from "../../../game/creature.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useServiceStatus } from "../../city/daylight.ts";

@@ -6,7 +6,11 @@ import {
   CITY_EVENT_KINDS,
   type CityEventKind,
 } from "../../src/game/city/cityEventKinds.ts";
-import { validateLook, DEFAULT_LOOK, type Look } from "../../src/game/look.ts";
+import {
+  validateLook,
+  DEFAULT_LOOK,
+  type Look,
+} from "../../src/game/avatar/look.ts";
 import { isPrizeGame, type PrizeGame } from "../../src/game/prizes.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import { isJob, type Job, type ShiftResult } from "../../src/game/shifts.ts";

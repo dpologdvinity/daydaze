@@ -4,7 +4,7 @@
 // so the garment's dye sets the hue. Each fabric is built once and shared by
 // every doll; materials never dispose them.
 import * as THREE from "three";
-import { fabric } from "../../../game/fabrics.ts";
+import { fabric } from "../../../game/avatar/fabrics.ts";
 
 /** What a cloth material needs from a fabric. */
 export interface FabricMaps {

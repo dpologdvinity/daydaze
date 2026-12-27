@@ -12,7 +12,7 @@ import {
   DEFAULT_MAKEUP,
   DEFAULT_LOOK,
 } from "./look.ts";
-import { shopItem, unlockedLook } from "./shop.ts";
+import { shopItem, unlockedLook } from "../shop.ts";
 import {
   HAIR_TEXTURES,
   STARTER_LOOKS,

@@ -36,7 +36,7 @@
     // imported yet; revisit with the other dead exports in #40
     "src/game/effects/substances.ts": ["exports"],
     // intentional aliases of one value
-    "src/game/gaits.ts": ["duplicates"],
+    "src/game/avatar/gaits.ts": ["duplicates"],
     "src/game/minigames/skate.ts": ["duplicates"],
   },
 }

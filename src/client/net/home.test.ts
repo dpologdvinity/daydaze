@@ -9,7 +9,7 @@ import {
   runOnlineChild,
 } from "./online.harness.test.ts";
 import { DEFAULT_HOME } from "../../game/home/home.ts";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { CLOSE_CODES } from "../../net/networkProtocol.ts";
 
 runOnlineChild(import.meta.url);

@@ -22,7 +22,7 @@ import {
   type HeistActor,
   type HeistFrame,
 } from "../../game/city/heist.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { heistClock } from "./eventClocks.ts";

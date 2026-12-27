@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playCheer, playSplash, playThump } from "../../audio/worldSounds.ts";
 import type { GameClipId } from "../../game/dance/moves.ts";
-import type { Look, SwimLook } from "../../game/look.ts";
+import type { Look, SwimLook } from "../../game/avatar/look.ts";
 import {
   ballAt,
   bounce,

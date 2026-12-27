@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DEFAULT_LOOK, type Look } from "../../game/look.ts";
+import { DEFAULT_LOOK, type Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import { Doll } from "../avatar/Doll.tsx";

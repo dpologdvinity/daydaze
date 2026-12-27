@@ -18,7 +18,7 @@ import {
   TABLE,
 } from "../../game/dealership.ts";
 import { carById } from "../../game/driving/roster.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { buildDealership, H } from "./dealership/build.ts";

@@ -1,7 +1,7 @@
 // The photo booth's small same-room messages and shutter timing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_BODY } from "./body.ts";
+import { DEFAULT_BODY } from "./avatar/body.ts";
 import {
   BOOTH_APPROACH,
   COUNTDOWN_MS,

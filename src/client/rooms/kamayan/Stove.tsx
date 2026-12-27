@@ -15,7 +15,7 @@ import { playChop, playGong, playSizzle } from "../../../audio/worldSounds.ts";
 import { COOKOFF, myStove } from "../../../game/minigames/cookOff.ts";
 import type { GameClipId } from "../../../game/dance/moves.ts";
 import { STOVES } from "../../../game/kamayanHall.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import type { Vec3 } from "../../../game/motion/ball.ts";
 import { shiftOver, ticket } from "../../../game/orders.ts";
 import { Doll } from "../../avatar/Doll.tsx";

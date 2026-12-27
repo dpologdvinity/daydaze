@@ -2,7 +2,7 @@
 // shop counter has, the "stolen" tag on what you get away with, and staff
 // who know their own stock when they see you wearing it. Hair at the salon is
 // a service, so there's nothing there to pocket.
-import type { Look } from "../look.ts";
+import type { Look } from "../avatar/look.ts";
 import {
   itemsIn,
   SHOP_ITEMS,

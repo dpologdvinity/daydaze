@@ -7,7 +7,7 @@ import {
   resetServerClock,
   wallSeconds,
 } from "../../game/clock.ts";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {
   decodeClientMessage,

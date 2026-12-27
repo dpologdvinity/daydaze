@@ -16,7 +16,7 @@ import {
   SHOES,
   shoesOf,
   validateLook,
-} from "./look.ts";
+} from "./avatar/look.ts";
 import {
   pierce,
   SHOP_ITEMS,
@@ -43,7 +43,7 @@ import {
   outfitShopItem,
   shopName,
 } from "./shop.ts";
-import { encodeWear, garment } from "./wardrobe.ts";
+import { encodeWear, garment } from "./avatar/wardrobe.ts";
 import {
   encodeJewelry,
   jewelryOf,
@@ -52,7 +52,7 @@ import {
   NO_JEWELRY,
   STONES,
   wearPiece,
-} from "./jewelry.ts";
+} from "./avatar/jewelry.ts";
 
 const catalogs = {
   outfit: OUTFITS,

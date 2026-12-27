@@ -1,8 +1,8 @@
 // The original-density wardrobe variants are a Realistic-only option.
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { SHOES } from "../../../game/look.ts";
-import { GARMENTS, garmentAsset } from "../../../game/wardrobe.ts";
+import { SHOES } from "../../../game/avatar/look.ts";
+import { GARMENTS, garmentAsset } from "../../../game/avatar/wardrobe.ts";
 import { test } from "node:test";
 import { highDetailUrl } from "./highDetail.ts";
 

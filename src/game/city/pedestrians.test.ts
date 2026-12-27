@@ -4,9 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { naturalPace } from "../dance/clips.ts";
 import { walkRate } from "../dance/stride.ts";
-import { gaitOf } from "../gaits.ts";
-import { modelSuffix, validateLook } from "../look.ts";
-import { GARMENTS, decodeWear, encodeWear, garment } from "../wardrobe.ts";
+import { gaitOf } from "../avatar/gaits.ts";
+import { modelSuffix, validateLook } from "../avatar/look.ts";
+import {
+  GARMENTS,
+  decodeWear,
+  encodeWear,
+  garment,
+} from "../avatar/wardrobe.ts";
 import { MEN_HAIR, WOMEN_HAIR, rand, streetLook } from "./streetLook.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { QUEUE_SPOTS } from "./queues.ts";

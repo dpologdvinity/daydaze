@@ -12,8 +12,8 @@ import type { MocapClip, MocapPack } from "./mocapTypes.ts";
 import { bodyIdle, idlePlan, seatPlan } from "./idlePlan.ts";
 import type { Body } from "../effects/substances.ts";
 import { RUN_CLIP, needsRun, runRate, walkRate } from "./stride.ts";
-import type { Mood } from "../look.ts";
-import type { Gait } from "../gaits.ts";
+import type { Mood } from "../avatar/look.ts";
+import type { Gait } from "../avatar/gaits.ts";
 
 const BY_ID: ReadonlyMap<string, MocapClip> = new Map(
   MOCAP_CLIPS.map((c) => [c.id, c]),

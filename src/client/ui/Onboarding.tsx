@@ -8,7 +8,7 @@
 
 import { Panel, Button } from "./kit/index.ts";
 import { useId, useState } from "react";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   HAIR_TEXTURES,
   STARTER_LOOKS,
@@ -17,7 +17,7 @@ import {
   wearsStarter,
   type BuildFilter,
   type HairTexture,
-} from "../../game/starterLooks.ts";
+} from "../../game/avatar/starterLooks.ts";
 import { isValidDisplayName } from "../../game/save.ts";
 import { LookChip } from "./LookChip.tsx";
 import { requestCityMap } from "./cityMapRequest.ts";

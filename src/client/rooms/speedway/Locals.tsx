@@ -14,7 +14,7 @@ import type {
   DialogueRole,
   DialogueSituation,
 } from "../../../game/dialogue/types.ts";
-import type { Look, Mood } from "../../../game/look.ts";
+import type { Look, Mood } from "../../../game/avatar/look.ts";
 import type { RaceSession } from "../../../game/speedway/session.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { driving } from "../../world/driving.ts";

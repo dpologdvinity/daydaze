@@ -1,7 +1,7 @@
 // Tests for server/src/validation.ts: request body, attachment and parameter validation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_LOOK } from "../../src/game/look.ts";
+import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import { presetGraphics } from "../../src/game/graphics.ts";
 import { CITY_FINDS } from "../../src/game/city/finds.ts";
 import { MUSEUM_ITEMS } from "../../src/game/museumDonations.ts";

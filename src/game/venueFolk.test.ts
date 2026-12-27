@@ -3,7 +3,7 @@
 // and no two people in one room wear the same look.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { validateLook } from "./look.ts";
+import { validateLook } from "./avatar/look.ts";
 import { ambientLook } from "./city/streetLook.ts";
 import { CHAT_SPOTS } from "./chatSpots.ts";
 import { areaOf, isBlocked } from "./area.ts";

@@ -9,7 +9,7 @@ import { useDetail } from "../world/quality.ts";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -3,10 +3,10 @@
 // late joins do not restart it.
 // The renderer draws only the few nearest the player.
 import { quietAt } from "./weather.ts";
-import type { Look } from "../look.ts";
+import type { Look } from "../avatar/look.ts";
 import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
-import { NPC_GAITS, gaitOf } from "../gaits.ts";
+import { NPC_GAITS, gaitOf } from "../avatar/gaits.ts";
 import type { Vec2 } from "../walk.ts";
 import type { LandKind } from "../creatures.ts";
 import { neighborhoodAt } from "./cells.ts";

@@ -18,7 +18,7 @@ import {
   STOOL_XS,
   STOOL_Z,
 } from "../../game/backRoom.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Kit } from "./food/real/kit.ts";

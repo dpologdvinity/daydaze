@@ -9,7 +9,7 @@
 // Built once in `useMemo`.
 
 import * as THREE from "three";
-import { OUTFIT_COLORS } from "../../../game/look.ts";
+import { OUTFIT_COLORS } from "../../../game/avatar/look.ts";
 import {
   BOUNDS,
   COUNTER,

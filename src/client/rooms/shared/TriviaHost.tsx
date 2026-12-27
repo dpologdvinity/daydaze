@@ -5,7 +5,7 @@
 
 import { useEffect } from "react";
 import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import { TRIVIA_HOSTS } from "../../../game/triviaNight.ts";
 import { listenForTrivia } from "../../net/triviaNight.ts";

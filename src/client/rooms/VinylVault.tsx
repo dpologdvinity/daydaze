@@ -8,7 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { BOOTH, BOUNDS, CLERK, SOUND_CROWN } from "../../game/vinylVault.ts";

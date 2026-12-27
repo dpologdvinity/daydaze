@@ -35,7 +35,7 @@ import {
   trackPose,
   type Track,
 } from "../../../game/venues/water/amusementPark.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { Scatter } from "../zoo/Scatter.tsx";
 import type { Spot } from "../../../game/zoo.ts";
 import { InstancedModel, type PlaceCopy } from "./InstancedModel.tsx";

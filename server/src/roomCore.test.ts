@@ -7,7 +7,7 @@ import {
   type EntityDelta,
   type ServerMessage,
 } from "../../src/net/networkProtocol.ts";
-import { DEFAULT_LOOK } from "../../src/game/look.ts";
+import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import {
   WALK_INS,
   cityPoint,

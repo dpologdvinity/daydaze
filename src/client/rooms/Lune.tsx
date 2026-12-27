@@ -13,7 +13,7 @@
 import { type JSX, Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../game/food/venues.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   BOUNDS,
   CHAIR_HEIGHT,

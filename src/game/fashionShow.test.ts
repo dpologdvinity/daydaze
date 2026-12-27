@@ -1,8 +1,8 @@
 // Tests for the Catwalk fashion show themes, weekly rotation and outfit matching.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STYLES } from "./closet.ts";
-import { GARMENTS } from "./wardrobe.ts";
+import { STYLES } from "./avatar/closet.ts";
+import { GARMENTS } from "./avatar/wardrobe.ts";
 import {
   fitScore,
   npcVerdict,

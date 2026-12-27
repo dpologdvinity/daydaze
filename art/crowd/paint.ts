@@ -9,7 +9,7 @@ import {
   readMarks,
   type Marks,
 } from "../../src/client/avatar/human/faceCanvas.ts";
-import { DEFAULT_BODY, dollShapeKeys } from "../../src/game/body.ts";
+import { DEFAULT_BODY, dollShapeKeys } from "../../src/game/avatar/body.ts";
 import {
   CROWD_BAKES,
   CROWD_LOOKS,
@@ -30,8 +30,8 @@ import {
   seededMakeup,
   type Face,
   shoesOf,
-} from "../../src/game/look.ts";
-import { garment, wearOf } from "../../src/game/wardrobe.ts";
+} from "../../src/game/avatar/look.ts";
+import { garment, wearOf } from "../../src/game/avatar/wardrobe.ts";
 
 /** The face landmarks the doll's body carries in its glTF extras. */
 async function marksOf(suffix: string): Promise<Marks> {

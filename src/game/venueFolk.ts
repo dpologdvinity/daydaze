@@ -7,8 +7,8 @@
 
 import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./city/layout.ts";
 import { SIDEWALK_HEIGHT } from "./city/ground.ts";
-import { DEFAULT_LOOK, type Look } from "./look.ts";
-import { encodeWear } from "./wardrobe.ts";
+import { DEFAULT_LOOK, type Look } from "./avatar/look.ts";
+import { encodeWear } from "./avatar/wardrobe.ts";
 import type { RoomId } from "./rooms.ts";
 import type { Vec2 } from "./walk.ts";
 

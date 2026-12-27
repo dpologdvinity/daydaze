@@ -18,7 +18,7 @@ import { isReactionId, type ReactionId } from "./reactions.ts";
 import { isDanceMoveId, type DanceMoveId } from "./dance/moves.ts";
 import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "./city/drive.ts";
 import { carById } from "./driving/roster.ts";
-import { MOODS, type Mood } from "./look.ts";
+import { MOODS, type Mood } from "./avatar/look.ts";
 import { SUBSTANCES, type Substance } from "./effects/substances.ts";
 import {
   isAdultMove,

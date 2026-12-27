@@ -4,7 +4,7 @@
 import type { JSX } from "react";
 import { BENCH_X, FLOOR_BOUNDS } from "../../../game/courtside.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 

@@ -3,7 +3,7 @@
 import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense, useMemo } from "react";
 import * as THREE from "three";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { SHOP_Z, SHOPS } from "./plaza/layout.ts";
 import { addPalm } from "./plaza/Palms.tsx";

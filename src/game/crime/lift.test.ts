@@ -2,7 +2,7 @@
 // known to its shop, and stolen tags survive a save.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEFAULT_LOOK } from "../look.ts";
+import { DEFAULT_LOOK } from "../avatar/look.ts";
 import { wearItem, itemsIn } from "../shop.ts";
 import { DEFAULT_CRIME, validateCrime } from "./record.ts";
 import {

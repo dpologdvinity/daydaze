@@ -15,7 +15,7 @@ import {
   PLINTHS,
 } from "../../game/gallery.ts";
 import { ARTWORKS, type ArtworkId } from "../../game/artworks.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
