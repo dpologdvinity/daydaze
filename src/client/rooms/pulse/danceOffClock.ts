@@ -2,7 +2,7 @@
 // `?danceoff=<s>`, held `s` seconds into a dance-off until the player first
 // dances, so a test or screenshot can never miss the window.
 
-import { DANCE_OFF_EVERY } from "../../../game/danceOff.ts";
+import { DANCE_OFF_EVERY } from "../../../game/events/danceOff.ts";
 import {
   heldClock,
   toNextStart,

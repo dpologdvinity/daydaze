@@ -14,7 +14,7 @@ import {
   RUNWAY,
   strutAt,
   TROPHY_DISPLAY,
-} from "../../game/catwalk.ts";
+} from "../../game/events/catwalk.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";

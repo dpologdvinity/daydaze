@@ -5,7 +5,7 @@
 // its players' bests. The board is the room's, kept in memory for the night:
 // nothing here touches the save or the server. Pure.
 
-import { MAX_GAME_DATA } from "../net/networkProtocol.ts";
+import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 
 export const TEAMS = [
   { id: "flip", name: "The Flip Phones", color: "#e0489a" },

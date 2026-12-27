@@ -2,7 +2,7 @@
 // venues, an ambience bed in open places, and the click and unlock hooks.
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../game/age.ts";
-import { eventTrack } from "../game/events.ts";
+import { eventTrack } from "../game/events/events.ts";
 import { nightClock } from "./city/eventClocks.ts";
 import { getSharedAudioBus } from "../audio/audioBus.ts";
 import type { TrackId } from "../audio/proceduralJukebox.ts";

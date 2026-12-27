@@ -3,7 +3,7 @@
 // marked. The board is the room's (client/net/triviaNight.ts), minus anyone
 // you muted (even scores they sent before the mute).
 
-import { keep, standings, TEAMS } from "../../game/triviaTeams.ts";
+import { keep, standings, TEAMS } from "../../game/events/triviaTeams.ts";
 import { peerCard } from "../../client/net/peerCard.ts";
 import { myTeam, triviaBoard } from "../../client/net/triviaNight.ts";
 
