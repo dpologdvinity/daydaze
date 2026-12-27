@@ -7,7 +7,7 @@
 // and the client in the first chair are dolls.
 
 import * as THREE from "three";
-import { SALON, SALON_FIXTURES } from "../../../game/salon.ts";
+import { SALON, SALON_FIXTURES } from "../../../game/venues/dining/salon.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

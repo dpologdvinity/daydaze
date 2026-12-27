@@ -1,7 +1,7 @@
 // Scene cost probe (dev only): opens a URL query in full Chromium, waits for
 // the scene to settle, measures fps via requestAnimationFrame, reads
 // __dd.gl.info, and ranks the heaviest InstancedMesh entries and scene groups
-// in __dd.scene. Starts no dev server itself; see docs/dev-tools.md.
+// in __dd.scene. Starts no dev server itself; see docs/guides/dev-tools.md.
 //
 // Usage:
 //   npm run probe -- "<query>" [--port 5195] [--compare <port>] [--seconds 20]

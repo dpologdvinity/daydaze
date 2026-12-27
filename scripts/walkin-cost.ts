@@ -2,7 +2,7 @@
 // calls, triangles and which rooms mounted, at the pinned standing points
 // (3 m inside and half a meter out from the door), and prints them next to
 // the model's `PINNED_CEILING` row in src/game/city/interiorBudget.ts.
-// Starts no dev server itself; see docs/dev-tools.md.
+// Starts no dev server itself; see docs/guides/dev-tools.md.
 //
 // Usage:
 //   npm run dev -- --port 5199 &

@@ -16,7 +16,7 @@ import {
   FREEZERS,
   PRODUCE,
   SHELF_DEPTH,
-} from "../../../game/market.ts";
+} from "../../../game/venues/dining/market.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

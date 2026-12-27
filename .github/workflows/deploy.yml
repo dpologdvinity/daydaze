@@ -1,7 +1,7 @@
 # Deploys the Worker (and the built client it serves) to Cloudflare. Manual
 # only, from the Actions tab, and gated on the production environment: the
 # owner approves each deploy. Needs the CLOUDFLARE_API_TOKEN and
-# CLOUDFLARE_ACCOUNT_ID secrets (see docs/deploy.md); until they exist the
+# CLOUDFLARE_ACCOUNT_ID secrets (see docs/guides/deploy.md); until they exist the
 # job stops before deploying.
 name: deploy
 

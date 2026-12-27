@@ -39,7 +39,7 @@ import { type PurchaseResult, type ShopId } from "../../game/economy/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
-import { PRICES } from "../../game/market.ts";
+import { PRICES } from "../../game/venues/dining/market.ts";
 import { take } from "../effects/high.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
 import { VIEWS, type View } from "../world/CameraRig.tsx";

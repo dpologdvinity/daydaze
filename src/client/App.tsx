@@ -127,7 +127,7 @@ import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
 import { mayEnter } from "../game/age.ts";
-import { buyCar, repairPrice } from "../game/garage.ts";
+import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
 import { buyRecord } from "../game/economy/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
 import { arrive } from "../game/portals.ts";
@@ -202,7 +202,7 @@ import { farmDesk } from "./rooms/farm/farmSession.ts";
 import { floristDesk } from "./rooms/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
-import type { Bouquet } from "../game/florist.ts";
+import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   type ArrangementOutcome,

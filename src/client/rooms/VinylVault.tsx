@@ -11,7 +11,12 @@ import * as THREE from "three";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
-import { BOOTH, BOUNDS, CLERK, SOUND_CROWN } from "../../game/vinylVault.ts";
+import {
+  BOOTH,
+  BOUNDS,
+  CLERK,
+  SOUND_CROWN,
+} from "../../game/venues/dining/vinylVault.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
