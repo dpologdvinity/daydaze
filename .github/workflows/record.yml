@@ -3,7 +3,7 @@ name: Record
 #   gh workflow run record.yml --ref main -f scene="room=karaoke" -f seconds=30
 #   gh workflow run record.yml -f game=trivia -f clicks=Play -f seconds=40
 #   gh run download <run-id> -n recording
-# scene is the URL flags after "?" (docs/dev-tools.md): room=<id>, time=23:00,
+# scene is the URL flags after "?" (docs/guides/dev-tools.md): room=<id>, time=23:00,
 # night=<id>, adult=1, ... game opens a minigame from the dev panel; clicks
 # presses buttons by name once it is up ("Play" starts a round).
 # Headless WebGL is the CPU, so the frame rate is low. Set timescale below 1
@@ -58,11 +58,11 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/install-chromium
       - run: sudo apt-get install -y --no-install-recommends ffmpeg
-      # the inputs go in through env vars and are validated by scripts/record.ts
+      # the inputs go in through env vars and are validated by scripts/shots/record.ts
       - run: |
           npx vite --port 5195 --strictPort > /tmp/vite.log 2>&1 &
           for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:5195 && break; sleep 1; done
-          node --experimental-strip-types scripts/record.ts
+          node --experimental-strip-types scripts/shots/record.ts
         env:
           SCENE: ${{ inputs.scene }}
           GAME: ${{ inputs.game }}

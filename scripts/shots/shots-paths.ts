@@ -5,7 +5,7 @@
 // armed with GITHUB_TOKEN (automerge.yml's fallback, Dependabot) start no
 // push run:
 //
-//   gh api repos/<repo>/compare/<old>...<new> --jq '.files[].filename' | node --experimental-strip-types scripts/shots-paths.ts
+//   gh api repos/<repo>/compare/<old>...<new> --jq '.files[].filename' | node --experimental-strip-types scripts/shots/shots-paths.ts
 //
 // It prints "true" or "false".
 

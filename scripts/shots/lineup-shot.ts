@@ -1,5 +1,5 @@
 // Screenshots one shot of the doll lineup page into docs/screenshots/doll-<shot>.png.
-//   BASE_URL=http://localhost:5201 node --experimental-strip-types scripts/lineup-shot.ts cropped [men=1]
+//   BASE_URL=http://localhost:5201 node --experimental-strip-types scripts/shots/lineup-shot.ts cropped [men=1]
 // OUT=hair-women-1 names the file (docs/screenshots/<OUT>.png). Needs a dev server. The lineup renders on the CPU, so it waits for the
 // frame counter to go quiet before capturing.
 import { chromium } from "@playwright/test";

@@ -86,7 +86,7 @@ Files: src/game/city/dream.ts, dream.test.ts, plan.ts, budget.ts, relevant tests
 ## Task 3: Renderer, visual review and handoff
 
 Files: src/client/city/DreamBuildings.tsx, CityScene.tsx,
-scripts/screenshots.ts, docs/assets.md, docs/VISION.md.
+scripts/shots/screenshots.ts, docs/assets.md, docs/VISION.md.
 
 - [x] Instance each family/LOD with per-instance culling. Texture and weather
       stone, use metallic trim, sky-colored glass and restrained night emission.

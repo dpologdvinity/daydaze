@@ -23,7 +23,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 - Files start with a header comment like their neighbors (`npm run lint:headers`). American spelling.
 - TypeScript strict: no `any`, no `as` where a type guard works, no `!`. Validate every JSON value from `gh` with a type guard (see `isEntry` in `scripts/select-tests.ts`).
 - Scripts run as `node --experimental-strip-types scripts/...`; tests are `scripts/**/*.test.ts` (picked up by `npm test`).
-- Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/pr-shots.ts`. Don't copy their rules.
+- Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/shots/pr-shots.ts`. Don't copy their rules.
 - The required check posted by the train is named exactly `merge-train`, created as a **check run** with the workflow's `GITHUB_TOKEN` (`checks: write`).
 - `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). `automerge.yml` also arms auto-merge with it, so merges start push runs on main (#987).
 - Exact independent-set search up to **20** candidates; greedy above.
@@ -146,13 +146,13 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 **Files:**
 
-- Create: `scripts/shot-carry-over.ts`
-- Create: `scripts/shot-carry-over.test.ts`
+- Create: `scripts/shots/shot-carry-over.ts`
+- Create: `scripts/shots/shot-carry-over.test.ts`
 - Modify: `.github/workflows/pr-screenshots.yml` (`pick` and `gate` jobs, plus a new upload step)
 
 **Interfaces:**
 
-- Consumes: `pickShots` and `knownShots` from `scripts/pr-shots.ts`.
+- Consumes: `pickShots` and `knownShots` from `scripts/shots/pr-shots.ts`.
 - Produces:
   - `canCarryOver(input: { patchId: string; approved: ReadonlyArray<{ patchId: string; runId: number }>; prShots: readonly string[]; deltaShots: readonly string[] }): number | undefined`. It returns the run id of the approved run with the same `patchId`, or `undefined` if there is none or if `prShots` and `deltaShots` share a shot.
   - The artifact `shot-approval`, holding JSON `{"patchId":"…","shots":["…"]}`, uploaded by every `pr-screenshots` run whose `gate` passed with non-empty shots.
@@ -171,7 +171,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   - `canCarryOver: delta touches a PR shot`: returns `undefined`;
   - `canCarryOver: the PR's own diff changed`: returns `undefined`;
   - `canCarryOver: no approved runs`: returns `undefined`.
-- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/shot-carry-over.test.ts`. Expected: FAIL.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/shots/shot-carry-over.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement `canCarryOver` with a CLI that reads a JSON input file and prints the run id or nothing. Then edit the workflow.
 - [ ] **Step 4:** Run the test (expected PASS), then `npx actionlint .github/workflows/pr-screenshots.yml` (expected no output).
 - [ ] **Step 5:** Commit `feat(ci): keep screenshot approval across catch-up merges that can't change the shots`.

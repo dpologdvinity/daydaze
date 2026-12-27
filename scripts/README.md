@@ -44,7 +44,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `shot-carry-over.sh`                               | Gathers its inputs (patch id of the PR's own diff, the merge delta, earlier `shot-approval` artifacts) and prints `patch-id=` and `carried=` lines; used by `pr-screenshots.yml`                                                                                               |
 | `wait-for-frames.ts` (+ `wait-for-frames.test.ts`) | How long a screencast frame strip keeps recording, so slow rooms still deliver frames                                                                                                                                                                                          |
 | `record.ts` (+ `record.test.ts`)                   | Records an MP4 of a scene or minigame from the dev server; used by `record.yml`                                                                                                                                                                                                |
-| `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/dev-tools.md`)                                                                                                                                                                        |
+| `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/guides/dev-tools.md`)                                                                                                                                                                 |
 | `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                                                                                                                                                          |
 | `appearance/face-previews.ts`                      | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                                                                                                                                                     |
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                                                                                                           |
@@ -80,6 +80,8 @@ Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and 
 The [appearance scripts](appearance/README.md) handle the appearance gallery, character lab save plugin, closet face previews and hair anchors.
 
 The [asset scripts](assets/README.md) fetch textures, fabrics and Freesound previews, generate infill and audio, and post-process garden crops.
+
+The [screenshot and recording scripts](shots/README.md) capture shots and MP4 recordings, pick PR shots, carry approvals across merges, and build galleries.
 
 The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
 
