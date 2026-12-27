@@ -2,11 +2,16 @@
 // UV night get signatures, and lasers, cannons and confetti behave.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLUB_NIGHTS } from "../../events/events.ts";
+import { CLUB_NIGHTS, NIGHT_DECORS } from "../../events/events.ts";
+import { WALK_INS } from "../../city/walkIns.ts";
 import {
+  activeWalkInDecorVenue,
   CANNON_PERIOD,
   cannonAge,
   confettiAt,
+  DEFAULT_DECOR_AIR,
+  decorBox,
+  embeddedDecorAllowed,
   laserAim,
   NIGHT_LOOKS,
   nightView,
@@ -103,4 +108,65 @@ test("stargazing tilts each rooftop's camera up so the sky is in the frame", () 
 test("stargazing sinks the skyline below the deck so it stops covering the sky", () => {
   const k = NIGHT_LOOKS.stargazing?.skyline;
   assert.ok(k !== undefined && k > 0 && k < 0.5);
+});
+
+test("decorBox matches standalone default air and clamps walk-ins under the shell ceiling", () => {
+  const floor = [
+    [-4, -2],
+    [4, -2],
+    [4, 6],
+    [-4, 6],
+  ] as const;
+  assert.deepEqual(decorBox(floor), {
+    x0: -4,
+    x1: 4,
+    z0: -2,
+    z1: 6,
+    air: DEFAULT_DECOR_AIR,
+  });
+  // short walk-in shell stays 15 cm below the ceiling
+  assert.equal(decorBox(floor, 2.8).air, 2.65);
+  assert.equal(decorBox(floor, 3.4).air, 3.25);
+  // taller walk-in shells cap at the standalone air band
+  assert.equal(decorBox(floor, 5).air, DEFAULT_DECOR_AIR);
+  // unusually low ceiling keeps a minimum readable air height
+  assert.equal(decorBox(floor, 1.5).air, 1.8);
+});
+
+test("every walk-in venue's decor box fits beneath its shell ceiling", () => {
+  for (const w of WALK_INS) {
+    const box = decorBox(w.floor.walk, w.shell.height);
+    assert.ok(box.x1 > box.x0 && box.z1 > box.z0, w.venue);
+    assert.ok(
+      box.air >= 1.8 && box.air < w.shell.height,
+      `${w.venue} air ${box.air} >= shell ${w.shell.height}`,
+    );
+  }
+});
+
+test("embeddedDecorAllowed skips missing decor and outdoor star domes", () => {
+  assert.equal(embeddedDecorAllowed(undefined), false);
+  assert.equal(embeddedDecorAllowed("stars"), false);
+  for (const kind of NIGHT_DECORS) {
+    if (kind === "stars") continue;
+    assert.equal(embeddedDecorAllowed(kind), true, kind);
+  }
+});
+
+test("activeWalkInDecorVenue requires standing inside the mounted venue with allowed decor", () => {
+  assert.equal(
+    activeWalkInDecorVenue("karaoke", "karaoke", "spotlights"),
+    "karaoke",
+  );
+  // outside (sidewalk or doorway)
+  assert.equal(activeWalkInDecorVenue("karaoke", null, "spotlights"), null);
+  // inside a different walk-in
+  assert.equal(
+    activeWalkInDecorVenue("karaoke", "boba-matcha", "spotlights"),
+    null,
+  );
+  // active night without decor
+  assert.equal(activeWalkInDecorVenue("karaoke", "karaoke", undefined), null);
+  // outdoor star dome stays out of walk-ins
+  assert.equal(activeWalkInDecorVenue("karaoke", "karaoke", "stars"), null);
 });

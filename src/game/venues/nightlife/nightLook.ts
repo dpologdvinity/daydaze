@@ -150,3 +150,71 @@ const NIGHT_VIEWS: Partial<
 export function nightView(night: NightId, room: RoomId): NightShot | undefined {
   return NIGHT_VIEWS[night]?.[room];
 }
+
+/** Default height of the floating decor band in a standalone room, meters. */
+export const DEFAULT_DECOR_AIR = 4.2;
+
+/** Minimum air height kept readable in unusually low walk-in shells, meters. */
+const MIN_DECOR_AIR = 1.8;
+
+/** Clearance kept beneath a walk-in storefront ceiling, meters. */
+const CEILING_PAD = 0.15;
+
+/** Floor extents and air height for a room's night decor. */
+export type DecorBox = {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  air: number;
+};
+
+/**
+ * The room-local box night decor fills. Inside a walk-in storefront shell
+ * (`shellHeight` given), keep the air height beneath the ceiling so sprites,
+ * bunting and beams stay inside the building.
+ */
+export function decorBox(
+  walkable: readonly (readonly [number, number])[],
+  shellHeight?: number,
+): DecorBox {
+  const xs = walkable.map(([x]) => x);
+  const zs = walkable.map(([, z]) => z);
+  const air =
+    shellHeight === undefined
+      ? DEFAULT_DECOR_AIR
+      : Math.min(
+          DEFAULT_DECOR_AIR,
+          Math.max(MIN_DECOR_AIR, shellHeight - CEILING_PAD),
+        );
+  return {
+    x0: Math.min(...xs),
+    x1: Math.max(...xs),
+    z0: Math.min(...zs),
+    z1: Math.max(...zs),
+    air,
+  };
+}
+
+/**
+ * Whether a weekly night's decor may mount inside an embedded walk-in room.
+ * Outdoor star domes span hundreds of meters, so they stay standalone-only.
+ */
+export function embeddedDecorAllowed(decor: ClubNight["decor"]): boolean {
+  return decor !== undefined && decor !== "stars";
+}
+
+/**
+ * The walk-in venue whose night decor should mount right now, or null.
+ * Requires standing inside `mountedVenue` with an active night whose decor
+ * is allowed inside a city storefront.
+ */
+export function activeWalkInDecorVenue(
+  mountedVenue: RoomId,
+  insideVenue: RoomId | null,
+  decor: ClubNight["decor"],
+): RoomId | null {
+  if (insideVenue !== mountedVenue) return null;
+  if (!embeddedDecorAllowed(decor)) return null;
+  return mountedVenue;
+}
