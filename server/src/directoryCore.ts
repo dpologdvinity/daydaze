@@ -1,6 +1,7 @@
-// The Directory's pure rule for room copies: given each copy's head count, list
-// the copies a player can choose from and pick the one to join. Copies are
-// numbered from 1; copy 1 is always listed.
+// The Directory's pure rules for room copies: given each copy's head count, list
+// the copies a player can choose from and pick the one to join, and decide when
+// a room host must report its presence and venues. Copies are numbered from 1;
+// copy 1 is always listed.
 
 import type { RoomId } from "../../src/game/rooms.ts";
 
@@ -60,4 +61,56 @@ export function listCopies(
   if (!copies.some(({ copy }) => copy === pick))
     copies.push({ copy: pick, count: 0, full: false });
   return { copies, pick };
+}
+
+/**
+ * Whether a room host should flush restored presence to the Directory when
+ * waking from hibernation before any later WebSocket message arrives (#1426).
+ */
+export function shouldFlushRestoredRoom({
+  isListed,
+  restoredCount,
+}: {
+  isListed: boolean;
+  restoredCount: number;
+}): boolean {
+  return isListed && restoredCount > 0;
+}
+
+/**
+ * Whether a room host should send a fresh Directory report after handling a
+ * socket message. Compares `venueAfter` against `inFlightVenueRevision ??
+ * reportedVenueRevision` so an unconfirmed wake/restore revision is flushed
+ * without queuing redundant writes while a report for the same state is in
+ * flight (#1426).
+ */
+export function shouldReportRoom({
+  isListed,
+  occupancyChanged,
+  venueBefore,
+  venueAfter,
+  reportedVenueRevision,
+  inFlightVenueRevision = null,
+  reportFailedAt,
+  now,
+  retryAfterMs = 5000,
+}: {
+  isListed: boolean;
+  occupancyChanged: boolean;
+  venueBefore: number;
+  venueAfter: number;
+  reportedVenueRevision: number | null;
+  inFlightVenueRevision?: number | null;
+  reportFailedAt: number | null;
+  now: number;
+  retryAfterMs?: number;
+}): boolean {
+  if (!isListed) return false;
+  const targetRevision = inFlightVenueRevision ?? reportedVenueRevision;
+  if (inFlightVenueRevision !== null) {
+    return occupancyChanged || venueAfter !== targetRevision;
+  }
+  if (occupancyChanged || venueAfter !== venueBefore) return true;
+  if (reportFailedAt !== null) return now - reportFailedAt > retryAfterMs;
+  return venueAfter !== targetRevision;
 }
