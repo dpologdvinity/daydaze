@@ -2,8 +2,8 @@
 # Copies a CI run's files into a permanent GitHub release on the artifacts repo
 # (dpologdvinity/daydaze-artifacts). Actions artifacts expire after at most 90
 # days; release assets do not, and they stay out of every repo's git history.
-#   bash scripts/archive-run.sh screenshots shots/*.png
-#   bash scripts/archive-run.sh recording recordings/*.mp4
+#   bash scripts/ci/archive-run.sh screenshots shots/*.png
+#   bash scripts/ci/archive-run.sh recording recordings/*.mp4
 # Runs inside GitHub Actions. Env:
 #   ARTIFACTS_TOKEN  fine-grained token with Contents read/write on the
 #                    artifacts repo; unset (forks, Dependabot) warns and skips

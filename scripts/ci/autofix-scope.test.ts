@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 const workflow = readFileSync(
-  new URL("../.github/workflows/autofix.yml", import.meta.url),
+  new URL("../../.github/workflows/autofix.yml", import.meta.url),
   "utf8",
 );
 const script = workflow

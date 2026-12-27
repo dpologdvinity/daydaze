@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const guard = fileURLToPath(
-  new URL("../docs/agents/scripts/gh-watch-guard.sh", import.meta.url),
+  new URL("../../docs/agents/scripts/gh-watch-guard.sh", import.meta.url),
 );
 
 /** Runs the hook on a Bash tool call and returns its exit status. */

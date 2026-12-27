@@ -1,4 +1,4 @@
-// Tests for catchUpTests (scripts/catch-up-tests.ts): which browser tests a
+// Tests for catchUpTests (scripts/ci/catch-up-tests.ts): which browser tests a
 // PR re-runs after a catch-up merge of main, given what the PR touches and
 // what main moved by.
 import assert from "node:assert/strict";
@@ -9,8 +9,8 @@ import {
   chooseBase,
   COMPARE_CAP,
 } from "./catch-up-tests.ts";
-import type { Footprint } from "./merge-train/interact.ts";
-import type { Selection } from "./select-tests.ts";
+import type { Footprint } from "../merge-train/interact.ts";
+import type { Selection } from "../select-tests.ts";
 
 const fp = (
   tests: ReadonlySet<string> | "all",

@@ -3,17 +3,17 @@
 // in reach. Anything else was already tested on the PR branch, or cannot be
 // affected by what main moved by; main's full run still follows the merge.
 //
-//   node --experimental-strip-types scripts/catch-up-tests.ts \
+//   node --experimental-strip-types scripts/ci/catch-up-tests.ts \
 //     <map-dir> <pr-files.txt> <delta-files.txt> <pr-added.txt>
 //
 // Prints "all", "none" or a Playwright grep, like select-tests.ts. Also:
 //
-//   node --experimental-strip-types scripts/catch-up-tests.ts base <merge-base> <tested-base.json>...
+//   node --experimental-strip-types scripts/ci/catch-up-tests.ts base <merge-base> <tested-base.json>...
 //
 // prints the main the PR was last tested against (see chooseBase).
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { footprint, type Footprint } from "./merge-train/interact.ts";
+import { footprint, type Footprint } from "../merge-train/interact.ts";
 import {
   grepFor,
   readMap,
@@ -21,7 +21,7 @@ import {
   specImportClosure,
   type Selection,
   type TestMapEntry,
-} from "./select-tests.ts";
+} from "../select-tests.ts";
 
 /** The compare API lists at most 300 files; a delta that long may be cut off. */
 export const COMPARE_CAP = 300;

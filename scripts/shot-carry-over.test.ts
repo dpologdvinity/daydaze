@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { COMPARE_CAP } from "./catch-up-tests.ts";
+import { COMPARE_CAP } from "./ci/catch-up-tests.ts";
 import { MAX_SHOTS } from "./pr-shots.ts";
 import {
   canCarryOver,

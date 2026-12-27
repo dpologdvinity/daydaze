@@ -23,7 +23,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 - Files start with a header comment like their neighbors (`npm run lint:headers`). American spelling.
 - TypeScript strict: no `any`, no `as` where a type guard works, no `!`. Validate every JSON value from `gh` with a type guard (see `isEntry` in `scripts/select-tests.ts`).
 - Scripts run as `node --experimental-strip-types scripts/...`; tests are `scripts/**/*.test.ts` (picked up by `npm test`).
-- Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/pr-shots.ts`. Don't copy their rules.
+- Reuse `selectTests`, `specImportClosure`, `readMap` (export it) from `scripts/select-tests.ts`, `isDocsOnly` from `scripts/ci/docs-only.ts`, and `pickShots`/`knownShots` from `scripts/pr-shots.ts`. Don't copy their rules.
 - The required check posted by the train is named exactly `merge-train`, created as a **check run** with the workflow's `GITHUB_TOKEN` (`checks: write`).
 - `update-branch` uses `secrets.LANDER_TOKEN` (pushes by `GITHUB_TOKEN` start no CI). `automerge.yml` also arms auto-merge with it, so merges start push runs on main (#987).
 - Exact independent-set search up to **20** candidates; greedy above.
@@ -54,7 +54,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 **Interfaces:**
 
-- Consumes: `selectTests`, `TestMapEntry` and `readMap` from `scripts/select-tests.ts`; `isDocsOnly` from `scripts/docs-only.ts`.
+- Consumes: `selectTests`, `TestMapEntry` and `readMap` from `scripts/select-tests.ts`; `isDocsOnly` from `scripts/ci/docs-only.ts`.
 - Produces:
   - `interface Footprint { files: ReadonlySet<string>; game: boolean; tests: ReadonlySet<string> | "all" }`
   - `footprint(changed: readonly string[], added: ReadonlySet<string>, map: readonly TestMapEntry[], specImports: ReadonlySet<string>): Footprint`
@@ -93,8 +93,8 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
 
 **Files:**
 
-- Create: `scripts/catch-up-tests.ts`
-- Create: `scripts/catch-up-tests.test.ts`
+- Create: `scripts/ci/catch-up-tests.ts`
+- Create: `scripts/ci/catch-up-tests.test.ts`
 - Modify: `.github/workflows/playwright.yml` (the `plan` step's `main-merged-only` branch)
 - Modify: `scripts/main-merged-only.sh` (comment only)
 
@@ -105,13 +105,13 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   - If either footprint's `tests` is `"all"`, or the PR edits a `tests/*.spec.ts`, return `own` (the PR's normal selection).
   - If the delta changes a `tests/*.spec.ts` (an edited assertion no recorded file list shows), return every test the PR reaches. A title new in that spec isn't in the map; `main`'s full run covers it.
   - Otherwise return the intersection of the two `tests` sets: `none` if it is empty, else `some` with the titles sorted.
-- CLI: `node --experimental-strip-types scripts/catch-up-tests.ts <map-dir> <pr-files.txt> <delta-files.txt> <pr-added.txt>` prints `all`, `none` or a grep, like `select-tests.ts`.
+- CLI: `node --experimental-strip-types scripts/ci/catch-up-tests.ts <map-dir> <pr-files.txt> <delta-files.txt> <pr-added.txt>` prints `all`, `none` or a grep, like `select-tests.ts`.
 
 **Workflow change:** where `main-merged-only.sh` is `true`, stop skipping and compute a selection instead:
 
 - `p1` and `p2` are the head's parents.
 - The PR's files come from `/tmp/changed.txt`.
-- The delta runs from the main the PR was last tested against to the main this run tests against. The last tested main is the `base` of the newest `tested-base` artifact (Task 3) of a successful `Tests` run on `p1`, else the merge base of `p1` and `p2`. This run's main is the first parent of the test-merge commit (`$GITHUB_SHA`), which holds `p2` and may be newer. So a second catch-up that lands before the first one's run finishes is covered: only a head whose `p1` already has a successful `Tests` run takes this path. The files come from `gh api repos/$GH_REPO/compare/<base>...<tested main> --paginate`, listing each file's `filename` and its `previous_filename` for a rename. If that call returns 300 or more files, print `all` instead. `scripts/catch-up-pick.sh` gathers this and `catch-up-tests.ts` decides.
+- The delta runs from the main the PR was last tested against to the main this run tests against. The last tested main is the `base` of the newest `tested-base` artifact (Task 3) of a successful `Tests` run on `p1`, else the merge base of `p1` and `p2`. This run's main is the first parent of the test-merge commit (`$GITHUB_SHA`), which holds `p2` and may be newer. So a second catch-up that lands before the first one's run finishes is covered: only a head whose `p1` already has a successful `Tests` run takes this path. The files come from `gh api repos/$GH_REPO/compare/<base>...<tested main> --paginate`, listing each file's `filename` and its `previous_filename` for a rename. If that call returns 300 or more files, print `all` instead. `scripts/ci/catch-up-pick.sh` gathers this and `catch-up-tests.ts` decides.
 - The PR's added files come from the pulls files API, entries with status `added`. Extend `scripts/pr-files.sh` with an `--added` flag.
 - Feed the output into the existing `case "$pick"`.
 - `minigames` keeps running in full on a catch-up. Delete its `main-merged-only` skip, which is the second block in the file (around line 185).
@@ -120,7 +120,7 @@ Actions, the `gh` CLI (REST and GraphQL), bash.
   - `catchUpTests: no shared test means none`;
   - `catchUpTests: shared titles only`: PR `{a, b}` and delta `{b, c}` give `some ["b"]`;
   - `catchUpTests: all on either side falls back to the PR's own selection`.
-- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/catch-up-tests.test.ts`. Expected: FAIL.
+- [ ] **Step 2:** Run `node --experimental-strip-types --test scripts/ci/catch-up-tests.test.ts`. Expected: FAIL.
 - [ ] **Step 3:** Implement `catchUpTests` and the CLI, then edit `playwright.yml` and `pr-files.sh`.
 - [ ] **Step 4:** Run the test (expected PASS), then `npx actionlint .github/workflows/playwright.yml` (expected no output).
 - [ ] **Step 5:** Commit `feat(ci): catch-up merges re-run only the browser tests both sides reach`.

@@ -4,7 +4,7 @@
 // imports server/src/chatFilter.ts. The Tests workflow reads it from stdin to
 // skip the slow Playwright steps on such a change:
 //
-//   git diff --name-only origin/main...HEAD | node --experimental-strip-types scripts/docs-only.ts
+//   git diff --name-only origin/main...HEAD | node --experimental-strip-types scripts/ci/docs-only.ts
 //
 // It prints "true" or "false". It is an allowlist, so any unknown path counts
 // as code and the suites run.

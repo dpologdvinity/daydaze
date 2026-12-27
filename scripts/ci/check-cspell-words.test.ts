@@ -1,4 +1,4 @@
-// Unit tests for validateCspellWords in scripts/check-cspell-words.ts.
+// Unit tests for validateCspellWords in scripts/ci/check-cspell-words.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateCspellWords } from "./check-cspell-words.ts";

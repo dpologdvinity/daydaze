@@ -8,7 +8,7 @@
 // real drop fails. Raise them when coverage rises; see CONTRIBUTING.md.
 //
 //   npm run test:coverage   (writes coverage/lcov.info, then runs this check)
-//   node --experimental-strip-types scripts/check-coverage.ts [lcov-path]
+//   node --experimental-strip-types scripts/ci/check-coverage.ts [lcov-path]
 
 import { readFileSync } from "node:fs";
 
