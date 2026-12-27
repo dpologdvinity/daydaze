@@ -1,7 +1,7 @@
 // The Skylark: a rooftop bar 30 m above Nightlife Row, up the elevator in the
 // tower at the east end of the Back Room's block. One layout, shared by the
 // room's floor and blockers (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 /** The walkable deck: from the bar's front to the south rail. */
 export const DECK = { x0: -7.6, x1: 7.6, z0: -4, z1: 6.9 } as const;

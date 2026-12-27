@@ -2,7 +2,7 @@
 // band, and the club's floor stays walkable from the door to every seat.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, isBlocked } from "./area.ts";
+import { areaOf, isBlocked } from "../../area.ts";
 import {
   BAND,
   BOUNDS,
@@ -14,9 +14,9 @@ import {
   STOOL_ZS,
   TABLES,
 } from "./jazzClub.ts";
-import { reachableFrom } from "./reachFill.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { reachableFrom } from "../../reachFill.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["jazz-club"]);
 

@@ -2,7 +2,7 @@
 // up to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { pointInPolygon, type Vec2 } from "../../walk.ts";
 import { BLOCKERS, FLOOR, LOUNGE_CHAIRS, STOOL_XS } from "./rooftop.ts";
 
 test("each lounge armchair stands on the deck, blocks it alone, and can be walked up to from behind", () => {
@@ -32,8 +32,8 @@ test("each lounge armchair stands on the deck, blocks it alone, and can be walke
 // The Meshy feather bar and star pergola: their footprints are blockers, and
 // every walk on the deck (lift to the stools, sofa, bar front, DJ, tables and
 // the picnic table under the pergola) stays open for a body-width walker.
-import { areaOf, isBlocked } from "./area.ts";
-import { reachableFrom } from "./reachFill.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { reachableFrom } from "../../reachFill.ts";
 import {
   DJ_BOOTH,
   FEATHER_FOOTPRINT,
@@ -44,7 +44,7 @@ import {
   PICNIC_AT,
   SOFA,
 } from "./rooftop.ts";
-import { ROOMS } from "./rooms.ts";
+import { ROOMS } from "../../rooms.ts";
 
 const area = areaOf(ROOMS["rooftop-bar"]);
 
