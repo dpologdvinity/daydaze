@@ -1,7 +1,7 @@
 // Every seat in the game (chairs, stools, sofas): where to walk to, where to
 // sit, which way to face and the cushion height.
 import type { RoomId } from "./rooms.ts";
-import { VENUE_FOLK } from "./venueFolk.ts";
+import { VENUE_FOLK } from "./social/venueFolk.ts";
 import { footprint, FURNITURE_CATALOG, type Furniture } from "./home/decor.ts";
 import { SOFA, STOOL_XS, STOOL_Z } from "./venues/nightlife/rooftop.ts";
 import { CHAIR_X, CHAIR_ZS, STOOL_X, STOOL_ZS } from "./sugarRush.ts";

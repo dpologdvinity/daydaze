@@ -9,7 +9,7 @@ import {
   startReaction,
   type Playing,
   type ReactionId,
-} from "../../game/reactions.ts";
+} from "../../game/social/reactions.ts";
 
 /** The play under way, if any. A plain module value, read each frame. */
 export const reaction: { playing: Playing | null; fight: boolean } = {

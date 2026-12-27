@@ -18,7 +18,7 @@ import {
 import { CHAT_SPOTS } from "../../chatSpots.ts";
 import { reachableFrom } from "../../reachFill.ts";
 import { ROOMS } from "../../rooms.ts";
-import { VENUE_FOLK } from "../../venueFolk.ts";
+import { VENUE_FOLK } from "../../social/venueFolk.ts";
 import type { Vec2 } from "../../walk.ts";
 
 const area = areaOf(ROOMS["back-room"]);

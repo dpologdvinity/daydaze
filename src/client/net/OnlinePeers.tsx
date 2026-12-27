@@ -24,7 +24,7 @@ import {
   shownUnder,
   encodeAction,
   type Doing,
-} from "../../game/peerAction.ts";
+} from "../../game/social/peerAction.ts";
 import { stillClipsOf } from "../../game/dance/moves.ts";
 import { jumping } from "../world/jump.ts";
 import { carById } from "../../game/driving/roster.ts";
@@ -50,7 +50,7 @@ import { pairUp, stopTogether } from "./together.ts";
 import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
-import { reactionClip } from "../../game/reactions.ts";
+import { reactionClip } from "../../game/social/reactions.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { fighting } from "../fight/state.ts";
 import { coldDesk } from "../world/cold.ts";

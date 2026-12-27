@@ -7,7 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { onSidewalk } from "../../game/city/sidewalk.ts";
-import { newTrips, stepTrips } from "../../game/reactions.ts";
+import { newTrips, stepTrips } from "../../game/social/reactions.ts";
 import { afloat } from "../avatar/human/afloat.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
 import { driving } from "../world/driving.ts";
