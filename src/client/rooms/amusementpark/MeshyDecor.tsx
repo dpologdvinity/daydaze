@@ -14,7 +14,7 @@ import {
   STARLIGHT_STATION,
   STARSHIP_SCULPTURE,
   type DecorSize,
-} from "../../../game/amusementParkDecor.ts";
+} from "../../../game/venues/water/amusementParkDecor.ts";
 import { meshyDir, type MeshyProp } from "../../../game/meshyModels.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { hdr } from "../shared/materials.ts";

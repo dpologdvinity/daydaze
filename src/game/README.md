@@ -126,4 +126,5 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`police/`](police/README.md)             | The arrest script.                             |
 | [`progression/`](progression/README.md)   | Levels, ladders and streak rewards.            |
 | [`speedway/`](speedway/README.md)         | Speedway tracks, bots, bumper cars.            |
+| [`venues/water/`](venues/water/README.md) | Boardwalk, marina, beach and water venues.     |
 | [`wanted/`](wanted/README.md)             | The wanted level.                              |

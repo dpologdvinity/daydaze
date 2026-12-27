@@ -11,7 +11,7 @@ import {
   SHACK,
   SHORE_Z,
   depthAt,
-} from "../../game/openWater.ts";
+} from "../../game/venues/water/openWater.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { Look } from "../../game/look.ts";
 import { useReducedMotion } from "../motion.ts";

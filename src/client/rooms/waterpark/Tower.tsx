@@ -14,7 +14,7 @@ import {
   TOWER,
   type Slide,
   type Vec3,
-} from "../../../game/waterPark.ts";
+} from "../../../game/venues/water/waterPark.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { useDetail, type QualityTier } from "../../world/quality.ts";
 import { instanced, Props } from "./build.ts";

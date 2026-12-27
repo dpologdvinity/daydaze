@@ -3,8 +3,8 @@
 // blocker come from the same numbers, so they cannot drift apart. Sizes are the
 // measured bounding boxes of the GLBs in public/models/meshy/<venue>/ (meters);
 // `at` is the model's center on the floor (x, z). Pure data: no React, no three.
-import type { Vec2 } from "./walk.ts";
-import { BOOTH_AT, BOOTH_DEPTH, BOOTH_WIDTH } from "./photoBooth.ts";
+import type { Vec2 } from "../../walk.ts";
+import { BOOTH_AT, BOOTH_DEPTH, BOOTH_WIDTH } from "../../photoBooth.ts";
 
 /** A model's fitted size in meters (the Prop helper's width x depth x height). */
 export type DecorSize = {

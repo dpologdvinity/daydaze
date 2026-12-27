@@ -14,7 +14,7 @@ import {
   type Target,
 } from "../../minigames/midway/engine.ts";
 import { GRAVITY, type Flight } from "../motion/ball.ts";
-import { POOL } from "../waterPark.ts";
+import { POOL } from "../venues/water/waterPark.ts";
 
 export type { Target };
 

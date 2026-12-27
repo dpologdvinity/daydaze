@@ -2,7 +2,7 @@
 // walks from the gate to the bar, the benches and the end of the dock stay open.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { areaOf, clampToArea, isBlocked } from "./area.ts";
+import { areaOf, clampToArea, isBlocked } from "../../area.ts";
 import {
   BAR_STOOLS,
   BENCH_SEATS,
@@ -12,8 +12,8 @@ import {
   MARINA_DECOR,
   SPAWN,
 } from "./marina.ts";
-import { ROOMS } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import { ROOMS } from "../../rooms.ts";
+import type { Vec2 } from "../../walk.ts";
 import { GANGWAY_AT } from "./yacht.ts";
 
 const area = areaOf(ROOMS.marina);

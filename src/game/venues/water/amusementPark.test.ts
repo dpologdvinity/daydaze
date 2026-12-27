@@ -2,8 +2,8 @@
 // the ferris wheel pose, and closed tracks that loop.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LINE_BANKS } from "./dialogue/index.ts";
-import { loadDialogue, pickLine, seededRng } from "./dialogue/pick.ts";
+import { LINE_BANKS } from "../../dialogue/index.ts";
+import { loadDialogue, pickLine, seededRng } from "../../dialogue/pick.ts";
 import {
   SUPER_SLIDE,
   slideHeight,
@@ -41,10 +41,10 @@ import {
   type RideState,
   type Vec3,
 } from "./amusementPark.ts";
-import { areaOf, isBlocked } from "./area.ts";
-import { ROOMS } from "./rooms.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
-import { must } from "./typed.ts";
+import { areaOf, isBlocked } from "../../area.ts";
+import { ROOMS } from "../../rooms.ts";
+import { pointInPolygon, type Vec2 } from "../../walk.ts";
+import { must } from "../../typed.ts";
 
 function assertNear(actual: readonly number[], expected: readonly number[]) {
   assert.equal(actual.length, expected.length);

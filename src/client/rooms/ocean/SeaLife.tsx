@@ -15,7 +15,7 @@ import {
   SCHOOLS,
   WHALES,
   type School,
-} from "../../../game/openWater.ts";
+} from "../../../game/venues/water/openWater.ts";
 import { Creature, type CreaturePose } from "../../creatures/Creature.tsx";
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import { useReducedMotion } from "../../motion.ts";

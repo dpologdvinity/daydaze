@@ -17,7 +17,7 @@ import {
   type RideEvent,
   type RideId,
   type RideState,
-} from "../../game/amusementPark.ts";
+} from "../../game/venues/water/amusementPark.ts";
 import { areaOf } from "../../game/area.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";

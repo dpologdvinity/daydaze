@@ -41,7 +41,10 @@ import { LIFT, SKYLARK_DOOR } from "../rooftop.ts";
 import { SPAWN as SUGAR_RUSH_SPAWN, SUGAR_RUSH_DOOR } from "../sugarRush.ts";
 import { ARCADE_DOOR, SPAWN as ARCADE_SPAWN } from "../arcadeBar.ts";
 import { CATWALK_DOOR, SPAWN as CATWALK_SPAWN } from "../catwalk.ts";
-import { LINKS_DOOR, SPAWN as LINKS_SPAWN } from "../lagoonLinks.ts";
+import {
+  LINKS_DOOR,
+  SPAWN as LINKS_SPAWN,
+} from "../venues/water/lagoonLinks.ts";
 import * as DOME from "../dome.ts";
 import * as GALLERIA from "../galleria.ts";
 import * as RINK from "../rollerRink.ts";
@@ -62,10 +65,10 @@ import {
   parkTrees,
 } from "./park.ts";
 import { INFILL_BUILDINGS } from "./infill.generated.ts";
-import * as MARINA from "../marina.ts";
+import * as MARINA from "../venues/water/marina.ts";
 import * as COURTSIDE from "../courtside.ts";
-import * as COVE from "../mermaidCove.ts";
-import * as OPEN_WATER from "../openWater.ts";
+import * as COVE from "../venues/water/mermaidCove.ts";
+import * as OPEN_WATER from "../venues/water/openWater.ts";
 import * as MUSEUM from "../museum.ts";
 import * as SALON from "../salon.ts";
 import { ORBIT_DOOR, SPAWN as ORBIT_SPAWN } from "../orbit.ts";
@@ -86,8 +89,8 @@ import * as BOOKS from "../bookshop.ts";
 import * as SUCRE from "../patisserie.ts";
 import * as PETAL from "../floristShop.ts";
 import * as G44 from "../gallery.ts";
-import * as SURF from "../surfShack.ts";
-import * as SKEE from "../boardwalkArcade.ts";
+import * as SURF from "../venues/water/surfShack.ts";
+import * as SKEE from "../venues/water/boardwalkArcade.ts";
 import * as DRIVE from "../driveIn.ts";
 import * as CELLAR from "../wineBar.ts";
 import * as REWIND from "../videoStore.ts";
