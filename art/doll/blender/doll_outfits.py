@@ -1052,6 +1052,7 @@ def build(ctx, body, body_src, male):
     bpy.context.view_layer.update()
     print(f"Fitting shoe layers for {len(out)} parts", flush=True)
     boot_points = {}
+    boot_faces = {}
     for shoe in out:
         if not shoe.name.startswith("Shoes"):
             continue
@@ -1063,6 +1064,7 @@ def build(ctx, body, body_src, male):
             if shape in keys:
                 pts[shape] = read_key(keys[shape], count)
         boot_points[shoe_id] = pts
+        boot_faces[shoe_id] = [tuple(p.vertices) for p in shoe.data.polygons]
     for ob in out:
         if ob.name.startswith("Legwear"):
             into_shoes(
@@ -1071,6 +1073,7 @@ def build(ctx, body, body_src, male):
                 [without_socks if shoe[0] == "sneakers" else shoe for shoe in shoes],
                 boot_points=boot_points,
                 is_skirt=False,
+                boot_faces=boot_faces,
             )
         elif ob.name.startswith(("Bottom", "Dress")):
             into_shoes(
@@ -1079,6 +1082,7 @@ def build(ctx, body, body_src, male):
                 shoes,
                 boot_points=boot_points,
                 is_skirt=ob.name.startswith("Dress") or ob.name in skirts or ob.name == "Bottom_pencil-skirt",
+                boot_faces=boot_faces,
             )
     # Clear the imported bottoms before pressing their waistbands beneath tops.
     # Doing this afterwards raises the fitted waistband back through the shirt.
@@ -1599,20 +1603,63 @@ def leg_rays(bones, co):
     return origins, radii, rays
 
 
-def clear_boot_points(co, rays, push, faces, boot_co, bones, gap=OVER_SHOE, passes=3):
-    """Push garment faces out until every boot vertex inside the garment's
-    vertical span sits at least `gap` metres inside the garment surface.
+def clear_boot_points(
+    co,
+    rays,
+    push,
+    faces,
+    boot_co,
+    bones,
+    gap=OVER_SHOE,
+    passes=6,
+    boot_faces=None,
+    clamp_midline=False,
+):
+    """Push garment faces out until every boot vertex or spanning face inside
+    the garment's vertical span sits at least `gap` metres inside the garment
+    surface.
 
     Complements over_shoe by catching sharp thigh-high peaks, flared cuff
     rims, and sparse garments whose vertices skip over a boot bulge."""
     if not len(boot_co) or not faces:
         return push
+    mid_limit = None
+    if clamp_midline:
+        crossing = (np.abs(co[:, 0]) > 0.0) & (co[:, 0] * rays[:, 0] < 0)
+        if crossing.any():
+            mid_limit = np.full(len(co), np.inf)
+            mid_limit[crossing] = np.maximum(
+                (np.abs(co[crossing, 0]) - 0.002) / np.abs(rays[crossing, 0]), 0.0
+            )
     for _ in range(passes):
         cur = co + rays * push[:, None]
         z_min, z_max = float(cur[:, 2].min()), float(cur[:, 2].max())
-        pts = boot_co[(boot_co[:, 2] >= z_min) & (boot_co[:, 2] <= z_max)]
-        if not len(pts):
+        inside = (boot_co[:, 2] >= z_min) & (boot_co[:, 2] <= z_max)
+        chunks = [boot_co[inside]] if inside.any() else []
+        if boot_faces:
+            # Sample boot faces whose vertical range crosses [z_min, z_max]
+            # even when none of their vertices fall inside it.
+            span_pts = []
+            for face in boot_faces:
+                fv = boot_co[list(face)]
+                f_z = fv[:, 2]
+                if f_z.max() < z_min or f_z.min() > z_max:
+                    continue
+                if np.any((f_z >= z_min) & (f_z <= z_max)):
+                    continue
+                for a, b in zip(fv, np.roll(fv, -1, axis=0), strict=True):
+                    dz = float(b[2] - a[2])
+                    if abs(dz) < 1e-9:
+                        continue
+                    for z_cut in (z_min, z_max):
+                        t = (z_cut - float(a[2])) / dz
+                        if 0.0 <= t <= 1.0:
+                            span_pts.append(a + t * (b - a))
+            if span_pts:
+                chunks.append(np.array(span_pts))
+        if not chunks:
             break
+        pts = np.vstack(chunks)
         g_bvh = BVHTree.FromPolygons([tuple(p) for p in cur], faces)
         b_orig, b_rad, b_ray = leg_rays(bones, pts)
         extra = np.zeros(len(co))
@@ -1627,12 +1674,61 @@ def clear_boot_points(co, rays, push, faces, boot_co, bones, gap=OVER_SHOE, pass
             if need > 0.0005:
                 hits += 1
                 for vi in faces[face_idx]:
-                    if need > extra[vi]:
-                        extra[vi] = need
+                    # Compensate for oblique vertex rays (within 60 deg) so
+                    # the displaced face advances `need` along the boot ray
+                    # without runaway amplification on near-tangent vertices.
+                    cos = float(np.dot(rays[vi], b_ray[i]))
+                    step = need / cos if cos >= 0.5 else need
+                    if step > extra[vi]:
+                        extra[vi] = step
         if not hits:
             break
-        push = push + extra
+        updated = push + extra
+        if mid_limit is not None:
+            updated = np.minimum(updated, mid_limit)
+        if np.max(updated - push) <= 0.0005:
+            break
+        push = updated
     return push
+
+
+def legs_bridged(co, edges, z_limit, eps=1e-4):
+    """Return True if any connected cloth component below `z_limit` spans
+    both sides of the midline (x < -eps and x > eps), whether via an edge
+    crossing x = 0 or a path passing through one or more zero-x vertices."""
+    if not len(edges):
+        return False
+    low = np.minimum(co[edges[:, 0], 2], co[edges[:, 1], 2]) < z_limit
+    low_edges = edges[low]
+    if not len(low_edges):
+        return False
+    parent = np.arange(len(co))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in low_edges:
+        ra, rb = find(int(a)), find(int(b))
+        if ra != rb:
+            parent[ra] = rb
+    has_left = set()
+    has_right = set()
+    for vi in np.unique(low_edges):
+        x = float(co[vi, 0])
+        if x > eps:
+            r = find(int(vi))
+            if r in has_right:
+                return True
+            has_left.add(r)
+        elif x < -eps:
+            r = find(int(vi))
+            if r in has_left:
+                return True
+            has_right.add(r)
+    return False
 
 
 def tuck_shaft(co, base, origins, top, bvh, shaped, keys, edges=None):
@@ -1675,21 +1771,39 @@ def tuck_shaft(co, base, origins, top, bvh, shaped, keys, edges=None):
     tucked = push * fade
     if edges is not None and len(edges):
         # Sparse trousers can span 15-30 cm vertically between vertex rings,
-        # letting an edge from just above the cuff down to the ankle slice back
-        # out through a narrow boot shaft. Pull those edge endpoints inside.
-        for _ in range(2):
+        # letting an edge from above the cuff/taper down to the ankle slice
+        # back out through a narrow boot shaft. Sample the sub-segment inside
+        # the shaft and pull movable endpoints (below top + taper) inward.
+        z_hi = top - 0.012
+        for _ in range(4):
             cur = co - rays * tucked[:, None]
             extra = np.zeros(len(co))
             hits = 0
             for a, b in edges:
                 za, zb = float(co[a, 2]), float(co[b, 2])
-                if min(za, zb) >= top - 0.012 or max(za, zb) > top + taper:
+                if min(za, zb) >= z_hi:
                     continue
                 if origins[a, 0] * origins[b, 0] <= 0:
                     continue
-                for u in (0.25, 0.5, 0.75):
+                # Clip the edge to the portion below z_hi so edges spanning
+                # past top + taper are still checked inside the boot shaft.
+                u0, u1 = 0.0, 1.0
+                dz = zb - za
+                if abs(dz) > 1e-9:
+                    if za >= z_hi:
+                        u0 = (z_hi - za) / dz
+                    elif zb >= z_hi:
+                        u1 = (z_hi - za) / dz
+                if u1 <= u0:
+                    continue
+                a_moves = za < top + taper
+                b_moves = zb < top + taper
+                if not a_moves and not b_moves:
+                    continue
+                for frac in (0.25, 0.5, 0.75):
+                    u = u0 + (u1 - u0) * frac
                     p = cur[a] * (1 - u) + cur[b] * u
-                    if p[2] >= top - 0.012:
+                    if p[2] >= z_hi:
                         continue
                     o = origins[a] * (1 - u) + origins[b] * u
                     o[2] = p[2]
@@ -1703,16 +1817,25 @@ def tuck_shaft(co, base, origins, top, bvh, shaped, keys, edges=None):
                     need = rp - (wall - 0.004)
                     if need > 0.0005:
                         hits += 1
-                        for vi in (a, b):
-                            if co[vi, 2] < top + taper and need > extra[vi]:
-                                extra[vi] = need
+                        if a_moves and b_moves:
+                            for vi in (a, b):
+                                if need > extra[vi]:
+                                    extra[vi] = need
+                        elif a_moves:
+                            step = need / max(1.0 - u, 0.25)
+                            if step > extra[a]:
+                                extra[a] = step
+                        else:
+                            step = need / max(u, 0.25)
+                            if step > extra[b]:
+                                extra[b] = step
             if not hits:
                 break
             tucked = np.minimum(tucked + extra, 0.9 * radii)
     return -rays * tucked[:, None]
 
 
-def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False):
+def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False, boot_faces=None):
     """An "in_<shoe>" shape key per pair of shoes that tucks a garment's legs
     into them. A ray from the leg's axis out through each cloth vertex below
     the shoe's top finds the shoe's innermost surface that way (a sneaker's
@@ -1745,13 +1868,7 @@ def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False):
         # Never force-tuck garments whose legs connect across the midline
         # well below the boot top (skirts, culottes, wide-leg elephant pants),
         # while ignoring a low crotch seam just under a tall boot's peak.
-        crosses_midline = bool(
-            len(ends)
-            and (
-                (base[ends[:, 0], 0] * base[ends[:, 1], 0] < 0)
-                & (np.minimum(base[ends[:, 0], 2], base[ends[:, 1], 2]) < top - 0.15)
-            ).any()
-        )
+        crosses_midline = legs_bridged(base, ends, top - 0.15)
         if (
             (shoe in STRAIGHT_JEAN_BOOTS and garment.name == "Bottom_straight-jeans")
             or (
@@ -1777,9 +1894,19 @@ def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False):
             move = tuck_shaft(co, base, origins, top, bvh, shaped, keys, edges=ends)
         else:
             b_pts = (boot_points or {}).get(shoe, {})
+            b_faces = (boot_faces or {}).get(shoe)
             push = over_shoe(co, origins, rays, radii, bvh, top)
             if "Basis" in b_pts:
-                push = clear_boot_points(co, rays, push, faces, b_pts["Basis"], bones)
+                push = clear_boot_points(
+                    co,
+                    rays,
+                    push,
+                    faces,
+                    b_pts["Basis"],
+                    bones,
+                    boot_faces=b_faces,
+                    clamp_midline=not is_skirt,
+                )
             for name, shape_bvh in shaped.items():
                 if name in keys:
                     shape_co = np.array([d.co[:] for d in keys[name].data])
@@ -1787,7 +1914,16 @@ def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False):
                     o, r, ray = leg_rays(bones, shape_co)
                     shape_push = over_shoe(shape_co, o, ray, r, shape_bvh, top)
                     if name in b_pts:
-                        shape_push = clear_boot_points(shape_co, ray, shape_push, faces, b_pts[name], bones)
+                        shape_push = clear_boot_points(
+                            shape_co,
+                            ray,
+                            shape_push,
+                            faces,
+                            b_pts[name],
+                            bones,
+                            boot_faces=b_faces,
+                            clamp_midline=not is_skirt,
+                        )
                     push = np.maximum(push, shape_push)
             for _ in range(3):
                 total = push.copy()
@@ -1797,7 +1933,7 @@ def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False):
             if not is_skirt:
                 # Keep trouser inner thighs from crossing the midline into the
                 # opposite leg when clearing thigh-high boots.
-                crossing = (np.abs(co[:, 0]) > 0.004) & (co[:, 0] * rays[:, 0] < 0)
+                crossing = (np.abs(co[:, 0]) > 0.0) & (co[:, 0] * rays[:, 0] < 0)
                 if crossing.any():
                     limit = np.maximum((np.abs(co[crossing, 0]) - 0.002) / np.abs(rays[crossing, 0]), 0.0)
                     push[crossing] = np.minimum(push[crossing], limit)
