@@ -1,6 +1,7 @@
-// The Directory's pure rule for room copies: given each copy's head count, list
-// the copies a player can choose from and pick the one to join. Copies are
-// numbered from 1; copy 1 is always listed.
+// The Directory's pure rules for room copies: given each copy's head count, list
+// the copies a player can choose from and pick the one to join, and decide when
+// a room host must report its presence and venues. Copies are numbered from 1;
+// copy 1 is always listed.
 
 import type { RoomId } from "../../src/game/rooms.ts";
 
@@ -60,4 +61,36 @@ export function listCopies(
   if (!copies.some(({ copy }) => copy === pick))
     copies.push({ copy: pick, count: 0, full: false });
   return { copies, pick };
+}
+
+/**
+ * Whether a room host should send a fresh Directory report after handling a
+ * socket message. Compares `venueAfter` against `reportedVenueRevision` so a
+ * revision bump from `RoomCore.restore()` after hibernation (or a report lost
+ * before hibernation) is still flushed even when the message itself makes no
+ * venue transition (#1426).
+ */
+export function shouldReportRoom({
+  isListed,
+  occupancyChanged,
+  venueBefore,
+  venueAfter,
+  reportedVenueRevision,
+  reportFailedAt,
+  now,
+  retryAfterMs = 5000,
+}: {
+  isListed: boolean;
+  occupancyChanged: boolean;
+  venueBefore: number;
+  venueAfter: number;
+  reportedVenueRevision: number;
+  reportFailedAt: number | null;
+  now: number;
+  retryAfterMs?: number;
+}): boolean {
+  if (!isListed) return false;
+  if (occupancyChanged || venueAfter !== venueBefore) return true;
+  if (reportFailedAt !== null) return now - reportFailedAt > retryAfterMs;
+  return venueAfter !== reportedVenueRevision;
 }

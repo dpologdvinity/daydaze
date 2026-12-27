@@ -2,6 +2,7 @@
 // copy or apartment. The rules live in `roomCore.ts`; this adapter only wires
 // sockets, identity and the Directory to them.
 import { DurableObject } from "cloudflare:workers";
+import { shouldReportRoom } from "../directoryCore.ts";
 import {
   CLOSE_CODES,
   REPORT_CHAT_LINES,
@@ -60,6 +61,8 @@ export class RoomInstance extends DurableObject<Env> {
   private core: RoomCore | null = null;
   private reporting: Promise<void> | null = null;
   private reportDirty = false;
+  /** Last `core.venueRevision()` confirmed written to the Directory. */
+  private reportedVenueRevision = 0;
   /** When the last directory report failed; null while the last one landed. */
   private reportFailedAt: number | null = null;
   private room: RoomCopy | null = null;
@@ -169,11 +172,18 @@ export class RoomInstance extends DurableObject<Env> {
       }
     }
     // a venue change reports too, so friends and counts follow a walk-in
-    // without a reconnect; movement is rate limited, which bounds this
+    // without a reconnect; checking reportedVenueRevision also flushes a
+    // revision bump from restore() after hibernation (#1426)
     if (
-      core.occupancy() !== before ||
-      core.venueRevision() !== venues ||
-      this.retryReport()
+      shouldReportRoom({
+        isListed: this.home === null,
+        occupancyChanged: core.occupancy() !== before,
+        venueBefore: venues,
+        venueAfter: core.venueRevision(),
+        reportedVenueRevision: this.reportedVenueRevision,
+        reportFailedAt: this.reportFailedAt,
+        now: Date.now(),
+      })
     )
       await this.reportOccupancy();
   }
@@ -272,6 +282,7 @@ export class RoomInstance extends DurableObject<Env> {
     while (this.reportDirty) {
       this.reportDirty = false;
       if (!this.core || !this.room || this.home) return;
+      const venueRevision = this.core.venueRevision();
       try {
         await this.env.DIRECTORY.getByName(DIRECTORY_NAME).report(
           this.room.roomId,
@@ -280,21 +291,15 @@ export class RoomInstance extends DurableObject<Env> {
           this.core.ids(),
           this.core.venues(),
         );
+        this.reportedVenueRevision = venueRevision;
         this.reportFailedAt = null;
       } catch (error) {
         // The room keeps working; the next message retries (see
-        // retryReport) so friends and visit claims don't stay stale.
+        // shouldReportRoom) so friends and visit claims don't stay stale.
         console.error("directory report failed", error);
         this.reportFailedAt = Date.now();
         return;
       }
     }
-  }
-
-  /** Whether a failed report is due another try (at most one per 5 s). */
-  private retryReport(): boolean {
-    return (
-      this.reportFailedAt !== null && Date.now() - this.reportFailedAt > 5000
-    );
   }
 }
