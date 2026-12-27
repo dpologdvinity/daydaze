@@ -29,7 +29,7 @@ import {
   RIBBON_COUNTER,
   STAND,
   TABLES,
-} from "../../game/patisserie.ts";
+} from "../../game/venues/dining/patisserie.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";

@@ -7,7 +7,12 @@
 // room's own mesh.
 
 import * as THREE from "three";
-import { BOOTH, BOUNDS, COUNTER, CRATES } from "../../../game/vinylVault.ts";
+import {
+  BOOTH,
+  BOUNDS,
+  COUNTER,
+  CRATES,
+} from "../../../game/venues/dining/vinylVault.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,
