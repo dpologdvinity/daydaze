@@ -3,8 +3,8 @@
 Daydaze is a browser game: a Vite + React Three Fiber client, with game rules
 kept as pure TypeScript, and an optional online layer on a Cloudflare Worker.
 This page is the map. Product decisions live in [docs/VISION.md](docs/VISION.md),
-the threat model in [docs/security.md](docs/security.md), deployment in
-[docs/deploy.md](docs/deploy.md), and what to build next in
+the threat model in [docs/guides/security.md](docs/guides/security.md), deployment in
+[docs/guides/deploy.md](docs/guides/deploy.md), and what to build next in
 [docs/plans/2026-10-23-next-steps.md](docs/plans/2026-10-23-next-steps.md).
 
 ## The layers
@@ -113,7 +113,7 @@ remembers the panel's layout in `localStorage`. The game exposes a few
 dev-only hooks the panel calls: `setDevHour` (`city/daylight.ts`),
 `devStartEvent` and `devStartNight` (`city/eventClocks.ts`),
 `devStartDanceOff` and a WebSocket frame log (`net/devNetLog.ts`). Usage is
-in [docs/dev-tools.md](docs/dev-tools.md).
+in [docs/guides/dev-tools.md](docs/guides/dev-tools.md).
 
 Main Avenue under the El wears
 (`game/city/wear.ts`, `client/city/AvenueWear.tsx`): tire tracks, oil, patches,
@@ -224,7 +224,7 @@ reached, the game is single-player and makes no network calls.
   `weekly_scores` and `weekly_xp` for the Monday-to-Sunday boards) using
   revision-checked writes. `GET/PUT /api/save` return the server's XP and
   title, and `src/net/progress.ts` validates the replies on the client.
-  Guests keep progress on the device. Threat model: `docs/security.md`.
+  Guests keep progress on the device. Threat model: `docs/guides/security.md`.
 - Apartments are one copy per owner: `/ws/home/<ownerId>` reaches the
   `apartment:home:<ownerId>` Durable Object, for the owner or a friend
   (checked in D1; never a blocked one). `RoomCore`'s home mode lets a visitor
