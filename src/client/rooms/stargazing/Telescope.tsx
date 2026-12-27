@@ -1,6 +1,6 @@
 // The Marquise telescope in the physical rooftop scene.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import {
   TELESCOPE_SITE,
   TELESCOPE_STAND,
@@ -8,6 +8,7 @@ import {
 import type { Player } from "../../world/PlayerController.tsx";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import type { PickHandler } from "../shared/Floor.tsx";
+import { useEndOnUnmount } from "../shared/useNow.ts";
 import { telescopeDesk } from "./session.ts";
 
 function nearTelescope(player: Player): boolean {
@@ -51,10 +52,14 @@ export function Telescope({
     if (current.open && !nearTelescope(player))
       telescopeDesk.set({ open: false });
   });
-  useEffect(
-    () => () => telescopeDesk.set({ requested: false, open: false }),
+  // Clears the walk only when the scene is really gone: dev StrictMode re-runs
+  // effects when Suspense reveals the room again after a slow load, and a plain
+  // cleanup wiped a walk request made before the rooftop mounted (#1576).
+  const end = useCallback(
+    () => telescopeDesk.set({ requested: false, open: false }),
     [],
   );
+  useEndOnUnmount(end);
   return (
     <group position={[TELESCOPE_SITE[0], 0, TELESCOPE_SITE[1]]}>
       <CityHobbyProp
