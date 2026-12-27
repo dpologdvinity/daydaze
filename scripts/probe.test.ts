@@ -1,5 +1,7 @@
 // Unit tests for scripts/probe.ts argument parsing and report formatting.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { describe, it } from "node:test";
 import {
   formatComparison,
@@ -149,5 +151,102 @@ describe("probe formatting of empty lists", () => {
       groups: [],
     });
     assert.equal(out.match(/\(none\)/g)?.length, 2);
+  });
+
+  it("omits query string separator when query is empty", () => {
+    const out = formatReport({
+      port: 5195,
+      query: "",
+      fps: 30,
+      calls: 0,
+      triangles: 0,
+      programs: 0,
+      geometries: 0,
+      textures: 0,
+      instanced: [],
+      groups: [],
+    });
+    assert.match(out, /Scene probe: http:\/\/localhost:5195\/\n/);
+  });
+
+  it("formats zero deltas without a plus sign and prints empty sections in compare", () => {
+    const empty = (port: number): ProbeResult => ({
+      port,
+      query: "room=city",
+      fps: 10,
+      calls: 50,
+      triangles: 1000,
+      programs: 5,
+      geometries: 20,
+      textures: 10,
+      instanced: [],
+      groups: [],
+    });
+    const out = formatComparison(empty(5195), empty(5196));
+    assert.match(out, /fps\s+10\.00\s+10\.00\s+0\.00/);
+    assert.match(out, /calls\s+50\s+50\s+0/);
+    assert.equal(out.match(/\(none\)/g)?.length, 4);
+  });
+});
+
+describe("probe arg edge cases and CLI error exits", () => {
+  it("rejects non-integer, negative, and out-of-range numeric flags", () => {
+    assert.throws(
+      () => parseProbeArgs(["q", "--port", "0"]),
+      /--port must be a positive integer/,
+    );
+    assert.throws(
+      () => parseProbeArgs(["q", "--port", "1.5"]),
+      /--port must be a positive integer/,
+    );
+    assert.throws(
+      () => parseProbeArgs(["q", "--compare", "70000"]),
+      /--compare must be <= 65535/,
+    );
+    assert.throws(
+      () => parseProbeArgs(["q", "--seconds", "-3"]),
+      /--seconds must be a positive integer/,
+    );
+    assert.throws(
+      () => parseProbeArgs(["q", "--seconds", "abc"]),
+      /--seconds must be a positive integer/,
+    );
+  });
+
+  it("handles empty queries and city prefix false positives", () => {
+    assert.equal(normalizeQuery("?  "), "");
+    assert.equal(normalizeQuery("/?  "), "");
+    // normalizeQuery strips ^/? before trim(), so leading spaces preserve "/?".
+    assert.equal(normalizeQuery("  /?  "), "/?");
+    assert.equal(normalizeQuery(""), "");
+    assert.equal(isCityQuery(""), false);
+    assert.equal(isCityQuery("room=city-hall"), false);
+  });
+
+  it("CLI exits 0 for --help and 1 for missing query or unknown flags without launching Chromium", () => {
+    const script = resolve("scripts/probe.ts");
+    const help = spawnSync(
+      process.execPath,
+      ["--experimental-strip-types", script, "--help"],
+      { encoding: "utf8" },
+    );
+    assert.equal(help.status, 0);
+    assert.match(help.stderr, /Usage: npm run probe/);
+
+    const missing = spawnSync(
+      process.execPath,
+      ["--experimental-strip-types", script],
+      { encoding: "utf8" },
+    );
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /Missing <query> argument/);
+
+    const unknown = spawnSync(
+      process.execPath,
+      ["--experimental-strip-types", script, "room=city", "--bad"],
+      { encoding: "utf8" },
+    );
+    assert.equal(unknown.status, 1);
+    assert.match(unknown.stderr, /Unknown flag "--bad"/);
   });
 });

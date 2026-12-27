@@ -9,7 +9,11 @@
 // five windows cost a few hundred boxes and no extra draw calls.
 
 import * as THREE from "three";
-import { NORTH_Z, STORE_WIDTH, type Store } from "../../../game/galleria.ts";
+import {
+  NORTH_Z,
+  STORE_WIDTH,
+  type Store,
+} from "../../../game/venues/outdoors/galleria.ts";
 import {
   CONE,
   CYL,

@@ -1,6 +1,6 @@
 // The community display case shows up to twelve recent collection donations.
 import { findById } from "../../../game/city/finds.ts";
-import { DONATION_CASE } from "../../../game/museum.ts";
+import { DONATION_CASE } from "../../../game/venues/outdoors/museum.ts";
 import { MUSEUM_ITEMS, museumItem } from "../../../game/museumDonations.ts";
 import { HobbyProp } from "../shared/HobbyProp.tsx";
 import { FIND_MODELS } from "../shared/hobbyModels.ts";

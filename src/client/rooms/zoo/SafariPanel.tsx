@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { huntScore, SPECIES } from "../../../game/safari.ts";
+import { huntScore, SPECIES } from "../../../game/venues/outdoors/safari.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { leave, press, safari, secondsLeft, start } from "./session.ts";
 

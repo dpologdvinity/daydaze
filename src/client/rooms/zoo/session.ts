@@ -8,8 +8,8 @@ import {
   snap,
   SPECIES,
   type Hunt,
-} from "../../../game/safari.ts";
-import type { Species } from "../../../game/zoo.ts";
+} from "../../../game/venues/outdoors/safari.ts";
+import type { Species } from "../../../game/venues/outdoors/zoo.ts";
 import type { Vec2 } from "../../../game/walk.ts";
 import { playClick } from "../../../audio/worldSounds.ts";
 import { award } from "../../ui/prizeDesk.ts";

@@ -14,8 +14,8 @@ import {
   type PurchaseResult,
   type ShopId,
   type ShopItem,
-} from "../../game/shop.ts";
-import { dayOf } from "../../game/challenges.ts";
+} from "../../game/economy/shop.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import { liftStore, recognized, startLift } from "../../game/crime/lift.ts";
 import { isBanned, type CrimeSave } from "../../game/crime/record.ts";
 import {

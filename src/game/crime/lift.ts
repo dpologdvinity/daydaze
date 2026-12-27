@@ -9,7 +9,7 @@ import {
   wearItem,
   type ShopId,
   type ShopItem,
-} from "../shop.ts";
+} from "../economy/shop.ts";
 import { typedKeys } from "../typed.ts";
 import type { CrimeSave } from "./record.ts";
 import { START, STORES, type Stealth, type Store } from "./shoplift.ts";

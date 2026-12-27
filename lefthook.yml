@@ -16,7 +16,7 @@ pre-commit:
       run: if command -v actionlint >/dev/null; then actionlint {staged_files}; else echo "actionlint not installed - skipping"; fi
     - name: cspell-words
       glob: "cspell-words.txt"
-      run: node --experimental-strip-types scripts/check-cspell-words.ts
+      run: node --experimental-strip-types scripts/ci/check-cspell-words.ts
 
 pre-push:
   jobs:

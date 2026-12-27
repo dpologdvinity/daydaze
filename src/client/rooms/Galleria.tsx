@@ -25,7 +25,7 @@ import {
   TABLES,
   SEATING_ISLAND,
   WET_FLOOR,
-} from "../../game/galleria.ts";
+} from "../../game/venues/outdoors/galleria.ts";
 import { meshyDir } from "../../game/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";

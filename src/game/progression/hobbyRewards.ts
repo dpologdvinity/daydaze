@@ -6,10 +6,10 @@ import {
   HOBBY_SCORE_GAMES,
 } from "./hobbyMilestones.ts";
 import { addXp, type Progression } from "./progression.ts";
-import { earn } from "../wallet.ts";
+import { earn } from "../economy/wallet.ts";
 import { applyPrize, scorePrize } from "./prizeRewards.ts";
-import type { Bests } from "../prizes.ts";
-import type { ChallengeSave } from "../challenges.ts";
+import type { Bests } from "../economy/prizes.ts";
+import type { ChallengeSave } from "../economy/challenges.ts";
 
 type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
   progression: Progression;

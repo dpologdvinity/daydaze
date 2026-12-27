@@ -21,7 +21,7 @@ import {
   sleeping,
   type Follower,
   type PetSave,
-} from "../../game/pet.ts";
+} from "../../game/venues/outdoors/pet.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";

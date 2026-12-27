@@ -222,14 +222,14 @@ jobs:
             shots/README.md
           retention-days: 7
       # the artifact above expires; this copy, a release on the artifacts
-      # repo, does not (scripts/archive-run.sh)
+      # repo, does not (scripts/ci/archive-run.sh)
       - id: archive
         env:
           ARTIFACTS_TOKEN: ${{ secrets.ARTIFACTS_TOKEN }}
           ARCHIVE_REF: ${{ github.head_ref || github.ref_name }}
           ARCHIVE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           ARCHIVE_NOTES: "Shots: ${{ inputs.shots || 'tour' }}"
-        run: shopt -s nullglob && bash scripts/archive-run.sh screenshots shots/*.png shots/README.md
+        run: shopt -s nullglob && bash scripts/ci/archive-run.sh screenshots shots/*.png shots/README.md
       # Fork PRs have a read-only token and keep the artifact-only flow.
       - id: publish
         if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}

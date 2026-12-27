@@ -4,9 +4,9 @@
 // the whole career is 13+. The result is the same {right, tips} every other
 // shift reports, so wages, ranks and the server's judging (shifts.ts) apply
 // unchanged. Pure and seeded: the same seed gives the same calls.
-import { MAX_TIP, ORDER_POINTS, TICKETS } from "../orders.ts";
+import { MAX_TIP, ORDER_POINTS, TICKETS } from "../economy/orders.ts";
 import { seeded } from "../minigames/penalty.ts";
-import type { ShiftResult } from "../shifts.ts";
+import type { ShiftResult } from "../economy/shifts.ts";
 
 export const ACTIONS = ["warn", "ticket", "escort", "help"] as const;
 export type Action = (typeof ACTIONS)[number];

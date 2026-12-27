@@ -30,7 +30,7 @@ import {
   creekZ,
   type PlantId,
   type TreeId,
-} from "../../game/forest.ts";
+} from "../../game/venues/outdoors/forest.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { surface } from "../city/worldTexture.ts";
@@ -39,7 +39,7 @@ import type { Player } from "../world/PlayerController.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { useDetail } from "../world/quality.ts";
 import { Butterflies } from "../world/Butterflies.tsx";
-import { FOREST_FLOCKS } from "../../game/butterflies.ts";
+import { FOREST_FLOCKS } from "../../game/venues/outdoors/butterflies.ts";
 import { Batch } from "./shared/batch.ts";
 import type { PickHandler } from "./shared/Floor.tsx";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";

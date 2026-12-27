@@ -1,7 +1,11 @@
 // Shared score grading and prize updates, independent of the full save shape.
-import { completeChallenge, dayOf, type ChallengeSave } from "../challenges.ts";
-import { prizeFor, type PrizeGame, type Bests } from "../prizes.ts";
-import { earn, type PayGrade } from "../wallet.ts";
+import {
+  completeChallenge,
+  dayOf,
+  type ChallengeSave,
+} from "../economy/challenges.ts";
+import { prizeFor, type PrizeGame, type Bests } from "../economy/prizes.ts";
+import { earn, type PayGrade } from "../economy/wallet.ts";
 import { addXp, type Ladder, type Progression } from "./progression.ts";
 
 type PrizeSave = {

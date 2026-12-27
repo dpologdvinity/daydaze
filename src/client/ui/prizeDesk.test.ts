@@ -1,7 +1,7 @@
 // Keep score submission, reward posting, and dismissal in sync on the prize desk.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { prizeFor } from "../../game/prizes.ts";
+import { prizeFor } from "../../game/economy/prizes.ts";
 import { award, dismissPrize, postPrize, prizeDesk } from "./prizeDesk.ts";
 
 test("a finished game queues a score and turns it into a prize with rewards", (t) => {

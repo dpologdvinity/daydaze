@@ -7,7 +7,7 @@
 // are Stadium.tsx's.
 
 import * as THREE from "three";
-import { GOAL, PITCH } from "../../../game/stadium.ts";
+import { GOAL, PITCH } from "../../../game/venues/outdoors/stadium.ts";
 import { CYL, FACE, Kit, PRINT, sign } from "../food/real/kit.ts";
 import { hdr } from "../shared/materials.ts";
 import type { Bank } from "../shared/Stands.tsx";
