@@ -46,7 +46,7 @@ Build, CI and asset tooling for the repo. TypeScript scripts run with `node --ex
 | `record.ts` (+ `record.test.ts`)                   | Records an MP4 of a scene or minigame from the dev server; used by `record.yml`                                                                                                                                                                                                |
 | `threejs-bridge.ts`                                | Opens the threejs-devtools MCP proxy page in full Chromium so the MCP can connect (`docs/dev-tools.md`)                                                                                                                                                                        |
 | `lineup-shot.ts`                                   | Screenshots one shot of the doll lineup page into `docs/screenshots/`                                                                                                                                                                                                          |
-| `face-previews.ts`                                 | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                                                                                                                                                     |
+| `appearance/face-previews.ts`                      | Renders the closet's eye and lip previews from the runtime's facial morphs                                                                                                                                                                                                     |
 | `perf-profile.ts`                                  | Per-area frame-time and CPU profile against `npm run preview`; used by `profile.yml`                                                                                                                                                                                           |
 | `probe.ts` (+ `probe.test.ts`)                     | Dev-only scene cost probe: prints fps, `__dd.gl.info`, top InstancedMesh entries and scene groups for any query (with `--compare <port>` for two-server diffs)                                                                                                                 |
 | `cpuprofile-top.ts`                                | Summarizes a V8 `.cpuprofile`: top functions by self time                                                                                                                                                                                                                      |
@@ -76,6 +76,8 @@ It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
 ### Asset import and build
 
 Each `import-*.sh` wraps a Blender script under `art/` (where there is one) and `gltf-transform` to write optimized GLBs into `public/models/`. Sources, licenses and credits are recorded in `docs/assets.md` and `src/game/credits.ts`; several scripts expect downloaded packs under `/tmp` (see each header).
+
+The [appearance scripts](appearance/README.md) handle the appearance gallery, character lab save plugin, closet face previews and hair anchors.
 
 The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
 

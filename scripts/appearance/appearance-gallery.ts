@@ -11,9 +11,9 @@ import { join } from "node:path";
 import {
   appearanceCases,
   type AppearanceCase,
-} from "../src/client/avatar/appearanceCases.ts";
+} from "../../src/client/avatar/appearanceCases.ts";
 
-import { setActiveTier } from "../src/game/age.ts";
+import { setActiveTier } from "../../src/game/age.ts";
 
 function escapeHtml(text: string): string {
   return text

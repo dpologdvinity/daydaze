@@ -1157,7 +1157,7 @@ URLs and licenses are in the script header.
 it and writes the GLB parts (run with `blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/build_doll.py`
 so build errors exit nonzero); `scripts/optimize-doll.sh` validates and compresses them into
 `public/models/doll/`. Eye and lip presets reuse the same CC0 morph targets;
-`scripts/face-previews.ts` renders their closet previews from the runtime meshes.
+`scripts/appearance/face-previews.ts` renders their closet previews from the runtime meshes.
 
 Only the clips listed in `art/doll/blender/mocap_clips.py` ship, retargeted onto our own skeleton and baked into `public/models/doll/anims.glb` (the always-loaded core) and one file per pack, `anims-social.glb`, `anims-seated.glb`, `anims-dance2.glb`, `anims-dance3.glb`, `anims-ual.glb` `anims-moves.glb` and `anims-fight.glb`, each with a `-m` twin for the man (keyframes only, no Mixamo character or mesh). The clip files load on demand (`src/client/avatar/human/anims.ts`). Never commit the FBX files or a GLB that carries a Mixamo character. The Universal Animation Library zips live in the private asset repo (`gh release download packs -R dpologdvinity/daydaze-assets -p 'Universal_Animation_Library*'`; unzip to `/tmp/ual1` and `/tmp/ual2`, or set `UAL_DIR`).
 
