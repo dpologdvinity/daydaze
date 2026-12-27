@@ -65,36 +65,70 @@ describe("partsOf disables transmissive materials to avoid a second city pass", 
     restoreDom();
   });
 
-  test("converts transmissive glass to plain alpha blending without mutating the source", () => {
+  test("converts uniform transmissive glass using transmission strength without mutating the source", () => {
     const source = new THREE.MeshPhysicalMaterial({
       transmission: 1,
+      opacity: 1,
+    });
+    const lowTransmission = new THREE.MeshPhysicalMaterial({
+      transmission: 0.2,
       opacity: 1,
     });
     const opaqueGlass = new THREE.MeshPhysicalMaterial({
       transmission: 0.8,
       opacity: 0.15,
     });
+    const maskedMap = new THREE.Texture();
+    const maskedGlass = new THREE.MeshPhysicalMaterial({
+      transmission: 1,
+      transmissionMap: maskedMap,
+      opacity: 1,
+    });
     const group = new THREE.Group();
     const geom = new THREE.BoxGeometry(1, 1, 1);
-    group.add(new THREE.Mesh(geom, source), new THREE.Mesh(geom, opaqueGlass));
+    group.add(
+      new THREE.Mesh(geom, source),
+      new THREE.Mesh(geom, lowTransmission),
+      new THREE.Mesh(geom, opaqueGlass),
+      new THREE.Mesh(geom, maskedGlass),
+    );
 
     const parts = partsOf(group, null, 1);
-    assert.equal(parts.length, 2);
+    assert.equal(parts.length, 4);
 
-    for (const [i, expectedOpacity] of [0.3, 0.15].entries()) {
+    for (const [i, expectedOpacity] of [0.3, 0.86, 0.15].entries()) {
       const mat = parts[i]?.material;
       assert.ok(mat instanceof THREE.MeshPhysicalMaterial);
       assert.equal(mat.transmission, 0);
       assert.equal(mat.transparent, true);
       assert.equal(mat.depthWrite, false);
-      assert.equal(mat.opacity, expectedOpacity);
+      assert.ok(
+        Math.abs(mat.opacity - expectedOpacity) < 1e-6,
+        `expected ${expectedOpacity}, got ${mat.opacity}`,
+      );
       parts[i]?.geometry.dispose();
       mat.dispose();
     }
+
+    const maskedPart = parts[3]?.material;
+    assert.ok(maskedPart instanceof THREE.MeshPhysicalMaterial);
+    assert.equal(maskedPart.transmission, 1);
+    assert.equal(maskedPart.transmissionMap, maskedMap);
+    assert.equal(maskedPart.transparent, false);
+    assert.equal(maskedPart.depthWrite, true);
+    assert.equal(maskedPart.opacity, 1);
+    parts[3]?.geometry.dispose();
+    maskedPart.dispose();
+
     assert.equal(source.transmission, 1);
     assert.equal(source.opacity, 1);
+    assert.equal(lowTransmission.transmission, 0.2);
+    assert.equal(lowTransmission.opacity, 1);
     source.dispose();
+    lowTransmission.dispose();
     opaqueGlass.dispose();
+    maskedGlass.dispose();
+    maskedMap.dispose();
     geom.dispose();
   });
 });
