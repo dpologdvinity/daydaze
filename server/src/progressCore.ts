@@ -17,6 +17,9 @@ export { weekOf, weekStartMs };
 import { schedule, type ClubNight } from "../../src/game/events/events.ts";
 import {
   cleanShifts,
+  isJob,
+  isShiftSettlementId,
+  isValidShiftResult,
   NO_SHIFTS,
   settleShift,
   type Job,
@@ -35,6 +38,13 @@ import {
   type Bests,
   type PrizeGame,
 } from "../../src/game/economy/prizes.ts";
+import {
+  COURIER_DROPS,
+  courierXpForHealth,
+  isCourierClaimId,
+  isCourierResult,
+  type CourierResult,
+} from "../../src/game/city/courier.ts";
 import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
@@ -81,6 +91,11 @@ export const VISIT_XP = 30;
  * the end by the time it lands. Club-night check-ins get the same allowance.
  */
 export const CITY_JOIN_GRACE = 30;
+/**
+ * Grace window (ms) past a courier contract's expiry for network latency and
+ * retries of a delivery that completed on time.
+ */
+export const COURIER_SETTLE_GRACE_MS = CITY_JOIN_GRACE * 1000;
 /**
  * Least time (ms) between two shifts the server will pay. A shift is eight
  * tickets, each a cup built by hand, so none honestly ends sooner than this
@@ -388,6 +403,67 @@ export function applyShift(
   return { ...paid, ladder };
 }
 
+/** A committed shift settlement receipt row from `progress_shift_receipts`. */
+export type ShiftReceipt = {
+  userId: string;
+  settlementId: string;
+  job: Job;
+  right: number;
+  tips: number;
+  ladder: Ladder;
+  xpAwarded: number;
+  createdAt: number;
+};
+
+/** Parses a `progress_shift_receipts` D1 row, or null when missing or damaged. */
+export function parseShiftReceiptRow(row: unknown): ShiftReceipt | null {
+  if (typeof row !== "object" || row === null) return null;
+  const f = new Map<string, unknown>(Object.entries(row));
+  const userId = f.get("user_id");
+  const settlementId = f.get("settlement_id");
+  const job = f.get("job");
+  const right = f.get("right_count");
+  const tips = f.get("tips");
+  const ladder = f.get("ladder");
+  const xpAwarded = f.get("xp_awarded");
+  const createdAt = f.get("created_at");
+  if (
+    typeof userId !== "string" ||
+    userId === "" ||
+    !isShiftSettlementId(settlementId) ||
+    !isJob(job) ||
+    !isValidShiftResult(right, tips) ||
+    !wholeNumber(xpAwarded) ||
+    !wholeNumber(createdAt)
+  )
+    return null;
+  const expectedLadder = GAME_LADDERS[job];
+  if (ladder !== expectedLadder) return null;
+  return {
+    userId,
+    settlementId,
+    job,
+    right: Number(right),
+    tips: Number(tips),
+    ladder: expectedLadder,
+    xpAwarded,
+    createdAt,
+  };
+}
+
+/** Whether a retried shift payload matches its committed receipt. */
+export function matchesShiftReceipt(
+  receipt: ShiftReceipt,
+  job: Job,
+  result: ShiftResult,
+): boolean {
+  return (
+    receipt.job === job &&
+    receipt.right === result.right &&
+    receipt.tips === result.tips
+  );
+}
+
 /**
  * Lifting an item from a counter that sells it pays Street XP once per item
  * per account, under the daily cap; the claim is kept even when the cap eats
@@ -411,6 +487,120 @@ export function applyLift(
     now,
   );
   return { ...paid, ladder: "street" };
+}
+
+/** A server-issued courier contract row from `courier_contracts`. */
+export type CourierContract = {
+  id: string;
+  userId: string;
+  drop: number;
+  endsAt: number;
+  status: "active" | CourierResult;
+  health: number | null;
+  xpAwarded: number | null;
+};
+
+/** Parses a `courier_contracts` D1 row, or null when missing or damaged. */
+export function parseCourierContractRow(row: unknown): CourierContract | null {
+  if (typeof row !== "object" || row === null) return null;
+  const f = new Map<string, unknown>(Object.entries(row));
+  const id = f.get("id");
+  const userId = f.get("user_id");
+  const drop = f.get("drop_index");
+  const endsAt = f.get("ends_at");
+  const status = f.get("status");
+  const health = f.get("health");
+  const xpAwarded = f.get("xp_awarded");
+  if (
+    !isCourierClaimId(id) ||
+    typeof userId !== "string" ||
+    userId === "" ||
+    !wholeNumber(drop) ||
+    drop >= COURIER_DROPS.length ||
+    !wholeNumber(endsAt) ||
+    endsAt <= 0 ||
+    (status !== "active" && !isCourierResult(status))
+  )
+    return null;
+  if (health !== null && (!wholeNumber(health) || health > 100)) return null;
+  if (xpAwarded !== null && !wholeNumber(xpAwarded)) return null;
+  return {
+    id,
+    userId,
+    drop,
+    endsAt,
+    status,
+    health,
+    xpAwarded,
+  };
+}
+
+/**
+ * Settles a server-issued courier contract once. Replays and already-settled
+ * contracts are idempotent no-ops returning `xp: 0`. Deliveries past
+ * `endsAt + COURIER_SETTLE_GRACE_MS` settle as `"expired"` with no XP.
+ */
+export function applyCourierSettle(
+  state: ProgressState,
+  contract: CourierContract,
+  outcome: CourierResult,
+  health: number,
+  now: number,
+): {
+  state: ProgressState;
+  status: CourierResult;
+  ladder: "street";
+  xp: number;
+  alreadySettled: boolean;
+} | null {
+  if (
+    !isCourierResult(outcome) ||
+    !Number.isInteger(health) ||
+    health < 0 ||
+    health > 100
+  )
+    return null;
+  if (contract.status !== "active")
+    return {
+      state,
+      status: contract.status,
+      ladder: "street",
+      xp: 0,
+      alreadySettled: true,
+    };
+  if (outcome !== "delivered")
+    return {
+      state,
+      status: outcome,
+      ladder: "street",
+      xp: 0,
+      alreadySettled: false,
+    };
+  if (now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+    return {
+      state,
+      status: "expired",
+      ladder: "street",
+      xp: 0,
+      alreadySettled: false,
+    };
+  const owed = courierXpForHealth(health);
+  if (owed === 0)
+    return {
+      state,
+      status: "delivered",
+      ladder: "street",
+      xp: 0,
+      alreadySettled: false,
+    };
+  const paid = payCapped(state, "street", owed, now);
+  return {
+    state: paid.state,
+    status: "delivered",
+    ladder: "street",
+    xp: paid.xp,
+    alreadySettled: false,
+  };
 }
 
 /** The state with a new title, or null when that title isn't earned. */

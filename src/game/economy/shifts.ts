@@ -49,6 +49,16 @@ export function isJob(value: unknown): value is Job {
   return JOBS.some((j) => j === value);
 }
 
+/** Validates an account-scoped shift settlement identifier sent on retries. */
+export function isShiftSettlementId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(value);
+}
+
+/** Whether a shift result has integer counts a station could produce. */
+export function isValidShiftResult(right: unknown, tips: unknown): boolean {
+  return whole(right, TICKETS) && whole(tips, TICKETS * MAX_TIP);
+}
+
 function whole(value: unknown, max: number): value is number {
   return (
     typeof value === "number" &&

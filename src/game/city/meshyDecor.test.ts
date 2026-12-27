@@ -6,6 +6,7 @@ import test from "node:test";
 import { isBlocked, stepInArea } from "../area.ts";
 import { MESHY_PROPS } from "../meshyModels.ts";
 import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { neighborhoodAt } from "./cells.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { MARKET_BLOCKERS, MARKET_PEOPLE } from "./nightMarket.ts";
 import { DECOR, DECOR_BLOCKERS, onWall, sizeOf } from "./meshyDecor.ts";
@@ -327,4 +328,85 @@ test("the passage is walkable ground, and the sundial's dais keeps a body off it
   // and the sidewalk in front of the passage stays walkable end to end
   const end = walk([sx - 8, 9], [sx + 8, 9]);
   assert.ok(Math.abs(end[0] - (sx + 8)) < 0.2, `stopped at ${end}`);
+});
+
+// Little Manila plaza and performance nook (issue #1024): capiz luminaire
+// and mango-leaf bandstand in the open avenue lot east of HALO-HALO.
+const PLAZA_LUMINAIRE_ID = "little-manila-plaza-capiz-luminaire";
+const PLAZA_BANDSTAND_ID = "little-manila-mango-leaf-bandstand";
+
+test("the Little Manila plaza pieces are registered in their folder and inside Little Manila", () => {
+  for (const id of [PLAZA_LUMINAIRE_ID, PLAZA_BANDSTAND_ID]) {
+    const p = piece(id);
+    assert.equal(MESHY_PROPS[p.model], "little-manila-plaza");
+    assert.equal(
+      neighborhoodAt([p.position[0], p.position[2]]),
+      "little-manila",
+    );
+    assert.equal(buildingAt([p.position[0], p.position[2]]), undefined);
+    for (const corner of foot(p)) {
+      assert.equal(neighborhoodAt(corner), "little-manila", id);
+      assert.equal(buildingAt(corner), undefined, `${id} corner ${corner}`);
+    }
+    assert.equal(p.reach.low, 60);
+    assert.equal(p.reach.high, 140);
+  }
+});
+
+test("the Little Manila plaza keeps clear of HALO-HALO, MUSEO, Glass Tower, infill-178 and food street decor", () => {
+  const luminaire = piece(PLAZA_LUMINAIRE_ID);
+  const bandstand = piece(PLAZA_BANDSTAND_ID);
+  const halo = building("manila-6");
+  const museo = building("museum");
+  const tower = building("glass-tower");
+  const infill = building("infill-178");
+  for (const p of [luminaire, bandstand]) {
+    for (const corner of foot(p)) {
+      for (const b of [halo, museo, tower, infill])
+        assert.equal(pointInPolygon(b.footprint, corner), false, b.id);
+    }
+    for (const d of DECOR.filter(
+      (x) =>
+        x.id === "carinderia-tagpi-canopy" || x.id === "turo-turo-mango-awning",
+    )) {
+      assert.ok(
+        Math.hypot(
+          p.position[0] - d.position[0],
+          p.position[2] - d.position[2],
+        ) > 90,
+        `${p.id} near ${d.id}`,
+      );
+    }
+  }
+});
+
+test("the capiz luminaire base and bandstand posts are solid while the nook center is open", () => {
+  const luminaire = piece(PLAZA_LUMINAIRE_ID);
+  const bandstand = piece(PLAZA_BANDSTAND_ID);
+  const [lx, , lz] = luminaire.position;
+  const [bx, , bz] = bandstand.position;
+  assert.equal(luminaire.blockers.length, 1);
+  assert.equal(isBlocked(CITY_AREA, [lx, lz]), true);
+  assert.equal(isBlocked(CITY_AREA, [lx + 0.9, lz]), false);
+  assert.equal(bandstand.blockers.length, 6);
+  assert.equal(isBlocked(CITY_AREA, [bx, bz]), false);
+  for (const post of bandstand.blockers) {
+    const cx = post.reduce((s, p) => s + p[0], 0) / post.length;
+    const cz = post.reduce((s, p) => s + p[1], 0) / post.length;
+    assert.equal(isBlocked(CITY_AREA, [cx, cz]), true, `post ${cx}, ${cz}`);
+  }
+});
+
+test("the plaza nook and gathering forecourt are walkable from the avenue sidewalk and back", () => {
+  // Straight from avenue sidewalk into the bandstand center and back
+  const into = walk([-204, 9], [-204, 29]);
+  assert.ok(Math.hypot(into[0] - -204, into[1] - 29) < 0.2, `in: ${into}`);
+  const back = walk([-204, 29], [-204, 9]);
+  assert.ok(Math.hypot(back[0] - -204, back[1] - 9) < 0.2, `back: ${back}`);
+  // From west sidewalk past the luminaire into the gathering forecourt
+  const west = walk([-212, 9], [-204, 21]);
+  assert.ok(Math.hypot(west[0] - -204, west[1] - 21) < 0.2, `west: ${west}`);
+  // From east sidewalk into the plaza
+  const east = walk([-196, 9], [-200, 24]);
+  assert.ok(Math.hypot(east[0] - -200, east[1] - 24) < 0.2, `east: ${east}`);
 });

@@ -11,6 +11,8 @@ import {
   XP_PER_ORDER,
   cleanShifts,
   isJob,
+  isShiftSettlementId,
+  isValidShiftResult,
   settleShift,
 } from "./shifts.ts";
 import { MAX_TIP, TICKETS } from "./orders.ts";
@@ -124,6 +126,35 @@ test("only workplace jobs are jobs", () => {
   assert.equal(isJob("barista"), true);
   assert.equal(isJob("cook-off"), false);
   assert.equal(isJob(3), false);
+});
+
+test("shift settlement ids and counts are validated strictly", () => {
+  assert.equal(isShiftSettlementId("s_0123456789abcdef"), true);
+  assert.equal(isShiftSettlementId("abcd1234"), true);
+  assert.equal(isShiftSettlementId("x".repeat(64)), true);
+  for (const bad of [
+    "",
+    "short",
+    "x".repeat(65),
+    "bad id!",
+    "s/12345678",
+    null,
+    undefined,
+    123,
+  ])
+    assert.equal(isShiftSettlementId(bad), false, String(bad));
+  assert.equal(isValidShiftResult(0, 0), true);
+  assert.equal(isValidShiftResult(TICKETS, TICKETS * MAX_TIP), true);
+  for (const [r, t] of [
+    [-1, 0],
+    [TICKETS + 1, 0],
+    [1.5, 0],
+    [0, -1],
+    [0, TICKETS * MAX_TIP + 1],
+    [Number.NaN, 0],
+    ["8", 0],
+  ])
+    assert.equal(isValidShiftResult(r, t), false, `${String(r)},${String(t)}`);
 });
 
 test("a saved record is cleaned field by field", () => {

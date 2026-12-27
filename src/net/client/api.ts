@@ -9,12 +9,14 @@ import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
 import type { CityEventKind } from "../../game/city/cityEventKinds.ts";
+import type { CourierResult } from "../../game/city/courier.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import type { Job } from "../../game/economy/shifts.ts";
 import type { Ladder } from "../../game/progression/progression.ts";
 import {
   PROGRESS_REV_HEADER,
   parseBoard,
+  parseCourierClaim,
   parseProgress,
   parseProgressRev,
   parseScoreOutcome,
@@ -322,12 +324,21 @@ export function createApi({
         JSON.stringify({ roomId }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
-    /** A finished order-station shift: the server pays its Hustle XP. */
-    finishShift: (job: Job, right: number, tips: number) =>
+    /** A finished order-station shift: the server pays its job-ladder XP. */
+    finishShift: (
+      job: Job,
+      right: number,
+      tips: number,
+      settlementId?: string,
+    ) =>
       call(
         "POST",
         "/api/progress/shift",
-        JSON.stringify({ job, right, tips }),
+        JSON.stringify(
+          settlementId !== undefined
+            ? { job, right, tips, settlementId }
+            : { job, right, tips },
+        ),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
     /** An item lifted from a shop counter: the server pays its Street XP once. */
@@ -336,6 +347,22 @@ export function createApi({
         "POST",
         "/api/progress/lift",
         JSON.stringify({ item, store }),
+        (text) => parseVisitOutcome(parseJson(text)),
+      ),
+    /** Requests a server-issued unique contract id for a courier run. */
+    startCourier: (pickup: number, drop: number) =>
+      call(
+        "POST",
+        "/api/progress/courier/start",
+        JSON.stringify({ pickup, drop }),
+        (text) => parseCourierClaim(parseJson(text)),
+      ),
+    /** Settles a server-issued courier contract for Street XP once. */
+    settleCourier: (claimId: string, outcome: CourierResult, health: number) =>
+      call(
+        "POST",
+        "/api/progress/courier/settle",
+        JSON.stringify({ claimId, outcome, health }),
         (text) => parseVisitOutcome(parseJson(text)),
       ),
     /** Shows an earned title ("<ladder>:<rank>") on the name tag; null clears. */
