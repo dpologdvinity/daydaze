@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { chooseBase, COMPARE_CAP } from "../catch-up-tests.ts";
+import { chooseBase, COMPARE_CAP } from "../ci/catch-up-tests.ts";
 import { trustedRuns } from "../shots/shot-carry-over.ts";
 
 /** Runs `gh` with the arguments and resolves to its stdout; rejects on failure. */

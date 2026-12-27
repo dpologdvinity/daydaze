@@ -13,7 +13,7 @@
 # Recordings of the branch's `Record` runs and main's earlier shots of the same
 # names (before/after) are added when they exist.
 # The shots come from the PR's newest `PR screenshots` run that still has its
-# `screenshots` artifact, else the release scripts/archive-run.sh made for it.
+# `screenshots` artifact, else the release scripts/ci/archive-run.sh made for it.
 # A PR without any is logged and skipped (exit 0).
 set -euo pipefail
 pr=$1
@@ -44,7 +44,7 @@ if [[ "${SKIP_PUBLISHED:-}" == true ]] && compgen -G "$work/repo/shots/*/pr-$pr-
 fi
 
 # 3. the files of one run: its artifact while it lives, else the release
-# scripts/archive-run.sh made for it. fetch_run <run> <artifact and tag kind>
+# scripts/ci/archive-run.sh made for it. fetch_run <run> <artifact and tag kind>
 # <file glob> <into>
 fetch_run() {
   local run=$1 kind=$2 glob=$3 dest=$4 tag

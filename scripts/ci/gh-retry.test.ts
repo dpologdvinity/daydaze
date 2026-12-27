@@ -7,7 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-const script = join(import.meta.dirname, "../docs/agents/scripts/gh-retry.sh");
+const script = join(
+  import.meta.dirname,
+  "../../docs/agents/scripts/gh-retry.sh",
+);
 
 /** Fake gh: the first `limited` calls fail with `stderr`/`stdout`, later ones print "ok". */
 async function run(

@@ -44,11 +44,11 @@ for id in $(gh run list -R "$GH_REPO" --workflow Tests --commit "$p1" --status s
   gh run download "$id" -R "$GH_REPO" -n tested-base -D "$(printf '%s/tested-base/%02d' "$tmp" "$n")" > /dev/null 2>&1 || true
 done
 merge_base=$(gh api "repos/$GH_REPO/compare/$p2...$p1" -q .merge_base_commit.sha)
-base=$(node --experimental-strip-types scripts/catch-up-tests.ts base "$merge_base" "$tmp"/tested-base/*/tested-base.json)
+base=$(node --experimental-strip-types scripts/ci/catch-up-tests.ts base "$merge_base" "$tmp"/tested-base/*/tested-base.json)
 
 tested_main=$(gh api "repos/$GH_REPO/commits/$test_merge" -q '.parents[0].sha')
 # a rename lists the old path too: the tests that loaded it are affected;
 # only a compare's first page has files, later pages have null
 gh api --paginate "repos/$GH_REPO/compare/$base...$tested_main" -q '(.files // [])[] | .filename, (.previous_filename // empty)' > "$tmp/delta.txt"
 bash scripts/pr-files.sh --added "$PR" > "$tmp/added.txt"
-node --experimental-strip-types scripts/catch-up-tests.ts "$map" "$tmp/changed.txt" "$tmp/delta.txt" "$tmp/added.txt"
+node --experimental-strip-types scripts/ci/catch-up-tests.ts "$map" "$tmp/changed.txt" "$tmp/delta.txt" "$tmp/added.txt"

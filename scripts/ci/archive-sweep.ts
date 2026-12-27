@@ -4,11 +4,11 @@
 // coverage, screenshot shards and test maps come back from any commit, so
 // they are left to expire. archive-sweep.yml runs it daily and by hand:
 //
-//   ARTIFACTS_TOKEN=... GH_TOKEN=... node --experimental-strip-types scripts/archive-sweep.ts
+//   ARTIFACTS_TOKEN=... GH_TOKEN=... node --experimental-strip-types scripts/ci/archive-sweep.ts
 //
 // One release per workflow run and kind, holding each artifact as its zip,
 // tagged `<kind>-<branch>-<sha7>-<run>-sweep`. A run that already has a
-// release of that kind (from here or from scripts/archive-run.sh) is skipped,
+// release of that kind (from here or from scripts/ci/archive-run.sh) is skipped,
 // so reruns resume where a timed-out sweep stopped.
 
 import { execFileSync } from "node:child_process";
@@ -211,7 +211,7 @@ function main(): void {
       const notes = [
         `Branch \`${b.branch}\` at ${server}/${src}/commit/${b.sha}`,
         `Run: ${server}/${src}/actions/runs/${b.runId}`,
-        `Artifacts: ${b.artifacts.map((a) => a.name).join(", ")} (archived by scripts/archive-sweep.ts)`,
+        `Artifacts: ${b.artifacts.map((a) => a.name).join(", ")} (archived by scripts/ci/archive-sweep.ts)`,
       ].join("\n");
       gh(
         [

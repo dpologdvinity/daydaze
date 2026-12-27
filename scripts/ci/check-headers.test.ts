@@ -22,7 +22,7 @@ test("hasHeader rejects code first and empty files", () => {
 
 test("trackedCodeFiles includes top-level and nested files across watched directories", () => {
   const files = trackedCodeFiles();
-  assert.ok(files.includes("scripts/check-headers.ts"));
+  assert.ok(files.includes("scripts/ci/check-headers.ts"));
   assert.ok(files.includes("server/src/authLimits.ts"));
   assert.ok(files.includes("tests/city.spec.ts"));
 });

@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
-import pkg from "../package.json" with { type: "json" };
+import pkg from "../../package.json" with { type: "json" };
 
 /** Module specifier of `import x from "m"`, a multi-line import's closing `} from "m"`, or `import "m"`. */
 const SPECIFIER =

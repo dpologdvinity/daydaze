@@ -1,4 +1,4 @@
-// Tests for scripts/check-coverage.ts: lcov parsing, per-directory totals and
+// Tests for scripts/ci/check-coverage.ts: lcov parsing, per-directory totals and
 // the minimum check, using small hand-written lcov reports.
 
 import assert from "node:assert/strict";

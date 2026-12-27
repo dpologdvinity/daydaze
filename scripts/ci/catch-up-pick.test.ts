@@ -1,4 +1,4 @@
-// Tests for scripts/catch-up-pick.sh: the delta it hands the catch-up
+// Tests for scripts/ci/catch-up-pick.sh: the delta it hands the catch-up
 // selection runs from the tested base to the main the test merge was made with
 // (the test-merge commit's first parent, which holds the head's p2 and may be
 // newer), so main commits between p2 and that main are cross-checked too.
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const SCRIPT = fileURLToPath(new URL("./catch-up-pick.sh", import.meta.url));
-const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
+const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 const scenarios = [
   {
