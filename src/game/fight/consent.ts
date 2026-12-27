@@ -100,9 +100,9 @@ export function validFightMoveTime(
 }
 
 /**
- * Align a delayed move onto the receiver's clock when it still falls within
- * the allowed lag window. Returns null if the move or simulation clock is out
- * of bounds.
+ * Align a delayed move onto the receiver's clock strictly after already-
+ * simulated events when it still falls within the allowed lag window. Returns
+ * null if the move or rebased timestamp is out of bounds.
  */
 export function rebaseFightMoveTime(
   at: number,
@@ -110,13 +110,15 @@ export function rebaseFightMoveTime(
   serverNow: number,
   maxLag: number,
 ): number | null {
+  const commitAt = at <= simulated ? simulated + 1 : at;
   if (
     at > serverNow + 250 ||
     at < serverNow - maxLag ||
-    simulated > serverNow + 250
+    commitAt > serverNow + 250 ||
+    commitAt > at + maxLag
   )
     return null;
-  return Math.max(at, simulated);
+  return commitAt;
 }
 
 /** Commit a proposed move only for the active peer and identical input. */
