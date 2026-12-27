@@ -1,6 +1,6 @@
 # src/client/world/dev
 
-The dev panel (press `` ` `` in development). It is dev-only: `../DevTools.tsx` loads it through `import.meta.env.DEV` dynamic imports so production never ships it. Every control and handle is documented in `docs/dev-tools.md`.
+The dev panel (press `` ` `` in development). It is dev-only: `../DevTools.tsx` loads it through `import.meta.env.DEV` dynamic imports so production never ships it. Every control and handle is documented in `docs/guides/dev-tools.md`.
 
 ## Files
 

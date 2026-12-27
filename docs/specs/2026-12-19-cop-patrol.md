@@ -57,4 +57,4 @@ older Workers reject the new job ID. Deployment still requires owner approval.
 Patrols wait 10 seconds after settlement before another can start. Cross-tab
 spacing and safe retries for all paid jobs remain tracked in #960. Results
 remain client-reported under the existing bounded trust model in
-`docs/security.md`; this slice does not add server replay of minigames.
+`docs/guides/security.md`; this slice does not add server replay of minigames.

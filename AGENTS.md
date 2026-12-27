@@ -73,7 +73,7 @@ move; the `walkStrip` shots in `scripts/screenshots.ts` use it).
 In development, `` ` `` opens the dev panel (stats, wireframe, free cam,
 room/game/event jumps, a live hour, inspector, scene tree) and `__dd` in the
 console holds the scene, renderer and player; every control, handle and URL
-flag is in `docs/dev-tools.md`. It is dev-only: keep its call sites behind
+flag is in `docs/guides/dev-tools.md`. It is dev-only: keep its call sites behind
 `import.meta.env.DEV` dynamic imports so production never ships it.
 
 ## Online
@@ -83,7 +83,7 @@ or when `/api` is unreachable, the game stays single-player, so offline tests
 never touch the network. In development run `npm run dev:server` next to Vite
 (`vite.config.ts` proxies `/api` and `/ws`; set `WORKER_PORT` if 8787 is taken).
 A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
-(`server/wrangler.jsonc`). Threat model and known gaps: `docs/security.md`.
+(`server/wrangler.jsonc`). Threat model and known gaps: `docs/guides/security.md`.
 
 ## Rules
 
@@ -216,7 +216,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - Browser tests: `gh workflow run browser-test.yml --ref <branch> -f grep="<test title>"`.
   - Screenshots: `gh workflow run screenshots.yml --ref <branch> -f shots="<tokens>"`
     (registry names, raw queries like `room=city&at=10,5&turn=4`, `spot=<building>&view=full`,
-    or `tour`; see `docs/dev-tools.md`). The run's summary page shows every
+    or `tour`; see `docs/guides/dev-tools.md`). The run's summary page shows every
     shot inline; so does
     `https://github.com/dpologdvinity/daydaze/tree/screenshots/<branch-with-dashes>`
     (JPEGs), and `gh run download <id> -n screenshots` gets the PNGs.

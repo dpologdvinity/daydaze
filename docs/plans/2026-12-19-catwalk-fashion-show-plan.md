@@ -73,7 +73,7 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: M`.
   test two awards in a row both post.
 
 - `src/client/city/eventClocks.ts`: `?theme=<id>` override, exported as
-  `themeNow(): FashionTheme`, documented in `docs/dev-tools.md`.
+  `themeNow(): FashionTheme`, documented in `docs/guides/dev-tools.md`.
 - `src/client/rooms/catwalk/session.ts`: wrap `createRoutineSession` so that
   when the routine reaches `over` it records `{ theme, verdict, match, fit }`
   in the session store (theme read at `start`), calls `npcVerdict` at walk start with the
@@ -150,7 +150,7 @@ Labels: `model: sonnet`, `effort: high`, `priority: *`, `size: M`.
   receives every decoded message; verify with the type check CI runs. The
   tally is not persisted across hibernation (spec: Online); add a note to the
   test list that a missing walk is dropped silently.
-- `docs/security.md`: one paragraph on the vote: what the server checks,
+- `docs/guides/security.md`: one paragraph on the vote: what the server checks,
   what a forged vote can and cannot do.
 - Acceptance: `server/src` tests green; `npm run smoke:server` still passes.
 
