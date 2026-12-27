@@ -1,6 +1,6 @@
 // Unarmed combat on a millisecond clock. Hits, stamina and knockdowns are
 // resolved here so NPC bouts and consensual multiplayer challenges share rules.
-import { reactionSeconds } from "../reactions.ts";
+import { reactionSeconds } from "../social/reactions.ts";
 
 export const FIGHT_MOVES = ["shove", "jab", "guard", "dodge"] as const;
 export type FightMove = (typeof FIGHT_MOVES)[number];
