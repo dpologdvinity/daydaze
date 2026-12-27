@@ -3,7 +3,7 @@
 // Sources: Poly Haven (api.polyhaven.com) and ambientCG (ambientcg.com/api).
 // Both publish under CC0. Existing sets are skipped; delete a folder to
 // refetch it. Downloads land in art/textures/.cache/ (git-ignored).
-//   node --experimental-strip-types scripts/fetch-textures.ts [id...]
+//   node --experimental-strip-types scripts/assets/fetch-textures.ts [id...]
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import { chromium } from "@playwright/test";
 
 // TEXTURE_SIZE=1024 for the real-city facade and road sets, 512 otherwise
 const SIZE = Number(process.env.TEXTURE_SIZE ?? 512);
-const ROOT = join(import.meta.dirname, "..");
+const ROOT = join(import.meta.dirname, "../..");
 const CACHE = join(ROOT, "art", "textures", ".cache");
 const OUT = join(ROOT, "public", "textures");
 

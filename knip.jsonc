@@ -9,6 +9,7 @@
     "src/client/rooms/shared/game3d/kit.tsx",
     "src/client/ui/kit/index.ts",
     "scripts/*.{ts,mjs}",
+    "scripts/assets/*.{ts,mjs}",
     "scripts/mixamo-downloads/*.{js,mjs}",
     "server/scripts/*.mjs",
     "tests/*.ts",
@@ -26,7 +27,7 @@
   ],
   // a constant exported for tests' sake but used in its own file is fine
   "ignoreExportsUsedInFile": true,
-  // system tool called by scripts/gen-sounds.mjs
+  // system tool called by scripts/assets/gen-sounds.mjs
   "ignoreBinaries": ["ffmpeg"],
   // sharp is pinned via package.json overrides and only used by scripts/capture-city-map.ts
   "ignoreDependencies": ["sharp"],

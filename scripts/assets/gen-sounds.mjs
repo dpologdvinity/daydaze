@@ -4,8 +4,8 @@
 // (MP3 when ffmpeg is missing). Ids that already have a file are skipped, so
 // rerunning only fills gaps; the game never calls the API.
 //
-//   bash scripts/with-env.sh node scripts/gen-sounds.mjs          # sound effects
-//   bash scripts/with-env.sh node scripts/gen-sounds.mjs --music  # music beds too
+//   bash scripts/with-env.sh node scripts/assets/gen-sounds.mjs          # sound effects
+//   bash scripts/with-env.sh node scripts/assets/gen-sounds.mjs --music  # music beds too
 //
 // The SDK reads ELEVENLABS_API_KEY from the environment (scripts/with-env.sh
 // loads it from the git-ignored .env); the key never appears in code or output.

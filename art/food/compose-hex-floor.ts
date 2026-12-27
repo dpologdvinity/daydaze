@@ -4,7 +4,7 @@
 // (black, hex_tile_black). The white set is the field; staggered black
 // rosettes (discs of about two hexagons) are cut in from the black set, on a
 // lattice that wraps, so the tile repeats seamlessly. The normal and roughness
-// maps are the white set's. Run after `node scripts/fetch-textures.ts
+// maps are the white set's. Run after `node scripts/assets/fetch-textures.ts
 // hex_tile_white hex_tile_black`: `node art/food/compose-hex-floor.ts`.
 
 import { copyFileSync, mkdirSync } from "node:fs";

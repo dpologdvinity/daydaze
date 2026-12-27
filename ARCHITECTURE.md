@@ -67,7 +67,7 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
   lines, manholes, drains and bollards, and `city/StreetPieces.tsx` merges
   them into two meshes (paint on the kit's decal atlas, solids in concrete)
   on every plan reload. Block interiors are filled by an infill plan
-  (`game/city/infill.ts`, run at build time by `scripts/gen-infill.ts` into
+  (`game/city/infill.ts`, run at build time by `scripts/assets/gen-infill.ts` into
   `infill.generated.ts`; `infill.test.ts` fails when it is stale): it finds
   the gaps (clear of every surface, building and solid, on a 2 m grid), cuts
   the big ones into sub-blocks by 6 m service lanes, and builds each as two
@@ -245,7 +245,7 @@ The 3D doll is built in Blender from MakeHuman's CC0 assets
 `public/models/doll/`: the body, then hair, garments (`<slot>-<id>.glb`,
 `doll_outfits.py`), swimsuits and shoes as separate parts, each with a
 man's fit (`-m`) and a far-LOD twin (`-lo`). Textures are CC0 PBR sets fetched by
-`scripts/fetch-textures.ts`. The doll's skeleton is Mixamo's 52 bones
+`scripts/assets/fetch-textures.ts`. The doll's skeleton is Mixamo's 52 bones
 (MPFB2's CC0 rig); `art/doll/blender/mocap.py` retargets Mixamo clips onto
 it (and Quaternius' CC0 Universal Animation Library) into
 `public/models/doll/anims.glb` plus one on-demand `anims-<pack>.glb` per pack
