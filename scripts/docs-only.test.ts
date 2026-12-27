@@ -26,7 +26,7 @@ test("workflows other than the browser suites' own, scripts, art and tool config
       ".github/workflows/ci.yml",
       ".github/workflows/autofix.yml",
       "scripts/land.sh",
-      "scripts/record.ts",
+      "scripts/shots/record.ts",
       "art/doll/blender/build_doll.py",
       "art/doll/textures/skin.png",
       "eslint.config.mjs",

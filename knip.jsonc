@@ -12,6 +12,7 @@
     "scripts/appearance/*.{ts,mjs}",
     "scripts/assets/*.{ts,mjs}",
     "scripts/mixamo-downloads/*.{js,mjs}",
+    "scripts/shots/*.{ts,mjs}",
     "server/scripts/*.mjs",
     "tests/*.ts",
     "tests/config/playwright*.config.ts",

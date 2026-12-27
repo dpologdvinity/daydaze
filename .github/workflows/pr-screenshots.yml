@@ -1,13 +1,13 @@
 name: PR screenshots
 # Opt-in: a PR captures shots only when its description asks, with a line
 # like `Shots: city-day room=city&at=10,5` or `Shots: auto` (the file-based
-# pick, scripts/pr-shots.ts). No line, or `Shots: none`, captures nothing and
+# pick, scripts/shots/pr-shots.ts). No line, or `Shots: none`, captures nothing and
 # passes the gate; authors may attach their own screenshots instead. Editing
-# the description re-runs this workflow (scripts/pr-shot-request.ts).
+# the description re-runs this workflow (scripts/shots/pr-shot-request.ts).
 # Every PR reports the required screenshot-review check. Requested shots
 # also need approval of the capture from this run's test merge commit, unless
 # the head only merges main into an already approved PR and what main brought
-# in cannot change its shots (scripts/shot-carry-over.ts): then that earlier
+# in cannot change its shots (scripts/shots/shot-carry-over.ts): then that earlier
 # approval carries over. A passing run with shots uploads `shot-approval`.
 # "Re-run failed jobs" recaptures on the same test merge commit and head (a
 # re-run reuses both), so a flaky capture needs no new commit. A re-run whose
@@ -54,12 +54,12 @@ jobs:
           # untrusted text: only read by pr-shot-request.ts, which passes on safe tokens
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          request=$(node --experimental-strip-types scripts/pr-shot-request.ts)
+          request=$(node --experimental-strip-types scripts/shots/pr-shot-request.ts)
           if [[ "$request" == auto ]]; then
             # Compare the checked-out test merge to its base parent. A live
             # PR diff can switch heads while the queued run still uses this SHA.
             git diff --no-renames -U0 HEAD^1 HEAD > /tmp/pr.diff
-            shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/pr-shots.ts --diff-file /tmp/pr.diff)
+            shots=$(git diff --no-renames --name-only -z HEAD^1 HEAD | node --experimental-strip-types scripts/shots/pr-shots.ts --diff-file /tmp/pr.diff)
           else
             shots="$request"
           fi
@@ -82,7 +82,7 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR: ${{ github.event.pull_request.number }}
           SHOTS: ${{ steps.pick.outputs.shots }}
-        run: bash scripts/shot-carry-over.sh "$HEAD_SHA" "$SHOTS" | tee -a "$GITHUB_OUTPUT"
+        run: bash scripts/shots/shot-carry-over.sh "$HEAD_SHA" "$SHOTS" | tee -a "$GITHUB_OUTPUT"
   shots:
     needs: pick
     # A re-run of failed jobs recaptures the same head (replacing the

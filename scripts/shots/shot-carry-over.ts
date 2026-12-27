@@ -2,9 +2,9 @@
 // diff is unchanged and each file from main is known to be safe or maps to
 // shots outside the PR's set. Changes to the capture tools always recapture.
 //
-//   node --experimental-strip-types scripts/shot-carry-over.ts \
+//   node --experimental-strip-types scripts/shots/shot-carry-over.ts \
 //     <patch-id> "<pr shots>" <delta-files.txt> <approvals-dir> [<pr-file-count>]
-//   node --experimental-strip-types scripts/shot-carry-over.ts \
+//   node --experimental-strip-types scripts/shots/shot-carry-over.ts \
 //     runs <runs.json> <owner/repo> <p1-sha> <pr-number>
 //
 // The second form prints the ids of the earlier runs whose approval may be
@@ -17,9 +17,9 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { COMPARE_CAP } from "./catch-up-tests.ts";
-import { isClientSpec } from "./client-specs.ts";
-import { isDocsOnly } from "./docs-only.ts";
+import { COMPARE_CAP } from "../catch-up-tests.ts";
+import { isClientSpec } from "../client-specs.ts";
+import { isDocsOnly } from "../docs-only.ts";
 import { knownShots, MAX_SHOTS, pickShots } from "./pr-shots.ts";
 
 /** An earlier approved run: the PR diff it approved and the run's id. */
@@ -32,7 +32,7 @@ export interface Approved {
  * its queries, the capture workflow, the renderer's dependencies and build).
  * pickShots maps none of them, yet a change to one can alter every shot. */
 const CAPTURE_INPUTS =
-  /^(scripts\/(screenshots|wait-for-frames|shot-plan|lineup-shot|pr-shots)\.ts|\.github\/workflows\/(pr-)?screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
+  /^(scripts\/shots\/(screenshots|shot-plan|lineup-shot|pr-shots)\.ts|scripts\/wait-for-frames\.ts|\.github\/workflows\/(pr-)?screenshots\.yml|package(-lock)?\.json|vite\.config\.ts|index\.html)$/;
 
 /** The run id of the approved run with the PR's patch id, unless the files
  * main brought in touch one of the PR's shots (or there is no such run). */
@@ -177,7 +177,7 @@ if (import.meta.main && process.argv[2] === "runs") {
     prShots,
     deltaFiles,
     readApproved(dir, prShots),
-    knownShots(readFileSync("scripts/screenshots.ts", "utf8")),
+    knownShots(readFileSync("scripts/shots/screenshots.ts", "utf8")),
     Number(count ?? 0),
   );
   console.error(

@@ -9,7 +9,7 @@
 - Render budget on the low tier: under 250 draw calls, under 300k triangles (the city is already ~270-300k on low, so new city content must be near-free on low: LOD/cull/instancing), at most 4 lights. Allocate nothing inside useFrame.
 - TDD for pure logic in src/game/ (Node test runner, `node --test`), TypeScript strict, no `any`, every file has a header comment like its neighbors, American spelling.
 - Playwright: always set a unique PORT (e.g. `PORT=<your Vite port + 100>`), because 5195 is often taken by someone else's server and the run then fails instantly.
-- Browser runs (screenshots and Playwright) use SwiftShader. Start your own Vite dev server on your assigned port (`npm run dev -- --port <PORT> > /tmp/vite-<PORT>.log 2>&1 &`), and run screenshots with `BASE_URL=http://localhost:<PORT> node --experimental-strip-types scripts/screenshots.ts <shot>` (one shot per process; it prints draw calls and triangles; add a shot to scripts/screenshots.ts if you need a new view). LOOK at every screenshot (Read the PNG) and judge it honestly against the owner's verdict. Stop your dev server by PID when done (find it with `ss -ltnp | grep <PORT>`); never `pkill -f`.
+- Browser runs (screenshots and Playwright) use SwiftShader. Start your own Vite dev server on your assigned port (`npm run dev -- --port <PORT> > /tmp/vite-<PORT>.log 2>&1 &`), and run screenshots with `BASE_URL=http://localhost:<PORT> node --experimental-strip-types scripts/shots/screenshots.ts <shot>` (one shot per process; it prints draw calls and triangles; add a shot to scripts/shots/screenshots.ts if you need a new view). LOOK at every screenshot (Read the PNG) and judge it honestly against the owner's verdict. Stop your dev server by PID when done (find it with `ss -ltnp | grep <PORT>`); never `pkill -f`.
 - Before finishing: run targeted unit tests (`nice -n 19 node --experimental-strip-types --test <file>`) and `npx prettier --write` on your files; do not run `npm run verify` locally (CI runs lint, tests, typecheck and build on GitHub). Commit on your branch with Conventional Commits, small and logical. Never commit secrets: .mcp.json, .codex/config.toml, .env, .claude/settings.local.json and .superpowers/ stay git-excluded. Never push to `main` and never deploy.
 - Final report (your last message): what you built, before/after screenshots paths and their draw calls/triangles on low, commit SHAs, test results, anything unfinished or that the owner must download (Sketchfab/itch need the owner).
 - Credits: every downloaded asset gets a row in docs/assets.md (5 columns: Title | Author | License | URL | Used for, in the right group table) AND an identical entry in src/game/credits.ts; src/game/credits.test.ts fails if they differ. Get these files from `origin/main` (merge only if you have a conflict).
@@ -45,11 +45,11 @@ If a client browser shard is canceled right after its last test passes, check
 whether the job reached its 60-minute cap before publishing its results. If it
 did, rerun the failed jobs with `gh run rerun <id> --failed`.
 
-Use the local lock only for SCREENSHOTS (scripts/screenshots.ts) and keep each hold under ~10 minutes. Grep only the 1-2 exact tests your change touches — never broad words like "park" or "seat".
+Use the local lock only for SCREENSHOTS (scripts/shots/screenshots.ts) and keep each hold under ~10 minutes. Grep only the 1-2 exact tests your change touches — never broad words like "park" or "seat".
 Screenshots on GitHub too (works, ~2 min):
 
 ```bash
-gh workflow run screenshots.yml --ref <branch> -f shots="<name> <name>"   # names from scripts/screenshots.ts
+gh workflow run screenshots.yml --ref <branch> -f shots="<name> <name>"   # names from scripts/shots/screenshots.ts
 id=$(gh run list --workflow screenshots.yml --branch <branch> -L 1 --json databaseId -q '.[0].databaseId'); gh run watch $id --interval 60 --exit-status; gh run download $id -n screenshots -D /tmp/shots-$id
 ```
 

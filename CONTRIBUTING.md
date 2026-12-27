@@ -26,7 +26,7 @@ screenshots), `?debug=1` (room jump buttons), `?online=1`.
 Press `` ` `` in the running game for the dev panel: draw calls and FPS,
 wireframe, a free camera, jumps to any room, game or event, a live clock, an
 object inspector, a scene tree and render controls. It only exists in
-development. [docs/dev-tools.md](docs/dev-tools.md) explains each control,
+development. [docs/guides/dev-tools.md](docs/guides/dev-tools.md) explains each control,
 the `__dd` console handles and every URL flag.
 
 ## Checks

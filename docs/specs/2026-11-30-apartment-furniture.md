@@ -30,7 +30,7 @@ Built in three slices, one pull request each.
   and decor and Wall groups. Kitchen and Bath pieces follow with the
   hardware-store room (Not built).
 - **Buying** goes through `spend` (`wallet.ts`) like every shop. Coins and
-  purchases are client-owned today (`docs/security.md` "Known gaps"), so the
+  purchases are client-owned today (`docs/guides/security.md` "Known gaps"), so the
   server only checks the shape and size of the save.
 
 ### Slice 2: things work like real life
@@ -73,7 +73,7 @@ read by one generic client hook; no per-piece components.
   switched-off list (`pieces`, also sent to those who arrive later). Anything
   else is dropped. Only switches are shared: the fridge, oven and sinks stay
   personal and local. `use` has its own rate limit.
-- `docs/security.md` gets an "Apartments" bullet under "What is protected"
+- `docs/guides/security.md` gets an "Apartments" bullet under "What is protected"
   listing the above.
 
 ## Constraints

@@ -182,7 +182,7 @@ the NPC verdict so an empty room is not a dead room.
 Trust: everything from the network passes `decodeClientMessage` /
 `decodeServerMessage` and the `RoomCore` rules above; the only client-trusted
 number is the final fit score the client posts for coins, which is the same
-trust level as every other prize today (`docs/security.md`: coins are
+trust level as every other prize today (`docs/guides/security.md`: coins are
 client-owned). **Fame XP is not paid for `fit-check`:** the progress endpoint only sees
 the client's number, and `parseScoreSubmission` and `isPlausibleScore` accept
 any finite score up to 85 × `PLAUSIBLE_FACTOR`, so a forged 85 would earn S-grade
@@ -278,7 +278,7 @@ the existing moderated name tags.
   `Fit` and a grade; assert `data-fit-score` on the card. Online: extend
   `tests/online.spec.ts` with two players, one walks, the other sees the
   strip, taps Slay, the walker's card shows `1 Slay`.
-- Screenshots: `ROOM_SHOTS`/`scripts/screenshots.ts` already have `catwalk`
+- Screenshots: `ROOM_SHOTS`/`scripts/shots/screenshots.ts` already have `catwalk`
   and the `fashion-show` night; add one query `room=catwalk&theme=y2k` so the
   theme banner is reviewed.
 
