@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { use, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
-import type { Jewelry } from "../../../game/jewelry.ts";
+import type { Jewelry } from "../../../game/avatar/jewelry.ts";
 import { isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { useGraphics, useDetail, useQuality } from "../../world/quality.ts";
 import {

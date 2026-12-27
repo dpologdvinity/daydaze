@@ -16,7 +16,7 @@ import {
   TROPHY_DISPLAY,
 } from "../../game/events/catwalk.ts";
 import type { DialogueContext } from "../../game/dialogue/types.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";

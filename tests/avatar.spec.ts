@@ -1,6 +1,6 @@
 // Playwright end-to-end tests for the dressing room, character lab, closet and saved looks.
 import { expect, test } from "@playwright/test";
-import { BROWS } from "../src/game/look.ts";
+import { BROWS } from "../src/game/avatar/look.ts";
 import {
   STILL,
   VELVET,

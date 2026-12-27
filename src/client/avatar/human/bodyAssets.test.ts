@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { Vector3 } from "three";
 import { GLTFLoader, MeshoptDecoder } from "three-stdlib";
 import { readGlb } from "../../../../scripts/pruneMorphs.ts";
-import { FACE_SLIDERS, SHOES } from "../../../game/look.ts";
-import { garmentAsset, GARMENTS } from "../../../game/wardrobe.ts";
+import { FACE_SLIDERS, SHOES } from "../../../game/avatar/look.ts";
+import { garmentAsset, GARMENTS } from "../../../game/avatar/wardrobe.ts";
 import { isSkinnedMesh } from "../../world/guards.ts";
 
 test("both human bodies and their distance models carry every facial slider", () => {

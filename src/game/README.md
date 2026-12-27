@@ -110,6 +110,7 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 
 | Folder                                            | What it holds                                   |
 | ------------------------------------------------- | ----------------------------------------------- |
+| [`avatar/`](avatar/README.md)                     | Body, face, hair, closet, wardrobe and looks.   |
 | [`cards/`](cards/README.md)                       | Crazy Eights, solo and online.                  |
 | [`city/`](city/README.md)                         | The open city: layout, traffic, clock, events.  |
 | [`crime/`](crime/README.md)                       | Shoplifting and the crime record.               |

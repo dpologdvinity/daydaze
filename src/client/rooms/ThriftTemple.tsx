@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import { dayOf } from "../../game/economy/challenges.ts";
-import { OUTFITS, type Look } from "../../game/look.ts";
+import { OUTFITS, type Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { thriftFind } from "../../game/economy/shop.ts";
 import {

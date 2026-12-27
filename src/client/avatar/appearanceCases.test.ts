@@ -2,15 +2,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appearanceCases, appearanceCaseForModel } from "./appearanceCases.ts";
-import { BODY_TRAITS } from "../../game/body.ts";
-import { GAITS } from "../../game/gaits.ts";
-import * as look from "../../game/look.ts";
+import { BODY_TRAITS } from "../../game/avatar/body.ts";
+import { GAITS } from "../../game/avatar/gaits.ts";
+import * as look from "../../game/avatar/look.ts";
 import {
   GARMENTS,
   garmentAvailable,
   SLOTS,
   wearOf,
-} from "../../game/wardrobe.ts";
+} from "../../game/avatar/wardrobe.ts";
 import {
   JEWELRY,
   JEWELRY_GROUPS,
@@ -19,7 +19,7 @@ import {
   piecesFor,
   jewelryOf,
   slotsFor,
-} from "../../game/jewelry.ts";
+} from "../../game/avatar/jewelry.ts";
 
 test("ids are unique safe filenames and both builds cover the same choices", () => {
   const cases = appearanceCases();

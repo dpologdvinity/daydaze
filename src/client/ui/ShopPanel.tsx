@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import { playSoundFile } from "../../audio/soundFiles.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import {
   itemLabel,
   itemsIn,

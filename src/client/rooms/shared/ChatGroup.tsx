@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { mix } from "../../../game/dance/idlePlan.ts";
 import { beatAt, type Group } from "../../../game/dance/conversation.ts";
 import { isDanceMoveId, type DanceMoveId } from "../../../game/dance/moves.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useReducedMotion } from "../../motion.ts";
 

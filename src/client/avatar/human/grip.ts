@@ -11,7 +11,7 @@
 // toward the palm (the side the thumb sits on).
 
 import * as THREE from "three";
-import type { Grip } from "../../../game/wardrobe.ts";
+import type { Grip } from "../../../game/avatar/wardrobe.ts";
 
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"] as const;
 

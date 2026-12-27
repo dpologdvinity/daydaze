@@ -20,8 +20,8 @@ import {
   wearIn,
   type JewelryKind,
   type JewelrySide,
-} from "../../game/jewelry.ts";
-import type { Look } from "../../game/look.ts";
+} from "../../game/avatar/jewelry.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { HAIR_KINDS } from "../avatar/human/jewelryParts.ts";
 import { Chips } from "./controls.tsx";
 import {

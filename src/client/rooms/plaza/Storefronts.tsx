@@ -7,7 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { Batch } from "../shared/batch.ts";
 import { Cocktail } from "../shared/Cocktail.tsx";

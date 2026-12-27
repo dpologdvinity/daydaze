@@ -49,7 +49,7 @@ import {
 } from "../../game/npcBodies.ts";
 import { getCityStatics } from "./cityStaticStore.ts";
 import { hash } from "../../game/city/hash.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { hdr } from "../rooms/shared/materials.ts";
 import { useReducedMotion } from "../motion.ts";

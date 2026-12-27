@@ -24,7 +24,7 @@ import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { isDanceMoveId, type DanceMoveId } from "../../../game/dance/moves.ts";
-import { bodyOf, type Look, type Mood } from "../../../game/look.ts";
+import { bodyOf, type Look, type Mood } from "../../../game/avatar/look.ts";
 import { ColdNpc } from "../../world/ColdNpc.tsx";
 import {
   loadDialogue,
