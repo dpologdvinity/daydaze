@@ -3009,7 +3009,6 @@ export const INFILL_YARDS: readonly InfillYardTuple[] = [
   ["lot", "fairground", 216.8, 210.8, 241.3, 237.3],
   ["garden", "arts-district", 126.8, -243.2, 139.3, -223.2],
   ["garden", "arts-district", 126.8, -221.7, 139.3, -196.7],
-  ["lot", "little-manila", -215.2, 12.8, -194.7, 39.3],
 ];
 
 export const INFILL_LANES: readonly InfillLaneTuple[] = [
