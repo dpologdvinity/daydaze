@@ -2,7 +2,7 @@
 // planet and the stars (a CC-BY planet and star sphere, public/models/space-*),
 // the DJ plays from a stage in front of it, LED tiles pulse on the floor, the
 // soda bar and the lounge are built from Quaternius' CC0 Sci-Fi Essentials
-// props. Layout comes from src/game/orbit.ts. The bartender's tap pours a
+// props. Layout comes from src/game/venues/nightlife/orbit.ts. The bartender's tap pours a
 // mocktail (drink() is a toast at 13+).
 
 import { useGLTF } from "@react-three/drei";

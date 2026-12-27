@@ -4,9 +4,9 @@ import {
   BODY_TRAITS,
   DEFAULT_BODY,
   type BodyShape,
-} from "../../game/body.ts";
-import { BROW_COLORS } from "../../game/brows.ts";
-import { GAITS } from "../../game/gaits.ts";
+} from "../../game/avatar/body.ts";
+import { BROW_COLORS } from "../../game/avatar/brows.ts";
+import { GAITS } from "../../game/avatar/gaits.ts";
 import {
   JEWELRY_GROUPS,
   JEWELRY_SIDES,
@@ -18,7 +18,7 @@ import {
   slotsFor,
   type JewelrySide,
   wearIn,
-} from "../../game/jewelry.ts";
+} from "../../game/avatar/jewelry.ts";
 import {
   BEARDS,
   BINDIS,
@@ -81,7 +81,7 @@ import {
   type Body,
   type Makeup,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   GARMENTS,
   garmentAvailable,
@@ -91,7 +91,7 @@ import {
   outfitWear,
   putOn,
   type Garment,
-} from "../../game/wardrobe.ts";
+} from "../../game/avatar/wardrobe.ts";
 
 export type Framing =
   | "face"

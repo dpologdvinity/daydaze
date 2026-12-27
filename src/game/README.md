@@ -35,81 +35,54 @@ Pure, tested game logic: rooms and their layouts, the rules of every minigame, t
 
 ### Venue layouts
 
-One layout per venue, shared by the room's floor and blockers in `rooms.ts` and the 3D scene. Pure data. See [src/client/rooms](../client/rooms/README.md) for the corresponding scene components and room-specific client code.
+Most venue layout modules live under [`venues/nightlife/`](venues/nightlife/README.md), [`venues/water/`](venues/water/README.md), [`venues/dining/`](venues/dining/README.md), and [`venues/outdoors/`](venues/outdoors/README.md) (plus `karaoke.ts` in [`karaoke/`](karaoke/README.md), `catwalk.ts` in [`events/`](events/README.md), and `hotelRooftop.ts`, `gridiron.ts`, and `drivingRange.ts` in [`minigames/`](minigames/README.md)). See [src/client/rooms](../client/rooms/README.md) for the corresponding scene components and room-specific client code.
 
-| File                                                                                                                                                                                         | What it does                                                                                                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `arcadeBar.ts`, `boardwalkArcade.ts`, `bowlingAlley.ts`, `rollerRink.ts`, `skatepark.ts`                                                                                                     | Arcades and active venues: Player 2, Boardwalk Arcade, Glow Bowl, the roller disco, Concrete Wave.                                                                         |
-| `backRoom.ts`, `jazzClub.ts`, `laNoche.ts`, `orbit.ts`, `rooftop.ts`, `sugarRush.ts`, `warehouse.ts`, `greenHaze.ts`, `hotelRooftop.ts`, `tikiBar.ts`, `wineBar.ts` (+ `nightlife.test.ts`)  | Bars and clubs: the Back Room, Midnight Horn, La Noche, Orbit 9, the Skylark, Sugar Rush, Bassline, Green Haze (18+), the Marquise Rooftop, the Coconut Grove, Cellar 214. |
-| `karaoke.ts`, `studio.ts`, `vinylVault.ts`, `musicRooms.ts` (+ `musicRooms.test.ts`)                                                                                                         | Music venues: the Karaoke Loft, Loft Studios, Vinyl Vault and the rooms where being high lifts the audio.                                                                  |
-| `espressoLab.ts`, `floristShop.ts`, `florist.ts` (+ `florist.test.ts`), `kamayanHall.ts`, `lune.ts`, `patisserie.ts`, `skateDiner.ts`, `driveIn.ts`, `market.ts`                             | Food and shops: Espresso Lab, Petal & Stem (and its bouquet rules), Kamayan Hall, Lune, Sucre, the Skate-Up Diner, the Starlite Drive-In, Skyline Supply.                  |
-| `bookshop.ts`, `galleria.ts`, `thriftTemple.ts`, `videoStore.ts`, `dealership.ts` (+ `dealership.test.ts`), `salon.ts`                                                                       | Retail: Dog-Ear Books, the Starlight Galleria, Thrift Temple, Rewind Video, Daydaze Motors, the Blowout Bar and Ink & Needle.                                              |
-| `gallery.ts`, `museum.ts` (+ `museum.test.ts`), `catwalk.ts` (+ `catwalk.test.ts`), `courtside.ts`, `dome.ts`, `gridiron.ts`, `gym.ts`, `stadium.ts`                                         | Culture and sport venues: Gallery 44, the museum, the Catwalk, Courtside Club, the Dome, the Gridiron, Flip City Gymnastics, Seaside Stadium.                              |
-| `drivingRange.ts`, `lagoonLinks.ts`, `marina.ts`, `mermaidCove.ts` (+ `mermaidCove.test.ts`), `openWater.ts` (+ `openWater.test.ts`), `surfShack.ts`, `waterPark.ts` (+ `waterPark.test.ts`) | Outdoor and water venues: the driving range, Lagoon Links, Starboard Marina, Mermaid Cove, Seaside Swim, Swell Surf Co., the Water Park.                                   |
-| `amusementPark.ts` (+ `amusementPark.test.ts`), `zoo.ts` (+ `zoo.test.ts`), `forest.ts` (+ `forest.test.ts`), `farm.ts` (+ `farm.test.ts`), `garden.ts` (+ `garden.test.ts`)                 | Parks and growing places: ride tuning and motion, the zoo's habitats, the Larkspur Forest Trail, Sunny Acres Farm, the Community Garden.                                   |
-| `ships.ts` (+ `ships.test.ts`), `yacht.ts` (+ `yacht.test.ts`)                                                                                                                               | The offshore fleet and the Starlight yacht cruise route.                                                                                                                   |
+| File                           | What it does                              |
+| ------------------------------ | ----------------------------------------- |
+| `nightlife.test.ts`            | Shared tests across the nightlife venues. |
+| `ships.ts` (+ `ships.test.ts`) | The offshore fleet routes and schedules.  |
 
 ### Minigame rules
 
-Each is a deterministic, seeded rule set the client's scene or HUD plays.
-
-| File                                                                                                                                                                                                                | What it does                                                                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bowling.ts`, `curling.ts`, `fieldGoal.ts`, `hoops.ts`, `minigolf.ts`, `penalty.ts`, `skate.ts`, `skeeBall.ts`, `surf.ts`, `tennis.ts`, `volleyball.ts`, `golfRange.ts`                                             | Sports: ten-pin bowling, curling, field goals, Hot Shots, mini golf, the penalty shootout, half-pipe, Skee-Ball, surfing, tennis, beach volleyball, the driving range swing.                                                                |
-| `gymnastics.ts`, `iceShow.ts`, `sealShow.ts`                                                                                                                                                                        | Cue-on-the-music routines judged like the gym's floor routine: gymnastics, the ice show, the seal show.                                                                                                                                     |
-| `cliffDive.ts`, `dive.ts`, `fishing.ts`, `reefSpotter.ts`, `safari.ts`, `sirenSong.ts`, `speedSlide.ts`, `waterGuns.ts`, `sushiCatch.ts`, `macaronTower.ts`, `winePour.ts`, `pottery.ts`, `nails.ts`, `painting.ts` | Water, wildlife and craft games: cliff diving, scuba, fishing, Reef Spotter, the safari photo hunt, Siren Song, the speed slide, water guns, Sushi Catch, the macaron tower, the wine pour, Clay Day, the nail station, the easel painting. |
-| `laserTag.ts` (+ `laserTag.test.ts`), `paintball.ts` (+ `paintball.test.ts`), `targetRange.ts` (+ `targetRange.test.ts`), `opponents.ts` (+ `opponents.test.ts`), `reactions.ts` (+ `reactions.test.ts`)            | Tag games with their arenas (Photon Zone laser tag, Splat City paintball, the target range), which clip each opponent plays, and how the doll reacts to a hit or trip.                                                                      |
-| `hauntedRun.ts`, `hauntedSets.ts`                                                                                                                                                                                   | The haunted house escape: the door choices and each depth's room set and scares.                                                                                                                                                            |
-| `karaokeGame.ts`, `karaokeDuet.ts`, `karaokeSongs.ts`, `karaokeTypes.ts`                                                                                                                                            | Karaoke: the melody lane game, duets over the `game` relay, the public-domain songbook (built from [`karaoke/book/`](karaoke/book/README.md)) and its types.                                                                                |
-| `orders.ts`, `barista.ts`, `boba.ts`, `haloHalo.ts`, `ramen.ts`, `feeding.ts`, `cookOff.ts`                                                                                                                         | Order stations: a shift of tickets built from a station's ingredients (coffee, boba, halo-halo, ramen, zoo feeding) and the two-cook Filipino cook-off.                                                                                     |
-| `danceOff.ts`, `triviaNight.ts`, `peerAction.ts`                                                                                                                                                                    | Dance-offs on the shared clock, the trivia night host's pad, and the 24-character action string other players see.                                                                                                                          |
+Deterministic, seeded minigame rule sets live in [`minigames/`](minigames/README.md), with hosted/timed shows and runs in [`events/`](events/README.md), karaoke rules and songbook in [`karaoke/`](karaoke/README.md) (built from [`karaoke/book/`](karaoke/book/README.md)), peer/reaction helpers in [`social/`](social/README.md), order tickets in [`economy/`](economy/README.md), barista/boba/feeding/safari/golfRange in [`venues/dining/`](venues/dining/README.md) and [`venues/outdoors/`](venues/outdoors/README.md), and nail colors in [`avatar/`](avatar/README.md).
 
 ### Economy, progress and saves
 
-| File                                                                                                     | What it does                                                                          |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `wallet.ts` (+ `wallet.test.ts`)                                                                         | The coin wallet: cap, starting balance and minigame payouts by grade.                 |
-| `prizes.ts` (+ `prizes.test.ts`)                                                                         | Grades (S to C), coin pay and personal bests for the sports and arcade games.         |
-| `shifts.ts`, `careers.ts`, `contracts.ts`, `challenges.ts` (+ tests)                                     | Paid short shifts, career ranks, the contracts board and the day's three challenges.  |
-| `shop.ts` (+ `shop.test.ts`)                                                                             | The clothing and beauty shops and Thrift Temple's daily find.                         |
-| `holdings.ts` (+ `holdings.test.ts`)                                                                     | Owned property and businesses with income that accrues over real time.                |
-| `garage.ts` (+ `garage.test.ts`), `records.ts` (+ `records.test.ts`), `vending.ts` (+ `vending.test.ts`) | Your cars, the vinyl records you own and the snack machines.                          |
-| `inventory.ts` (+ `inventory.test.ts`)                                                                   | The pouch of weed she buys or is given. Adult-tier only.                              |
-| `collections.ts`, `achievements.ts`, `achievementCatalog.ts`, `achievementTypes.ts` (+ tests)            | Albums, sets and stickers; the achievements engine and its handwritten catalog.       |
-| `streak.ts`, `streakCalendar.ts`, `streakSave.ts` (+ `streak.test.ts`)                                   | The daily streak: rules, what the panel shows and its saved shape.                    |
-| `save.ts` (+ `save.test.ts`)                                                                             | The local save: shape, localStorage key and a loader that salvages every valid field. |
-| `credits.ts` (+ `credits.test.ts`)                                                                       | Third-party sources shown in-game; must match `docs/assets.md`.                       |
-| `photo.ts` (+ `photo.test.ts`)                                                                           | Snapshots: what a saved photo is called and what is written under it.                 |
-| `party.ts`, `passenger.ts` (+ tests)                                                                     | Parties and car passengers, arranged over the `game` relay.                           |
-| `npcMemory.ts` (+ `npcMemory.test.ts`)                                                                   | What recurring NPCs remember about the player.                                        |
+Wallet, prizes, shifts, careers, contracts, challenges, shop, holdings, records, vending, inventory, collections, achievements, and streaks live in [`economy/`](economy/README.md); `garage.ts` is in [`venues/dining/`](venues/dining/README.md); `party.ts` and `npcMemory.ts` are in [`social/`](social/README.md).
+
+| File                                   | What it does                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `save.ts` (+ `save.test.ts`)           | The local save: shape, localStorage key and a loader that salvages every valid field. |
+| `credits.ts` (+ `credits.test.ts`)     | Third-party sources shown in-game; must match `docs/assets.md`.                       |
+| `photo.ts` (+ `photo.test.ts`)         | Snapshots: what a saved photo is called and what is written under it.                 |
+| `passenger.ts` (+ `passenger.test.ts`) | Car passengers, arranged over the `game` relay.                                       |
 
 ### Look and avatar
 
-| File                                                                                                                                                                   | What it does                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `look.ts` (+ `look.test.ts`)                                                                                                                                           | The doll's look: every closet catalog (skin, hair, makeup, shoes, face, piercings, swimsuits).             |
-| `wardrobe.ts` (+ `wardrobe.test.ts`)                                                                                                                                   | The mix-and-match wardrobe: garments by slot, layering rules and the short wear code.                      |
-| `closet.ts` (+ `closet.test.ts`), `body.ts` (+ `body.test.ts`), `brows.ts` (+ `brows.test.ts`), `beard.ts` (+ `beard.test.ts`), `nightLook.ts` (+ `nightLook.test.ts`) | Closet style tags and filters, body sliders, eyebrow designs, facial hair, and the look of a weekly night. |
-| `color.ts`                                                                                                                                                             | RGB color id check for colors arriving from storage and the network.                                       |
-| `gaits.ts` (+ `gaits.test.ts`)                                                                                                                                         | Walk styles.                                                                                               |
-| `hairModels.test.ts`, `headCoverings.test.ts`                                                                                                                          | Check every hair style and head covering has its 3D models.                                                |
-| `pet.ts` (+ `pet.test.ts`), `creature.ts` (+ `creature.test.ts`), `creatures.ts`, `crowd.ts` (+ `crowd.test.ts`)                                                       | The adopted pet, animal behavior, the animated creature models and the baked crowd looks.                  |
-| `meshyModels.ts` (+ `meshyModels.test.ts`), `artworks.ts` (+ `artworks.test.ts`)                                                                                       | Meshy models loaded by name and the paintings and posters on show.                                         |
+Body, face, hair, closet, wardrobe, fabrics, jewelry, nails, gaits, and starter looks live in [`avatar/`](avatar/README.md); `nightLook.ts` is in [`venues/nightlife/`](venues/nightlife/README.md); `pet.ts`, `creature.ts`, `creatures.ts`, and `artworks.ts` are in [`venues/outdoors/`](venues/outdoors/README.md); `crowd.ts` is in [`social/`](social/README.md).
+
+| File                                          | What it does                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| `color.ts`                                    | RGB color id check for colors arriving from storage and the network. |
+| `hairModels.test.ts`, `headCoverings.test.ts` | Check every hair style and head covering has its 3D models.          |
+| `meshyModels.ts` (+ `meshyModels.test.ts`)    | Meshy models loaded by name.                                         |
 
 ### Events, time and the world
 
-| File                                                                                                  | What it does                                                                                                                               |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `events.ts` (+ `events.test.ts`)                                                                      | The thirty-six weekly club nights.                                                                                                         |
-| `clock.ts` (+ `clock.test.ts`), `prideNight.ts` (+ `prideNight.test.ts`)                              | Event clocks everyone shares, and Pride night at the clubs.                                                                                |
-| `butterflies.ts`, `starfield.ts`, `zooSounds.ts`, `trackId.ts`, `graphics.ts` (+ tests where present) | Butterfly flocks, the night sky, zoo animal calls, jukebox track ids (here so rules need not import `src/audio`) and the graphics presets. |
-| `typed.ts` (+ `typed.test.ts`)                                                                        | Type-narrowing helpers so code needs no `as` or `!`.                                                                                       |
-| `age.ts` (+ `age.test.ts`)                                                                            | The age line: the teen (13+) and adult (18+) tiers and the checks that gate adult content.                                                 |
+Weekly club nights and Pride night live in [`events/`](events/README.md); `butterflies.ts` and `zooSounds.ts` are in [`venues/outdoors/`](venues/outdoors/README.md).
+
+| File                                                                | What it does                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `clock.ts` (+ `clock.test.ts`)                                      | Event clocks everyone shares.                                                                          |
+| `starfield.ts`, `trackId.ts`, `graphics.ts` (+ tests where present) | The night sky, jukebox track ids (here so rules need not import `src/audio`) and the graphics presets. |
+| `typed.ts` (+ `typed.test.ts`)                                      | Type-narrowing helpers so code needs no `as` or `!`.                                                   |
+| `age.ts` (+ `age.test.ts`)                                          | The age line: the teen (13+) and adult (18+) tiers and the checks that gate adult content.             |
 
 ## Subfolders
 
 | Folder                                            | What it holds                                   |
 | ------------------------------------------------- | ----------------------------------------------- |
+| [`avatar/`](avatar/README.md)                     | Body, face, hair, closet, wardrobe and looks.   |
 | [`cards/`](cards/README.md)                       | Crazy Eights, solo and online.                  |
 | [`city/`](city/README.md)                         | The open city: layout, traffic, clock, events.  |
 | [`crime/`](crime/README.md)                       | Shoplifting and the crime record.               |
@@ -122,6 +95,7 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`food/`](food/README.md)                         | Restaurants, hunger, thirst and delivery.       |
 | [`home/`](home/README.md)                         | The player's apartment.                         |
 | [`jail/`](jail/README.md)                         | Sentences and bail.                             |
+| [`karaoke/`](karaoke/README.md)                   | Karaoke venue, songbook, melody game and duets. |
 | [`karaoke/book/`](karaoke/book/README.md)         | The public-domain songbook.                     |
 | [`minigames/`](minigames/README.md)               | Deterministic rules for 33 minigames.           |
 | [`motion/`](motion/README.md)                     | Ball flight and particle bursts.                |

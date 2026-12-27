@@ -15,15 +15,15 @@ import {
   browTuneOf,
   type Look,
   type Makeup,
-} from "../../../game/look.ts";
-import { beardStrokes } from "../../../game/beard.ts";
+} from "../../../game/avatar/look.ts";
+import { beardStrokes } from "../../../game/avatar/beard.ts";
 import {
   BROW_DESIGNS,
   browColor,
   tunedBrow,
   browRise,
   type BrowDesign,
-} from "../../../game/brows.ts";
+} from "../../../game/avatar/brows.ts";
 import { makeCanvas } from "../../canvas.ts";
 import { RefCache } from "./refCache.ts";
 

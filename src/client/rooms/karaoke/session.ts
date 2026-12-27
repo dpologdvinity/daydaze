@@ -1,5 +1,5 @@
 // The Karaoke Loft's song session. You pick a real song from the songbook
-// (src/game/karaokeSongs.ts); when you reach the mic its own band takes over
+// (src/game/karaoke/karaokeSongs.ts); when you reach the mic its own band takes over
 // from the room's music, at the song's tempo and on its chords, and the chart
 // is cut on the band's clock (the audio clock), so notes, music and grades
 // never drift. With no audio at all the song runs on the wall clock. The

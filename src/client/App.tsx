@@ -24,7 +24,7 @@ import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/economy/challenges.ts";
 import { meet } from "../game/social/npcMemory.ts";
 import { penaltyFor, type Penalty } from "../game/crime/shoplift.ts";
-import type { BodyShape } from "../game/body.ts";
+import type { BodyShape } from "../game/avatar/body.ts";
 import { CAREER_DEFS } from "../game/economy/careers.ts";
 import {
   DEFAULT_HOLDS,
@@ -122,7 +122,7 @@ import {
   type Mood,
   type SwimLook,
   bodyOf,
-} from "../game/look.ts";
+} from "../game/avatar/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
@@ -215,7 +215,7 @@ import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
-import type { ClosetSave } from "../game/closet.ts";
+import type { ClosetSave } from "../game/avatar/closet.ts";
 
 import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
 

@@ -1,4 +1,4 @@
-// The silent background people of a venue (game/venueFolk.ts): each a doll
+// The silent background people of a venue (game/social/venueFolk.ts): each a doll
 // with an everyday routine, standing or seated, dressed from the street wardrobe.
 
 import { isServiceId } from "../../../game/city/schedules.ts";

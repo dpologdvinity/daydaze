@@ -4,7 +4,7 @@ Fairground A (Starlight Coaster, midway, Kiddie Land, Starship) is five Meshy-ge
 creative variants, byte-for-byte copies of the optimized GLBs in the
 [archived creative variants][variants] (`variants/creative/fair/`). They are committed under
 `public/models/meshy/<venue>/` and loaded by `src/client/rooms/amusementpark/MeshyDecor.tsx`.
-Where each stands, its size and its blocker are in `src/game/amusementParkDecor.ts`.
+Where each stands, its size and its blocker are in `src/game/venues/water/amusementParkDecor.ts`.
 
 Four of the five are a little over the 8000-triangle prop limit of `qa_glb.mjs` (8.1k to
 9.3k triangles; the star signal has 6.5k), so run it with `--max-tris 10000`. Each has two

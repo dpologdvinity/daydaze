@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { DEFAULT_LOOK } from "../../game/look.ts";
+import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { freshClay, scorePot, GLAZES } from "../../game/minigames/pottery.ts";
 import { isMesh } from "../world/guards.ts";

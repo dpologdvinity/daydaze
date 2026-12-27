@@ -1,6 +1,6 @@
 // The Hot Shots panel at the Dome: a 60-second shootout with aim and power
 // meters on one button. State and timing live in ./session.ts; shot spots come
-// from src/game/hoops.ts.
+// from src/game/minigames/hoops.ts.
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";

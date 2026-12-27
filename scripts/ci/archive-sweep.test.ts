@@ -326,9 +326,32 @@ if (args[0] === "api" && args[1].includes("/actions/artifacts?")) {
     assert.ok(releaseCall);
     assert.ok(releaseCall.includes("screenshots-feat-ok-1234567-777-sweep"));
     assert.ok(releaseCall.includes("owner/dst-repo"));
+    const notesIdx = releaseCall.indexOf("--notes");
+    assert.ok(notesIdx !== -1 && notesIdx + 1 < releaseCall.length);
+    const notes = releaseCall[notesIdx + 1];
+    const runLine = notes.split("\n").find((line) => line.startsWith("Run: "));
+    assert.ok(runLine);
+    const runUrl = new URL(runLine.slice("Run: ".length));
+    assert.equal(runUrl.origin, "https://example.test");
+    assert.equal(runUrl.pathname, "/owner/src-repo/actions/runs/777");
+    assert.equal(runUrl.search, "");
+    assert.equal(runUrl.hash, "");
     assert.ok(
-      releaseCall.some((a) =>
-        a.includes("https://example.test/owner/src-repo/actions/runs/777"),
+      calls.some(
+        (c): c is string[] =>
+          Array.isArray(c) &&
+          c[0] === "gh" &&
+          c[1] === "api" &&
+          c[2] === "repos/owner/src-repo/actions/artifacts/42/zip",
+      ),
+    );
+    assert.ok(
+      !calls.some(
+        (c): c is string[] =>
+          Array.isArray(c) &&
+          c[0] === "gh" &&
+          c[1] === "api" &&
+          c[2] === "repos/owner/src-repo/actions/artifacts/43/zip",
       ),
     );
     const sleepCall = calls.find(
@@ -340,7 +363,7 @@ if (args[0] === "api" && args[1].includes("/actions/artifacts?")) {
   }
 });
 
-test("CLI logs an error annotation and exits 1 when creating a release fails", () => {
+test("CLI logs an error annotation and exits 1 when downloading an artifact fails", () => {
   const dir = mkdtempSync(join(tmpdir(), "archive-sweep-"));
   try {
     const artifactLine = JSON.stringify({
@@ -371,6 +394,71 @@ if (args[0] === "api" && args[1].includes("/actions/artifacts?")) {
     assert.equal(res.status, 1);
     assert.match(res.stdout, /::error::screenshots-main-deadbee-888-sweep:/);
     assert.match(res.stdout, /::error::1 of 1 releases failed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI logs an error annotation and exits 1 when release creation fails after download succeeds", () => {
+  const dir = mkdtempSync(join(tmpdir(), "archive-sweep-"));
+  try {
+    const log = join(dir, "calls.log");
+    const artifactLine = JSON.stringify({
+      id: 100,
+      name: "screenshots",
+      expired: false,
+      created_at: "2020-01-01T00:00:00Z",
+      expires_at: "2030-01-01T00:00:00Z",
+      workflow_run: { id: 889, head_branch: "main", head_sha: "cafebabe00" },
+    });
+    makeFakeBin(
+      dir,
+      `const fs = require("node:fs");
+const args = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify(["gh", ...args]) + "\\n");
+if (args[0] === "api" && args[1].includes("/actions/artifacts?")) {
+  process.stdout.write(${JSON.stringify(`${artifactLine}\n`)});
+} else if (args[0] === "release" && args[1] === "list") {
+  process.stdout.write("");
+} else if (args[0] === "api" && args[1].endsWith("/zip")) {
+  process.stdout.write("fake-zip-bytes");
+} else if (args[0] === "release" && args[1] === "create") {
+  process.stderr.write("release create boom\\n");
+  process.exit(1);
+}`,
+      log,
+    );
+    const res = spawnSync(
+      process.execPath,
+      ["--experimental-strip-types", SWEEP_SCRIPT],
+      { encoding: "utf8", env: sweepEnv(dir, { PACE_SECONDS: "0" }) },
+    );
+    assert.equal(res.status, 1);
+    assert.match(
+      res.stdout,
+      /::error::screenshots-main-cafebab-889-sweep: Command failed: gh release create/,
+    );
+    assert.match(res.stdout, /release create boom/);
+    assert.match(res.stdout, /::error::1 of 1 releases failed/);
+    const calls = readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map((line): unknown => JSON.parse(line));
+    const zipIdx = calls.findIndex(
+      (c): c is string[] =>
+        Array.isArray(c) &&
+        c[0] === "gh" &&
+        c[1] === "api" &&
+        c[2] === "repos/owner/src-repo/actions/artifacts/100/zip",
+    );
+    const createIdx = calls.findIndex(
+      (c): c is string[] =>
+        Array.isArray(c) &&
+        c[0] === "gh" &&
+        c[1] === "release" &&
+        c[2] === "create",
+    );
+    assert.ok(zipIdx !== -1 && createIdx > zipIdx);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -2,7 +2,7 @@
 buns, afro and braids.
 
 Each style is one object named Hair_<id> (ids match HAIR_STYLES in
-src/game/look.ts). Textures become grey strand maps the client tints.
+src/game/avatar/look.ts). Textures become grey strand maps the client tints.
 """
 
 import os
@@ -692,7 +692,7 @@ def _edges(ctx, solid):
 
 
 # strand-card styles: length (m), wave (slow S), curl (tight spirals),
-# volume (lift off the scalp); ids match HAIR_STYLES in src/game/look.ts
+# volume (lift off the scalp); ids match HAIR_STYLES in src/game/avatar/look.ts
 STRAND_STYLES = {
     "long-curly": dict(length=0.5, count=492, curl=0.022, volume=1.8),
     "coils": dict(length=0.2, count=468, curl=0.016, volume=1.7),

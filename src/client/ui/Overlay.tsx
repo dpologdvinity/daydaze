@@ -5,7 +5,7 @@
 // restores the old view on close.
 
 import { activeTier, allows, byTier } from "../../game/age.ts";
-import type { ClosetSave } from "../../game/closet.ts";
+import type { ClosetSave } from "../../game/avatar/closet.ts";
 import type { ShiftsSave } from "../../game/economy/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import { ActionDock, DockAction } from "./ActionDock.tsx";
@@ -18,7 +18,7 @@ import {
   useState,
   type ComponentProps,
 } from "react";
-import { type Look, type Mood, type SwimLook } from "../../game/look.ts";
+import { type Look, type Mood, type SwimLook } from "../../game/avatar/look.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import { type Intensity } from "../../game/effects/buzz.ts";
 import type { Graphics } from "../../game/graphics.ts";
@@ -34,7 +34,7 @@ import { driverSays, taxiRide } from "../city/taxiStore.ts";
 import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
-import { type BodyShape } from "../../game/body.ts";
+import { type BodyShape } from "../../game/avatar/body.ts";
 import { type PurchaseResult, type ShopId } from "../../game/economy/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";

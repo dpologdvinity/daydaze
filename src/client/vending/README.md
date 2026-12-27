@@ -1,6 +1,6 @@
 # src/client/vending
 
-The soda vending machines: the proximity check, the menu and the machine's paint. Which rooms hold machines is data in `src/game/vending.ts`; the machine models themselves are drawn by [`../rooms/shared/VendingMachines.tsx`](../rooms/shared/README.md).
+The soda vending machines: the proximity check, the menu and the machine's paint. Which rooms hold machines is data in `src/game/economy/vending.ts`; the machine models themselves are drawn by [`../rooms/shared/VendingMachines.tsx`](../rooms/shared/README.md).
 
 ## Files
 

@@ -7,7 +7,7 @@ import { Html } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type * as THREE from "three";
-import type { Look, Mood, SwimLook } from "../../../game/look.ts";
+import type { Look, Mood, SwimLook } from "../../../game/avatar/look.ts";
 import {
   loadDialogue,
   pickLine,

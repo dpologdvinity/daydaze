@@ -19,7 +19,7 @@ import {
   starsOf,
   type WantedState,
 } from "../wanted/wanted.ts";
-import { COURIER_OUTFIT } from "../wardrobe.ts";
+import { COURIER_OUTFIT } from "../avatar/wardrobe.ts";
 
 export const COURIER_DEPOSIT = 50;
 export const COURIER_REWARD = 250;

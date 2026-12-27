@@ -8,7 +8,7 @@
 // built in the doll's model space, for WornJewelry to skin to the head (or
 // pony) bone and merge with her other jewelry.
 import * as THREE from "three";
-import type { JewelryPiece } from "../../../game/jewelry.ts";
+import type { JewelryPiece } from "../../../game/avatar/jewelry.ts";
 import { isMesh } from "../../world/guards.ts";
 import { partTint } from "./jewelryParts.ts";
 

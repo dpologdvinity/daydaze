@@ -15,7 +15,7 @@ import {
   pickLine,
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
-import type { Look, Mood } from "../../../game/look.ts";
+import type { Look, Mood } from "../../../game/avatar/look.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 
 const BUBBLE_MS = 6000;
