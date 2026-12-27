@@ -30,8 +30,14 @@ describe("useEndOnUnmount", () => {
   after(() => restoreDom());
   afterEach(() => rtl.cleanup());
 
-  function Panel({ end }: { end: () => void }) {
-    useNow.useEndOnUnmount(end);
+  function Panel({
+    end,
+    sessionKey,
+  }: {
+    end: () => void;
+    sessionKey?: object;
+  }) {
+    useNow.useEndOnUnmount(end, sessionKey);
     return null;
   }
 
@@ -141,5 +147,91 @@ describe("useEndOnUnmount", () => {
     first.unmount();
     await flushMicrotasks();
     assert.equal(calls, 1);
+  });
+
+  test("guards replacement instances with newly created callbacks sharing a session key", async () => {
+    const sessionKey = {};
+    let firstCalls = 0;
+    let secondCalls = 0;
+    const first = rtl.render(
+      react.createElement(Panel, {
+        end: () => {
+          firstCalls += 1;
+        },
+        sessionKey,
+      }),
+    );
+    let second: ReturnType<Rtl["render"]> | undefined;
+    rtl.act(() => {
+      first.unmount();
+      second = rtl.render(
+        react.createElement(Panel, {
+          end: () => {
+            secondCalls += 1;
+          },
+          sessionKey,
+        }),
+      );
+    });
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 0);
+
+    second?.unmount();
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 1);
+  });
+
+  test("does not invoke old or new end() when rerendering with a new callback", async () => {
+    let firstCalls = 0;
+    let secondCalls = 0;
+    const firstEnd = () => {
+      firstCalls += 1;
+    };
+    const secondEnd = () => {
+      secondCalls += 1;
+    };
+    const view = rtl.render(react.createElement(Panel, { end: firstEnd }));
+    view.rerender(react.createElement(Panel, { end: secondEnd }));
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 0);
+
+    view.unmount();
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 1);
+  });
+
+  test("does not invoke old end() when rerendering with a new session key", async () => {
+    const firstKey = {};
+    const secondKey = {};
+    let firstCalls = 0;
+    let secondCalls = 0;
+    const view = rtl.render(
+      react.createElement(Panel, {
+        end: () => {
+          firstCalls += 1;
+        },
+        sessionKey: firstKey,
+      }),
+    );
+    view.rerender(
+      react.createElement(Panel, {
+        end: () => {
+          secondCalls += 1;
+        },
+        sessionKey: secondKey,
+      }),
+    );
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 0);
+
+    view.unmount();
+    await flushMicrotasks();
+    assert.equal(firstCalls, 0);
+    assert.equal(secondCalls, 1);
   });
 });
