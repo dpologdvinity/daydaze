@@ -9,7 +9,7 @@ import {
   removeLastStem,
   harmonyLabel,
   type Bouquet,
-} from "../../../game/florist.ts";
+} from "../../../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   GARDEN_STEMS,

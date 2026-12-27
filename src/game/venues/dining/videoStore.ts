@@ -3,7 +3,7 @@
 // machine and the return slot. Throwback Trivia waits at the counter. One
 // layout, shared by the room's floor and blockers (rooms.ts), its hotspot
 // and the client's scene.
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../../walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

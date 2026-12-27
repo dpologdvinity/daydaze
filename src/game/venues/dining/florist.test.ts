@@ -53,7 +53,7 @@ test("price counts each stem and harmony rewards a considered mix", () => {
 
 test("saved bouquets survive reload while malformed bouquets are discarded", async () => {
   const { createDefaultSave, loadSave, serializeSave } =
-    await import("./save.ts");
+    await import("../../save.ts");
   const save = createDefaultSave("Taylor");
   assert.equal(save.bouquet, null);
   if (!validateBouquet(bouquet)) throw new Error("invalid fixture");
