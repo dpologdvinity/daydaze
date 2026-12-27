@@ -7,7 +7,7 @@
 import { BUILDINGS } from "./layout.ts";
 import { frontOf } from "./dressing.ts";
 import { hash } from "./hash.ts";
-import { CROWD_TRIS, type CrowdLook } from "../crowd.ts";
+import { CROWD_TRIS, type CrowdLook } from "../social/crowd.ts";
 
 /** The looks in line (crowdUrl(look, "idle", "near")). */
 export const QUEUE_LOOKS: readonly CrowdLook[] = [

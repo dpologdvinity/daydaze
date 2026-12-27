@@ -50,7 +50,7 @@ import {
   type Strain,
 } from "../../../game/effects/substances.ts";
 import { MINIGAME_IDS, type MinigameId } from "../../../game/hotspots.ts";
-import { REACTIONS, type ReactionId } from "../../../game/reactions.ts";
+import { REACTIONS, type ReactionId } from "../../../game/social/reactions.ts";
 import { ROOMS, isRoomId, type RoomId } from "../../../game/rooms.ts";
 import {
   clearCamOverride,
