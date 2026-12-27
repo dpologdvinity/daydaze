@@ -29,7 +29,7 @@ football jersey, track, bomber and varsity jackets).
 `../import_zip_pack.py` extracts a downloaded MakeHuman clothes pack (only
 `.mhclo`, `.obj`, `.mhmat`, and the diffuse texture) into
 `../.cache/mhassets/clothes/`, optionally registers entries in
-`garments.json`, `src/game/wardrobe.ts`, `src/game/closet.ts`,
+`garments.json`, `src/game/avatar/wardrobe.ts`, `src/game/avatar/closet.ts`,
 `docs/assets.md`, and `src/game/credits.ts`, and can trigger the Blender
 build, GLB optimization, and closet thumbnail render:
 

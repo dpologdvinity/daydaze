@@ -9,6 +9,7 @@ import {
   byTier,
   contentTier,
   mayEnter,
+  setActiveTier,
 } from "./age.ts";
 
 test("18+ rooms are shut without the age check; the rest are open", () => {
@@ -21,13 +22,32 @@ test("18+ rooms are shut without the age check; the rest are open", () => {
 test("the tier gate: 13+ by default, adult content only for the adult tier", () => {
   assert.equal(contentTier(false), "teen");
   assert.equal(contentTier(true), "adult");
-  for (const feature of ["alcohol", "drugs", "adult-venues"] as const) {
+  for (const feature of [
+    "alcohol",
+    "drugs",
+    "adult-venues",
+    "adult-clothing",
+  ] as const) {
     assert.equal(allows("teen", feature), false);
     assert.equal(allows("adult", feature), true);
   }
   assert.equal(activeTier(), "teen");
   assert.equal(byTier("beer", "soda"), "soda");
   assert.equal(byTier("beer", "soda", "adult"), "beer");
+});
+
+test("setActiveTier updates activeTier() and the default tier for byTier()", () => {
+  const prev = activeTier();
+  try {
+    setActiveTier("adult");
+    assert.equal(activeTier(), "adult");
+    assert.equal(byTier("beer", "soda"), "beer");
+    setActiveTier("teen");
+    assert.equal(activeTier(), "teen");
+    assert.equal(byTier("beer", "soda"), "soda");
+  } finally {
+    setActiveTier(prev);
+  }
 });
 
 test("allows() answers per feature", () => {

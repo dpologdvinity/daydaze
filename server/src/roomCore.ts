@@ -11,7 +11,7 @@ import {
   switchable,
   toggled,
 } from "../../src/game/home/pieceUses.ts";
-import { validateLook, type Look } from "../../src/game/look.ts";
+import { validateLook, type Look } from "../../src/game/avatar/look.ts";
 import { walkInVenueAt } from "../../src/game/city/walkIns.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";

@@ -2,8 +2,8 @@
 // and lifts their chin, the taller bends their knees and bows their head, so
 // the faces meet in the middle. Each side works out its half from the two face
 // heights alone, so the two dolls on a screen agree on who does what. Pure.
-import { bodyScales, type BodyShape } from "../body.ts";
-import { modelSuffix, type Look } from "../look.ts";
+import { bodyScales, type BodyShape } from "../avatar/body.ts";
+import { modelSuffix, type Look } from "../avatar/look.ts";
 import type { Joint, Pose } from "./moves.ts";
 
 /** The face's height above the soles on each 3D doll at height scale 1 (meters,

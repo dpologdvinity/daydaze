@@ -5,7 +5,7 @@
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { BONE } from "./anims.ts";
-import type { Makeup } from "../../../game/look.ts";
+import type { Makeup } from "../../../game/avatar/look.ts";
 import type { Anchors } from "./Jewelry.tsx";
 import { isMesh } from "../../world/guards.ts";
 

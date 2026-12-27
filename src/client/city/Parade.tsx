@@ -8,7 +8,7 @@ import { useGLTF } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { floatX, FLOATS, PARADE_Z } from "../../game/city/parade.ts";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { useReducedMotion } from "../motion.ts";
 import { CrowdFigure } from "../rooms/shared/CrowdFigure.tsx";
 import { hdr } from "../rooms/shared/materials.ts";

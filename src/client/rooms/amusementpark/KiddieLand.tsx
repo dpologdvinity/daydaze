@@ -2,7 +2,7 @@
 // steam engine, its tender and two open wagons (Quaternius' Train Pack, CC0,
 // cut down by art/fair/build_train.py) run round a loop of rails and ties
 // behind a glowing fence, stopping at nothing: while the player rides, the
-// first wagon is the one carrying her (src/game/amusementPark.ts keeps the
+// first wagon is the one carrying her (src/game/venues/water/amusementPark.ts keeps the
 // seat, `coasterRiders` moves the train under it).
 
 import { useMemo } from "react";

@@ -1,4 +1,4 @@
-// The Larkspur Forest Trail (game/forest.ts): a dirt path winding north
+// The Larkspur Forest Trail (game/venues/outdoors/forest.ts): a dirt path winding north
 // through the woods from the trailhead, a creek under a plank bridge, benches,
 // clearings with deer, a fox and rabbits, and a lookout deck. The trees,
 // undergrowth and props are instanced downloads (Quaternius' Ultimate Nature

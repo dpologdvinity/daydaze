@@ -24,8 +24,8 @@ import {
   OUTFITS,
   BEARDS,
   type Look,
-} from "../../game/look.ts";
-import { STARTER_LOOKS } from "../../game/starterLooks.ts";
+} from "../../game/avatar/look.ts";
+import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
 import {
   NO_JEWELRY,
   encodeJewelry,
@@ -34,8 +34,8 @@ import {
   type JewelrySlot,
   type Metal,
   type Stone,
-} from "../../game/jewelry.ts";
-import { decodeWear } from "../../game/wardrobe.ts";
+} from "../../game/avatar/jewelry.ts";
+import { decodeWear } from "../../game/avatar/wardrobe.ts";
 import { ToonDoll as Doll } from "./Doll.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";
 import {
@@ -53,11 +53,15 @@ import {
 } from "../../game/dance/together.ts";
 import { pinPairClock } from "./pairClock.ts";
 import { faceHeight } from "../../game/dance/reach.ts";
-import { GAIT_LIST, gaitOf } from "../../game/gaits.ts";
+import { GAIT_LIST, gaitOf } from "../../game/avatar/gaits.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { Suspense } from "react";
-import { BODY_TRAITS, cleanBody, DEFAULT_BODY } from "../../game/body.ts";
+import {
+  BODY_TRAITS,
+  cleanBody,
+  DEFAULT_BODY,
+} from "../../game/avatar/body.ts";
 import { isBone, isMesh } from "../world/guards.ts";
 import {
   appearanceCases,
@@ -648,7 +652,7 @@ function hairsLooks(): Look[] {
 
 /**
  * `?shot=starters&from=0&count=4`: a window of the first-visit starter looks
- * (src/game/starterLooks.ts), standing in a row, for judging each one.
+ * (src/game/avatar/starterLooks.ts), standing in a row, for judging each one.
  */
 function startersLooks(): Look[] {
   const q = new URLSearchParams(location.search);

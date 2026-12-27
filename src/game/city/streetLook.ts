@@ -17,14 +17,14 @@ import {
   type HairStyle,
   type Look,
   type Shoe,
-} from "../look.ts";
+} from "../avatar/look.ts";
 import {
   encodeWear,
   type GarmentId,
   type Slot,
   type Wear,
   type Worn,
-} from "../wardrobe.ts";
+} from "../avatar/wardrobe.ts";
 
 /** A fixed pseudo-random value in 0..1 per (i, k). */
 export function rand(i: number, k: number): number {

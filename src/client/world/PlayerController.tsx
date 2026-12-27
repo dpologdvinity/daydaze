@@ -24,7 +24,7 @@ import {
 } from "react";
 import * as THREE from "three";
 import { clampToArea, type WalkArea } from "../../game/area.ts";
-import { DEFAULT_BODY, type BodyShape } from "../../game/body.ts";
+import { DEFAULT_BODY, type BodyShape } from "../../game/avatar/body.ts";
 import {
   stillClipsOf,
   type DanceMoveId,
@@ -39,7 +39,7 @@ import {
   type Look,
   type Mood,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   JUMP_CODES,
   moveAction,
@@ -116,7 +116,7 @@ import {
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
-import { gaitOf } from "../../game/gaits.ts";
+import { gaitOf } from "../../game/avatar/gaits.ts";
 import {
   paceIn,
   waterState,

@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
 import { fillPlaceholders } from "../src/game/dialogue/pick.ts";
-import { DEFAULT_LOOK } from "../src/game/look.ts";
+import { DEFAULT_LOOK } from "../src/game/avatar/look.ts";
 import {
   LOW,
   STILL,

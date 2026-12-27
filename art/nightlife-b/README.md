@@ -10,10 +10,10 @@ archive commit (or a local `local-assets/meshy/2026-12-15/` checkout).
 
 | Shipped file | Archived variant | Placed |
 | ------------ | ---------------- | ------ |
-| `the-skylark/skylark-feather-bar.glb` | Pink Heron Bar | D-shaped bar front east of the wooden bar (`FEATHER_BAR` in `src/game/rooftop.ts`) |
+| `the-skylark/skylark-feather-bar.glb` | Pink Heron Bar | D-shaped bar front east of the wooden bar (`FEATHER_BAR` in `src/game/venues/nightlife/rooftop.ts`) |
 | `the-skylark/skylark-star-pergola.glb` | Astral Veranda | Canopy over the terrace picnic table (`PERGOLA`) |
-| `jazz-club/jazz-club-brass-wall-sculpture.glb` | Blue Note Brass | Rear stage backdrop (`src/game/jazzClub.ts`) |
-| `back-room/back-room-sunburst-fireplace.glb` | Cinder Rose | Lounge wall (`src/game/backRoom.ts`) |
+| `jazz-club/jazz-club-brass-wall-sculpture.glb` | Blue Note Brass | Rear stage backdrop (`src/game/venues/nightlife/jazzClub.ts`) |
+| `back-room/back-room-sunburst-fireplace.glb` | Cinder Rose | Lounge wall (`src/game/venues/nightlife/backRoom.ts`) |
 
 The creative (not placement) variant is shipped for all four: the issues name
 it, and it carries the graded finish. Each is over the default 8,000 triangle

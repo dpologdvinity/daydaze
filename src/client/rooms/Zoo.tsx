@@ -48,7 +48,7 @@ import { Prop, PropSet } from "./shared/Prop.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { VenueChats } from "./shared/VenueChats.tsx";
 import { VenueFolk } from "./shared/VenueFolk.tsx";
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { canvasTex } from "./shared/materials.ts";
 import { MARQUEE, NeonText } from "./shared/Neon.tsx";

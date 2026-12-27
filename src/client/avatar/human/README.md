@@ -1,6 +1,6 @@
 # src/client/avatar/human
 
-The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../README.md); the rest are its accessories, motion and caching.
+The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/avatar/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../README.md); the rest are its accessories, motion and caching.
 
 ## Files
 

@@ -2,7 +2,7 @@
 // dressing room drawer. Split out of Overlay.tsx and loaded with the first
 // time the drawer opens, so the first load stays small.
 
-import { encodeWear, recolor, wearOf } from "../../game/wardrobe.ts";
+import { encodeWear, recolor, wearOf } from "../../game/avatar/wardrobe.ts";
 import { SavedLooks } from "./SavedLooks.tsx";
 import { WardrobePicker } from "./WardrobePicker.tsx";
 import {
@@ -15,7 +15,7 @@ import {
   type ClosetSave,
   type ColorFamily,
   type Style,
-} from "../../game/closet.ts";
+} from "../../game/avatar/closet.ts";
 import { activeTier, allows } from "../../game/age.ts";
 import {
   JEWELRY,
@@ -32,7 +32,7 @@ import {
   wearIn,
   type JewelryKind,
   type JewelrySide,
-} from "../../game/jewelry.ts";
+} from "../../game/avatar/jewelry.ts";
 import {
   FABRIC_NONE,
   METAL_COLORS,
@@ -108,14 +108,14 @@ import {
   BEARDS,
   BODIES,
   bodyOf,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import { INTENSITIES, type Intensity } from "../../game/effects/buzz.ts";
 import {
   BODY_LABELS,
   BODY_TRAITS,
   clampTrait,
   type BodyShape,
-} from "../../game/body.ts";
+} from "../../game/avatar/body.ts";
 import {
   outfitPrice,
   outfitShopItem,
@@ -127,7 +127,7 @@ import {
   wearable,
 } from "../../game/economy/shop.ts";
 import { openShop } from "./shopRequest.ts";
-import { GAITS, gaitOf } from "../../game/gaits.ts";
+import { GAITS, gaitOf } from "../../game/avatar/gaits.ts";
 import {
   Chips,
   ColorPicker,
@@ -137,7 +137,7 @@ import {
   Tiles,
 } from "./controls.tsx";
 import { BrowPicker } from "./BrowPicker.tsx";
-import { BROW_COLORS, BROW_TUNES, browColor } from "../../game/brows.ts";
+import { BROW_COLORS, BROW_TUNES, browColor } from "../../game/avatar/brows.ts";
 
 const PRONOUN_CHIPS = [
   { id: "", label: "None shown" },

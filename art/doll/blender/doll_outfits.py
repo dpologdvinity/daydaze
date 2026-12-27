@@ -1,8 +1,8 @@
 """Garments, swimsuits and shoes, each one object the client shows or hides.
 
 Names: <Slot>_<id> for garments (Top_, Bottom_, Dress_, Outer_, Legwear_;
-GARMENTS in src/game/wardrobe.ts), Swim_<id> (SWIMSUITS in
-src/game/look.ts) and Shoes_<id>. Garments come from MakeHuman CC0 proxies,
+GARMENTS in src/game/avatar/wardrobe.ts), Swim_<id> (SWIMSUITS in
+src/game/avatar/look.ts) and Shoes_<id>. Garments come from MakeHuman CC0 proxies,
 the downloaded community garments (garments.py), or are cut from
 the base mesh's tights and skirt helpers, so all of them follow the body
 sliders. Each garment also adds a "tuck_<name>" shape key to the body that
@@ -726,7 +726,7 @@ def islands_kept(ob, keep):
 def cylinder_uv(ob, radius=UV_RADIUS):
     """Gives a garment built here (no proxy UVs) a cylindrical UV map round
     the body's vertical axis: u is the arc length in metres at `radius` from
-    the front, v the height in metres, so a fabric (src/game/fabrics.ts)
+    the front, v the height in metres, so a fabric (src/game/avatar/fabrics.ts)
     tiles at one size on every garment. A triangle across the back seam
     (angle -pi/pi) takes its negative u's one turn up, instead of smearing
     the fabric over the whole garment. Per-loop UVs, so the exporter splits
@@ -749,7 +749,7 @@ def cylinder_uv(ob, radius=UV_RADIUS):
 
 def build(ctx, body, body_src, male):
     """Every garment as its own object, named <Slot>_<id> (GARMENTS in
-    src/game/wardrobe.ts), then swimsuits and shoes. Each old outfit is split
+    src/game/avatar/wardrobe.ts), then swimsuits and shoes. Each old outfit is split
     into its pieces (OUTFIT_WEAR there), so any top goes with any bottom."""
     h = heights(ctx)
     out = []

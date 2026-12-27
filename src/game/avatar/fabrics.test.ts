@@ -16,7 +16,7 @@ test("every file fabric has its color and normal map", () => {
     for (const name of [`${f.id}.webp`, `${f.id}_n.webp`])
       assert.ok(
         existsSync(
-          new URL(`../../public/textures/fabrics/${name}`, import.meta.url),
+          new URL(`../../../public/textures/fabrics/${name}`, import.meta.url),
         ),
         name,
       );

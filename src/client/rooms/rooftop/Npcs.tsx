@@ -4,7 +4,7 @@
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look, Mood } from "../../../game/look.ts";
+import type { Look, Mood } from "../../../game/avatar/look.ts";
 import {
   BAR,
   DJ_BOOTH,

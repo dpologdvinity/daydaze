@@ -1,4 +1,4 @@
-"""Jewelry for the doll (JEWELRY in src/game/jewelry.ts), built on the body.
+"""Jewelry for the doll (JEWELRY in src/game/avatar/jewelry.ts), built on the body.
 
 Every piece is made in place on the shaped, re-posed body: earrings at the
 lobe, helix and conch found from MakeHuman's ear targets, chokers and chains

@@ -1,4 +1,4 @@
-// Parties over the room's game relay (rules and codec in src/game/party.ts):
+// Parties over the room's game relay (rules and codec in src/game/social/party.ts):
 // the store the UI reads, invites and answers, and the trip. When the leader
 // goes through a door, useOnlineRoom calls `beforeTravel` while the session
 // is still in the old copy: the leader picks the next copy and tells every

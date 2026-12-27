@@ -1,4 +1,4 @@
-// The signature look of a weekly night (src/game/events.ts): how far its room's
+// The signature look of a weekly night (src/game/events/events.ts): how far its room's
 // own lights dim, what it paints over the room, and the pure motion math for
 // the mall rave's lasers and confetti cannons. Pure, no React or three.js: the
 // client (src/client/rooms/NightDecor.tsx) draws it.

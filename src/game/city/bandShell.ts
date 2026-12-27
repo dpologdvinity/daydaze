@@ -10,7 +10,7 @@ import {
   OUTFIT_COLORS,
   SKINS,
   type Look,
-} from "../look.ts";
+} from "../avatar/look.ts";
 import type { Vec2 } from "../walk.ts";
 import { tuneById, type Tune } from "./bandTunes.ts";
 import { hash, pick } from "./hash.ts";

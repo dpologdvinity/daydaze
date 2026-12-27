@@ -1,6 +1,6 @@
 // Seaside Stadium's penalty shootout panel: five kicks, each a sweeping
 // direction locked by a press, then a power meter where too hard goes over the
-// bar. Rules live in game/penalty.ts and the state in ./session.ts.
+// bar. Rules live in game/minigames/penalty.ts and the state in ./session.ts.
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";

@@ -1,4 +1,4 @@
-// The crowd's people (src/game/crowd.ts): doll looks baked by art/crowd/ into
+// The crowd's people (src/game/social/crowd.ts): doll looks baked by art/crowd/ into
 // one textured, posed mesh each (public/models/crowd/), at real size, so a
 // crowd of them is a few InstancedMeshes.
 

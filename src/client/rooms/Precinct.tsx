@@ -4,7 +4,7 @@
 // blocker is in src/game/rooms.ts and the patrol shift runs in the HUD panel
 // (./precinct/PatrolPanel.tsx).
 
-import type { Look } from "../../game/look.ts";
+import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";

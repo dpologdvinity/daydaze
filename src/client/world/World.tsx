@@ -13,7 +13,7 @@ import {
   type ComponentType,
   type RefObject,
 } from "react";
-import type { BodyShape } from "../../game/body.ts";
+import type { BodyShape } from "../../game/avatar/body.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import type { HomeSave } from "../../game/home/home.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
@@ -24,7 +24,7 @@ import {
   type Look,
   type Mood,
   type SwimLook,
-} from "../../game/look.ts";
+} from "../../game/avatar/look.ts";
 import {
   ROOMS,
   type Portal,

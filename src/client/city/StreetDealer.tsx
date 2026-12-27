@@ -6,7 +6,7 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useRef, useState, type JSX } from "react";
 import { DEALER_AT } from "../../game/city/dealer.ts";
-import { DEFAULT_LOOK, type Look } from "../../game/look.ts";
+import { DEFAULT_LOOK, type Look } from "../../game/avatar/look.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { TalkingNpc } from "../rooms/shared/TalkingNpc.tsx";
 

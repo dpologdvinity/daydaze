@@ -1,10 +1,10 @@
 // Bassline's cast: Ash on the door, Ren behind the bar (taps pour a drink), DJ
 // Static at the container decks, two regulars, and three non-talking dancers on
-// the floor. Positions come from the warehouse layout in src/game/warehouse.ts.
+// the floor. Positions come from the warehouse layout in src/game/venues/nightlife/warehouse.ts.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import type { Look } from "../../../game/look.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import {
   BAR,
   BENCH_X,

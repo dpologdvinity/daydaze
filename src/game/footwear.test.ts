@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buyItem, itemsIn, unlockedLook, wearItem } from "./economy/shop.ts";
-import { DEFAULT_LOOK, SHOES, shoesOf, validateLook } from "./look.ts";
+import { DEFAULT_LOOK, SHOES, shoesOf, validateLook } from "./avatar/look.ts";
 import {
   decodeWear,
   encodeWear,
@@ -13,7 +13,7 @@ import {
   putOn,
   takeOff,
   wearOf,
-} from "./wardrobe.ts";
+} from "./avatar/wardrobe.ts";
 
 function assertFits(model: string) {
   for (const suffix of ["", "-m", "-lo", "-m-lo"]) {
