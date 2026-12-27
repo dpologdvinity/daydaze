@@ -10,14 +10,14 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playChime, playZap } from "../../../audio/worldSounds.ts";
-import { ARENA } from "../../../game/laserTag.ts";
+import { ARENA } from "../../../game/minigames/laserTag.ts";
 import type { Vec3 } from "../../../game/motion/ball.ts";
 import {
   RAIL_Y,
   RAIL_Z,
   targetAt,
   type Target,
-} from "../../../game/targetRange.ts";
+} from "../../../game/minigames/targetRange.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { Burst, type BurstHandle } from "../shared/game3d/Burst.tsx";

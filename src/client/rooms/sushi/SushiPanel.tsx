@@ -9,7 +9,7 @@ import {
   plateKind,
   PLATES,
   ROUND_SECONDS,
-} from "../../../game/sushiCatch.ts";
+} from "../../../game/minigames/sushiCatch.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { leave, press, secondsIn, start, sushi } from "./session.ts";
 

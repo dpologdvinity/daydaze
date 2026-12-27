@@ -1,7 +1,7 @@
 // Online cook-off invitations honor kitchen hours at the moment of admission.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseCook, type CookMessage } from "../../game/cookOff.ts";
+import { parseCook, type CookMessage } from "../../game/minigames/cookOff.ts";
 import { setDevHour } from "../city/daylight.ts";
 import { askToCook, answerCook, cookOff } from "./cookOff.ts";
 

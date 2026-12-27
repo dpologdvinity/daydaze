@@ -27,7 +27,7 @@ import {
   songChart,
   type KaraokeSong,
 } from "../../../game/karaoke/karaokeSongs.ts";
-import { gradeSwing, type Swing } from "../../../game/tennis.ts";
+import { gradeSwing, type Swing } from "../../../game/minigames/tennis.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { minigameAssist } from "../../effects/minigameAssist.ts";

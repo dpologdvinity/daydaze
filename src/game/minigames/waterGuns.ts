@@ -12,9 +12,9 @@ import {
   TARGET_POINTS,
   targetX,
   type Target,
-} from "../minigames/midway/engine.ts";
-import { GRAVITY, type Flight } from "./motion/ball.ts";
-import { POOL } from "./waterPark.ts";
+} from "../../minigames/midway/engine.ts";
+import { GRAVITY, type Flight } from "../motion/ball.ts";
+import { POOL } from "../waterPark.ts";
 
 export type { Target };
 

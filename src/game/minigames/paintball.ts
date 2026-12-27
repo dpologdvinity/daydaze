@@ -3,7 +3,7 @@
 // temples). Same rules as laser tag (laserTag.ts), five rivals and a wider
 // field; a hit leaves a splat.
 import type { Box, Field } from "./laserTag.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "../walk.ts";
 
 export const PAINT_ARENA = { x0: -12, x1: 12, z0: -9, z1: 8 } as const;
 export const SPAWN: Vec2 = [0, 6.6];

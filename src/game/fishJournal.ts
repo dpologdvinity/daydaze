@@ -6,7 +6,7 @@ import {
   type Catch,
   type FishingSpotId,
   type Species,
-} from "./fishing.ts";
+} from "./minigames/fishing.ts";
 import { isRecord, typedKeys } from "./typed.ts";
 
 export type FishJournal = Partial<

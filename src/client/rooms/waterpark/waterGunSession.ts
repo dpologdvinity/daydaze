@@ -11,7 +11,7 @@ import {
   squirt,
   type Battle,
   type Target,
-} from "../../../game/waterGuns.ts";
+} from "../../../game/minigames/waterGuns.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

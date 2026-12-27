@@ -16,7 +16,7 @@ import {
   marks,
   HEADPIN_Z,
   PIN_SPOTS,
-} from "../../game/bowling.ts";
+} from "../../game/minigames/bowling.ts";
 import {
   BENCH_XS,
   BENCH_Z,

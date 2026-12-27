@@ -6,7 +6,7 @@ import {
   newTower,
   sliderAt,
   towerScore,
-} from "../../../game/macaronTower.ts";
+} from "../../../game/minigames/macaronTower.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

@@ -12,7 +12,7 @@ import {
   type CraftRun,
 } from "../../../game/crafting.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
-import { GLAZES } from "../../../game/pottery.ts";
+import { GLAZES } from "../../../game/minigames/pottery.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account, accountHobby } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";

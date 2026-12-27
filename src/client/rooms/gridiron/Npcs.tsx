@@ -4,7 +4,7 @@
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import { BENCH_X, FIELD } from "../../../game/gridiron.ts";
+import { BENCH_X, FIELD } from "../../../game/minigames/gridiron.ts";
 import type { Look } from "../../../game/look.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";

@@ -2,7 +2,10 @@
 // gymnastics program, and its store and actions re-exported under the names the
 // gym's panel and scene import.
 
-import { ROUTINE, ROUTINE_SECONDS } from "../../../game/gymnastics.ts";
+import {
+  ROUTINE,
+  ROUTINE_SECONDS,
+} from "../../../game/minigames/gymnastics.ts";
 import { createRoutineSession } from "../shared/routineSession.ts";
 
 /** A floor routine: press as each element's ring closes. */

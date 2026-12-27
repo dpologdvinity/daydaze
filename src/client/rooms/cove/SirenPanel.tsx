@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { SHELLS } from "../../../game/sirenSong.ts";
+import { SHELLS } from "../../../game/minigames/sirenSong.ts";
 import { typing } from "../shared/useNow.ts";
 import { leave, SHELL_COLORS, singShell, siren, start } from "./session.ts";
 

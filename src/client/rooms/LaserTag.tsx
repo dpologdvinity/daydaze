@@ -10,7 +10,12 @@ import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import { ARENA, COVER, DOWN_SECONDS, rivalAt } from "../../game/laserTag.ts";
+import {
+  ARENA,
+  COVER,
+  DOWN_SECONDS,
+  rivalAt,
+} from "../../game/minigames/laserTag.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";

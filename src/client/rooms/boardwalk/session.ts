@@ -10,7 +10,7 @@ import {
   roll,
   total,
   type Ring,
-} from "../../../game/skeeBall.ts";
+} from "../../../game/minigames/skeeBall.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

@@ -9,7 +9,7 @@
 // only the look lives here. Built once in `useMemo` by Paintball.tsx.
 
 import * as THREE from "three";
-import { BUNKERS, type Bunker } from "../../../game/paintball.ts";
+import { BUNKERS, type Bunker } from "../../../game/minigames/paintball.ts";
 import { seeded } from "../food/real/kit.ts";
 import { Batch } from "../shared/batch.ts";
 import { canvasTex } from "../shared/materials.ts";

@@ -8,7 +8,11 @@ import {
   type JSX,
   type PointerEvent,
 } from "react";
-import { BRUSHES, CANVAS_SIZE, PAINTS } from "../../../game/painting.ts";
+import {
+  BRUSHES,
+  CANVAS_SIZE,
+  PAINTS,
+} from "../../../game/minigames/painting.ts";
 import { hang, painting } from "./painting.ts";
 
 /** The easel: paint with the mouse or a finger, then hang it on the open

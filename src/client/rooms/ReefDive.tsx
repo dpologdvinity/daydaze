@@ -15,7 +15,7 @@ import {
   terrainY,
   stepAir,
   type Life,
-} from "../../game/dive.ts";
+} from "../../game/minigames/dive.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { Creature } from "../creatures/Creature.tsx";
 import { useReducedMotion } from "../motion.ts";

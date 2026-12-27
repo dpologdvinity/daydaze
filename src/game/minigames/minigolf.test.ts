@@ -16,7 +16,7 @@ import {
   type Round,
   type Vec2,
 } from "./minigolf.ts";
-import { vec2 } from "./typed.ts";
+import { vec2 } from "../typed.ts";
 
 /** The best single putt from `from`, by a coarse search over aim and power. */
 function bestPutt(hole: Hole, from: Vec2) {

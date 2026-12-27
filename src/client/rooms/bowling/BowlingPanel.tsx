@@ -11,7 +11,7 @@ import {
   marks,
   position,
   THROW_LIMITS,
-} from "../../../game/bowling.ts";
+} from "../../../game/minigames/bowling.ts";
 import {
   aimAt,
   leaveLane,

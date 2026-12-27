@@ -15,7 +15,7 @@ import {
 } from "../../game/courtside.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { sideOf } from "../../game/tennis.ts";
+import { sideOf } from "../../game/minigames/tennis.ts";
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { placePlayer } from "../world/PlayerController.tsx";

@@ -4,7 +4,7 @@
 
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
-import { POINTS, pointsWon } from "../../../game/tennis.ts";
+import { POINTS, pointsWon } from "../../../game/minigames/tennis.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { leave, press, start, tennis } from "./session.ts";
 

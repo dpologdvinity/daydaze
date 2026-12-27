@@ -1,7 +1,10 @@
 // The Marquise telescope in the physical rooftop scene.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { TELESCOPE_SITE, TELESCOPE_STAND } from "../../../game/hotelRooftop.ts";
+import {
+  TELESCOPE_SITE,
+  TELESCOPE_STAND,
+} from "../../../game/minigames/hotelRooftop.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import type { PickHandler } from "../shared/Floor.tsx";
