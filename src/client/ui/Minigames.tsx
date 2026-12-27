@@ -3,7 +3,7 @@
 import { lazy, Suspense, useState } from "react";
 import type { MinigameId } from "../../game/hotspots.ts";
 import type { RoomId } from "../../game/rooms.ts";
-import { hostedTrivia } from "../../game/triviaNight.ts";
+import { hostedTrivia } from "../../game/events/triviaNight.ts";
 import { themeOfWeek } from "../../minigames/trivia/themes.ts";
 import type { PayGrade } from "../../game/economy/wallet.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";

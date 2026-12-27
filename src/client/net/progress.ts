@@ -4,7 +4,7 @@
 // the server's. Guests never call (their progress stays on the device).
 import type { CityEvent } from "../../game/city/cityEvents.ts";
 import { mayEnter } from "../../game/age.ts";
-import { schedule } from "../../game/events.ts";
+import { schedule } from "../../game/events/events.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import type { Job, ShiftResult } from "../../game/economy/shifts.ts";

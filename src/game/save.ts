@@ -6,7 +6,7 @@
 import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
-import { cleanContests, type ContestsSave } from "./contests.ts";
+import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
 import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
 import {

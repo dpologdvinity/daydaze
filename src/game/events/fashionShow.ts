@@ -1,13 +1,13 @@
 // Catwalk fashion show themes, weekly rotation and outfit matching. Pure.
-import { weekOf } from "./economy/challenges.ts";
+import { weekOf } from "../economy/challenges.ts";
 import {
   colorFamilyOf,
   GARMENT_STYLES,
   type ColorFamily,
   type Style,
-} from "./closet.ts";
-import { PRIZE_TABLES } from "./economy/prizes.ts";
-import type { GarmentId, Wear, Worn } from "./wardrobe.ts";
+} from "../closet.ts";
+import { PRIZE_TABLES } from "../economy/prizes.ts";
+import type { GarmentId, Wear, Worn } from "../wardrobe.ts";
 
 export type FashionTheme = {
   id: string;

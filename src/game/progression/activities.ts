@@ -13,7 +13,7 @@ import { cityHourOf } from "../city/cityClock.ts";
 import type { CityEvent } from "../city/cityEvents.ts";
 import { visit } from "../economy/collections.ts";
 import { tagStolen } from "../crime/lift.ts";
-import { schedule } from "../events.ts";
+import { schedule } from "../events/events.ts";
 import type { MinigameId } from "../hotspots.ts";
 import type { PrizeGame } from "../economy/prizes.ts";
 import type { RoomId } from "../rooms.ts";

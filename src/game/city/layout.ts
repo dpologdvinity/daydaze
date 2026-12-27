@@ -40,7 +40,7 @@ export type {
 import { LIFT, SKYLARK_DOOR } from "../rooftop.ts";
 import { SPAWN as SUGAR_RUSH_SPAWN, SUGAR_RUSH_DOOR } from "../sugarRush.ts";
 import { ARCADE_DOOR, SPAWN as ARCADE_SPAWN } from "../arcadeBar.ts";
-import { CATWALK_DOOR, SPAWN as CATWALK_SPAWN } from "../catwalk.ts";
+import { CATWALK_DOOR, SPAWN as CATWALK_SPAWN } from "../events/catwalk.ts";
 import {
   LINKS_DOOR,
   SPAWN as LINKS_SPAWN,

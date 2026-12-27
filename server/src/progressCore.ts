@@ -14,7 +14,7 @@ import {
   type ChallengeSave,
 } from "../../src/game/economy/challenges.ts";
 export { weekOf, weekStartMs };
-import { schedule, type ClubNight } from "../../src/game/events.ts";
+import { schedule, type ClubNight } from "../../src/game/events/events.ts";
 import {
   cleanShifts,
   NO_SHIFTS,
