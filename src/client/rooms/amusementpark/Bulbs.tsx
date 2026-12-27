@@ -4,7 +4,7 @@
 
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
-import type { Vec3 } from "../../../game/amusementPark.ts";
+import type { Vec3 } from "../../../game/venues/water/amusementPark.ts";
 import { hdr } from "../shared/materials.ts";
 
 /** The default bulb colors, cycled in order along a string. */

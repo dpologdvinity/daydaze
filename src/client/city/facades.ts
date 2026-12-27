@@ -1,6 +1,6 @@
 // The city's building walls, one material per facade family (plan.ts's
 // FACADE_KINDS): brick, stucco, concrete and corrugated metal siding are CC0
-// PBR scans (scripts/fetch-textures.ts), box-mapped by world position so
+// PBR scans (scripts/assets/fetch-textures.ts), box-mapped by world position so
 // every wall tiles at true size; the glass curtain wall is a drawn grid of
 // panes and mullions that reflects the sky on the high tier.
 //

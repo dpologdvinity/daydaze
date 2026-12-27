@@ -1261,7 +1261,7 @@ The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is ad
 | The Rustle of a Bush                                                                       | Montacue              | CC0 1.0                             | https://freesound.org/people/Montacue/sounds/178615/              | Picking ripe crops at the farm and community garden.                                                        |
 | Item Get                                                                                   | Qvantor               | CC0 1.0                             | https://freesound.org/people/Qvantor/sounds/878616/               | Rare harvest reward.                                                                                        |
 
-The Freesound recordings are fetched with `scripts/freesound.mjs` and cut into `public/audio/` by `scripts/build-recordings.sh`.
+The Freesound recordings are fetched with `scripts/assets/freesound.mjs` and cut into `public/audio/` by `scripts/build-recordings.sh`.
 
 The original courier recordings are archived in `original-assets/freesound/`. Rebuild their trimmed Opus and MP3 one-shots with `scripts/imports/import-courier-sounds.sh`.
 

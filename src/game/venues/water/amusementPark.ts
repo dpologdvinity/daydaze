@@ -1,7 +1,7 @@
 // Amusement Park: ride tuning, ride motion and state, string-light spacing.
 // Pure math and data; the 3D scene samples these every frame.
 
-import type { DialogueRole } from "./dialogue/types.ts";
+import type { DialogueRole } from "../../dialogue/types.ts";
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 

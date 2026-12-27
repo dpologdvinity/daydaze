@@ -117,7 +117,6 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`dialogue/`](dialogue/README.md)         | Handwritten NPC line banks and the picker.      |
 | [`driving/`](driving/README.md)           | Car physics, roster and race data.              |
 | [`effects/`](effects/README.md)           | 18+ substance models.                           |
-| [`events/`](events/README.md)             | Weekly nights, hosted shows, contests and runs. |
 | [`food/`](food/README.md)                 | Restaurants, hunger, thirst and delivery.       |
 | [`home/`](home/README.md)                 | The player's apartment.                         |
 | [`jail/`](jail/README.md)                 | Sentences and bail.                             |
@@ -127,4 +126,6 @@ Each is a deterministic, seeded rule set the client's scene or HUD plays.
 | [`police/`](police/README.md)             | The arrest script.                              |
 | [`progression/`](progression/README.md)   | Levels, ladders and streak rewards.             |
 | [`speedway/`](speedway/README.md)         | Speedway tracks, bots, bumper cars.             |
+| [`events/`](events/README.md)             | Weekly nights, hosted shows, contests and runs. |
+| [`venues/water/`](venues/water/README.md) | Boardwalk, marina, beach and water venues.      |
 | [`wanted/`](wanted/README.md)             | The wanted level.                               |

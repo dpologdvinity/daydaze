@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the recorded sounds in public/audio/ from original WAVs or Freesound
-# previews fetched into $SRC (default /tmp/fs) with scripts/freesound.mjs. Each line is
+# previews fetched into $SRC (default /tmp/fs) with scripts/assets/freesound.mjs. Each line is
 # <out id> <freesound id> <kbps> <ffmpeg options>; sources and licenses are in
 # docs/assets.md. Mono Opus keeps every file small.
 set -euo pipefail

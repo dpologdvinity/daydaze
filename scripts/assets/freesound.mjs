@@ -1,5 +1,5 @@
 // Freesound helper for the sound pass (key from FREESOUND_API_KEY; run it via
-// `bash scripts/with-env.sh node scripts/freesound.mjs ...`).
+// `bash scripts/with-env.sh node scripts/assets/freesound.mjs ...`).
 //
 //   search "<query>" [maxSeconds] [minSeconds]   list CC0 / CC-BY candidates
 //   get <id> <out.ogg>                           download the HQ preview (Ogg)

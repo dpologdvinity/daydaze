@@ -9,7 +9,7 @@ import {
   COVE_ROCKS,
   LOG_SEATS,
   SAND,
-} from "../../game/mermaidCove.ts";
+} from "../../game/venues/water/mermaidCove.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import { hash } from "../../game/city/hash.ts";

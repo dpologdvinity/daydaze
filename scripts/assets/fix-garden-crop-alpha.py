@@ -4,7 +4,7 @@ The Nature Crops FBX files import into Blender with a base color alpha of 0, so
 the optimized GLBs in public/models/garden/*-[1-4].glb draw nothing. This sets
 every material's base color alpha to 1 by rewriting only the GLB's JSON chunk
 (the meshopt buffers are untouched). Run it after scripts/import-garden.sh:
-    python3 -I scripts/fix-garden-crop-alpha.py
+    python3 -I scripts/assets/fix-garden-crop-alpha.py
 """
 import glob
 import json

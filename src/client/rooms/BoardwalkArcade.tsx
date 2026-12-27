@@ -17,7 +17,7 @@ import {
   PINBALLS,
   SHELVES,
   TROPHY_SPOT,
-} from "../../game/boardwalkArcade.ts";
+} from "../../game/venues/water/boardwalkArcade.ts";
 import type { Look } from "../../game/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { surface } from "../city/worldTexture.ts";

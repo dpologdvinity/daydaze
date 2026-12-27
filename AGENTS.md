@@ -425,14 +425,14 @@ Secrets live in a git-ignored `.env` (loaded by direnv's `.envrc`). Run commands
 that need keys through `bash scripts/with-env.sh <command>`; never print `.env`.
 Each key and what it's for is in `docs/agents/TOOLS.md`.
 
-| Variable                                                        | Used by                                             |
-| --------------------------------------------------------------- | --------------------------------------------------- |
-| `MESHY_API_KEY`                                                 | The `meshy` MCP server in `.mcp.json`               |
-| `TRIPO_API_KEY`                                                 | `scripts/tripo.sh`                                  |
-| `ELEVENLABS_API_KEY`                                            | Offline sound generation (`scripts/gen-sounds.mjs`) |
-| `SKETCHFAB_API_TOKEN`, `POLYPIZZA_API_KEY`, `FREESOUND_API_KEY` | Asset search and download                           |
-| `GEMINI_API_KEY`, `POLLINATIONS_API_KEY`, `ITCH_API_KEY`        | Optional reference images and owner library         |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_*`         | Owner-approved infrastructure only                  |
+| Variable                                                        | Used by                                                    |
+| --------------------------------------------------------------- | ---------------------------------------------------------- |
+| `MESHY_API_KEY`                                                 | The `meshy` MCP server in `.mcp.json`                      |
+| `TRIPO_API_KEY`                                                 | `scripts/tripo.sh`                                         |
+| `ELEVENLABS_API_KEY`                                            | Offline sound generation (`scripts/assets/gen-sounds.mjs`) |
+| `SKETCHFAB_API_TOKEN`, `POLYPIZZA_API_KEY`, `FREESOUND_API_KEY` | Asset search and download                                  |
+| `GEMINI_API_KEY`, `POLLINATIONS_API_KEY`, `ITCH_API_KEY`        | Optional reference images and owner library                |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `R2_*`         | Owner-approved infrastructure only                         |
 
 ## Commits
 
