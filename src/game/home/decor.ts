@@ -1,7 +1,11 @@
 // Apartment decorating: a starter catalog placed on a grid of 1 m cells.
 // Pure data and rules; the room renders whatever these functions return.
 
-import { ARTWORKS, type ArtGroup, type ArtworkId } from "../artworks.ts";
+import {
+  ARTWORKS,
+  type ArtGroup,
+  type ArtworkId,
+} from "../venues/outdoors/artworks.ts";
 import { isOneOf, typedKeys } from "../typed.ts";
 
 export const HOME_GRID = { columns: 8, rows: 6 } as const;

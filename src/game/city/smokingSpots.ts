@@ -6,7 +6,7 @@ import type { RoomId } from "../rooms.ts";
 import type { Vec2 } from "../walk.ts";
 import { BONFIRES } from "./layout.ts";
 import { DECK as BOARDWALK_DECK } from "./boardwalk.ts";
-import { DECK as SKYLARK_DECK } from "../rooftop.ts";
+import { DECK as SKYLARK_DECK } from "../venues/nightlife/rooftop.ts";
 import { daylightAt } from "./daylight.ts";
 
 export type SmokingSpotId =

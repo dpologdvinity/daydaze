@@ -8,7 +8,7 @@ import {
   type Element,
   type Routine,
 } from "../../../game/minigames/gymnastics.ts";
-import type { PrizeGame } from "../../../game/prizes.ts";
+import type { PrizeGame } from "../../../game/economy/prizes.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "./store.ts";
 

@@ -7,7 +7,7 @@ import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { activeTier, allows } from "../../game/age.ts";
 import { isNamedStrain } from "../../game/effects/substances.ts";
-import { dayOf } from "../../game/challenges.ts";
+import { dayOf } from "../../game/economy/challenges.ts";
 import {
   itemOf,
   MAX_PER_ITEM,
@@ -15,7 +15,7 @@ import {
   menuFor,
   totalOf,
   type Shop,
-} from "../../game/inventory.ts";
+} from "../../game/economy/inventory.ts";
 import { buy, pouchDesk } from "./pouchDesk.ts";
 
 export function WeedShopPanel({

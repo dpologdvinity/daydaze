@@ -15,7 +15,7 @@ import {
   PET_KINDS,
   PET_LABEL,
   type PetKind,
-} from "../../../game/pet.ts";
+} from "../../../game/venues/outdoors/pet.ts";
 import {
   canPractice,
   practiceTrick,

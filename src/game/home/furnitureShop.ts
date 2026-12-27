@@ -6,7 +6,7 @@ import { FURNITURE_CATALOG, FURNITURE_IDS, type FurnitureId } from "./decor.ts";
 import { RESTORED_TABLES } from "../restoration.ts";
 import { ownedCount } from "./placement.ts";
 import { MAX_OWNED, type Stash } from "./stash.ts";
-import { spend } from "../wallet.ts";
+import { spend } from "../economy/wallet.ts";
 
 /** Price in coins of one of each piece, secondhand. */
 export const FURNITURE_PRICES = {

@@ -24,7 +24,7 @@ import {
 import { CITY_SPAWN } from "../../game/city/layout.ts";
 import { WALK_INS, cameraClearance } from "../../game/city/walkIns.ts";
 import { arrivalShot } from "./arrivalShot.ts";
-import { nightView } from "../../game/nightLook.ts";
+import { nightView } from "../../game/venues/nightlife/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import { useNight } from "../rooms/useNight.ts";
 import { useReducedMotion } from "../motion.ts";

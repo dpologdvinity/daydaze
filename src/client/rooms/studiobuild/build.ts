@@ -8,7 +8,7 @@
 // light where the session expects them. The south side stays open for the
 // camera.
 
-import { BOUNDS, STATIONS } from "../../../game/studio.ts";
+import { BOUNDS, STATIONS } from "../../../game/venues/outdoors/studio.ts";
 import { surface } from "../../city/worldTexture.ts";
 import {
   BOX,

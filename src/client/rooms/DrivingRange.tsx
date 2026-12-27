@@ -11,7 +11,7 @@ import {
   rangeToRoom,
   TEE,
 } from "../../game/minigames/drivingRange.ts";
-import { RINGS, TARGETS } from "../../game/golfRange.ts";
+import { RINGS, TARGETS } from "../../game/venues/outdoors/golfRange.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";

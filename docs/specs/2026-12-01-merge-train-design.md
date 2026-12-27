@@ -70,7 +70,7 @@ combination (types, lint, unit tests, bundle size) is cheap to check in one
 - either side contains a file `select-tests.ts` would answer `all` for
   (outside `src/` and `public/`, imported by a spec, or loaded by no recorded
   test; see `select-tests.ts:33-62`), except docs-only files
-  (`scripts/docs-only.ts`), which interact with nothing;
+  (`scripts/ci/docs-only.ts`), which interact with nothing;
 - some recorded test loads a file from `a` and a file from `b`.
 
 Details (builder calls, settled in review):

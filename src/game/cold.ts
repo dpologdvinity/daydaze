@@ -5,7 +5,7 @@
 import { isRecord } from "./typed.ts";
 import { turnBetween } from "./walker.ts";
 import { yawTowards, type Vec2 } from "./walk.ts";
-import { spend } from "./wallet.ts";
+import { spend } from "./economy/wallet.ts";
 
 export type ColdSeverity = "mild" | "severe" | "flu";
 export type ColdStage = "healthy" | "incubating" | "mild" | "severe" | "flu";

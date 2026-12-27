@@ -8,7 +8,7 @@ import {
   artworkUrl,
   fitInside,
   type ArtworkId,
-} from "../../../game/artworks.ts";
+} from "../../../game/venues/outdoors/artworks.ts";
 import { textureAspect, useArtTexture } from "./artTexture.ts";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
