@@ -9,7 +9,7 @@ import { gameClip, useGameClip } from "./gameClip.ts";
 type Rtl = typeof import("@testing-library/react");
 
 const FIRST_CLIP: GameClipId = "dig";
-const SECOND_CLIP: GameClipId = "dive";
+const SECOND_CLIP: GameClipId = "dive-swan";
 
 describe("useGameClip", () => {
   let restoreDom: () => void;

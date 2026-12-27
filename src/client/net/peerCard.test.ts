@@ -31,8 +31,12 @@ describe("peerCard", () => {
     }
   });
 
-  test("loads persisted mutes and toggles entries back into localStorage", async () => {
+  test("persists toggled mutes back into localStorage", async () => {
     const mod = await import("./peerCard.ts");
+    // Reset state in case an earlier test file imported peerCard.ts first
+    // under `npm test` (--test-isolation=none).
+    failWrite = false;
+    mod.peerCard.set({ mutes: ["peer-a"] });
     assert.deepEqual(mod.peerCard.get().mutes, ["peer-a"]);
 
     mod.mute("peer-b");
