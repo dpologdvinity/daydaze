@@ -455,14 +455,19 @@ export function walkInFor(building: string): WalkIn | undefined {
   return WALK_INS.find((w) => w.building === building);
 }
 
+/** Distance (m) on the street side of a walk-in's front facade whose city
+ * detail (cars, queues, street props, trees, furniture) stays drawn on the
+ * low tier while she stands inside. */
+export const INDOOR_SIGHTLINE_RANGE = 18;
+
 /**
- * The venue a standing point (x, z) is in: inside a walk-in's floor and past
+ * The walk-in a standing point (x, z) is inside: inside its floor and past
  * the front wall's inner face, else null (the street, the threshold strip).
  * A footprint box check first, so the street costs no allocation per frame.
  * shortcut: ground floors only and a linear scan; #668 replaces it with the
  * shared floor-aware `venueAt` for presence, progress and the server.
  */
-export function walkInVenueAt(x: number, z: number): RoomId | null {
+export function walkInAt(x: number, z: number): WalkIn | null {
   for (const w of WALK_INS) {
     const [a, , c] = w.footprint;
     if (
@@ -477,9 +482,32 @@ export function walkInVenueAt(x: number, z: number): RoomId | null {
       local[1] < w.shell.bounds.z1 - w.shell.front &&
       pointInPolygon(w.shell.walk, local)
     )
-      return w.venue;
+      return w;
   }
   return null;
+}
+
+/**
+ * The venue a standing point (x, z) is in: inside a walk-in's floor and past
+ * the front wall's inner face, else null (the street, the threshold strip).
+ */
+export function walkInVenueAt(x: number, z: number): RoomId | null {
+  return walkInAt(x, z)?.venue ?? null;
+}
+
+/** Whether a world point (x, z) lies on the street side of a walk-in's front
+ * facade within `range` meters of its doorway center. */
+export function inWalkInSightline(
+  w: WalkIn,
+  x: number,
+  z: number,
+  range: number = INDOOR_SIGHTLINE_RANGE,
+): boolean {
+  const [cx, cz] = w.aperture.center;
+  const [nx, nz] = w.aperture.normal;
+  const dx = x - cx;
+  const dz = z - cz;
+  return dx * nx + dz * nz >= 0 && dx * dx + dz * dz <= range * range;
 }
 
 /** How far past the doorway a friend-join lands, the same step the walk test takes. */

@@ -47,6 +47,7 @@ import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
+import { WALK_INS, pointOutFrom } from "./walkIns.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
 
@@ -564,4 +565,21 @@ test("full-detail transit fixtures fit the low tier when the player is nearby", 
       `${fixture.kind}: ${cost.triangles} triangles`,
     );
   }
+});
+
+test("inside a walk-in, the low tier drops occluded city layers while preserving outside views", () => {
+  const pulse = WALK_INS.find((w) => w.venue === "pulse");
+  assert.ok(pulse);
+  const inside = lowTierCost(pointOutFrom(pulse, -3));
+  const door = lowTierCost(pointOutFrom(pulse, 0.5));
+  assert.equal(inside.parts.standIn, 0);
+  assert.equal(inside.parts.season, 0);
+  assert.equal(inside.parts.ships ?? 0, 0);
+  assert.ok(door.parts.standIn > 0);
+  assert.ok(door.parts.season > 0);
+  assert.ok(inside.drawCalls < door.drawCalls);
+  assert.ok(inside.triangles < door.triangles);
+  // overview mode never applies indoor walk-in culling
+  const overview = lowTierCost(pointOutFrom(pulse, -3), false);
+  assert.ok(overview.parts.standIn > 0);
 });

@@ -91,6 +91,7 @@ import {
   createTraffic,
   laneMetersWithin,
 } from "./traffic.ts";
+import { inWalkInSightline, walkInAt, type WalkIn } from "./walkIns.ts";
 import type { Vec2 } from "../walk.ts";
 
 /** Triangles and primitives (one instanced mesh each) per model, by its
@@ -458,11 +459,15 @@ const PARK_GROUND_RANGE = 120;
  * merged draw per body and detail level in range (their own meshes, apart from
  * the traffic's). Exact: the spots are fixed.
  */
-export function parkedCost(at: Vec2): { drawCalls: number; triangles: number } {
+export function parkedCost(
+  at: Vec2,
+  indoor: WalkIn | null = null,
+): { drawCalls: number; triangles: number } {
   const far = new Set<string>();
   const near = new Set<string>();
   let triangles = 0;
   for (const car of PARKED_CARS) {
+    if (indoor && !inWalkInSightline(indoor, car.x, car.z)) continue;
     const distance = Math.hypot(car.x - at[0], car.z - at[1]);
     if (distance > parkedRange(car, "low")) continue;
     const isFar = carIsFar("low", distance);
@@ -492,6 +497,7 @@ export function streetPropModel(prop: Prop): string {
 export function meshyStreetCost(
   at: Vec2,
   props: readonly Prop[] = STREET_PROPS,
+  indoor: WalkIn | null = null,
 ): { drawCalls: number; triangles: number; byModel: Record<string, number> } {
   const r2 = LOW_RANGE * LOW_RANGE;
   let drawCalls = 0;
@@ -501,7 +507,11 @@ export function meshyStreetCost(
     if (prop.highOnly || prop.live) continue;
     let n = 0;
     for (const s of prop.spots)
-      if ((s.x - at[0]) ** 2 + (s.z - at[1]) ** 2 < r2) n++;
+      if (
+        (s.x - at[0]) ** 2 + (s.z - at[1]) ** 2 < r2 &&
+        (!indoor || inWalkInSightline(indoor, s.x, s.z))
+      )
+        n++;
     if (n === 0) continue;
     const model = streetPropModel(prop);
     const cost = costOf(model);
@@ -648,6 +658,9 @@ const CROWD_MARGIN = 1.35;
 export function liveCost(
   at: Vec2,
   add: (model: string) => void,
+  /** True when she stands inside a walk-in on the low tier: park actors and
+   * sidewalk chat groups are hidden behind the walls. */
+  indoor = false,
 ): { drawCalls: number; triangles: number } {
   const walkers = PEDESTRIANS.filter((p) => !p.bike);
   const expected = (radius: number) =>
@@ -666,13 +679,15 @@ export function liveCost(
   );
   const plazaDolls = squareFolkNear(at[0], at[1]) ? SQUARE_FOLK.length : 0;
   // the sidewalk conversations nearest her, as dolls (all out: the worst hour)
-  const chatDolls = nearestChatGroups(at, CHAT_RADIUS.low, CHAT_DOLLS.low)
-    .map((i) => CHAT_GROUPS[i]?.looks.length ?? 0)
-    .reduce((a, b) => a + b, 0);
+  const chatDolls = indoor
+    ? 0
+    : nearestChatGroups(at, CHAT_RADIUS.low, CHAT_DOLLS.low)
+        .map((i) => CHAT_GROUPS[i]?.looks.length ?? 0)
+        .reduce((a, b) => a + b, 0);
   // the band shell, while the park band is on (10:00 to 17:30): the stage,
   // chairs and instruments, the whole band and a few of the audience as dolls
   let bandDolls = 0;
-  if (shellNear(at[0], at[1])) {
+  if (!indoor && shellNear(at[0], at[1])) {
     add("park/band-shell");
     for (const _ of CHAIRS) add("park/lawn-chair");
     for (const m of BAND) {
@@ -682,14 +697,15 @@ export function liveCost(
     }
     bandDolls = BAND.length + AUDIENCE_DRAWN.low;
   }
-  if (wildlifeNear(at[0], at[1]))
+  if (!indoor && wildlifeNear(at[0], at[1]))
     for (const w of wildlifeFor("low")) add(`animals/${w.kind}`);
-  if (dogParkNear(at[0], at[1]))
+  if (!indoor && dogParkNear(at[0], at[1]))
     for (const r of RESIDENTS) add(`animals/${r.kind}`);
   // the park's butterflies (by day): one instanced draw, each flock near her
   let butterflies = 0;
-  for (const f of PARK_FLOCKS)
-    if (flockNear(f, at[0], at[1], "low")) butterflies += f.count.low;
+  if (!indoor)
+    for (const f of PARK_FLOCKS)
+      if (flockNear(f, at[0], at[1], "low")) butterflies += f.count.low;
   const fly = costOf("butterfly/butterfly");
   return {
     // low tier: one instanced walk pose and one idle pose per look
@@ -798,6 +814,9 @@ export function lowTierCost(
   parts: Record<string, number>;
 } {
   const plan = planView(at, "low", bays);
+  // Inside a walk-in venue on the low tier, drop distant/occluded exterior
+  // layers and keep only street detail in front of the facade within sightline.
+  const indoor = bays ? walkInAt(at[0], at[1]) : null;
   // instances per model; a model with any costs one draw call per part
   const counts = new Map<string, number>();
   const add = (model: string) =>
@@ -828,10 +847,15 @@ export function lowTierCost(
       add(model);
   }
   for (const t of plan.trees)
-    if (away(t.x, t.z) <= TREE_LOW_FAR) add(treeModel(t.variant));
+    if (
+      away(t.x, t.z) <= TREE_LOW_FAR &&
+      (!indoor || inWalkInSightline(indoor, t.x, t.z))
+    )
+      add(treeModel(t.variant));
   let furniturePads = 0;
   for (const f of plan.furniture) {
     if (f.detail) continue;
+    if (indoor && !inWalkInSightline(indoor, f.x, f.z)) continue;
     const detail = furnitureDetail(f.kind, away(f.x, f.z), true, !bays);
     if (!detail) continue;
     add(furnitureModel(f.kind, detail === "far"));
@@ -862,9 +886,9 @@ export function lowTierCost(
     : allDream;
   const planTriangles = trianglesOf(plan);
   // The far stand-in (standIn.ts): every building's massing in 320 m sectors
-  // (one draw each), priced whole.
-  drawCalls += standInSectorCount(BUILDINGS);
-  const standIn = standInTriangles(BUILDINGS);
+  // (one draw each), priced whole on the street and hidden inside a walk-in.
+  const standIn = indoor ? 0 : standInTriangles(BUILDINGS);
+  if (!indoor) drawCalls += standInSectorCount(BUILDINGS);
   // Architecture is culled per instance: count only its most expensive view.
   let triangles =
     planTriangles -
@@ -895,35 +919,42 @@ export function lowTierCost(
   }
   // the horizon's ships are separate meshes (they rock), so each one costs its
   // model's parts; drawn out to the camera's far plane (600 m) however she is
-  // looking, buildings or no, so counted wherever they are in range
-  for (const ship of CITY_FLEET) {
-    if (away(ship.at[0], ship.at[1]) > SHIP_RANGE) continue;
-    const cost = costOf(shipModel(ship.kind, true));
-    drawCalls += cost.parts;
-    triangles += cost.tris;
-    tally("ships", cost.tris);
-  }
+  // looking, buildings or no, so counted wherever they are in range outdoors
+  if (!indoor)
+    for (const ship of CITY_FLEET) {
+      if (away(ship.at[0], ship.at[1]) > SHIP_RANGE) continue;
+      const cost = costOf(shipModel(ship.kind, true));
+      drawCalls += cost.parts;
+      triangles += cost.tris;
+      tally("ships", cost.tris);
+    }
   // the club queues: one draw call per look present, each person as dear as the dearest
   const queued = QUEUE_SPOTS.filter(
-    (s) => Math.hypot(s.x - at[0], s.z - at[1]) <= QUEUE_NEAR_LOW,
+    (s) =>
+      Math.hypot(s.x - at[0], s.z - at[1]) <= QUEUE_NEAR_LOW &&
+      (!indoor || inWalkInSightline(indoor, s.x, s.z)),
   );
   drawCalls += new Set(queued.map((s) => s.look)).size;
   triangles += queued.length * QUEUE_PERSON_TRIS;
   tally("queues", queued.length * QUEUE_PERSON_TRIS);
-  const live = liveCost(at, (model) => {
-    const cost = MODEL_COST[model];
-    if (!cost) throw new Error(`no cost for ${model}`);
-    drawCalls += cost.parts;
-    triangles += cost.tris;
-    tally(`live:${model}`, cost.tris);
-  });
+  const live = liveCost(
+    at,
+    (model) => {
+      const cost = MODEL_COST[model];
+      if (!cost) throw new Error(`no cost for ${model}`);
+      drawCalls += cost.parts;
+      triangles += cost.tris;
+      tally(`live:${model}`, cost.tris);
+    },
+    indoor !== null,
+  );
   drawCalls += live.drawCalls;
   const padTris = Math.min(furniturePads, 256) * PAD_TRIS; // CityFurniture.tsx CAPACITY
   triangles += padTris;
   tally("furniture pads", padTris);
   triangles += live.triangles;
   tally("live", live.triangles);
-  const season = seasonalCost(at);
+  const season = indoor ? { drawCalls: 0, triangles: 0 } : seasonalCost(at);
   drawCalls += season.drawCalls;
   triangles += season.triangles;
   tally("season", season.triangles);
@@ -931,11 +962,11 @@ export function lowTierCost(
   drawCalls += traffic.drawCalls;
   triangles += traffic.triangles;
   tally("traffic", traffic.triangles);
-  const kerb = parkedCost(at);
+  const kerb = parkedCost(at, indoor);
   drawCalls += kerb.drawCalls;
   triangles += kerb.triangles;
   tally("kerb", kerb.triangles);
-  const meshy = meshyStreetCost(at, [...STREET_PROPS, ...extraProps]);
+  const meshy = meshyStreetCost(at, [...STREET_PROPS, ...extraProps], indoor);
   drawCalls += meshy.drawCalls;
   triangles += meshy.triangles;
   tally("meshy street", meshy.triangles);

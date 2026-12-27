@@ -56,7 +56,12 @@ import { ChatGroups } from "./ChatGroups.tsx";
 import { SidewalkTrips } from "./SidewalkTrips.tsx";
 import { CarHits } from "./CarHits.tsx";
 import { NightMarket } from "./NightMarket.tsx";
-import { setInPark, setNeighborhood, setWalkInVenue } from "./here.ts";
+import {
+  setInPark,
+  setNeighborhood,
+  setWalkInVenue,
+  useIndoorWalkIn,
+} from "./here.ts";
 import { walkInVenueAt } from "../../game/city/walkIns.ts";
 import { inPark } from "../../game/city/park.ts";
 import { createLabelAtlas } from "./labelAtlas.ts";
@@ -323,6 +328,7 @@ export function CityScene({
     };
   }, [canvas, dressingNames]);
   const tier = useDetail();
+  const indoorLow = useIndoorWalkIn(tier === "low") !== null;
   const {
     tier: quality,
     distance,
@@ -788,15 +794,17 @@ export function CityScene({
       <Ocean />
       <Fishing player={player} spot="boardwalk" />
       {/* the horizon's ships, far twins, riding the swell past the surf */}
-      <Suspense fallback={null}>
-        <Fleet
-          fleet={CITY_FLEET}
-          waterY={-0.05}
-          night={day.neon}
-          power={power}
-          far
-        />
-      </Suspense>
+      <group visible={!indoorLow}>
+        <Suspense fallback={null}>
+          <Fleet
+            fleet={CITY_FLEET}
+            waterY={-0.05}
+            night={day.neon}
+            power={power}
+            far
+          />
+        </Suspense>
+      </group>
       <BeachLife />
       <VolleyCourt spot={BEACH_COURT} prize="volleyball" player={player} />
       <Fireworks />
@@ -828,7 +836,9 @@ export function CityScene({
       <GasStations player={player} />
       <CityFinds player={player} />
       <Pedestrians player={player} />
-      <ChatGroups player={player} />
+      <group visible={!indoorLow}>
+        <ChatGroups player={player} />
+      </group>
       <SidewalkTrips player={player} />
       <CarHits player={player} />
       <Suspense fallback={null}>
@@ -836,18 +846,26 @@ export function CityScene({
         <CityFurniture summer={activeDressings.includes("summer")} />
         <CityPark />
         <QueueCrowd />
-        <SeasonalDressing active={activeDressings} />
+        <group visible={!indoorLow}>
+          <SeasonalDressing active={activeDressings} />
+        </group>
         <BoardwalkFerris />
-        <ParkButterflies player={player} />
-        <DogPark player={player} />
+        <group visible={!indoorLow}>
+          <ParkButterflies player={player} />
+          <DogPark player={player} />
+        </group>
         <FarmersMarket player={player} />
-        <BandShell player={player} />
+        <group visible={!indoorLow}>
+          <BandShell player={player} />
+        </group>
         <StreetPieces />
         <ElLineBoundary>
           <ElLine />
         </ElLineBoundary>
       </Suspense>
-      <ParkWildlife player={player} />
+      <group visible={!indoorLow}>
+        <ParkWildlife player={player} />
+      </group>
       <FieldGamesCourse player={player} />
       <RealBuildings />
       <WalkInShells />

@@ -21,6 +21,8 @@ import {
   STREET_PROPS,
 } from "../../game/city/meshyStreet.ts";
 import type { Prop, Spot } from "../../game/city/meshyStreet.ts";
+import { inWalkInSightline } from "../../game/city/walkIns.ts";
+import { useIndoorWalkIn } from "./here.ts";
 import { facadeStreetProps } from "./meshyFacadeProps.ts";
 import { facadeProps } from "./RealBuildings.tsx";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
@@ -76,6 +78,7 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
   const live = facadeProps.use();
   const source: readonly Spot[] = prop.live ? live[prop.live] : prop.spots;
   const detail = useDetail();
+  const indoor = useIndoorWalkIn(detail === "low");
   const { lod } = useGraphics();
   const low = detail === "low";
   const twinned = MESHY_TWINS.has(prop.file);
@@ -96,7 +99,7 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
   // on the next frame, so switching settings keeps no stale selection
   useEffect(() => {
     pickedAt.current.set(Infinity, 0, Infinity);
-  }, [source, low, lod, reach, nearFull, range, useFullOnLow]);
+  }, [source, low, lod, reach, nearFull, range, useFullOnLow, indoor]);
   useFrame(() => {
     if (reach === Infinity) return;
     const p = player.pos;
@@ -112,6 +115,7 @@ function PropDraw({ prop, player }: { prop: Prop; player: Player }) {
     const full: Spot[] = [];
     const twin: Spot[] = [];
     for (const s of source) {
+      if (indoor && !inWalkInSightline(indoor, s.x, s.z)) continue;
       const d2 = (s.x - p.x) ** 2 + (s.z - p.z) ** 2;
       if (d2 >= out2) continue;
       (twinned && ((low && !useFullOnLow) || d2 >= near2) ? twin : full).push(

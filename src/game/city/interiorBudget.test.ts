@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lowTierCost } from "./budget.ts";
 import {
+  INSIDE_CEILING,
   PINNED_CEILING,
   STREET_ROOMS_LOW,
   isMeasured,
@@ -102,17 +103,31 @@ test("every room in STREET_ROOMS_LOW fits from both sidewalk points", () => {
 });
 
 test("inside and at the door the room mounts and the modeled frame stays within its ceiling", () => {
-  for (const w of WALK_INS)
-    for (const out of [-3, 0.5]) {
-      const f = frame(w, out);
-      assert.deepEqual(f.mounted, [w.venue], `${w.venue} at ${out}`);
-      const ceiling = PINNED_CEILING[w.venue];
-      assert.ok(ceiling, w.venue);
-      assert.ok(
-        f.drawCalls <= ceiling.drawCalls && f.triangles <= ceiling.triangles,
-        JSON.stringify({ venue: w.venue, out, ...f, ceiling }),
-      );
-    }
+  for (const w of WALK_INS) {
+    const inside = frame(w, -3);
+    const doorway = frame(w, 0.5);
+    assert.deepEqual(inside.mounted, [w.venue], `${w.venue} at -3`);
+    assert.deepEqual(doorway.mounted, [w.venue], `${w.venue} at 0.5`);
+    const insideCeiling = INSIDE_CEILING[w.venue];
+    const doorCeiling = PINNED_CEILING[w.venue];
+    assert.ok(insideCeiling && doorCeiling, w.venue);
+    assert.ok(
+      inside.drawCalls <= insideCeiling.drawCalls &&
+        inside.triangles <= insideCeiling.triangles,
+      JSON.stringify({ venue: w.venue, out: -3, ...inside, insideCeiling }),
+    );
+    assert.ok(
+      doorway.drawCalls <= doorCeiling.drawCalls &&
+        doorway.triangles <= doorCeiling.triangles,
+      JSON.stringify({ venue: w.venue, out: 0.5, ...doorway, doorCeiling }),
+    );
+    // indoor culling must keep the inside frame strictly cheaper than the doorway
+    assert.ok(
+      inside.drawCalls < doorway.drawCalls &&
+        inside.triangles < doorway.triangles,
+      JSON.stringify({ venue: w.venue, inside, doorway }),
+    );
+  }
 });
 
 test("an unmeasured room is priced at the worst measured one", () => {

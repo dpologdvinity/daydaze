@@ -25,11 +25,13 @@ import {
   type QueueLook,
 } from "../../game/city/queues.ts";
 import { hash } from "../../game/city/hash.ts";
+import { inWalkInSightline, type WalkIn } from "../../game/city/walkIns.ts";
 import { crowdUrl } from "../../game/social/crowd.ts";
 import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
 import { useNpcInstances } from "../world/npcSolids.ts";
 import { useDetail } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";
+import { useIndoorWalkIn } from "./here.ts";
 
 /** Standing on the forecourt slab. */
 const GROUND = 0.1;
@@ -52,10 +54,12 @@ function Look({
   look,
   near,
   at,
+  indoor,
 }: {
   look: QueueLook;
   near: number;
   at: readonly [number, number];
+  indoor: WalkIn | null;
 }): JSX.Element | null {
   const person = usePersonAt(url(look));
   const mine = useMemo(() => spotsOf(look), [look]);
@@ -73,6 +77,7 @@ function Look({
     let n = 0;
     for (const s of mine) {
       if (Math.hypot(s.x - at[0], s.z - at[1]) > near) continue;
+      if (indoor && !inWalkInSightline(indoor, s.x, s.z)) continue;
       dummy.position.set(s.x, GROUND, s.z);
       dummy.rotation.set(0, s.yaw, 0);
       // a little taller or shorter, so a line is not a row of twins
@@ -82,7 +87,7 @@ function Look({
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
-  }, [person, mine, near, at]);
+  }, [person, mine, near, at, indoor]);
   useNpcInstances(ref, person);
   if (!person || mine.length === 0) return null;
   return (
@@ -104,9 +109,11 @@ const queueFemale = (i: number): boolean =>
 function QueueSneezes({
   near,
   at,
+  indoor,
 }: {
   near: number;
   at: readonly [number, number];
+  indoor: WalkIn | null;
 }): JSX.Element {
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
   const labelRefs = useRef<Map<number, THREE.Sprite>>(new Map());
@@ -115,13 +122,14 @@ function QueueSneezes({
       const s = QUEUE_SPOTS[i];
       if (!shownLooks.has(s.look)) return false;
       if (Math.hypot(s.x - at[0], s.z - at[1]) > near) return false;
+      if (indoor && !inWalkInSightline(indoor, s.x, s.z)) return false;
       out.x = s.x;
       out.y = GROUND;
       out.z = s.z;
       out.yaw = s.yaw;
       return true;
     },
-    [near, at],
+    [near, at, indoor],
   );
 
   useFrame(() => {
@@ -129,9 +137,11 @@ function QueueSneezes({
     const hourBucket = Math.floor(nowMs / 3_600_000);
     for (const [i, sprite] of labelRefs.current) {
       const id = `queue-${i}`;
+      const s = QUEUE_SPOTS[i];
       sprite.visible =
         coldDesk.showColdLabels &&
-        shownLooks.has(QUEUE_SPOTS[i].look) &&
+        shownLooks.has(s.look) &&
+        (!indoor || inWalkInSightline(indoor, s.x, s.z)) &&
         !healedNpcs.has(id) &&
         (isNpcInfected(id, nowMs) || npcHasCold(id, hourBucket));
     }
@@ -167,13 +177,14 @@ function QueueSneezes({
 
 export function QueueCrowd(): JSX.Element {
   const low = useDetail() === "low";
+  const indoor = useIndoorWalkIn(low);
   const near = low ? QUEUE_NEAR_LOW : QUEUE_NEAR;
   const { at } = cityFurniture.use();
   return (
     <>
-      <QueueSneezes near={near} at={at} />
+      <QueueSneezes near={near} at={at} indoor={indoor} />
       {QUEUE_LOOKS.map((look) => (
-        <Look key={look} look={look} near={near} at={at} />
+        <Look key={look} look={look} near={near} at={at} indoor={indoor} />
       ))}
     </>
   );

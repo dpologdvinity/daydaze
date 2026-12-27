@@ -3,7 +3,7 @@
 // panels and audio read.
 import { useSyncExternalStore } from "react";
 import type { Neighborhood } from "../../game/city/layout.ts";
-import { venueFor } from "../../game/city/walkIns.ts";
+import { WALK_INS, venueFor, type WalkIn } from "../../game/city/walkIns.ts";
 import type { RoomId } from "../../game/roomTypes.ts";
 
 // The city neighborhood the player is walking through, for the HUD title.
@@ -78,6 +78,17 @@ export function useWalkInVenue(): RoomId | null {
     },
     () => venueNow,
   );
+}
+
+/**
+ * The walk-in placement she stands inside when `active` is true (used by the
+ * low tier to drop distant/occluded city detail while keeping front-facade
+ * sightlines), else null.
+ */
+export function useIndoorWalkIn(active: boolean): WalkIn | null {
+  const venue = useWalkInVenue();
+  if (!active || venue === null) return null;
+  return WALK_INS.find((w) => w.venue === venue) ?? null;
 }
 
 /**
