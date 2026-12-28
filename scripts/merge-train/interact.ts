@@ -32,12 +32,12 @@ export function footprint(
   specImports: ReadonlySet<string>,
 ): Footprint {
   const files = changed.map((f) => f.trim()).filter(Boolean);
-  // Spec files only name tests, they load no game code; helpers in tests/ do.
+  // Spec files only name tests, they load no game code; helpers in e2e/ do.
   const code = files.filter(
     (f) =>
       !isDocsOnly([f]) &&
       !/\.test\.tsx?$/.test(f) &&
-      !/^tests\/[^/]+\.spec\.ts$/.test(f),
+      !/^e2e\/[^/]+\.spec\.ts$/.test(f),
   );
   const viaImport = (f: string) =>
     (f.startsWith("src/") || f.startsWith("public/")) && !specImports.has(f);

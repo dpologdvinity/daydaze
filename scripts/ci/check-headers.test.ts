@@ -28,7 +28,7 @@ test("trackedCodeFiles includes top-level and nested files across watched direct
   const files = trackedCodeFiles();
   assert.ok(files.includes("scripts/ci/check-headers.ts"));
   assert.ok(files.includes("server/src/authLimits.ts"));
-  assert.ok(files.includes("tests/city.spec.ts"));
+  assert.ok(files.includes("e2e/city.spec.ts"));
 });
 
 test("hasHeader allows leading whitespace before a comment and rejects bare shebang", () => {

@@ -170,7 +170,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    # main's full runs record which files each test loads (tests/test-map.ts)
+    # main's full runs record which files each test loads (e2e/test-map.ts)
     env:
       RECORD_TEST_MAP: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) && '1' || '' }}
       SHARD: ${{ matrix.shard }}

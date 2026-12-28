@@ -16,13 +16,6 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": [
-    "src",
-    "server",
-    "tests",
-    "scripts",
-    "art/crowd",
-    "vite.config.ts"
-  ],
+  "include": ["src", "server", "e2e", "scripts", "art/crowd", "vite.config.ts"],
   "exclude": ["server/src/worker", "server/worker-configuration.d.ts"]
 }

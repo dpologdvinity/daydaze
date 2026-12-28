@@ -22,7 +22,7 @@ files:
   - "src/**/*.{ts,tsx}"
   - "server/src/**/*.ts"
   - "scripts/**/*.{ts,mjs}"
-  - "tests/**/*.ts"
+  - "e2e/**/*.ts"
   - "*.md"
   - "docs/**/*.md"
 ignorePaths:

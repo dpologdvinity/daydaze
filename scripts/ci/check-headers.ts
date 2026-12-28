@@ -1,5 +1,5 @@
 // Fails (exit 1) when a git-tracked code file under src/, server/src/,
-// scripts/ or tests/ doesn't start with a header comment (`//` or `/*`,
+// scripts/ or e2e/ doesn't start with a header comment (`//` or `/*`,
 // after an optional shebang). `npm run lint:headers` runs it; `verify` and CI
 // include it. The pure test is `hasHeader`, covered by check-headers.test.ts.
 import { execFileSync } from "node:child_process";
@@ -21,7 +21,7 @@ export function trackedCodeFiles(): string[] {
     [
       "ls-files",
       "--",
-      ...["src", "server/src", "scripts", "tests"].flatMap((d) =>
+      ...["src", "server/src", "scripts", "e2e"].flatMap((d) =>
         ["ts", "tsx", "mjs", "js"].map((e) => `:(glob)${d}/**/*.${e}`),
       ),
     ],

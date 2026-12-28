@@ -3,7 +3,7 @@ name: main-runs
 # playwright.yml (#592). GitHub starts no workflow for a push made with
 # GITHUB_TOKEN, and that is how automerge.yml's pull requests landed, so those
 # merges got no push run and main could go red unseen (its full browser run is
-# also what records tests/test-map.ts). automerge.yml now arms with
+# also what records e2e/test-map.ts). automerge.yml now arms with
 # LANDER_TOKEN (#987); this sweep covers its GITHUB_TOKEN fallback and
 # Dependabot merges. Events caused by GITHUB_TOKEN may still
 # start a workflow_dispatch, and a schedule has no such limit: every 10
