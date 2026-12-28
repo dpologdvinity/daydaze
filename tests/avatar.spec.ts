@@ -1181,7 +1181,7 @@ test("a closet that fails to load shows the reload card and keeps the game @avat
   page,
 }) => {
   test.setTimeout(300_000);
-  await page.route("**/src/client/ui/MirrorPanel.tsx*", (route) =>
+  await page.route("**/src/client/ui/wardrobe/MirrorPanel.tsx*", (route) =>
     route.abort(),
   );
   await page.goto(VELVET);

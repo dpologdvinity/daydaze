@@ -16,7 +16,7 @@ import {
   type Trip,
 } from "../../../game/minigames/fishing.ts";
 import { fullCastOdds } from "../../../game/fishJournal.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { driving } from "../../world/driving.ts";
 import { createStore } from "../shared/store.ts";

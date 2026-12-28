@@ -9,7 +9,7 @@ import {
   ticket,
   TICKETS,
 } from "../../../game/economy/orders.ts";
-import { shiftDesk } from "../../ui/shiftDesk.ts";
+import { shiftDesk } from "../../ui/stores/shiftDesk.ts";
 import type { OrderSession } from "./orderSession.ts";
 
 /** An order station's panel: read the ticket, build it from the station's

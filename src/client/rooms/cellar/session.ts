@@ -8,7 +8,7 @@ import {
   pour,
   type Flight,
 } from "../../../game/minigames/winePour.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A flight at Cellar 214: `pouring` is when the current hold began

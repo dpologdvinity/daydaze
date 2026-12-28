@@ -3,7 +3,7 @@
 
 /* Menu: the one way into everything that isn't needed this moment. The Menu
    button is part of the top-right cluster (hud.css); the dialog is a kit Sheet
-   of icon tiles (src/client/ui/GameMenu.tsx). */
+   of icon tiles (src/client/ui/menus/GameMenu.tsx). */
 .menu-scrim {
   position: fixed;
   inset: 0;

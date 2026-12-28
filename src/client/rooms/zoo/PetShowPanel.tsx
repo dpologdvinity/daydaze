@@ -13,7 +13,7 @@ import {
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
-import { PetTrainingRecord } from "../../ui/PetTrainingRecord.tsx";
+import { PetTrainingRecord } from "../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk, type ShowEntry } from "./petDesk.ts";
 
 export function PetShowPanel(): JSX.Element {

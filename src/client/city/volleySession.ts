@@ -12,7 +12,7 @@ import {
 } from "../../game/minigames/volleyball.ts";
 import { gradeSwing, type Swing } from "../../game/minigames/tennis.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
-import { award } from "../ui/prizeDesk.ts";
+import { award } from "../ui/stores/prizeDesk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
 /** Beach volleyball at the city net (volleyball.ts): the ball comes over,

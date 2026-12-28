@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import { ACTIONS, type Action } from "../../../game/police/patrol.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { useNow } from "../shared/useNow.ts";
-import { shiftDesk } from "../../ui/shiftDesk.ts";
+import { shiftDesk } from "../../ui/stores/shiftDesk.ts";
 import { patrolSession } from "./patrolSession.ts";
 
 const HINTS: Record<Action, string> = {

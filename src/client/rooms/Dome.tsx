@@ -22,7 +22,7 @@ import {
   SPOTS,
   type ShotResult,
 } from "../../game/minigames/hoops.ts";
-import { prizeDesk } from "../ui/prizeDesk.ts";
+import { prizeDesk } from "../ui/stores/prizeDesk.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";

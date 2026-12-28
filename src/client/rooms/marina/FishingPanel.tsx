@@ -13,7 +13,7 @@ import {
 } from "../../../game/minigames/fishing.ts";
 import { fishProgress } from "../../../game/fishJournal.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
-import { collectionsBook } from "../../ui/collectionsBook.ts";
+import { collectionsBook } from "../../ui/stores/collectionsBook.ts";
 import { driving } from "../../world/driving.ts";
 import { useNow, usePressKeys } from "../shared/useNow.ts";
 import { fishing, leave, powerAt, press, start } from "./session.ts";

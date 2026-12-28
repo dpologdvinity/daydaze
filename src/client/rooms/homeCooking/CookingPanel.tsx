@@ -20,7 +20,7 @@ import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account, accountHobby } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
-import { RecipeRecords } from "../../ui/RecipeRecords.tsx";
+import { RecipeRecords } from "../../ui/panels/RecipeRecords.tsx";
 import { cookingDisplay } from "./display.ts";
 import { playClip } from "../homeUses.ts";
 

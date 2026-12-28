@@ -1,0 +1,326 @@
+// Collections: the photo album (every place you've been, and your latest
+// snapshots), closet sets you can complete for a reward, and a sticker book
+// with your best grade in each game, and the fishing journal. Rules in src/game/economy/collections.ts; the
+// snapshots live on this device (albumSnaps.ts).
+
+import { CityFindJournal } from "./CityFindJournal.tsx";
+import { Sheet } from "../kit/index.ts";
+import { useEffect, type JSX } from "react";
+import { COLLECTION_TABS, collectionsBook } from "../stores/collectionsBook.ts";
+import {
+  ALBUM_PLACES,
+  CLOSET_SETS,
+  setProgress,
+  stickers,
+} from "../../../game/economy/collections.ts";
+import type { CraftSave } from "../../../game/crafting.ts";
+import { CraftRecords } from "./CraftRecords.tsx";
+import type { CookingSave } from "../../../game/cooking.ts";
+import { RecipeRecords } from "./RecipeRecords.tsx";
+import type { PetSave } from "../../../game/venues/outdoors/pet.ts";
+import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
+import {
+  CROP_IDS,
+  CROPS,
+  type FarmSave,
+} from "../../../game/venues/outdoors/farm.ts";
+import {
+  GARDEN_CROP_IDS,
+  GARDEN_CROPS,
+  type GardenSave,
+} from "../../../game/venues/outdoors/garden.ts";
+import { CropMasteryList } from "./CropMasteryList.tsx";
+import {
+  fishProgress,
+  fullCastOdds,
+  type FishJournal,
+} from "../../../game/fishJournal.ts";
+import { FISHING_SPOTS } from "../../../game/minigames/fishing.ts";
+import { typedKeys } from "../../../game/typed.ts";
+import type { Bests } from "../../../game/economy/prizes.ts";
+import { ROOMS, type RoomId } from "../../../game/rooms.ts";
+import {
+  PHOTO_ASSIGNMENTS,
+  PHOTO_SETS,
+  PHOTO_SET_XP,
+  type PhotoAssignmentId,
+} from "../../../game/photoAssignments.ts";
+import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../../albumSnaps.ts";
+
+const setOpen = (open: boolean) => collectionsBook.set({ open });
+
+export function Collections({
+  visited,
+  wardrobe,
+  claimed,
+  bests,
+  finds,
+  donations,
+  crafts,
+  cooking,
+  pet,
+  farm,
+  garden,
+  fishJournal,
+  photoAssignments,
+  guestPhotoRewards,
+  onClaim,
+}: {
+  visited: readonly RoomId[];
+  wardrobe: readonly string[];
+  /** Sets whose reward is already claimed. */
+  claimed: readonly string[];
+  bests: Bests;
+  finds: readonly string[];
+  donations: readonly string[];
+  crafts: CraftSave;
+  cooking: CookingSave;
+  pet: PetSave | null;
+  farm: FarmSave;
+  garden: GardenSave;
+  fishJournal: FishJournal;
+  photoAssignments: readonly PhotoAssignmentId[];
+  guestPhotoRewards: boolean;
+  onClaim: (setId: string) => void;
+}): JSX.Element {
+  const { open, tab } = collectionsBook.use();
+  const { list } = snaps.use();
+  const wallFull = list.filter((snap) => snap.framed).length >= FRAME_LIMIT;
+  useEffect(() => {
+    if (open) loadSnaps();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+  const book = stickers(bests);
+  return (
+    <>
+      {open && (
+        <Sheet
+          title="Collections"
+          onClose={() => setOpen(false)}
+          closeLabel="Close"
+          className="home-panel collections-panel"
+          role="dialog"
+          aria-label="Collections"
+        >
+          <div className="collections-tabs" role="group" aria-label="Pages">
+            {COLLECTION_TABS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={tab === t}
+                onClick={() => collectionsBook.set({ tab: t })}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === "City finds" && (
+            <CityFindJournal found={finds} donations={donations} />
+          )}
+          {tab === "Album" && (
+            <div className="collections-page">
+              <h3>
+                Places · {visited.length} of {ALBUM_PLACES.length}
+              </h3>
+              <ul className="album-places" aria-label="Places visited">
+                {visited.map((id) => (
+                  <li key={id}>{ROOMS[id].name}</li>
+                ))}
+              </ul>
+              <p className="album-left">
+                {ALBUM_PLACES.length - visited.length > 0
+                  ? `${ALBUM_PLACES.length - visited.length} places still to find.`
+                  : "You've been everywhere!"}
+              </p>
+              <h3>
+                Photo assignments · {photoAssignments.length}/
+                {PHOTO_ASSIGNMENTS.length}
+              </h3>
+              {PHOTO_SETS.map(({ id, title }) => (
+                <section key={id} aria-label={title}>
+                  <h4>
+                    {title}
+                    {guestPhotoRewards
+                      ? ` · ${PHOTO_SET_XP} Fame XP`
+                      : " · Collection"}
+                  </h4>
+                  <ul className="closet-sets">
+                    {PHOTO_ASSIGNMENTS.filter((entry) => entry.set === id).map(
+                      (entry) => (
+                        <li key={entry.id}>
+                          <strong>{entry.title}</strong>{" "}
+                          <small>{entry.clue}</small>
+                          {photoAssignments.includes(entry.id) && (
+                            <span className="set-done">Completed</span>
+                          )}
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </section>
+              ))}
+              <h3>Snapshots</h3>
+              {list.length ? (
+                <ul className="album-snaps" aria-label="Snapshots">
+                  {list.map((s) => (
+                    <li key={s.id ?? s.at}>
+                      <img src={s.src} alt={`A snapshot at ${s.place}`} />
+                      <button
+                        type="button"
+                        aria-label={`Frame snapshot at ${s.place}`}
+                        aria-pressed={s.framed === true}
+                        disabled={wallFull && !s.framed}
+                        onClick={() => frameSnap(s, !s.framed)}
+                      >
+                        {s.framed ? "Framed" : "Frame at home"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Take a photo anywhere and it lands here.</p>
+              )}
+            </div>
+          )}
+          {tab === "Crafts" && (
+            <div className="collections-page">
+              <CraftRecords crafts={crafts} />
+            </div>
+          )}
+          {tab === "Recipes" && (
+            <div className="collections-page">
+              <RecipeRecords cooking={cooking} />
+            </div>
+          )}
+          {tab === "Pets" && (
+            <div className="collections-page">
+              {pet ? (
+                <>
+                  <h3>{pet.name}</h3>
+                  <PetTrainingRecord pet={pet} />
+                </>
+              ) : (
+                <p>Adopt a pet at the zoo to begin your training journal.</p>
+              )}
+            </div>
+          )}
+          {tab === "Sets" && (
+            <ul
+              className="collections-page closet-sets"
+              aria-label="Closet sets"
+            >
+              {CLOSET_SETS.map((set) => {
+                const p = setProgress(set, wardrobe);
+                const done = claimed.includes(set.id);
+                return (
+                  <li key={set.id}>
+                    <strong>{set.label}</strong>{" "}
+                    <small>
+                      {p.owned} of {p.total} · {set.reward} coins
+                    </small>
+                    {done ? (
+                      <span className="set-done">Claimed ★</span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!p.complete}
+                        onClick={() => onClaim(set.id)}
+                      >
+                        {p.complete ? "Claim" : "Keep shopping"}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {tab === "Crops" && (
+            <div className="collections-page">
+              <h3>Sunny Acres Farm</h3>
+              <CropMasteryList
+                ids={CROP_IDS}
+                crops={CROPS}
+                mastery={farm.mastery}
+              />
+              <h3>Community Garden</h3>
+              <CropMasteryList
+                ids={GARDEN_CROP_IDS}
+                crops={GARDEN_CROPS}
+                mastery={garden.mastery}
+              />
+            </div>
+          )}
+          {tab === "Fishing" && (
+            <div className="collections-page">
+              <p className="album-left">
+                Full-power bite odds. Strike quickly when the bobber dips to
+                land the fish.
+              </p>
+              {typedKeys(FISHING_SPOTS).map((spot) => {
+                const config = FISHING_SPOTS[spot];
+                const { caught, total } = fishProgress(fishJournal, spot);
+                return (
+                  <section key={spot} aria-label={config.name}>
+                    <h3>
+                      {config.name} · {caught}/{total}
+                    </h3>
+                    <ul
+                      className="closet-sets"
+                      aria-label={`${config.name} species`}
+                    >
+                      {config.species.map((fish) => {
+                        const best = fishJournal[spot]?.[fish.name];
+                        const odds = fullCastOdds(spot, fish);
+                        return (
+                          <li key={fish.name}>
+                            <strong>{fish.name}</strong>
+                            <small>
+                              {odds < 0.08 ? "Rare · " : ""}
+                              {(odds * 100).toFixed(1)}% bite chance
+                              {fish.reach > 0 && ` · ${fish.reach} m+`}
+                            </small>
+                            <span
+                              className={
+                                best === undefined ? undefined : "set-done"
+                              }
+                            >
+                              {best === undefined
+                                ? "Undiscovered"
+                                : `Best ${best} kg`}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
+          )}
+          {tab === "Stickers" && (
+            <ul className="collections-page sticker-book" aria-label="Stickers">
+              {book.map((s) => (
+                <li key={s.game} data-grade={s.grade ?? "none"}>
+                  <span className="sticker" aria-hidden="true">
+                    {s.grade ?? "·"}
+                  </span>
+                  {s.label}
+                  <span className="sr-only">
+                    {s.grade ? `: grade ${s.grade}` : ": not played yet"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}

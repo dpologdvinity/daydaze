@@ -11,7 +11,7 @@ import {
   type Series,
   type KickResult,
 } from "../../../game/minigames/fieldGoal.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";
 

@@ -11,7 +11,7 @@ import {
   type Dives,
   type TrickId,
 } from "../../../game/minigames/cliffDive.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A set of cliff dives: pick the trick, stop the entry meter, splash. */

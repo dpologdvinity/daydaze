@@ -2,7 +2,7 @@
 // card table against Odette.
 import { Panel } from "../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
-import { CardTable } from "../../ui/CardTable.tsx";
+import { CardTable } from "../../ui/panels/CardTable.tsx";
 
 /** Odette keeps a deck behind the bar for Crazy Eights between pours. */
 export function CardsPanel(): JSX.Element {

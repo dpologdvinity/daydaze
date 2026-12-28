@@ -10,7 +10,7 @@ import {
   slide,
   weightAt,
 } from "../../../game/minigames/curling.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A curling end: aim, weight, then the slide (sweep it), six stones. */

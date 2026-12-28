@@ -9,7 +9,7 @@ import {
   type KickResult,
   type Shootout,
 } from "../../../game/minigames/penalty.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/stores/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { crowd } from "../shared/Stands.tsx";
 
