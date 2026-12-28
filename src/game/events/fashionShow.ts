@@ -143,6 +143,20 @@ function seededUnit(seed: number, index: number): number {
   return v - Math.floor(v);
 }
 
+/** Doubles a fit-check award during Runway night. */
+export function nightBonus(score: number, isRunwayNight: boolean): number {
+  return isRunwayNight ? score * 2 : score;
+}
+
+/** Crowd reaction level from 0 to 1 for cheer volume and flash intensity. */
+export function verdictLevel(verdict: Verdict): number {
+  if (verdict.voters <= 0) return 0;
+  return Math.max(
+    0,
+    Math.min(1, (2 * verdict.slay + verdict.cute) / (2 * verdict.voters)),
+  );
+}
+
 /** Deterministic offline verdict from the four audience figures and three judges. */
 export function npcVerdict(
   match: number,

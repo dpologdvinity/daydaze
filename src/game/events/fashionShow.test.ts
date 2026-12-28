@@ -5,11 +5,13 @@ import { STYLES } from "../avatar/closet.ts";
 import { GARMENTS } from "../avatar/wardrobe.ts";
 import {
   fitScore,
+  nightBonus,
   npcVerdict,
   outfitRead,
   THEMES,
   themeMatch,
   themeOfWeek,
+  verdictLevel,
 } from "./fashionShow.ts";
 
 const GARMENT_IDS = new Set<string>(GARMENTS.map((g) => g.id));
@@ -140,4 +142,17 @@ test("outfitRead names a match: on theme from 0.75, half there from 0.4", () => 
   assert.equal(outfitRead(0.4), "Half there");
   assert.equal(outfitRead(0.39), "Off theme");
   assert.equal(outfitRead(0), "Off theme");
+});
+
+test("nightBonus doubles the fit-check award on Runway night only", () => {
+  assert.equal(nightBonus(40, false), 40);
+  assert.equal(nightBonus(40, true), 80);
+  assert.equal(nightBonus(0, true), 0);
+});
+
+test("verdictLevel maps slay and cute votes to 0..1", () => {
+  assert.equal(verdictLevel({ slay: 0, cute: 0, voters: 0 }), 0);
+  assert.equal(verdictLevel({ slay: 0, cute: 0, voters: 7 }), 0);
+  assert.equal(verdictLevel({ slay: 7, cute: 0, voters: 7 }), 1);
+  assert.equal(verdictLevel({ slay: 0, cute: 7, voters: 7 }), 0.5);
 });
