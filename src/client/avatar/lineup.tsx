@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import {
   decodeFace,
+  isColor,
   encodeFace,
   DEFAULT_FACE,
   SKINS,
@@ -162,6 +163,16 @@ function makeupParam(): Partial<Look> {
   const code = q.get("makeup");
   // `?face=<code>` likewise puts encodeFace's code on it (a monolid, say)
   const faceCode = q.get("face");
+  // `?eye2=<rrggbb>` gives the right eye its own color (heterochromia); shot
+  // tokens cannot carry the `|#` a face code with colors needs
+  const eye2 = q.get("eye2");
+  const twoEyes =
+    eye2 && isColor(`#${eye2}`)
+      ? encodeFace({
+          ...(decodeFace(faceCode) ?? DEFAULT_FACE),
+          eyeColorRight: `#${eye2}`,
+        })
+      : null;
   // `?skin=<index>` picks a SKINS tone, to see skin marks on each
   const skin = q.has("skin") ? SKINS[Number(q.get("skin"))]?.id : undefined;
   // `?men=1` puts the face and portrait shots on the masculine body, with
@@ -169,7 +180,11 @@ function makeupParam(): Partial<Look> {
   const beard = BEARDS.find((b) => b.id === q.get("beard"))?.id;
   return {
     ...(code && decodeMakeup(code) ? { makeup: code } : {}),
-    ...(faceCode && decodeFace(faceCode) ? { face: faceCode } : {}),
+    ...(twoEyes
+      ? { face: twoEyes }
+      : faceCode && decodeFace(faceCode)
+        ? { face: faceCode }
+        : {}),
     ...(skin ? { skin } : {}),
     ...(q.get("men") === "1"
       ? { body: "masculine", lips: "lips-bare-balm", beard: beard ?? "none" }
