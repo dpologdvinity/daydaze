@@ -1666,7 +1666,7 @@ export const CREDITS: readonly {
         title: "Medical mouth protection",
         author: "Joel Palmius",
         license: "CC0 1.0",
-        url: "http://www.makehumancommunity.org/node/2369",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/masks01.html",
         usedFor:
           "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
       },
