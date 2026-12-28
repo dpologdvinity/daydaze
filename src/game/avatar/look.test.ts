@@ -2,6 +2,8 @@
 // validateLook accepts valid combinations and rejects junk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+// the wire limit the room server enforces on a look's makeup code
+import { MAX_MAKEUP_CODE } from "../../net/networkProtocol.ts";
 import {
   browTuneOf,
   decodeBrowTune,
@@ -367,7 +369,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 32);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -499,7 +501,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 32);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -512,7 +514,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
-test("the longest makeup code fits the 48-character wire value", () => {
+test("the longest makeup code fits the wire value the protocol allows", () => {
   const code = encodeMakeup({
     ...DEFAULT_MAKEUP,
     blush: "#123456",
@@ -521,7 +523,7 @@ test("the longest makeup code fits the 48-character wire value", () => {
     contour: "chiseled",
     lashColor: "white",
   });
-  assert.ok(code.length <= 48, `${code.length} chars`);
+  assert.ok(code.length <= MAX_MAKEUP_CODE, `${code.length} chars`);
 });
 
 test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner and lash colors ride at the end of the makeup code; 16-digit codes still decode", () => {
@@ -543,7 +545,7 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
     birthmark: "mole-lip-l" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 32);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   // a code saved before the choices: natural lashes, apples, classic
   // highlight, no bronzer and the soft contour every face wore
@@ -594,7 +596,7 @@ test("custom RGB eyeliner and mascara colors round-trip and stay backward compat
     lashColor: "#aabbcc",
   };
   const fullCode = encodeMakeup(allFour);
-  assert.ok(fullCode.length <= 64, `${fullCode.length} chars`);
+  assert.ok(fullCode.length <= MAX_MAKEUP_CODE, `${fullCode.length} chars`);
   assert.deepEqual(decodeMakeup(fullCode), allFour);
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: fullCode }), true);
 
@@ -906,7 +908,7 @@ test("additional glasses retain one character and round-trip through makeup", ()
   for (const { id } of GLASSES) {
     const makeup = { ...DEFAULT_MAKEUP, glasses: id };
     const code = encodeMakeup(makeup);
-    assert.equal(code.length, 32);
+    assert.equal(code.length, 35);
     assert.deepEqual(decodeMakeup(code), makeup);
     assert.ok(validateLook({ ...DEFAULT_LOOK, makeup: code }));
   }
@@ -939,6 +941,24 @@ test("makeup digits are base 36, and a wide two-digit code lifts the cap past 36
   assert.equal(decodeMakeup(`!!${wide.slice(2)}`), null);
   // no catalog is past 36 yet, so codes stay narrow on the wire
   assert.ok(!code.startsWith("!"));
+});
+
+test("redness, pigment and tan lines ride at the end of the makeup code; a 32-digit code has none", () => {
+  const m = {
+    ...DEFAULT_MAKEUP,
+    redness: "rosacea" as const,
+    pigment: "melasma" as const,
+    tanLines: "sunglasses" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.equal(code.length, 35);
+  assert.equal(code.slice(32), "211");
+  assert.deepEqual(decodeMakeup(code), m);
+  // a code saved before the three parts: clear skin, no tan line
+  const old = decodeMakeup(code.slice(0, 32));
+  assert.equal(old?.redness, "none");
+  assert.equal(old?.pigment, "none");
+  assert.equal(old?.tanLines, "none");
 });
 
 test("a right eye color rides as a second | segment; codes without one keep both eyes alike", () => {
