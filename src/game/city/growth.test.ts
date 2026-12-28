@@ -2,7 +2,7 @@
 // sand, and the whole city is planted within budget.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DECK } from "./boardwalk.ts";
+import { DECK } from "./buildings/boardwalk.ts";
 import {
   ALL_GROWTH,
   duneGrowth,
@@ -11,7 +11,7 @@ import {
   yardShrubs,
 } from "./growth.ts";
 import { GALLERY_Z, PROPS, SUBURB_LAWNS, WATER_Z } from "./layout.ts";
-import { GROWTH_MODELS } from "./park.ts";
+import { GROWTH_MODELS } from "./park/park.ts";
 
 test("lawns, tree pits and dunes all grow something", () => {
   assert.ok(lawnGrowth().length > 500, "front lawns");

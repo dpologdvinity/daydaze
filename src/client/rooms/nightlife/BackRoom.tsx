@@ -19,7 +19,7 @@ import {
   STOOL_Z,
 } from "../../../game/venues/nightlife/backRoom.ts";
 import type { Look } from "../../../game/avatar/look.ts";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { Kit } from "../shops/food/real/kit.ts";
 import { hexTileMap } from "../real/bar.ts";

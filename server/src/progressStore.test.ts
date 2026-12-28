@@ -50,7 +50,7 @@ import {
   scorePrize,
 } from "../../src/game/progression/prizeRewards.ts";
 import { payHobbyMilestones } from "../../src/game/progression/hobbyRewards.ts";
-import { heistStart } from "../../src/game/city/heist.ts";
+import { heistStart } from "../../src/game/city/events/heist.ts";
 import type { PrizeGame } from "../../src/game/economy/prizes.ts";
 import { JOBS } from "../../src/game/economy/shifts.ts";
 import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
@@ -58,7 +58,7 @@ import { schedule } from "../../src/game/events/events.ts";
 import {
   COURIER_PICKUPS,
   pickCourierDrop,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import {
   applyCityEvent,
   applyEventNight,

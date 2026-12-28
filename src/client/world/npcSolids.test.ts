@@ -4,7 +4,10 @@ import { test } from "node:test";
 import * as THREE from "three";
 import type { WalkArea } from "../../game/core/areaTypes.ts";
 import type { SolidVolume } from "../../game/core/solids.ts";
-import { parkedCarSolids, setPlayerParkedCar } from "../city/carSolidStore.ts";
+import {
+  parkedCarSolids,
+  setPlayerParkedCar,
+} from "../city/traffic/carSolidStore.ts";
 import { createNpcBody, type NpcBody } from "../../game/core/npcBodies.ts";
 import {
   collectNpcBodies,

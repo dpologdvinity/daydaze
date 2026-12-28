@@ -1,6 +1,21 @@
 # src/client/city
 
-The open city: `CityScene.tsx` streams the ground, life and authored architecture around the player, and the rest draws the streets, transit, traffic, parks, beach and events, plus the HUD panels that belong to them. Layout and rules live in `src/game/city/` (`layout.ts`, `plan.ts`, `daylight.ts`, `el.ts`, `carHits.ts` and friends); this folder only draws and wires them up.
+The open city: `CityScene.tsx` streams the ground, life and authored architecture around the player, and the rest draws the streets, transit, traffic, parks, beach and events, plus the HUD panels that belong to them. Layout and rules live in `src/game/city/` (`layout.ts`, `plan.ts`, `weather/daylight.ts`, `traffic/el.ts`, `traffic/carHits.ts` and friends); this folder only draws and wires them up.
+
+## Domain layout
+
+The folder is split into seven mirrored subdirectories matching `src/game/city/`, with scene/instancing kernel files kept flat at the root:
+
+| Folder       | Contents                                                                                                                                                                                                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `(root)`     | Core scene and helpers: `CityScene`, `CityJoystick`, `here`, `bake`, `dispose`, `meshes`, `shaders`, `worldTexture`, `instancedProps`, `preloadNear`, `SidewalkTrips`, `cityStaticStore`, `labelAtlas`, `signAtlas.test.ts`, `signLights`, `contactPads`, `sunShaftsState` |
+| `traffic/`   | Cars, driving HUD, dealership, taxi, bus, El, transit, gas stations, chase, pursuit, wheels, crash visuals, parked cars, car approach/bodies/lamps                                                                                                                         |
+| `events/`    | Band shell, city finds, news, courier, crowd events, farmers/night market, fireworks, grid events, heist, parade, records panel, street dealer, event clocks                                                                                                               |
+| `weather/`   | Sky, HDRI, daylight, season, seasonal dressing, rain, height fog, dust motes, storm audio, wet surface                                                                                                                                                                     |
+| `buildings/` | Real buildings, facade/crowns, awnings, dream meshes, walk-in shells/interiors/visibility, avenue wear, material detail, sidewalk look, ocean, outskirts                                                                                                                   |
+| `street/`    | Street furniture, trees/pits, curb ramps, wires, signs, regulation signs, Meshy decor/street/facade props, parols, street pieces/merge, street food, food vendors, smoking                                                                                                 |
+| `crowd/`     | Pedestrians, queue crowd, chat groups, square life, far stand-in                                                                                                                                                                                                           |
+| `park/`      | Park ground, park panel/desk, butterflies, wildlife, dog park, beach life, boardwalk Ferris, fleet, volley court/stop, field games                                                                                                                                         |
 
 ## Files
 

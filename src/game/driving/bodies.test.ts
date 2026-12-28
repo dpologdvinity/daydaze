@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createTraffic } from "../city/traffic.ts";
+import { createTraffic } from "../city/traffic/traffic.ts";
 import {
   BODY_BUCKETS,
   BODY_KEYS,

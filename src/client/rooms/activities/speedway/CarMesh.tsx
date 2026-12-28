@@ -20,7 +20,7 @@ import {
   UNDERGLOWS,
   WRAPS,
   type CarMods,
-} from "../../../../game/city/drive.ts";
+} from "../../../../game/city/traffic/drive.ts";
 import type { CarSpec } from "../../../../game/driving/car.ts";
 import {
   BODY_LENGTH,
@@ -28,8 +28,8 @@ import {
   bodyUrl,
   type BodyKey,
 } from "../../../../game/driving/bodies.ts";
-import { bodyGeometry } from "../../../city/carBodies.ts";
-import { CAR_LAMP } from "../../../city/carLamps.ts";
+import { bodyGeometry } from "../../../city/traffic/carBodies.ts";
+import { CAR_LAMP } from "../../../city/traffic/carLamps.ts";
 import { CarWheels } from "./CarWheels.tsx";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import { carParts, GLASS, LIGHT, RIM, TRIM, TYRE } from "./carModels.ts";

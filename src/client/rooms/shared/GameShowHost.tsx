@@ -7,7 +7,7 @@ import { hotspotsIn, type MinigameId } from "../../../game/hotspots.ts";
 import { GAME_SHOW_HOSTS } from "../../../game/events/gameShowNight.ts";
 import type { Look } from "../../../game/avatar/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
-import { nightClock } from "../../city/eventClocks.ts";
+import { nightClock } from "../../city/events/eventClocks.ts";
 import { useNight } from "../nightlife/useNight.ts";
 import { GamePad } from "./GamePad.tsx";
 import { TalkingNpc } from "./TalkingNpc.tsx";

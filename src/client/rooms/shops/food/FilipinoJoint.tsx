@@ -4,7 +4,7 @@
 // table with a sneeze guard and orange heat lamps, rice cookers and a lit
 // price board behind the cashier, laminate four-tops on monobloc chairs, a
 // drink cooler, a flag, a grade card and a TV. The plan is the standard food
-// shell (game/city/walkInShells.ts) and the three table spots of the shared
+// shell (game/city/buildings/walkInShells.ts) and the three table spots of the shared
 // seats. Throws on render if the "kain-tayo-turo-turo" venue is missing from
 // FOOD_VENUES.
 

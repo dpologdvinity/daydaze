@@ -9,8 +9,8 @@
 //   node --experimental-strip-types scripts/walkin-cost.ts [--port 5199] [venue ...]
 // Set CHROME_PATH to use a specific Chromium binary instead of the channel.
 import { chromium, type Page } from "@playwright/test";
-import { PINNED_CEILING } from "../src/game/city/interiorBudget.ts";
-import { WALK_INS, pointOutFrom } from "../src/game/city/walkIns.ts";
+import { PINNED_CEILING } from "../src/game/city/buildings/interiorBudget.ts";
+import { WALK_INS, pointOutFrom } from "../src/game/city/buildings/walkIns.ts";
 
 /** The pinned standing points: meters out from the door (negative: inside). */
 const RUNS = [

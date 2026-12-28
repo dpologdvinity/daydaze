@@ -19,7 +19,7 @@ if (IN_ONLINE_CHILD) {
   pretendOnline();
   const { onlineSession } = await import("./session.ts");
   const { peerCard } = await import("./peerCard.ts");
-  const { setDevHour } = await import("../city/daylight.ts");
+  const { setDevHour } = await import("../city/weather/daylight.ts");
   const {
     cookOff,
     listenForCookOffs,

@@ -1,6 +1,6 @@
 // Which shop's counter is open: a clerk's tap opens it and the shop panel
 // closes it.
-import type { ServiceId } from "../../../game/city/schedules.ts";
+import type { ServiceId } from "../../../game/city/crowd/schedules.ts";
 import type { ShopId } from "../../../game/economy/shop.ts";
 import { createStore } from "../../rooms/shared/store.ts";
 

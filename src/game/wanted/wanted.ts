@@ -38,7 +38,7 @@ export const CRIMES: Readonly<Record<CrimeKind, { heat: number; xp: number }>> =
   {
     shoplift: { heat: 30, xp: 5 },
     streetFight: { heat: 20, xp: 10 },
-    // knocking someone down with your car (game/city/carHits.ts); driving off
+    // knocking someone down with your car (game/city/traffic/carHits.ts); driving off
     // after adds a hitAndRun on top
     pedestrianHit: { heat: 12, xp: 0 },
     hitAndRun: { heat: 35, xp: 15 },

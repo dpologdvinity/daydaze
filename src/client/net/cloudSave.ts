@@ -15,7 +15,7 @@ import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { prizeDesk } from "../ui/state/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/state/weeklyBoardStore.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
-import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
+import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";

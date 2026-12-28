@@ -13,7 +13,7 @@ import {
   SCORE_CUP,
   TEE_Z,
 } from "../../../game/venues/water/lagoonLinks.ts";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import {
   BALL_RADIUS,
   CUP_RADIUS,
@@ -22,7 +22,7 @@ import {
   type PuttResult,
 } from "../../../game/minigames/minigolf.ts";
 import { ROOMS } from "../../../game/rooms.ts";
-import { useDaylight } from "../../city/daylight.ts";
+import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { MiniGolfNpcs } from "./minigolf/Npcs.tsx";

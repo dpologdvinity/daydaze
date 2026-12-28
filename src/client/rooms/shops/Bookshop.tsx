@@ -24,7 +24,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { isMesh } from "../../world/guards.ts";
 import { buildBookshop, ceilingMaterial, H } from "./bookshop/build.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
-import { useServiceStatus } from "../../city/daylight.ts";
+import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { HdriLight } from "../shared/HdriLight.tsx";

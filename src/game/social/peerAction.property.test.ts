@@ -5,7 +5,13 @@ import { test } from "node:test";
 import * as fc from "fast-check";
 import { setActiveTier } from "../core/age.ts";
 import { MOODS, type Mood } from "../avatar/look.ts";
-import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "../city/drive.ts";
+import {
+  RIMS,
+  TINTS,
+  UNDERGLOWS,
+  WRAPS,
+  type CarMods,
+} from "../city/traffic/drive.ts";
 import { DANCE_MOVE_IDS, type DanceMoveId } from "../dance/moves.ts";
 import { isAdultMove, TOGETHER, type Pair } from "../dance/together.ts";
 import { CARS } from "../driving/roster.ts";

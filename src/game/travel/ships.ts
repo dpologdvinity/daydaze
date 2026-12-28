@@ -1,7 +1,7 @@
 // The offshore fleet: the cruise liner, sail ship, Viking boat and lifeboat
 // from Quaternius' Ships pack (public/models/ships/, art/marina/build_fleet.py),
 // anchored beyond Starboard Marina's docks and off Beachside's waterline, and
-// how they ride the swell. Pure data and math; src/client/city/Fleet.tsx draws
+// how they ride the swell. Pure data and math; src/client/city/park/Fleet.tsx draws
 // them. Every name is invented.
 
 import type { Vec2 } from "../core/walk.ts";

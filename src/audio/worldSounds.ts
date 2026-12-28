@@ -8,7 +8,7 @@
 
 import { playCachedSound } from "./soundFiles.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
-import { rainAudioLevels } from "../game/city/storm.ts";
+import { rainAudioLevels } from "../game/city/weather/storm.ts";
 
 export type Ambience = "city" | "beach" | "aquarium" | "rink" | "haunted";
 import type { Surface } from "../game/core/surface.ts";

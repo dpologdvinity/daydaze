@@ -4,9 +4,12 @@ import { activeTier, allows } from "../../game/core/age.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
-} from "../../game/city/pedestrians.ts";
-import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
-import { WALK_INS, cityPoint } from "../../game/city/walkIns.ts";
+} from "../../game/city/crowd/pedestrians.ts";
+import {
+  streetPose,
+  type StreetPose,
+} from "../../game/city/traffic/streetKnocks.ts";
+import { WALK_INS, cityPoint } from "../../game/city/buildings/walkIns.ts";
 import { BAR_OPPONENT, BOXING_OPPONENT } from "../../game/fight/boxingGym.ts";
 import {
   FIGHT_MOVES,
@@ -22,8 +25,8 @@ import {
   encounterPose,
   streetSeconds,
   walkerState,
-} from "../city/streetHits.ts";
-import { cityHour } from "../city/daylight.ts";
+} from "../city/traffic/streetHits.ts";
+import { cityHour } from "../city/weather/daylight.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
 import {
   answerFight,

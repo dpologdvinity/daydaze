@@ -12,7 +12,7 @@ import {
   toggled,
 } from "../../src/game/home/pieceUses.ts";
 import { validateLook, type Look } from "../../src/game/avatar/look.ts";
-import { walkInVenueAt } from "../../src/game/city/walkIns.ts";
+import { walkInVenueAt } from "../../src/game/city/buildings/walkIns.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
 import { clampToWalkable, type Vec2 } from "../../src/game/core/walk.ts";
@@ -28,7 +28,10 @@ import {
   type ProfileMessage,
   type ServerMessage,
 } from "../../src/net/networkProtocol.ts";
-import { encodeStreet, parseStreet } from "../../src/game/city/streetNote.ts";
+import {
+  encodeStreet,
+  parseStreet,
+} from "../../src/game/city/traffic/streetNote.ts";
 import { filterChat } from "./chatFilter.ts";
 import { chatDistort, shownBuzz } from "../../src/game/effects/buzz.ts";
 import {

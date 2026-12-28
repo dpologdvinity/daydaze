@@ -15,7 +15,7 @@ Ocean City boardwalk strip.
 
 ## What was built
 
-### Buildings: `src/client/city/realFacade.ts`, `src/client/city/RealBuildings.tsx`
+### Buildings: `src/client/city/buildings/realFacade.ts`, `src/client/city/buildings/RealBuildings.tsx`
 
 The dream-city bodies (`DreamBuildings.tsx`, `FacadeDetail.tsx`) are no
 longer mounted; `RealBuildings` replaces them in `CityScene.tsx`. Every one of
@@ -89,8 +89,8 @@ material per 64 m chunk (four materials: walls, glass, metal, paint).
   fronts on the side away from the stoop.
 - The El is dark green steel with gray concrete and a dark roof (`ElLine.tsx`).
 - Pedestrians wear a street palette (`STREET_COLORS` in
-  `src/game/city/pedestrians.ts`) instead of the wardrobe's bright dyes.
-- Night and dusk keys (`src/game/city/daylight.ts`): near-black blue zenith,
+  `src/game/city/crowd/pedestrians.ts`) instead of the wardrobe's bright dyes.
+- Night and dusk keys (`src/game/city/weather/daylight.ts`): near-black blue zenith,
   brown sodium glow, warm street-lit ground; the sky dome's far skyline is
   flat-roofed blocks and slabs instead of domes and spires (`CitySky.tsx`).
   The panorama is the backdrop only when `day.sun >= 0.75`; dawn, dusk and
@@ -203,7 +203,7 @@ waits for ten frames and a settle, then screenshots a `?cam=` view).
   and `src/game/credits.ts` do not match exactly (quotes or backticks in the
   "used for" text); the Poly Haven texture rows match.
 - `SUN_NOON_INTENSITY` and `hdriDayIntensity` have tests in
-  `src/game/city/daylight.test.ts` that may now fail; the credits test and
+  `src/game/city/weather/daylight.test.ts` that may now fail; the credits test and
   `budget.test.ts` likely fail too (never run this session).
 
 ## Session two (same day, after the first handoff)
@@ -242,7 +242,7 @@ Built on top of the above, all pushed to `feat/real-city`:
 - Street View pass: regulation signs (`RegulationSigns.tsx`: NO PARKING,
   NO STANDING, ONE WAY, speed limit, street cleaning, bus stop plates every
   26 m down both curbs of every road, a canvas atlas), wear marks along
-  every road edge (`roadWear()` in `src/game/city/wear.ts`, drawn by
+  every road edge (`roadWear()` in `src/game/city/buildings/wear.ts`, drawn by
   `AvenueWear` with a per-mark yaw: tracks, gutter smears, oil at the
   parking lanes, patches, drains, covers), lighter asphalt (`#58585b`),
   darker sidewalks (`SIDEWALK_LIFT` 0.82), dark gray venue boards, and the
@@ -265,7 +265,7 @@ Built on top of the above, all pushed to `feat/real-city`:
   pool the standing call (`src/game/dance/idlePlan.ts`); chat group members
   get a stable facing offset of up to 20 degrees and a slight lean
   (`src/client/rooms/shared/ChatGroup.tsx`); pedestrians draw from twelve
-  natural hair shades (`src/game/city/pedestrians.ts`, with a test). Hair
+  natural hair shades (`src/game/city/crowd/pedestrians.ts`, with a test). Hair
   shading already had alpha-tested double-sided cards, a Kajiya-Kay shine
   and baked root-to-tip tint, so it was left alone; neither the agent nor
   this session caught a chat group close enough on camera to judge the new
@@ -341,7 +341,7 @@ Costs added this session (for the cleanup model):
 - 927 parked cars citywide (range-limited by `PARKED_RANGE`); the low-tier
   park-gate budget test reads about 292k against its 270k cap with the
   agents' new models in place (it was not checked before their edits).
-- `src/game/city/daylight.test.ts` passes with the new `lampGain`; the
+- `src/game/city/weather/daylight.test.ts` passes with the new `lampGain`; the
   credits test passes again (backticks stripped from the Meshy rows).
 
 ### Dolls: hair, fabrics, fit (agents, same session)
@@ -409,7 +409,7 @@ Costs added this session (for the cleanup model):
   parts, exported through `export_pipeline.export_glb`): a 1 m classical
   cornice module (160 tris), a walk-up street door (264), a brownstone
   parlor door (528) and an 11 m utility pole. `realFacade.corniceSpots()`
-  and `doorSpots()` place the first three; `src/game/city/poles.ts` places
+  and `doorSpots()` place the first three; `src/game/city/street/poles.ts` places
   the poles every 36 m on the right-hand sidewalk of streets 10 m wide or
   narrower and strings four wires a span (`Wires.tsx`, one merged mesh).
   `MeshyStreet` gained `range` (spots within N m of the player, re-picked
@@ -432,7 +432,7 @@ Costs added this session (for the cleanup model):
   walk-in shells for the seven food shops (#665). Their reports land in
   the commits that follow.
 - **Rooms program**: `docs/plans/2026-12-12-rooms-realism-plan.md`.
-- **Walk-in shells (#665)**, landed 2026-12-12: `src/game/city/walkIns.ts`
+- **Walk-in shells (#665)**, landed 2026-12-12: `src/game/city/buildings/walkIns.ts`
   (placement registry), `walkInShells.ts`, `WalkInShells.tsx`; the seven
   food shops are entered through real doorways, the infill regenerated
   around their deeper lots (84 filler buildings moved). Interiors are
@@ -513,8 +513,8 @@ Costs added this session (for the cleanup model):
   `realFacade.test.ts` builds every facade (coverage back over 96%). Open:
   the low tier still shows no building past 192 m where the fog is thin; a
   far stand-in (the plan boxes, or a coarse facade without decals) is the
-  next step for #666. Done for #797: `src/game/city/standIn.ts` extrudes
-  every footprint, `src/client/city/farStandIn.ts` merges them per 320 m
+  next step for #666. Done for #797: `src/game/city/crowd/standIn.ts` extrudes
+  every footprint, `src/client/city/crowd/farStandIn.ts` merges them per 320 m
   sector (8 draw calls of 6,040 triangles total, frustum-culled) with recipe
   colors baked with directional shading on a single-texture `MeshBasicMaterial`
   that swaps to a lit-window tile at night, and `RealBuildings` hides the chunks

@@ -4,8 +4,12 @@ import { test } from "node:test";
 import { simulateWalk } from "../../../scripts/walk-sim.ts";
 import { ROOMS, type RoomDefinition, type Spawn } from "../rooms.ts";
 import { SEATS, type Seat } from "../seats.ts";
-import { WALK_IN_SEATS } from "../city/walkInSeats.ts";
-import { WALK_INS, pointOutFrom, walkInArrival } from "../city/walkIns.ts";
+import { WALK_IN_SEATS } from "../city/buildings/walkInSeats.ts";
+import {
+  WALK_INS,
+  pointOutFrom,
+  walkInArrival,
+} from "../city/buildings/walkIns.ts";
 
 function assertReachable(room: RoomDefinition, seat: Seat, spawn: Spawn) {
   const { arrived, summary } = simulateWalk(room, spawn, seat.approach);

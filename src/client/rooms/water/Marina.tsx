@@ -14,10 +14,10 @@ import {
   PEDESTAL_SIDE,
   YACHTS,
 } from "../../../game/venues/water/marina.ts";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { MARINA_FLEET } from "../../../game/travel/ships.ts";
-import { Fleet } from "../../city/Fleet.tsx";
+import { Fleet } from "../../city/park/Fleet.tsx";
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";

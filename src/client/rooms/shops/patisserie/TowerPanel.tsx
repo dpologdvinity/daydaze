@@ -1,6 +1,6 @@
 // The patisserie's macaron tower overlay: the intro, the press-to-drop keys
 // and the score.
-import { useServiceStatus } from "../../../city/daylight.ts";
+import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { height, towerScore } from "../../../../game/minigames/macaronTower.ts";

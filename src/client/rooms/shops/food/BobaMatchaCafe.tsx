@@ -4,7 +4,7 @@
 // sealer and ready cups, a prep counter behind it with a tapioca pot, tea
 // brewers and a blender, three lit photo menus, a neon sign, a tall window
 // bar with metal stools, round tables on pastel chairs and pendants over the
-// seats. The plan is the standard food shell (game/city/walkInShells.ts) and
+// seats. The plan is the standard food shell (game/city/buildings/walkInShells.ts) and
 // the three table spots of the shared seats. Throws on render if the
 // "jade-whisk-matcha" venue is missing from FOOD_VENUES.
 

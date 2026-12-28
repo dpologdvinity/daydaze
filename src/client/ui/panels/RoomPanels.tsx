@@ -87,7 +87,10 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
   city: games(
     [
       "Driving",
-      panel(() => import("../../city/CityDrivePanel.tsx"), "CityDrivePanel"),
+      panel(
+        () => import("../../city/traffic/CityDrivePanel.tsx"),
+        "CityDrivePanel",
+      ),
     ],
     [
       "Fishing",

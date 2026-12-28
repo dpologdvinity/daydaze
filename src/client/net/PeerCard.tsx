@@ -2,7 +2,7 @@
 // to a party, a ride or a race (friends only), a karaoke duet, cards, a dance or a cook-off, mute, block,
 // report and (for admins) ban.
 
-import { useServiceStatus } from "../city/daylight.ts";
+import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
 import { activeTier } from "../../game/core/age.ts";

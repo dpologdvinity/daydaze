@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOOD_ROOM_EXITS, FOOD_STOREFRONTS } from "./storefronts.ts";
 import { FOOD_VENUES } from "./venues.ts";
-import { WALK_IN_SHELLS } from "../city/walkInShells.ts";
+import { WALK_IN_SHELLS } from "../city/buildings/walkInShells.ts";
 import {
   BUILDINGS,
   CITY_BOUNDS,

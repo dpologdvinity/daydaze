@@ -1,7 +1,7 @@
 // The telescope's sky journal in the room's HUD.
 import { useEffect, useState } from "react";
-import { cityTime } from "../../../../game/city/cityClock.ts";
-import { parseDateFlag } from "../../../../game/city/season.ts";
+import { cityTime } from "../../../../game/city/weather/cityClock.ts";
+import { parseDateFlag } from "../../../../game/city/weather/season.ts";
 import {
   SKY_TARGETS,
   skyAvailable,
@@ -13,7 +13,7 @@ import {
   readWeather,
   useCityHour,
   useCityWeather,
-} from "../../../city/daylight.ts";
+} from "../../../city/weather/daylight.ts";
 import { locationSearch } from "../../../flags.ts";
 import { account } from "../../../net/account.ts";
 import { Panel } from "../../../ui/kit/index.ts";

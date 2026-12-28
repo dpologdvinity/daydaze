@@ -1,6 +1,6 @@
 // The popup for a cook-off challenge from another player; accepting sends you
 // to the match at Kamayan Hall.
-import { useServiceStatus } from "../city/daylight.ts";
+import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { answerCook, cookOff, endCookOff } from "./cookOff.ts";

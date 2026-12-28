@@ -79,7 +79,7 @@ const SETS: readonly (readonly [string, Source, string?])[] = [
   ["concrete_pavement", "polyhaven"],
   // rooftops: tar paper and tarred gravel
   ["bitumen", "polyhaven"],
-  // real-city facades (src/client/city/realFacade.ts), fetched at 1024
+  // real-city facades (src/client/city/buildings/realFacade.ts), fetched at 1024
   ["red_brick_03", "polyhaven"],
   ["brown_brick_02", "polyhaven"],
   ["yellow_brick", "polyhaven"],

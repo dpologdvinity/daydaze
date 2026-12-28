@@ -1,7 +1,7 @@
 // Petal & Stem's bouquet builder: tap stems to add them to the counter,
 // pick a wrap and ribbon, then buy. Every control is a labeled button, so the
 // keyboard reaches all of it.
-import { useServiceStatus } from "../../../city/daylight.ts";
+import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
 import "./florist.css";

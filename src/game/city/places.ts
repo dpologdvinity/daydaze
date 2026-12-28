@@ -9,10 +9,10 @@ import {
   type Neighborhood,
 } from "./layout.ts";
 import { neighborhoodAt } from "./cells.ts";
-import { BUS_STOPS } from "./transit.ts";
+import { BUS_STOPS } from "./traffic/transit.ts";
 import { ADULT_ROOMS } from "../core/age.ts";
-import { walkInFor } from "./walkIns.ts";
-import { FIELD_GATE } from "./parkGames.ts";
+import { walkInFor } from "./buildings/walkIns.ts";
+import { FIELD_GATE } from "./park/parkGames.ts";
 
 export type Place = { id: Neighborhood; label: string; spawn: Spawn };
 

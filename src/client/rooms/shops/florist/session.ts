@@ -2,7 +2,7 @@
 // bouquet and the coins live in the app's save: App mirrors them into
 // floristDesk and installs `commit`, which writes a new pair back (the panel
 // never touches storage itself).
-import { serviceIsOpen } from "../../../city/daylight.ts";
+import { serviceIsOpen } from "../../../city/weather/daylight.ts";
 import {
   addStem,
   buyBouquet,

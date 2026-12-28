@@ -1,6 +1,6 @@
 // Compact solid triggers for interactive seats, kept separate from seats.ts so
 // the initial bundle does not carry physics solid builders.
-import { BLANKET_SEATS } from "./city/blankets.ts";
+import { BLANKET_SEATS } from "./city/street/blankets.ts";
 import type { Seat } from "./seats.ts";
 import type { SolidVolume } from "./core/solids.ts";
 

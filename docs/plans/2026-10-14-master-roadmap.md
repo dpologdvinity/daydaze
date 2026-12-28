@@ -163,7 +163,7 @@ Every milestone ends with `npm run verify` green, its Playwright specs green und
 - **Modules:**
   - `src/game/driving/` (`fixedStep.ts`, `car.ts`, `roster.ts`)
   - `src/game/speedway/` (`track.ts`, `laps.ts`, `bots.ts`, `race.ts`, `bumper.ts`, `spots.ts`)
-  - `src/game/city/traffic.ts`
+  - `src/game/city/traffic/traffic.ts`
   - `src/client/rooms/Speedway.tsx` and `speedway/`
   - `src/client/city/vehicles/`
 - **Tests:** everything in the Speedway plan, plus traffic tests (cars stop at intersections, yield to the player, never leave lanes) and a Playwright drive on a city street.

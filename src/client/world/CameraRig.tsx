@@ -22,7 +22,10 @@ import {
   type Vec3,
 } from "../../game/core/cameraZoom.ts";
 import { CITY_SPAWN } from "../../game/city/layout.ts";
-import { WALK_INS, cameraClearance } from "../../game/city/walkIns.ts";
+import {
+  WALK_INS,
+  cameraClearance,
+} from "../../game/city/buildings/walkIns.ts";
 import { arrivalShot } from "./arrivalShot.ts";
 import { nightView } from "../../game/venues/nightlife/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";

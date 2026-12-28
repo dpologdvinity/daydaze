@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readGlb } from "../../../scripts/pruneMorphs.ts";
 import { CREDITS } from "../core/credits.ts";
-import { CITY_FINDS } from "../city/finds.ts";
+import { CITY_FINDS } from "../city/events/finds.ts";
 import { FIND_MODELS } from "../../client/rooms/shared/hobbyModels.ts";
 import { isRecord } from "../core/typed.ts";
 

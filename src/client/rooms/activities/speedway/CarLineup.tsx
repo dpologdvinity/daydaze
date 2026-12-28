@@ -4,7 +4,7 @@
 //    to join the stock-car oval race.
 
 import type { Group } from "three";
-import type { CarMods } from "../../../../game/city/drive.ts";
+import type { CarMods } from "../../../../game/city/traffic/drive.ts";
 import { CARS } from "../../../../game/driving/roster.ts";
 import { driving } from "../../../world/driving.ts";
 import { CarMesh } from "./CarMesh.tsx";

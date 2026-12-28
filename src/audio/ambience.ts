@@ -12,7 +12,7 @@ import {
 } from "./soundIds.ts";
 import { footstepsFor } from "./footstepIds.ts";
 import { allows, type ContentTier } from "../game/core/age.ts";
-import { daylightAt } from "../game/city/daylight.ts";
+import { daylightAt } from "../game/city/weather/daylight.ts";
 
 /** Every looped sound file (public/audio/<id>.ogg). */
 export const AMBIENCE_IDS = [

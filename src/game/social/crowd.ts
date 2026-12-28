@@ -47,7 +47,7 @@ export type CrowdPerson = {
 };
 
 /** Varied in skin, build, hair and clothes, dressed like the city's NPCs.
- * male-d and male-e are the club bouncers (src/game/city/queues.ts). */
+ * male-d and male-e are the club bouncers (src/game/city/crowd/queues.ts). */
 export const CROWD_PEOPLE: Record<CrowdLook, CrowdPerson> = {
   "female-a": {
     look: {
@@ -227,7 +227,7 @@ export const RIDER_LOOKS: readonly CrowdLook[] = ["male-a", "female-c"];
 export const CREW_LOOK: CrowdLook = "male-b";
 
 /** Every file the game loads: what art/crowd/ bakes and budget.test.ts
- * checks. The queues (src/game/city/queues.ts) use each look's near idle. */
+ * checks. The queues (src/game/city/crowd/queues.ts) use each look's near idle. */
 export const CROWD_BAKES: readonly {
   look: CrowdLook;
   pose: CrowdPose;

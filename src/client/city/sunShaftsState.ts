@@ -1,6 +1,6 @@
 // Shared sun-disc mesh store and mutable daylight state for GodRays in Effects.
 import type { Mesh } from "three";
-import type { Rgb } from "../../game/city/daylight.ts";
+import type { Rgb } from "../../game/city/weather/daylight.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
 /** Subscribed by Effects only when the sun emitter mounts or unmounts. */

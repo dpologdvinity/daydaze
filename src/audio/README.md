@@ -22,14 +22,14 @@ Procedural Web Audio: one shared audio bus, a live-synthesized jukebox, instrume
 
 ### Music and instruments
 
-| File                                                   | What it does                                                                                                                              |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `proceduralJukebox.ts` (+ `proceduralJukebox.test.ts`) | Nine looping tracks synthesized live on a lookahead scheduler, played through one shared controller on the music bus.                     |
-| `sharedJukebox.ts`                                     | Where the shared jukebox controller is kept, split out so the beat clock can peek at it without loading the synthesis code.               |
-| `carRadio.ts` (+ `carRadio.test.ts`)                   | The car radio: steps through a few jukebox stations, then off.                                                                            |
-| `instrumentSynths.ts` (+ `instrumentSynths.test.ts`)   | Notes for the playable piano, marimba, floor piano and eight-pad drum kit.                                                                |
-| `parkBand.ts` (+ `parkBand.test.ts`)                   | The park band's march-band sound, with a pure scheduler for the arrangement in `src/game/city/bandTunes.ts`; louder the nearer you stand. |
-| `iceCream.ts` (+ `iceCream.test.ts`)                   | Short music-box phrases of a public-domain melody (Twinkle Twinkle), played at the ice cream stop.                                        |
+| File                                                   | What it does                                                                                                                                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `proceduralJukebox.ts` (+ `proceduralJukebox.test.ts`) | Nine looping tracks synthesized live on a lookahead scheduler, played through one shared controller on the music bus.                            |
+| `sharedJukebox.ts`                                     | Where the shared jukebox controller is kept, split out so the beat clock can peek at it without loading the synthesis code.                      |
+| `carRadio.ts` (+ `carRadio.test.ts`)                   | The car radio: steps through a few jukebox stations, then off.                                                                                   |
+| `instrumentSynths.ts` (+ `instrumentSynths.test.ts`)   | Notes for the playable piano, marimba, floor piano and eight-pad drum kit.                                                                       |
+| `parkBand.ts` (+ `parkBand.test.ts`)                   | The park band's march-band sound, with a pure scheduler for the arrangement in `src/game/city/events/bandTunes.ts`; louder the nearer you stand. |
+| `iceCream.ts` (+ `iceCream.test.ts`)                   | Short music-box phrases of a public-domain melody (Twinkle Twinkle), played at the ice cream stop.                                               |
 
 ### Sound effects
 

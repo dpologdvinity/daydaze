@@ -24,10 +24,10 @@ import {
   TABLES,
   WINDOW_BAR,
 } from "../../../game/venues/dining/espressoLab.ts";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
-import { windowSky } from "../../../game/city/daylight.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
+import { windowSky } from "../../../game/city/weather/daylight.ts";
 import type { Look } from "../../../game/avatar/look.ts";
-import { useDaylight } from "../../city/daylight.ts";
+import { useDaylight } from "../../city/weather/daylight.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { FoodSet } from "./food/real/FoodSet.tsx";
 import {

@@ -67,7 +67,7 @@ src/game/city/dreamCosts.generated.ts.
 
 ## Task 2: Pure city assignment and budget integration
 
-Files: src/game/city/dream.ts, dream.test.ts, plan.ts, budget.ts, relevant tests.
+Files: src/game/city/buildings/dream.ts, dream.test.ts, plan.ts, budget.ts, relevant tests.
 
 - [x] Tests first: complete building coverage, deterministic assignment,
       distinct district/street signatures, venue overrides, finite transforms,

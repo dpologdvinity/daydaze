@@ -1,7 +1,7 @@
 // Handwritten lines for the city's drivers, keyed by situation: rolled-down
 // window small talk (greeting-first, tapped, idle, goodbye) and the shout out
 // the window after their car knocks the player down because she stepped out
-// too close to stop for (action-hit-walker, game/city/carHits.ts). Shaken
+// too close to stop for (action-hit-walker, game/city/traffic/carHits.ts). Shaken
 // and annoyed, never cruel: she always gets back up. Read through
 // `pickLine`, never directly.
 

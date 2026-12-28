@@ -28,7 +28,7 @@ This breaks immersion immediately when walking down a street. This design gives 
 - Rigid-body ragdolls, physics impulses, or knocking over trash cans, cones, bikes, or bags (separate future enhancement).
 - Installing a WASM physics engine (e.g., Rapier).
 - Changing outdoor ground walkability (covered by PR #1358).
-- Replacing `src/game/city/carHits.ts` / `src/game/city/streetKnocks.ts` car-vs-pedestrian knockback behavior for fast-moving traffic.
+- Replacing `src/game/city/traffic/carHits.ts` / `src/game/city/traffic/streetKnocks.ts` car-vs-pedestrian knockback behavior for fast-moving traffic.
 - Full online protocol redesign in this first pass (see Online / Multiplayer below).
 
 ### Anti-Goals
@@ -46,7 +46,7 @@ This breaks immersion immediately when walking down a street. This design gives 
 - **Coordinate with active PRs**:
   - PR #1356 adds stamina-backed running/sprinting and `JUMP_CODES` (`KeyQ`, `Slash`) plus `Space` in `src/client/world/PlayerController.tsx` and `src/client/world/jump.ts`.
   - PR #1358 adds outdoor ground walkability to `CITY_AREA.surfaces`.
-- **Walk-in interiors**: Walk-in buildings already replace their solid footprint with wall segments and doorways (`src/game/city/walkIns.ts`); keep those apertures unobstructed and respect floor-local placement heights.
+- **Walk-in interiors**: Walk-in buildings already replace their solid footprint with wall segments and doorways (`src/game/city/buildings/walkIns.ts`); keep those apertures unobstructed and respect floor-local placement heights.
 
 ## Decisions vs. Builder Calls
 
@@ -68,8 +68,8 @@ This breaks immersion immediately when walking down a street. This design gives 
 - Exact car dimensions derived from `BODY_LENGTH` and `BODY_WHEELS` in `src/game/driving/bodies.ts` / `wheels.ts`, plus measured heights from the GLBs.
 - Multi-box car silhouettes: hood + cabin + trunk (or box for `ambulance`/`schoolbus`).
 - Moving traffic only acts as a solid walking blocker when slow (`|speed| < 0.5 m/s`, matching `MIN_HIT_SPEED` in `carHits.ts`); faster traffic keeps its existing knock/stumble behavior in `carHits.ts` / `streetKnocks.ts`.
-- `STREET_FURNITURE` (`src/game/city/vegetation.ts`) ground planters, hedges, and low flower-boxes (`y < 1.5 m`) are included in `CITY_SOLIDS` after a doorway-clearance audit; `low: 0` decorative foliage (`herb-3`, `ivy`, `ivy-2`, `ivy-3`) stays pass-through.
-- `CITY_SOLIDS` stays separate from `CITY_BLOCKERS` so unrelated `isBlocked` callers stay stable; `carApproachRoute` (`src/game/city/carRoute.ts`) and `seats.ts:withOpenApproach` query `CITY_SOLIDS` so "Get in car" and seat approaches route around parked cars and props (`streetKnocks.ts` and `PetFollower.tsx` can follow separately).
+- `STREET_FURNITURE` (`src/game/city/street/vegetation.ts`) ground planters, hedges, and low flower-boxes (`y < 1.5 m`) are included in `CITY_SOLIDS` after a doorway-clearance audit; `low: 0` decorative foliage (`herb-3`, `ivy`, `ivy-2`, `ivy-3`) stays pass-through.
+- `CITY_SOLIDS` stays separate from `CITY_BLOCKERS` so unrelated `isBlocked` callers stay stable; `carApproachRoute` (`src/game/city/traffic/carRoute.ts`) and `seats.ts:withOpenApproach` query `CITY_SOLIDS` so "Get in car" and seat approaches route around parked cars and props (`streetKnocks.ts` and `PetFollower.tsx` can follow separately).
 - `role: "seat"` intercepts before knee-high auto-step-up when approached from the front/seat side at floor level. Pressing jump/climb still lets you climb onto a bench or chair top.
 - Ground `BLANKET_SEATS` stay walkable (no forced auto-sit when crossing a blanket); chairs, benches, sofas, bar stools, `chaise` loungers, and beds (`lie?: true`) auto-sit/auto-lie from their open front/seat side.
 - Standalone rooms use `JUMP_CODES` (`KeyQ`, `Slash`) from PR #1356 for jump/climb (leaving `Space` to room minigames); `CITY_AREA` (streets + walk-ins) supports both `Space` and `JUMP_CODES`.
@@ -120,21 +120,21 @@ Key spatial operations:
 
 ### 2. Measured Dimensions & Prop Classification (`src/game/city/solidDimensions.ts`)
 
-Every `FurnitureKind` in `src/game/city/furniture.ts` is classified once from measured GLB world bounds (scale `1`, multiplied per instance by `spot.scale`):
+Every `FurnitureKind` in `src/game/city/street/furniture.ts` is classified once from measured GLB world bounds (scale `1`, multiplied per instance by `spot.scale`):
 
 - **Solid & climbable (box/cylinder with real height)**: `trashcan`, `trashbags`, `bag`, `dumpster`, `hydrant`, `mailbox`, `newsbox`, `planter`, `flower-box` (when `y < 1.5`), `picnic-table`, `bikerack`, `bicycle` (promoted to low tier with `bicycle-lo.glb`, checking low-tier budget), `cone`, `sandcastle`, `basket`, `rowboat`, `popcorn-cart`, `hotdog-cart`, `kiosk-market`, `kiosk-vendor`, `kiosk-booth`, `court` (low rim ignored if flat).
 - **Seats (auto-sit on walk-in, climbable via jump)**: `bench`, `boardbench`, `chaise`, and the bench sides of `picnic-table`.
 - **Tall / non-climbable solids (`topY > 1.50 m` or thin post)**: `lamp`, `utilitypole`, `trafficlight`, `sign-stop`, `sign-noparking`, `meter`, `vending`, `hedge`, `palm`, `palm-2`, `gazebo` pillars, `busstop` frame/back panel, `fence-chain`, `fence-wood` (if `<= 1.50 m`, climbable; if taller, solid wall), `lifeguard`.
 - **Pass-through / non-blocking**: `blanket`, `towel`, `duck`, `rail` (handled if edge barrier, else solid waist-high rail), `ivy`, `ivy-2`, `ivy-3`, `herb-3`, `ivy-arch` / `rose-arch` (walk-through archway: only side pillars block, never a full box!), and any prop placed at `spot.y >= 1.50 m` (`wisteria`, `hanging-planter`, upper `flower-box`, `acunit`, `acunit-2`, `fireescape`, `fireescape-r`).
 
-**Cars (`src/game/city/carSolids.ts`)**:
+**Cars (`src/game/city/traffic/carSolids.ts`)**:
 
 Build oriented boxes per `BodyKey` (`sedan`, `hatch`, `suv`, `coupe`, `sports`, `cop`, `taxi`, `ambulance`, `schoolbus`) and `jeepney`:
 
-- Footprint width/length come from `BODY_LENGTH` and `BODY_WHEELS` (same source as `src/game/city/traffic.ts` `crashState`).
+- Footprint width/length come from `BODY_LENGTH` and `BODY_WHEELS` (same source as `src/game/city/traffic/traffic.ts` `crashState`).
 - Heights come from measured GLBs (approximately: sedans/coupes/sports hood `~0.85 m`, roof `~1.40 m`; SUV hood `~1.05 m`, roof `~1.75 m` — climb onto hood first, then roof; ambulance/schoolbus single tall box `~2.4–2.9 m`, non-climbable from ground).
 - Wait: **yaw convention check!** `traffic.ts` and `PARKED_CARS` use `0` facing `+x`, while `walk.ts` uses `0` facing `+z`. `carSolids.ts` must normalize explicitly and be unit-tested against rendered car corners in `ParkedCars.tsx` / `Traffic.tsx`.
-- Reusable helper `carObb(x, z, yaw, body)` can be imported directly by `src/game/city/drive.ts` when implementing #765 (driving into parked cars).
+- Reusable helper `carObb(x, z, yaw, body)` can be imported directly by `src/game/city/traffic/drive.ts` when implementing #765 (driving into parked cars).
 
 ### 3. Static & Dynamic Solid Sources
 
@@ -142,11 +142,11 @@ Build oriented boxes per `BodyKey` (`sedan`, `hatch`, `suv`, `coupe`, `sports`, 
   - Existing `CITY_BLOCKERS` become `role: "solid"`, `baseY: 0`, `topY: Infinity`, `climbable: false` (except where a specific prop like the fountain rim or low planter gets an explicit measured height in a later pass).
   - `FURNITURE` (avenue, park, boardwalk, yards, plaza) filtered through `solidDimensions.ts`.
   - `CLUTTER` (extra trashcans, trashbags, bags, newsboxes, bicycles, utility poles) filtered through `solidDimensions.ts`.
-  - `STREET_FURNITURE` (`src/game/city/vegetation.ts`) ground planters, hedges, and low flower-boxes (`y < 1.5`), excluding `low: 0` decorative foliage (`herb-3`, `ivy`, `ivy-2`, `ivy-3`).
+  - `STREET_FURNITURE` (`src/game/city/street/vegetation.ts`) ground planters, hedges, and low flower-boxes (`y < 1.5`), excluding `low: 0` decorative foliage (`herb-3`, `ivy`, `ivy-2`, `ivy-3`).
   - Elevation alignment: `groundHeightAt(x, z)` returns rendered surface height (`0.14` sidewalk/boardwalk, `0.04` road asphalt, `0` park/open ground), and each prop/car solid adds its rendered `y` so `baseY` and `topY` match the visible mesh.
   - Careful audit of overlap with `BASE_SOLIDS` and walk-in doorways: do not duplicate lamp/tree/fountain blockers if already covered, and verify spawned positions (city spawn, walk-in door thresholds, bus stops, car entry spots) remain clear.
-  - Keep `CITY_BLOCKERS` untouched in Phase 2 so unrelated `isBlocked` callers stay stable, while updating `carApproachRoute` (`src/game/city/carRoute.ts`) and `seats.ts:withOpenApproach` to query `CITY_SOLIDS`.
-  - Update `FURNITURE_RANGE.bicycle` in `src/game/city/furniture.ts` from `[0, 50]` to a low-tier range (e.g., `[22, 50]`, using `bicycle-lo.glb`) and verify `src/game/city/budget.test.ts` stays within budget.
+  - Keep `CITY_BLOCKERS` untouched in Phase 2 so unrelated `isBlocked` callers stay stable, while updating `carApproachRoute` (`src/game/city/traffic/carRoute.ts`) and `seats.ts:withOpenApproach` to query `CITY_SOLIDS`.
+  - Update `FURNITURE_RANGE.bicycle` in `src/game/city/street/furniture.ts` from `[0, 50]` to a low-tier range (e.g., `[22, 50]`, using `bicycle-lo.glb`) and verify `src/game/city/budget.test.ts` stays within budget.
 - **City dynamic solids** (supplied each fixed step without reallocating):
   - `PARKED_CARS` (static array, indexed once on load in an 8 m grid).
   - Player's own parked car (`HOME_PARKING` or current saved parked car position/yaw/body, omitted while the player is driving it).
@@ -256,8 +256,8 @@ Each phase ships as its own small, reviewable PR:
    - `groundHeightAt(x, z)` returning `0.14 m` sidewalk/boardwalk, `0.04 m` road asphalt, `0 m` park/open ground.
    - `src/game/city/solidDimensions.ts` + `CITY_SOLIDS` wired from `FURNITURE`, `CLUTTER`, and ground `STREET_FURNITURE` (filtering out elevated/wall-mounted props, `low: 0` ivy/herbs, and arch openings).
    - Update `FURNITURE_RANGE.bicycle` to draw on low tier (`bicycle-lo.glb`) and verify `src/game/city/budget.test.ts` stays within budget.
-   - `src/game/city/carSolids.ts` shared OBB builder for `PARKED_CARS` and player's car (also reusable by #765).
-   - Wire `carApproachRoute` (`src/game/city/carRoute.ts`) and `seats.ts:withOpenApproach` to `CITY_SOLIDS`.
+   - `src/game/city/traffic/carSolids.ts` shared OBB builder for `PARKED_CARS` and player's car (also reusable by #765).
+   - Wire `carApproachRoute` (`src/game/city/traffic/carRoute.ts`) and `seats.ts:withOpenApproach` to `CITY_SOLIDS`.
    - Audit test verifying spawns, doorways, and key paths are unblocked.
 3. **Phase 3 — Client verticality, climbing & parked cars (`PlayerController.tsx`, `jump.ts`)**:
    - Coordinate cleanly with PR #1356 (`JUMP_CODES`, stamina).
@@ -274,5 +274,5 @@ Each phase ships as its own small, reviewable PR:
    - Optional carry/knock-off if a car starts moving while someone stands on it.
    - Add climbable heights for major room furniture (walk-in venues inside `CITY_AREA`, plus standalone rooms like `apartment` using `JUMP_CODES`).
 6. **Phase 6 — Online `y` sync & driving parity (#765)**:
-   - Reuse `carObb` from `carSolids.ts` in `src/game/city/drive.ts` to close #765.
+   - Reuse `carObb` from `carSolids.ts` in `src/game/city/traffic/drive.ts` to close #765.
    - Add optional validated `y` replication so multiplayer peers see each other on top of cars and props.

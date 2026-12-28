@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PRIZE_TABLES } from "../../game/economy/prizes.ts";
-import { WALK_INS } from "../../game/city/walkIns.ts";
+import { WALK_INS } from "../../game/city/buildings/walkIns.ts";
 import { createDefaultSave } from "../../game/save.ts";
 import type { ScoreOutcome } from "../progress.ts";
 import type { ApiResult } from "./api.ts";

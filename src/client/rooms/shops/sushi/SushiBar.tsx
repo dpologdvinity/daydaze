@@ -6,7 +6,7 @@
 // lit sign and photo menus, a refrigerated fish case, a rice station and Aiko.
 // Per seat pair: a hot-water tea tap, soy, ginger, chopsticks and an order
 // tablet. A color-to-price legend hangs on the wall (plates.ts). The plan is
-// the standard food shell (game/city/walkInShells.ts). Throws on render if the
+// the standard food shell (game/city/buildings/walkInShells.ts). Throws on render if the
 // "belt-sushi-yard" venue is missing from FOOD_VENUES.
 
 import { useEffect, useMemo, type JSX } from "react";

@@ -1,6 +1,6 @@
 // Playwright end-to-end tests for 13+ and 18+ age-gated content and needs.
 import { expect, test } from "@playwright/test";
-import { DEALER_AT } from "../src/game/city/dealer.ts";
+import { DEALER_AT } from "../src/game/city/events/dealer.ts";
 import {
   LOW,
   STILL,

@@ -10,7 +10,10 @@ import type { BufferGeometry, InstancedMesh, Material } from "three";
 import { Matrix4 } from "three";
 import type { BodyKey } from "../../../../game/driving/bodies.ts";
 import { BODY_WHEELS, steerAngle } from "../../../../game/driving/wheels.ts";
-import { WHEELS_PER_CAR, wheelMatrix } from "../../../city/wheelPlacement.ts";
+import {
+  WHEELS_PER_CAR,
+  wheelMatrix,
+} from "../../../city/traffic/wheelPlacement.ts";
 
 /** A car that moved further than this in one frame was placed, not driven. */
 const TELEPORT = 10;

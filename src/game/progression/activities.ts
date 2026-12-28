@@ -8,9 +8,12 @@ import {
   promotionFor,
   raised,
 } from "../economy/careers.ts";
-import { CITY_EVENT_LADDER, CITY_EVENT_XP } from "../city/cityEventKinds.ts";
-import { cityHourOf } from "../city/cityClock.ts";
-import type { CityEvent } from "../city/cityEvents.ts";
+import {
+  CITY_EVENT_LADDER,
+  CITY_EVENT_XP,
+} from "../city/events/cityEventKinds.ts";
+import { cityHourOf } from "../city/weather/cityClock.ts";
+import type { CityEvent } from "../city/events/cityEvents.ts";
 import { visit } from "../economy/collections.ts";
 import { tagStolen } from "../crime/lift.ts";
 import { schedule } from "../events/events.ts";

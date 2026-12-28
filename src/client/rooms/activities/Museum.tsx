@@ -14,15 +14,18 @@ import {
   viewpoint,
   type ExhibitKind,
 } from "../../../game/venues/outdoors/museum.ts";
-import { meshyDir, type MeshyProp } from "../../../game/city/meshyModels.ts";
+import {
+  meshyDir,
+  type MeshyProp,
+} from "../../../game/city/street/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   JEEPNEY_CHROME,
   JEEPNEY_DARK,
   JEEPNEY_SHELL,
   JEEPNEY_TRIM,
-} from "../../city/carGeometry.ts";
-import { parolGeometry } from "../../city/Parols.tsx";
+} from "../../city/traffic/carGeometry.ts";
+import { parolGeometry } from "../../city/street/Parols.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";

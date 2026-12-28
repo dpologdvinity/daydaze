@@ -1,6 +1,6 @@
 // The nail station's panel: pick a polish and finish, then paint each nail to
 // match the client's wanted set.
-import { useServiceStatus } from "../../../city/daylight.ts";
+import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { useState, type CSSProperties, type JSX } from "react";
 import {

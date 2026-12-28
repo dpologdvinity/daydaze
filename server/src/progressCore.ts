@@ -48,15 +48,18 @@ import {
   isCourierResult,
   validCourierRoute,
   type CourierResult,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
   CITY_EVENT_XP,
   type CityEventKind,
-} from "../../src/game/city/cityEventKinds.ts";
-import { JOIN_RADIUS, cityEventAt } from "../../src/game/city/cityEvents.ts";
-import { isWalkInVenue } from "../../src/game/city/walkIns.ts";
+} from "../../src/game/city/events/cityEventKinds.ts";
+import {
+  JOIN_RADIUS,
+  cityEventAt,
+} from "../../src/game/city/events/cityEvents.ts";
+import { isWalkInVenue } from "../../src/game/city/buildings/walkIns.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
   CHALLENGE_XP,

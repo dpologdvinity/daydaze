@@ -31,7 +31,7 @@ import { plant, poster } from "../shared/details.ts";
 import { GOLD } from "../shared/materials.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table

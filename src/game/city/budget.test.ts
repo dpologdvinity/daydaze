@@ -4,25 +4,29 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
+import { CHAT_GROUPS, nearestChatGroups } from "./crowd/chatGroups.ts";
 import { CHAT_DOLLS, CHAT_RADIUS } from "./tuning.ts";
 import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
-import { standInTriangles } from "./standIn.ts";
-import { DREAM_KINDS, DREAM_LANDMARKS, type DreamSpot } from "./dream.ts";
-import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
-import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
+import { standInTriangles } from "./crowd/standIn.ts";
+import {
+  DREAM_KINDS,
+  DREAM_LANDMARKS,
+  type DreamSpot,
+} from "./buildings/dream.ts";
+import { DREAM_LANDMARK_COST } from "./buildings/dreamLandmarkCosts.generated.ts";
+import { DREAM_MODEL_COST } from "./buildings/dreamCosts.generated.ts";
 import {
   BODY_LO,
   LO_COST,
   PED_DOLL_CALLS,
   PED_DOLL_TRIS,
   dollCost,
-} from "./streetLook.ts";
-import { TRANSIT_MACHINES } from "./transit.ts";
-import { PEDESTRIANS } from "./pedestrians.ts";
+} from "./crowd/streetLook.ts";
+import { TRANSIT_MACHINES } from "./traffic/transit.ts";
+import { PEDESTRIANS } from "./crowd/pedestrians.ts";
 import { SHOES } from "../avatar/look.ts";
 import { garment, garmentAsset, decodeWear } from "../avatar/wardrobe.ts";
-import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./queues.ts";
+import { QUEUE_LOOKS, QUEUE_PERSON_TRIS } from "./crowd/queues.ts";
 import { CROWD_BAKES, CROWD_TRIS, crowdUrl } from "../social/crowd.ts";
 import {
   worstViewDreamTriangles,
@@ -47,16 +51,20 @@ import {
   WHEEL_TRIS,
   worstViewCircles,
 } from "./budget.ts";
-import { REAL_CITY_CHUNKS } from "./realCityCosts.generated.ts";
-import { FACADE_RADIUS } from "./standIn.ts";
-import { regulationPoles } from "./regulationPoles.ts";
-import { streetSignCorners } from "./streetPoles.ts";
+import { REAL_CITY_CHUNKS } from "./buildings/realCityCosts.generated.ts";
+import { FACADE_RADIUS } from "./crowd/standIn.ts";
+import { regulationPoles } from "./street/regulationPoles.ts";
+import { streetSignCorners } from "./street/streetPoles.ts";
 import { ROAD_NODES } from "./layout.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
-import { NEAR_BODY } from "./carDetail.ts";
-import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
-import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
-import { WALK_INS, INDOOR_SIGHTLINE_RANGE, pointOutFrom } from "./walkIns.ts";
+import { NEAR_BODY } from "./traffic/carDetail.ts";
+import { PARKED_CARS, PARKED_RANGE } from "./street/dressing.ts";
+import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./street/meshyStreet.ts";
+import {
+  WALK_INS,
+  INDOOR_SIGHTLINE_RANGE,
+  pointOutFrom,
+} from "./buildings/walkIns.ts";
 import type { Vec2 } from "../core/walk.ts";
 import { vec2 } from "../core/typed.ts";
 

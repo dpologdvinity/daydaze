@@ -1,6 +1,9 @@
 // Shared helpers for the split Playwright client E2E specs.
 import { expect, type BrowserContext, type Page } from "@playwright/test";
-import { GAS_STATIONS, counterOf } from "../src/game/city/gasStations.ts";
+import {
+  GAS_STATIONS,
+  counterOf,
+} from "../src/game/city/traffic/gasStations.ts";
 
 // Every test forces the low tier: headless WebGL is SwiftShader on the CPU.
 // Most also use still=1 so the scene renders a few frames and then idles.

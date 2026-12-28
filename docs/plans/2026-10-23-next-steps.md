@@ -346,7 +346,7 @@ game, like skee/curling), pool volleyball and the water-gun battle (both
 multi in the roadmap; ship solo vs NPCs first).
 
 **B2. Beach volleyball (M). Done 2026-10-23:** a contextual panel at the
-city net (`src/client/city/VolleyStop.tsx`, shown within 9 m on foot via the
+city net (`src/client/city/park/VolleyStop.tsx`, shown within 9 m on foot via the
 new `playerSpot`), engine `src/game/volleyball.ts` (dig then spike, first to
 seven), prize `volleyball`, and "Beach volleyball" under Beachside in the
 city map's directory (`OUTDOOR_SPOTS`). No 3D ball or opponents yet.
