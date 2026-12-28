@@ -7,7 +7,7 @@ import {
   sing,
   type Song,
 } from "../../../../game/minigames/sirenSong.ts";
-import { award } from "../../../ui/prizeDesk.ts";
+import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
 /**

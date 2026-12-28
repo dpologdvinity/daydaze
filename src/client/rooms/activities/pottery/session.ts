@@ -6,7 +6,7 @@ import {
   type FiredPot,
   type PotTarget,
 } from "../../../../game/minigames/pottery.ts";
-import { award } from "../../../ui/prizeDesk.ts";
+import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
 type Session = {

@@ -4,7 +4,7 @@ import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import { framedSnaps, loadSnaps, snaps } from "../../albumSnaps.ts";
-import { collectionsBook } from "../../ui/collectionsBook.ts";
+import { collectionsBook } from "../../ui/state/collectionsBook.ts";
 import { CityHobbyProp } from "../shared/CityHobbyProp.tsx";
 import { canvasTex } from "../shared/materials.ts";
 

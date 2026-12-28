@@ -11,7 +11,7 @@ import {
   total,
   type Ring,
 } from "../../../../game/minigames/skeeBall.ts";
-import { award } from "../../../ui/prizeDesk.ts";
+import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
 /** A Skee-Ball game: stop the aim, stop the power, watch it roll. */

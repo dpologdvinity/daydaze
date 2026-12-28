@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SHIFT_GAP_MS } from "../../../../../server/src/progressCore.ts";
-import { shiftDesk } from "../../../ui/shiftDesk.ts";
+import { shiftDesk } from "../../../ui/state/shiftDesk.ts";
 import { patrolSession } from "./patrolSession.ts";
 
 test("back-to-back patrols wait for the server shift gap before restarting", () => {

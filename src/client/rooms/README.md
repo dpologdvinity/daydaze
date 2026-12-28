@@ -19,7 +19,7 @@ For the corresponding pure layout data and venue rules, see [Venue layouts in sr
 
 ## Room folders (within their domain)
 
-Most folders hold `*Panel.tsx` overlays (mounted by [`../ui/RoomPanels.tsx`](../ui/README.md)), `session.ts` (client game state), `Npcs.tsx` and layout or art files. The main file is the scene that imports them.
+Most folders hold `*Panel.tsx` overlays (mounted by [`../ui/panels/RoomPanels.tsx`](../ui/README.md)), `session.ts` (client game state), `Npcs.tsx` and layout or art files. The main file is the scene that imports them.
 
 | Folder                        | The room                                                                                                                                                                                  | Main file             |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |

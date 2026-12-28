@@ -15,7 +15,7 @@ import {
   type ScoredPrize,
 } from "../../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../../game/save.ts";
-import { postPrize } from "../../../ui/prizeDesk.ts";
+import { postPrize } from "../../../ui/state/prizeDesk.ts";
 import { craftDesk } from "./craftDesk.ts";
 
 type Pending = { run: CraftRun; prize: ScoredPrize | null };

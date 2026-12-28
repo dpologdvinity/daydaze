@@ -1,6 +1,6 @@
 # src/minigames
 
-The 2D minigames that open over the 3D world in a modal dialog. Each game is a folder with a pure, seeded `engine.ts` (tested in Node), and a React view that owns the timing loop and reports the best result of the visit once on close. `src/client/ui/Minigames.tsx` loads each view lazily; the Bassline view is also opened from `src/client/ui/JailHud.tsx`.
+The 2D minigames that open over the 3D world in a modal dialog. Each game is a folder with a pure, seeded `engine.ts` (tested in Node), and a React view that owns the timing loop and reports the best result of the visit once on close. `src/client/ui/panels/Minigames.tsx` loads each view lazily; the Bassline view is also opened from `src/client/ui/hud/JailHud.tsx`.
 
 ## Games
 

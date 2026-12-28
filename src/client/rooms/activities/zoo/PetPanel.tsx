@@ -23,7 +23,7 @@ import {
   TRICK_LABEL,
   type Trick,
 } from "../../../../game/hobbies/petTraining.ts";
-import { PetTrainingRecord } from "../../../ui/PetTrainingRecord.tsx";
+import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk } from "./petDesk.ts";
 
 /** Adopt a pet, then look after it. */

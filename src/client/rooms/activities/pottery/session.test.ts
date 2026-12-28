@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pottery, startPot, finishFiring } from "./session.ts";
-import { prizeDesk } from "../../../ui/prizeDesk.ts";
+import { prizeDesk } from "../../../ui/state/prizeDesk.ts";
 
 test("firing saves and awards exactly once; canceled and collapsed pots do neither", () => {
   let saves = 0;

@@ -13,7 +13,7 @@ import {
   type PuttResult,
   type Round,
 } from "../../../../game/minigames/minigolf.ts";
-import { award } from "../../../ui/prizeDesk.ts";
+import { award } from "../../../ui/state/prizeDesk.ts";
 import { minigameAssist } from "../../../effects/minigameAssist.ts";
 import { sweepDuration } from "../../../../game/effects/minigameModifiers.ts";
 

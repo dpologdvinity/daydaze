@@ -22,7 +22,7 @@ import {
   PEDESTAL,
 } from "../../../game/venues/dining/thriftTemple.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { openShop } from "../../ui/shopRequest.ts";
+import { openShop } from "../../ui/state/shopRequest.ts";
 import { isMesh } from "../../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { useServiceStatus } from "../../city/daylight.ts";

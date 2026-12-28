@@ -278,7 +278,7 @@ the models, textures, sky maps and closet art are cache-first; pages are
 network-first; `/api` and `/ws` pass straight through. The cache is named
 after the build (`__BUILD_ID__`, set in `vite.config.ts`), so each deploy
 gets a fresh cache. A new version waits until the player taps Reload in the
-update prompt (`src/client/ui/UpdatePrompt.tsx`), then deletes the old cache.
+update prompt (`src/client/ui/hud/UpdatePrompt.tsx`), then deletes the old cache.
 
 ## Testing
 

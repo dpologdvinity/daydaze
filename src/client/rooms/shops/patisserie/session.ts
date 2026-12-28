@@ -7,7 +7,7 @@ import {
   sliderAt,
   towerScore,
 } from "../../../../game/minigames/macaronTower.ts";
-import { award } from "../../../ui/prizeDesk.ts";
+import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
 /** A macaron tower at Sucre's stand: each macaron sweeps from when the last

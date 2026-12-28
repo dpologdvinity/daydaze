@@ -16,7 +16,7 @@ import type { SaveV1 } from "../../../../game/save.ts";
 import { accountHobby } from "../../../net/account.ts";
 import { historyFull } from "../../../../game/progression/hobbyHistory.ts";
 import { holdItem } from "../../../food/store.ts";
-import { postPrize } from "../../../ui/prizeDesk.ts";
+import { postPrize } from "../../../ui/state/prizeDesk.ts";
 
 type Pending = {
   run: CookingRun;

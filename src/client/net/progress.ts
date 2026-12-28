@@ -41,8 +41,8 @@ import {
   COURIER_NOT_AT_PICKUP,
   type ServerProgress,
 } from "../../net/progress.ts";
-import { prizeDesk } from "../ui/prizeDesk.ts";
-import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
+import { prizeDesk } from "../ui/state/prizeDesk.ts";
+import { notifyScoreLanded } from "../ui/state/weeklyBoardStore.ts";
 import { account } from "./account.ts";
 import {
   acceptProgressRevision,

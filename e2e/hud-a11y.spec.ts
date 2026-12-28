@@ -759,7 +759,7 @@ test("panel kit: a failed apartment panel keeps Reload inside the viewport", asy
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route("**/src/client/ui/ApartmentPanel.tsx*", (route) =>
+  await page.route("**/src/client/ui/panels/ApartmentPanel.tsx*", (route) =>
     route.abort(),
   );
   await openPanelRoom(page, "Go to Apartment");
@@ -834,7 +834,7 @@ test("panel kit: an update and a prize keep both controls reachable", async ({
       throw new Error("Update store unavailable");
     // Only the offer is under test; no service worker is registered or applied.
     Reflect.apply(module.update.set, module.update, [{ waiting: {} }]);
-    const prizeSource = "/src/client/ui/prizeDesk.ts";
+    const prizeSource = "/src/client/ui/state/prizeDesk.ts";
     const prize: unknown = await import(/* @vite-ignore */ prizeSource);
     if (
       typeof prize !== "object" ||
@@ -934,7 +934,7 @@ test("panel kit: a failed shelf keeps Reload and Continue inside a narrow card",
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route("**/src/client/ui/ShopliftPanel.tsx*", (route) =>
+  await page.route("**/src/client/ui/panels/ShopliftPanel.tsx*", (route) =>
     route.abort(),
   );
   await page.goto(`${STILL}&room=apartment`);

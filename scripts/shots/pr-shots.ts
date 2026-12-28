@@ -346,7 +346,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // walk-in venue rules and what the HUD and audio show inside one
   [
-    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/Overlay))\.tsx?$/,
+    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/hud\/Overlay))\.tsx?$/,
     ["city-walk-in-karaoke", "hud-city"],
   ],
   [
@@ -754,7 +754,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^public\/models\/zoo\/pet-trophy/, ["zoo-trophy-high", "zoo-trophy-low"]],
   [
-    /^src\/client\/(?:rooms\/activities\/zoo\/PetShowPanel|rooms\/activities\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
+    /^src\/client\/(?:rooms\/activities\/zoo\/PetShowPanel|rooms\/activities\/zoo\/PetPanel|ui\/panels\/PetTrainingRecord)\.tsx$/,
     ["zoo-pet-show"],
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
