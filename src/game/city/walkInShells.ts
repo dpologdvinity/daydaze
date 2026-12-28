@@ -343,3 +343,32 @@ export function shellSize(s: ShellSpec): { width: number; depth: number } {
     depth: s.bounds.z1 - s.bounds.z0,
   };
 }
+
+/** Index slice belonging to one venue inside the merged furnishing-proxy mesh. */
+export type ProxyIndexRange = {
+  venue: RoomId;
+  start: number;
+  count: number;
+};
+
+/** Writes the indices of every venue not in `mounted` into `out` and returns
+ * the active index count. Reuses `out` with no allocations. */
+export function compactProxyIndices(
+  out: Uint16Array | Uint32Array,
+  full: ArrayLike<number>,
+  ranges: readonly ProxyIndexRange[],
+  mounted: readonly RoomId[],
+): number {
+  if (mounted.length === 0) {
+    for (let i = 0; i < full.length; i++) out[i] = full[i] ?? 0;
+    return full.length;
+  }
+  let cursor = 0;
+  for (const r of ranges) {
+    if (mounted.includes(r.venue)) continue;
+    for (let i = 0; i < r.count; i++) {
+      out[cursor++] = full[r.start + i] ?? 0;
+    }
+  }
+  return cursor;
+}
