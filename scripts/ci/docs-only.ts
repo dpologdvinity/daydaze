@@ -19,7 +19,7 @@ const DOCS_ONLY: readonly RegExp[] = [
   /^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$|dependabot\.yml$)/,
   /^\.(gitattributes|git-blame-ignore-revs|npmrc|editorconfig|prettierignore|gitignore|gitleaks\.toml|lychee\.toml|markdownlint-cli2\.jsonc)$/,
   /^(LICENSE|NOTICE|COPYING)(\..+)?$/,
-  /^(cspell\.config\.yaml|cspell-words\.txt|ruff\.toml)$/,
+  /^(cspell\.config\.yaml|cspell-words\.txt|cspell-street-food-words\.txt|ruff\.toml)$/,
   /\.py$/,
   // every workflow except the browser suites' own (playwright.yml)
   /^\.github\/workflows\/(?!playwright\.yml$)/,
@@ -28,7 +28,7 @@ const DOCS_ONLY: readonly RegExp[] = [
   /^scripts\//,
   /^art\//,
   // lint, hook and agent config
-  /^(eslint\.config\.mjs|knip\.jsonc|lefthook\.yml|\.dependency-cruiser\.cjs|opencode\.json|\.mcp\.json|\.coderabbit\.yaml|\.sourcery\.yaml)$/,
+  /^(eslint\.config\.mjs|knip\.jsonc|lefthook\.yml|\.dependency-cruiser\.cjs|opencode\.json|\.mcp\.json|\.coderabbit\.yaml|\.sourcery\.yaml|\.codacy\.yml|codecov\.yml)$/,
   /^\.(agents|claude|codex)\//,
 ];
 
