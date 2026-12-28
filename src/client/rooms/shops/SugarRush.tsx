@@ -11,7 +11,9 @@ import {
   CHAIR_X,
   CHAIR_ZS,
   DANCE,
+  CANDY_MOON,
   DJ,
+  RIBBON_TREE,
   PODIUM_RADIUS,
   PODIUM_TOP,
   PODIUMS,
@@ -27,7 +29,9 @@ import { LedFloor } from "../shared/LedFloor.tsx";
 import { canvasTex, hdr } from "../shared/materials.ts";
 import { NeonText, SCRIPT } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
+import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { Sparkles } from "../shared/Sparkles.tsx";
 import { SugarRushNpcs } from "./sugarrush/Npcs.tsx";
 import { BarStools } from "../shared/BarStools.tsx";
@@ -272,6 +276,44 @@ function Booth() {
   );
 }
 
+/** The Meshy decor (positions in game/venues/dining/sugarRush.ts): the ribbon
+ * tree in the south-east corner and the candy moon on a glowing shelf over
+ * the west podium. Each model has its own error boundary, so a failed load
+ * leaves the room (and the shelf) intact. */
+function Decor() {
+  const { at, shelfTop, shelf, size } = CANDY_MOON;
+  return (
+    <>
+      <AssetSlot>
+        <Prop
+          dir={meshyDir(RIBBON_TREE.model)}
+          model={RIBBON_TREE.model}
+          position={[RIBBON_TREE.at[0], 0, RIBBON_TREE.at[1]]}
+          yaw={RIBBON_TREE.yaw}
+          {...RIBBON_TREE.size}
+        />
+      </AssetSlot>
+      <mesh position={[at[0], shelfTop - shelf.thick / 2, at[1]]}>
+        <boxGeometry args={[shelf.width, shelf.thick, shelf.depth]} />
+        <meshStandardMaterial color="#ffd1f0" roughness={0.25} />
+      </mesh>
+      {/* a pink glow strip along the shelf's front edge */}
+      <mesh position={[at[0], shelfTop - shelf.thick, at[1] + shelf.depth / 2]}>
+        <boxGeometry args={[shelf.width, 0.03, 0.03]} />
+        <meshBasicMaterial color={hdr(PINK, 3)} toneMapped={false} />
+      </mesh>
+      <AssetSlot>
+        <Prop
+          dir={meshyDir(CANDY_MOON.model)}
+          model={CANDY_MOON.model}
+          position={[at[0], shelfTop, at[1]]}
+          {...size}
+        />
+      </AssetSlot>
+    </>
+  );
+}
+
 function ClubLights() {
   const calm = useReducedMotion();
   const pink = useRef<THREE.PointLight>(null);
@@ -340,6 +382,7 @@ export function SugarRush({ onPick }: { onPick: PickHandler }) {
       <Bar />
       <Chairs />
       <Booth />
+      <Decor />
       <Butterflies />
       <Sparkles
         count={calm ? 0 : 80}

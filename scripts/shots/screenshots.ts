@@ -1843,6 +1843,16 @@ const SHOTS: {
     query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
   },
   { name: "sugar-rush", query: "room=sugar-rush" },
+  // Sugar Rush's candy moon on its shelf over the west podium, from the dance floor
+  {
+    name: "sugar-rush-moon",
+    query: "room=sugar-rush&quality=low&cam=-1.5,1.7,2.5,-4.4,2.7,-5.7",
+  },
+  // the twisted ribbon tree in the south-east corner, from the bar
+  {
+    name: "sugar-rush-tree",
+    query: "room=sugar-rush&quality=low&cam=1.2,1.8,1.8,4.85,1.3,5.2",
+  },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },
   {

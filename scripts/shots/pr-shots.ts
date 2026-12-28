@@ -428,6 +428,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "starship-sculpture",
     ],
   ],
+  // Sugar Rush's ribbon tree and candy moon
+  [
+    /^public\/models\/meshy\/sugar-rush\//,
+    ["sugar-rush", "sugar-rush-moon", "sugar-rush-tree"],
+  ],
   // The Skylark's feather bar and star pergola
   [
     /^src\/client\/rooms\/nightlife\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
