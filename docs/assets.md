@@ -1313,6 +1313,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Pouring water fast into a glass.wav         | PlayPauseAndRewind | CC0 1.0   | https://freesound.org/people/PlayPauseAndRewind/sounds/120527/ | Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.    |
 | cash register.wav                           | cognito perceptu   | CC0 1.0   | https://freesound.org/people/cognito%20perceptu/sounds/83915/  | Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.  |
 
+### Bowling recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/bowling).
+
+| Title                              | Author                      | License | URL                                                   | Used for                                                                     |
+| ---------------------------------- | --------------------------- | ------- | ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Bowlingball_Rolling.wav            | drewsimko                   | CC0 1.0 | https://freesound.org/people/drewsimko/sounds/682867/ | Ball rolling down the bowling lane. Trimmed and level-adjusted to mono Opus. |
+| B_2 Bowling ball striking pins.wav | Stuart Bowditch / Yarmonics | CC0 1.0 | https://freesound.org/people/Yarmonics/sounds/441856/ | Bowling pin impact. Trimmed and encoded to mono Opus.                        |
+
 ### Combat recordings
 
 | Title                                                                           | Author         | License | URL                                                        | Used for                              |

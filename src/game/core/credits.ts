@@ -132,6 +132,21 @@ export const CREDITS: readonly {
         usedFor: "Fight bystanders cheer.",
       },
       {
+        title: "Bowlingball_Rolling.wav",
+        author: "drewsimko",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/drewsimko/sounds/682867/",
+        usedFor:
+          "Ball rolling down the bowling lane. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "B_2 Bowling ball striking pins.wav",
+        author: "Stuart Bowditch / Yarmonics",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Yarmonics/sounds/441856/",
+        usedFor: "Bowling pin impact. Trimmed and encoded to mono Opus.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
