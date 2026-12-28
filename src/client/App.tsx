@@ -2190,9 +2190,13 @@ export function App() {
               project={save.restoration}
               coins={save.coins}
               atShop={false}
-              onAction={(action) =>
-                setSave((s) => restoreFurniture(s, action) ?? s)
-              }
+              onAction={(action) => {
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = restoreFurniture(s, action);
+                  return next ? payHobbyMilestones(next, signupPending) : s;
+                });
+              }}
             />
             <ApartmentPanel
               home={save.home}
