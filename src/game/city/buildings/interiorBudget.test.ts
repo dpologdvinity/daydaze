@@ -1,7 +1,7 @@
 // The low tier's frame with walk-in rooms mounted (#666): the city plus the
 // shells plus the rooms the streamer chooses, at three kinds of standing
-// point (inside, doorway, sidewalk), against 250 draw calls and 600k
-// triangles. The city's cost is budget.ts's model (`lowTierCost`); the
+// point (inside, doorway, sidewalk), against the interim caps below (327 draw
+// calls, 710k triangles; the target is 250 and 600k). The city's cost is budget.ts's model (`lowTierCost`); the
 // rooms' is interiorBudget.ts's table.
 import assert from "node:assert/strict";
 import { test } from "node:test";

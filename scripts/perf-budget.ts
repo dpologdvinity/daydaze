@@ -2,8 +2,8 @@
 // fails (exit 1) when it's over: CI runs it after `npm run build`.
 //
 // - Initial JS: the entry script plus every module it preloads, gzipped, must
-//   stay under 650 KB. That's what a first visit downloads before anything
-//   else can run.
+//   stay under INITIAL_JS_BUDGET (below). That's what a first visit downloads
+//   before anything else can run.
 // - dist/ by asset class (JS, CSS, models, textures, sky maps, ...) is
 //   printed every run, so growth shows in the CI log even under budget.
 //
@@ -16,8 +16,15 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-/** Initial JS, gzipped, in bytes. */
-const INITIAL_JS_BUDGET = 650 * 1024;
+/**
+ * Initial JS, gzipped, in bytes. The ceiling sits about 10% above the build
+ * (620 KiB on 2026-12-28), so normal growth and gzip variance between Node
+ * versions don't fail unrelated PRs, while an accidental eager import of a
+ * large chunk (three.js add-ons, a minigame, a model loader) still does. When
+ * you raise it, change only this number: the header, the log line and the
+ * failure message are all derived from it.
+ */
+export const INITIAL_JS_BUDGET = 690 * 1024;
 
 /** The same-origin scripts index.html loads up front, relative to dist/. */
 export function initialScripts(html: string): string[] {
@@ -59,6 +66,10 @@ export function assetClass(path: string): string {
 
 export const kb = (bytes: number) => `${(bytes / 1024).toFixed(0)} KB`;
 
+/** The failure message for an initial JS size past the budget. */
+export const overBudgetMessage = (budget: number) =>
+  `Over budget: the initial JS grew past ${kb(budget)} gzipped.`;
+
 if (import.meta.main) {
   const dist = "dist";
   const scripts = initialScripts(
@@ -85,9 +96,7 @@ if (import.meta.main) {
     `Initial JS (${scripts.length} files, gzip): ${kb(initial)} of ${kb(INITIAL_JS_BUDGET)}`,
   );
   if (initial > INITIAL_JS_BUDGET) {
-    console.error(
-      `Over budget: the initial JS grew past ${kb(INITIAL_JS_BUDGET)} gzipped.`,
-    );
+    console.error(overBudgetMessage(INITIAL_JS_BUDGET));
     process.exit(1);
   }
 }
