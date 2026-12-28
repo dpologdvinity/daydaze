@@ -11,7 +11,8 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { playSoundFile } from "../../../../audio/soundFiles.ts";
+import { playCachedSound } from "../../../../audio/soundFiles.ts";
+import { playSplash, playSquirt } from "../../../../audio/worldSounds.ts";
 import { ballAt, type Vec3 } from "../../../../game/motion/ball.ts";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
 import {
@@ -239,7 +240,7 @@ function Jet({
     if (finished.current === shots.length) return;
     if (begun.current < shots.length) {
       begun.current = shots.length;
-      void playSoundFile("waterpark-jet", 0.6);
+      if (!playCachedSound("waterpark-jet", 0.6)) playSquirt();
     }
     const now = performance.now();
     const dolls = jetTargets(scene);
@@ -304,7 +305,8 @@ function Jet({
         landed.at[1],
         landed.soaked ? 0.9 : 0.5,
       );
-      void playSoundFile("waterpark-splash", landed.soaked ? 0.36 : 0.22);
+      if (!playCachedSound("waterpark-splash", landed.soaked ? 0.36 : 0.22))
+        playSplash(landed.soaked ? 0.45 : 0.25);
     }
     checkedAt.current = now;
     im.count = drop;
