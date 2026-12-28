@@ -11,11 +11,17 @@ import {
   switchable,
   toggled,
 } from "../../src/game/home/pieceUses.ts";
+import { BODY_RADIUS, isBlocked } from "../../src/game/area.ts";
 import { validateLook, type Look } from "../../src/game/avatar/look.ts";
 import { walkInVenueAt } from "../../src/game/city/buildings/walkIns.ts";
+import { CITY_AREA } from "../../src/game/city/layout.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
-import { clampToWalkable, type Vec2 } from "../../src/game/core/walk.ts";
+import {
+  clampToWalkable,
+  pointInPolygon,
+  type Vec2,
+} from "../../src/game/core/walk.ts";
 import {
   CLOSE_CODES,
   decodeClientMessage,
@@ -60,6 +66,15 @@ export const REPORT_CHAT_LINES = 20;
 export const INTEREST_RADIUS = 120;
 /** Leaving takes a little further than arriving, so the edge doesn't flicker. */
 const INTEREST_SLACK = 10;
+/**
+ * Maximum city travel speed (m/s) accepted by the server: slightly above the
+ * fastest road car (95 m/s), matching streetNote.ts.
+ */
+export const MAX_CITY_SPEED = 100;
+/** Small per-update distance slack (m) for packet jitter and exiting a car. */
+export const CITY_STEP_SLACK = 4;
+/** Hard cap (m) on a single city update even after an idle gap. */
+export const MAX_CITY_STEP = 100;
 
 /**
  * Who is joining, as the gateway vouched for them; `look` is validated on join.
@@ -110,6 +125,8 @@ type Occupant = {
   send: (message: string) => void;
   close: (reason: CloseReason) => void;
   entity: EntityDelta | null;
+  /** Server clock (ms) when `entity` was last accepted. */
+  lastMoveAt: number | null;
   /** The venue the accepted position is in (see RoomCore.venues). */
   venue: RoomId;
   invalid: number;
@@ -239,9 +256,13 @@ export class RoomCore {
     if (entity !== undefined) {
       const valid = decodeEntityDelta(entity);
       if (valid && valid.id === player.id) {
-        const [x, z] = clampToWalkable(this.walkable, [valid.x, valid.z]);
-        occupant.entity = { ...valid, id: player.id, x, z };
-        this.enter(occupant, x, z);
+        const pos = this.restorePosition(valid.x, valid.z);
+        if (pos) {
+          const [x, z] = pos;
+          occupant.entity = { ...valid, id: player.id, x, z };
+          occupant.lastMoveAt = this.now();
+          this.enter(occupant, x, z);
+        }
       }
     }
     this.occupants.set(player.id, occupant);
@@ -307,11 +328,16 @@ export class RoomCore {
           occupant.look = { ...message.look };
           this.broadcast(occupant, this.profile(occupant));
         }
-        const [x, z] = clampToWalkable(this.walkable, [
+        const pos = this.acceptPosition(
+          occupant,
           message.entity.x,
           message.entity.z,
-        ]);
+          now,
+        );
+        if (!pos) return;
+        const [x, z] = pos;
         occupant.entity = { ...message.entity, id, x, z };
+        occupant.lastMoveAt = now;
         this.enter(occupant, x, z);
         // coming into range sends the delta along with the profile
         const shown = new Set<Occupant>();
@@ -560,10 +586,44 @@ export class RoomCore {
       send,
       close,
       entity: null,
+      lastMoveAt: null,
       venue: this.roomId,
       invalid: 0,
       seen: new Set(),
     };
+  }
+
+  /**
+   * Validates a proposed city position against walkable surfaces, static
+   * blockers, and a bounded swept step check; non-city rooms clamp to their
+   * room polygon. Returns null when a city move is rejected so the occupant
+   * keeps their last legal position and venue.
+   */
+  private acceptPosition(
+    occupant: Occupant,
+    x: number,
+    z: number,
+    now: number,
+  ): Vec2 | null {
+    if (this.roomId !== "city") return clampToWalkable(this.walkable, [x, z]);
+    const from: Vec2 | null = occupant.entity
+      ? [occupant.entity.x, occupant.entity.z]
+      : null;
+    const dtSeconds =
+      occupant.lastMoveAt === null ? 0 : (now - occupant.lastMoveAt) / 1000;
+    const to: Vec2 = [x, z];
+    return isCityMoveLegal(from, to, dtSeconds) ? to : null;
+  }
+
+  /**
+   * Restores a hibernated entity position: non-city rooms clamp as before;
+   * the city re-checks surface and blockers while allowing an already-entered
+   * walk-in interior saved by this room copy before hibernation.
+   */
+  private restorePosition(x: number, z: number): Vec2 | null {
+    if (this.roomId !== "city") return clampToWalkable(this.walkable, [x, z]);
+    const p: Vec2 = [x, z];
+    return isValidCityPoint(p) ? p : null;
   }
 
   /** Moves an occupant to the venue at an accepted position. */
@@ -661,4 +721,43 @@ export class RoomCore {
 
 function pairKey(a: string, b: string): string {
   return JSON.stringify(a < b ? [a, b] : [b, a]);
+}
+
+function isValidCityPoint(p: Vec2): boolean {
+  return (
+    Number.isFinite(p[0]) &&
+    Number.isFinite(p[1]) &&
+    CITY_AREA.surfaces.some((surface) => pointInPolygon(surface, p)) &&
+    !isBlocked(CITY_AREA, p)
+  );
+}
+
+/**
+ * Checks whether a city move from `from` to `to` over `dtSeconds` is legal:
+ * destination must be on a walkable surface and unblocked; initial spawns may
+ * not land straight inside a walk-in; subsequent moves must stay within the
+ * bounded step budget and sweep clear of walls/blockers at <= BODY_RADIUS
+ * intervals (smallest walk-in wall is 0.2 m, expanded by 0.35 m each side).
+ */
+function isCityMoveLegal(
+  from: Vec2 | null,
+  to: Vec2,
+  dtSeconds: number,
+): boolean {
+  if (!isValidCityPoint(to)) return false;
+  if (from === null) return walkInVenueAt(to[0], to[1]) === null;
+  const dx = to[0] - from[0];
+  const dz = to[1] - from[1];
+  const distance = Math.hypot(dx, dz);
+  const maxStep = Math.min(
+    MAX_CITY_STEP,
+    CITY_STEP_SLACK + MAX_CITY_SPEED * Math.max(0, dtSeconds),
+  );
+  if (distance > maxStep) return false;
+  const steps = Math.max(1, Math.ceil(distance / BODY_RADIUS));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (!isValidCityPoint([from[0] + dx * t, from[1] + dz * t])) return false;
+  }
+  return true;
 }
