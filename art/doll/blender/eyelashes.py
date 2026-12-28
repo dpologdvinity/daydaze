@@ -17,6 +17,7 @@ originals are archived on the `original-assets` branch); ensure_assets()
 unpacks only the proxy, mesh and texture files into .cache/mhassets/eyelashes.
 """
 
+import math
 import zipfile
 from pathlib import Path
 
@@ -42,6 +43,14 @@ STYLES = {
     "mh-default-2": ("makehuman_system_assets_cc0.zip", "eyelashes04"),
 }
 WANTED = (".mhclo", ".obj", ".png")
+# The packs are scaled for MakeHuman's realistic eyes; on our stylized doll
+# they read as stubble, so each strand is rebuilt at doll scale (scale_strands).
+LENGTHEN = 1.4  # along the strand, from its root
+WIDEN = 2.4  # cross-section at the root, tapering to 1x at the tip
+CURL = 0.28  # tip lift (fraction of length) up and outward, quadratic in t
+# styles that get a second, jittered copy of every strand (denser than the
+# painted card); natural and wispy keep the source count
+DOUBLED = {"mh-long", "mh-thick", "mh-dramatic"}
 
 
 def ensure_assets():
@@ -66,7 +75,7 @@ def lash_material(name, folder):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)
+    shader.inputs["Base Color"].default_value = (0.0033, 0.0024, 0.0024, 1)
     return mat
 
 
@@ -120,6 +129,99 @@ def drop_lower(ob, ctx):
     bm.free()
 
 
+def strand_pieces(faces, count):
+    """Vertex index arrays of each connected strand (union-find over faces)."""
+    parent = list(range(count))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for face in faces:
+        for v in face[1:]:
+            parent[find(v)] = find(face[0])
+    groups = {}
+    for v in range(count):
+        groups.setdefault(find(v), []).append(v)
+    return [np.array(g) for g in groups.values() if len(g) > 1]
+
+
+def reshape(points, root, axis, length, outward):
+    """One strand's points lengthened, widened toward the root and curled."""
+    rel = points - root
+    t = rel @ axis / length
+    lateral = rel - np.outer(t * length, axis)
+    width = 1 + (WIDEN - 1) * (1 - np.clip(t, 0, 1))
+    out = root + np.outer(t * length * LENGTHEN, axis) + lateral * width[:, None]
+    # bend the tip up and outward around the lid axis
+    lift = np.array([outward * 0.4, 0.0, 1.0])
+    lift /= np.linalg.norm(lift)
+    return out + np.outer(CURL * length * np.clip(t, 0, 1.2) ** 2, lift)
+
+
+def scale_strands(ob, ctx, double):
+    """Rebuilds the strands at doll scale: longer, fatter at the root, curled,
+    and (for `double`) with a second copy jittered along the lid and in angle.
+    The shape keys go through the same reshape, so the strands still follow
+    the face sliders."""
+    me = ob.data
+    base = np.array([v.co[:] for v in me.vertices])
+    keys = {}
+    if me.shape_keys:
+        for kb in me.shape_keys.key_blocks[1:]:
+            keys[kb.name] = np.array([d.co[:] for d in kb.data])
+    faces = [tuple(p.vertices) for p in me.polygons]
+    centers = np.array([ctx.JB["lEye"], ctx.JB["rEye"]])
+    by_first = {}
+    for f in faces:
+        by_first.setdefault(f[0], []).append(f)
+    rng = np.random.default_rng(7)
+    out_v, out_f = [], []
+    out_k = {k: [] for k in keys}
+    for piece in strand_pieces(faces, len(base)):
+        pts = base[piece]
+        eye = centers[np.argmin(np.abs(centers[:, 0] - pts[:, 0].mean()))]
+        dist = np.linalg.norm(pts - eye, axis=1)
+        root, tip = pts[dist.argmin()], pts[dist.argmax()]
+        length = max(np.linalg.norm(tip - root), 1e-6)
+        axis = (tip - root) / length
+        outward = 1.0 if eye[0] > 0 else -1.0
+        copies = [None, rng.uniform(-1, 1, 3)] if double else [None]
+        for jitter in copies:
+            def place(p, jitter=jitter):
+                q = reshape(p, root, axis, length, outward)
+                if jitter is None:
+                    return q
+                # a few degrees about a lid-parallel axis, and a slide along it
+                ang = math.radians(6) * jitter[0]
+                spin = np.array([0.0, 1.0, 0.0])
+                rel = q - root
+                q = root + rel * math.cos(ang) + np.cross(spin, rel) * math.sin(ang)
+                return q + np.array([outward * 0.0004 * jitter[1], 0.0, 0.0])
+
+            index = {v: len(out_v) + i for i, v in enumerate(piece)}
+            out_v.extend(place(pts))
+            for k in keys:
+                out_k[k].extend(place(keys[k][piece]))
+            out_f.extend(tuple(index[v] for v in f) for v in piece for f in by_first.get(v, []))
+    mesh = bpy.data.meshes.new(me.name)
+    mesh.from_pydata([tuple(v) for v in out_v], [], out_f)
+    for p in mesh.polygons:
+        p.use_smooth = True
+    for mat in me.materials:
+        mesh.materials.append(mat)
+    ob.data = mesh
+    bpy.data.meshes.remove(me)
+    ob.shape_key_add(name="Basis")
+    for name, coords in out_k.items():
+        sk = ob.shape_key_add(name=name, from_mix=False)
+        sk.slider_min = -1
+        sk.value = 0
+        sk.data.foreach_set("co", np.array(coords).ravel())
+
+
 def build(ctx):
     """Every style, fitted and bound to the head (the face keys stay)."""
     ensure_assets()
@@ -129,6 +231,7 @@ def build(ctx):
         )
         if folder.startswith("mindfront"):
             drop_lower(ob, ctx)
+            scale_strands(ob, ctx, style in DOUBLED)
         for group in list(ob.vertex_groups):
             ob.vertex_groups.remove(group)
         head = ob.vertex_groups.new(name=ctx.HEAD)

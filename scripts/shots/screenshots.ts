@@ -6158,15 +6158,20 @@ const SHOTS: {
   // on the lid edge, neither floating nor sunk into the eye, with the eyes at
   // both extremes of the eye-size slider
   ...LASHES.filter((l) => isMeshLash(l.id)).flatMap(({ id }) => {
-    const makeup = `makeup=${encodeMakeup({ ...DEFAULT_MAKEUP, lashes: id })}`;
+    const makeup = `makeup=${encodeMakeup({ ...DEFAULT_MAKEUP, lashes: id })}&hair=bald`;
     const big = `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, eyeSize: 1 }))}`;
     const small = `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, eyeSize: -1 }))}`;
     return [
       lineupShot(`lashes-${id}`, makeup, "eyetile"),
-      lineupShot(`lashes-${id}-men`, `${makeup}&men=1&hair=bald`, "eyetile"),
+      lineupShot(`lashes-${id}-men`, `${makeup}&men=1`, "eyetile"),
       // the painted card on the man, to tell body geometry from lash geometry
       ...(id === "mh-natural"
         ? [
+            lineupShot(
+              "lashes-natural",
+              `makeup=${encodeMakeup(DEFAULT_MAKEUP)}&hair=bald`,
+              "eyetile",
+            ),
             lineupShot(
               "lashes-natural-men",
               `makeup=${encodeMakeup(DEFAULT_MAKEUP)}&men=1&hair=bald`,

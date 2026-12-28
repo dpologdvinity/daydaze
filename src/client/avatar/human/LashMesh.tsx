@@ -75,7 +75,8 @@ export function LashMesh({
         name: "lash",
         color,
         map,
-        roughness: 0.5,
+        roughness: 0.6,
+        metalness: 0,
         // the strands are open triangles: both faces draw
         side: THREE.DoubleSide,
         ...(map ? { alphaTest: 0.4, alphaToCoverage: true } : {}),
