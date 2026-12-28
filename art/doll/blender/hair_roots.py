@@ -277,9 +277,12 @@ def texture(scalp, opts, size=1024, seed=31):
 
 def tone(ob):
     """The mean grey of a hair object's strand textures where they are
-    opaque (0.8 for untextured hair)."""
+    opaque (0.8 for untextured hair, or hair keeping original source
+    textures whose runtime dye normalizes them to mean 1)."""
     greys = []
     for mat in ob.data.materials:
+        if mat and mat.name.startswith("hair_original_"):
+            continue
         nodes = mat.node_tree.nodes if mat and mat.node_tree else []
         for node in nodes:
             img = getattr(node, "image", None)

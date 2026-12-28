@@ -157,7 +157,7 @@ export const HAIR_STYLES = [
   { id: "claw-clip", sourceColor: true, label: "Claw-clip updo" },
   { id: "messy-top-bun", sourceColor: true, label: "Messy top bun" },
   { id: "low-bun", label: "Low bun" },
-  { id: "slick-pony", label: "Slick-back pony" },
+  { id: "slick-pony", sourceColor: true, label: "Slick-back pony" },
   { id: "half-up-pony", sourceColor: true, label: "Half-up pony" },
   { id: "two-braids", label: "Boxer braids" },
   { id: "short-curls", label: "Short curls" },

@@ -550,9 +550,8 @@ export function venueFor(room: RoomId, walkIn: RoomId | null): RoomId {
 }
 
 /** Draw calls the client's merged shells cost (WalkInShells.tsx): walls,
- * floor, ceiling, glass, frames and the night spill, one merged mesh each,
- * plus the nearest venue's furnishing proxy. `budget.ts`'s `walkInShellsCost`
- * accounts for both the merged meshes and every proxy mesh in view. */
+ * floor, ceiling, glass, frames, the night spill and the merged furnishing
+ * proxies, one merged mesh each. */
 export const WALK_IN_DRAW_CALLS = 7;
 
 /**

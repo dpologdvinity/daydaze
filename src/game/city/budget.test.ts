@@ -155,13 +155,11 @@ test("the queue people are no dearer than the budget says", () => {
 // drop unused cityDream.set, and tighten real-city/live culling).
 const LOW_TIER_TARGET = { drawCalls: 250, triangles: 600_000 } as const;
 
-// Interim measured static baselines for #1611 (after replacing unrendered
-// dream meshes with real-city chunks using conservative bounding-circle wedge
-// culling, walk-in shells, signs, tree pits, curb ramps, outskirts, ground,
-// and the player doll). Kept separate from LOW_TIER_TARGET so regressions fail
-// now and these ceilings can tighten as #1629 lands.
-const INTERIM_STREET_CAP = { drawCalls: 350, triangles: 695_000 } as const;
-const INTERIM_OVERVIEW_CAP = { drawCalls: 340, triangles: 820_000 } as const;
+// Interim measured static baselines after merging WalkInShells proxy meshes
+// and dropping unused cityDream.set (#1629). Kept separate from LOW_TIER_TARGET
+// so regressions fail now and these ceilings tighten as follow-ups land.
+const INTERIM_STREET_CAP = { drawCalls: 332, triangles: 695_000 } as const;
+const INTERIM_OVERVIEW_CAP = { drawCalls: 320, triangles: 820_000 } as const;
 
 test("wherever she stands, the low tier's city stays within the interim static baseline (target tracked in #1629)", () => {
   let worst = { tris: 0, at: vec2(0, 0) };
@@ -299,15 +297,15 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-// Interim park-gate baseline for #1611 (tracked against LOW_TIER_TARGET in
-// #1629): measured exact is 332 calls / 608,962 tris, and the surrounding fine
-// grid peaks at 353 calls / 650,708 tris with conservative chunk bounding radii.
+// Interim park-gate baseline (updated in #1629 after merging WalkInShells
+// proxies): measured exact is 314 calls / 608,986 tris, and the surrounding
+// fine grid peaks at 335 calls / 650,732 tris with conservative chunk radii.
 const INTERIM_GATE_CAP = 665_000;
 
 test("the park gate, the dearest low-tier view, stays within its interim baseline", () => {
   const gate = lowTierCost([254, -270]);
   assert.ok(gate.triangles <= INTERIM_GATE_CAP, `${gate.triangles} triangles`);
-  assert.ok(gate.drawCalls <= 345, `${gate.drawCalls} draw calls`);
+  assert.ok(gate.drawCalls <= 327, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
@@ -316,7 +314,7 @@ test("the park gate, the dearest low-tier view, stays within its interim baselin
         triangles <= INTERIM_GATE_CAP,
         `${triangles} triangles at ${x},${z}`,
       );
-      assert.ok(drawCalls <= 365, `${drawCalls} draw calls at ${x},${z}`);
+      assert.ok(drawCalls <= 347, `${drawCalls} draw calls at ${x},${z}`);
     }
 });
 
@@ -741,13 +739,14 @@ test("worstViewCircles counts an extended chunk whose center is outside the 120Â
   );
 });
 
-test("walkInShellsCost prices merged shell meshes plus per-venue proxy draws", () => {
+test("walkInShellsCost prices merged shell meshes plus one merged proxy mesh", () => {
   const at = CITY_SPAWN.position;
   const overview = walkInShellsCost(at, true);
-  assert.equal(overview.drawCalls, 6 + WALK_INS.length);
   const street = walkInShellsCost(at, false);
-  assert.ok(street.drawCalls >= 6 && street.drawCalls <= overview.drawCalls);
-  assert.ok(street.triangles > 0 && street.triangles <= overview.triangles);
+  assert.equal(overview.drawCalls, 7);
+  assert.equal(street.drawCalls, 7);
+  assert.equal(street.triangles, overview.triangles);
+  assert.ok(street.triangles > 0);
   const cost = lowTierCost(at);
   assert.equal(cost.parts["walk-in shells"], street.triangles);
 });

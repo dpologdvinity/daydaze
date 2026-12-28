@@ -9,6 +9,7 @@ import { portalAt } from "../portals.ts";
 import type { Vec2 } from "../core/walk.ts";
 import { FOOD_ROOM_EXITS } from "../food/storefronts.ts";
 import { lowTierCost } from "./budget.ts";
+import { compactProxyIndices, type ProxyIndexRange } from "./walkInShells.ts";
 import { onRoad } from "./drive.ts";
 import { onSidewalk } from "./sidewalk.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
@@ -232,12 +233,12 @@ test("the camera's boom passes the open door but stops at glass and ceiling", ()
 });
 
 test("the low tier fits at each pilot's sidewalk, doorway and inside", () => {
-  // lowTierCost now includes walk-in shells, real-city chunks, and static layers (#1611).
+  // Tightened in #1629 after merging WalkInShells proxy meshes into one draw call.
   for (const w of WALK_INS)
     for (const out of [3, 0, -3]) {
       const cost = lowTierCost(outFrom(w, out));
       assert.ok(
-        cost.drawCalls <= 335 && cost.triangles <= 710_000,
+        cost.drawCalls <= 317 && cost.triangles <= 710_000,
         JSON.stringify({
           venue: w.venue,
           out,
@@ -315,4 +316,53 @@ test("walkInAt returns the placement only inside the shell and inWalkInSightline
       w.venue,
     );
   }
+});
+
+test("compactProxyIndices hides mounted venues and restores them cleanly", () => {
+  const full = new Uint16Array([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const ranges: ProxyIndexRange[] = [
+    { venue: "boba-matcha", start: 0, count: 3 },
+    { venue: "ramen-shop", start: 3, count: 3 },
+    { venue: "karaoke", start: 6, count: 3 },
+  ];
+  const out = new Uint16Array(full.length);
+
+  assert.equal(compactProxyIndices(out, full, ranges, []), 9);
+  assert.deepEqual([...out], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+  const countOne = compactProxyIndices(out, full, ranges, ["ramen-shop"]);
+  assert.equal(countOne, 6);
+  assert.deepEqual([...out.subarray(0, countOne)], [0, 1, 2, 6, 7, 8]);
+
+  const countTwo = compactProxyIndices(out, full, ranges, [
+    "boba-matcha",
+    "karaoke",
+  ]);
+  assert.equal(countTwo, 3);
+  assert.deepEqual([...out.subarray(0, countTwo)], [3, 4, 5]);
+
+  assert.equal(
+    compactProxyIndices(out, full, ranges, [
+      "boba-matcha",
+      "ramen-shop",
+      "karaoke",
+    ]),
+    0,
+  );
+
+  // unknown mounted id leaves all ranges intact
+  const countUnknown = compactProxyIndices(out, full, ranges, ["pulse"]);
+  assert.equal(countUnknown, 9);
+  assert.deepEqual([...out], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+  // Uint32Array support
+  const full32 = new Uint32Array([70000, 70001, 70002, 70003, 70004, 70005]);
+  const out32 = new Uint32Array(full32.length);
+  const ranges32: ProxyIndexRange[] = [
+    { venue: "boba-matcha", start: 0, count: 3 },
+    { venue: "karaoke", start: 3, count: 3 },
+  ];
+  const count32 = compactProxyIndices(out32, full32, ranges32, ["boba-matcha"]);
+  assert.equal(count32, 3);
+  assert.deepEqual([...out32.subarray(0, count32)], [70003, 70004, 70005]);
 });
