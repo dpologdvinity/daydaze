@@ -20,6 +20,7 @@ import {
   BOUNDS,
   FARM_ANIMALS,
   FARM_POND,
+  FARMHAND_POS,
   PASTURE_FENCE_SPOTS,
   PLOTS,
   SILO_POS,
@@ -29,6 +30,7 @@ import {
   type CropId,
   type PlotState,
 } from "../../../game/venues/outdoors/farm.ts";
+import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   staticAssetDetail,
@@ -45,6 +47,7 @@ import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
+import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { Fishing } from "../shared/Fishing.tsx";
 import { HdriLight } from "../shared/HdriLight.tsx";
 import { RealTrees } from "../shared/RealTrees.tsx";
@@ -53,6 +56,17 @@ import { surface } from "../../city/worldTexture.ts";
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
+
+const FARMHAND_LOOK: Look = {
+  skin: "#c48d68",
+  hairStyle: "low-pony",
+  hairColor: "#4b2c1d",
+  lips: "lips-hot-pink-glam",
+  brows: "brows-y2k-thin",
+  outfit: "overalls",
+  outfitColor: "#4f7d3a",
+  shadow: "#d23cff",
+};
 
 /** One cloned static GLTF model with transform. */
 function ModelInstance({
@@ -459,6 +473,19 @@ export function Farm({
 
         {/* A real harvest basket just inside the stand's blocked apron. */}
         <HarvestBasket />
+
+        {/* Farmhand NPC greeting visitors with first-visit tips and crop chatter */}
+        <TalkingNpc
+          name="Tess"
+          role="farmhand"
+          look={FARMHAND_LOOK}
+          mood="idle"
+          at={[FARMHAND_POS[0], 0, FARMHAND_POS[1]]}
+          rot={-Math.PI / 3}
+          seed={913}
+          greet={true}
+          context={{ venue: "farm" }}
+        />
 
         {/* Hay bales stacked by the barn and pastures */}
         <ModelInstance

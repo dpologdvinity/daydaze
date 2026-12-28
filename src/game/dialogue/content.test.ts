@@ -285,3 +285,25 @@ test("fight witnesses use ten distinct reactions without traffic-specific lines"
     assert.doesNotMatch(String(line), /\b(car|road|drive|driver|driving)\b/i);
   }
 });
+
+test("the Sunny Acres farmhand has ten venue lines per required situation", () => {
+  for (const situation of REQUIRED_SITUATIONS) {
+    const venue = (LINE_BANKS.farmhand[situation] ?? []).filter(
+      (l) => typeof l !== "string" && l.when?.venue === "farm",
+    );
+    assert.ok(venue.length >= 10, `${situation}: ${venue.length} venue lines`);
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const line = pickLine({
+        role: "farmhand",
+        situation,
+        bank: LINE_BANKS.farmhand,
+        context: { venue: "farm", name: "Sam" },
+        rng: () => i / 40,
+        tier: "teen",
+      });
+      if (line.text.length > 0 && line.text !== "...") seen.add(line.text);
+    }
+    assert.ok(seen.size >= 10, `${situation}: ${seen.size} distinct`);
+  }
+});
