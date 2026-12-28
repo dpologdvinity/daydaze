@@ -1661,8 +1661,9 @@ test("street fight knockdown injures the player and persists through reload and 
   await pollText(page, recovery, "Recovering");
 
   // Reload with the mocked clock still inside the 3-minute recovery window.
+  // Verify persistence and UI directly without paying for a second 10-frame
+  // software render before navigating to the hospital entrance.
   await page.reload();
-  await waitCityFrames(page);
   await expect
     .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
     .toBe(injuredEndsAt);
