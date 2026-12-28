@@ -1274,3 +1274,19 @@ test("live car meets are reachable at the active forecourt and pay Fame once", (
   assert.equal(applyCityEvent(joined.state, "car-meet", meet.slot, now).xp, 0);
   assert.equal(applyCityEvent(s, "car-meet", meet.slot + 1, now).xp, 0);
 });
+
+test("an imported guest's car-meet claim isn't paid again, and a newer one stays", () => {
+  const now = 17 * 15 * 60 * 1000;
+  const meet = meetAt(now);
+  const save = createDefaultSave("Mango");
+  save.progression.xp.fame = 20;
+  save.progression.city = { "car-meet": meet.slot };
+  const merged = importGuestProgress(freshState(), save);
+  assert.equal(merged.city["car-meet"], meet.slot);
+  assert.equal(applyCityEvent(merged, "car-meet", meet.slot, now).xp, 0);
+  const newer = { ...freshState(), city: { "car-meet": meet.slot + 3 } };
+  assert.equal(
+    importGuestProgress(newer, save).city["car-meet"],
+    meet.slot + 3,
+  );
+});
