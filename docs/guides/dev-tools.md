@@ -195,6 +195,7 @@ server (`lineup.tsx`), with its own flags:
 | `?hair=waves`                        | Swaps the face shot's hair.                                                                                                                             |
 | `?beard=<id>`                        | Puts a beard (a `BEARDS` id) on the face shot.                                                                                                          |
 | `?face=<code>`                       | Puts an `encodeFace` code on the face shot's doll.                                                                                                      |
+| `?iris=<id>`                         | Gives the face shot's doll an iris pattern (an `IRIS_PATTERNS` id, e.g. `snake`); `^` cannot ride in a shot token.                                      |
 | `?makeup=<code>`                     | Puts an `encodeMakeup` code on the face shot's doll.                                                                                                    |
 | `?skin=2`                            | Picks a skin tone by its index in `SKINS`.                                                                                                              |
 | `?holds=a,b`                         | The held poses for the pose, sit and lay shots.                                                                                                         |

@@ -16,7 +16,7 @@
 // eye shader's pupil, size and limbal-ring controls act on it as on the painted
 // iris. Output: <out>/<id>.webp, plus the catalog rows for
 // src/game/avatar/irisPatterns.ts, docs/assets.md and credits.ts on stdout.
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import sharp from "sharp";
 
