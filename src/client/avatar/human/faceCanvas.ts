@@ -604,10 +604,21 @@ function paintBrow(
   lid: readonly [number, number][],
   shape: BrowDesign,
   rand: () => number,
+  skin: readonly number[],
   colorOverride?: string,
 ) {
   const { thickness: thick, color } = shape;
-  const ink = hexRgb(colorOverride ?? color);
+  // the designs' inks are dark browns picked against fair skin; on deep skin
+  // they sit within a few values of it and the brow vanishes, so the ink is
+  // pushed toward black until it clears the skin by a margin, and the hairs'
+  // highlight comes up so the hair still has grain
+  const lum = (c: readonly number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const chosen = hexRgb(colorOverride ?? color);
+  const short = Math.max(0, lum(chosen) - (lum(skin) - 70));
+  const ink = mixRgb(chosen, [8, 5, 6], Math.min(0.85, short / 70));
+  // 0 on fair skin, 1 on the deepest tones: drives how much the brow relies
+  // on hair sheen instead of darkness to read against the skin
+  const deep = Math.min(1, Math.max(0, (110 - lum(skin)) / 80));
   const n = lid.length;
   const inner = lid[0];
   const outer = lid[n - 1];
@@ -651,13 +662,13 @@ function paintBrow(
     ctx.closePath();
     ctx.fill();
   };
-  fill(2.5, 1.05, 0.3);
-  fill(1.4, 0.65, 0.2);
+  fill(2.5, 1.05, 0.3 + deep * 0.15);
+  fill(1.4, 0.65, 0.2 + deep * 0.12);
   ctx.filter = "none";
   // fine hairs, each a tapered sliver: upward at the front, sweeping outward
   // along the tail. Hairs near the top edge are lighter and the strand color
   // drifts a little around the brow ink so the brow reads as hair, not pen.
-  const light = mixRgb(ink, [255, 245, 235], 0.25);
+  const light = mixRgb(ink, [255, 245, 235], 0.25 + deep * 0.4);
   // hair count follows the brow's area, so a bushy brow is not solid and a
   // thin one is not bare
   const hairs = Math.min(480, Math.max(260, Math.round((thick / 0.014) * 260)));
@@ -674,13 +685,16 @@ function paintBrow(
     const len = (0.008 + rand() * 0.007) * (1 - 0.35 * t);
     const dx = out * Math.cos(ang) * len * (t < 0.2 ? 0.3 : 1) * SIZE;
     const dy = Math.sin(ang) * len * SIZE;
-    // darker than the fill so each hair shows; the top edge goes lighter
+    // darker than the fill so each hair shows; the top edge goes lighter, and
+    // on deep skin the sheen reaches further down and stays opaque, since
+    // the light catching the hair is all that separates brow from skin
     const tint = mixRgb(
       mixRgb(ink, [0, 0, 0], 0.25 * (1 - v)),
       light,
-      v * v * 0.9,
+      Math.min(1, v * v * 0.9 + deep * v * 0.5),
     );
-    const alpha = (0.22 + rand() * 0.33) * (1 - 0.45 * v) * (1 - 0.3 * t);
+    const alpha =
+      (0.22 + rand() * 0.33) * (1 - (0.45 - deep * 0.3) * v) * (1 - 0.3 * t);
     const wid = (0.65 + rand() * 0.3) * (1 - 0.3 * t);
     ctx.strokeStyle = rgba(tint, alpha);
     ctx.lineWidth = wid;
@@ -1234,8 +1248,8 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   };
   const browInk = browColor(look);
   const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
-  paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
-  paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
+  paintBrow(ctx, marks.lLidUpper, brow, rand, skin, browInk);
+  paintBrow(ctx, marks.rLidUpper, brow, rand, skin, browInk);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 
