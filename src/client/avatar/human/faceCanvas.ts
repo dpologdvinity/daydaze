@@ -212,9 +212,12 @@ function blob(
   ry: number,
   color: readonly number[],
   a: number,
+  angle = 0,
 ) {
   ctx.save();
   ctx.translate(x * SIZE, y * SIZE);
+  // a tilted ellipse (blush follows the cheekbone up toward the temple)
+  if (angle) ctx.rotate(angle);
   ctx.scale(1, ry / rx);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * SIZE);
   g.addColorStop(0, rgba(color, a));
@@ -658,29 +661,6 @@ function paintBrow(
   ctx.restore();
 }
 
-/** A broad, flat-topped soft spot: full color across the middle half, then
- * fading, the way powder sits on a cheek (blob fades from the center). */
-function wash(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-  color: readonly number[],
-  a: number,
-) {
-  ctx.save();
-  ctx.translate(x * SIZE, y * SIZE);
-  ctx.scale(1, ry / rx);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * SIZE);
-  g.addColorStop(0, rgba(color, a));
-  g.addColorStop(0.5, rgba(color, a * 0.8));
-  g.addColorStop(1, rgba(color, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(-rx * SIZE, -rx * SIZE, rx * 2 * SIZE, rx * 2 * SIZE);
-  ctx.restore();
-}
-
 /** Draws `paint` on a fresh canvas, faded out toward the sides of the face:
  * the face texture is planar-projected, so toward the ears each texel
  * stretches over the cheek's side and soft paint there turns into streaks
@@ -931,48 +911,43 @@ const CONTOUR: Record<Makeup["contour"], [number, number]> = {
   chiseled: [0.55, 0.045],
 };
 
-// blush, per style: [outward x, y, rx, ry, share of full strength] washes
-// about each cheek (sunburn, igari and flush add washes off the cheeks in
-// paintFace). The cheek mark is the apple's outer edge, so apples sit a
-// little inward of it.
+// blush, per style: [outward x, y, rx, ry, share of full strength, tilt]
+// soft ellipses about each cheek, the tilt rising toward the temple (sunburn,
+// igari and flush add spots off the cheeks in paintFace). The cheek mark is
+// the apple's outer edge, so apples sit a little inward of it.
 const BLUSH_SPOTS: Record<
   Makeup["blushStyle"],
-  [number, number, number, number, number][]
+  [number, number, number, number, number, number][]
 > = {
-  // the apples of the cheeks
-  apples: [[-0.03, 0.005, 0.12, 0.085, 1]],
+  // the apples of the cheeks, a diffuse flush along the cheekbone
+  apples: [[-0.02, 0, 0.105, 0.065, 1, 0.35]],
   // swept from the apple up the cheekbone toward the temple
   draped: [
-    [-0.03, 0.005, 0.11, 0.075, 1],
-    [0.02, -0.05, 0.1, 0.07, 0.95],
-    [0.06, -0.1, 0.08, 0.06, 0.8],
+    [-0.02, 0, 0.1, 0.06, 1, 0.45],
+    [0.03, -0.06, 0.08, 0.05, 0.8, 0.5],
   ],
   // high on the cheekbone, out toward the ear
-  lifted: [[0.01, -0.035, 0.14, 0.055, 1]],
+  lifted: [[0.01, -0.035, 0.12, 0.045, 1, 0.4]],
   // the tops of the cheeks, joined across the nose below
-  sunburn: [[-0.03, -0.025, 0.12, 0.065, 1]],
+  sunburn: [[-0.03, -0.02, 0.1, 0.055, 1, 0.1]],
   // round, right on the apple
-  doll: [[-0.03, 0.01, 0.085, 0.085, 1]],
+  doll: [[-0.02, 0.01, 0.07, 0.07, 1, 0]],
   // igari: high under the eye, a hangover flush, joined over the nose
-  igari: [[-0.02, -0.065, 0.11, 0.05, 1]],
+  igari: [[-0.02, -0.06, 0.1, 0.045, 1, 0.15]],
   // a C from the apple up around the eye's outer corner to the brow bone
   "c-shape": [
-    [-0.03, 0.005, 0.1, 0.07, 0.9],
-    [0.05, -0.075, 0.08, 0.065, 0.9],
-    [0.045, -0.15, 0.065, 0.045, 0.75],
+    [-0.02, 0, 0.09, 0.06, 0.9, 0.4],
+    [0.05, -0.08, 0.07, 0.055, 0.8, 0.9],
+    [0.04, -0.15, 0.06, 0.04, 0.6, 1.2],
   ],
   // the whole face flushed: cheeks here, nose, chin and lids in paintFace
-  flush: [[-0.03, -0.01, 0.15, 0.1, 0.8]],
-  // an 80s stripe: a narrow diagonal from the apple to the temple
-  stripe: [
-    [-0.03, 0.01, 0.06, 0.038, 1],
-    [0.01, -0.04, 0.06, 0.038, 1],
-    [0.05, -0.09, 0.06, 0.038, 0.9],
-  ],
+  flush: [[-0.02, -0.01, 0.13, 0.085, 0.8, 0.3]],
+  // an 80s stripe: one narrow diagonal from the apple to the temple
+  stripe: [[0.0, -0.03, 0.11, 0.03, 1, 0.5]],
   // a small, bright pop right on the apple
-  pop: [[-0.03, 0, 0.055, 0.055, 1]],
+  pop: [[-0.02, 0, 0.05, 0.045, 1, 0]],
   // blush worn as contour: a sweep under the cheekbone
-  sculpt: [[0.02, 0.04, 0.13, 0.045, 1]],
+  sculpt: [[0.02, 0.04, 0.12, 0.04, 1, 0.35]],
 };
 
 /** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
@@ -1064,8 +1039,15 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     ? makeup.blush
     : BLUSHES.find((b) => b.id === makeup.blush)?.swatch;
   if (makeup.blush !== "none" && blushSwatch) {
-    const tone = mixRgb(hexRgb(blushSwatch), [150, 30, 70], deep * 0.35);
-    const strength = { soft: 0.16, medium: 0.28, bold: 0.42 }[
+    // a flush, not paint: the swatch pulled toward the skin, deepened a
+    // little on deep skin
+    // (deep skin keeps more of the swatch: a faint flush vanishes on it)
+    const tone = mixRgb(
+      mixRgb(hexRgb(blushSwatch), skin, 0.3 - deep * 0.2),
+      [150, 30, 70],
+      deep * 0.3,
+    );
+    const strength = { soft: 0.09, medium: 0.16, bold: 0.25 }[
       makeup.blushStrength
     ];
     const style = makeup.blushStyle;
@@ -1073,17 +1055,17 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     const layer = sideFaded((c) => {
       for (const ch of [lCheek, rCheek]) {
         const out = ch[0] > 0.5 ? 1 : -1;
-        for (const [dx, dy, rx, ry, k] of BLUSH_SPOTS[style])
-          wash(c, ch[0] + out * dx, ch[1] + dy, rx, ry, tone, k);
+        for (const [dx, dy, rx, ry, k, tilt] of BLUSH_SPOTS[style])
+          blob(c, ch[0] + out * dx, ch[1] + dy, rx, ry, tone, k, -out * tilt);
       }
       // the washes off the cheeks
       if (style === "sunburn" || style === "igari")
-        wash(c, noseTip[0], noseTip[1] - 0.05, 0.11, 0.03, tone, 0.9);
+        blob(c, noseTip[0], noseTip[1] - 0.05, 0.11, 0.03, tone, 0.9);
       if (style === "flush") {
-        wash(c, noseTip[0], noseTip[1] - 0.01, 0.045, 0.04, tone, 0.7);
-        wash(c, 0.5, mouthL[1] + 0.095, 0.07, 0.04, tone, 0.6);
+        blob(c, noseTip[0], noseTip[1] - 0.01, 0.045, 0.04, tone, 0.7);
+        blob(c, 0.5, mouthL[1] + 0.095, 0.07, 0.04, tone, 0.6);
         for (const e of [lEye, rEye])
-          wash(c, e[0], e[1] - 0.03, 0.06, 0.025, tone, 0.6);
+          blob(c, e[0], e[1] - 0.03, 0.06, 0.025, tone, 0.6);
       }
     });
     // blush is pigment: on every tone it deepens the skin first (multiply),
@@ -1092,10 +1074,12 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     // top gives the lift fair skin shows
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
-    ctx.globalAlpha = Math.min(1, strength * (1.1 + deep * 0.6));
+    ctx.globalAlpha = Math.min(1, strength * (1.2 + deep * 0.8));
     ctx.drawImage(layer, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = strength * (0.55 - deep * 0.3);
+    // the lift of the pigment's own color shows most on deep skin, where
+    // the multiply alone only darkens
+    ctx.globalAlpha = strength * 0.35 * (1 + deep * 0.9);
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
   }
@@ -1159,8 +1143,27 @@ export async function paintFace(look: FaceFields, marks: Marks) {
       for (const ch of [lCheek, rCheek]) {
         const out = ch[0] > 0.5 ? 1 : -1;
         if (hs === "beam")
-          blob(c, ch[0] + out * 0.01, ch[1] - 0.05, 0.13, 0.034, g, 1);
-        else blob(c, ch[0] - out * 0.01, ch[1] - 0.05, 0.11, 0.05, g, 0.85 * k);
+          blob(
+            c,
+            ch[0] + out * 0.01,
+            ch[1] - 0.05,
+            0.13,
+            0.05,
+            g,
+            0.7,
+            -out * 0.3,
+          );
+        else
+          blob(
+            c,
+            ch[0] - out * 0.01,
+            ch[1] - 0.05,
+            0.11,
+            0.055,
+            g,
+            0.7 * k,
+            -out * 0.3,
+          );
         // inner glow: a lit inner eye corner
         if (hs === "inner-glow") {
           const [ix, iy] = out > 0 ? marks.rLidUpper[0] : marks.lLidUpper[0];
@@ -1181,10 +1184,10 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     // tone, then a touch of the pearl's own color for its tint
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.32;
     ctx.drawImage(layer, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 0.16;
+    ctx.globalAlpha = 0.08;
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
   }
