@@ -655,7 +655,11 @@ function paintPigment(
         return;
       }
       if (kind === "lip-shadow") {
-        blob(c, 0.5, mouthL[1] - 0.02, 0.07, 0.02, brown, 0.85);
+        // a darker, taller band than the melasma patches: it has to read
+        // from the portrait distance, not only up close
+        const shadow = mixRgb(brown, [40, 22, 16], 0.35);
+        blob(c, 0.5, mouthL[1] - 0.022, 0.075, 0.028, shadow, 1);
+        blob(c, 0.5, mouthL[1] - 0.016, 0.055, 0.014, shadow, 0.8);
         return;
       }
       // sun spots: small specks on the cheekbones, nose bridge and forehead
