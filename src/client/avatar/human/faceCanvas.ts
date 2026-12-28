@@ -15,6 +15,7 @@ import {
   browTuneOf,
   type Look,
   type Makeup,
+  type MeshLashId,
 } from "../../../game/avatar/look.ts";
 import { beardStrokes } from "../../../game/avatar/beard.ts";
 import {
@@ -1245,7 +1246,10 @@ export function releaseIris(color: string): void {
   irises.release(color);
 }
 
-const lashTextures = new RefCache<THREE.Texture, Makeup["lashes"]>(
+/** The lash looks painted on the card (the mesh looks have no texture). */
+type CardLash = Exclude<Makeup["lashes"], MeshLashId>;
+
+const lashTextures = new RefCache<THREE.Texture, CardLash>(
   (_key, style) => paintLashes(style),
   (t) => t.dispose(),
   LASHES.length,
@@ -1253,11 +1257,11 @@ const lashTextures = new RefCache<THREE.Texture, Makeup["lashes"]>(
 
 /** The lash card texture for a lash style, shared by every doll wearing it;
  * pair with `releaseLashes`. */
-export function acquireLashes(style: Makeup["lashes"]): THREE.Texture {
+export function acquireLashes(style: CardLash): THREE.Texture {
   return lashTextures.acquire(style, style);
 }
 
-export function releaseLashes(style: Makeup["lashes"]): void {
+export function releaseLashes(style: CardLash): void {
   lashTextures.release(style);
 }
 
@@ -1338,18 +1342,17 @@ function paintIris(color: string) {
 
 // [strand count, length share of the card, root width px, strands a clump,
 // extra length toward the outer corner] per lash style
-const LASH: Record<Makeup["lashes"], [number, number, number, number, number]> =
-  {
-    natural: [120, 0.62, 2.0, 4, 0],
-    wispy: [70, 0.7, 1.6, 3, 0.1],
-    full: [200, 0.7, 2.6, 5, 0],
-    doll: [150, 0.85, 2.4, 4, 0],
-    cat: [130, 0.58, 2.0, 4, 0.55],
-    spiky: [60, 0.8, 3.0, 6, 0],
-  };
+const LASH: Record<CardLash, [number, number, number, number, number]> = {
+  natural: [120, 0.62, 2.0, 4, 0],
+  wispy: [70, 0.7, 1.6, 3, 0.1],
+  full: [200, 0.7, 2.6, 5, 0],
+  doll: [150, 0.85, 2.4, 4, 0],
+  cat: [130, 0.58, 2.0, 4, 0.55],
+  spiky: [60, 0.8, 3.0, 6, 0],
+};
 
 /** Lash strands: roots at the bottom of the card, tips at the top. */
-function paintLashes(style: Makeup["lashes"]) {
+function paintLashes(style: CardLash) {
   const W = 512,
     H = 64;
   const [count, share, rootWidth, perClump, flick] = LASH[style];

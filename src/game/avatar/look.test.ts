@@ -39,6 +39,8 @@ import {
   EYESHADOWS,
   GLOSSES,
   isColor,
+  isMeshLash,
+  LASHES,
   HAIR_COLORS,
   HAIR_STYLES,
   LIPS,
@@ -936,4 +938,16 @@ test("makeup digits are base 36, and a wide two-digit code lifts the cap past 36
   assert.equal(decodeMakeup(`!!${wide.slice(2)}`), null);
   // no catalog is past 36 yet, so codes stay narrow on the wire
   assert.ok(!code.startsWith("!"));
+});
+
+test("mesh lash looks keep natural first, round-trip and are told from card looks", () => {
+  assert.equal(LASHES[0]?.id, "natural");
+  const meshes = LASHES.filter((l) => isMeshLash(l.id));
+  assert.equal(meshes.length, 7);
+  assert.equal(isMeshLash("natural"), false);
+  // past ten entries the code must still carry each one
+  for (const { id } of LASHES) {
+    const makeup = { ...DEFAULT_MAKEUP, lashes: id };
+    assert.equal(decodeMakeup(encodeMakeup(makeup))?.lashes, id);
+  }
 });
