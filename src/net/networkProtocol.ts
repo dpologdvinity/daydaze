@@ -181,9 +181,10 @@ function coordinate(value: unknown): value is number {
 export function normalizeYaw(yaw: number): number {
   return yaw - 2 * Math.PI * Math.ceil((yaw - Math.PI) / (2 * Math.PI));
 }
-/** Longest value of the `makeup` field: 26 catalog digits plus up to four
- * optional `|#rrggbb` RGB colors (blush, highlight, liner, lashes) is 58. */
-const MAX_MAKEUP_CODE = 64;
+/** Longest value of the `makeup` field: a wide code ("!" then two base-36
+ * digits for each of 26 catalogs) plus up to four optional `|#rrggbb` RGB
+ * colors (blush, highlight, liner, lashes) is 85. */
+const MAX_MAKEUP_CODE = 96;
 /** Longest value of the `jewelry` field: 30 base chars plus up to 15 custom
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
 const MAX_JEWELRY_CODE = 352;

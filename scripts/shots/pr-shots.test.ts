@@ -478,7 +478,7 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
   const real = knownShots(readFileSync("scripts/shots/screenshots.ts", "utf8"));
   assert.ok(real.includes("city-walk-in-karaoke"));
   for (const f of [
-    "src/game/city/walkIns.ts",
+    "src/game/city/buildings/walkIns.ts",
     "src/client/ui/hud/Overlay.tsx",
     "src/client/RoomAudio.tsx",
   ]) {
@@ -490,7 +490,13 @@ test("a change to spot placement attaches the registered spot shots", () => {
   const known = knownShots(
     readFileSync("scripts/shots/screenshots.ts", "utf8"),
   );
-  for (const file of ["spots", "layout", "poles", "clutter", "streetPieces"]) {
+  for (const file of [
+    "spots",
+    "layout",
+    "street/poles",
+    "buildings/clutter",
+    "street/streetPieces",
+  ]) {
     const got = pickShots([`src/game/city/${file}.ts`], known);
     assert.ok(got.includes("spot-pulse"), file);
     assert.ok(got.includes("spot-arcade-square"), file);
@@ -508,11 +514,10 @@ test("the vending menu maps to a capture standing at the machine", () => {
 
 test("real facade code adds storefront window shots", () => {
   const known = [...KNOWN, "storefront-skylark", "storefront-galleria"];
-  assert.deepEqual(pickShots(["src/client/city/realFacade.ts"], known), [
-    "city-day",
-    "storefront-skylark",
-    "storefront-galleria",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/city/buildings/realFacade.ts"], known),
+    ["city-day", "storefront-skylark", "storefront-galleria"],
+  );
 });
 
 test("doll body GLBs and build scripts pick shots matching their asset category", () => {
