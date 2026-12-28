@@ -1,6 +1,10 @@
 // Moves the player's doll: taps and keys feed a fixed-step walker (see
 // `src/game/walker.ts`) and the drawn pose is interpolated between steps.
-import { coldPaceMultiplier, coldStage, coldSway } from "../../game/cold.ts";
+import {
+  coldPaceMultiplier,
+  coldStage,
+  coldSway,
+} from "../../game/health/cold.ts";
 import { isInjured, limpAngle } from "../../game/social/injury.ts";
 import { coldDesk } from "./cold.ts";
 import { getDevWalkSpeed } from "./dev/store.ts";
@@ -45,7 +49,7 @@ import {
   moveAction,
   MOVE_CODES,
   SPRINT_CODES,
-} from "../../game/input.ts";
+} from "../../game/core/input.ts";
 import type { Portal, Spawn } from "../../game/rooms.ts";
 import {
   pathLength,
@@ -68,13 +72,13 @@ import {
   blocksNpcStep,
   npcOccupies,
   type NpcBody,
-} from "../../game/npcBodies.ts";
-import type { SolidVolume } from "../../game/solids.ts";
+} from "../../game/core/npcBodies.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
 
 const KNEE_STEP_HEIGHT = 0.5;
 import type { Seat } from "../../game/seats.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import { WALK_SPEED, type Vec2 } from "../../game/walk.ts";
+import { WALK_SPEED, type Vec2 } from "../../game/core/walk.ts";
 import {
   riseFrom,
   seatPose,
@@ -112,7 +116,7 @@ import {
   resetShiftSprint,
   resolveRunMode,
   type RunMode,
-} from "../../game/stamina.ts";
+} from "../../game/dance/stamina.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 import { naturalPace } from "../../game/dance/clips.ts";
 import { createPace, groundSpeed, stepPace } from "../../game/dance/pace.ts";
@@ -144,8 +148,8 @@ import {
   getCityStatics,
   getCityStep3D,
 } from "../city/cityStaticStore.ts";
-import { roomSurface } from "../../game/surface.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import { roomSurface } from "../../game/core/surface.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { playCachedSound } from "../../audio/soundFiles.ts";
 import { footstepContact, footstepId } from "../../audio/footstepIds.ts";
 import { useVenue } from "../city/here.ts";

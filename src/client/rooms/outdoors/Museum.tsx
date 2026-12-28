@@ -14,7 +14,7 @@ import {
   viewpoint,
   type ExhibitKind,
 } from "../../../game/venues/outdoors/museum.ts";
-import { meshyDir, type MeshyProp } from "../../../game/meshyModels.ts";
+import { meshyDir, type MeshyProp } from "../../../game/city/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   JEEPNEY_CHROME,

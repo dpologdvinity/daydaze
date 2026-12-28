@@ -26,7 +26,7 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 
 const WALL_X = 5.8;
 const BACK_Z = -6;

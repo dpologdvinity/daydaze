@@ -13,7 +13,7 @@ import {
   SCORE_CUP,
   TEE_Z,
 } from "../../../game/venues/water/lagoonLinks.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import {
   BALL_RADIUS,
   CUP_RADIUS,

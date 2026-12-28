@@ -5,7 +5,7 @@
 // routine (gymnastics.ts): eight cues down the runway and back. One layout,
 // shared by the room's floor and blockers (rooms.ts) and the client's scene.
 import type { Element } from "../minigames/gymnastics.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -11, z1: 9 } as const;
 /** The runway: raised, centered on x = 0, from backstage to its end. */

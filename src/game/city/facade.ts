@@ -17,7 +17,7 @@ import { BUILDINGS, type Building } from "./layout.ts";
 import { FLAT_FACE } from "./clutter.ts";
 import { OVERVIEW_RANGE_SCALE } from "./furniture.ts";
 import { hash, pick } from "./hash.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 
 /** Sidewalk tops stand this high (plan.ts), and so do the bodies' feet. */
 const SIDEWALK_TOP = 0.14;

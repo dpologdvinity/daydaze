@@ -13,10 +13,10 @@
 // `scripts/assets/gen-infill.ts` writes src/game/city/infill.generated.ts from
 // `planInfill`, and infill.test.ts fails when the file is stale. Nothing here
 // runs in the browser.
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { hash } from "./hash.ts";
 import type { BuildingStyle, Neighborhood } from "./buildingTypes.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 
 /** Meters per cell of the occupancy grid. */
 const CELL = 2;

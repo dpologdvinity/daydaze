@@ -1,5 +1,5 @@
 // The private apartment's two-pot hobby and atomic pouch harvest transitions.
-import { allows, type ContentTier } from "../age.ts";
+import { allows, type ContentTier } from "../core/age.ts";
 import { BASE_STRAINS, type Strain } from "../effects/substances.ts";
 import { addItem, type Inventory } from "../economy/inventory.ts";
 import { spend } from "../economy/wallet.ts";

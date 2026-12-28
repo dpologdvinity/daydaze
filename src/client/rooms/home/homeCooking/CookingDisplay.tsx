@@ -1,7 +1,7 @@
 // A cutting board and a scanned heirloom tomato on the player's table or
 // kitchen counter while they use the portable cooking station.
 import type { JSX } from "react";
-import { recipeIngredients } from "../../../../game/cooking.ts";
+import { recipeIngredients } from "../../../../game/hobbies/cooking.ts";
 import type { StaticAssetDetail } from "../../../../game/graphics.ts";
 import {
   FURNITURE_CATALOG,

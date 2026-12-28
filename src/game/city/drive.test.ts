@@ -6,7 +6,7 @@ import type { CarInput, CarState } from "../driving/car.ts";
 import { carById } from "../driving/roster.ts";
 import { carObb } from "./carSolids.ts";
 import { PARKED_CARS } from "./dressing.ts";
-import { circleVsSolidMtv, type SolidVolume } from "../solids.ts";
+import { circleVsSolidMtv, type SolidVolume } from "../core/solids.ts";
 import {
   cleanGarageDamage,
   cleanParkedCar,
@@ -28,7 +28,7 @@ import {
   pumpBays,
   stationAt,
 } from "./gasStations.ts";
-import { must } from "../typed.ts";
+import { must } from "../core/typed.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 import { BODY_WHEELS } from "../driving/wheels.ts";
 import { startCity, stepSession } from "../speedway/session.ts";

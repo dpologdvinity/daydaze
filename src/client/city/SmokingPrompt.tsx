@@ -4,7 +4,7 @@
 
 import { Panel } from "../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import {
   smokingSpotAt,

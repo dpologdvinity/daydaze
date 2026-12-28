@@ -4,15 +4,15 @@
 // mutated after first use. Pure.
 
 import { CITY_AREA } from "./city/layout.ts";
-import { BODY_RADIUS, type WalkArea } from "./areaTypes.ts";
-import type { RoomDefinition } from "./roomTypes.ts";
+import { BODY_RADIUS, type WalkArea } from "./core/areaTypes.ts";
+import type { RoomDefinition } from "./core/roomTypes.ts";
 import { ROOM_WAYPOINTS } from "./roomWaypoints.ts";
 import {
   nearestPointOnPolygon,
   pointInPolygon,
   stepTowards,
   type Vec2,
-} from "./walk.ts";
+} from "./core/walk.ts";
 
 export { BODY_RADIUS, type WalkArea };
 

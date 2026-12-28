@@ -7,7 +7,7 @@ import type { Look } from "../avatar/look.ts";
 import { rand, streetLook } from "./streetLook.ts";
 import { naturalPace } from "../dance/clips.ts";
 import { NPC_GAITS, gaitOf } from "../avatar/gaits.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import type { LandKind } from "../venues/outdoors/creatures.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { PARK, PARK_FOUNTAIN } from "./park.ts";
@@ -18,7 +18,7 @@ import {
   circleVsSolidMtv,
   queryNearbySolids,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { BUS_STOPS } from "./transit.ts";
 import { QUEUE_SPOTS } from "./queues.ts";

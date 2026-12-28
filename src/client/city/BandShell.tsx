@@ -48,7 +48,7 @@ import { devDaySeconds, useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
 import { propParts, type PropSpot } from "./instancedProps.ts";
 import { usePreloadNear } from "./preloadNear.ts";
-import { typedKeys } from "../../game/typed.ts";
+import { typedKeys } from "../../game/core/typed.ts";
 
 const URLS = {
   shell: "/models/park/band-shell.glb",

@@ -2,7 +2,7 @@
 // blade signs, awnings, string lights, parked cars, street furniture, queues,
 // puddles and steam. Pure and deterministic, so the city looks the same on
 // every load. Layout decides where buildings and roads stand; this dresses them.
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import {
   BUILDINGS,
   isInfill,
@@ -41,7 +41,7 @@ import { GAS_STATIONS } from "./gasStations.ts";
 import { YARD_CARS, YARD_FURNITURE } from "./yards.ts";
 import { DISTRICT_NAMES } from "./districtNames.ts";
 import type { Placed, Buckets, Front } from "./dressingTypes.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 export type { Placed, Buckets, Front } from "./dressingTypes.ts";
 
 export { hash };

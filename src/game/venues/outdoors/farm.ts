@@ -1,18 +1,18 @@
 // Sunny Acres Farm: crop plots, growth stages, watering, harvesting, farm stand sales, and animal pens.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 import { rectFenceSpots } from "./zoo.ts";
 import {
   cleanCropMastery,
   isRareHarvest,
   recordHarvest,
   type CropMastery,
-} from "../../cropMastery.ts";
+} from "../../hobbies/cropMastery.ts";
 import {
   addReceipt,
   cleanReceipts,
   type HarvestReceipt,
-} from "../../harvestLedger.ts";
-import { typedKeys } from "../../typed.ts";
+} from "../../hobbies/harvestLedger.ts";
+import { typedKeys } from "../../core/typed.ts";
 
 export type CropId = "carrot" | "tomato" | "corn" | "wheat";
 

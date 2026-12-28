@@ -7,8 +7,8 @@ import {
   KNEE_HEIGHT,
   circleVsSolidMtv,
   type SolidVolume,
-} from "../solids.ts";
-import { BODY_RADIUS } from "../areaTypes.ts";
+} from "../core/solids.ts";
+import { BODY_RADIUS } from "../core/areaTypes.ts";
 import { FURNITURE } from "./dressing.ts";
 import {
   CITY_AREA,

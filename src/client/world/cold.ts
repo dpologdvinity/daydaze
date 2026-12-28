@@ -11,10 +11,10 @@ import {
   type ColdSeverity,
   type CoverKind,
   type GermCloud,
-} from "../../game/cold.ts";
-import type { ReachCharacter } from "../../game/coldReach.ts";
-import type { ArgSide } from "../../game/coldArgs.ts";
-import type { Vec2 } from "../../game/walk.ts";
+} from "../../game/health/cold.ts";
+import type { ReachCharacter } from "../../game/health/coldReach.ts";
+import type { ArgSide } from "../../game/health/coldArgs.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { playerSpot } from "./playerSpot.ts";
 
 export type ColdSneezeEvent = {

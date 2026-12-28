@@ -18,7 +18,7 @@ import {
   type FindSet,
   type FindName,
 } from "../../game/city/finds.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { driving } from "../world/driving.ts";
 import { useWalkInVenue } from "./here.ts";

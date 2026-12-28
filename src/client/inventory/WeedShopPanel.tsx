@@ -5,7 +5,7 @@
 import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import { isNamedStrain } from "../../game/effects/substances.ts";
 import { dayOf } from "../../game/economy/challenges.ts";
 import {

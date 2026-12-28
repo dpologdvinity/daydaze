@@ -16,7 +16,7 @@ import {
   VENUE_FOLK,
 } from "./venueFolk.ts";
 import { SEATS, seatsIn } from "../seats.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 
 test("every venue's folk are on the floor, in real poses, and the standing ones unblocked", () => {
   let n = 0;

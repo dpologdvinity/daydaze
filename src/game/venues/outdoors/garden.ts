@@ -1,20 +1,20 @@
 // Suburbia Community Garden: raised beds, seed planting, watering,
 // wilting and recovery over real days, crop harvesting into grocery inventory,
 // and neighbor gardener interactions.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 import type { Spot } from "./zoo.ts";
 import {
   cleanCropMastery,
   isRareHarvest,
   recordHarvest,
   type CropMastery,
-} from "../../cropMastery.ts";
+} from "../../hobbies/cropMastery.ts";
 import {
   addReceipt,
   cleanReceipts,
   type HarvestReceipt,
-} from "../../harvestLedger.ts";
-import { typedKeys } from "../../typed.ts";
+} from "../../hobbies/harvestLedger.ts";
+import { typedKeys } from "../../core/typed.ts";
 
 export type GardenCropId =
   "tomato" | "strawberry" | "sunflower" | "pepper" | "herb" | "rose" | "daisy";

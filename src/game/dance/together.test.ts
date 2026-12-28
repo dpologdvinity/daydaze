@@ -2,7 +2,7 @@
 // roles play their own moves, and the follower faces the leader.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { setActiveTier } from "../age.ts";
+import { setActiveTier } from "../core/age.ts";
 import { decodeAction, encodeAction } from "../social/peerAction.ts";
 import { danceMove, eyesShut, PICKER_DANCE_MOVES } from "./moves.ts";
 import {
@@ -15,7 +15,7 @@ import {
   TOGETHER,
   togetherAllowed,
 } from "./together.ts";
-import { must } from "../typed.ts";
+import { must } from "../core/typed.ts";
 
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 

@@ -31,7 +31,7 @@ import {
   type RoomId,
   type Spawn,
 } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { SLIDES } from "../../game/venues/water/waterPark.ts";
 import { NpcSolidScope } from "./npcSolids.ts";
 import { areaOf } from "../../game/area.ts";

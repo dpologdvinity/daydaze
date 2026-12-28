@@ -35,7 +35,7 @@ import {
   blackoutSlotFrom,
   nextBlackoutIn,
 } from "../../game/city/blackout.ts";
-import { heldClock, toNextStart, wallSeconds } from "../../game/clock.ts";
+import { heldClock, toNextStart, wallSeconds } from "../../game/core/clock.ts";
 import { PRIDE_EVERY } from "../../game/events/prideNight.ts";
 import { schedule } from "../../game/events/events.ts";
 import { locationSearch } from "../flags.ts";

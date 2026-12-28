@@ -1,5 +1,5 @@
 // Allowlisted freshwater tank choices shared by owners and apartment visitors.
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 
 export const TANK_FISH = ["goldfish", "tetra", "betta"] as const;
 export type Aquascape = {

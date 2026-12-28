@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
-import { ROOM_IDS } from "../game/roomTypes.ts";
+import { ROOM_IDS } from "../game/core/roomTypes.ts";
 import { isRoomId, SOLO_ROOMS } from "../game/rooms.ts";
 import { VIEW_IDS } from "./world/view.ts";
 import { bootTier, inviteLink, parseCamFlag, readFlags } from "./flags.ts";

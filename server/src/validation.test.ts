@@ -4,20 +4,20 @@ import assert from "node:assert/strict";
 import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import { presetGraphics } from "../../src/game/graphics.ts";
 import { CITY_FINDS } from "../../src/game/city/finds.ts";
-import { MUSEUM_ITEMS } from "../../src/game/museumDonations.ts";
+import { MUSEUM_ITEMS } from "../../src/game/hobbies/museumDonations.ts";
 import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
   answerShowCue,
   recordPetShow,
-} from "../../src/game/petTraining.ts";
+} from "../../src/game/hobbies/petTraining.ts";
 import {
   beginRecipe,
   answerRecipe,
   finishRecipe,
   RECIPES,
-} from "../../src/game/cooking.ts";
-import { beginCraft, finishCraft } from "../../src/game/crafting.ts";
+} from "../../src/game/hobbies/cooking.ts";
+import { beginCraft, finishCraft } from "../../src/game/hobbies/crafting.ts";
 import { confirmHobbyScores } from "../../src/game/progression/hobbyMilestones.ts";
 import { HOBBY_HISTORY_LIMIT } from "../../src/game/progression/hobbyHistory.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";

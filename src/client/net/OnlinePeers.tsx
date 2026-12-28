@@ -2,7 +2,7 @@
 // bubble, tap for their card) and sends your own position and action to the
 // session. Renders nothing offline.
 
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {

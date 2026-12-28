@@ -25,7 +25,7 @@ import {
   type ParkedCar,
 } from "../../game/city/drive.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { advance } from "../../game/driving/fixedStep.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { playVehicleImpact } from "../../audio/vehicleImpact.ts";

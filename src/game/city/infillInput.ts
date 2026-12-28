@@ -1,7 +1,7 @@
 // What the infill planner reads of the layout: the hand-placed layout only
 // (no infill), so planning is a pure function of the static city. Shared by
 // scripts/assets/gen-infill.ts and infill.test.ts.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   BASE_BUILDINGS,
   BASE_SOLIDS,

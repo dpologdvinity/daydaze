@@ -3,7 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";
 import { historyFull } from "../../../../game/progression/hobbyHistory.ts";
-import { recordPetShow } from "../../../../game/petTraining.ts";
+import { recordPetShow } from "../../../../game/hobbies/petTraining.ts";
 import {
   applyPrize,
   scorePrize,

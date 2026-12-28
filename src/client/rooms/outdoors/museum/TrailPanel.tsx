@@ -7,7 +7,7 @@ import {
   TRAIL_IDS,
   type TrailId,
   type TrailJournal,
-} from "../../../../game/museumTrails.ts";
+} from "../../../../game/hobbies/museumTrails.ts";
 import type { RoomId } from "../../../../game/rooms.ts";
 import { ROOMS } from "../../../../game/rooms.ts";
 

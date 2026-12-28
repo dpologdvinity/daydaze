@@ -24,7 +24,7 @@ import {
   TISSUE_COST,
   TISSUE_MAX,
   type ColdSave,
-} from "../../game/cold.ts";
+} from "../../game/health/cold.ts";
 import { coldDesk } from "../world/cold.ts";
 import { Panel } from "./kit/index.ts";
 

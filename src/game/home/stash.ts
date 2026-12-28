@@ -7,7 +7,7 @@ import {
   type Furniture,
   type FurnitureId,
 } from "./decor.ts";
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 
 /** How many of each piece the player owns; a missing id means none. */
 export type Stash = Partial<Record<FurnitureId, number>>;

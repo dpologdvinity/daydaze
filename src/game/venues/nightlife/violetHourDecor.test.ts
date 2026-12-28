@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { areaOf, isBlocked } from "../../area.ts";
 import { BLOCKERS, VITRINE } from "./violetHourDecor.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const room = ROOMS["violet-hour"];
 const area = areaOf(room);

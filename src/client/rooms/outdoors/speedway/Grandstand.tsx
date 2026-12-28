@@ -1,7 +1,7 @@
 // The Speedway grandstand and its crowd, facing the pit apron from behind it.
 import { useMemo } from "react";
 import * as THREE from "three";
-import type { Vec2 } from "../../../../game/walk.ts";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { Crowd } from "./Crowd.tsx";

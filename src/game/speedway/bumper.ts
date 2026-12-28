@@ -2,7 +2,7 @@
 // between cars. Each real knock (closing faster than HIT_SPEED) counts a hit
 // for both cars. Pure.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { stepCar, type CarInput, type CarState } from "../driving/car.ts";
 import { BUMPER_CAR } from "../driving/roster.ts";
 

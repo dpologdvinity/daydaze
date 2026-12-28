@@ -20,7 +20,7 @@ import {
 import * as THREE from "three";
 import { height, WIDTH } from "../../../game/minigames/macaronTower.ts";
 import type { Look } from "../../../game/avatar/look.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import {
   BAKER,
   BOUNDS,

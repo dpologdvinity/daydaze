@@ -2,7 +2,7 @@
 // road, and a hard bot is faster.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nearestPointOnPolygon } from "../walk.ts";
+import { nearestPointOnPolygon } from "../core/walk.ts";
 import { stepCar, type CarState } from "../driving/car.ts";
 import { carById } from "../driving/roster.ts";
 import { TRACKS, trackWalls } from "./track.ts";

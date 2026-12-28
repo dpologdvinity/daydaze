@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { driving } from "../../../world/driving.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
-import { recordFish, type FishJournal } from "../../../../game/fishJournal.ts";
+import {
+  recordFish,
+  type FishJournal,
+} from "../../../../game/hobbies/fishJournal.ts";
 import { fishing, leave, press, start, tick, FLIGHT } from "./session.ts";
 
 test("starting boardwalk fishing cancels a pending drive request", () => {

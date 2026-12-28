@@ -1,7 +1,7 @@
 // The apartment save: the lock and the placed furniture. Doors start locked.
 import { cleanAquascape, type Aquascape } from "./aquascape.ts";
 import { validateFurniture, type Furniture } from "./decor.ts";
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 
 // The apartment save. Doors start locked; the owner opens them to invite
 // friends once multiplayer lands.

@@ -3,7 +3,7 @@
 // visible fleet keeps dodging its own player and is pulled back onto the
 // reference only where its player cannot see the correction. Pure.
 import { TICK_HZ } from "../driving/fixedStep.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   TRAFFIC_COUNT,
   TRAFFIC_SEED,

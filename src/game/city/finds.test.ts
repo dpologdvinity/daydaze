@@ -4,7 +4,7 @@ import test from "node:test";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import { payHobbyMilestones } from "../progression/activities.ts";
 import { isBlocked, clampToArea } from "../area.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 import { BUILDINGS, CITY_AREA, CITY_SURFACES } from "./layout.ts";
 import { neighborhoodAt } from "./cells.ts";
 import {

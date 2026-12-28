@@ -10,7 +10,7 @@ import {
   type Hunt,
 } from "../../../../game/venues/outdoors/safari.ts";
 import type { Species } from "../../../../game/venues/outdoors/zoo.ts";
-import type { Vec2 } from "../../../../game/walk.ts";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 import { playClick } from "../../../../audio/worldSounds.ts";
 import { award } from "../../../ui/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";

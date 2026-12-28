@@ -15,7 +15,7 @@ import {
   STARSHIP_SCULPTURE,
   type DecorSize,
 } from "../../../../game/venues/water/amusementParkDecor.ts";
-import { meshyDir, type MeshyProp } from "../../../../game/meshyModels.ts";
+import { meshyDir, type MeshyProp } from "../../../../game/city/meshyModels.ts";
 import { AssetBoundary } from "../../shared/AssetBoundary.tsx";
 import { hdr } from "../../shared/materials.ts";
 import { Prop } from "../../shared/Prop.tsx";

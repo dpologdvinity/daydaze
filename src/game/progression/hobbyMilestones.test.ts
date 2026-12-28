@@ -12,13 +12,13 @@ import {
   mergeHobbyRecords,
   rebaseHobbyMaterials,
 } from "./hobbyMilestones.ts";
-import { beginCraft, finishCraft } from "../crafting.ts";
+import { beginCraft, finishCraft } from "../hobbies/crafting.ts";
 import {
   RECIPES,
   answerRecipe,
   beginRecipe,
   finishRecipe,
-} from "../cooking.ts";
+} from "../hobbies/cooking.ts";
 import { payHobbyMilestones } from "./activities.ts";
 
 test("a harvest achieves the first crop milestone and never pays twice", () => {

@@ -16,7 +16,7 @@ import {
   GARDEN_STEMS,
   type GardenStem,
   type ArrangementOutcome,
-} from "../../../../game/gardenBouquets.ts";
+} from "../../../../game/hobbies/gardenBouquets.ts";
 import type { GardenSave } from "../../../../game/venues/outdoors/garden.ts";
 
 const stems = Object.keys(GARDEN_STEMS).filter((stem): stem is GardenStem =>

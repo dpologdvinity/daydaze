@@ -8,7 +8,7 @@ import {
   formatRestorationStage,
   type Restoration,
   type RestorationAction,
-} from "../../game/restoration.ts";
+} from "../../game/hobbies/restoration.ts";
 
 export function RestorationPanel({
   project,

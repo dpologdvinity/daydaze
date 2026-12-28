@@ -10,7 +10,7 @@ import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import {
   BOOTH,
   BOUNDS,

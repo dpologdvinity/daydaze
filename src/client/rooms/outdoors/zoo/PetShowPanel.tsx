@@ -9,7 +9,7 @@ import {
   TRICK_LABEL,
   type PetShow,
   type Trick,
-} from "../../../../game/petTraining.ts";
+} from "../../../../game/hobbies/petTraining.ts";
 import { historyFull } from "../../../../game/progression/hobbyHistory.ts";
 import { account } from "../../../net/account.ts";
 import { Panel } from "../../../ui/kit/index.ts";

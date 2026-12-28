@@ -14,7 +14,7 @@ import { Suspense, useMemo, useRef } from "react";
 import type { JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { byTier } from "../../../game/age.ts";
+import { byTier } from "../../../game/core/age.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";

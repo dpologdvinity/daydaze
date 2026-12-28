@@ -6,7 +6,7 @@ import {
   CLIMB_MAX_HEIGHT,
   circleVsSolidMtv,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 import { ROAD_HEIGHT } from "./ground.ts";
 import { PARKED_CARS } from "./dressing.ts";

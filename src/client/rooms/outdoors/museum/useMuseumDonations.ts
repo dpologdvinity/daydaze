@@ -1,6 +1,6 @@
 // Commit a donated discovery and its one-time reward in the same save update.
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { donateItem } from "../../../../game/museumDonations.ts";
+import { donateItem } from "../../../../game/hobbies/museumDonations.ts";
 import { payHobbyMilestones } from "../../../../game/progression/activities.ts";
 import type { SaveV1 } from "../../../../game/save.ts";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";

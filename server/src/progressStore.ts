@@ -15,7 +15,7 @@ import {
   type Job,
   type ShiftResult,
 } from "../../src/game/economy/shifts.ts";
-import { mergePhotoAssignments } from "../../src/game/photoAssignments.ts";
+import { mergePhotoAssignments } from "../../src/game/photo/photoAssignments.ts";
 import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
 import type { PrizeGame } from "../../src/game/economy/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";

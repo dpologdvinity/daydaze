@@ -13,7 +13,7 @@ import {
 } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { npcHasCold } from "../../game/cold.ts";
+import { npcHasCold } from "../../game/health/cold.ts";
 import { coldDesk, healedNpcs, isNpcInfected } from "../world/cold.ts";
 import { getColdLabelMaterial } from "../world/coldLabel.ts";
 import { ColdCrowd, type CrowdSpot } from "../world/ColdCrowd.tsx";

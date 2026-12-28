@@ -4,7 +4,7 @@
 // from muted players, or while already paired, are answered with an automatic
 // pair-stop.
 
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import type { CoupleRole } from "../../game/dance/couple.ts";
 import {
   encodePair,

@@ -1,6 +1,6 @@
 // 3D solid volumes for placed apartment furniture, kept separate from decor.ts
 // so the initial bundle does not pull apartment collision specs into audioBus.
-import type { SolidVolume } from "../solids.ts";
+import type { SolidVolume } from "../core/solids.ts";
 import {
   FURNITURE_CATALOG,
   footprint,

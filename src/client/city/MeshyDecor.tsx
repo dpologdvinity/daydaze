@@ -9,7 +9,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState, type JSX } from "react";
 import { DECOR, sizeOf } from "../../game/city/meshyDecor.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 import { AssetSlot } from "../rooms/shared/AssetBoundary.tsx";
 import { Footings } from "../rooms/shared/Footings.tsx";
 import { Prop } from "../rooms/shared/Prop.tsx";

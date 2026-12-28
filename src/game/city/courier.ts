@@ -7,9 +7,9 @@ import {
   ASIA_X,
   MANILA_X,
 } from "./layout.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import type { QualityTier } from "../graphics.ts";
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 import { earn, spend } from "../economy/wallet.ts";
 import { addXp, type Progression } from "../progression/progression.ts";
 import {

@@ -1,8 +1,8 @@
 // Jail sentences and bail, saved as an end time on the wall clock so the
 // countdown survives a reload.
 import { spend } from "../economy/wallet.ts";
-import type { RoomId } from "../roomTypes.ts";
-import { isRecord } from "../typed.ts";
+import type { RoomId } from "../core/roomTypes.ts";
+import { isRecord } from "../core/typed.ts";
 
 // Sentences run on the wall clock and are saved as an end time, so the
 // countdown survives a reload. Times are epoch milliseconds.

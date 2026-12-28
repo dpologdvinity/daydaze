@@ -11,12 +11,12 @@ import {
   SKINS,
   type Look,
 } from "../avatar/look.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { tuneById, type Tune } from "./bandTunes.ts";
 import { hash, pick } from "./hash.ts";
 import { STAGE_BLANKETS } from "./blankets.ts";
 import { AUDIENCE, BAND_SHELL, GROUND } from "./park.ts";
-import { vec2 } from "../typed.ts";
+import { vec2 } from "../core/typed.ts";
 
 export { BLANKET_SEATS, STAGE_BLANKETS } from "./blankets.ts";
 

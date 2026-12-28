@@ -11,7 +11,7 @@ import {
   SAND,
 } from "../../../game/venues/water/mermaidCove.ts";
 import { ROOMS } from "../../../game/rooms.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { hash } from "../../../game/city/hash.ts";
 import { Scatter } from "../outdoors/zoo/Scatter.tsx";
 import { useReducedMotion } from "../../motion.ts";

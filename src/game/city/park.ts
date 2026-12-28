@@ -6,7 +6,7 @@
 // layout.ts takes the lawns, paths, trees, lamps and blockers from here, the
 // street dressing takes the furniture, and CityPark.tsx draws the grass,
 // bushes and flowers near the player.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { hash } from "./hash.ts";
 import type { FurnitureSpot } from "./furniture.ts";
 

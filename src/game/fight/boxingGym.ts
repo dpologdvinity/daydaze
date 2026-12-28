@@ -1,5 +1,5 @@
 // Walk-in gym layout, with a floor-level ring and a clear route to its door.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export const BOXING_BUILDING = "boxing-gym";
 export const BOXING_LOT = { x0: 136, x1: 176, z0: -96, z1: -70 } as const;

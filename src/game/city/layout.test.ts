@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { areaOf, clampToArea, isBlocked, stepInArea } from "../area.ts";
 import { isRoomId, ROOMS } from "../rooms.ts";
 import { portalAt } from "../portals.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { deckGaps, SHOP_Z1 } from "./boardwalk.ts";
 import { cityPoint, walkInFor, walkInVenueAt } from "./walkIns.ts";
 import {

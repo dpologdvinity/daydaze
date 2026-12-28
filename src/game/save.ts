@@ -8,20 +8,23 @@ import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
 import { cleanSets, cleanVisited } from "./economy/collections.ts";
-import { cleanFishJournal, type FishJournal } from "./fishJournal.ts";
+import { cleanFishJournal, type FishJournal } from "./hobbies/fishJournal.ts";
 import {
   cleanPhotoAssignments,
   mergePhotoAssignments,
   withPhotoAssignments,
   type PhotoAssignmentId,
-} from "./photoAssignments.ts";
+} from "./photo/photoAssignments.ts";
 import {
   cleanFarm,
   createDefaultFarm,
   type FarmSave,
 } from "./venues/outdoors/farm.ts";
-import { cleanTrailJournal, type TrailJournal } from "./museumTrails.ts";
-import { cleanRestoration, type Restoration } from "./restoration.ts";
+import {
+  cleanTrailJournal,
+  type TrailJournal,
+} from "./hobbies/museumTrails.ts";
+import { cleanRestoration, type Restoration } from "./hobbies/restoration.ts";
 import {
   cleanCarMeetJournal,
   mergeCarMeetJournal,
@@ -50,7 +53,7 @@ import {
 import { cleanGrow, emptyGrow, type GrowSave } from "./home/grow.ts";
 import { DEFAULT_HOME, validateHome, type HomeSave } from "./home/home.ts";
 import { STARTER_STASH, validateStash, type Stash } from "./home/stash.ts";
-import { DEFAULT_COLD, validateCold, type ColdSave } from "./cold.ts";
+import { DEFAULT_COLD, validateCold, type ColdSave } from "./health/cold.ts";
 import {
   DEFAULT_INJURY,
   validateInjury,
@@ -77,20 +80,20 @@ import {
   NO_STREAK,
   type StreakSave,
 } from "./economy/streakSave.ts";
-import { cleanMuseumDonations } from "./museumDonations.ts";
+import { cleanMuseumDonations } from "./hobbies/museumDonations.ts";
 import { cleanFinds } from "./city/finds.ts";
 import {
   cleanCrafts,
   EMPTY_CRAFTS,
   missingCraftRuns,
   type CraftSave,
-} from "./crafting.ts";
+} from "./hobbies/crafting.ts";
 import {
   cleanCooking,
   EMPTY_COOKING,
   missingCookingRuns,
   type CookingSave,
-} from "./cooking.ts";
+} from "./hobbies/cooking.ts";
 import {
   payHobbyMilestones,
   payMergedHobbyScores,
@@ -111,7 +114,11 @@ import { cleanGarage, STARTER } from "./venues/dining/garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./economy/records.ts";
 import { cleanWardrobe, unlockedLook } from "./economy/shop.ts";
-import { cleanCloset, NO_CLOSET, type ClosetSave } from "./closetSave.ts";
+import {
+  cleanCloset,
+  NO_CLOSET,
+  type ClosetSave,
+} from "./avatar/closetSave.ts";
 import { isCoins, STARTING_COINS } from "./economy/wallet.ts";
 import {
   cleanProgression,

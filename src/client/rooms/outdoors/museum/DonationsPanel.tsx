@@ -5,7 +5,7 @@ import {
   MUSEUM_ITEMS,
   eligibleMuseumItems,
   museumItem,
-} from "../../../../game/museumDonations.ts";
+} from "../../../../game/hobbies/museumDonations.ts";
 import { preloadSounds } from "../../../../audio/soundFiles.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { donationDesk } from "./donationDesk.ts";

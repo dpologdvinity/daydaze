@@ -1,6 +1,6 @@
 // La Noche's Meshy decor: the Jade Marigold proscenium framing the stage. It is
 // optional: AssetBoundary lets the room carry on if the model fails to load.
-import { meshyDir } from "../../../../game/meshyModels.ts";
+import { meshyDir } from "../../../../game/city/meshyModels.ts";
 import {
   PROSCENIUM,
   STAGE,

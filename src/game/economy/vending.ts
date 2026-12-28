@@ -5,7 +5,7 @@
 // their blockers, the client draws them and opens the panel.
 import { hash } from "../city/hash.ts";
 import { spend } from "./wallet.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** One machine: where it stands and which way its front faces (yaw about y, front +z). */
 export type Machine = { x: number; z: number; yaw: number };

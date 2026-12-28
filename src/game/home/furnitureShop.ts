@@ -3,7 +3,7 @@
 // shop panel, not in the first download.
 
 import { FURNITURE_CATALOG, FURNITURE_IDS, type FurnitureId } from "./decor.ts";
-import { RESTORED_TABLES } from "../restoration.ts";
+import { RESTORED_TABLES } from "../hobbies/restoration.ts";
 import { ownedCount } from "./placement.ts";
 import { MAX_OWNED, type Stash } from "./stash.ts";
 import { spend } from "../economy/wallet.ts";

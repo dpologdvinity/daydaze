@@ -4,7 +4,7 @@ import {
   CRAFT_IDS,
   CRAFT_RECIPES,
   type CraftSave,
-} from "../../game/crafting.ts";
+} from "../../game/hobbies/crafting.ts";
 
 export function CraftRecords({ crafts }: { crafts: CraftSave }): JSX.Element {
   return (

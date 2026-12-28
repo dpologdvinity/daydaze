@@ -143,7 +143,7 @@ import {
   SPAWN as ORBIT_SPAWN,
 } from "./venues/nightlife/orbit.ts";
 import * as FOREST from "./venues/outdoors/forest.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 
 export {
   type RoomId,
@@ -152,8 +152,8 @@ export {
   type Portal,
   SOLO_ROOMS,
   isRoomId,
-} from "./roomTypes.ts";
-import type { RoomId, RoomDefinition } from "./roomTypes.ts";
+} from "./core/roomTypes.ts";
+import type { RoomId, RoomDefinition } from "./core/roomTypes.ts";
 
 // The Violet Hour: an 8.6 m x 8.6 m bar. The bar counter runs along the back
 // wall, the pool table sits past the right edge and the regulars' corner is

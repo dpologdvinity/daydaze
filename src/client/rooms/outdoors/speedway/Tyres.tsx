@@ -2,7 +2,7 @@
 // each instance carries only a position and a heading.
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Vec2 } from "../../../../game/walk.ts";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 
 /** A tyre center: `at` on the ground in meters, `y` the height of its center. */
 export type Tyre = { at: Vec2; y: number };

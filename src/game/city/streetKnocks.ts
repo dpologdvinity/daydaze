@@ -14,9 +14,9 @@ import {
   type Playing,
   type ReactionId,
 } from "../social/reactions.ts";
-import { yawTowards, type Vec2 } from "../walk.ts";
-import { blocksNpcStep, type NpcBody } from "../npcBodies.ts";
-import type { SolidVolume } from "../solids.ts";
+import { yawTowards, type Vec2 } from "../core/walk.ts";
+import { blocksNpcStep, type NpcBody } from "../core/npcBodies.ts";
+import type { SolidVolume } from "../core/solids.ts";
 import { isBlocked, stepInArea } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hitOutcome, hitReaction, knockback } from "./carHits.ts";

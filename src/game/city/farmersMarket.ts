@@ -15,10 +15,10 @@ import {
   type Look,
 } from "../avatar/look.ts";
 import { spend } from "../economy/wallet.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { hash, pick } from "./hash.ts";
 import { MARKET_GREEN } from "./park.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 
 /** The days it opens (Date.getDay: 0 Sunday, 6 Saturday) and the hours. */
 export const OPEN_DAYS: readonly number[] = [0, 6];

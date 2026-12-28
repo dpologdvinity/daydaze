@@ -7,7 +7,7 @@
 // pet runs on the same rules when you let it off the leash (stepDog).
 import { turnToward } from "../venues/outdoors/creature.ts";
 import type { LandKind } from "../venues/outdoors/creatures.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { DOG_PARK, GROUND, type ParkBox } from "./park.ts";
 
 /** The gap in the south fence, on the path side. */

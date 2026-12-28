@@ -53,7 +53,7 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { BouquetModel } from "../dining/florist/BouquetModel.tsx";
 import { floristDesk } from "../dining/florist/session.ts";
-import { bouquetDisplaySpot } from "../../../game/gardenBouquets.ts";
+import { bouquetDisplaySpot } from "../../../game/hobbies/gardenBouquets.ts";
 import {
   groupApartmentFurniture,
   pieceKey,

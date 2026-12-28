@@ -23,7 +23,7 @@ import {
   type PetSave,
 } from "../../game/venues/outdoors/pet.ts";
 import type { RoomId } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { parkDesk, parkWorld } from "../city/parkDesk.ts";
 import { petCue } from "../rooms/outdoors/zoo/petDesk.ts";

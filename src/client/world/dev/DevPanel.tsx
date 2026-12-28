@@ -85,8 +85,11 @@ import {
   symptomsSuppressed,
   tissueReady,
   type CoverKind,
-} from "../../../game/cold.ts";
-import { formatReachPct, measureColdReach } from "../../../game/coldReach.ts";
+} from "../../../game/health/cold.ts";
+import {
+  formatReachPct,
+  measureColdReach,
+} from "../../../game/health/coldReach.ts";
 import {
   coldDesk,
   collectReachCharacters,

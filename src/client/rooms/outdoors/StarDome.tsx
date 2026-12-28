@@ -8,7 +8,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { shootingStarPoint, starField } from "../../../game/starfield.ts";
+import { shootingStarPoint, starField } from "../../../game/core/starfield.ts";
 import { useReducedMotion } from "../../motion.ts";
 
 /** How far out the dome sits: past every building, inside the sky sphere. */

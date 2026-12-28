@@ -6,7 +6,7 @@ import {
   recipeMealReady,
   RECIPES,
   type CookingRun,
-} from "../../../../game/cooking.ts";
+} from "../../../../game/hobbies/cooking.ts";
 import {
   applyPrize,
   scorePrize,

@@ -4,7 +4,7 @@
 // Pure, so the client draws from it and the spot shots (spots.ts) keep clear.
 import { ROAD_EDGES, ROAD_NODES } from "./layout.ts";
 import { POLES } from "./poles.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** A prop's foot and yaw, the shape MeshyStreet instances. */
 export type Spot = {

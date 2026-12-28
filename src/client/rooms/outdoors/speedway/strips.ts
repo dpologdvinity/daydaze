@@ -1,7 +1,7 @@
 // The track's strips: box lists for `Boxes` (each a base center, heading and
 // size in meters) and ribbon geometry offset along the track's points.
 import * as THREE from "three";
-import type { Vec2 } from "../../../../game/walk.ts";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 
 /** One instanced box: its base center, heading, and size in meters. */
 export type Box = {

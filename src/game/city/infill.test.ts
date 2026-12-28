@@ -2,7 +2,7 @@
 // streets, and suited to each neighborhood.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { hash } from "./hash.ts";
 import { planInfill, renderInfill, type Rect } from "./infill.ts";

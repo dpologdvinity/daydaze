@@ -3,7 +3,7 @@
 // footings as walk blockers. The room's measurements are in
 // client/rooms/nightlife/pulse/layout.ts; this module repeats only the numbers the
 // walker needs, so rooms.ts can import it without three.js.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** Where each model stands: `at` is [x, z] on the floor, `y` its pivot's height. */
 export const PULSE_DECOR: {

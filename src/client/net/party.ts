@@ -5,7 +5,7 @@
 // member; a member who heads off alone leaves the party. Members follow with
 // the same `joinCopy` a "Go to friend" uses.
 
-import { mayEnter } from "../../game/age.ts";
+import { mayEnter } from "../../game/core/age.ts";
 import {
   encodeParty,
   MAX_PARTY,

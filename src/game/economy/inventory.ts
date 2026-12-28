@@ -6,7 +6,7 @@
 // save. Everything that touches it is 18+ only (age.ts), but a teen save keeps
 // its pouch rather than losing it.
 
-import { allows, type ContentTier } from "../age.ts";
+import { allows, type ContentTier } from "../core/age.ts";
 import {
   isNamedStrain,
   NAMED_STRAIN_IDS,

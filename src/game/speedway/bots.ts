@@ -1,7 +1,7 @@
 // Speedway race bots: pure-pursuit steering along the track's centerline, with
 // a speed cap per skill and braking for the sharpest bend in the next 30 m.
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import type { CarInput, CarSpec, CarState } from "../driving/car.ts";
 import type { Track } from "./track.ts";
 

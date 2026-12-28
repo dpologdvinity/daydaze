@@ -8,7 +8,7 @@ import {
   CLIMB_MAX_HEIGHT,
   type SolidShape,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { PARKED_CARS } from "./dressing.ts";
 import { ROAD_HEIGHT } from "./ground.ts";
 import { CAR_HEIGHTS } from "./solidDimensions.ts";

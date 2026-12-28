@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { createElement, createRef, type RefObject } from "react";
-import type { WalkArea } from "../../game/areaTypes.ts";
-import { newWanderGoal, wanderGoal } from "../../game/idleWander.ts";
-import type { NpcBody } from "../../game/npcBodies.ts";
+import type { WalkArea } from "../../game/core/areaTypes.ts";
+import { newWanderGoal, wanderGoal } from "../../game/dance/idleWander.ts";
+import type { NpcBody } from "../../game/core/npcBodies.ts";
 import { mountR3f, type Mounted } from "../testing/mountR3f.test.ts";
 import { collectNpcBodies, registerNpc } from "./npcSolids.ts";
 import { playerSpot } from "./playerSpot.ts";

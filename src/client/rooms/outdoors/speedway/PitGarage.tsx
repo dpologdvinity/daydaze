@@ -1,7 +1,7 @@
 // The Speedway pit garage: an open-front shell with its bench and fittings,
 // behind the apron's left corner.
 import * as THREE from "three";
-import type { Vec2 } from "../../../../game/walk.ts";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { NEON } from "./neon.ts";

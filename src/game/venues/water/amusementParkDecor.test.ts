@@ -20,15 +20,15 @@ import {
   STARSHIP_SCULPTURE,
 } from "./amusementParkDecor.ts";
 import { areaOf, BODY_RADIUS, isBlocked } from "../../area.ts";
-import { BOOTH_APPROACH } from "../../photoBooth.ts";
+import { BOOTH_APPROACH } from "../../avatar/photoBooth.ts";
 import { HOTSPOTS } from "../../hotspots.ts";
 import { ROOMS } from "../../rooms.ts";
-import { must } from "../../typed.ts";
+import { must } from "../../core/typed.ts";
 import {
   nearestPointOnPolygon,
   pointInPolygon,
   type Vec2,
-} from "../../walk.ts";
+} from "../../core/walk.ts";
 
 const area = areaOf(ROOMS["amusement-park"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

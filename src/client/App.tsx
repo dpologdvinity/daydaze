@@ -19,7 +19,7 @@ import {
 import {
   recordPhotoAssignment,
   withPhotoAssignments,
-} from "../game/photoAssignments.ts";
+} from "../game/photo/photoAssignments.ts";
 import { recordCaught } from "../game/crime/record.ts";
 import { dayOf } from "../game/economy/challenges.ts";
 import { meet } from "../game/social/npcMemory.ts";
@@ -66,8 +66,8 @@ import {
 } from "./net/progress.ts";
 import { adoptServerProgress } from "../net/client/progressSync.ts";
 import type { MinigameId } from "../game/hotspots.ts";
-import { type ColdSave } from "../game/cold.ts";
-import type { SneezeArg } from "../game/coldArgs.ts";
+import { type ColdSave } from "../game/health/cold.ts";
+import type { SneezeArg } from "../game/health/coldArgs.ts";
 
 const ColdHud = lazy(() =>
   import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
@@ -108,7 +108,7 @@ import {
   takeMedicine,
   tissueReady,
   toggleMask,
-} from "../game/cold.ts";
+} from "../game/health/cold.ts";
 import { injure, treatInjury } from "../game/social/injury.ts";
 import { coldDesk, spawnGermCloud } from "./world/cold.ts";
 import { injuryDesk } from "./world/injury.ts";
@@ -128,7 +128,7 @@ import {
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
-import { mayEnter } from "../game/age.ts";
+import { mayEnter } from "../game/core/age.ts";
 import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
 import { buyRecord } from "../game/economy/records.ts";
 import { ADULT_NOTICE, ADULT_OK } from "./adult.ts";
@@ -196,22 +196,22 @@ import { shiftDesk } from "./ui/shiftDesk.ts";
 import { npcDesk } from "./ui/npcDesk.ts";
 import { petDesk } from "./rooms/outdoors/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/outdoors/zoo/usePetShowCompletion.ts";
-import { recordFish } from "../game/fishJournal.ts";
+import { recordFish } from "../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/minigames/pottery.ts";
 import { pottery } from "./rooms/outdoors/pottery/session.ts";
 import { farmDesk } from "./rooms/outdoors/farm/farmSession.ts";
 import { floristDesk } from "./rooms/dining/florist/session.ts";
-import { advanceTrailSave, startTrail } from "../game/museumTrails.ts";
+import { advanceTrailSave, startTrail } from "../game/hobbies/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
 import {
   arrangeGardenBouquet,
   type ArrangementOutcome,
-} from "../game/gardenBouquets.ts";
-import { restoreFurniture } from "../game/restoration.ts";
+} from "../game/hobbies/gardenBouquets.ts";
+import { restoreFurniture } from "../game/hobbies/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
-import { wallSeconds } from "../game/clock.ts";
+import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/outdoors/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
@@ -794,7 +794,7 @@ export function App() {
     };
     coldDesk.onNotice = (msg) => setNotice(msg);
     coldDesk.onStartArg = (side, fromPos, npcHasCold, npcSeverity) => {
-      void import("../game/coldArgs.ts").then(({ startSneezeArg }) =>
+      void import("../game/health/coldArgs.ts").then(({ startSneezeArg }) =>
         setSneezeArg((cur) =>
           cur && !cur.done
             ? cur
