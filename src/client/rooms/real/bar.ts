@@ -19,7 +19,7 @@ import {
   PRINT,
   UP,
   sign,
-} from "../food/real/kit.ts";
+} from "../dining/food/real/kit.ts";
 
 export type V3 = readonly [number, number, number];
 

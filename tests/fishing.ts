@@ -1,5 +1,5 @@
-// One cast of a fishing trip (rooms/marina/FishingPanel.tsx), driven until its
-// catch lands. The session moves on a frame (rooms/marina/session.ts's tick),
+// One cast of a fishing trip (rooms/water/marina/FishingPanel.tsx), driven until its
+// catch lands. The session moves on a frame (rooms/water/marina/session.ts's tick),
 // and on the software renderer a frame can take seconds, so "Strike!" (a few
 // seconds of waiting plus the 0.8 s bite) and the 2.4 s call that names the
 // catch can come and go between two of Playwright's looks. The catch count

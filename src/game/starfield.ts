@@ -1,7 +1,7 @@
 // The night sky for the stargazing night: where each star sits on the dome,
 // how big and how warm it is, plus a faint Milky Way band and the path of an
 // occasional shooting star. Pure, no React or three.js: the client
-// (src/client/rooms/StarDome.tsx) draws it far behind the scene.
+// (src/client/rooms/outdoors/StarDome.tsx) draws it far behind the scene.
 
 /** A fixed pseudo-random 0..1 per index and slot. */
 function rand(i: number, k: number): number {

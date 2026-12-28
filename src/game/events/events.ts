@@ -73,7 +73,7 @@ export type ClubNight = {
   /** What the clubs' people talk about while it's on. */
   situation: DialogueSituation;
   /** What it does to the room: the decor that fills the air, and the light
-   * the room's palette takes on (see src/client/rooms/NightDecor.tsx). A night
+   * the room's palette takes on (see src/client/rooms/nightlife/NightDecor.tsx). A night
    * without one only changes the music and the talk. */
   decor?: NightDecor;
   /** The hour (UTC) it starts, when not the usual 23:00, and how many hours it

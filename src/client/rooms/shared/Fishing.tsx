@@ -11,7 +11,7 @@ import { Creature } from "../../creatures/Creature.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
-import { FLIGHT, fishing, leave, tick } from "../marina/session.ts";
+import { FLIGHT, fishing, leave, tick } from "../water/marina/session.ts";
 import { useGameClip } from "./game3d/gameClip.ts";
 import { useEndOnUnmount } from "./useNow.ts";
 import { hdr } from "./materials.ts";

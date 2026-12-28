@@ -26,7 +26,7 @@ import type { RoomId } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { parkDesk, parkWorld } from "../city/parkDesk.ts";
-import { petCue } from "../rooms/zoo/petDesk.ts";
+import { petCue } from "../rooms/outdoors/zoo/petDesk.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 
 /** Where the pet's bed is in the apartment. */

@@ -1063,7 +1063,7 @@ test("chat and the closet work while the room is still loading @net", async ({
   // hold the room's code back, so it cannot finish loading meanwhile
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
-  await page.route("**/rooms/VelvetRoom.tsx*", async (route) => {
+  await page.route("**/rooms/nightlife/VelvetRoom.tsx*", async (route) => {
     await held;
     await route.continue();
   });

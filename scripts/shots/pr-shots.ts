@@ -181,7 +181,7 @@ export const UI_ALLOWLIST: ReadonlySet<string> = new Set([
 /** Folders outside rooms/ that each show one representative shot. */
 const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   [
-    /^src\/client\/rooms\/museum\/(?:Donation|donation|useMuseum)/,
+    /^src\/client\/rooms\/outdoors\/museum\/(?:Donation|donation|useMuseum)/,
     ["museum-donations"],
   ],
   [
@@ -194,21 +194,21 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ],
   ],
   [
-    /^src\/client\/rooms\/crafting\//,
+    /^src\/client\/rooms\/home\/crafting\//,
     ["clay-day", "clay-day-crafting", "clay-day-keepsakes"],
   ],
   [
-    /^(src\/client\/rooms\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
+    /^(src\/client\/rooms\/outdoors\/BoxingGym\.tsx|src\/client\/fight\/|src\/game\/fight\/|public\/models\/boxing\/)/,
     ["boxing-gym", "boxing-gym-door", "boxing-sparring"],
   ],
   [/^public\/models\/hospital\//, "hospital"],
   [
-    /^src\/client\/rooms\/Apartment(?:Photos)?\.tsx$/,
+    /^src\/client\/rooms\/home\/Apartment(?:Photos)?\.tsx$/,
     ["apartment-photos", "apartment"],
   ],
-  [/^src\/client\/rooms\/aquascape\//, ["apartment-aquarium"]],
+  [/^src\/client\/rooms\/home\/aquascape\//, ["apartment-aquarium"]],
   [
-    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/amusementpark\/PhotoBooth\.tsx)$/,
+    /^(public\/models\/fair\/instant-camera\.glb|src\/client\/rooms\/water\/amusementpark\/PhotoBooth\.tsx)$/,
     "photo-booth-exterior",
   ],
   [
@@ -217,42 +217,42 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // Glow Bowl is a single file, not a folder, so rooms/ matching misses it
   [
-    /^(src\/client\/rooms\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
+    /^(src\/client\/rooms\/outdoors\/Bowling\.tsx|public\/models\/meshy\/glow-bowl\/)/,
     ["bowling", "bowling-trophy"],
   ],
   // the trophy displays are single room files: show both the room and the trophy
   [
-    /^(src\/client\/rooms\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
+    /^(src\/client\/rooms\/nightlife\/Karaoke\.tsx|public\/models\/meshy\/karaoke\/)/,
     ["karaoke", "karaoke-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
+    /^(src\/client\/rooms\/outdoors\/Speedway\.tsx|src\/game\/speedway\/layout\.ts|public\/models\/meshy\/the-speedway\/)/,
     ["speedway-grid", "speedway-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
+    /^(src\/client\/rooms\/water\/BoardwalkArcade\.tsx|src\/game\/boardwalkArcade\.ts|public\/models\/meshy\/boardwalk-arcade\/)/,
     ["boardwalk-arcade", "boardwalk-arcade-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
+    /^(src\/client\/rooms\/water\/SurfShack\.tsx|src\/game\/surfShack\.ts|public\/models\/meshy\/surf-shack\/)/,
     ["surf-shack", "surf-shack-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
+    /^(src\/client\/rooms\/outdoors\/Skatepark\.tsx|src\/game\/skatepark\.ts|public\/models\/meshy\/skatepark\/)/,
     ["skatepark", "skatepark-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
+    /^(src\/client\/rooms\/outdoors\/Catwalk\.tsx|src\/game\/catwalk\.ts|public\/models\/meshy\/the-catwalk\/)/,
     ["catwalk", "catwalk-trophy"],
   ],
   // Little Manila's decor: Kamayan Hall, the bakery's window display and the
   // Halo-Halo Haus crown on its facade
   [
-    /^(src\/client\/rooms\/KamayanHall\.tsx|src\/game\/kamayanHall\.ts|public\/models\/meshy\/kamayan-hall\/)/,
+    /^(src\/client\/rooms\/outdoors\/KamayanHall\.tsx|src\/game\/kamayanHall\.ts|public\/models\/meshy\/kamayan-hall\/)/,
     ["kamayan-proscenium", "kamayan-centerpiece", "kamayan-cookoff-trophy"],
   ],
   [
-    /^(src\/client\/rooms\/food\/UbeBakery\.tsx|src\/game\/ubeBakery(\.test)?\.ts|public\/models\/meshy\/purple-pandesal-bakery\/)/,
+    /^(src\/client\/rooms\/dining\/food\/UbeBakery\.tsx|src\/game\/ubeBakery(\.test)?\.ts|public\/models\/meshy\/purple-pandesal-bakery\/)/,
     ["purple-pandesal-ube", "ube-bakery-window-display"],
   ],
   [
@@ -379,14 +379,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // the Green Haze couches the doll sits on (game/venues/nightlife/greenHaze.ts)
   [/^src\/game\/greenHaze\.ts$/, "green-haze-couch-sit"],
   [/^public\/models\/green-haze\//, ["green-haze-stock", "green-haze"]],
-  [/^src\/client\/rooms\/GreenHaze\.tsx$/, ["green-haze", "green-haze-stock"]],
   [
-    /^src\/client\/rooms\/MermaidCove\.tsx$|^public\/models\/meshy\/cove\//,
+    /^src\/client\/rooms\/nightlife\/GreenHaze\.tsx$/,
+    ["green-haze", "green-haze-stock"],
+  ],
+  [
+    /^src\/client\/rooms\/water\/MermaidCove\.tsx$|^public\/models\/meshy\/cove\//,
     ["mermaid-cove", "mermaid-cove-beach"],
   ],
   // the Velvet Room's Meshy bar, banquette and moon crown
   [
-    /^src\/client\/rooms\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,
+    /^src\/client\/rooms\/nightlife\/(VelvetRoom\.tsx|velvet\/)|^src\/game\/velvetRoom|^public\/models\/meshy\/velvet-room\//,
     [
       "velvet-room",
       "velvet-room-bar",
@@ -406,17 +409,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ],
   ],
   [
-    /^src\/client\/rooms\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
+    /^src\/client\/rooms\/outdoors\/Gallery\.tsx$|^src\/game\/gallery\.ts$|^public\/models\/meshy\/gallery-44\//,
     ["gallery", "gallery-mobile", "gallery-fold"],
   ],
   [
-    /^src\/client\/rooms\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
+    /^src\/client\/rooms\/water\/Marina\.tsx$|^src\/game\/marina\.ts$|^public\/models\/meshy\/starboard-marina\//,
     ["marina", "marina-gateway", "marina-monument", "marina-dock-decor"],
   ],
   [/^src\/client\/vending\//, "vending-menu"],
   // the amusement park's Meshy decor (game/venues/water/amusementParkDecor.ts)
   [
-    /^src\/client\/rooms\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
+    /^src\/client\/rooms\/water\/amusementpark\/MeshyDecor\.tsx$|^src\/game\/amusementParkDecor\.ts$|^public\/models\/meshy\/(starlight-coaster|fairground-midway|kiddie-land|starship-ride)\//,
     [
       "starlight-station",
       "starlight-queue",
@@ -427,54 +430,54 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // The Skylark's feather bar and star pergola
   [
-    /^src\/client\/rooms\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
+    /^src\/client\/rooms\/nightlife\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
     ["rooftop-bar", "skylark-feather-bar", "skylark-star-pergola"],
   ],
   // The Midnight Horn's brass wall sculpture behind the band
   [
-    /^src\/client\/rooms\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
+    /^src\/client\/rooms\/nightlife\/(JazzClub\.tsx|jazz\/)|^src\/game\/jazzClub\.ts$|^public\/models\/meshy\/jazz-club\//,
     ["jazz-club", "jazz-club-stage", "jazz-club-seated"],
   ],
   // The Back Room's sunburst fireplace in the west lounge
   [
-    /^src\/client\/rooms\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
+    /^src\/client\/rooms\/nightlife\/(BackRoom\.tsx|backroom\/)|^src\/game\/backRoom\.ts$|^public\/models\/meshy\/back-room\//,
     ["back-room", "back-room-fireplace", "back-room-lounge"],
   ],
   // the Starlight Galleria's Meshy runway arch and halo pedestals
   [
-    /^src\/client\/rooms\/galleria\/Npcs\.tsx$|^src\/game\/galleria\.test\.ts$/,
+    /^src\/client\/rooms\/outdoors\/galleria\/Npcs\.tsx$|^src\/game\/galleria\.test\.ts$/,
     "galleria",
   ],
   [
-    /^src\/client\/rooms\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
+    /^src\/client\/rooms\/outdoors\/(Galleria\.tsx|galleria\/)|^src\/game\/galleria\.ts$|^public\/models\/meshy\/starlight-galleria\//,
     "galleria-arch",
   ],
   // the Vinyl Vault's Meshy sound crown
   [
-    /^src\/client\/rooms\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
+    /^src\/client\/rooms\/dining\/(VinylVault\.tsx|vinyl\/)|^src\/game\/vinylVault\.ts$|^public\/models\/meshy\/vinyl-vault\//,
     "vinyl-vault-crown",
   ],
   // the Espresso Lab's Meshy roaster
   [
-    /^src\/client\/rooms\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
+    /^src\/client\/rooms\/dining\/(EspressoLab\.tsx|espresso\/)|^src\/game\/espressoLab\.ts$|^public\/models\/meshy\/espresso-lab\//,
     "espresso-lab-roaster",
   ],
   // Sucre's Meshy ribbon counter, the face of the pastry case
   [
-    /^src\/client\/rooms\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
+    /^src\/client\/rooms\/dining\/(Patisserie\.tsx|patisserie\/)|^src\/game\/patisserie\.ts$|^public\/models\/meshy\/sucre-patisserie\//,
     ["patisserie", "patisserie-case"],
   ],
   // arts and shops B's Meshy decor (art/arts-b/README.md)
   [
-    /^(src\/client\/rooms\/florist\/MeshyDecor\.tsx|src\/game\/floristShop\.ts|public\/models\/meshy\/petal-stem\/)/,
+    /^(src\/client\/rooms\/dining\/florist\/MeshyDecor\.tsx|src\/game\/floristShop\.ts|public\/models\/meshy\/petal-stem\/)/,
     ["florist", "florist-fan"],
   ],
   [
-    /^(src\/client\/rooms\/thrift\/MeshyDecor\.tsx|src\/game\/thriftTemple\.ts|public\/models\/meshy\/thrift-temple\/)/,
+    /^(src\/client\/rooms\/dining\/thrift\/MeshyDecor\.tsx|src\/game\/thriftTemple\.ts|public\/models\/meshy\/thrift-temple\/)/,
     ["thrift-temple", "thrift-temple-rail"],
   ],
   [
-    /^(src\/client\/rooms\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
+    /^(src\/client\/rooms\/dining\/video\/MeshyDecor\.tsx|src\/game\/videoStore\.ts|public\/models\/meshy\/rewind-video\/)/,
     ["video-store", "video-store-moon"],
   ],
   // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
@@ -484,7 +487,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // Lagoon Links' Meshy decor (art/waterfront/README.md)
   [
-    /^(src\/client\/rooms\/MiniGolf\.tsx|src\/game\/lagoonLinks(\.test)?\.ts|public\/models\/meshy\/lagoon-links\/)/,
+    /^(src\/client\/rooms\/water\/MiniGolf\.tsx|src\/game\/lagoonLinks(\.test)?\.ts|public\/models\/meshy\/lagoon-links\/)/,
     ["lagoon-links-pearl", "lagoon-links-shell-cup"],
   ],
   // the hunger and thirst HUD
@@ -751,7 +754,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   [/^public\/models\/zoo\/pet-trophy/, ["zoo-trophy-high", "zoo-trophy-low"]],
   [
-    /^src\/client\/(?:rooms\/zoo\/PetShowPanel|rooms\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
+    /^src\/client\/(?:rooms\/outdoors\/zoo\/PetShowPanel|rooms\/outdoors\/zoo\/PetPanel|ui\/PetTrainingRecord)\.tsx$/,
     ["zoo-pet-show"],
   ],
   [/^public\/models\/zoo\//, ["zoo", "zoo-bigcats", "zoo-woods"]],
@@ -764,7 +767,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["apartment-cooking-high", "apartment-cooking-low"],
   ],
   [
-    /^src\/client\/rooms\/homeCooking\//,
+    /^src\/client\/rooms\/home\/homeCooking\//,
     ["apartment-cooking-high", "apartment-cooking-low"],
   ],
   [
@@ -780,7 +783,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
   ],
   [
-    /^src\/client\/rooms\/apartmentbuild\/(?:Grow|growClock)/,
+    /^src\/client\/rooms\/home\/apartmentbuild\/(?:Grow|growClock)/,
     ["apartment-grow", "apartment-grow-close", "apartment-grow-high"],
   ],
   [
@@ -946,7 +949,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-day", "storefront-skylark"],
   ],
   [
-    /^src\/client\/rooms\/food\//,
+    /^src\/client\/rooms\/dining\/food\//,
     ["bistro", "ramen-shop", "sushi-bar", "patisserie"],
   ],
   [/^src\/client\/effects\//, ["city-night", "city-neon-rain", "club-pulse"]],
@@ -960,14 +963,14 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-night", "city-horizon-night"],
   ],
   [
-    /^src\/client\/rooms\/HomeUses\.tsx$|^src\/client\/rooms\/homeUses\.ts$/,
+    /^src\/client\/rooms\/home\/HomeUses\.tsx$|^src\/client\/rooms\/home\/homeUses\.ts$/,
     "apartment-furnished",
   ],
   [
-    /^src\/client\/rooms\/Night(?:Decor|Signature)\.tsx$/,
+    /^src\/client\/rooms\/nightlife\/Night(?:Decor|Signature)\.tsx$/,
     ["club-pulse", "velvet-room"],
   ],
-  [/^src\/client\/rooms\/StarDome\.tsx$/, "dome"],
+  [/^src\/client\/rooms\/outdoors\/StarDome\.tsx$/, "dome"],
   [
     /^src\/client\/rooms\/real\//,
     ["rooftop-bar", "storefront-skylark", "city-day"],
@@ -1112,8 +1115,16 @@ function roomFileShot(
   return undefined;
 }
 
-/**
- * Every shot `pickShots` can attach: main's tour shoots these too, so a merged
+const ROOM_DOMAINS = new Set([
+  "dining",
+  "nightlife",
+  "outdoors",
+  "water",
+  "home",
+  "civic",
+]);
+
+/** Every shot `pickShots` can attach: main's tour shoots these too, so a merged
  * PR's gallery finds a same-named "before" image. `roomEntries` are folder
  * names or single-file component names (`Aquarium.tsx`) under src/client/rooms/.
  */
@@ -1278,8 +1289,18 @@ export function pickShots(
       if (list.length) perFile.push(list);
       continue;
     }
-    const dir = /^src\/client\/rooms\/([^/]+)\//.exec(file)?.[1];
-    const roomFile = /^src\/client\/rooms\/([A-Z][^/]+)\.tsx$/.exec(file)?.[1];
+    const domainDir =
+      /^src\/client\/rooms\/(?:dining|nightlife|outdoors|water|home|civic)\/([^/]+)\//.exec(
+        file,
+      )?.[1];
+    const rootDir = /^src\/client\/rooms\/([^/]+)\//.exec(file)?.[1];
+    const dir =
+      domainDir ??
+      (rootDir && !ROOM_DOMAINS.has(rootDir) ? rootDir : undefined);
+    const roomFile =
+      /^src\/client\/rooms\/(?:(?:dining|nightlife|outdoors|water|home|civic)\/)?([A-Z][^/]+)\.tsx$/.exec(
+        file,
+      )?.[1];
     // area patterns first: rooms/shared holds code no single room owns
     const match = AREA_SHOTS.find(([re]) => re.test(file))?.[1];
     if (match) {

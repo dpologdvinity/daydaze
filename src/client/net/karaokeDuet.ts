@@ -14,7 +14,7 @@ import {
   partnerScored,
   songPick,
   startDuet,
-} from "../rooms/karaoke/session.ts";
+} from "../rooms/nightlife/karaoke/session.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";

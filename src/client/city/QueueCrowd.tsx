@@ -27,7 +27,7 @@ import {
 import { hash } from "../../game/city/hash.ts";
 import { inWalkInSightline, type WalkIn } from "../../game/city/walkIns.ts";
 import { crowdUrl } from "../../game/social/crowd.ts";
-import { usePersonAt } from "../rooms/speedway/peopleModel.ts";
+import { usePersonAt } from "../rooms/outdoors/speedway/peopleModel.ts";
 import { useNpcInstances } from "../world/npcSolids.ts";
 import { useDetail } from "../world/quality.ts";
 import { cityFurniture } from "./CityFurniture.tsx";

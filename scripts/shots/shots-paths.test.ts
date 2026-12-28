@@ -6,7 +6,10 @@ import { test } from "node:test";
 import { FRAME_PATHS, canChangeFrame } from "./shots-paths.ts";
 
 test("game files can change a frame; docs, server, tests and CI cannot", () => {
-  assert.equal(canChangeFrame(["src/client/rooms/plaza/Plaza.tsx"]), true);
+  assert.equal(
+    canChangeFrame(["src/client/rooms/outdoors/plaza/Plaza.tsx"]),
+    true,
+  );
   assert.equal(canChangeFrame(["public/models/car.glb"]), true);
   assert.equal(canChangeFrame(["index.html"]), true);
   assert.equal(canChangeFrame(["docs/a.md", "package-lock.json"]), true);

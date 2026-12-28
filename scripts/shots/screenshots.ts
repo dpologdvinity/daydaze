@@ -11,6 +11,7 @@
 // JSON line to that file (the gallery's numbers). The hair-* and doll-* shots
 // are the dev lineup page's (lineupShot below) and take the same tokens.
 import { appendFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import {
   DEFAULT_FACE,
@@ -1649,7 +1650,7 @@ const SHOTS: {
     at("tv", 0, 2),
     at("wall-neon", 6, 0),
   ]),
-  // the customizable home aquarium (src/client/rooms/aquascape/): tank, plants,
+  // the customizable home aquarium (src/client/rooms/home/aquascape/): tank, plants,
   // hardscape and the warm tank light, beside a lamp and sofa for scale
   homeShot(
     "apartment-aquarium",
@@ -6390,12 +6391,40 @@ const SHOTS: {
 
 const registry = new Set(SHOTS.map((s) => s.name));
 const isRegistered = (n: string) => registry.has(n);
+const ROOM_DOMAINS = new Set([
+  "dining",
+  "nightlife",
+  "outdoors",
+  "water",
+  "home",
+  "civic",
+]);
+
+function roomShotEntries(dir: string): string[] {
+  const entries: string[] = [];
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    if (d.isDirectory()) {
+      if (ROOM_DOMAINS.has(d.name)) {
+        for (const sub of readdirSync(join(dir, d.name), {
+          withFileTypes: true,
+        })) {
+          if (sub.isDirectory() || /^[A-Z].*\.tsx$/.test(sub.name))
+            entries.push(sub.name);
+        }
+      } else {
+        entries.push(d.name);
+      }
+    } else if (/^[A-Z].*\.tsx$/.test(d.name)) {
+      entries.push(d.name);
+    }
+  }
+  return entries;
+}
+
 // the tour also shoots every name pr-shots.ts can attach, so merged PRs find a "before"
 const tourExtra = pickableShots(
   [...registry],
-  readdirSync("src/client/rooms", { withFileTypes: true })
-    .filter((d) => d.isDirectory() || /^[A-Z].*\.tsx$/.test(d.name))
-    .map((d) => d.name),
+  roomShotEntries("src/client/rooms"),
 );
 
 if (process.argv[2] === "--list-spots") {

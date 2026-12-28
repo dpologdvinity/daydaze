@@ -1,6 +1,6 @@
 // Car bodies lofted from a side profile. The profile is the car seen from the
 // side ([z as a share of length, height in meters], nose at +z, as in
-// src/client/rooms/speedway/carModels.ts). Slicing it along the length gives,
+// src/client/rooms/outdoors/speedway/carModels.ts). Slicing it along the length gives,
 // at each slice, how high the body runs; each slice becomes a rounded cross
 // section (a superellipse) that narrows toward the roof (tumblehome) and,
 // near the nose and tail, toward the middle (plan taper), so the shell has

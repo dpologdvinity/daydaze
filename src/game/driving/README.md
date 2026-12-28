@@ -1,6 +1,6 @@
 # src/game/driving
 
-Car physics, the car roster and racing data. The city's drive mode (`src/client/city/`) and the Speedway room (`src/client/rooms/speedway/`) read these; the Speedway's own track and session rules are in [`../speedway/`](../speedway/README.md).
+Car physics, the car roster and racing data. The city's drive mode (`src/client/city/`) and the Speedway room (`src/client/rooms/outdoors/speedway/`) read these; the Speedway's own track and session rules are in [`../speedway/`](../speedway/README.md).
 
 ## Files
 

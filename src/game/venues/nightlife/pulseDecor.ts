@@ -1,7 +1,7 @@
 // Pulse's Meshy decor: where the Ion Ribbon DJ booth, the Citrus Voltage entry
 // portal and the Cherry Circuit light crown stand, and the portal's two
 // footings as walk blockers. The room's measurements are in
-// client/rooms/pulse/layout.ts; this module repeats only the numbers the
+// client/rooms/nightlife/pulse/layout.ts; this module repeats only the numbers the
 // walker needs, so rooms.ts can import it without three.js.
 import type { Vec2 } from "../../walk.ts";
 
