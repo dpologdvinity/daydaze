@@ -1673,10 +1673,7 @@ test("street fight knockdown injures the player and persists through reload and 
   await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
   await waitCityFrames(page);
   await walkPlayerTo(page, [-30, -14]);
-  for (let step = 0; step < 30; step++) {
-    await page.clock.fastForward(100);
-    if ((await roomTitle(page).textContent()) === "Daydaze Hospital") break;
-  }
+  await pollText(page, roomTitle(page), "Daydaze Hospital");
   await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
   await pollText(page, recovery, "Recovering");
   await expect
@@ -1692,10 +1689,7 @@ test("street fight knockdown injures the player and persists through reload and 
   expect(treatedEndsAt ?? Infinity).toBeLessThan(injuredEndsAt ?? 0);
 
   await walkPlayerTo(page, [0, 3.6]);
-  for (let step = 0; step < 25; step++) {
-    await page.clock.fastForward(100);
-    if ((await roomTitle(page).textContent()) === "Downtown") break;
-  }
+  await pollText(page, roomTitle(page), "Downtown");
   await expect(roomTitle(page)).toHaveText("Downtown");
   await pollText(page, recovery, "Recovering");
   await expect

@@ -732,7 +732,7 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
   // The trainer punches on the wall clock. On software WebGL a click can take
   // tens of seconds to land, long enough for the trainer to win the bout and
   // close it first, so hold time and step it by hand.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 10_000));
   await spar.click();
   const bout = page.getByRole("region", { name: "Sparring" });
   await expect(bout).toBeVisible();
