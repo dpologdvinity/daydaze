@@ -11,6 +11,7 @@ import {
   type ClientMessage,
   type EntityDelta,
   type HomeShape,
+  type VoteMark,
 } from "../networkProtocol.ts";
 import {
   interpolateEntityState,
@@ -71,6 +72,24 @@ export type SessionEvents = {
   game: { from: string; data: string };
   /** Another player's hit on the street (a street note, validated by the game layer). */
   street: { id: string; data: string };
+  /** A visible player opened or closed a runway walk. */
+  walk: { id: string; on: boolean; walk: number };
+  /** Running aggregate counts for an open runway walk (`slay`/`cute` omitted when `voters < 2`). */
+  tally: {
+    id: string;
+    walk: number;
+    voters: number;
+    slay?: number;
+    cute?: number;
+  };
+  /** Final vote verdict when a runway walk closes. */
+  verdict: {
+    id: string;
+    walk: number;
+    slay: number;
+    cute: number;
+    voters: number;
+  };
   /** In an apartment: its owner's layout (validated by the game layer). */
   home: HomeShape;
   /** In an apartment: the piece keys of the lights and screens switched off. */
@@ -119,6 +138,9 @@ export class OnlineSession {
     emote: new Set(),
     game: new Set(),
     street: new Set(),
+    walk: new Set(),
+    tally: new Set(),
+    verdict: new Set(),
     home: new Set(),
     pieces: new Set(),
     occupancy: new Set(),
@@ -417,6 +439,16 @@ export class OnlineSession {
     return this.send({ type: "street", data });
   }
 
+  /** Opens or closes your runway walk in the current room copy. */
+  sendWalk(on: boolean): boolean {
+    return this.send({ type: "walk", on });
+  }
+
+  /** Votes on an open runway walk for `id`. */
+  sendVote(id: string, walk: number, mark: VoteMark): boolean {
+    return this.send({ type: "vote", id, walk, mark });
+  }
+
   /** Reports a player in this room copy to the moderators. False when
    * there's no room or the server refused it. */
   async report(targetId: string, reason: string): Promise<boolean> {
@@ -607,6 +639,36 @@ export class OnlineSession {
         return false;
       case "street":
         this.emit("street", { id: message.id, data: message.data });
+        return false;
+      case "walk":
+        this.emit("walk", {
+          id: message.id,
+          on: message.on,
+          walk: message.walk,
+        });
+        return false;
+      case "tally":
+        this.emit(
+          "tally",
+          message.slay !== undefined && message.cute !== undefined
+            ? {
+                id: message.id,
+                walk: message.walk,
+                voters: message.voters,
+                slay: message.slay,
+                cute: message.cute,
+              }
+            : { id: message.id, walk: message.walk, voters: message.voters },
+        );
+        return false;
+      case "verdict":
+        this.emit("verdict", {
+          id: message.id,
+          walk: message.walk,
+          slay: message.slay,
+          cute: message.cute,
+          voters: message.voters,
+        });
         return false;
       case "occupancy":
         this.emit("occupancy", message.count);
