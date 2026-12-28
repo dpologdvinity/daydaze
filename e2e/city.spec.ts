@@ -1637,6 +1637,7 @@ async function walkThroughDoor(
         const text =
           (await title.count()) > 0 ? await title.textContent() : null;
         if (text?.includes(room)) return text;
+        await walkPlayerTo(page, target);
         await page.clock.fastForward(250);
         return (await title.count()) > 0
           ? ((await title.textContent()) ?? "")
