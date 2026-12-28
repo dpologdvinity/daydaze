@@ -4,6 +4,7 @@ import type { ParkedCar } from "./drive.ts";
 import type { Vec2 } from "../../core/walk.ts";
 import { addXp, type Progression } from "../../progression/progression.ts";
 import { earn } from "../../economy/wallet.ts";
+import { CAR_MEET_XP } from "../events/cityEventKinds.ts";
 import { isRecord } from "../../core/typed.ts";
 export const MEET_SLOT_MS = 15 * 60 * 1000;
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
@@ -115,7 +116,14 @@ export function recordCarMeet<
     attended: (save.carMeets?.attended ?? 0) + 1,
   };
   if (!guest) return { ...save, carMeets };
-  const reward = addXp(save.progression, "fame", 20);
+  const reward = addXp(
+    {
+      ...save.progression,
+      city: { ...save.progression.city, "car-meet": meet.slot },
+    },
+    "fame",
+    CAR_MEET_XP,
+  );
   return {
     ...save,
     carMeets,

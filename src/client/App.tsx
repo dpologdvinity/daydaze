@@ -213,7 +213,11 @@ import {
   type ArrangementOutcome,
 } from "../game/hobbies/gardenBouquets.ts";
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
-import { meetAt, recordCarMeet } from "../game/city/traffic/carMeets.ts";
+import {
+  canAttendMeet,
+  meetAt,
+  recordCarMeet,
+} from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
@@ -1934,22 +1938,42 @@ export function App() {
               <CarMeetPanel
                 car={save.car}
                 journal={save.carMeets}
-                guest={me?.isGuest !== false}
-                onJoin={() =>
-                  setSave((s) =>
+                onJoin={async (slot) => {
+                  const meet = meetAt(wallSeconds() * 1000);
+                  const position: [number, number] = [
+                    playerSpot.x,
+                    playerSpot.z,
+                  ];
+                  const inVehicle = !!driving.session || !!driving.passenger;
+                  if (
+                    meet.slot !== slot ||
                     account.get().me?.id !== me?.id ||
-                    (account.get().me?.isGuest === false &&
-                      !account.get().cloudReady)
-                      ? s
-                      : (recordCarMeet(
-                          s,
-                          meetAt(wallSeconds() * 1000),
-                          [playerSpot.x, playerSpot.z],
-                          !!driving.session || !!driving.passenger,
-                          account.get().me?.isGuest !== false,
-                        ) ?? s),
+                    !canAttendMeet(meet, save.car, position, inVehicle)
                   )
-                }
+                    return false;
+                  const guest = me?.isGuest !== false;
+                  if (
+                    !guest &&
+                    !(await reportCityEvent(
+                      { kind: "car-meet", slot },
+                      adoptProgress,
+                    ))
+                  )
+                    return false;
+                  setSave((current) =>
+                    account.get().me?.id === me?.id &&
+                    sameSaveIdentity(current, save)
+                      ? (recordCarMeet(
+                          current,
+                          meet,
+                          position,
+                          inVehicle,
+                          guest,
+                        ) ?? current)
+                      : current,
+                  );
+                  return true;
+                }}
               />
             )}
             <CityEventPopup

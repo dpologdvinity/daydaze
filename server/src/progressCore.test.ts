@@ -1,5 +1,6 @@
 // Tests for server/src/progressCore.ts: the server's rules for XP, daily caps,
 // personal bests, weekly boards and the first import of a local save.
+import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../../src/game/economy/prizes.ts";
@@ -1249,4 +1250,27 @@ test("shift receipt row parsing and payload matching reject damaged or mismatche
     { ...row, created_at: -1 },
   ])
     assert.equal(parseShiftReceiptRow(bad), null, JSON.stringify(bad));
+});
+
+test("live car meets are reachable at the active forecourt and pay Fame once", () => {
+  const now = 17 * 15 * 60 * 1000;
+  const meet = meetAt(now);
+  const s = freshState();
+  assert.equal(cityEventReachable("car-meet", meet.slot, now, meet.at), true);
+  assert.equal(
+    cityEventReachable("car-meet", meet.slot + 1, now, meet.at),
+    false,
+  );
+  assert.equal(
+    cityEventReachable("car-meet", meet.slot, now, [
+      meet.at[0] + 25,
+      meet.at[1],
+    ]),
+    false,
+  );
+  const joined = applyCityEvent(s, "car-meet", meet.slot, now);
+  assert.equal(joined.xp, 20);
+  assert.equal(joined.state.xp.fame, 20);
+  assert.equal(applyCityEvent(joined.state, "car-meet", meet.slot, now).xp, 0);
+  assert.equal(applyCityEvent(s, "car-meet", meet.slot + 1, now).xp, 0);
 });
