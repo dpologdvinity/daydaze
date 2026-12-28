@@ -1442,15 +1442,15 @@ function Lab() {
   );
 }
 
+/** `?quality=low|ultra` picks that tier (low wears the 1024 px hair twins); anything else is high. */
+const lineupTier = (flag: string | null) =>
+  flag === "ultra" || flag === "low" ? flag : "high";
+
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
 createRoot(root).render(
   <QualityContext.Provider
-    value={
-      new URLSearchParams(location.search).get("quality") === "ultra"
-        ? "ultra"
-        : "high"
-    }
+    value={lineupTier(new URLSearchParams(location.search).get("quality"))}
   >
     <Lab />
   </QualityContext.Provider>,
