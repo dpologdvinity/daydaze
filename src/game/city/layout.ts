@@ -17,6 +17,10 @@ import { FOOD_BLOCKERS } from "./street/vendors.ts";
 import { BEACHSIDE_DECOR_BLOCKERS } from "./buildings/beachsideDecor.ts";
 import { DECOR_BLOCKERS } from "./street/meshyDecor.ts";
 import { MARKET, MARKET_BLOCKERS } from "./events/nightMarket.ts";
+import {
+  LITTLE_MANILA_PLAZA,
+  PLAZA_POLE_BLOCKERS,
+} from "./events/littleManilaPlaza.ts";
 import { DOG_PARK_BLOCKERS } from "./park/dogPark.ts";
 import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./events/farmersMarket.ts";
 import { GAS_BLOCKERS, GAS_SURFACES } from "./traffic/gasStations.ts";
@@ -722,6 +726,16 @@ export const CITY_SURFACES: readonly Surface[] = [
   {
     kind: "square",
     polygon: rect(MARKET.x0, MARKET.z0, MARKET.x1, MARKET.z1),
+  },
+  // Little Manila plaza and performance nook, flush with the south sidewalk
+  {
+    kind: "square",
+    polygon: rect(
+      LITTLE_MANILA_PLAZA.x0,
+      LITTLE_MANILA_PLAZA.z0,
+      LITTLE_MANILA_PLAZA.x1,
+      LITTLE_MANILA_PLAZA.z1,
+    ),
   },
   // the Fairground forecourt, either side of the Chinatown street
   { kind: "sidewalk", polygon: rect(200, FAIR_FORECOURT_Z, 310, SHORE_Z - 11) },
@@ -2650,6 +2664,7 @@ export const BASE_SOLIDS: readonly (readonly Vec2[])[] = [
     ),
   ),
   ...MARKET_BLOCKERS,
+  ...PLAZA_POLE_BLOCKERS,
   ...FOOD_BLOCKERS,
   ...TRANSIT_MACHINE_BLOCKERS,
   // Meshy decor with a foot on the ground (the night market's moon gate)

@@ -66,6 +66,7 @@ import { ChatGroups } from "./crowd/ChatGroups.tsx";
 import { SidewalkTrips } from "./SidewalkTrips.tsx";
 import { CarHits } from "./traffic/CarHits.tsx";
 import { NightMarket } from "./events/NightMarket.tsx";
+import { LittleManilaPlaza } from "./events/LittleManilaPlaza.tsx";
 import {
   setCityOverview,
   setInPark,
@@ -927,6 +928,7 @@ export function CityScene({
       <AvenueWear />
       <ElRide player={player} />
       <NightMarket player={player} />
+      <LittleManilaPlaza player={player} />
       <MeshyDecor player={player} />
     </>
   );

@@ -13,6 +13,7 @@
 // three.js); src/client/city/street/MeshyDecor.tsx draws the pieces near the player.
 import type { MeshyProp } from "./meshyModels.ts";
 import type { Vec2 } from "../../core/walk.ts";
+import { PLAZA_Y } from "../events/littleManilaPlaza.ts";
 
 /** The models drawn here, and each one's native bounding box in meters
  * (width, height, depth: `qa_glb.mjs` on the shipped file). Its front is +z. */
@@ -457,7 +458,7 @@ const BANDSTAND_POSTS: readonly (readonly [number, number])[] = [
 ];
 
 const PLAZA_LUMINAIRE: DecorPiece = (() => {
-  const position = [-209.5, 0, 20.5] as const;
+  const position = [-209.5, PLAZA_Y, 20.5] as const;
   return {
     id: "little-manila-plaza-capiz-luminaire",
     model: "little-manila-plaza-capiz-luminaire",
@@ -470,7 +471,7 @@ const PLAZA_LUMINAIRE: DecorPiece = (() => {
 })();
 
 const PLAZA_BANDSTAND: DecorPiece = (() => {
-  const position = [-204, 0, 29] as const;
+  const position = [-204, PLAZA_Y, 29] as const;
   return {
     id: "little-manila-mango-leaf-bandstand",
     model: "little-manila-mango-leaf-bandstand",
