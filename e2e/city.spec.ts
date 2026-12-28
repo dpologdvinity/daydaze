@@ -1622,13 +1622,16 @@ async function walkThroughDoor(
   await expect
     .poll(
       async () => {
-        // Re-aim every iteration (#1687): right after a room swap __dd.player
-        // can still be the previous room's player while the new scene's lazy
-        // models suspend, so a one-shot target can land on a dead player.
-        await walkPlayerTo(page, target);
+        // Check the destination first, so no new target is issued once the
+        // player is already in the new room.
         const text =
           (await title.count()) > 0 ? await title.textContent() : null;
         if (text?.includes(room)) return text;
+        // Re-aim every iteration while still outside (#1687): right after a
+        // room swap __dd.player can still be the previous room's player while
+        // the new scene's lazy models suspend, so a one-shot target can land
+        // on a dead player.
+        await walkPlayerTo(page, target);
         await page.clock.fastForward(250);
         return (await title.count()) > 0
           ? ((await title.textContent()) ?? "")
