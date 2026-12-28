@@ -32,15 +32,13 @@ export function RestorationPanel({
     ? RESTORATION_IDS
     : RESTORATION_IDS.filter((id) => projects[RESTORATION_PROJECTS[id].key]);
   const active = available.includes(selected) ? selected : available[0];
-  const config = active ? RESTORATION_PROJECTS[active] : null;
-  const project = config ? projects[config.key] : undefined;
-  const act = (action: RestorationAction) => {
-    if (active) onAction(active, action);
-  };
   const closed = useServiceStatus("thrift-temple");
+  if (!active) return null;
+  const config = RESTORATION_PROJECTS[active];
+  const project = projects[config.key];
+  const act = (action: RestorationAction) => onAction(active, action);
   const provenance = project ? formatProvenance(project) : "";
   const stageLabel = project ? formatRestorationStage(project) : "";
-  if (!config) return null;
   const picker = available.length > 1 && (
     <div className="game-row" role="group" aria-label="Restoration projects">
       {available.map((id) => (
@@ -158,15 +156,15 @@ export function RestorationPanel({
         </div>
       )}
       {project.stage === "finished" && (
-        <p role="status">
-          Restored · {project.finish}. Place your {config.noun} from the
-          furniture stash.
-        </p>
-      )}
-      {project.stage === "finished" && (
-        <button type="button" onClick={() => setHidden(true)}>
-          Dismiss workbench
-        </button>
+        <>
+          <p role="status">
+            Restored · {project.finish}. Place your {config.noun} from the
+            furniture stash.
+          </p>
+          <button type="button" onClick={() => setHidden(true)}>
+            Dismiss workbench
+          </button>
+        </>
       )}
     </Panel>
   );

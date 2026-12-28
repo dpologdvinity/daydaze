@@ -1,5 +1,6 @@
 // The hook that syncs a signed-in player's save with their account: pull on
 // start, then push changes after a short delay.
+import { RESTORATION_PROJECTS } from "../../game/hobbies/restoration.ts";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   earnedHobbyMilestones,
@@ -284,11 +285,12 @@ export function useCloudSave(
         (missingCookingRuns(current.cooking, confirmed.current.cooking) ||
           missingCraftRuns(current.crafts, confirmed.current.crafts));
       // Retry the complete project and its furniture grant with the ordinary save.
-      const needsRestoration =
-        (current.restoration?.stage === "finished" &&
-          confirmed.current?.restoration?.stage !== "finished") ||
-        (current.cabinetRestoration?.stage === "finished" &&
-          confirmed.current?.cabinetRestoration?.stage !== "finished");
+      const synced = confirmed.current;
+      const needsRestoration = Object.values(RESTORATION_PROJECTS).some(
+        ({ key }) =>
+          current[key]?.stage === "finished" &&
+          synced?.[key]?.stage !== "finished",
+      );
       if (
         needsRestoration ||
         needsPantry ||
