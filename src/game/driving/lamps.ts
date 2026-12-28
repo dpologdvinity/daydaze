@@ -1,5 +1,5 @@
 // Where each downloaded car body's head and tail lamps are, for the night glow
-// drawn around them (src/client/city/carGlow.ts). Pure data: no three.js.
+// drawn around them (src/client/city/traffic/carGlow.ts). Pure data: no three.js.
 
 import type { BodyKey } from "./bodies.ts";
 

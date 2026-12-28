@@ -4,7 +4,7 @@
 
 import * as THREE from "three";
 import { POOL } from "../../../game/venues/water/waterPark.ts";
-import { VolleyCourt, type CourtSpot } from "../../city/VolleyCourt.tsx";
+import { VolleyCourt, type CourtSpot } from "../../city/park/VolleyCourt.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { POOL_CENTER } from "./Pool.tsx";
 

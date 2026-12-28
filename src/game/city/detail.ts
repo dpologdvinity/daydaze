@@ -4,9 +4,9 @@
 // the rest of the dressing, and types only from its neighbors so the module
 // loads on its own.
 import { hash, pick } from "./hash.ts";
-import { roofKit } from "./roofs.ts";
+import { roofKit } from "./buildings/roofs.ts";
 import type { Building } from "./layout.ts";
-import type { Buckets, Front } from "./dressingTypes.ts";
+import type { Buckets, Front } from "./street/dressingTypes.ts";
 
 // the window rows sit on the same floors as dressing's windows
 const FLOOR = 3.4;

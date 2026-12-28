@@ -72,7 +72,7 @@ Labels: `model: sonnet`, `effort: medium`, `priority: **`, `size: M`.
   one. Make `pending` a FIFO queue (`award` appends, `postPrize` shifts) and
   test two awards in a row both post.
 
-- `src/client/city/eventClocks.ts`: `?theme=<id>` override, exported as
+- `src/client/city/events/eventClocks.ts`: `?theme=<id>` override, exported as
   `themeNow(): FashionTheme`, documented in `docs/guides/dev-tools.md`.
 - `src/client/rooms/catwalk/session.ts`: wrap `createRoutineSession` so that
   when the routine reaches `over` it records `{ theme, verdict, match, fit }`

@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import type { Vec2 } from "../core/walk.ts";
 import { ALL_CELLS, cellAt, cellsWithin, VIEW_RADIUS } from "./cells.ts";
 import { BUILDINGS, CITY_SPAWN } from "./layout.ts";
-import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
-import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
+import { DREAM_MODEL_COST } from "./buildings/dreamCosts.generated.ts";
+import { DREAM_LANDMARK_COST } from "./buildings/dreamLandmarkCosts.generated.ts";
 import { BAY_RANGE } from "./tuning.ts";
 import {
   drawCallsOf,

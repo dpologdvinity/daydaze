@@ -1,5 +1,5 @@
 // Handwritten lines for the utility crew working the plaza substation during
-// a citywide blackout (game/city/blackout.ts): flashlights, thermos coffee,
+// a citywide blackout (game/city/events/blackout.ts): flashlights, thermos coffee,
 // and a very long checklist. Only `idle` is shown so far (the city event
 // popup); the other situations are for tappable crew NPCs later. Read through
 // `pickLine`, never directly.

@@ -5,16 +5,21 @@
 import { byTier } from "../core/age.ts";
 import type { WalkArea } from "../core/areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
-import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
+import {
+  WALK_INS,
+  cityPoint,
+  pointOutFrom,
+  walkInFor,
+} from "./buildings/walkIns.ts";
 import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
-import { TRANSIT_MACHINE_BLOCKERS } from "./transit.ts";
-import { FOOD_BLOCKERS } from "./vendors.ts";
-import { BEACHSIDE_DECOR_BLOCKERS } from "./beachsideDecor.ts";
-import { DECOR_BLOCKERS } from "./meshyDecor.ts";
-import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
-import { DOG_PARK_BLOCKERS } from "./dogPark.ts";
-import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./farmersMarket.ts";
-import { GAS_BLOCKERS, GAS_SURFACES } from "./gasStations.ts";
+import { TRANSIT_MACHINE_BLOCKERS } from "./traffic/transit.ts";
+import { FOOD_BLOCKERS } from "./street/vendors.ts";
+import { BEACHSIDE_DECOR_BLOCKERS } from "./buildings/beachsideDecor.ts";
+import { DECOR_BLOCKERS } from "./street/meshyDecor.ts";
+import { MARKET, MARKET_BLOCKERS } from "./events/nightMarket.ts";
+import { DOG_PARK_BLOCKERS } from "./park/dogPark.ts";
+import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./events/farmersMarket.ts";
+import { GAS_BLOCKERS, GAS_SURFACES } from "./traffic/gasStations.ts";
 import type { Spawn } from "../core/roomTypes.ts";
 import type {
   Neighborhood,
@@ -26,7 +31,7 @@ import type {
   Surface,
   PropKind,
   Prop,
-} from "./buildingTypes.ts";
+} from "./buildings/buildingTypes.ts";
 export type {
   Neighborhood,
   RoadNode,
@@ -61,7 +66,7 @@ import {
   deckGaps,
   DECK,
   SHOP_Z1,
-} from "./boardwalk.ts";
+} from "./buildings/boardwalk.ts";
 import {
   PARK,
   PARK_BLOCKERS,
@@ -69,8 +74,8 @@ import {
   PARK_PATHS,
   parkLamps,
   parkTrees,
-} from "./park.ts";
-import { INFILL_BUILDINGS } from "./infill.generated.ts";
+} from "./park/park.ts";
+import { INFILL_BUILDINGS } from "./buildings/infill.generated.ts";
 import * as MARINA from "../venues/water/marina.ts";
 import * as COURTSIDE from "../venues/outdoors/courtside.ts";
 import * as COVE from "../venues/water/mermaidCove.ts";

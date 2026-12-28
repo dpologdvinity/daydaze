@@ -3,10 +3,13 @@
 // street map toggle, clickable venue pins, bus stops, zoom/pan controls, a
 // directory of places per neighborhood, and today's challenges.
 
-import { meetAt } from "../../game/city/carMeets.ts";
+import { meetAt } from "../../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../../game/core/clock.ts";
-import { COURIER_DROPS, COURIER_PICKUPS } from "../../game/city/courier.ts";
-import { courierDesk } from "../city/courierDesk.ts";
+import {
+  COURIER_DROPS,
+  COURIER_PICKUPS,
+} from "../../game/city/events/courier.ts";
+import { courierDesk } from "../city/events/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";
 import {
   useEffect,
@@ -39,8 +42,8 @@ import {
   OUTDOOR_SPOTS,
   VENUE_PLACES,
 } from "../../game/city/places.ts";
-import { BUS_STOPS } from "../../game/city/transit.ts";
-import { walkInFor } from "../../game/city/walkIns.ts";
+import { BUS_STOPS } from "../../game/city/traffic/transit.ts";
+import { walkInFor } from "../../game/city/buildings/walkIns.ts";
 import { NEIGHBORHOOD_NAMES } from "../city/here.ts";
 import {
   CHALLENGE_PAY,

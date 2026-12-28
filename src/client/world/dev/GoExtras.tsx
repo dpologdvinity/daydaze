@@ -7,21 +7,29 @@ import {
   getDevBandSeconds,
   setDevBandSeconds,
   subscribeDevBand,
-} from "../../city/BandShell.tsx";
-import { cityHour, setDevHour, setDevWeather } from "../../city/daylight.ts";
+} from "../../city/events/BandShell.tsx";
+import {
+  cityHour,
+  setDevHour,
+  setDevWeather,
+} from "../../city/weather/daylight.ts";
 import {
   getDevElFrozen,
   getDevElSpeed,
   setDevElFrozen,
   setDevElSpeed,
   subscribeDevEl,
-} from "../../city/elLayout.ts";
+} from "../../city/traffic/elLayout.ts";
 import {
   getDevMarketOpen,
   setDevMarketOpen,
   subscribeDevMarket,
-} from "../../city/FarmersMarket.tsx";
-import { getDevDate, setDevDate, subscribeDevDate } from "../../city/season.ts";
+} from "../../city/events/FarmersMarket.tsx";
+import {
+  getDevDate,
+  setDevDate,
+  subscribeDevDate,
+} from "../../city/weather/season.ts";
 import {
   getTimeScale,
   setDevTimeScale,

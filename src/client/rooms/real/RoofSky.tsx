@@ -1,5 +1,5 @@
 // The outdoor rooms' sky, lit by the city's own clock (the hour from
-// `cityHour`, `?time=`, or the dev pin; the light from game/city/daylight.ts):
+// `cityHour`, `?time=`, or the dev pin; the light from game/city/weather/daylight.ts):
 // a gradient dome whose zenith, horizon and glow follow the hour, a sun disc by
 // day and a moon and stars by night, matching fog, a hemisphere fill and a
 // directional sun or moon, and the skyline of towers below the deck, its
@@ -10,7 +10,7 @@
 import { Stars } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { useDaylight } from "../../city/daylight.ts";
+import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { canvasTex } from "../shared/materials.ts";
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseCook, type CookMessage } from "../../game/minigames/cookOff.ts";
-import { setDevHour } from "../city/daylight.ts";
+import { setDevHour } from "../city/weather/daylight.ts";
 import { askToCook, answerCook, cookOff } from "./cookOff.ts";
 
 test("closed kitchens decline new cook-off invites and acceptances", (t) => {

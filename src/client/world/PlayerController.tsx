@@ -136,7 +136,7 @@ import { ignoresKeys } from "./keyTargets.ts";
 import { playGlide, type Surface } from "../../audio/worldSounds.ts";
 import { SKATE_SPEED, skates } from "./skates.ts";
 import { CITY_AREA } from "../../game/city/layout.ts";
-import { groundAt, surfaceHeightAt } from "../../game/city/ground.ts";
+import { groundAt, surfaceHeightAt } from "../../game/city/buildings/ground.ts";
 import {
   collectCityDynamicSolids,
   getApartmentSeatById,

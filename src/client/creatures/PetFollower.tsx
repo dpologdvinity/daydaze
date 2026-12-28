@@ -14,7 +14,7 @@ import {
   newDog,
   stepDog,
   type Dog,
-} from "../../game/city/dogPark.ts";
+} from "../../game/city/park/dogPark.ts";
 import {
   followStep,
   placeBeside,
@@ -25,7 +25,7 @@ import {
 import type { RoomId } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/core/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
-import { parkDesk, parkWorld } from "../city/parkDesk.ts";
+import { parkDesk, parkWorld } from "../city/park/parkDesk.ts";
 import { petCue } from "../rooms/zoo/petDesk.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 

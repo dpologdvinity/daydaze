@@ -3,7 +3,7 @@
 // (src/client/net/cookOff.ts). A match only counts when its seed matches the
 // running shift's seed.
 
-import { useServiceStatus } from "../../city/daylight.ts";
+import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useRef, type JSX } from "react";
 import { ghostScore, outcome } from "../../../game/minigames/cookOff.ts";

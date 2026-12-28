@@ -3,7 +3,7 @@
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
 import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
-import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
+import { mergeCarMeetJournal } from "../../game/city/traffic/carMeets.ts";
 
 type Timers = {
   set: (fn: () => void, ms: number) => number;

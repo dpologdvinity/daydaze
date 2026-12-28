@@ -9,7 +9,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import { TRIVIA_HOSTS } from "../../../game/events/triviaNight.ts";
 import { listenForTrivia } from "../../net/triviaNight.ts";
-import { nightClock } from "../../city/eventClocks.ts";
+import { nightClock } from "../../city/events/eventClocks.ts";
 import { useNight } from "../useNight.ts";
 import { GamePad } from "./GamePad.tsx";
 import { TalkingNpc } from "./TalkingNpc.tsx";

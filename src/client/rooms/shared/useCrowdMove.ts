@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
 import { crowdMove, nextChangeAt } from "../../../game/dance/venueDances.ts";
 import type { RoomId } from "../../../game/rooms.ts";
-import { nightClock } from "../../city/eventClocks.ts";
+import { nightClock } from "../../city/events/eventClocks.ts";
 
 /** The dancer's move on `floor` (undefined when she has no floor to follow). */
 export function useCrowdMove(

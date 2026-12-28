@@ -170,7 +170,7 @@ The **High-quality models** toggle (`highDetail`) is exposed through
    - `useStaticAssetDetail.ts:14` reads `useQuality()` and passes it straight
      to `staticAssetDetail(quality, distanceSquared)`.
    - Four direct callers bypass `useDetail()` the same way:
-     - `src/client/city/CityFinds.tsx:91,124`
+     - `src/client/city/events/CityFinds.tsx:91,124`
      - `src/client/rooms/farm/MatureCrop.tsx:117,125`
      - `src/client/rooms/Farm.tsx:116,126`
      - `src/client/rooms/Zoo.tsx:345,352`

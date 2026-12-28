@@ -1,5 +1,5 @@
 // Handwritten lines for the fans crowding round a celebrity sighting
-// (game/city/celebrity.ts): starstruck, squeaky, phone held high. The star
+// (game/city/events/celebrity.ts): starstruck, squeaky, phone held high. The star
 // is never named, so nobody real is impersonated. Only `idle` is shown so far
 // (the city event popup); the other situations are for tappable crowd NPCs
 // later. Read through `pickLine`,

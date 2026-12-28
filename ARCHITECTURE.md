@@ -62,12 +62,12 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
   `CityHouses`, `FarCity`, `nyc.ts`, `districts.ts`, `far.ts`) were deleted when
   the dream city replaced them. Streets are dressed from the same kit
   (`public/models/street/kit.glb`, `scripts/import-street.sh`):
-  `game/city/streetPieces.ts` cuts the sidewalks back from the cross streets
+  `game/city/street/streetPieces.ts` cuts the sidewalks back from the cross streets
   and places corner blocks, crosswalks, stop and slow words, double yellow
   lines, manholes, drains and bollards, and `city/StreetPieces.tsx` merges
   them into two meshes (paint on the kit's decal atlas, solids in concrete)
   on every plan reload. Block interiors are filled by an infill plan
-  (`game/city/infill.ts`, run at build time by `scripts/assets/gen-infill.ts` into
+  (`game/city/buildings/infill.ts`, run at build time by `scripts/assets/gen-infill.ts` into
   `infill.generated.ts`; `infill.test.ts` fails when it is stale): it finds
   the gaps (clear of every surface, building and solid, on a 2 m grid), cuts
   the big ones into sub-blocks by 6 m service lanes, and builds each as two
@@ -75,10 +75,10 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
   back alley or a pocket yard between (`layout.ts` appends the buildings to
   `BUILDINGS`, so walls, bays, lots and the budget treat them like the rest;
   infill is dressed lightly and drawn out to `INFILL_RANGE`). Small gaps,
-  Suburbia and the beach keep one yard (backyard, lot, sand). `game/city/yards.ts`
+  Suburbia and the beach keep one yard (backyard, lot, sand). `game/city/buildings/yards.ts`
   lays out each yard (ground slabs and stripes, the props in
   `public/models/yards/`, cars joining `PARKED_CARS`, trees joining the tree
-  spots). Yards are scenery, not floor (walk rules are unchanged). The El (`game/city/el.ts` timetable, `city/ElLine.tsx` trestle,
+  spots). Yards are scenery, not floor (walk rules are unchanged). The El (`game/city/traffic/el.ts` timetable, `city/ElLine.tsx` trestle,
   stations and train, `city/ElRide.tsx` + `ElPanel.tsx` fast travel) runs
   over Main Avenue on the shared clock.
 - `avatar/` is the doll: `human/HumanDoll.tsx` loads the Blender-built GLB
@@ -116,7 +116,7 @@ dev-only hooks the panel calls: `setDevHour` (`city/daylight.ts`),
 in [docs/guides/dev-tools.md](docs/guides/dev-tools.md).
 
 Main Avenue under the El wears
-(`game/city/wear.ts`, `client/city/AvenueWear.tsx`): tire tracks, oil, patches,
+(`game/city/buildings/wear.ts`, `client/city/buildings/AvenueWear.tsx`): tire tracks, oil, patches,
 drains and covers from one canvas atlas in one instanced mesh, plus a shade
 band with sun stripes through the deck's ties that follows the sun.
 
@@ -139,7 +139,7 @@ Opening a venue keeps the street visible and the loading veil down. The city
 owns sky, fog, clock and the frame budget for the combined view. Public venues
 keep the city socket and derive venue from accepted position and floor.
 Standalone trips keep their scene and loading path.
-Which venue rooms mount is the camera's view (`src/game/city/interiorStream.ts`):
+Which venue rooms mount is the camera's view (`src/game/city/buildings/interiorStream.ts`):
 the room she is in and her doorway first, then storefronts whose glass the
 camera faces, within a tier cap. On the low tier only rooms that fit the frame
 from the street mount for a street view (`interiorBudget.ts`); the rest keep

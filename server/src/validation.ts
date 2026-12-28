@@ -5,14 +5,14 @@
 import {
   CITY_EVENT_KINDS,
   type CityEventKind,
-} from "../../src/game/city/cityEventKinds.ts";
+} from "../../src/game/city/events/cityEventKinds.ts";
 import {
   COURIER_DROPS,
   COURIER_PICKUPS,
   isCourierClaimId,
   isCourierResult,
   type CourierResult,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import {
   validateLook,
   DEFAULT_LOOK,

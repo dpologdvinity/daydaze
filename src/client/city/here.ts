@@ -3,7 +3,11 @@
 // panels and audio read.
 import { useSyncExternalStore } from "react";
 import type { Neighborhood } from "../../game/city/layout.ts";
-import { WALK_INS, venueFor, type WalkIn } from "../../game/city/walkIns.ts";
+import {
+  WALK_INS,
+  venueFor,
+  type WalkIn,
+} from "../../game/city/buildings/walkIns.ts";
 import type { RoomId } from "../../game/core/roomTypes.ts";
 
 // The city neighborhood the player is walking through, for the HUD title.
@@ -59,7 +63,7 @@ export function useInPark(): boolean {
   );
 }
 
-// The walk-in venue she is standing inside (game/city/walkIns.ts), or null
+// The walk-in venue she is standing inside (game/city/buildings/walkIns.ts), or null
 // on the street, so a venue's panels show once she walks in.
 const venueListeners = new Set<() => void>();
 let venueNow: RoomId | null = null;

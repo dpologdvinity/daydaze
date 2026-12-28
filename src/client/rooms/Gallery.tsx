@@ -39,7 +39,7 @@ import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { ShopSet } from "./real/ShopSet.tsx";
 import { HdriLight } from "./shared/HdriLight.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/city/meshyModels.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
 import { useEmbedded } from "./shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;

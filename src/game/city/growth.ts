@@ -11,9 +11,9 @@ import {
   WEST_EDGE,
   EAST_EDGE,
 } from "./layout.ts";
-import { DECK } from "./boardwalk.ts";
-import { STREET_GROWTH } from "./vegetation.ts";
-import { parkGrowth, type Growth, type GrowthKind } from "./park.ts";
+import { DECK } from "./buildings/boardwalk.ts";
+import { STREET_GROWTH } from "./street/vegetation.ts";
+import { parkGrowth, type Growth, type GrowthKind } from "./park/park.ts";
 
 const grow = (
   kind: GrowthKind,

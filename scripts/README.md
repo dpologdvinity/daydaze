@@ -87,40 +87,40 @@ The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloa
 
 The [screenshot and recording scripts](shots/README.md) capture shots and MP4 recordings, pick PR shots, carry approvals across merges, and build galleries.
 
-| File                                            | What it does                                                                                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `import-animals.sh`                             | Animals and fish into `public/models/animals/`                                                                                       |
-| `import-cars.sh`                                | Road cars (and low-detail twins) into `public/models/cars/`                                                                          |
-| `import-el.sh`                                  | The El train cars into `public/models/el/`                                                                                           |
-| `import-fair.sh`                                | The Fairground's gondola, carousel horse and coaster pieces into `public/models/fair/`                                               |
-| `import-train.sh`                               | The Amusement Park's kiddie train into `public/models/fair/`                                                                         |
-| `import-farm.sh`                                | Farm crops, soil plots, buildings and props into `public/models/farm/`                                                               |
-| `import-forest.sh`                              | Forest trail trees, logs, rocks and plants into `public/models/forest/`                                                              |
-| `import-garden.sh`, `import-garden-dressing.sh` | Community garden crops and props into `public/models/garden/`; the dressing script downloads from Poly Pizza and needs `with-env.sh` |
-| `assets/fix-garden-crop-alpha.py`               | Makes the garden crop GLBs opaque by rewriting each material's base color alpha (run after `import-garden.sh`)                       |
-| `import-home.sh`                                | Apartment furniture into `public/models/home/`                                                                                       |
-| `import-marina.sh`                              | Marina ships and props into `public/models/marina/`                                                                                  |
-| `import-motels.sh`                              | Beachside cottages and Suburbia homes                                                                                                |
-| `import-nature.sh`, `import-trees.sh`           | Trees, bushes, flowers and grass into `public/models/nature/` (and palms into `public/models/street/`)                               |
-| `import-ocean.sh`                               | Reef props and gulls into `public/models/ocean/`                                                                                     |
-| `import-speedway.sh`                            | Speedway oval assets into `public/models/speedway/`                                                                                  |
-| `import-street.sh`                              | The street kit (crosswalks, manholes, bollards) into `public/models/street/`                                                         |
-| `import-transit.sh`                             | Bus, van and bus stop into `public/models/transit/`                                                                                  |
-| `import-vendors.sh`                             | Street vendor props into `public/models/vendors/`                                                                                    |
-| `import-yards.sh`                               | Block-yard props into `public/models/yards/`                                                                                         |
-| `optimize-doll.sh`                              | Compresses the doll parts Blender wrote into `public/models/doll/`, with a lower-detail twin of each                                 |
-| `optimize-opponents.sh`                         | Compresses the Paintball and Laser Tag opponents into `public/models/opponents/`                                                     |
-| `pruneMorphs.ts` (+ `pruneMorphs.test.ts`)      | Drops shape keys that move no vertices of a mesh; run by `optimize-doll.sh`                                                          |
-| `trimClips.ts`                                  | Drops redundant bone channels from an animation GLB; run by `optimize-opponents.sh`                                                  |
-| `mocap-metas.ts`                                | Writes per-pack mocap metadata from the committed catalog so `art/doll/blender/mocap.py` can re-bake one pack                        |
-| `mixamo-gait.mjs`                               | Measures a Mixamo walk's knee flex and thigh pitch from its FBX, to pick walks                                                       |
-| `assets/gen-infill.ts`                          | Writes `src/game/city/infill.generated.ts`, the plan that fills the city's empty blocks; rerun after changing the city layout        |
-| `prepare-city-copper.ts`                        | Converts collected CC0 copper textures into shared roof textures                                                                     |
-| `assets/fetch-textures.ts`                      | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                                                       |
-| `assets/gen-sounds.mjs`                         | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)               |
-| `assets/freesound.mjs`                          | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                            |
-| `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                    |
-| `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                              |
+| File                                            | What it does                                                                                                                            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `import-animals.sh`                             | Animals and fish into `public/models/animals/`                                                                                          |
+| `import-cars.sh`                                | Road cars (and low-detail twins) into `public/models/cars/`                                                                             |
+| `import-el.sh`                                  | The El train cars into `public/models/el/`                                                                                              |
+| `import-fair.sh`                                | The Fairground's gondola, carousel horse and coaster pieces into `public/models/fair/`                                                  |
+| `import-train.sh`                               | The Amusement Park's kiddie train into `public/models/fair/`                                                                            |
+| `import-farm.sh`                                | Farm crops, soil plots, buildings and props into `public/models/farm/`                                                                  |
+| `import-forest.sh`                              | Forest trail trees, logs, rocks and plants into `public/models/forest/`                                                                 |
+| `import-garden.sh`, `import-garden-dressing.sh` | Community garden crops and props into `public/models/garden/`; the dressing script downloads from Poly Pizza and needs `with-env.sh`    |
+| `assets/fix-garden-crop-alpha.py`               | Makes the garden crop GLBs opaque by rewriting each material's base color alpha (run after `import-garden.sh`)                          |
+| `import-home.sh`                                | Apartment furniture into `public/models/home/`                                                                                          |
+| `import-marina.sh`                              | Marina ships and props into `public/models/marina/`                                                                                     |
+| `import-motels.sh`                              | Beachside cottages and Suburbia homes                                                                                                   |
+| `import-nature.sh`, `import-trees.sh`           | Trees, bushes, flowers and grass into `public/models/nature/` (and palms into `public/models/street/`)                                  |
+| `import-ocean.sh`                               | Reef props and gulls into `public/models/ocean/`                                                                                        |
+| `import-speedway.sh`                            | Speedway oval assets into `public/models/speedway/`                                                                                     |
+| `import-street.sh`                              | The street kit (crosswalks, manholes, bollards) into `public/models/street/`                                                            |
+| `import-transit.sh`                             | Bus, van and bus stop into `public/models/transit/`                                                                                     |
+| `import-vendors.sh`                             | Street vendor props into `public/models/vendors/`                                                                                       |
+| `import-yards.sh`                               | Block-yard props into `public/models/yards/`                                                                                            |
+| `optimize-doll.sh`                              | Compresses the doll parts Blender wrote into `public/models/doll/`, with a lower-detail twin of each                                    |
+| `optimize-opponents.sh`                         | Compresses the Paintball and Laser Tag opponents into `public/models/opponents/`                                                        |
+| `pruneMorphs.ts` (+ `pruneMorphs.test.ts`)      | Drops shape keys that move no vertices of a mesh; run by `optimize-doll.sh`                                                             |
+| `trimClips.ts`                                  | Drops redundant bone channels from an animation GLB; run by `optimize-opponents.sh`                                                     |
+| `mocap-metas.ts`                                | Writes per-pack mocap metadata from the committed catalog so `art/doll/blender/mocap.py` can re-bake one pack                           |
+| `mixamo-gait.mjs`                               | Measures a Mixamo walk's knee flex and thigh pitch from its FBX, to pick walks                                                          |
+| `assets/gen-infill.ts`                          | Writes `src/game/city/buildings/infill.generated.ts`, the plan that fills the city's empty blocks; rerun after changing the city layout |
+| `prepare-city-copper.ts`                        | Converts collected CC0 copper textures into shared roof textures                                                                        |
+| `assets/fetch-textures.ts`                      | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                                                          |
+| `assets/gen-sounds.mjs`                         | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)                  |
+| `assets/freesound.mjs`                          | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                               |
+| `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                       |
+| `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                                 |
 
 ### Environment
 

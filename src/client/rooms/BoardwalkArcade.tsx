@@ -33,7 +33,7 @@ import { VendingMachines } from "./shared/VendingMachines.tsx";
 import { TalkingNpc } from "./shared/TalkingNpc.tsx";
 import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/city/meshyModels.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
 import { ROLL_TIME, skee, tick } from "./boardwalk/session.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;

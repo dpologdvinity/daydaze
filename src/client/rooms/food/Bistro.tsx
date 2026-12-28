@@ -6,7 +6,7 @@
 // paper runners, bentwood-style chairs and a chalkboard of the day. The wine
 // bottles on the back-bar shelves exist only behind ADULT_OK (src/client/
 // adult.ts); the all-ages room shows sodas, carafes and oils in their place.
-// The plan is the standard food shell (game/city/walkInShells.ts) and the
+// The plan is the standard food shell (game/city/buildings/walkInShells.ts) and the
 // three table spots of the shared seats. Throws on render if the "bistro-rue"
 // venue is missing from FOOD_VENUES.
 

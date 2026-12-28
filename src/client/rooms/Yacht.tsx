@@ -24,8 +24,8 @@ import {
   yachtStateAt,
   type YachtState,
 } from "../../game/venues/water/yacht.ts";
-import { CitySky } from "../city/CitySky.tsx";
-import { useDaylight } from "../city/daylight.ts";
+import { CitySky } from "../city/weather/CitySky.tsx";
+import { useDaylight } from "../city/weather/daylight.ts";
 import { surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";

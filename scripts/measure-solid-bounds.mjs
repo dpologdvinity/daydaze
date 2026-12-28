@@ -10,13 +10,16 @@ import path from "node:path";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { FURNITURE_KINDS, MODEL_DIR } from "../src/game/city/furniture.ts";
+import {
+  FURNITURE_KINDS,
+  MODEL_DIR,
+} from "../src/game/city/street/furniture.ts";
 import { BODY_KEYS, BODY_LENGTH } from "../src/game/driving/bodies.ts";
 import {
   JEEPNEY_DARK,
   JEEPNEY_SHELL,
   JEEPNEY_TRIM,
-} from "../src/client/city/carGeometry.ts";
+} from "../src/client/city/traffic/carGeometry.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const MODELS_ROOT = path.join(ROOT, "public", "models");

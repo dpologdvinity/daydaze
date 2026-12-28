@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CLUB_NIGHTS, NIGHT_DECORS } from "../../events/events.ts";
-import { WALK_INS } from "../../city/walkIns.ts";
+import { WALK_INS } from "../../city/buildings/walkIns.ts";
 import {
   activeWalkInDecorVenue,
   CANNON_PERIOD,

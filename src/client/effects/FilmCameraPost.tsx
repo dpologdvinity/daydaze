@@ -15,7 +15,7 @@ import {
   createSunShaftsLook,
   drivingBlurStrength,
   sunShaftsLook,
-} from "../../game/city/atmosphere.ts";
+} from "../../game/city/weather/atmosphere.ts";
 import { playerSpeed } from "../../game/speedway/session.ts";
 import { sunMeshStore, sunShaftsLive } from "../city/sunShaftsState.ts";
 import { useReducedMotion } from "../motion.ts";

@@ -1,4 +1,4 @@
-// Handwritten lines for the dancers in a flash mob (game/city/flashMob.ts):
+// Handwritten lines for the dancers in a flash mob (game/city/events/flashMob.ts):
 // strangers who dropped their bags and joined in. Cheerful, out of breath,
 // a little pleased with themselves. Only `idle` is shown so far (the city
 // event popup); the other situations are for tappable crowd NPCs later. Read through `pickLine`, never directly.

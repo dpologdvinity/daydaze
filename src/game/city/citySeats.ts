@@ -17,9 +17,9 @@ import {
 } from "../core/solids.ts";
 import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
-import { FURNITURE } from "./dressing.ts";
-import { groundHeightAt } from "./ground.ts";
-import { WALK_IN_SEATS } from "./walkInSeats.ts";
+import { FURNITURE } from "./street/dressing.ts";
+import { groundHeightAt } from "./buildings/ground.ts";
+import { WALK_IN_SEATS } from "./buildings/walkInSeats.ts";
 
 /** Props mounted at or above this height (m) never emit ground-level seats. */
 const ELEVATED_Y = 1.5;

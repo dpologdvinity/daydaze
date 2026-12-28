@@ -1,4 +1,4 @@
-// The popup for a city event that comes to you (src/game/city/cityEvents.ts):
+// The popup for a city event that comes to you (src/game/city/events/cityEvents.ts):
 // a heist or a police chase under way downtown, how far away it is, and a
 // Join button once you are close enough. Joining pays that kind's ladder XP (Street or Fame) once per
 // occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
@@ -11,7 +11,7 @@ import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
   CITY_EVENT_XP,
-} from "../../game/city/cityEventKinds.ts";
+} from "../../game/city/events/cityEventKinds.ts";
 import {
   CITY_EVENTS,
   canJoin,
@@ -20,7 +20,7 @@ import {
   pickOffer,
   stillJoinable,
   type CityEvent,
-} from "../../game/city/cityEvents.ts";
+} from "../../game/city/events/cityEvents.ts";
 import type { Progression } from "../../game/progression/progression.ts";
 import {
   celebrityClock,
@@ -29,7 +29,7 @@ import {
   heistClock,
   stormClock,
   blackoutClock,
-} from "../city/eventClocks.ts";
+} from "../city/events/eventClocks.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 
 const CLOCKS = {

@@ -21,8 +21,8 @@ import {
 import { GARMENTS } from "../../src/game/avatar/wardrobe.ts";
 import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import { SEATS, homeSeats } from "../../src/game/seats.ts";
-import { CHAT_GROUPS } from "../../src/game/city/chatGroups.ts";
-import { MESHY_TWINS } from "../../src/game/city/meshyStreet.ts";
+import { CHAT_GROUPS } from "../../src/game/city/crowd/chatGroups.ts";
+import { MESHY_TWINS } from "../../src/game/city/street/meshyStreet.ts";
 import { yawTowards } from "../../src/game/core/walk.ts";
 import {
   FURNITURE_CATALOG,
@@ -38,9 +38,9 @@ import { waitForFrames } from "../wait-for-frames.ts";
 declare global {
   interface Window {
     daydazeReact: (id: string) => void;
-    /** In the city (src/client/city/Traffic.tsx). */
+    /** In the city (src/client/city/traffic/Traffic.tsx). */
     daydazeStepOut: (ahead: number, dry?: boolean) => boolean;
-    /** In the city (src/client/city/CarHits.tsx). */
+    /** In the city (src/client/city/traffic/CarHits.tsx). */
     daydazeKnockWalker: (
       speed: number,
       pinCam?: boolean,
@@ -1305,7 +1305,7 @@ const SHOTS: {
     dist: 4.5,
     height: 2.8,
   }),
-  // a pair talking on the sidewalk (game/city/chatGroups.ts), a few turns' worth
+  // a pair talking on the sidewalk (game/city/crowd/chatGroups.ts), a few turns' worth
   // of frames from the street side, her out of the way across the road
   actionStrip(
     "chat-sidewalk",
@@ -1371,7 +1371,7 @@ const SHOTS: {
     );
   }),
   // stepping out too close in front of a moving car: the hit, the fall and the
-  // get-up (game/city/carHits.ts); the dolls at a twentieth of speed, the
+  // get-up (game/city/traffic/carHits.ts); the dolls at a twentieth of speed, the
   // car at its own
   actionStrip(
     "car-hit",
@@ -1399,7 +1399,7 @@ const SHOTS: {
     60,
   ),
   // your car knocking a walker down: the hit, her fall and get-up, her line for
-  // the driver and bystanders stopping to look (game/city/streetKnocks.ts);
+  // the driver and bystanders stopping to look (game/city/traffic/streetKnocks.ts);
   // the camera pinned on the scene and events at a twentieth of speed
   actionStrip(
     "walker-hit",
@@ -3239,7 +3239,7 @@ const SHOTS: {
     name: "transit-bus-stop",
     query: "room=city&view=full&time=12:00&at=-24,13",
   },
-  // street dressing (src/game/city/streetPieces.ts): the avenue's crossing at
+  // street dressing (src/game/city/street/streetPieces.ts): the avenue's crossing at
   // street level by day and night, Shore Boulevard's with its SLOW word, and
   // the avenue from far down the road (low tier, the one with the budget)
   ...[
@@ -3575,7 +3575,7 @@ const SHOTS: {
     query: "room=city&view=full&time=23:00",
     act: furnitureReady,
   },
-  // seasonal dressing (src/client/city/SeasonalDressing.tsx), previewed with ?date=
+  // seasonal dressing (src/client/city/weather/SeasonalDressing.tsx), previewed with ?date=
   ...[
     // fairy lights along Nightlife Row's south facades
     [
@@ -3647,7 +3647,7 @@ const SHOTS: {
     query: "room=city&quality=high&time=21:00&at=112,6&cam=96,2.4,4,113,1.6,17",
     act: furnitureReady,
   },
-  // the avenue sidewalk with its street furniture (src/client/city/CityFurniture.tsx)
+  // the avenue sidewalk with its street furniture (src/client/city/street/CityFurniture.tsx)
   ...(
     [
       ["garden-square-day", "-37,42", "-40,3,42,-30,2,42", "12:00"],
@@ -3948,7 +3948,7 @@ const SHOTS: {
     query: `room=city&view=room&quality=low&time=${hour}:00&at=${at}&cam=${cam}`,
     act: furnitureReady,
   })),
-  // your own car at its home kerb (src/game/city/drive.ts HOME_PARKING), the
+  // your own car at its home kerb (src/game/city/traffic/drive.ts HOME_PARKING), the
   // full-detail body: nose and rear, by day and at night
   ...(
     [
@@ -3986,7 +3986,7 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
-    // Uptown's Park and Gardens (src/game/city/park.ts): the fountain plaza,
+    // Uptown's Park and Gardens (src/game/city/park/park.ts): the fountain plaza,
     // paths, pond, bandstand and picnics
     name: "city-park",
     query: "room=city&view=full&time=14:00&at=254,-280",
@@ -4053,7 +4053,7 @@ const SHOTS: {
     act: cityReady,
   },
   {
-    // the dog yard east of the park's north-south path (src/game/city/dogPark.ts)
+    // the dog yard east of the park's north-south path (src/game/city/park/dogPark.ts)
     name: "dog-park",
     query:
       "room=city&view=room&time=14:00&at=264,-292&cam=276,7,-292,264,0.5,-304",
@@ -4067,7 +4067,7 @@ const SHOTS: {
     },
   },
   {
-    // the weekend farmers market (src/game/city/farmersMarket.ts), forced open
+    // the weekend farmers market (src/game/city/events/farmersMarket.ts), forced open
     name: "farmers-market",
     query:
       "room=city&view=room&time=11:00&market=1&at=252,-290&cam=253,6.5,-290,244,1.2,-302",
@@ -4081,7 +4081,7 @@ const SHOTS: {
     },
   },
   {
-    // the weekend farmers market (src/game/city/farmersMarket.ts), forced open
+    // the weekend farmers market (src/game/city/events/farmersMarket.ts), forced open
     name: "market-bakehouse",
     query:
       "room=city&view=room&quality=low&time=11:00&market=1&at=249,-292&cam=246.9,2.1,-296.2,242.2,1.2,-296.4",
@@ -4117,7 +4117,7 @@ const SHOTS: {
     },
   },
   {
-    // the park band on its shell's stage mid-tune (src/game/city/bandShell.ts)
+    // the park band on its shell's stage mid-tune (src/game/city/events/bandShell.ts)
     name: "band-shell",
     // live: the band's dolls stream in after the first ten frames
     live: true,
@@ -4145,7 +4145,7 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
-    // Beachside's boardwalk (src/game/city/boardwalk.ts)
+    // Beachside's boardwalk (src/game/city/buildings/boardwalk.ts)
     name: "city-boardwalk",
     query: "room=city&view=full&time=15:00&at=-34,286",
     act: furnitureReady,

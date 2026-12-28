@@ -4,7 +4,7 @@
 // is free. Purchases go through onBuy; a failed one says why and changes
 // nothing.
 
-import { serviceIsOpen } from "../city/daylight.ts";
+import { serviceIsOpen } from "../city/weather/daylight.ts";
 import { useState, type JSX } from "react";
 import {
   encodeJewelry,

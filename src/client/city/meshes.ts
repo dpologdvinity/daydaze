@@ -1,8 +1,8 @@
 // Builds the city's instanced meshes and their materials, one per plan `Kind`,
 // with glowing kinds boosted for bloom and the animated ones wired to shaders.
-import { wetSurface } from "./wetSurface.ts";
+import { wetSurface } from "./weather/wetSurface.ts";
 import * as THREE from "three";
-import { sidewalkMaterial } from "./sidewalkLook.ts";
+import { sidewalkMaterial } from "./buildings/sidewalkLook.ts";
 import { boxMapped, groundMaps, worldMapped } from "./worldTexture.ts";
 import {
   FACADE_KINDS,
@@ -11,11 +11,15 @@ import {
   type Instance,
   type Kind,
 } from "../../game/city/plan.ts";
-import { facadeMaterials } from "./facades.ts";
+import { facadeMaterials } from "./buildings/facades.ts";
 import { animate } from "./shaders.ts";
 import { bakeShapes } from "./bake.ts";
-import { awningGeometry, awningMaterial, awningNight } from "./awning.ts";
-import { laneTint } from "../../game/city/daylight.ts";
+import {
+  awningGeometry,
+  awningMaterial,
+  awningNight,
+} from "./buildings/awning.ts";
+import { laneTint } from "../../game/city/weather/daylight.ts";
 
 // Kinds that glow: their colors run past 1.0 so bloom picks them up on high.
 const GLOW: ReadonlySet<Kind> = new Set<Kind>([
@@ -641,7 +645,7 @@ const NIGHT_GLOW: readonly Kind[] = [
 
 /**
  * Dims the night for daylight (`night` 1 at night, 0 by day, from
- * src/game/city/daylight.ts): unlit neon is still colored glass, windows show
+ * src/game/city/weather/daylight.ts): unlit neon is still colored glass, windows show
  * the sky instead of lamps, and the walls' and ground's night glow fades.
  * `power` (1 normally, less in a blackout, blackout.ts) scales only what is
  * lit: neon, signs, lamps, windows and the glow; the sky and fog stay on

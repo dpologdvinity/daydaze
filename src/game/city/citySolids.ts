@@ -10,14 +10,14 @@ import {
   circleVsSolidMtv,
   type SolidVolume,
 } from "../core/solids.ts";
-import { CLUTTER } from "./clutter.ts";
-import { FURNITURE } from "./dressing.ts";
-import type { FurnitureSpot } from "./furniture.ts";
-import { groundHeightAt } from "./ground.ts";
+import { CLUTTER } from "./buildings/clutter.ts";
+import { FURNITURE } from "./street/dressing.ts";
+import type { FurnitureSpot } from "./street/furniture.ts";
+import { groundHeightAt } from "./buildings/ground.ts";
 import { CITY_AREA, SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "./layout.ts";
 import { FURNITURE_SOLIDS } from "./solidDimensions.ts";
-import { STREET_FURNITURE } from "./vegetation.ts";
-import { WALK_INS } from "./walkIns.ts";
+import { STREET_FURNITURE } from "./street/vegetation.ts";
+import { WALK_INS } from "./buildings/walkIns.ts";
 
 /** Props mounted at or above this height (m) never emit ground-level solids. */
 const ELEVATED_Y = 1.5;

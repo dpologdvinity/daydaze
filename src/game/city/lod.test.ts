@@ -1,7 +1,7 @@
 // Tests for the perceptual distance-detail (LOD) policy in src/game/city/lod.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NEAR_BODY } from "./carDetail.ts";
+import { NEAR_BODY } from "./traffic/carDetail.ts";
 import {
   CHAT_DOLLS,
   CROWD_RADIUS,

@@ -2,7 +2,7 @@
 // album covers framed up the walls, a listening booth and the counter with
 // two turntables. One layout, shared by the room's floor and blockers
 // (rooms.ts) and the client's scene.
-import { archLegs, fitArch } from "../../city/meshyArch.ts";
+import { archLegs, fitArch } from "../../city/street/meshyArch.ts";
 import { vec2 } from "../../core/typed.ts";
 import type { Vec2 } from "../../core/walk.ts";
 

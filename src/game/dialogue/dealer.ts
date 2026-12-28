@@ -1,7 +1,7 @@
 // Handwritten lines for the corner regular on Downtown's avenue, keyed by
 // situation. At 13+ she is just someone who hangs out and watches the street;
 // the lines tagged `tier: "adult"` are what she says on 18+ servers, where she
-// sells weed (src/game/city/dealer.ts). Read through `pickLine`, never
+// sells weed (src/game/city/events/dealer.ts). Read through `pickLine`, never
 // directly.
 
 import type { RoleBank } from "./types.ts";

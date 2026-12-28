@@ -2,14 +2,14 @@
 // The local save is paid first, so the game works offline and a failed call
 // never loses the result; a reply then replaces the local XP and title with
 // the server's. Guests never call (their progress stays on the device).
-import type { CityEvent } from "../../game/city/cityEvents.ts";
+import type { CityEvent } from "../../game/city/events/cityEvents.ts";
 import {
   COURIER_DROPS,
   COURIER_PICKUPS,
   isCourierClaimId,
   isCourierResult,
   type CourierResult,
-} from "../../game/city/courier.ts";
+} from "../../game/city/events/courier.ts";
 import { mayEnter } from "../../game/core/age.ts";
 import { schedule } from "../../game/events/events.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";

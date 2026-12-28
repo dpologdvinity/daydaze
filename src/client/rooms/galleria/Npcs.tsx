@@ -23,7 +23,7 @@ import {
 import type { Look } from "../../../game/avatar/look.ts";
 import { turnToward } from "../../../game/venues/outdoors/creature.ts";
 import { Doll } from "../../avatar/Doll.tsx";
-import { useServiceStatus } from "../../city/daylight.ts";
+import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { holdItem } from "../../food/store.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { openShop } from "../../ui/shopRequest.ts";

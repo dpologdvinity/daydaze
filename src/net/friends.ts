@@ -2,7 +2,7 @@
 // copy they're in (null when offline), requests waiting on you, and requests
 // you've sent. Shared by the Worker, which builds it, and the client, which
 // validates it.
-import { walkInArrival } from "../game/city/walkIns.ts";
+import { walkInArrival } from "../game/city/buildings/walkIns.ts";
 import { isRoomId, type RoomId } from "../game/rooms.ts";
 import type { Spawn } from "../game/core/roomTypes.ts";
 import { isValidDisplayName } from "../game/save.ts";

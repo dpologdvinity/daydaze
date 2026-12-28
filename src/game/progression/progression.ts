@@ -4,7 +4,7 @@
 import {
   CITY_EVENT_KINDS,
   type CityEventKind,
-} from "../city/cityEventKinds.ts";
+} from "../city/events/cityEventKinds.ts";
 import { CLUB_NIGHTS, type ClubNight } from "../events/events.ts";
 import { cleanHobbyClaims } from "./hobbyMilestones.ts";
 

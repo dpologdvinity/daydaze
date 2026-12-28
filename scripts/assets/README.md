@@ -7,11 +7,11 @@ when API keys are required), and Python scripts with `python3 -I`.
 
 ## Files
 
-| File                       | What it does                                                                                 |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `fetch-fabrics.ts`         | Downloads CC0 grey fabric maps into `public/textures/fabrics/`                               |
-| `fetch-textures.ts`        | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`               |
-| `fix-garden-crop-alpha.py` | Sets base-color alpha to opaque in optimized garden crop GLBs (run after `import-garden.sh`) |
-| `freesound.mjs`            | Searches and downloads Freesound previews (CC0 and CC-BY)                                    |
-| `gen-infill.ts`            | Writes `src/game/city/infill.generated.ts` from `src/game/city/infill.ts`                    |
-| `gen-sounds.mjs`           | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits)  |
+| File                       | What it does                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------- |
+| `fetch-fabrics.ts`         | Downloads CC0 grey fabric maps into `public/textures/fabrics/`                                |
+| `fetch-textures.ts`        | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                |
+| `fix-garden-crop-alpha.py` | Sets base-color alpha to opaque in optimized garden crop GLBs (run after `import-garden.sh`)  |
+| `freesound.mjs`            | Searches and downloads Freesound previews (CC0 and CC-BY)                                     |
+| `gen-infill.ts`            | Writes `src/game/city/buildings/infill.generated.ts` from `src/game/city/buildings/infill.ts` |
+| `gen-sounds.mjs`           | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits)   |

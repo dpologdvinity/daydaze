@@ -27,10 +27,10 @@ import {
   stormHemiFactor,
   stormSunFactor,
   stormTint,
-} from "../../game/city/storm.ts";
-import { emergencyFlicker } from "../../game/city/blackout.ts";
+} from "../../game/city/weather/storm.ts";
+import { emergencyFlicker } from "../../game/city/events/blackout.ts";
 import { wallSeconds } from "../../game/core/clock.ts";
-import { stormClock } from "./eventClocks.ts";
+import { stormClock } from "./events/eventClocks.ts";
 import { KINDS, planCity, type Kind } from "../../game/city/plan.ts";
 import { baysWanted, planView } from "../../game/city/budget.ts";
 import { nearPlaneFor, NEAR_MIN } from "../../game/city/nearPlane.ts";
@@ -41,31 +41,31 @@ import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail, useGraphics } from "../world/quality.ts";
 import { DRAW_FAR } from "../../game/graphics.ts";
-import { CityFinds } from "./CityFinds.tsx";
-import { StreetFood } from "./StreetFood.tsx";
-import { StreetDealer } from "./StreetDealer.tsx";
-import { CitySky } from "./CitySky.tsx";
-import { Fleet } from "./Fleet.tsx";
-import { Ocean } from "./Ocean.tsx";
+import { CityFinds } from "./events/CityFinds.tsx";
+import { StreetFood } from "./street/StreetFood.tsx";
+import { StreetDealer } from "./events/StreetDealer.tsx";
+import { CitySky } from "./weather/CitySky.tsx";
+import { Fleet } from "./park/Fleet.tsx";
+import { Ocean } from "./buildings/Ocean.tsx";
 import { Fishing } from "../rooms/shared/Fishing.tsx";
-import { CITY_LAND, Outskirts } from "./Outskirts.tsx";
-import { Fireworks } from "./Fireworks.tsx";
-import { Parade } from "./Parade.tsx";
-import { Heist } from "./Heist.tsx";
-import { CrowdEvents } from "./CrowdEvents.tsx";
-import { GridEvents } from "./GridEvents.tsx";
-import { CourierMarkers } from "./CourierMarkers.tsx";
-import { PlayerPursuit } from "./PlayerPursuit.tsx";
-import { Chase } from "./Chase.tsx";
-import { BeachLife } from "./BeachLife.tsx";
-import { BEACH_COURT, VolleyCourt } from "./VolleyCourt.tsx";
-import { SquareLife } from "./SquareLife.tsx";
-import { Parols } from "./Parols.tsx";
-import { Pedestrians } from "./Pedestrians.tsx";
-import { ChatGroups } from "./ChatGroups.tsx";
+import { CITY_LAND, Outskirts } from "./buildings/Outskirts.tsx";
+import { Fireworks } from "./events/Fireworks.tsx";
+import { Parade } from "./events/Parade.tsx";
+import { Heist } from "./events/Heist.tsx";
+import { CrowdEvents } from "./events/CrowdEvents.tsx";
+import { GridEvents } from "./events/GridEvents.tsx";
+import { CourierMarkers } from "./events/CourierMarkers.tsx";
+import { PlayerPursuit } from "./traffic/PlayerPursuit.tsx";
+import { Chase } from "./traffic/Chase.tsx";
+import { BeachLife } from "./park/BeachLife.tsx";
+import { BEACH_COURT, VolleyCourt } from "./park/VolleyCourt.tsx";
+import { SquareLife } from "./crowd/SquareLife.tsx";
+import { Parols } from "./street/Parols.tsx";
+import { Pedestrians } from "./crowd/Pedestrians.tsx";
+import { ChatGroups } from "./crowd/ChatGroups.tsx";
 import { SidewalkTrips } from "./SidewalkTrips.tsx";
-import { CarHits } from "./CarHits.tsx";
-import { NightMarket } from "./NightMarket.tsx";
+import { CarHits } from "./traffic/CarHits.tsx";
+import { NightMarket } from "./events/NightMarket.tsx";
 import {
   setCityOverview,
   setInPark,
@@ -73,8 +73,8 @@ import {
   setWalkInVenue,
   useIndoorWalkIn,
 } from "./here.ts";
-import { walkInVenueAt } from "../../game/city/walkIns.ts";
-import { inPark } from "../../game/city/park.ts";
+import { walkInVenueAt } from "../../game/city/buildings/walkIns.ts";
+import { inPark } from "../../game/city/park/park.ts";
 import { createLabelAtlas } from "./labelAtlas.ts";
 import {
   createKindMeshes,
@@ -87,82 +87,82 @@ import {
   useCityPower,
   useCityWeather,
   useDaylight,
-} from "./daylight.ts";
+} from "./weather/daylight.ts";
 import {
   hemiShareWithHdri,
   SUN_NOON_INTENSITY,
-} from "../../game/city/daylight.ts";
-import { Rain } from "./Rain.tsx";
-import { StormAudio } from "./StormAudio.tsx";
-import { DustMotes } from "./DustMotes.tsx";
-import { installHeightFog } from "./heightFog.ts";
+} from "../../game/city/weather/daylight.ts";
+import { Rain } from "./weather/Rain.tsx";
+import { StormAudio } from "./weather/StormAudio.tsx";
+import { DustMotes } from "./weather/DustMotes.tsx";
+import { installHeightFog } from "./weather/heightFog.ts";
 import { sunMeshStore, sunShaftsLive } from "./sunShaftsState.ts";
 import {
   cityFogDensity,
   createSunShaftsLook,
   sunShaftsLook,
-} from "../../game/city/atmosphere.ts";
+} from "../../game/city/weather/atmosphere.ts";
 import {
   setWetLightning,
   setWetSigns,
   setWetWeather,
   wetSurface,
-} from "./wetSurface.ts";
+} from "./weather/wetSurface.ts";
 import { groundMaps, worldMapped } from "./worldTexture.ts";
-import { useDressings } from "./season.ts";
-import { QueueCrowd } from "./QueueCrowd.tsx";
-import { SeasonalDressing } from "./SeasonalDressing.tsx";
-import { CityFurniture, cityFurniture } from "./CityFurniture.tsx";
-import { BoardwalkFerris } from "./BoardwalkFerris.tsx";
-import { CityPark } from "./CityPark.tsx";
-import { FieldGamesCourse } from "./FieldGamesCourse.tsx";
-import { ParkWildlife } from "./ParkWildlife.tsx";
-import { ParkButterflies } from "./ParkButterflies.tsx";
-import { DogPark } from "./DogPark.tsx";
-import { FarmersMarket } from "./FarmersMarket.tsx";
-import { BandShell } from "./BandShell.tsx";
-import { CityTrees, cityTrees } from "./CityTrees.tsx";
-import { RealBuildings, cityReal } from "./RealBuildings.tsx";
-import { WalkInShells } from "./WalkInShells.tsx";
-import { WalkInInteriors } from "./WalkInInteriors.tsx";
-import { FacadeCrowns } from "./FacadeCrowns.tsx";
+import { useDressings } from "./weather/season.ts";
+import { QueueCrowd } from "./crowd/QueueCrowd.tsx";
+import { SeasonalDressing } from "./weather/SeasonalDressing.tsx";
+import { CityFurniture, cityFurniture } from "./street/CityFurniture.tsx";
+import { BoardwalkFerris } from "./park/BoardwalkFerris.tsx";
+import { CityPark } from "./park/CityPark.tsx";
+import { FieldGamesCourse } from "./park/FieldGamesCourse.tsx";
+import { ParkWildlife } from "./park/ParkWildlife.tsx";
+import { ParkButterflies } from "./park/ParkButterflies.tsx";
+import { DogPark } from "./park/DogPark.tsx";
+import { FarmersMarket } from "./events/FarmersMarket.tsx";
+import { BandShell } from "./events/BandShell.tsx";
+import { CityTrees, cityTrees } from "./street/CityTrees.tsx";
+import { RealBuildings, cityReal } from "./buildings/RealBuildings.tsx";
+import { WalkInShells } from "./buildings/WalkInShells.tsx";
+import { WalkInInteriors } from "./buildings/WalkInInteriors.tsx";
+import { FacadeCrowns } from "./buildings/FacadeCrowns.tsx";
 import type { RoomId } from "../../game/core/roomTypes.ts";
-import { StreetSigns } from "./StreetSigns.tsx";
-import { TreePits } from "./TreePits.tsx";
-import { CurbRamps } from "./CurbRamps.tsx";
-import { RegulationSigns } from "./RegulationSigns.tsx";
-import { MeshyStreet } from "./MeshyStreet.tsx";
-import { MeshyDecor } from "./MeshyDecor.tsx";
-import { Wires } from "./Wires.tsx";
-import { StreetPieces, cityStreet } from "./StreetPieces.tsx";
-import { ElLine, ElLineBoundary } from "./ElLine.tsx";
-import { ElRide } from "./ElRide.tsx";
-import { TaxiRide } from "./TaxiRide.tsx";
+import { StreetSigns } from "./street/StreetSigns.tsx";
+import { TreePits } from "./street/TreePits.tsx";
+import { CurbRamps } from "./street/CurbRamps.tsx";
+import { RegulationSigns } from "./street/RegulationSigns.tsx";
+import { MeshyStreet } from "./street/MeshyStreet.tsx";
+import { MeshyDecor } from "./street/MeshyDecor.tsx";
+import { Wires } from "./street/Wires.tsx";
+import { StreetPieces, cityStreet } from "./street/StreetPieces.tsx";
+import { ElLine, ElLineBoundary } from "./traffic/ElLine.tsx";
+import { ElRide } from "./traffic/ElRide.tsx";
+import { TaxiRide } from "./traffic/TaxiRide.tsx";
 import { CITY_CLOCK } from "./shaders.ts";
-import { CityTransit } from "./CityTransit.tsx";
-import { ParkedCars } from "./ParkedCars.tsx";
-import { Traffic } from "./Traffic.tsx";
-import { PlayerCar } from "./PlayerCar.tsx";
+import { CityTransit } from "./traffic/CityTransit.tsx";
+import { ParkedCars } from "./traffic/ParkedCars.tsx";
+import { Traffic } from "./traffic/Traffic.tsx";
+import { PlayerCar } from "./traffic/PlayerCar.tsx";
 import {
   collectDynamicSolids,
   parkedCarSolids,
   setPlayerParkedCar,
-} from "./carSolidStore.ts";
-import { AvenueWear } from "./AvenueWear.tsx";
-import { GasStations } from "./GasStations.tsx";
+} from "./traffic/carSolidStore.ts";
+import { AvenueWear } from "./buildings/AvenueWear.tsx";
+import { GasStations } from "./traffic/GasStations.tsx";
 import { AssetBoundary } from "../rooms/shared/AssetBoundary.tsx";
 import { bodyOfCar, type BodyKey } from "../../game/driving/bodies.ts";
-import { ROAD_HEIGHT } from "../../game/city/ground.ts";
-import type { ParkedCar } from "../../game/city/drive.ts";
+import { ROAD_HEIGHT } from "../../game/city/buildings/ground.ts";
+import type { ParkedCar } from "../../game/city/traffic/drive.ts";
 import { driving } from "../world/driving.ts";
 import { isMesh } from "../world/guards.ts";
 import { CITY_SOLIDS } from "../../game/city/citySolids.ts";
-import { PARKED_CAR_SOLIDS } from "../../game/city/carSolids.ts";
+import { PARKED_CAR_SOLIDS } from "../../game/city/traffic/carSolids.ts";
 import {
   CITY_ALL_SEATS,
   seatBackingSolidOf,
 } from "../../game/city/citySeats.ts";
-import { groundHeightAt } from "../../game/city/ground.ts";
+import { groundHeightAt } from "../../game/city/buildings/ground.ts";
 import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setCityStaticData, type CityStaticData } from "./cityStaticStore.ts";
@@ -181,8 +181,10 @@ const CITY_STATIC_DATA: CityStaticData = {
   step3D: stepWalker3D,
 };
 
-const CityHdri = lazy(() => import("./CityHdri.tsx"));
-const CityMaterialDetail = lazy(() => import("./CityMaterialDetail.tsx"));
+const CityHdri = lazy(() => import("./weather/CityHdri.tsx"));
+const CityMaterialDetail = lazy(
+  () => import("./buildings/CityMaterialDetail.tsx"),
+);
 
 installHeightFog();
 

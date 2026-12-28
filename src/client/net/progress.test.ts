@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { IN_ONLINE_CHILD, pretendOnline } from "./online.harness.test.ts";
 import type { ApiResult } from "../../net/client/api.ts";
 import type { CourierClaim, VisitOutcome } from "../../net/progress.ts";
-import type { CourierResult } from "../../game/city/courier.ts";
+import type { CourierResult } from "../../game/city/events/courier.ts";
 import { createDefaultSave } from "../../game/save.ts";
 import { adoptServerProgress } from "../../net/client/progressSync.ts";
 import type { Identity } from "../../net/identity.ts";

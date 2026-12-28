@@ -24,9 +24,9 @@ import {
   STOOL_XS,
   STOOL_Z,
 } from "../../game/venues/nightlife/rooftop.ts";
-import { meshyDir } from "../../game/city/meshyModels.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { useDaylight } from "../city/daylight.ts";
+import { useDaylight } from "../city/weather/daylight.ts";
 import { drink } from "../effects/drunk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Bulbs } from "./amusementpark/Bulbs.tsx";

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { nightsAt, type ClubNight } from "../../game/events/events.ts";
 import type { RoomId } from "../../game/rooms.ts";
-import { nightClock, onNightSkip } from "../city/eventClocks.ts";
+import { nightClock, onNightSkip } from "../city/events/eventClocks.ts";
 
 /** The night on in `room` right now, or null. */
 export function useNight(room: RoomId): ClubNight | null {

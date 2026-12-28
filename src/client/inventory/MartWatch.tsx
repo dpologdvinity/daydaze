@@ -5,8 +5,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, type JSX } from "react";
-import { dealerNear } from "../../game/city/dealer.ts";
-import { counterAt } from "../../game/city/gasStations.ts";
+import { dealerNear } from "../../game/city/events/dealer.ts";
+import { counterAt } from "../../game/city/traffic/gasStations.ts";
 import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { DEALER_NAME, martNear } from "./martNear.ts";

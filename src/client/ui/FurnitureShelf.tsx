@@ -4,7 +4,7 @@
 // src/game/home/furnitureShop.ts.
 
 import { Panel } from "./kit/index.ts";
-import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/weather/daylight.ts";
 import { useState, type JSX } from "react";
 import { FURNITURE_CATALOG } from "../../game/home/decor.ts";
 import {

@@ -6,7 +6,7 @@
 // keeps everyone on open floor (or on a seat) and the poses real.
 
 import { SQUARE_BENCHES, SQUARE_BENCH_HEIGHT } from "../city/layout.ts";
-import { SIDEWALK_HEIGHT } from "../city/ground.ts";
+import { SIDEWALK_HEIGHT } from "../city/buildings/ground.ts";
 import { DEFAULT_LOOK, type Look } from "../avatar/look.ts";
 import { encodeWear } from "../avatar/wardrobe.ts";
 import type { RoomId } from "../rooms.ts";

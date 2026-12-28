@@ -6,7 +6,7 @@ import {
   COURIER_DROPS,
   COURIER_PICKUPS,
   pickCourierDrop,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import {
   COURIER_SETTLE_GRACE_MS,
   type ActiveCourierWatch,

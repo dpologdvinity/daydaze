@@ -2,7 +2,7 @@
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import { booth, requestBoothVisit } from "../net/photoBoothStore.ts";
-import { nightClock } from "../city/eventClocks.ts";
+import { nightClock } from "../city/events/eventClocks.ts";
 import { useNight } from "../rooms/useNight.ts";
 
 function BoothVisitButton() {

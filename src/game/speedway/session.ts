@@ -3,8 +3,8 @@
 // by stepSession, and each keeps the previous tick so the renderer can
 // interpolate. hudOf turns any session into what the HUD shows.
 
-import { cargoDamage } from "../city/courier.ts";
-import type { CarMods } from "../city/drive.ts";
+import { cargoDamage } from "../city/events/courier.ts";
+import type { CarMods } from "../city/traffic/drive.ts";
 import { TICK_HZ, type StepClock } from "../driving/fixedStep.ts";
 import type { CarImpact, CarInput, CarSpec, CarState } from "../driving/car.ts";
 import {
@@ -12,15 +12,15 @@ import {
   parkedMoveFits,
   stepCityCar,
   type ParkedImpact,
-} from "../city/drive.ts";
+} from "../city/traffic/drive.ts";
 import { BODY_MASS, bodyOfCar } from "../driving/bodies.ts";
 import { impactDamage, type CrashBody } from "../driving/crash.ts";
 import {
   crashWithTraffic,
   type CrashReport,
   type Traffic,
-} from "../city/traffic.ts";
-import { TANK_RANGE } from "../city/gasStations.ts";
+} from "../city/traffic/traffic.ts";
+import { TANK_RANGE } from "../city/traffic/gasStations.ts";
 import type { Vec2 } from "../core/walk.ts";
 import { stepBumpers, type Bumper } from "./bumper.ts";
 import { type BotSkill } from "./bots.ts";

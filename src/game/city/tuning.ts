@@ -30,7 +30,7 @@ export const TREE_LOW_FAR = TREE_LOW_RANGE.balanced;
 export const PEDESTRIAN_DOLLS = PED_DOLL_COUNT.performance;
 /** How far (m) from the player the walkers' dolls are picked, per tier. */
 export const PEDESTRIAN_DOLL_RADIUS = PED_DOLL_RADIUS.performance;
-/** People in sidewalk conversations drawn as dolls (game/city/chatGroups.ts),
+/** People in sidewalk conversations drawn as dolls (game/city/crowd/chatGroups.ts),
  * per tier (performance defaults), and pick radius (m). */
 export const CHAT_DOLLS = CHAT_DOLL_COUNT.performance;
 export const CHAT_RADIUS = CHAT_DOLL_RADIUS.performance;

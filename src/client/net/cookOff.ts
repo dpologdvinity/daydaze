@@ -2,7 +2,7 @@
 // a shared seed, and score exchange, kept in the cookOff store. A muted
 // player's invite, or one during a match, is turned down automatically.
 
-import { serviceIsOpen } from "../city/daylight.ts";
+import { serviceIsOpen } from "../city/weather/daylight.ts";
 import {
   encodeCook,
   parseCook,

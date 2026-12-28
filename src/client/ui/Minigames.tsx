@@ -10,7 +10,7 @@ import type { PrizeGame } from "../../game/economy/prizes.ts";
 import type { BoothId } from "../../minigames/midway/engine.ts";
 import { award } from "./prizeDesk.ts";
 import { useReducedMotion } from "../motion.ts";
-import { nightClock } from "../city/eventClocks.ts";
+import { nightClock } from "../city/events/eventClocks.ts";
 
 // The minigames are big and rarely opened, so their code loads on first play.
 const Bassline = lazy(() =>

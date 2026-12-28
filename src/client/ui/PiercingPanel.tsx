@@ -3,7 +3,7 @@
 // case (JewelryCounter.tsx). Purchases go through onBuy; failed purchases show
 // a reason and leave the look as it was.
 
-import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "./kit/index.ts";
 import { lazy, useState, type JSX } from "react";
 import {

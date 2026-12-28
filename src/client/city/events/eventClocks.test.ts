@@ -1,0 +1,123 @@
+// Tests for event clocks: preview holding with URL flags and heist ending selection.
+
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+import {
+  HEIST_SLOT,
+  heistInto,
+  heistOffset,
+  heistOutcome,
+  heistSlotWith,
+  heistStart,
+} from "../../../game/city/events/heist.ts";
+import {
+  CHASE_SLOT,
+  chaseInto,
+  chaseOffset,
+  chaseStart,
+} from "../../../game/city/traffic/chase.ts";
+import { STORM_LENGTH } from "../../../game/city/weather/storm.ts";
+import { BLACKOUT_LENGTH } from "../../../game/city/events/blackout.ts";
+import { cityEventAt } from "../../../game/city/events/cityEvents.ts";
+import {
+  DEV_EVENTS,
+  chaseClock,
+  devStartEvent,
+  devStartNight,
+  heistClock,
+  heistPreviewConfig,
+  nightClock,
+  paradeClock,
+  prideClock,
+  showClock,
+  blackoutClock,
+  stormClock,
+} from "./eventClocks.ts";
+
+test("heistPreviewConfig defaults to slot 1000's escape heist", () => {
+  const { slot, lead } = heistPreviewConfig("");
+  assert.equal(slot, 1000);
+  assert.equal(lead, heistOffset(1000));
+  assert.equal(heistOutcome(slot), "escape");
+});
+
+test("heistPreviewConfig picks first caught slot from 1000 for ?heistend=caught", () => {
+  const { slot, lead } = heistPreviewConfig("?heist=30&heistend=caught");
+  assert.equal(slot, heistSlotWith("caught", 1000));
+  assert.equal(lead, heistOffset(slot));
+  assert.equal(heistOutcome(slot), "caught");
+  assert.equal(slot, 1005);
+});
+
+test("heistPreviewConfig picks first escape slot from 1000 for ?heistend=escape", () => {
+  const { slot, lead } = heistPreviewConfig("?heist=30&heistend=escape");
+  assert.equal(slot, 1000);
+  assert.equal(lead, heistOffset(1000));
+  assert.equal(heistOutcome(slot), "escape");
+});
+
+test("heist clock calculations for held preview align with heistInto and outcome", () => {
+  const { slot, lead } = heistPreviewConfig("?heist=30&heistend=caught");
+  const t = heistStart(slot) + 30;
+  assert.equal(t, slot * HEIST_SLOT + lead + 30);
+  assert.equal(heistInto(t), 30);
+  assert.equal(heistOutcome(Math.floor(t / HEIST_SLOT)), "caught");
+});
+
+test("DEV_EVENTS includes the crowd events", () => {
+  assert.ok(DEV_EVENTS.includes("flashmob"));
+  assert.ok(DEV_EVENTS.includes("celebrity"));
+});
+
+test("DEV_EVENTS includes the weather and grid events", () => {
+  assert.ok(DEV_EVENTS.includes("storm"));
+  assert.ok(DEV_EVENTS.includes("blackout"));
+});
+
+test("the dev panel can skip to a storm and to a blackout", (t) => {
+  // pin Date so a slot boundary or a slow runner cannot move the clocks
+  mock.timers.enable({ apis: ["Date"], now: 1_700_000_000_000 });
+  t.after(() => mock.timers.reset());
+  // the skip lands on the very start of the next one: it has just begun
+  devStartEvent("storm");
+  const storm = cityEventAt("storm", stormClock());
+  assert.ok(storm && storm.left > STORM_LENGTH - 5);
+  devStartEvent("blackout");
+  const dark = cityEventAt("blackout", blackoutClock());
+  assert.ok(dark && dark.left > BLACKOUT_LENGTH - 5);
+});
+
+test("DEV_EVENTS includes chase", () => {
+  assert.ok(DEV_EVENTS.includes("chase"));
+});
+
+test("chase clock calculations for held preview align with chaseInto", () => {
+  const slot = 1000;
+  const lead = chaseOffset(slot);
+  const t = chaseStart(slot) + 20;
+  assert.equal(t, slot * CHASE_SLOT + lead + 20);
+  assert.equal(chaseInto(t), 20);
+});
+
+test("event clocks load and read finite timestamps without window or location", () => {
+  assert.equal(typeof window, "undefined");
+  assert.equal(typeof location, "undefined");
+  assert.ok(Number.isFinite(showClock()));
+  assert.ok(Number.isFinite(paradeClock()));
+  assert.ok(Number.isFinite(prideClock()));
+  assert.ok(Number.isFinite(heistClock()));
+  assert.ok(Number.isFinite(chaseClock()));
+  assert.ok(Number.isFinite(nightClock()));
+});
+
+test("devStartEvent and devStartNight operate safely without window or location", () => {
+  assert.equal(typeof window, "undefined");
+  assert.equal(typeof location, "undefined");
+  const beforeShow = showClock();
+  devStartEvent("fireworks");
+  assert.ok(showClock() >= beforeShow);
+
+  const beforeNight = nightClock();
+  devStartNight("latin-night");
+  assert.ok(nightClock() >= beforeNight);
+});

@@ -30,15 +30,19 @@ import { Button } from "./kit/index.ts";
 import type { CrimeSave } from "../../game/crime/record.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { VendingPanel } from "../vending/VendingPanel.tsx";
-import { driverSays, taxiRide } from "../city/taxiStore.ts";
-import { fareFor, planRoute, routeLength } from "../../game/city/taxi.ts";
-import type { ParkedCar } from "../../game/city/drive.ts";
+import { driverSays, taxiRide } from "../city/traffic/taxiStore.ts";
+import {
+  fareFor,
+  planRoute,
+  routeLength,
+} from "../../game/city/traffic/taxi.ts";
+import type { ParkedCar } from "../../game/city/traffic/drive.ts";
 import type { RoomId, Spawn } from "../../game/rooms.ts";
 import { type BodyShape } from "../../game/avatar/body.ts";
 import { type PurchaseResult, type ShopId } from "../../game/economy/shop.ts";
 import { drink } from "../effects/drunk.ts";
 import { consumeFood } from "../food/store.ts";
-import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/weather/daylight.ts";
 import { PRICES } from "../../game/venues/dining/market.ts";
 import { take } from "../effects/high.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
@@ -48,7 +52,7 @@ import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
 import type { PhotoContext } from "../../game/photo/photoAssignments.ts";
-import { cityHour, readWeather } from "../city/daylight.ts";
+import { cityHour, readWeather } from "../city/weather/daylight.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";
 import { STORES as GALLERIA_STORES } from "../../game/venues/outdoors/galleria.ts";
@@ -87,10 +91,12 @@ const VenueCard = lazy(() =>
   import("./VenueCard.tsx").then((m) => ({ default: m.VenueCard })),
 );
 const TaxiPanel = lazy(() =>
-  import("../city/TaxiPanel.tsx").then((m) => ({ default: m.TaxiPanel })),
+  import("../city/traffic/TaxiPanel.tsx").then((m) => ({
+    default: m.TaxiPanel,
+  })),
 );
 const FuelStop = lazy(() =>
-  import("../city/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
+  import("../city/traffic/FuelStop.tsx").then((m) => ({ default: m.FuelStop })),
 );
 const InviteButton = lazy(() =>
   import("../net/InviteButton.tsx").then((m) => ({ default: m.InviteButton })),
@@ -120,17 +126,19 @@ const WeedShopPanel = lazy(() =>
   })),
 );
 const SmokingPrompt = lazy(() =>
-  import("../city/SmokingPrompt.tsx").then((m) => ({
+  import("../city/street/SmokingPrompt.tsx").then((m) => ({
     default: m.SmokingPrompt,
   })),
 );
 const CityFindAction = lazy(() =>
-  import("../city/CityFindAction.tsx").then((m) => ({
+  import("../city/events/CityFindAction.tsx").then((m) => ({
     default: m.CityFindAction,
   })),
 );
 const CarPicker = lazy(() =>
-  import("../city/CarPicker.tsx").then((m) => ({ default: m.CarPicker })),
+  import("../city/traffic/CarPicker.tsx").then((m) => ({
+    default: m.CarPicker,
+  })),
 );
 const LadderPanel = lazy(() =>
   import("./ProgressionMenu.tsx").then((m) => ({ default: m.LadderPanel })),
@@ -163,40 +171,48 @@ function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
 }
 
 const ElPanel = lazy(() =>
-  import("../city/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
+  import("../city/traffic/ElPanel.tsx").then((m) => ({ default: m.ElPanel })),
 );
 const VolleyStop = lazy(() =>
-  import("../city/VolleyStop.tsx").then((m) => ({ default: m.VolleyStop })),
+  import("../city/park/VolleyStop.tsx").then((m) => ({
+    default: m.VolleyStop,
+  })),
 );
 const FieldGamesPanel = lazy(() =>
-  import("../city/FieldGamesPanel.tsx").then((m) => ({
+  import("../city/park/FieldGamesPanel.tsx").then((m) => ({
     default: m.FieldGamesPanel,
   })),
 );
 const ParkPanel = lazy(() =>
-  import("../city/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
+  import("../city/park/ParkPanel.tsx").then((m) => ({ default: m.ParkPanel })),
 );
 const BandPanel = lazy(() =>
-  import("../city/BandPanel.tsx").then((m) => ({ default: m.BandPanel })),
+  import("../city/events/BandPanel.tsx").then((m) => ({
+    default: m.BandPanel,
+  })),
 );
 const BusPanel = lazy(() =>
-  import("../city/BusPanel.tsx").then((m) => ({ default: m.BusPanel })),
+  import("../city/traffic/BusPanel.tsx").then((m) => ({ default: m.BusPanel })),
 );
 const FoodVendorPanel = lazy(() =>
-  import("../city/FoodVendorPanel.tsx").then((m) => ({
+  import("../city/street/FoodVendorPanel.tsx").then((m) => ({
     default: m.FoodVendorPanel,
   })),
 );
 const DealershipPanel = lazy(() =>
-  import("../city/DealershipPanel.tsx").then((m) => ({
+  import("../city/traffic/DealershipPanel.tsx").then((m) => ({
     default: m.DealershipPanel,
   })),
 );
 const RecordPlayer = lazy(() =>
-  import("../city/RecordsPanel.tsx").then((m) => ({ default: m.RecordPlayer })),
+  import("../city/events/RecordsPanel.tsx").then((m) => ({
+    default: m.RecordPlayer,
+  })),
 );
 const RecordsPanel = lazy(() =>
-  import("../city/RecordsPanel.tsx").then((m) => ({ default: m.RecordsPanel })),
+  import("../city/events/RecordsPanel.tsx").then((m) => ({
+    default: m.RecordsPanel,
+  })),
 );
 const PiercingPanel = lazy(() =>
   import("./PiercingPanel.tsx").then((m) => ({ default: m.PiercingPanel })),

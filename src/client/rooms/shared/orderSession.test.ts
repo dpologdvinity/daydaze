@@ -8,7 +8,7 @@ import {
   ticket,
   type Station,
 } from "../../../game/economy/orders.ts";
-import { setDevHour } from "../../city/daylight.ts";
+import { setDevHour } from "../../city/weather/daylight.ts";
 import { answerCook, cookOff } from "../../net/cookOff.ts";
 import { prizeDesk } from "../../ui/prizeDesk.ts";
 import { shiftDesk } from "../../ui/shiftDesk.ts";

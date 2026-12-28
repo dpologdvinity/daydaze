@@ -91,7 +91,7 @@ plan and are data, so adding a theme is one row.
 today; the plan lifts it into `src/game/challenges.ts` next to `dayOf`, with
 the server importing it, so client and server agree. A Monday boundary keeps
 one theme across the whole of Runway night (23:00 Saturday to 05:00 Sunday
-UTC). Dev override: `?theme=<id>` in `src/client/city/eventClocks.ts` next to
+UTC). Dev override: `?theme=<id>` in `src/client/city/events/eventClocks.ts` next to
 `?night=`, so tests and screenshots can pin a theme.
 
 **Matching.** `themeMatch(wear: Wear, theme: FashionTheme): number` in

@@ -1,6 +1,6 @@
 // The panel shared by the order stations (espresso bar, boba bar): read the
 // ticket, build the order from the station's ingredients, hand it over.
-import { useServiceStatus } from "../../city/daylight.ts";
+import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
 import {

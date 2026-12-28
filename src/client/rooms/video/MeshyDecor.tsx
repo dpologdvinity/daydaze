@@ -1,6 +1,6 @@
 // Rewind Video's Meshy decor: the Laserdisc Crescent capping a gondola's south
 // end. It is optional: AssetSlot lets the store carry on if the model fails.
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { MOON_DISPLAY } from "../../../game/venues/dining/videoStore.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";

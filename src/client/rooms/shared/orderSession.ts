@@ -1,7 +1,7 @@
 // The client session for an order station's shift: one ticket at a time, a
 // timer on each for the tip, and a prize at the end.
-import type { ServiceId } from "../../../game/city/schedules.ts";
-import { serviceIsOpen } from "../../city/daylight.ts";
+import type { ServiceId } from "../../../game/city/crowd/schedules.ts";
+import { serviceIsOpen } from "../../city/weather/daylight.ts";
 import {
   dump,
   newShift,

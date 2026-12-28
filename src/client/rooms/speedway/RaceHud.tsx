@@ -5,8 +5,8 @@ import { hudOf, type Hud } from "../../../game/speedway/session.ts";
 import { SPEEDWAY_SPOTS } from "../../../game/speedway/spots.ts";
 import { ROAD_CARS } from "../../../game/driving/roster.ts";
 import { STARTER } from "../../../game/venues/dining/garage.ts";
-import { isAfterDark } from "../../../game/city/smokingSpots.ts";
-import { cityHour } from "../../city/daylight.ts";
+import { isAfterDark } from "../../../game/city/street/smokingSpots.ts";
+import { cityHour } from "../../city/weather/daylight.ts";
 import { pinkSlipDesk } from "./pinkSlipDesk.ts";
 import { driving } from "../../world/driving.ts";
 

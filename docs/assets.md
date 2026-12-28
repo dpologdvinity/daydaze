@@ -21,7 +21,7 @@ modules but no matching celestial conservatories, sculptural theaters or
 shell-roof pavilions. These custom meshes use the already credited Poly Haven
 stone masonry textures and existing downloaded street vegetation. No paid generation
 service was used. Every family has a separate silhouette-preserving distant
-mesh; `src/game/city/dreamCosts.generated.ts` records their exported costs.
+mesh; `src/game/city/buildings/dreamCosts.generated.ts` records their exported costs.
 
 ## 3D models
 

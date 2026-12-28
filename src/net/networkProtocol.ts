@@ -76,7 +76,7 @@ export const MAX_GAME_DATA = 200;
 /**
  * A hit on the city's street (a walker knocked down, a car stopped), for
  * everyone who sees the sender. `data` is a street note
- * (src/game/city/streetNote.ts), which the game layer validates.
+ * (src/game/city/traffic/streetNote.ts), which the game layer validates.
  */
 export type StreetMessage = { type: "street"; data: string };
 export type ClientMessage =

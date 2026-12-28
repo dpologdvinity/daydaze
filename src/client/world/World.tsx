@@ -16,7 +16,7 @@ import {
 import type { BodyShape } from "../../game/avatar/body.ts";
 import type { DanceMoveId, Holds } from "../../game/dance/moves.ts";
 import type { HomeSave } from "../../game/home/home.ts";
-import type { ParkedCar } from "../../game/city/drive.ts";
+import type { ParkedCar } from "../../game/city/traffic/drive.ts";
 import type { Intensity } from "../../game/effects/buzz.ts";
 import {
   bodyOf,
@@ -70,7 +70,7 @@ import { CompileGate } from "./compileGate.ts";
 import { Confetti } from "./Confetti.tsx";
 import { CreatorFrame } from "./CreatorFrame.tsx";
 import type { PetSave } from "../../game/venues/outdoors/pet.ts";
-import { useDaylight } from "../city/daylight.ts";
+import { useDaylight } from "../city/weather/daylight.ts";
 
 const PetFollower = lazy(() =>
   import("../creatures/PetFollower.tsx").then((m) => ({
@@ -114,7 +114,7 @@ const VendingWatch = lazy(() =>
   })),
 );
 const SmokeWisps = lazy(() =>
-  import("../city/SmokeWisps.tsx").then((m) => ({
+  import("../city/street/SmokeWisps.tsx").then((m) => ({
     default: m.SmokeWisps,
   })),
 );

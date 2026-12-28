@@ -66,7 +66,7 @@ export type Instance = {
 export type Light = { x: number; y: number; z: number; color: string };
 
 /** A street tree: the client draws one of the tree models here
- * (src/client/city/CityTrees.tsx); `variant` picks the model, `scale` and
+ * (src/client/city/street/CityTrees.tsx); `variant` picks the model, `scale` and
  * `yaw` keep a row of them from looking cloned. */
 export type TreeSpot = {
   x: number;

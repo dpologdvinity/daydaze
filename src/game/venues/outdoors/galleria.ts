@@ -6,7 +6,7 @@
 // the room's floor and blockers (rooms.ts), its seats and the client.
 import type { ShopId } from "../../economy/shop.ts";
 import type { Vec2 } from "../../core/walk.ts";
-import { archLegs, fitArch } from "../../city/meshyArch.ts";
+import { archLegs, fitArch } from "../../city/street/meshyArch.ts";
 import { vec2 } from "../../core/typed.ts";
 
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.4, z1: 9.6 } as const;

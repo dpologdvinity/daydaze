@@ -4,7 +4,7 @@
 import { BlendFunction, Effect } from "postprocessing";
 import { useEffect, useMemo } from "react";
 import { Uniform, Vector3 } from "three";
-import { useColorGrade } from "../city/daylight.ts";
+import { useColorGrade } from "../city/weather/daylight.ts";
 
 const SHADER = /* glsl */ `
 uniform vec3 shadows;

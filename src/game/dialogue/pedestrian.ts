@@ -2,7 +2,7 @@
 // situation: passing small talk (greeting-first, tapped, idle, goodbye), the
 // dazed, annoyed line she says once she is back on her feet after your car
 // knocked her down (action-knocked-down), and a bystander's gasp when she
-// sees someone hit (action-saw-hit; game/city/streetKnocks.ts). Nobody is
+// sees someone hit (action-saw-hit; game/city/traffic/streetKnocks.ts). Nobody is
 // ever hurt for real: the game is 13+. Read through `pickLine`, never
 // directly.
 

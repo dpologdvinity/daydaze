@@ -36,7 +36,7 @@ the fix is to make the clock and the starting state shared.
 
 ### 2. A deterministic reference fleet
 
-`src/game/city/trafficSync.ts` runs a player-less copy of the traffic
+`src/game/city/traffic/trafficSync.ts` runs a player-less copy of the traffic
 (`createTraffic(TRAFFIC_COUNT.high, TRAFFIC_SEED)`, the largest fleet, so every
 quality tier's cars are a prefix of it) at the fixed 50 Hz tick, aligned to
 the shared clock:
@@ -81,7 +81,7 @@ reaches peers through the `react` field of her action.
   `{ k, i, t, speed, dir }`: `k` is `walker` or `car`, `i` the walker's index
   in `PEDESTRIANS` or the car's `id`, `t` the shared-clock second of the hit
   (`wallSeconds()`), `speed` the car's m/s at contact and `dir` its heading
-  (a walk.ts yaw). Parsing and encoding live in `src/game/city/streetNote.ts`
+  (a walk.ts yaw). Parsing and encoding live in `src/game/city/traffic/streetNote.ts`
   (free of the city layout, so the Worker uses it too).
 - The server relays it like chat: to everyone who sees the sender, never back,
   never through a block. It parses the note itself, drops a bad one, re-encodes

@@ -6,7 +6,7 @@ import {
   DEV_EVENTS,
   devStartEvent,
   devStartNight,
-} from "../../city/eventClocks.ts";
+} from "../../city/events/eventClocks.ts";
 import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
 import { spotFor } from "../../../game/city/spots.ts";

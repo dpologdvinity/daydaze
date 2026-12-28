@@ -3,7 +3,7 @@
 // window bay and facing the street, so it reads from the sidewalk and from
 // the tables. Its footprint is one constant the client fits the model to and
 // BLOCKERS keep solid, so the two cannot drift apart. Room-local meters,
-// +z toward the street (game/city/walkInShells.ts), like the standard food shell.
+// +z toward the street (game/city/buildings/walkInShells.ts), like the standard food shell.
 import type { Vec2 } from "../../core/walk.ts";
 
 /** The display's center and half-extents (its base is the model's footprint,

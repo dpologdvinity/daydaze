@@ -13,8 +13,8 @@ import {
   selectTitle,
   type Ladder,
 } from "../../game/progression/progression.ts";
-import { isWalkInVenue } from "../../game/city/walkIns.ts";
-import type { CourierResult } from "../../game/city/courier.ts";
+import { isWalkInVenue } from "../../game/city/buildings/walkIns.ts";
+import type { CourierResult } from "../../game/city/events/courier.ts";
 import type { Job } from "../../game/economy/shifts.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import type { SaveV1 } from "../../game/save.ts";

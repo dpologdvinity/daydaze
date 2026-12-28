@@ -9,17 +9,17 @@ import {
   type SolidVolume,
 } from "../core/solids.ts";
 import { BODY_RADIUS } from "../core/areaTypes.ts";
-import { FURNITURE } from "./dressing.ts";
+import { FURNITURE } from "./street/dressing.ts";
 import {
   CITY_AREA,
   CITY_SPAWN,
   SQUARE_BENCHES,
   SQUARE_BENCH_HEIGHT,
 } from "./layout.ts";
-import { WALK_INS } from "./walkIns.ts";
-import { BUS_STOPS } from "./transit.ts";
-import { HOME_PARKING } from "./drive.ts";
-import { groundHeightAt } from "./ground.ts";
+import { WALK_INS } from "./buildings/walkIns.ts";
+import { BUS_STOPS } from "./traffic/transit.ts";
+import { HOME_PARKING } from "./traffic/drive.ts";
+import { groundHeightAt } from "./buildings/ground.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 
 function hitsAny(

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../game/core/age.ts";
 import { eventTrack } from "../game/events/events.ts";
-import { nightClock } from "./city/eventClocks.ts";
+import { nightClock } from "./city/events/eventClocks.ts";
 import { getSharedAudioBus } from "../audio/audioBus.ts";
 import type { TrackId } from "../audio/proceduralJukebox.ts";
 import {
@@ -21,11 +21,11 @@ import {
 } from "../audio/ambience.ts";
 import { submergedView } from "./world/submerged.ts";
 import { preloadSounds, setFileAmbience } from "../audio/soundFiles.ts";
-import { cityHour } from "./city/daylight.ts";
+import { cityHour } from "./city/weather/daylight.ts";
 import type { RoomId } from "../game/rooms.ts";
 import { useInPark, useNeighborhood, useVenue } from "./city/here.ts";
 import { musicPick } from "./musicPick.ts";
-import { carExtras } from "./city/carExtras.ts";
+import { carExtras } from "./city/traffic/carExtras.ts";
 
 // what plays where: venues get a jukebox track, open places an ambience bed
 const MUSIC: Partial<Record<RoomId, TrackId>> = {

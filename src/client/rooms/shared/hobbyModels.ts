@@ -1,5 +1,5 @@
 // Shared display sizes and model stems for collectible props.
-import type { FindName } from "../../../game/city/finds.ts";
+import type { FindName } from "../../../game/city/events/finds.ts";
 
 export const HOBBY_MODEL_SIZE = {
   token: 0.16,
