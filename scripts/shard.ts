@@ -97,7 +97,7 @@ function isTestCall(
 
 /** Extracts test titles across every spec file in CLIENT_SPECS, in spec order. */
 export function extractAllClientTestTitles(): string[] {
-  return CLIENT_SPECS.flatMap((name) => extractTestTitles(`tests/${name}`));
+  return CLIENT_SPECS.flatMap((name) => extractTestTitles(`e2e/${name}`));
 }
 
 /** Extracts test titles from a Playwright spec file in file definition order. */

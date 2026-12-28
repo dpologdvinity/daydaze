@@ -888,7 +888,7 @@ function wheelSheet(name: string): (typeof SHOTS)[number] {
       await expect(canvas).toHaveAttribute("data-city-car", "parked", {
         timeout: 300_000,
       });
-      const { dockAction } = await import("../../tests/dock.ts");
+      const { dockAction } = await import("../../e2e/dock.ts");
       await (await dockAction(page, "Drive your car")).click();
       await expect(canvas).toHaveAttribute("data-city-car", "driving", {
         timeout: 120_000,
@@ -2465,7 +2465,7 @@ const SHOTS: {
       await panel
         .getByRole("button", { name: "Start a shift" })
         .click({ timeout: 150_000 });
-      const { completeBaristaShift } = await import("../../tests/barista.ts");
+      const { completeBaristaShift } = await import("../../e2e/barista.ts");
       await completeBaristaShift(panel);
       await expect(panel).toContainText("Promoted to Cafe");
     },

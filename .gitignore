@@ -45,7 +45,7 @@ art/motels/.cache/
 
 # Per-machine and credential files (Claude Code settings.local.json, CLAUDE.local.md, ...)
 *.local.*
-!tests/config/playwright.local.config.ts
+!e2e/config/playwright.local.config.ts
 *.local
 credentials*.json
 STEPS-FOR-OWNER.md

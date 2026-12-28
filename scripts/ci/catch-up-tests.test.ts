@@ -42,13 +42,13 @@ test("catchUpTests: all on either side falls back to the PR's own selection", ()
 });
 
 test("catchUpTests: a PR that edits a spec falls back to its own selection", () => {
-  const pr = fp(new Set(["a"]), ["tests/client.spec.ts", "src/a.ts"]);
+  const pr = fp(new Set(["a"]), ["e2e/client.spec.ts", "src/a.ts"]);
   assert.equal(catchUpTests(pr, fp(new Set(["b"])), own), own);
 });
 
 test("catchUpTests: a spec main changed re-runs every test the PR reaches", () => {
   // main edited an assertion; the PR's code is not in that spec's footprint
-  const delta = fp(new Set(), ["tests/client.spec.ts"]);
+  const delta = fp(new Set(), ["e2e/client.spec.ts"]);
   const got = catchUpTests(fp(new Set(["a", "b"])), delta, own);
   assert.deepEqual(got, { kind: "some", titles: ["a", "b"] });
   assert.deepEqual(catchUpTests(fp(new Set()), delta, own), { kind: "none" });
@@ -105,7 +105,7 @@ test("catchUpPick: main editing a spec re-runs the tests the PR's code reaches",
   const got = catchUpPick(
     ["src/game/zoo.ts"],
     new Set(),
-    ["tests/client.spec.ts"],
+    ["e2e/client.spec.ts"],
     map,
     new Set(),
   );

@@ -148,11 +148,11 @@ test("server files select by the test map, not a hand-written list", () => {
 
 test("test infrastructure always runs the full suite", () => {
   for (const f of [
-    "tests/client.spec.ts",
-    "tests/test-map.ts",
-    "tests/fixtures/data.json",
-    "tests/config/playwright.config.ts",
-    "tests/config/playwright.online.config.ts",
+    "e2e/client.spec.ts",
+    "e2e/test-map.ts",
+    "e2e/fixtures/data.json",
+    "e2e/config/playwright.config.ts",
+    "e2e/config/playwright.online.config.ts",
     ".github/workflows/playwright.yml",
   ])
     assert.equal(selectTests([f], MAP, none, false).kind, "all", f);
@@ -179,21 +179,21 @@ test("grepFor matches each selected title literally", () => {
 
 test("specImportClosure follows relative imports transitively", () => {
   const files: Record<string, string> = {
-    "tests/client.spec.ts": `import { a } from "../src/game/a.ts";\nimport { x } from "@playwright/test";\nimport { d } from "./dock.ts";`,
-    "tests/dock.ts": `export const d = 1;`,
+    "e2e/client.spec.ts": `import { a } from "../src/game/a.ts";\nimport { x } from "@playwright/test";\nimport { d } from "./dock.ts";`,
+    "e2e/dock.ts": `export const d = 1;`,
     "src/game/a.ts": `import { b } from "./b.ts";\nexport { c } from "./sub/c.ts";`,
     "src/game/b.ts": `export const b = 1;`,
     "src/game/sub/c.ts": `export const c = 1;`,
   };
   const read = (p: string) => files[p];
   assert.deepEqual(
-    [...specImportClosure(["tests/client.spec.ts"], read)].sort(),
+    [...specImportClosure(["e2e/client.spec.ts"], read)].sort(),
     [
+      "e2e/client.spec.ts",
+      "e2e/dock.ts",
       "src/game/a.ts",
       "src/game/b.ts",
       "src/game/sub/c.ts",
-      "tests/client.spec.ts",
-      "tests/dock.ts",
     ],
   );
 });
@@ -368,7 +368,7 @@ test("a new module looks through new importers, and nobody importing it runs not
 });
 
 test("a new module still runs the full suite when it can't be vouched for", () => {
-  const ctx = { importers: importersOf({ "src/game/a.ts": ["tests/x.ts"] }) };
+  const ctx = { importers: importersOf({ "src/game/a.ts": ["e2e/x.ts"] }) };
   // an importer outside the game code, or one a spec imports
   assert.equal(
     selectTests(["src/game/a.ts"], MAP, none, false, ctx).kind,
@@ -392,7 +392,7 @@ test("an edited browser spec runs its own tests plus the mapped ones", () => {
   const ctx = { specTitles: () => ["a brand new test"] };
   assert.deepEqual(
     selectTests(
-      ["tests/dream-city.spec.ts", "src/game/zoo.ts"],
+      ["e2e/dream-city.spec.ts", "src/game/zoo.ts"],
       MAP,
       none,
       false,
@@ -401,12 +401,9 @@ test("an edited browser spec runs its own tests plus the mapped ones", () => {
     { kind: "some", titles: ["a brand new test", "the zoo's gate"] },
   );
   // unreadable titles, or another spec or helper: the full suite
+  assert.equal(selectTests(["e2e/city.spec.ts"], MAP, none, false).kind, "all");
   assert.equal(
-    selectTests(["tests/city.spec.ts"], MAP, none, false).kind,
-    "all",
-  );
-  assert.equal(
-    selectTests(["tests/test-map.ts"], MAP, none, false, ctx).kind,
+    selectTests(["e2e/test-map.ts"], MAP, none, false, ctx).kind,
     "all",
   );
 });
@@ -445,7 +442,7 @@ test("importersIn maps relative imports to the modules that make them", () => {
 test("a file a browser spec imports runs that spec's tests and the page users'", () => {
   const specImports = new Set(["src/game/zoo.ts"]);
   const ctx = {
-    specsImporting: () => ["tests/dream-city.spec.ts"],
+    specsImporting: () => ["e2e/dream-city.spec.ts"],
     specTitles: () => ["a dream city test"],
   };
   assert.deepEqual(
@@ -456,7 +453,7 @@ test("a file a browser spec imports runs that spec's tests and the page users'",
   assert.equal(
     selectTests(["src/game/zoo.ts"], MAP, specImports, false, {
       ...ctx,
-      specsImporting: () => ["tests/online.spec.ts"],
+      specsImporting: () => ["e2e/online.spec.ts"],
     }).kind,
     "all",
   );

@@ -1,5 +1,5 @@
 // Decides whether a pull request's changed files can affect the 2D minigames
-// Playwright suite (tests/minigames.spec.ts -> /minigames.html ->
+// Playwright suite (e2e/minigames.spec.ts -> /minigames.html ->
 // src/minigames/fixture.tsx).
 //
 // Pipe the PR's changed paths (one per line) on stdin:
@@ -12,12 +12,12 @@ import { specImportClosure } from "./select-tests.ts";
 
 const ENTRY_FILES: readonly string[] = [
   "src/minigames/fixture.tsx",
-  "tests/minigames.spec.ts",
+  "e2e/minigames.spec.ts",
 ];
 
 const CONFIG_FILES = new Set([
   "minigames.html",
-  "tests/config/playwright.minigames.config.ts",
+  "e2e/config/playwright.minigames.config.ts",
   "package.json",
   "package-lock.json",
   "vite.config.ts",
@@ -29,7 +29,7 @@ const CONFIG_FILES = new Set([
   "scripts/select-tests.ts",
 ]);
 
-/** True when any changed path can affect tests/minigames.spec.ts. */
+/** True when any changed path can affect e2e/minigames.spec.ts. */
 export function affectsMinigames(
   changed: readonly string[],
   read: (path: string) => string | undefined = (p) =>

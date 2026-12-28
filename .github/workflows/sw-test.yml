@@ -1,5 +1,5 @@
 name: sw-test
-# Runs the service-worker Playwright suite (tests/sw.spec.ts) against a fresh
+# Runs the service-worker Playwright suite (e2e/sw.spec.ts) against a fresh
 # production build (`vite build && vite preview`). Path-filtered so unrelated
 # PRs do not allocate a runner.
 on:
@@ -7,8 +7,8 @@ on:
     branches: [main]
     paths:
       - public/sw.js
-      - tests/sw.spec.ts
-      - tests/config/playwright.sw.config.ts
+      - e2e/sw.spec.ts
+      - e2e/config/playwright.sw.config.ts
       - vite.config.ts
       - package.json
       - package-lock.json
@@ -19,8 +19,8 @@ on:
     branches: [main]
     paths:
       - public/sw.js
-      - tests/sw.spec.ts
-      - tests/config/playwright.sw.config.ts
+      - e2e/sw.spec.ts
+      - e2e/config/playwright.sw.config.ts
       - vite.config.ts
       - package.json
       - package-lock.json

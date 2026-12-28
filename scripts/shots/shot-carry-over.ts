@@ -63,7 +63,7 @@ export function carryDecision(
   for (const file of deltaFiles) {
     if (CAPTURE_INPUTS.test(file)) return undefined;
     // The capture script runs Chromium directly. It imports helpers from
-    // tests/, but the browser runner is the only consumer of this spec.
+    // e2e/, but the browser runner is the only consumer of this spec.
     if (isClientSpec(file) || isDocsOnly([file])) continue;
     if (pickShots([file], known).length === 0) return undefined;
   }

@@ -42,7 +42,7 @@ test("interacts: different files that share a test interact", () => {
 });
 
 test("interacts: two PRs that each need every test interact", () => {
-  const [a, b] = [fp("package.json"), fp("tests/test-map.ts")];
+  const [a, b] = [fp("package.json"), fp("e2e/test-map.ts")];
   assert.equal(a.tests, "all");
   assert.equal(b.tests, "all");
   assert.equal(interacts(a, b), true);
@@ -85,11 +85,11 @@ test("footprint: only added files is game code with no tests", () => {
 });
 
 test("footprint: spec edits alone are not game code", () => {
-  assert.equal(fp("tests/client.spec.ts").game, false);
+  assert.equal(fp("e2e/client.spec.ts").game, false);
 });
 
 test("footprint: a spec helper still means all", () => {
-  assert.equal(fp("tests/test-map.ts").tests, "all");
+  assert.equal(fp("e2e/test-map.ts").tests, "all");
 });
 
 test("footprint: an added config file is not exempt from the lookup", () => {
