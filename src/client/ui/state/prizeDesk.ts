@@ -12,6 +12,9 @@ const NO_BESTS: Bests = {};
  */
 export const prizeDesk = createStore<{
   pending: { game: PrizeGame; score: number } | null;
+  /** Scores that finished while another was being paid or its card was up
+   * (the Runway Walk hands in two at once); each is paid in turn. */
+  queue: { game: PrizeGame; score: number }[];
   shown: Prize | null;
   challenge: number;
   xp: number;
@@ -21,6 +24,7 @@ export const prizeDesk = createStore<{
   hobbyReceiptId: string | null;
 }>({
   pending: null,
+  queue: [],
   shown: null,
   /** Coins a daily challenge paid on top, 0 when none was reached. */
   challenge: 0,
@@ -37,7 +41,23 @@ export const prizeDesk = createStore<{
 });
 
 export function award(game: PrizeGame, score: number) {
-  prizeDesk.set({ pending: { game, score } });
+  const { pending, shown, queue } = prizeDesk.get();
+  if (pending || shown) prizeDesk.set({ queue: [...queue, { game, score }] });
+  else prizeDesk.set({ pending: { game, score } });
+}
+
+/** Moves the next queued score up to be paid, once nothing is pending or
+ * showing, so a card is never replaced before its time is up. */
+function promote() {
+  const { pending, shown, queue } = prizeDesk.get();
+  if (pending || shown || queue.length === 0) return;
+  prizeDesk.set({ pending: queue[0], queue: queue.slice(1) });
+}
+
+/** The pending score earned nothing (no prize), so the next one may go. */
+export function clearPending() {
+  prizeDesk.set({ pending: null });
+  promote();
 }
 
 export function postPrize(
@@ -59,4 +79,5 @@ export function postPrize(
 
 export function dismissPrize() {
   prizeDesk.set({ shown: null, hobbyReceiptId: null });
+  promote();
 }

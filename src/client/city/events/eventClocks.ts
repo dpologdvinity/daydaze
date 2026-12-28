@@ -46,6 +46,11 @@ import {
 } from "../../../game/core/clock.ts";
 import { PRIDE_EVERY } from "../../../game/events/prideNight.ts";
 import { schedule } from "../../../game/events/events.ts";
+import {
+  THEMES,
+  themeOfWeek,
+  type FashionTheme,
+} from "../../../game/events/fashionShow.ts";
 import { locationSearch } from "../../flags.ts";
 
 /** The city events the dev panel can set off. */
@@ -208,3 +213,14 @@ export function devStartNight(id: string): void {
   nightSkew += row.inMs + 60_000;
   for (const fn of nightListeners) fn();
 }
+
+/** The runway theme for `ms`: this week's, or with `?theme=y2k` (any THEMES
+ * id) that one, so a screenshot or a test can see any of them. */
+export function themeFor(search: string, ms: number): FashionTheme {
+  const id = new URLSearchParams(search).get("theme");
+  return THEMES.find((t) => t.id === id) ?? themeOfWeek(ms);
+}
+
+/** This week's Catwalk theme (or the `?theme=` override), read when asked. */
+export const themeNow = (): FashionTheme =>
+  themeFor(locationSearch(), Date.now());

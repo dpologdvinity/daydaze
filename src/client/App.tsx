@@ -193,7 +193,8 @@ import {
 import { RankMoment } from "./ui/panels/Progression.tsx";
 import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
-import { postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
+import { ownLook } from "./ui/state/ownLook.ts";
+import { clearPending, postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
 import { shiftDesk } from "./ui/state/shiftDesk.ts";
 import { npcDesk } from "./ui/state/npcDesk.ts";
 import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
@@ -1564,12 +1565,13 @@ export function App() {
   // a finished sports game pays its grade, and a bonus for a personal best
   const { pending, shown } = prizeDesk.use();
   useEffect(() => prizeDesk.set({ bests: save.bests }), [save.bests]);
+  useEffect(() => ownLook.set({ look: save.look }), [save.look]);
   useEffect(() => {
     if (!pending) return;
     const now = Date.now();
     const result = scorePrize(latest.current, pending.game, pending.score, now);
     if (!result) {
-      prizeDesk.set({ pending: null });
+      clearPending();
       return;
     }
     setSave((s) => applyPrize(s, pending.game, result));

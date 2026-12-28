@@ -32,7 +32,9 @@ import {
   showClock,
   blackoutClock,
   stormClock,
+  themeFor,
 } from "./eventClocks.ts";
+import { THEMES, themeOfWeek } from "../../../game/events/fashionShow.ts";
 
 test("heistPreviewConfig defaults to slot 1000's escape heist", () => {
   const { slot, lead } = heistPreviewConfig("");
@@ -120,4 +122,14 @@ test("devStartEvent and devStartNight operate safely without window or location"
   const beforeNight = nightClock();
   devStartNight("latin-night");
   assert.ok(nightClock() >= beforeNight);
+});
+
+test("themeFor takes ?theme=<id> and otherwise the week's theme", () => {
+  const ms = Date.UTC(2026, 11, 28, 12);
+  assert.equal(themeFor("?theme=y2k", ms).id, "y2k");
+  assert.equal(themeFor("?theme=all-black", ms).id, "all-black");
+  // unknown or absent: the real rotation
+  assert.equal(themeFor("?theme=nope", ms), themeOfWeek(ms));
+  assert.equal(themeFor("", ms), themeOfWeek(ms));
+  assert.ok(THEMES.every((t) => themeFor(`?theme=${t.id}`, ms) === t));
 });
