@@ -547,7 +547,7 @@ function paintPigment(
     // violet than pink, so the ink shifts with the tone
     const red = mixRgb([225, 95, 95], [120, 40, 60], deep * 0.6);
     const kind = makeup.redness;
-    layer("multiply", 0.6 + deep * 0.15, (c) => {
+    const paintRed = (c: CanvasRenderingContext2D) => {
       if (kind === "butterfly") {
         // across the nose bridge and onto the upper cheeks
         blob(c, 0.5, lEye[1] + 0.02, 0.04, 0.06, red, 0.5);
@@ -613,19 +613,20 @@ function paintPigment(
         );
         c.stroke();
       }
-    });
+    };
+    layer("multiply", 0.6 + deep * 0.15, paintRed);
+    // on deep skin a multiplied red sinks into the tone and vanishes; real
+    // redness there reads as a warmer, slightly lifted patch, so an overlay
+    // pass grows with depth
+    if (deep > 0.3) layer("overlay", (deep - 0.3) * 1.1, paintRed);
   }
 
   if (makeup.pigment !== "none") {
     // the skin's own brown, deepened: hyperpigmentation is more melanin
     // tan on fair skin, a deeper brown on deep skin: never gray
-    const brown = mixRgb(
-      skin,
-      mixRgb([150, 95, 60], [55, 30, 22], deep),
-      0.5 + deep * 0.15,
-    );
+    const brown = mixRgb([172, 112, 62], [55, 30, 22], deep);
     const kind = makeup.pigment;
-    layer("multiply", 0.5 + deep * 0.1, (c) => {
+    layer("multiply", 0.55 + deep * 0.15, (c) => {
       if (kind === "melasma") {
         // soft symmetric patches: cheekbones, upper lip and the forehead,
         // each built from a few overlapping blobs so the edge is irregular
@@ -654,7 +655,7 @@ function paintPigment(
         return;
       }
       if (kind === "lip-shadow") {
-        blob(c, 0.5, mouthL[1] - 0.018, 0.065, 0.014, brown, 0.6);
+        blob(c, 0.5, mouthL[1] - 0.02, 0.07, 0.02, brown, 0.85);
         return;
       }
       // sun spots: small specks on the cheekbones, nose bridge and forehead
@@ -698,14 +699,28 @@ function paintPigment(
       c.ellipse(x * SIZE, y * SIZE, rx * SIZE, ry * SIZE, 0, 0, Math.PI * 2);
       c.fill();
     };
-    layer("screen", 0.5 - deep * 0.2, (c) => {
-      c.filter = "blur(5px)";
+    layer("screen", 0.42 - deep * 0.17, (c) => {
+      c.filter = "blur(9px)";
       c.fillStyle = rgba(pale, 0.75);
       if (kind === "cap") {
-        // the brim shaded everything from the crown down to a little above
-        // the brows: a wide oval reaching past the top of the texture, so
-        // its only visible edge is the bottom one
+        // the brim shaded the forehead down to a little above the brows; the
+        // face texture ends before the crown, so the shade fades out toward
+        // the hairline instead of stopping at a second edge there (hair
+        // covers that stretch on every look but a bald one)
         oval(c, 0.5, lEye[1] - 0.4, 0.34, 0.3);
+        c.fillRect(0.16 * SIZE, 0, 0.68 * SIZE, (lEye[1] - 0.4) * SIZE);
+        c.filter = "none";
+        c.globalCompositeOperation = "destination-in";
+        const fade = c.createLinearGradient(
+          0,
+          (lEye[1] - 0.34) * SIZE,
+          0,
+          (lEye[1] - 0.16) * SIZE,
+        );
+        fade.addColorStop(0, "rgba(0,0,0,0)");
+        fade.addColorStop(1, "rgba(0,0,0,1)");
+        c.fillStyle = fade;
+        c.fillRect(0, 0, SIZE, SIZE);
         return;
       }
       // sunglasses: a lens over each eye and the bridge between them
