@@ -14,7 +14,7 @@ The 2D HUD and panels over the 3D canvas. `hud/Overlay.tsx` composes them; `App.
 
 ### `hud/` — always-on HUD, status indicators and shell overlays
 
-`Overlay.tsx`, `VenueCard.tsx` (`venueCard.ts`, `venueCard.test.ts`), `ActionDock.tsx`, `MoodSwitch.tsx`, `LoadingVeil.tsx`, `ReloadBoundary.tsx`, `UpdatePrompt.tsx`, `ColdHud.tsx`, `InjuryHud.tsx`, `JailHud.tsx`, `SneezeArgHud.tsx`, `WantedHud.tsx`, `PrideTicker.tsx`, `Streak.tsx`.
+`Overlay.tsx`, `VenueCard.tsx` (`venueCard.ts`, `venueCard.test.ts`), `ActionDock.tsx`, `MoodSwitch.tsx`, `LoadingVeil.tsx`, `ReloadBoundary.tsx`, `UpdatePrompt.tsx`, `ColdHud.tsx`, `InjuryHud.tsx` (`InjuryHud.test.ts`), `JailHud.tsx`, `SneezeArgHud.tsx`, `WantedHud.tsx`, `PrideTicker.tsx`, `Streak.tsx`.
 
 ### `menus/` — top-level menus, settings and onboarding
 

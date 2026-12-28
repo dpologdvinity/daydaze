@@ -7,8 +7,8 @@ import {
   TREATMENT_MS,
   treatInjury,
   type Injury,
-} from "../../game/social/injury.ts";
-import { installDom } from "../test-dom.ts";
+} from "../../../game/social/injury.ts";
+import { installDom } from "../../test-dom.ts";
 
 type Rtl = typeof import("@testing-library/react");
 type HudModule = typeof import("./InjuryHud.tsx");
