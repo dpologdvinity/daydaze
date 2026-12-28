@@ -1007,23 +1007,36 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     const strength = { soft: 0.16, medium: 0.28, bold: 0.42 }[
       makeup.blushStrength
     ];
-    if (makeup.blushStyle === "apples") {
-      ctx.save();
-      ctx.globalAlpha = strength;
-      ctx.filter = "blur(22px)";
-      ctx.drawImage(cheekMask, 0, 0);
-      ctx.restore();
-    } else {
+    // one layer of blush at a given opacity, in the chosen placement
+    const lay = (alpha: number) => {
+      if (makeup.blushStyle === "apples") {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.filter = "blur(22px)";
+        ctx.drawImage(cheekMask, 0, 0);
+        ctx.restore();
+        return;
+      }
       // placed blush: soft spots about each cheek instead of the cheek mask,
       // which is diffuse, so a little stronger to read the same
       for (const c of [lCheek, rCheek]) {
         const out = c[0] > 0.5 ? 1 : -1;
         for (const [dx, dy, rx, ry, k] of BLUSH_SPOTS[makeup.blushStyle])
-          blob(ctx, c[0] + out * dx, c[1] + dy, rx, ry, tone, strength * k);
+          blob(ctx, c[0] + out * dx, c[1] + dy, rx, ry, tone, alpha * k);
       }
       if (makeup.blushStyle === "sunburn")
-        blob(ctx, noseTip[0], noseTip[1] - 0.035, 0.07, 0.02, tone, strength);
-    }
+        blob(ctx, noseTip[0], noseTip[1] - 0.035, 0.07, 0.02, tone, alpha);
+    };
+    if (deep > 0.4) {
+      // on deep skin a translucent pink only lightens the cheek to an ashy
+      // haze; real blush there reads as a stain, so multiply the pigment in,
+      // then lift it a little with the pigment itself on top (#762)
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      lay(Math.min(1, strength * 1.4));
+      ctx.restore();
+      lay(strength * 0.45);
+    } else lay(strength);
   }
 
   // bronzer: where the sun would hit, warmed into the skin
