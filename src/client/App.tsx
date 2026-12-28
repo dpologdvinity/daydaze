@@ -127,7 +127,7 @@ import {
   type SwimLook,
   bodyOf,
 } from "../game/avatar/look.ts";
-import type { HomeSave } from "../game/home/home.ts";
+import { shareBouquet, type HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
 import { parkedOrHome, type ParkedCar } from "../game/city/traffic/drive.ts";
 import { mayEnter } from "../game/core/age.ts";
@@ -459,7 +459,11 @@ type AppSave = {
 };
 type SaveAction =
   | SetStateAction<SaveV1>
-  | { bouquetChange: Bouquet; resolve: BouquetReceipt["resolve"] }
+  | {
+      bouquetChange: Bouquet;
+      signupPending: boolean;
+      resolve: BouquetReceipt["resolve"];
+    }
   | {
       growChange: (current: GrowWallet) => GrowWallet | null;
       resolve: GrowReceipt["resolve"];
@@ -479,7 +483,9 @@ function reduceSave(current: AppSave, action: SaveAction): AppSave {
     const next = arrangeGardenBouquet(current.save, action.bouquetChange);
     return {
       ...current,
-      save: next ?? current.save,
+      save: next
+        ? payHobbyMilestones(next, action.signupPending)
+        : current.save,
       bouquetReceipt: { ok: next !== null, resolve: action.resolve },
     };
   }
@@ -2177,10 +2183,23 @@ export function App() {
           <LazyPanel>
             <GardenBouquetPanel
               garden={save.garden}
+              sharing={!!save.home.sharedBouquet}
+              hasBouquet={!!save.bouquet}
+              onShare={(show) =>
+                setSave((s) => ({
+                  ...s,
+                  home: shareBouquet(s.home, show ? s.bouquet : null),
+                }))
+              }
               onArrange={(draft) =>
                 new Promise((resolve) =>
                   setTimeout(
-                    () => setSave({ bouquetChange: draft, resolve }),
+                    () =>
+                      setSave({
+                        bouquetChange: draft,
+                        signupPending: account.get().signupPending,
+                        resolve,
+                      }),
                     0,
                   ),
                 )

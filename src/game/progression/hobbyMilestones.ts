@@ -70,6 +70,8 @@ export const CROP_MILESTONES = [
 
 type HobbyMilestone = { id: string; xp: number; ladder: "hustle" | "fame" };
 
+const FIRST_BOUQUET = "garden:bouquet:first";
+
 const knownClaims = new Set(
   [
     ...CROP_IDS.map((id) => `farm:${id}`),
@@ -80,6 +82,7 @@ const knownClaims = new Set(
 );
 
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
+knownClaims.add(FIRST_BOUQUET);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
 export function cleanHobbyClaims(value: unknown): string[] {
@@ -123,6 +126,9 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
   return [
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
+    ...(save.garden.arrangedBouquet
+      ? [{ id: FIRST_BOUQUET, xp: 20, ladder: "hustle" as const }]
+      : []),
     ...save.finds.flatMap((id): HobbyMilestone[] =>
       knownClaims.has(`find:${id}`)
         ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
@@ -190,7 +196,10 @@ export function mergeCropRecords<T extends CropRecords>(
     mastery === base.farm.mastery &&
     farmSide.receipts === base.farm.harvests &&
     farmSide.plots === base.farm.plots;
+  const arrangedBouquet =
+    base.garden.arrangedBouquet ?? incoming.garden.arrangedBouquet;
   const gardenSame =
+    arrangedBouquet === base.garden.arrangedBouquet &&
     gardenMastery === base.garden.mastery &&
     gardenSide.receipts === base.garden.harvests &&
     gardenSide.plots === base.garden.plots;
@@ -210,6 +219,7 @@ export function mergeCropRecords<T extends CropRecords>(
       plots: gardenSide.plots,
       produce: gardenSide.stock,
       harvests: gardenSide.receipts,
+      ...(arrangedBouquet ? { arrangedBouquet } : {}),
     },
   };
 }

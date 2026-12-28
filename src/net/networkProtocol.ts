@@ -1,4 +1,9 @@
 // Bounded messages between room clients and the server.
+import {
+  copySharedBouquet,
+  validateBouquet,
+  type Bouquet,
+} from "../game/venues/dining/florist.ts";
 import { cleanAquascape, type Aquascape } from "../game/home/aquascape.ts";
 
 /** World-space limits also bound untrusted local/remote transport inputs. */
@@ -58,6 +63,7 @@ export type HomeShape = {
   guests: "look" | "use";
   furniture: Record<string, unknown>[];
   aquascape?: Aquascape;
+  sharedBouquet?: Bouquet;
 };
 /** The owner's home layout, sent to their own apartment copy. */
 export type HomeMessage = { type: "home"; home: HomeShape };
@@ -231,11 +237,17 @@ function homeShape(value: unknown): HomeShape | null {
   const furniture = Array.isArray(copy) ? copy.filter(record) : [];
   const aquascape = cleanAquascape(value.aquascape);
   if ("aquascape" in value && !aquascape) return null;
+  const bouquet = value.sharedBouquet;
+  const sharedBouquet = validateBouquet(bouquet)
+    ? copySharedBouquet(bouquet)
+    : undefined;
+  if ("sharedBouquet" in value && !sharedBouquet) return null;
   return {
     locked: value.locked,
     guests,
     furniture,
     ...(aquascape ? { aquascape } : {}),
+    ...(sharedBouquet ? { sharedBouquet } : {}),
   };
 }
 function look(value: unknown): LookShape | null {
