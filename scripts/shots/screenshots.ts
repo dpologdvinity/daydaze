@@ -3036,6 +3036,32 @@ const SHOTS: {
       await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
     },
   },
+  // Sloane greets with this week's runway theme (a speech bubble naming Y2K)
+  {
+    name: "catwalk-sloane",
+    query: "room=catwalk&quality=low&theme=y2k&cam=2,2.4,4.8,4.6,1.5,7.6",
+    live: true,
+    act: async (page) => {
+      // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
+      await page.addInitScript(() => {
+        const native = window.setTimeout.bind(window);
+        const slowBubble = (
+          handler: TimerHandler,
+          ms?: number,
+          ...args: unknown[]
+        ) => native(handler, ms === 6000 ? 600_000 : ms, ...args);
+        Reflect.set(window, "setTimeout", slowBubble);
+      });
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ name: "Dana", onboarded: true }),
+        );
+      });
+      await page.reload();
+      await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
+    },
+  },
   // Little Manila's food street: the carinderia's patchwork canopy and the
   // Turo-Turo's mango awning, from across the street and from the sidewalk
   {

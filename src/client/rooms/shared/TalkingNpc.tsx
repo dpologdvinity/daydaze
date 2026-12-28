@@ -53,7 +53,8 @@ const BUBBLE_MS = 6000;
 
 /**
  * A standing doll that speaks from its dialogue role. It says `situation`
- * when tapped, and `greet` once when the player arrives. `onTap` runs after
+ * when tapped, and `greet` once when the player arrives (a situation id says
+ * that one instead of the usual greeting, such as the Catwalk's theme lines). `onTap` runs after
  * the line, so a venue can hang an action on the tap. `figure="crowd"` swaps
  * the full doll for a cheap CrowdFigure, for background people.
  */
@@ -89,7 +90,7 @@ function Npc({
   seed: number;
   figure?: "doll" | "crowd" | undefined;
   situation?: DialogueSituation | undefined;
-  greet?: boolean | undefined;
+  greet?: boolean | DialogueSituation | undefined;
   context: DialogueContext;
   onTap?: (() => void) | undefined;
 }) {
@@ -134,7 +135,11 @@ function Npc({
     const pending = timer;
     if (greets.current) {
       const memory = npcDesk.get().memories[mountKey.current];
-      sayNow.current(greetingFor(memory, dayOf(Date.now())));
+      sayNow.current(
+        typeof greets.current === "string"
+          ? greets.current
+          : greetingFor(memory, dayOf(Date.now())),
+      );
       metNpc(mountKey.current);
     }
     return () => window.clearTimeout(pending.current);

@@ -282,3 +282,39 @@ test("a warmer greeting with no lines falls back to the colder greeting", () => 
     "regular",
   );
 });
+
+test("{theme} fills from the context and falls back to neutral words", () => {
+  assert.equal(
+    fillPlaceholders("This week: {theme}, {name}.", {
+      theme: "Y2K",
+      name: "Dana",
+    }),
+    "This week: Y2K, Dana.",
+  );
+  assert.equal(
+    fillPlaceholders("This week: {theme}.", {}),
+    "This week: the theme.",
+  );
+  // braces in a value cannot smuggle in another token
+  assert.equal(fillPlaceholders("{theme}", { theme: "{name}" }), "name");
+});
+
+test("Sloane's runway-theme lines show only at the Catwalk and name the theme", () => {
+  const at = (venue: string, seed: number) =>
+    pickLine({
+      role: "coat-check",
+      situation: "runway-theme",
+      context: { venue, theme: "Y2K", name: "Dana" },
+      rng: seededRng(seed),
+      recent: [],
+    }).text;
+  const catwalk = new Set(
+    Array.from({ length: 80 }, (_, i) => at("catwalk", i)),
+  );
+  assert.ok(catwalk.size >= 10, `${catwalk.size} distinct lines`);
+  assert.ok([...catwalk].some((t) => t.includes("Y2K")));
+  assert.ok([...catwalk].every((t) => !t.includes("{")));
+  // elsewhere the situation has no eligible line: she falls back to a plain one
+  const pulse = new Set(Array.from({ length: 80 }, (_, i) => at("pulse", i)));
+  for (const t of pulse) assert.ok(!catwalk.has(t), t);
+});

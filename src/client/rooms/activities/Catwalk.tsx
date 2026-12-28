@@ -32,6 +32,7 @@ import { GOLD } from "../shared/materials.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
+import { themeNow } from "../../city/events/eventClocks.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table
@@ -365,6 +366,8 @@ export function Catwalk({
   player: Player;
 }) {
   const dressing = useMemo(buildDressing, []);
+  // Sloane names this week's theme (or the ?theme= override) in her lines
+  const context = useMemo(() => ({ ...CONTEXT, theme: themeNow().label }), []);
   const led = useMemo(
     () =>
       new THREE.MeshBasicMaterial({ color: hdr(PINK, 3), toneMapped: false }),
@@ -547,8 +550,9 @@ export function Catwalk({
         at={[4.6, 0, 7.6]}
         rot={-Math.PI / 2}
         seed={330}
-        greet
-        context={CONTEXT}
+        greet="runway-theme"
+        situation="runway-theme"
+        context={context}
       />
       <RunwayShow player={player} />
     </>
