@@ -1005,6 +1005,12 @@ export const BLUSH_STYLES = [
   { id: "lifted", label: "Lifted" },
   { id: "sunburn", label: "Sunburn" },
   { id: "doll", label: "Doll circles" },
+  { id: "igari", label: "Under-eye (igari)" },
+  { id: "c-shape", label: "C-shape halo" },
+  { id: "flush", label: "All-over flush" },
+  { id: "stripe", label: "80s stripe" },
+  { id: "pop", label: "Cheek pop" },
+  { id: "sculpt", label: "Blush contour" },
 ] as const;
 
 /** Where highlighter sits; classic is the placement every look wore before
@@ -1043,6 +1049,16 @@ export const BLUSHES = [
   { id: "berry", label: "Berry", swatch: "#c2306e" },
   { id: "coral", label: "Coral", swatch: "#ff5a5a" },
   { id: "bronze", label: "Bronze", swatch: "#b5653a" },
+  { id: "pink", label: "Baby pink", swatch: "#ff8fb8" },
+  { id: "mauve", label: "Mauve", swatch: "#c98aa8" },
+  { id: "plum", label: "Plum", swatch: "#8a3f6a" },
+  { id: "terracotta", label: "Terracotta", swatch: "#c7684a" },
+  { id: "apricot", label: "Apricot", swatch: "#ffb07a" },
+  { id: "cherry", label: "Cherry", swatch: "#d8304c" },
+  { id: "lilac", label: "Lilac", swatch: "#c9a0e8" },
+  { id: "fuchsia", label: "Fuchsia", swatch: "#ff2fa0" },
+  { id: "brick", label: "Brick", swatch: "#a9442f" },
+  { id: "nude", label: "Nude", swatch: "#c9907a" },
 ] as const;
 
 /** How strongly blush is painted. */
@@ -1059,6 +1075,12 @@ export const HIGHLIGHTERS = [
   { id: "rose-gold", label: "Rose gold", swatch: "#f2b8a2" },
   { id: "icy", label: "Icy pearl", swatch: "#e6f2ff" },
   { id: "bronze", label: "Bronze glow", swatch: "#d79a5c" },
+  { id: "pearl", label: "Pearl", swatch: "#f3f0ea" },
+  { id: "gold", label: "Gold", swatch: "#f0cf7a" },
+  { id: "peach", label: "Peach glow", swatch: "#ffcfae" },
+  { id: "lilac", label: "Lilac pearl", swatch: "#e2cdf5" },
+  { id: "opal", label: "Opal", swatch: "#e8f6ee" },
+  { id: "copper", label: "Copper", swatch: "#d98a5a" },
 ] as const;
 
 /** How eyeshadow is placed around the eye. */
