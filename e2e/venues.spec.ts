@@ -1137,7 +1137,7 @@ test("NPCs physically block the player in a venue", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("loads Velvet Room Meshy models, mounts them, and cleans up on room change", async ({
+test("fetches Velvet Room Meshy models without warnings and cleans up on room change", async ({
   page,
 }) => {
   const errors = collectErrors(page);

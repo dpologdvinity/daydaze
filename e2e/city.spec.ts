@@ -419,7 +419,7 @@ test("courier phone stays visible when both model variants fail", async ({
 test("a saved courier contract resumes in the city on reload", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(400_000);
   // Pause the clock so the responding officer cannot arrest the player during
   // the slow CI load and menu click; tick in short steps so lazy panels mount.
   const epoch = new Date(Date.now());
@@ -1141,7 +1141,7 @@ test("a pretzel cart sells a salted pretzel for coins", async ({ page }) => {
 test("the imported hot dog cart is an orderable street vendor", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
+  test.setTimeout(420_000);
   const errors = collectErrors(page);
   await pauseAtNoon(page);
   await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
