@@ -185,7 +185,8 @@ export const CREDITS: readonly {
         author: "megahope",
         license: "CC0 1.0",
         url: "https://freesound.org/people/megahope/sounds/829282/",
-        usedFor: "Chopping ingredients.",
+        usedFor:
+          "Chopping ingredients at home and in the Kamayan Hall cook-off.",
       },
       {
         title: "Mixing",
@@ -199,14 +200,16 @@ export const CREDITS: readonly {
         author: "eqavox",
         license: "CC0 1.0",
         url: "https://freesound.org/people/eqavox/sounds/683522/",
-        usedFor: "Heating food in a pan.",
+        usedFor:
+          "Heating food in a pan at home and in the Kamayan Hall cook-off.",
       },
       {
         title: "Plates Set Down",
         author: "davjanus",
         license: "CC0 1.0",
         url: "https://freesound.org/people/davjanus/sounds/420440/",
-        usedFor: "Plating a meal.",
+        usedFor:
+          "Plating a meal at home and serving a dish in the Kamayan Hall cook-off.",
       },
       {
         title: "Clicker Training",
