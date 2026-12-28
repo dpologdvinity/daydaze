@@ -177,9 +177,12 @@ export function tintIris(
     const full = Math.min(GAIN_MAX, Math.max(GAIN_MIN, color[c] / mean));
     return 1 + (full - 1) * IRIS_TINT;
   });
+  // the pupil keeps the texture's own dark, whatever the chosen color
+  const pupil = pupilR * size;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      if (Math.hypot(x + 0.5 - half, y + 0.5 - half) > edge) continue;
+      const d = Math.hypot(x + 0.5 - half, y + 0.5 - half);
+      if (d > edge || d < pupil) continue;
       const i = (y * size + x) * 4;
       rgba[i] *= gain[0];
       rgba[i + 1] *= gain[1];

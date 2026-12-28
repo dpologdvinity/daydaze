@@ -65,6 +65,11 @@ test("tintIris eases the iris toward the color and spares sclera and pupil", () 
   );
   assert.deepEqual(at(px, 32, 32), [0, 0, 0, 255]);
   assert.deepEqual(at(px, 2, 2), [240, 236, 232, 255]);
+  // a textured pupil that is not pure black is left alone too
+  const lit = sample();
+  lit.set([40, 30, 30, 255], (32 * 64 + 33) * 4);
+  tintIris(lit, 64, [200, 100, 50], 0.27, 0.08);
+  assert.deepEqual(at(lit, 33, 32), [40, 30, 30, 255]);
 });
 
 test("tintIris clamps the gain and leaves an empty ring alone", () => {
