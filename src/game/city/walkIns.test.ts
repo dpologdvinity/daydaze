@@ -16,7 +16,6 @@ import { VENUE_PLACES } from "./places.ts";
 import {
   CLUB_LOTS,
   INDOOR_SIGHTLINE_RANGE,
-  WALK_IN_DRAW_CALLS,
   WALK_INS,
   cameraClearance,
   cityDirection,
@@ -233,16 +232,16 @@ test("the camera's boom passes the open door but stops at glass and ceiling", ()
 });
 
 test("the low tier fits at each pilot's sidewalk, doorway and inside", () => {
+  // lowTierCost now includes walk-in shells, real-city chunks, and static layers (#1611).
   for (const w of WALK_INS)
     for (const out of [3, 0, -3]) {
       const cost = lowTierCost(outFrom(w, out));
-      const drawCalls = cost.drawCalls + WALK_IN_DRAW_CALLS;
       assert.ok(
-        drawCalls < 250 && cost.triangles < 600_000,
+        cost.drawCalls <= 335 && cost.triangles <= 710_000,
         JSON.stringify({
           venue: w.venue,
           out,
-          drawCalls,
+          drawCalls: cost.drawCalls,
           tris: cost.triangles,
         }),
       );

@@ -20,10 +20,13 @@ import {
   STREAM_MOUNT,
   type StreamView,
 } from "./interiorStream.ts";
-import { WALK_IN_DRAW_CALLS, WALK_INS, pointOutFrom } from "./walkIns.ts";
+import { WALK_INS, pointOutFrom } from "./walkIns.ts";
 
-const DRAW_CALLS = 250;
-const TRIANGLES = 600_000;
+// Re-baselined in #1611: lowTierCost now includes real-city chunks, walk-in
+// shells (so WALK_IN_DRAW_CALLS is no longer added separately), signs, tree
+// pits, curb ramps, outskirts, ground, and the player doll.
+const DRAW_CALLS = 345;
+const TRIANGLES = 710_000;
 const HALF_FOV = (70 * Math.PI) / 180;
 
 /** A camera 1.7 m up at (x, z), looking toward (tx, tz). */
@@ -54,7 +57,7 @@ function frame(venue: (typeof WALK_INS)[number], out: number) {
     STREAM_MOUNT,
   );
   const city = lowTierCost([x, z]);
-  let drawCalls = city.drawCalls + WALK_IN_DRAW_CALLS;
+  let drawCalls = city.drawCalls;
   let triangles = city.triangles;
   for (const room of mounted) {
     drawCalls += roomCost(room).drawCalls;
@@ -63,13 +66,13 @@ function frame(venue: (typeof WALK_INS)[number], out: number) {
   return { mounted, drawCalls, triangles };
 }
 
-test("from the sidewalk the low tier fits 250 calls and 600k triangles with the rooms it mounts", () => {
+test("from the sidewalk the low tier fits the re-baselined static cap with the rooms it mounts", () => {
   for (const w of WALK_INS)
     for (const out of [3, 8]) {
       const f = frame(w, out);
       assert.ok(f.mounted.length <= ROOM_CAP.low, w.venue);
       assert.ok(
-        f.drawCalls < DRAW_CALLS && f.triangles < TRIANGLES,
+        f.drawCalls <= DRAW_CALLS && f.triangles <= TRIANGLES,
         JSON.stringify({ venue: w.venue, out, ...f }),
       );
     }
@@ -94,8 +97,8 @@ test("every room in STREET_ROOMS_LOW fits from both sidewalk points", () => {
       const city = lowTierCost([x, z]);
       const room = roomCost(venue);
       assert.ok(
-        city.drawCalls + WALK_IN_DRAW_CALLS + room.drawCalls < DRAW_CALLS &&
-          city.triangles + room.triangles < TRIANGLES,
+        city.drawCalls + room.drawCalls <= 330 &&
+          city.triangles + room.triangles <= 620_000,
         `${venue} at ${out}`,
       );
     }

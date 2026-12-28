@@ -1,10 +1,10 @@
 // What the low tier's streamed city costs to draw from where she stands: the
-// city plan with the New York bays the low tier wears, plus the instanced
-// downloads drawn over it (street trees, street and park furniture, the
-// park's undergrowth), each costed from its GLB. Pure; budget.test.ts holds
-// it to the low tier's 250 draw calls and 300k triangles and checks every
-// model cost below against the shipped file. Under 250 draw calls and 600k
-// triangles overall; budget.test.ts pins the park gate tighter.
+// city plan (without unrendered dream architecture), real-city facade chunks,
+// walk-in shells, signs, tree pits, curb ramps, outskirts, ground, the player
+// doll, and the instanced downloads drawn over it (street trees, street and
+// park furniture, the park's undergrowth), each costed from its GLB or source
+// geometry. Pure; budget.test.ts holds it to the re-baselined static caps
+// (#1611) and checks every model cost below against the shipped file.
 
 import { avenueWear, WEAR_TRIANGLES } from "./wear.ts";
 import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
@@ -50,9 +50,16 @@ import {
 } from "./seasonSpots.ts";
 import { CITY_FLEET, shipModel } from "../ships.ts";
 import type { DreamSpot } from "./dream.ts";
-import { dreamTriangles } from "./dreamCosts.ts";
-import { BUILDINGS } from "./layout.ts";
-import { standInSectorCount, standInTriangles } from "./standIn.ts";
+import { dreamDrawCalls, dreamTriangles } from "./dreamCosts.ts";
+import { BUILDINGS, ROAD_NODES } from "./layout.ts";
+import { REAL_CITY_CHUNKS } from "./realCityCosts.generated.ts";
+import { regulationPoles } from "./regulationPoles.ts";
+import {
+  FACADE_RADIUS,
+  standInSectorCount,
+  standInTriangles,
+} from "./standIn.ts";
+import { streetSignCorners } from "./streetPoles.ts";
 import { ALL_GROWTH } from "./growth.ts";
 import {
   GROUND_RANGE,
@@ -91,7 +98,12 @@ import {
   createTraffic,
   laneMetersWithin,
 } from "./traffic.ts";
-import { inWalkInSightline, walkInAt, type WalkIn } from "./walkIns.ts";
+import {
+  WALK_INS,
+  inWalkInSightline,
+  walkInAt,
+  type WalkIn,
+} from "./walkIns.ts";
 import type { Vec2 } from "../walk.ts";
 
 /** Triangles and primitives (one instanced mesh each) per model, by its
@@ -750,6 +762,7 @@ export function worstViewDreamTriangles(
 function worstView(
   items: readonly { x: number; z: number; cost: number }[],
   at: Vec2,
+  alwaysSeen = ALWAYS_SEEN,
 ): number {
   const BINS = 36;
   const bins = new Array<number>(BINS).fill(0);
@@ -757,7 +770,7 @@ function worstView(
   for (const { x, z, cost } of items) {
     const dx = x - at[0];
     const dz = z - at[1];
-    if (Math.hypot(dx, dz) < ALWAYS_SEEN) always += cost;
+    if (Math.hypot(dx, dz) < alwaysSeen) always += cost;
     else {
       const angle = (Math.atan2(dz, dx) + 2 * Math.PI) % (2 * Math.PI);
       bins[Math.floor((angle / (2 * Math.PI)) * BINS) % BINS] += cost;
@@ -772,6 +785,202 @@ function worstView(
   }
   return worst + always;
 }
+
+/** Exact maximum cost of bounding circles `{ x, z, radius, cost }` intersecting
+ * any closed 120° view wedge from `at` (no center-point false negatives or
+ * bin quantization error). */
+export function worstViewCircles(
+  items: readonly { x: number; z: number; radius: number; cost: number }[],
+  at: Vec2,
+): number {
+  const halfWedge = VIEW_WEDGE / 2;
+  const twoPi = 2 * Math.PI;
+  const events: [number, number][] = [];
+  let always = 0;
+  for (const { x, z, radius, cost } of items) {
+    const d = Math.hypot(x - at[0], z - at[1]);
+    if (d <= radius) {
+      always += cost;
+      continue;
+    }
+    const half = Math.asin(Math.min(1, radius / d)) + halfWedge;
+    if (half >= Math.PI) {
+      always += cost;
+      continue;
+    }
+    const center = (Math.atan2(z - at[1], x - at[0]) + twoPi) % twoPi;
+    const a0 = center - half;
+    const a1 = center + half;
+    if (a0 < 0) {
+      events.push([0, cost], [a1, -cost], [a0 + twoPi, cost], [twoPi, -cost]);
+    } else if (a1 > twoPi) {
+      events.push([a0, cost], [twoPi, -cost], [0, cost], [a1 - twoPi, -cost]);
+    } else {
+      events.push([a0, cost], [a1, -cost]);
+    }
+  }
+  // Treat touching boundaries as intersecting (+cost before -cost at equal angle).
+  events.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let current = 0;
+  let worst = 0;
+  for (const [, delta] of events) {
+    current += delta;
+    if (current > worst) worst = current;
+  }
+  return always + worst;
+}
+
+/** Real-city facade chunks drawn by RealBuildings.tsx within FACADE_RADIUS.low.
+ * Overview counts every loaded chunk; street views sweep each chunk's conservative
+ * XZ bounding circle against the 120° frustum wedge. */
+export function realCityCost(
+  at: Vec2,
+  overview = false,
+): { drawCalls: number; triangles: number } {
+  const near = REAL_CITY_CHUNKS.filter(
+    (c) => Math.hypot(c.cx - at[0], c.cz - at[1]) < FACADE_RADIUS.low,
+  );
+  if (overview) {
+    return {
+      drawCalls: near.reduce((n, c) => n + c.calls, 0),
+      triangles: near.reduce((n, c) => n + c.tris, 0),
+    };
+  }
+  return {
+    drawCalls: worstViewCircles(
+      near.map((c) => ({ x: c.cx, z: c.cz, radius: c.radius, cost: c.calls })),
+      at,
+    ),
+    triangles: worstViewCircles(
+      near.map((c) => ({ x: c.cx, z: c.cz, radius: c.radius, cost: c.tris })),
+      at,
+    ),
+  };
+}
+
+/** Walk-in shells (WalkInShells.tsx): 5 always-on merged meshes (walls, floor,
+ * ceiling, glass, frames) plus 1 night spill mesh, plus one separate proxy mesh
+ * per venue frustum-culled around its shell. */
+const WALK_IN_MERGED_CALLS = 6;
+const WALK_IN_PROXY_ALWAYS_SEEN = 30;
+
+function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
+  const { bounds, wall, height, door, entrance, windows, props } = w.shell;
+  const holes = [
+    {
+      a: entrance[0] - door.width / 2,
+      b: entrance[0] + door.width / 2,
+      sill: 0,
+      top: door.height,
+    },
+    ...windows.map((o) => ({ a: o.x0, b: o.x1, sill: o.sill, top: o.top })),
+  ].sort((p, q) => p.a - q.a);
+  let skinBoxes = 0;
+  let cursor = bounds.x0 + wall;
+  const ix1 = bounds.x1 - wall;
+  for (const h of holes) {
+    if (h.a - cursor > 1e-3) skinBoxes++;
+    if (h.sill > 1e-3) skinBoxes++;
+    if (height - h.top > 1e-3) skinBoxes++;
+    cursor = h.b;
+  }
+  if (ix1 - cursor > 1e-3) skinBoxes++;
+  const shellTris =
+    (3 + skinBoxes + 2 + windows.length * 5 + 3) * 12 +
+    windows.length * 2 +
+    (1 + windows.length) * 8;
+  return { shellTris, proxyTris: (1 + props.length) * 12 };
+}
+
+export function walkInShellsCost(
+  at: Vec2,
+  overview = false,
+): { drawCalls: number; triangles: number } {
+  let shellTris = 0;
+  const proxies: { x: number; z: number; cost: number; tris: number }[] = [];
+  for (const w of WALK_INS) {
+    const cost = shellMeshCost(w);
+    shellTris += cost.shellTris;
+    proxies.push({
+      x: w.aperture.center[0],
+      z: w.aperture.center[1],
+      cost: 1,
+      tris: cost.proxyTris,
+    });
+  }
+  const proxyCalls = overview
+    ? proxies.length
+    : worstView(proxies, at, WALK_IN_PROXY_ALWAYS_SEEN);
+  const proxyTris = overview
+    ? proxies.reduce((n, p) => n + p.tris, 0)
+    : worstView(
+        proxies.map((p) => ({ x: p.x, z: p.z, cost: p.tris })),
+        at,
+        WALK_IN_PROXY_ALWAYS_SEEN,
+      );
+  return {
+    drawCalls: WALK_IN_MERGED_CALLS + proxyCalls,
+    triangles: shellTris + proxyTris,
+  };
+}
+
+/** TreePits.tsx: soil box (12), frame box (12), guard of 4 posts + 8 rails (144). */
+const TREE_PIT_CAPACITY = 1024;
+const TREE_PIT_TRIS = 12 + 12 + 12 * 12;
+
+export function treePitsCost(treeCount: number): {
+  drawCalls: number;
+  triangles: number;
+} {
+  const n = Math.min(TREE_PIT_CAPACITY, Math.max(0, treeCount));
+  return n === 0
+    ? { drawCalls: 0, triangles: 0 }
+    : { drawCalls: 3, triangles: n * TREE_PIT_TRIS };
+}
+
+const PLAYER_DOLL_MODELS = [
+  "doll/body-lo",
+  "doll/hair-bob-lo",
+  "doll/top-tee-lo",
+  "doll/bottom-skinny-jeans-lo",
+  "doll/shoes-platforms-lo",
+] as const;
+
+const playerDollCost = (() => {
+  let drawCalls = 0;
+  let triangles = 0;
+  for (const m of PLAYER_DOLL_MODELS) {
+    const c = MODEL_COST[m];
+    if (!c) throw new Error(`no cost for ${m}`);
+    drawCalls += c.parts;
+    triangles += c.tris;
+  }
+  return { drawCalls, triangles };
+})();
+
+/** Always-mounted static city layers omitted from plan.ts:
+ * regulation signs (plates + instanced 8-sided cylinder poles), street-name
+ * signs (2 blades per corner + poles), curb ramps (instanced boxes), outskirts
+ * (3 merged planes), city ground (1 plane), and the player doll on low tier. */
+export const STATIC_CITY_LAYERS: Readonly<
+  Record<string, { drawCalls: number; triangles: number }>
+> = {
+  "regulation-signs": {
+    drawCalls: 2,
+    triangles: regulationPoles().length * (4 + 32),
+  },
+  "street-signs": {
+    drawCalls: 2,
+    triangles: streetSignCorners().length * (8 + 32),
+  },
+  "curb-ramps": {
+    drawCalls: 1,
+    triangles: ROAD_NODES.length * 4 * 12,
+  },
+  "city-outskirts": { drawCalls: 1, triangles: 6 },
+  "city-ground": { drawCalls: 1, triangles: 2 },
+  "player-doll": playerDollCost,
+};
 
 /** The streamed city plan from where she stands on a tier: what CityScene
  * draws and what lowTierCost prices, so the two cannot drift apart.
@@ -876,34 +1085,46 @@ export function lowTierCost(
     add(growthModel(g.kind));
   }
   // Reserve one draw for the rain batch on a wet day. It draws lines only.
-  // plus one for the furniture's contact pads (CityFurniture.tsx)
-  let drawCalls = 2 + EL_DRAW_CALLS + WEAR_DRAW_CALLS + drawCallsOf(plan);
+  // plus one for the furniture's contact pads (CityFurniture.tsx).
+  // DreamBuildings is no longer mounted in CityScene.tsx (RealBuildings replaced
+  // it), so exclude its draw calls and triangles from the live total.
   const allDream = plan.dream.reduce((n, s) => n + dreamTriangles(s), 0);
-  // The overview camera can see architecture on every side of the player.
-  // Price all of it there, rather than a street camera's directional wedge.
-  const visibleDream = bays
-    ? worstViewDreamTriangles(plan.dream, at)
-    : allDream;
-  const planTriangles = trianglesOf(plan);
+  const planTriangles = trianglesOf(plan) - allDream;
+  let drawCalls =
+    2 +
+    EL_DRAW_CALLS +
+    WEAR_DRAW_CALLS +
+    (drawCallsOf(plan) - dreamDrawCalls(plan.dream));
+  const realCity = realCityCost(at, !bays);
+  const shells = walkInShellsCost(at, !bays);
+  const pits = treePitsCost(plan.trees.length);
+  drawCalls += realCity.drawCalls + shells.drawCalls + pits.drawCalls;
   // The far stand-in (standIn.ts): every building's massing in 320 m sectors
   // (one draw each), priced whole on the street and hidden inside a walk-in.
   const standIn = indoor ? 0 : standInTriangles(BUILDINGS);
   if (!indoor) drawCalls += standInSectorCount(BUILDINGS);
-  // Architecture is culled per instance: count only its most expensive view.
   let triangles =
-    planTriangles -
-    allDream +
-    visibleDream +
+    planTriangles +
+    realCity.triangles +
+    shells.triangles +
+    pits.triangles +
     EL_TRIANGLES +
     WEAR_TOTAL +
     standIn;
   const parts: Record<string, number> = {
-    plan: planTriangles - allDream,
-    dream: visibleDream,
+    plan: planTriangles,
+    "real city": realCity.triangles,
+    "walk-in shells": shells.triangles,
+    "tree-pits": pits.triangles,
     el: EL_TRIANGLES,
     wear: WEAR_TOTAL,
     standIn,
   };
+  for (const [name, layer] of Object.entries(STATIC_CITY_LAYERS)) {
+    drawCalls += layer.drawCalls;
+    triangles += layer.triangles;
+    parts[name] = layer.triangles;
+  }
   const tally = (key: string, tris: number) => {
     parts[key] = (parts[key] ?? 0) + tris;
   };
