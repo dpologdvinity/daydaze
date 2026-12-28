@@ -185,7 +185,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["museum-donations"],
   ],
   [
-    /^src\/client\/city\/(?:CityFind|cityFind|useCityFind)/,
+    /^src\/client\/city\/events\/(?:CityFind|cityFind|useCityFind)/,
     [
       "city-find-low",
       "city-find-ultra",
@@ -256,12 +256,12 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["purple-pandesal-ube", "ube-bakery-window-display"],
   ],
   [
-    /^(src\/client\/city\/FacadeCrowns\.tsx|src\/(client|game)\/city\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
+    /^(src\/client\/city\/buildings\/FacadeCrowns\.tsx|src\/(client|game)\/city\/buildings\/facadeCrowns(\.test)?\.ts|public\/models\/meshy\/halo-halo-haus\/)/,
     "halo-halo-haus-crown",
   ],
   // the East District streets' decor: the food street's canopy and awning
   [
-    /^(src\/client\/city\/MeshyDecor\.tsx|src\/game\/city\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
+    /^(src\/client\/city\/street\/MeshyDecor\.tsx|src\/game\/city\/street\/meshyDecor(\.test)?\.ts|public\/models\/meshy\/little-manila-market-street\/)/,
     [
       "little-manila-market-street",
       "little-manila-market-sidewalk",
@@ -302,7 +302,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   // skyline B: the Vesper Hotel's canopy and roof planters and the Skydeck's
   // roof pavilion
   [
-    /^(src\/game\/city\/meshyDecor(SkylineB)?(\.test)?\.ts|public\/models\/meshy\/(vesper-hotel|skydeck)\/)/,
+    /^(src\/game\/city\/street\/meshyDecor(SkylineB)?(\.test)?\.ts|public\/models\/meshy\/(vesper-hotel|skydeck)\/)/,
     [
       "vesper-hotel-canopy",
       "vesper-hotel-roof",
@@ -315,17 +315,17 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["speedway-trophy", "catwalk-trophy"],
   ],
   [
-    /^src\/client\/city\/CrowdEvents\.tsx$/,
+    /^src\/client\/city\/events\/CrowdEvents\.tsx$/,
     ["city-flashmob", "city-celebrity"],
   ],
   [
-    /^src\/(client\/city\/GridEvents\.tsx|game\/city\/(storm|blackout)\.ts)$/,
+    /^src\/(client\/city\/events\/GridEvents\.tsx|game\/city\/(?:weather\/storm|events\/blackout)\.ts)$/,
     ["city-storm", "city-blackout"],
   ],
-  [/^src\/client\/city\/Rain\.tsx$/, "city-boardwalk-rain"],
-  [/^src\/client\/city\/wetSurface\.ts$/, "city-neon-rain"],
+  [/^src\/client\/city\/weather\/Rain\.tsx$/, "city-boardwalk-rain"],
+  [/^src\/client\/city\/weather\/wetSurface\.ts$/, "city-neon-rain"],
   [
-    /^(?:src\/client\/city\/CourierMarkers\.tsx|public\/models\/courier\/classic-phone\.glb)$/,
+    /^(?:src\/client\/city\/events\/CourierMarkers\.tsx|public\/models\/courier\/classic-phone\.glb)$/,
     "courier-gallery-phone",
   ],
   [/^public\/models\/courier\/modern-phone\.glb$/, "courier-marina-phone"],
@@ -335,7 +335,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // spot placement, regulation poles, dressing and street props
   [
-    /^src\/(game\/city\/(spots|layout|poles|regulationPoles|clutter|streetPieces|dressing|furniture)(\.test)?\.ts|client\/city\/(CityFurniture|RegulationSigns)\.tsx)$/,
+    /^src\/(game\/city\/(?:(?:spots|layout)|buildings\/clutter|street\/(?:poles|regulationPoles|streetPieces|dressing|furniture))(\.test)?\.ts|client\/city\/street\/(CityFurniture|RegulationSigns)\.tsx)$/,
     [
       "spot-patisserie",
       "spot-pulse",
@@ -346,23 +346,23 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // walk-in venue rules and what the HUD and audio show inside one
   [
-    /^src\/(game\/city\/walkIns|client\/(RoomAudio|ui\/hud\/Overlay))\.tsx?$/,
+    /^src\/(game\/city\/buildings\/walkIns|client\/(RoomAudio|ui\/hud\/Overlay))\.tsx?$/,
     ["city-walk-in-karaoke", "hud-city"],
   ],
   [
-    /^src\/client\/city\/(realFacade|RealBuildings)\.tsx?$/,
+    /^src\/client\/city\/buildings\/(realFacade|RealBuildings)\.tsx?$/,
     ["city-day", "storefront-skylark", "storefront-galleria"],
   ],
   [
-    /^src\/(client\/city\/Pedestrians\.tsx|game\/city\/(pedestrians|chatGroups)(\.test)?\.ts)$/,
+    /^src\/(client\/city\/crowd\/Pedestrians\.tsx|game\/city\/crowd\/(pedestrians|chatGroups)(\.test)?\.ts)$/,
     ["city-day", "city-boardwalk-crowd"],
   ],
   [
-    /^src\/(client\/city\/SquareLife\.tsx|game\/venueFolk(\.test)?\.ts)$/,
+    /^src\/(client\/city\/crowd\/SquareLife\.tsx|game\/venueFolk(\.test)?\.ts)$/,
     "city-plaza-npc-bench",
   ],
   [
-    /^(?:src\/client\/city\/(?:FieldGames|fieldGames)|src\/game\/city\/parkGames\.ts$)/,
+    /^(?:src\/client\/city\/park\/(?:FieldGames|fieldGames)|src\/game\/city\/park\/parkGames\.ts$)/,
     [
       "park-games-menu",
       "park-games-memory",
@@ -482,7 +482,7 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
   ],
   // Beachside's Meshy decor on the boardwalk deck (art/waterfront/README.md)
   [
-    /^(src\/client\/city\/MeshyStreet\.tsx|src\/game\/city\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
+    /^(src\/client\/city\/street\/MeshyStreet\.tsx|src\/game\/city\/buildings\/(beachsideDecor|boardwalk)(\.test)?\.ts|public\/models\/meshy\/beachside\/)/,
     ["beachside-conch-shower", "beachside-shell-seat", "beachside-deck-wide"],
   ],
   // Lagoon Links' Meshy decor (art/waterfront/README.md)
@@ -1164,7 +1164,7 @@ export function pickSpotsFromDiff(
   for (const line of diffText.split(/\r?\n/)) {
     if (line.startsWith("diff --git ")) {
       inCityFile =
-        /b\/src\/game\/city\/(?:layout|spots|dressing|poles|regulationPoles|clutter|streetPieces|furniture)\.ts$/.test(
+        /b\/src\/game\/city\/(?:layout|spots|buildings\/clutter|street\/(?:dressing|poles|regulationPoles|streetPieces|furniture))\.ts$/.test(
           line,
         );
       continue;

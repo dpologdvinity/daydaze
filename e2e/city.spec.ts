@@ -1591,12 +1591,6 @@ async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
     exact: true,
   });
   await expect(provoke).toBeVisible();
-  // FightPanel is lazily mounted under React StrictMode in dev, so its
-  // simulated unmount calls stopFight() and sets the 4 s street cooldown
-  // (lastNpc). One 4.5 s jump clears that cooldown while Pedestrians clamps
-  // simulation dt to 0.25 s, keeping the pedestrian within reach.
-  await page.clock.fastForward(4500);
-  await expect(provoke).toBeVisible();
   await provoke.click();
   const bout = page.getByRole("region", { name: "Street fight" });
   await expect(bout).toBeVisible();
@@ -1623,6 +1617,34 @@ async function walkPlayerTo(page: Page, [x, z]: readonly [number, number]) {
     },
     [x, z] as const,
   );
+}
+
+// Walk toward a door portal while the clock is paused. Each fastForward(250)
+// advances one frame capped at PlayerController's MAX_CATCH_UP (0.25 s), so
+// even an injured player (0.65x speed) crosses the portal in a few frames
+// without piling up slow SwiftShader rAF ticks like runFor(50) does.
+async function walkThroughDoor(
+  page: Page,
+  target: readonly [number, number],
+  room: string,
+  timeout = 120_000,
+) {
+  await walkPlayerTo(page, target);
+  const title = roomTitle(page);
+  await expect
+    .poll(
+      async () => {
+        const text =
+          (await title.count()) > 0 ? await title.textContent() : null;
+        if (text?.includes(room)) return text;
+        await page.clock.fastForward(250);
+        return (await title.count()) > 0
+          ? ((await title.textContent()) ?? "")
+          : "";
+      },
+      { timeout },
+    )
+    .toContain(room);
 }
 
 test("street fight knockdown injures the player and persists through reload and hospital", async ({
@@ -1672,8 +1694,7 @@ test("street fight knockdown injures the player and persists through reload and 
   // Walk through the real city hospital door and confirm injury persists.
   await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
   await waitCityFrames(page);
-  await walkPlayerTo(page, [-30, -14]);
-  await pollText(page, roomTitle(page), "Daydaze Hospital");
+  await walkThroughDoor(page, [-30, -14], "Daydaze Hospital");
   await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
   await pollText(page, recovery, "Recovering");
   await expect
@@ -1688,8 +1709,7 @@ test("street fight knockdown injures the player and persists through reload and 
   expect(treatedEndsAt).toEqual(expect.any(Number));
   expect(treatedEndsAt ?? Infinity).toBeLessThan(injuredEndsAt ?? 0);
 
-  await walkPlayerTo(page, [0, 3.6]);
-  await pollText(page, roomTitle(page), "Downtown");
+  await walkThroughDoor(page, [0, 3.6], "Downtown");
   await expect(roomTitle(page)).toHaveText("Downtown");
   await pollText(page, recovery, "Recovering");
   await expect
