@@ -60,6 +60,13 @@ SOFT_TILT = math.radians(4)  # +-, per strand
 CORNER_CULL = 0.001  # m past the outer corner a root may sit
 CORNER_FADE = 0.004  # m from the corner over which length falls to 60%
 CORNER_REACH = 0.0015  # m a tip may reach past the corner (tanh-limited)
+# Each strand's root is snapped onto the upper lid edge (the lash line the
+# painted card uses) and sunk a little into the lid, so no skin shows under it
+ROOT_IN = 0.0004  # m toward the eye's center
+ROOT_DOWN = 0.0003  # m down
+# the pack's strands lie nearly flat; rooted on the lid edge they would cross
+# the eyeball, so each is swung up about its root, toward the brow
+LIFT = math.radians(24)
 SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
 
 
@@ -193,10 +200,14 @@ def scale_strands(ob, ctx, double, soft=False):
     # each eye's outer corner (the lid line runs inner to outer), as distance
     # along the outward x axis
     corners = []
-    if soft:
-        for eye, side in (("lEye", "l"), ("rEye", "r")):
-            lid = ctx.lid_line(f"helper-{side}-eyelashes-2", True)
-            corners.append(abs(lid[-1][0]))
+    lids = []
+    for side in ("l", "r"):
+        line = np.asarray(ctx.lid_line(f"helper-{side}-eyelashes-2", True))
+        corners.append(abs(line[-1][0]))
+        # a dense polyline, so the nearest sample is the nearest lid point
+        arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        along = np.linspace(0, arc[-1], 400)
+        lids.append(np.stack([np.interp(along, arc, line[:, i]) for i in range(3)], axis=1))
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
     for piece in strand_pieces(faces, len(base)):
@@ -207,6 +218,11 @@ def scale_strands(ob, ctx, double, soft=False):
         length = max(np.linalg.norm(tip - root), 1e-6)
         axis = (tip - root) / length
         outward = 1.0 if eye[0] > 0 else -1.0
+        # where this strand's root belongs: on its eye's upper lid edge
+        lid = lids[0 if eye[0] > 0 else 1]
+        edge = lid[np.linalg.norm(lid - root, axis=1).argmin()]
+        radial = (edge - eye) / np.linalg.norm(edge - eye)
+        snap = edge - radial * ROOT_IN - np.array([0.0, 0.0, ROOT_DOWN]) - root
         stretch, widen, tilt = LENGTHEN, WIDEN, None
         if soft:
             corner = corners[0 if eye[0] > 0 else 1]
@@ -249,9 +265,15 @@ def scale_strands(ob, ctx, double, soft=False):
                 room = corner + CORNER_REACH - outward * root[0]
                 shrink = min(1.0, max(room, 0.0) / max(reach, 1e-9))
 
-            def place(p, shape=shape, shrink=shrink):
+            # the axis that swings the strand toward straight up
+            swing = np.cross(axis, [0.0, 0.0, 1.0])
+            swing = swing / max(np.linalg.norm(swing), 1e-9)
+
+            def place(p, shape=shape, shrink=shrink, swing=swing):
                 q = shape(p)
-                return root + (q - root) * shrink
+                rel = q - root
+                q = root + rel * math.cos(LIFT) + np.cross(swing, rel) * math.sin(LIFT) + np.outer(rel @ swing, swing) * (1 - math.cos(LIFT))
+                return root + (q - root) * shrink + snap
 
             index = {v: len(out_v) + i for i, v in enumerate(piece)}
             out_v.extend(place(pts))
