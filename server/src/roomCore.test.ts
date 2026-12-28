@@ -1539,3 +1539,37 @@ test("rejected wall-clip and post-gap step-cap moves send authoritative delta ba
   assert.equal(gapResync.length, 1);
   assert.deepEqual(gapResync[0]?.entity, legal);
 });
+
+test("same-venue L-path corner turn succeeds around an outdoor blocker and respects budget", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("walker");
+  clock.t = 0;
+  // [-34, 14] -> [-30, 18] straight sweep hits [-32, 16]; L-path via [-34, 18] is clear (8 m).
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -34, z: 14, timestamp: 1 })),
+  );
+  // Only ~2 m earned (4 m burst + 2 m = 6 m < 8 m cornerDist): rejected.
+  clock.t = 20;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 2 })),
+  );
+  assert.equal(room.entity("walker")?.x, -34);
+
+  // After 100 ms (10 m earned + 4 m burst = 14 m >= 8 m): accepted via L-path.
+  clock.t = 100;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 3 })),
+  );
+  assert.equal(room.entity("walker")?.x, -30);
+  assert.equal(room.entity("walker")?.z, 18);
+
+  // Another player leaving after the grace window prunes expired snapshots.
+  join("other");
+  room.handle("other", update(entity("other", { x: 0, z: 0, timestamp: 1 })));
+  room.leave("walker");
+  clock.t += CITY_RECONNECT_GRACE_MS + 1;
+  room.leave("other");
+});
