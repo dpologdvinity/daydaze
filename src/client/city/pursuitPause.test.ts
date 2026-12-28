@@ -34,8 +34,20 @@ describe("hasBlockingDialog", () => {
     document.body.innerHTML = '<dialog aria-label="Credits"></dialog>';
     assert.equal(hasBlockingDialog(document), false);
 
+    document.body.innerHTML =
+      '<dialog role="dialog" aria-label="Credits"></dialog>';
+    assert.equal(hasBlockingDialog(document), false);
+
     document.body.innerHTML = '<dialog open aria-label="Credits"></dialog>';
     assert.equal(hasBlockingDialog(document), true);
+
+    document.body.innerHTML =
+      '<dialog open role="dialog" aria-label="Credits"></dialog>';
+    assert.equal(hasBlockingDialog(document), true);
+
+    document.body.innerHTML =
+      '<dialog open aria-modal="false" aria-label="Hint"></dialog>';
+    assert.equal(hasBlockingDialog(document), false);
   });
 
   test("ignores non-modal ARIA dialogs", () => {
@@ -135,6 +147,34 @@ describe("gatePursuitTick", () => {
         dialogOpen: false,
       }),
       { run: false, previous: 1100, resetCapture: true, pauseMs: 0 },
+    );
+  });
+
+  test("preserves pause duration across hidden ticks while a single-player dialog is open", () => {
+    assert.deepEqual(
+      gatePursuitTick({
+        previous: 1000,
+        now: 6000,
+        maxDtMs: 150,
+        ready: true,
+        hidden: true,
+        online: false,
+        dialogOpen: true,
+      }),
+      { run: false, previous: 6000, resetCapture: true, pauseMs: 5000 },
+    );
+
+    assert.deepEqual(
+      gatePursuitTick({
+        previous: 1000,
+        now: 6000,
+        maxDtMs: 150,
+        ready: true,
+        hidden: true,
+        online: true,
+        dialogOpen: true,
+      }),
+      { run: false, previous: 6000, resetCapture: true, pauseMs: 0 },
     );
   });
 

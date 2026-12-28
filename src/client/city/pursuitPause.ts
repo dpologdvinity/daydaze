@@ -1,9 +1,9 @@
 // Pauses single-player police pursuit while a blocking UI dialog is open,
 // keeping pursuit timers and cooldowns from jumping across the paused span.
 
-/** Matches modal dialogs while ignoring non-modal HUD hints like onboarding. */
+/** Matches modal dialogs while ignoring non-modal hints and closed native dialogs. */
 export const BLOCKING_DIALOG_SELECTOR =
-  '[role="dialog"]:not([aria-modal="false"]), dialog[open]';
+  '[role="dialog"]:not(dialog):not([aria-modal="false"]), dialog[open]:not([aria-modal="false"])';
 
 export interface PursuitTickInput {
   previous: number;
@@ -29,15 +29,16 @@ export function hasBlockingDialog(
 /** Decide whether a pursuit tick should advance, or pause without losing state. */
 export function gatePursuitTick(input: PursuitTickInput): PursuitTickGate {
   const elapsed = Math.max(0, input.now - input.previous);
+  const pauseMs = !input.online && input.dialogOpen ? elapsed : 0;
   if (!input.ready || input.hidden) {
-    return { run: false, previous: input.now, resetCapture: true, pauseMs: 0 };
+    return { run: false, previous: input.now, resetCapture: true, pauseMs };
   }
   if (!input.online && input.dialogOpen) {
     return {
       run: false,
       previous: input.now,
       resetCapture: false,
-      pauseMs: elapsed,
+      pauseMs,
     };
   }
   return {

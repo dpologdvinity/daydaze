@@ -76,17 +76,13 @@ export function PlayerPursuit({ player }: { player: Player }) {
         ready,
         hidden,
         online: ONLINE,
-        dialogOpen:
-          ready &&
-          !hidden &&
-          !ONLINE &&
-          hasBlockingDialog(canvas.ownerDocument),
+        dialogOpen: !ONLINE && hasBlockingDialog(canvas.ownerDocument),
       });
       previous = gate.previous;
       if (!gate.run) {
         if (gate.resetCapture) captureMs = 0;
-        else {
-          walk.current.speed = 0;
+        else walk.current.speed = 0;
+        if (gate.pauseMs > 0) {
           if (intervention) intervention.until += gate.pauseMs;
           if (nextDispatch > prev) nextDispatch += gate.pauseMs;
         }
