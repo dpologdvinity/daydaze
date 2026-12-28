@@ -25,7 +25,7 @@ test("the facade props keep the low tier inside its budget everywhere", () => {
     for (let z = -320; z <= 368; z += 32) {
       const at: Vec2 = [x, z];
       const cost = lowTierCost(at, true, FACADE);
-      assert.ok(cost.drawCalls <= 355, `${cost.drawCalls} draw calls at ${at}`);
+      assert.ok(cost.drawCalls <= 335, `${cost.drawCalls} draw calls at ${at}`);
       if (cost.triangles > worst.tris) worst = { tris: cost.triangles, at };
     }
   assert.ok(worst.tris < 695_000, `${worst.tris} triangles at ${worst.at}`);
@@ -36,6 +36,6 @@ test("the Beachside vietnam-drinks-cart view prices the cart and stays within th
   const props = meshyStreetCost(at, [...STREET_PROPS, ...FACADE]);
   assert.ok(props.byModel["meshy/street/vietnam-drinks-cart-lo"] > 0);
   const cost = lowTierCost(at, true, FACADE);
-  assert.ok(cost.drawCalls <= 290, `${cost.drawCalls} draw calls at ${at}`);
+  assert.ok(cost.drawCalls <= 270, `${cost.drawCalls} draw calls at ${at}`);
   assert.ok(cost.triangles < 420_000, `${cost.triangles} triangles at ${at}`);
 });

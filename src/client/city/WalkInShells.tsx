@@ -4,12 +4,16 @@
 // placed by the registry in game/city/walkIns.ts so they line up with the
 // facade openings realFacade.ts leaves and the walls the walker stops at.
 // All shells merge into one mesh per material (WALK_IN_DRAW_CALLS), built
-// once; the furnishing proxies are one small mesh per venue, hidden while
-// WalkInInteriors draws that venue's real room inside the shell.
-import { useEffect, useMemo, type JSX } from "react";
+// once; all venues' furnishing proxies share one merged mesh whose index
+// buffer hides venues while WalkInInteriors draws their real rooms inside.
+import { useEffect, useLayoutEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { WALK_INS, type WalkIn } from "../../game/city/walkIns.ts";
+import {
+  compactProxyIndices,
+  type ProxyIndexRange,
+} from "../../game/city/walkInShells.ts";
 import { surface } from "./worldTexture.ts";
 import {
   WARM,
@@ -19,7 +23,6 @@ import {
   spillAt,
 } from "../rooms/shared/interiorFill.ts";
 import { SKY_UNIFORMS, useDaylight } from "./daylight.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
 import { mountedInteriors } from "./WalkInInteriors.tsx";
 
 /** The floor's top sits a centimeter under the room's own floor (y = 0),
@@ -187,7 +190,7 @@ function shellParts(w: WalkIn, into: Parts): void {
 }
 
 /** Every shell merged per material, built once and shared; the furnishing
- * proxies per venue, so a mounted room can hide its own. */
+ * proxies merge into one indexed mesh so mounted rooms hide by index range. */
 function buildShells() {
   const parts: Parts = {
     walls: [],
@@ -204,11 +207,28 @@ function buildShells() {
     if (!g) throw new Error("walk-in shell pieces did not merge");
     return g;
   };
-  const props: { venue: RoomId; geometry: THREE.BufferGeometry }[] = [];
+  const propParts: THREE.BufferGeometry[] = [];
+  const propRanges: ProxyIndexRange[] = [];
+  let indexCursor = 0;
   for (const w of WALK_INS) {
     shellParts(w, parts);
-    props.push({ venue: w.venue, geometry: merged(parts.props.splice(0)) });
+    let count = 0;
+    for (const piece of parts.props) {
+      const idx = piece.getIndex();
+      count += idx ? idx.count : piece.getAttribute("position").count;
+    }
+    propRanges.push({ venue: w.venue, start: indexCursor, count });
+    indexCursor += count;
+    propParts.push(...parts.props.splice(0));
   }
+  const propsGeometry = merged(propParts);
+  const idx = propsGeometry.getIndex();
+  if (!idx) throw new Error("walk-in proxy geometry must be indexed");
+  const arr = idx.array;
+  if (!(arr instanceof Uint16Array) && !(arr instanceof Uint32Array))
+    throw new Error("walk-in proxy index must be Uint16 or Uint32");
+  const fullIndices =
+    arr instanceof Uint32Array ? new Uint32Array(arr) : new Uint16Array(arr);
   return {
     walls: merged(parts.walls),
     floor: merged(parts.floor),
@@ -216,7 +236,12 @@ function buildShells() {
     glass: merged(parts.glass),
     frames: merged(parts.frames),
     spill: merged(parts.spill),
-    props,
+    props: {
+      geometry: propsGeometry,
+      index: idx,
+      fullIndices,
+      ranges: propRanges,
+    },
   };
 }
 
@@ -281,11 +306,22 @@ export function WalkInShells(): JSX.Element {
     }),
     [],
   );
+  const hasVisibleProps = geometry.props.ranges.some(
+    (r) => !mounted.includes(r.venue),
+  );
+  useLayoutEffect(() => {
+    const { geometry: g, index, fullIndices, ranges } = geometry.props;
+    const out = index.array;
+    if (!(out instanceof Uint16Array) && !(out instanceof Uint32Array)) return;
+    const count = compactProxyIndices(out, fullIndices, ranges, mounted);
+    index.needsUpdate = true;
+    g.setDrawRange(0, count);
+  }, [geometry, mounted]);
   useEffect(
     () => () => {
       const { props, ...merged } = geometry;
       for (const g of Object.values(merged)) g.dispose();
-      for (const p of props) p.geometry.dispose();
+      props.geometry.dispose();
       // our filled copies go; the box-mapped originals are shared and cached
       for (const m of Object.values(materials)) m.dispose();
     },
@@ -309,17 +345,14 @@ export function WalkInShells(): JSX.Element {
         material={materials.ceiling}
         castShadow
       />
-      {geometry.props.map(({ venue, geometry: g }) => (
-        <mesh
-          key={venue}
-          geometry={g}
-          material={materials.props}
-          // a mounted room has its own counter and tables
-          visible={!mounted.includes(venue)}
-          castShadow
-          receiveShadow
-        />
-      ))}
+      <mesh
+        geometry={geometry.props.geometry}
+        material={materials.props}
+        // a mounted room has its own counter and tables
+        visible={hasVisibleProps}
+        castShadow
+        receiveShadow
+      />
       <mesh
         geometry={geometry.glass}
         material={materials.glass}
