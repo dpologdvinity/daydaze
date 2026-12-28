@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Consignment } from "../../game/economy/consign.ts";
-import { encodeGalleryPot } from "../../game/economy/consignSync.ts";
+import {
+  encodeGalleryPot,
+  MAX_PEER_POT_SENDERS,
+} from "../../game/economy/consignSync.ts";
 import { GLAZES, scorePot, TARGETS } from "../../game/minigames/pottery.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import {
@@ -119,7 +122,8 @@ describe("galleryPots listener", () => {
     fake.emitGame("peer-2", encoded);
     assert.equal(galleryPots.get().peers.has("peer-2"), false);
 
-    // Clears leaving peer.
+    // Clears leaving peer; leaving an unknown peer is a no-op.
+    fake.emitLeave("unknown");
     fake.emitLeave("peer-1");
     assert.equal(galleryPots.get().peers.has("peer-1"), false);
 
@@ -128,6 +132,13 @@ describe("galleryPots listener", () => {
     fake.emitProfile("peer-3");
     assert.equal(fake.sent.length, 1);
     assert.equal(fake.sent[0]?.to, "peer-3");
+
+    // Profile arrival outside gallery sends nothing.
+    fake.sent.length = 0;
+    fake.setRoom("city");
+    fake.emitProfile("peer-4");
+    assert.equal(fake.sent.length, 0);
+    fake.setRoom("gallery");
 
     // Snapshot to non-gallery room clears state and does not send.
     fake.emitGame("peer-3", encoded);
@@ -156,5 +167,43 @@ describe("galleryPots listener", () => {
     fake.setRoom("city");
     broadcastGalleryPots([makePiece(40)], fake.session);
     assert.equal(fake.sent.length, 0);
+
+    // Null session is a no-op.
+    broadcastGalleryPots([makePiece(40)], null);
+  });
+
+  it("caps broadcasts at MAX_PEER_POT_SENDERS and skips unencodable pieces", () => {
+    const fake = createFakeSession("gallery");
+    fake.remotePlayers.clear();
+    for (let i = 0; i < MAX_PEER_POT_SENDERS + 2; i++) {
+      fake.remotePlayers.set(`peer-${i}`, {});
+    }
+    const invalidPiece: Consignment = {
+      ...makePiece(40),
+      price: -1,
+    };
+    const stop = listenForGalleryPots({
+      session: fake.session,
+      getPieces: () => [invalidPiece, makePiece(50)],
+      getMutes: () => [],
+    });
+    assert.equal(fake.sent.length, MAX_PEER_POT_SENDERS);
+    stop();
+  });
+
+  it("no-ops offline or with null session and handles default getters safely", () => {
+    const noopOffline = listenForGalleryPots();
+    noopOffline();
+    const noopNull = listenForGalleryPots({ session: null });
+    noopNull();
+
+    const fake = createFakeSession("gallery");
+    const piece = makePiece(64);
+    const encoded = encodeGalleryPot({ k: "gp", s: 0, piece });
+    assert.ok(encoded !== null);
+    const stop = listenForGalleryPots({ session: fake.session });
+    fake.emitGame("peer-1", encoded);
+    assert.equal(galleryPots.get().peers.get("peer-1")?.[0]?.price, 64);
+    stop();
   });
 });

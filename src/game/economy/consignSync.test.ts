@@ -141,6 +141,24 @@ describe("consignSync codec", () => {
           pot: {
             ...piece.pot,
             clay: {
+              left: Array<number>(8).fill(0.4),
+              right: Array<number>(8).fill(0.4),
+              height: 2.0,
+            },
+          },
+        },
+      }),
+      null,
+    );
+    assert.equal(
+      encodeGalleryPot({
+        k: "gp",
+        s: 0,
+        piece: {
+          ...piece,
+          pot: {
+            ...piece.pot,
+            clay: {
               left: Array<number>(8).fill(0.95),
               right: Array<number>(8).fill(0.95),
               height: 1.5,
@@ -271,6 +289,24 @@ describe("consignSync state", () => {
     assert.equal(next1.get("peer-a")?.[0]?.price, 15);
     assert.equal(next2.get("peer-a")?.[0]?.price, 70);
 
+    const clearedUnknown = applyGalleryPotMessage(initial, "missing", {
+      k: "gp",
+      s: 0,
+    });
+    assert.equal(clearedUnknown.size, 0);
+
+    const twoSlots = applyGalleryPotMessage(next2, "peer-a", {
+      k: "gp",
+      s: 1,
+      piece: p0,
+    });
+    const clearedOne = applyGalleryPotMessage(twoSlots, "peer-a", {
+      k: "gp",
+      s: 0,
+    });
+    assert.equal(clearedOne.get("peer-a")?.[0], null);
+    assert.equal(clearedOne.get("peer-a")?.[1]?.price, 15);
+
     const cleared = applyGalleryPotMessage(next2, "peer-a", { k: "gp", s: 0 });
     assert.equal(cleared.has("peer-a"), false);
   });
@@ -321,5 +357,10 @@ describe("consignSync state", () => {
         ["peer-b", 0, 48],
       ],
     );
+
+    const single = selectDisplayPots(
+      new Map<string, (Consignment | null)[]>([["peer-a", [pA, null, null]]]),
+    );
+    assert.equal(single.length, 1);
   });
 });
