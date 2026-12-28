@@ -71,10 +71,15 @@ const INTEREST_SLACK = 10;
  * fastest road car (95 m/s), matching streetNote.ts.
  */
 export const MAX_CITY_SPEED = 100;
-/** Small per-update distance slack (m) for packet jitter and exiting a car. */
+/** Bounded burst credit (m) for packet jitter and exiting a car. */
 export const CITY_STEP_SLACK = 4;
 /** Hard cap (m) on a single city update even after an idle gap. */
 export const MAX_CITY_STEP = 100;
+/**
+ * How long (ms) after leaving the city a player's last server-accepted
+ * position stays trusted for reconnecting inside a walk-in.
+ */
+export const CITY_RECONNECT_GRACE_MS = 60_000;
 
 /**
  * Who is joining, as the gateway vouched for them; `look` is validated on join.
@@ -127,6 +132,8 @@ type Occupant = {
   entity: EntityDelta | null;
   /** Server clock (ms) when `entity` was last accepted. */
   lastMoveAt: number | null;
+  /** Remaining burst credit (m) for accumulated city speed validation. */
+  cityBudget: number;
   /** The venue the accepted position is in (see RoomCore.venues). */
   venue: RoomId;
   invalid: number;
@@ -145,6 +152,15 @@ export class RoomCore {
   // shortcut: blocks and bans live as long as the room copy; the gateway re-applies stored ones on join.
   private readonly blocked = new Set<string>();
   private readonly banned = new Set<string>();
+  /**
+   * Recently departed occupants' last server-accepted city positions, so a
+   * reconnect inside a walk-in can resume safely without allowing untrusted
+   * direct interior teleports.
+   */
+  private readonly lastTrustedCity = new Map<
+    string,
+    { pos: Vec2; at: number }
+  >();
   private readonly chatLog: ChatLine[] = [];
   private readonly movement = createRateLimiter(MOVEMENT_LIMIT);
   private readonly accountChat = createRateLimiter(ACCOUNT_CHAT_LIMIT);
@@ -282,6 +298,14 @@ export class RoomCore {
   leave(id: string): void {
     const occupant = this.occupants.get(id);
     if (!occupant) return;
+    const now = this.now();
+    this.pruneTrustedCity(now);
+    if (this.roomId === "city" && occupant.entity && !this.banned.has(id)) {
+      this.lastTrustedCity.set(id, {
+        pos: [occupant.entity.x, occupant.entity.z],
+        at: now,
+      });
+    }
     this.occupants.delete(id);
     // the owner going out closes up: visitors go home too
     if (id === this.owner) {
@@ -334,7 +358,18 @@ export class RoomCore {
           message.entity.z,
           now,
         );
-        if (!pos) return;
+        if (!pos) {
+          // Send back the server's authoritative entity so the client can
+          // resync after a rejected sweep, wall clip, or post-gap jump.
+          if (occupant.entity) {
+            this.sendTo(occupant, {
+              type: "delta",
+              roomId: this.roomId,
+              entity: occupant.entity,
+            });
+          }
+          return;
+        }
         const [x, z] = pos;
         occupant.entity = { ...message.entity, id, x, z };
         occupant.lastMoveAt = now;
@@ -517,6 +552,7 @@ export class RoomCore {
    */
   enforceBan(targetId: string): boolean {
     this.banned.add(targetId);
+    this.lastTrustedCity.delete(targetId);
     const target = this.occupants.get(targetId);
     if (target) this.disconnect(target, "banned");
     return target !== undefined;
@@ -587,6 +623,7 @@ export class RoomCore {
       close,
       entity: null,
       lastMoveAt: null,
+      cityBudget: CITY_STEP_SLACK,
       venue: this.roomId,
       invalid: 0,
       seen: new Set(),
@@ -595,9 +632,9 @@ export class RoomCore {
 
   /**
    * Validates a proposed city position against walkable surfaces, static
-   * blockers, and a bounded swept step check; non-city rooms clamp to their
-   * room polygon. Returns null when a city move is rejected so the occupant
-   * keeps their last legal position and venue.
+   * blockers, and an accumulated time-based speed budget with bounded burst
+   * credit. Non-city rooms clamp to their room polygon. Returns null when a
+   * city move is rejected so the occupant keeps their last legal position.
    */
   private acceptPosition(
     occupant: Occupant,
@@ -606,13 +643,44 @@ export class RoomCore {
     now: number,
   ): Vec2 | null {
     if (this.roomId !== "city") return clampToWalkable(this.walkable, [x, z]);
-    const from: Vec2 | null = occupant.entity
-      ? [occupant.entity.x, occupant.entity.z]
-      : null;
-    const dtSeconds =
-      occupant.lastMoveAt === null ? 0 : (now - occupant.lastMoveAt) / 1000;
     const to: Vec2 = [x, z];
-    return isCityMoveLegal(from, to, dtSeconds) ? to : null;
+    if (!occupant.entity) {
+      const saved = this.lastTrustedCity.get(occupant.id);
+      this.lastTrustedCity.delete(occupant.id);
+      if (!isValidCityPoint(to)) return null;
+      const toVenue = walkInVenueAt(to[0], to[1]);
+      if (toVenue === null) return to;
+      if (
+        saved &&
+        now - saved.at <= CITY_RECONNECT_GRACE_MS &&
+        walkInVenueAt(saved.pos[0], saved.pos[1]) === toVenue &&
+        Math.hypot(to[0] - saved.pos[0], to[1] - saved.pos[1]) <=
+          CITY_STEP_SLACK
+      )
+        return to;
+      return null;
+    }
+    const from: Vec2 = [occupant.entity.x, occupant.entity.z];
+    const dtSeconds =
+      occupant.lastMoveAt === null
+        ? 0
+        : Math.max(0, (now - occupant.lastMoveAt) / 1000);
+    const available = Math.min(
+      MAX_CITY_STEP,
+      occupant.cityBudget + MAX_CITY_SPEED * dtSeconds,
+    );
+    const cost = cityMoveCost(from, to, available);
+    if (cost === null) return null;
+    occupant.cityBudget = Math.min(CITY_STEP_SLACK, available - cost);
+    return to;
+  }
+
+  /** Removes expired reconnect snapshots from `lastTrustedCity`. */
+  private pruneTrustedCity(now: number): void {
+    for (const [id, entry] of this.lastTrustedCity) {
+      if (now - entry.at > CITY_RECONNECT_GRACE_MS)
+        this.lastTrustedCity.delete(id);
+    }
   }
 
   /**
@@ -733,31 +801,51 @@ function isValidCityPoint(p: Vec2): boolean {
 }
 
 /**
- * Checks whether a city move from `from` to `to` over `dtSeconds` is legal:
- * destination must be on a walkable surface and unblocked; initial spawns may
- * not land straight inside a walk-in; subsequent moves must stay within the
- * bounded step budget and sweep clear of walls/blockers at <= BODY_RADIUS
- * intervals (smallest walk-in wall is 0.2 m, expanded by 0.35 m each side).
+ * Returns true when the straight segment from `from` to `to` stays on valid,
+ * unblocked city surfaces at <= BODY_RADIUS intervals (smallest walk-in wall
+ * is 0.2 m, expanded by 0.35 m each side).
  */
-function isCityMoveLegal(
-  from: Vec2 | null,
-  to: Vec2,
-  dtSeconds: number,
-): boolean {
-  if (!isValidCityPoint(to)) return false;
-  if (from === null) return walkInVenueAt(to[0], to[1]) === null;
+function isSegmentClear(from: Vec2, to: Vec2): boolean {
   const dx = to[0] - from[0];
   const dz = to[1] - from[1];
   const distance = Math.hypot(dx, dz);
-  const maxStep = Math.min(
-    MAX_CITY_STEP,
-    CITY_STEP_SLACK + MAX_CITY_SPEED * Math.max(0, dtSeconds),
-  );
-  if (distance > maxStep) return false;
   const steps = Math.max(1, Math.ceil(distance / BODY_RADIUS));
   for (let i = 1; i < steps; i++) {
     const t = i / steps;
     if (!isValidCityPoint([from[0] + dx * t, from[1] + dz * t])) return false;
   }
   return true;
+}
+
+/**
+ * Checks whether a city move from `from` to `to` fits within `available`
+ * distance budget and avoids walls/blockers. If the straight sweep clips an
+ * obstacle within the same venue (e.g. a corner turn between updates), checks
+ * the two axis-aligned L-paths within the same budget. Returns the distance
+ * consumed, or null if the move is illegal.
+ */
+function cityMoveCost(from: Vec2, to: Vec2, available: number): number | null {
+  if (!isValidCityPoint(to)) return null;
+  const distance = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  if (distance > available) return null;
+  if (isSegmentClear(from, to)) return distance;
+  // Allow same-venue L-path recovery for legitimate turns around blockers,
+  // never for crossing between outdoor city and a walk-in interior.
+  if (walkInVenueAt(from[0], from[1]) !== walkInVenueAt(to[0], to[1]))
+    return null;
+  const cornerDist = Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]);
+  if (cornerDist > available) return null;
+  const corners: Vec2[] = [
+    [from[0], to[1]],
+    [to[0], from[1]],
+  ];
+  for (const corner of corners) {
+    if (
+      isValidCityPoint(corner) &&
+      isSegmentClear(from, corner) &&
+      isSegmentClear(corner, to)
+    )
+      return cornerDist;
+  }
+  return null;
 }

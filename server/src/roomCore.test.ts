@@ -15,6 +15,7 @@ import {
   walkInVenueAt,
 } from "../../src/game/city/buildings/walkIns.ts";
 import {
+  CITY_RECONNECT_GRACE_MS,
   CITY_STEP_SLACK,
   INTEREST_RADIUS,
   MAX_CITY_SPEED,
@@ -1335,4 +1336,240 @@ test("an owner can update the aquarium that visitors see, but visitors cannot ch
     ofType(visitor.received, "home").at(-1)?.home.aquascape,
     next.aquascape,
   );
+});
+
+test("city speed budget accumulates over time with bounded burst credit", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const driver = join("driver");
+  clock.t = 0;
+  room.handle("driver", update(entity("driver", { x: 0, z: 0, timestamp: 1 })));
+
+  // First 100 ms: earns 10 m plus full burst credit (CITY_STEP_SLACK = 4 m) = 14 m available.
+  assert.equal(CITY_STEP_SLACK, 4);
+  clock.t = 100;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 14, z: 0, timestamp: 2 })),
+  );
+  assert.equal(room.entity("driver")?.x, 14);
+
+  // Next 100 ms: burst credit is spent, so only 10 m is earned (14 m rejected).
+  clock.t = 200;
+  driver.received.length = 0;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 28, z: 0, timestamp: 3 })),
+  );
+  assert.equal(room.entity("driver")?.x, 14);
+  // Sender receives authoritative delta back to resync after rejection.
+  const resync = ofType(driver.received, "delta");
+  assert.equal(resync.length, 1);
+  assert.equal(resync[0]?.entity.x, 14);
+
+  // Moving strictly within the earned 10 m succeeds.
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 24, z: 0, timestamp: 4 })),
+  );
+  assert.equal(room.entity("driver")?.x, 24);
+});
+
+test("trusted reconnect inside a walk-in succeeds within grace window and rejects untrusted/expired", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const a = join("a");
+  clock.t = 0;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.outside[0],
+        z: firstWalkIn.outside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  clock.t = 400;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  clock.t = 800;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 3,
+      }),
+    ),
+  );
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+  a.received.length = 0;
+
+  // Disconnect and reconnect inside the grace window at the same interior spot.
+  room.leave("a");
+  clock.t += 5_000;
+  join("a");
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 4,
+      }),
+    ),
+  );
+  assert.ok(room.entity("a"));
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+
+  // After the grace window expires, direct interior spawn is rejected again.
+  room.leave("a");
+  clock.t += CITY_RECONNECT_GRACE_MS + 1;
+  join("a");
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 5,
+      }),
+    ),
+  );
+  assert.equal(room.entity("a"), null);
+  assert.deepEqual(room.venues(), { a: "city" });
+
+  // Banned players lose their trusted reconnect snapshot.
+  join("b");
+  clock.t += 100;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.outside[0],
+        z: firstWalkIn.outside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  clock.t += 400;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  clock.t += 800;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 3,
+      }),
+    ),
+  );
+  room.enforceBan("b");
+  assert.equal(room.entity("b"), null);
+});
+
+test("rejected wall-clip and post-gap step-cap moves send authoritative delta back to sender", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const a = join("a");
+  clock.t = 0;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallOutside[0],
+        z: firstWalkIn.wallOutside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  const legal = room.entity("a");
+  assert.ok(legal);
+  a.received.length = 0;
+
+  // Wall clip is rejected and sends back the last accepted delta.
+  clock.t = 1000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallInside[0],
+        z: firstWalkIn.wallInside[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), legal);
+  const wallResync = ofType(a.received, "delta");
+  assert.equal(wallResync.length, 1);
+  assert.deepEqual(wallResync[0]?.entity, legal);
+
+  // Post-gap jump beyond MAX_CITY_STEP is also rejected with a resync delta.
+  a.received.length = 0;
+  clock.t += 60_000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: legal.x + MAX_CITY_STEP + 10,
+        z: legal.z,
+        timestamp: 3,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), legal);
+  const gapResync = ofType(a.received, "delta");
+  assert.equal(gapResync.length, 1);
+  assert.deepEqual(gapResync[0]?.entity, legal);
+});
+
+test("same-venue L-path corner turn succeeds around an outdoor blocker and respects budget", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("walker");
+  clock.t = 0;
+  // [-34, 14] -> [-30, 18] straight sweep hits [-32, 16]; L-path via [-34, 18] is clear (8 m).
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -34, z: 14, timestamp: 1 })),
+  );
+  // Only ~2 m earned (4 m burst + 2 m = 6 m < 8 m cornerDist): rejected.
+  clock.t = 20;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 2 })),
+  );
+  assert.equal(room.entity("walker")?.x, -34);
+
+  // After 100 ms (10 m earned + 4 m burst = 14 m >= 8 m): accepted via L-path.
+  clock.t = 100;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 3 })),
+  );
+  assert.equal(room.entity("walker")?.x, -30);
+  assert.equal(room.entity("walker")?.z, 18);
+
+  // Another player leaving after the grace window prunes expired snapshots.
+  join("other");
+  room.handle("other", update(entity("other", { x: 0, z: 0, timestamp: 1 })));
+  room.leave("walker");
+  clock.t += CITY_RECONNECT_GRACE_MS + 1;
+  room.leave("other");
 });
