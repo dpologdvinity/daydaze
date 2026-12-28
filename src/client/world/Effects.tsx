@@ -22,7 +22,7 @@ import {
   PlayerDepthOfField,
 } from "../effects/FilmCameraPost.tsx";
 import { AutoExposure } from "./AutoExposure.tsx";
-import { useDaylight } from "../city/daylight.ts";
+import { useDaylight } from "../city/weather/daylight.ts";
 import type { Player } from "./PlayerController.tsx";
 
 /**

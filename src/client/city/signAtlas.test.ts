@@ -8,7 +8,7 @@ import {
   SIGN_ROWS,
   VENUE_SIGN_TEXTS,
   signCell,
-} from "./realFacade.ts";
+} from "./buildings/realFacade.ts";
 
 test("every venue's sign text has a light cell in the atlas", () => {
   for (const b of BUILDINGS)

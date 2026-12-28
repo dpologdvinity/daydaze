@@ -34,7 +34,7 @@ import { getBuzz } from "../effects/drunk.ts";
 import { getMeters } from "../effects/high.ts";
 import { strongest } from "../../game/effects/substances.ts";
 import { CarMesh } from "../rooms/speedway/CarMesh.tsx";
-import { courierDesk } from "../city/courierDesk.ts";
+import { courierDesk } from "../city/events/courierDesk.ts";
 import { driving } from "../world/driving.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import {
@@ -51,7 +51,7 @@ import { keepSeat } from "./ride.ts";
 import { seatedHold } from "../../game/dance/seatActions.ts";
 import { useJetTarget } from "../rooms/waterpark/jetTargets.ts";
 import { reactionClip } from "../../game/social/reactions.ts";
-import { walkInVenueAt } from "../../game/city/walkIns.ts";
+import { walkInVenueAt } from "../../game/city/buildings/walkIns.ts";
 import { fighting } from "../fight/state.ts";
 import { coldDesk } from "../world/cold.ts";
 import { reactingNow } from "../world/reaction.ts";

@@ -1,4 +1,4 @@
-// Generates src/game/city/realCityCosts.generated.ts from the live
+// Generates src/game/city/buildings/realCityCosts.generated.ts from the live
 // realFacade.ts chunk builder so pure budget logic in src/game/ can price
 // real-city facade chunks without importing three.js.
 import { writeFileSync } from "node:fs";
@@ -10,10 +10,13 @@ import {
   CHUNK,
   chunkGeometry,
   chunkKey,
-} from "../src/client/city/realFacade.ts";
+} from "../src/client/city/buildings/realFacade.ts";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
-const dest = resolve(root, "src/game/city/realCityCosts.generated.ts");
+const dest = resolve(
+  root,
+  "src/game/city/buildings/realCityCosts.generated.ts",
+);
 
 const byChunk = new Map<string, Building[]>();
 for (const b of BUILDINGS) {

@@ -14,7 +14,7 @@ import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { windowSky } from "../../game/city/daylight.ts";
+import { windowSky } from "../../game/city/weather/daylight.ts";
 import { FOOD_VENUES } from "../../game/food/venues.ts";
 import {
   CARVING,
@@ -27,8 +27,8 @@ import {
   TABLE,
   VIDEOKE,
 } from "../../game/venues/outdoors/kamayanHall.ts";
-import { meshyDir } from "../../game/city/meshyModels.ts";
-import { useDaylight } from "../city/daylight.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
+import { useDaylight } from "../city/weather/daylight.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 import { useReducedMotion } from "../motion.ts";
 import { Kitchen } from "./kamayan/Stove.tsx";

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { WALK_INS, cityPoint } from "../../../game/city/walkIns.ts";
+import { WALK_INS, cityPoint } from "../../../game/city/buildings/walkIns.ts";
 import { WHEEL_SEAT_LOCAL, WHEEL_SEAT_YAW, wheelSeatWorld } from "./seat.ts";
 
 function angleDiff(a: number, b: number): number {

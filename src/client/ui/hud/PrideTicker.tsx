@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { nextPrideNightIn } from "../../../game/events/prideNight.ts";
-import { prideClock } from "../../city/eventClocks.ts";
+import { prideClock } from "../../city/events/eventClocks.ts";
 
 const mmss = (s: number) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

@@ -7,7 +7,7 @@
 // dimming (`dimMeshes`) never touches a shared one.
 
 import * as THREE from "three";
-import { partsOf } from "./CityFurniture.tsx";
+import { partsOf } from "./street/CityFurniture.tsx";
 
 /** Where one copy of a prop stands. */
 export type PropSpot = {

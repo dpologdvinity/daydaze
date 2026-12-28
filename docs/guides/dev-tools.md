@@ -382,8 +382,8 @@ help here:
     `RenderSection.tsx` and `widgets.tsx`: the DOM panel.
   - `sceneUtil.ts` and `transform.ts`: pure helpers, unit-tested.
 - Game-side hooks, each a no-op unless the panel uses it:
-  - `setDevHour` in `src/client/city/daylight.ts`
-  - `devStartEvent` and `devStartNight` in `src/client/city/eventClocks.ts`
+  - `setDevHour` in `src/client/city/weather/daylight.ts`
+  - `devStartEvent` and `devStartNight` in `src/client/city/events/eventClocks.ts`
   - `devStartDanceOff` in `src/client/rooms/pulse/danceOffClock.ts`
   - the frame log in `src/client/net/devNetLog.ts`
 

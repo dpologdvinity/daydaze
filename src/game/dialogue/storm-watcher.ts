@@ -1,5 +1,5 @@
 // Handwritten lines for the people sheltering from a thunderstorm in Downtown
-// Plaza (game/city/storm.ts): umbrellas turned inside out, soaked sleeves,
+// Plaza (game/city/weather/storm.ts): umbrellas turned inside out, soaked sleeves,
 // everybody counting the seconds between flash and thunder. Only `idle` is
 // shown so far (the city event popup); the other situations are for tappable
 // crowd NPCs later. Read through `pickLine`, never directly.

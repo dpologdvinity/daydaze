@@ -1,8 +1,8 @@
 // Playwright end-to-end tests for the open city, transit, driving, shops and street life.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { BUS_STOPS } from "../src/game/city/transit.ts";
-import { STALLS } from "../src/game/city/nightMarket.ts";
-import { walkInArrival } from "../src/game/city/walkIns.ts";
+import { BUS_STOPS } from "../src/game/city/traffic/transit.ts";
+import { STALLS } from "../src/game/city/events/nightMarket.ts";
+import { walkInArrival } from "../src/game/city/buildings/walkIns.ts";
 import { CITY_AREA } from "../src/game/city/layout.ts";
 import { isBlocked } from "../src/game/area.ts";
 import {
@@ -10,7 +10,7 @@ import {
   nearestPedestrians,
   pedestrianAt,
   pedestrianOut,
-} from "../src/game/city/pedestrians.ts";
+} from "../src/game/city/crowd/pedestrians.ts";
 import { findPursuitSpawn } from "../src/game/wanted/pursuitSpawn.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
@@ -694,7 +694,7 @@ test("city fishing and driving do not take the player at the same time", async (
   // The walk to the car is ~160 m, and the sim's per-frame step is capped, so
   // on a loaded SwiftShader shard it ran past any budget (#1122). The
   // pier-to-car route clearing every venue door is proven by the pure
-  // walker test in src/game/city/carRoute.test.ts; here we put her on the
+  // walker test in src/game/city/traffic/carRoute.test.ts; here we put her on the
   // route just before the Coconut Grove door (z 244.5) and check the live
   // walk rounds the corner at (24, 256) toward x 64 without entering it
   // (#356); every room title seen on the way is kept.
@@ -1465,7 +1465,7 @@ test("city car meet checks in a nearby parked car once", async ({ page }) => {
   test.setTimeout(330_000);
   const now = new Date("2026-12-24T12:05:00Z");
   await page.clock.setFixedTime(now);
-  const { meetAt } = await import("../src/game/city/carMeets.ts");
+  const { meetAt } = await import("../src/game/city/traffic/carMeets.ts");
   const meet = meetAt(now.getTime());
   await seedSave(page, {
     car: { id: "quill-lite", color: "#ff4fb3", at: meet.at, yaw: 0, fuel: 1 },
@@ -1819,8 +1819,8 @@ test("street fight opponent stays visible during a longer bout and exits when in
     page.evaluate(async (idx) => {
       const stateSource = "/src/client/fight/state.ts";
       const coldSource = "/src/client/world/cold.ts";
-      const hitsSource = "/src/client/city/streetHits.ts";
-      const knocksSource = "/src/game/city/streetKnocks.ts";
+      const hitsSource = "/src/client/city/traffic/streetHits.ts";
+      const knocksSource = "/src/game/city/traffic/streetKnocks.ts";
       const stateMod: unknown = await import(/* @vite-ignore */ stateSource);
       const coldMod: unknown = await import(/* @vite-ignore */ coldSource);
       const hitsMod: unknown = await import(/* @vite-ignore */ hitsSource);
@@ -1978,8 +1978,8 @@ test("street fight opponent stays visible during a longer bout and exits when in
   // and opponent handle interruption (vehicle collision physics is covered
   // separately from this sidewalk bout).
   await page.evaluate(async (idx) => {
-    const hitsSource = "/src/client/city/streetHits.ts";
-    const knocksSource = "/src/game/city/streetKnocks.ts";
+    const hitsSource = "/src/client/city/traffic/streetHits.ts";
+    const knocksSource = "/src/game/city/traffic/streetKnocks.ts";
     const hitsMod: unknown = await import(/* @vite-ignore */ hitsSource);
     const knocksMod: unknown = await import(/* @vite-ignore */ knocksSource);
     if (

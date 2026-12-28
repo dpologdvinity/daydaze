@@ -4,14 +4,14 @@
 // display racks of pandesal baskets behind it, a cashier's end with the
 // register, cake boxes, tongs and trays, a lit cake fridge, a hand-lettered
 // price strip and a birthday-cake order board. The plan is the standard food
-// shell (game/city/walkInShells.ts) and the three table spots of the shared
+// shell (game/city/buildings/walkInShells.ts) and the three table spots of the shared
 // seats. Throws on render if the "purple-pandesal" venue is missing from
 // FOOD_VENUES.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { FOOD_TABLES } from "../../../game/seats.ts";
 import {
   DISPLAY_HEIGHT,

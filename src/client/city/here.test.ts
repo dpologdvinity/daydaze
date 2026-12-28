@@ -8,7 +8,7 @@ import { installDom } from "../test-dom.ts";
 type ReactMod = typeof import("react");
 type Rtl = typeof import("@testing-library/react");
 type HereMod = typeof import("./here.ts");
-type WalkInsMod = typeof import("../../game/city/walkIns.ts");
+type WalkInsMod = typeof import("../../game/city/buildings/walkIns.ts");
 
 describe("city here store and hooks", () => {
   let restoreDom: () => void;
@@ -22,7 +22,7 @@ describe("city here store and hooks", () => {
     react = await import("react");
     rtl = await import("@testing-library/react");
     here = await import("./here.ts");
-    walkIns = await import("../../game/city/walkIns.ts");
+    walkIns = await import("../../game/city/buildings/walkIns.ts");
   });
 
   after(() => restoreDom());

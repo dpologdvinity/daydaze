@@ -1,11 +1,11 @@
 // The silent background people of a venue (game/social/venueFolk.ts): each a doll
 // with an everyday routine, standing or seated, dressed from the street wardrobe.
 
-import { isServiceId } from "../../../game/city/schedules.ts";
-import { useServiceStatus } from "../../city/daylight.ts";
+import { isServiceId } from "../../../game/city/crowd/schedules.ts";
+import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useState, type JSX } from "react";
-import { ambientLook } from "../../../game/city/streetLook.ts";
+import { ambientLook } from "../../../game/city/crowd/streetLook.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import {
   folkHoldAt,

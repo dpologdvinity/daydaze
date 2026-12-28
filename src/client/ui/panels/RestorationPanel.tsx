@@ -1,6 +1,9 @@
 // Thrift projects are bought in the shop and finished at the player's apartment.
 import { useState } from "react";
-import { serviceIsOpen, useServiceStatus } from "../../city/daylight.ts";
+import {
+  serviceIsOpen,
+  useServiceStatus,
+} from "../../city/weather/daylight.ts";
 import { Chip, Panel } from "../kit/index.ts";
 import {
   ANTIQUE_PRICE,

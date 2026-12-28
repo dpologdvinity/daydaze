@@ -5,14 +5,14 @@ import { test } from "node:test";
 import { BODY_RADIUS, type WalkArea } from "../core/areaTypes.ts";
 import { CITY_AREA } from "./layout.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
-import { FURNITURE } from "./dressing.ts";
+import { FURNITURE } from "./street/dressing.ts";
 import {
   CITY_ALL_SEATS,
   CITY_FURNITURE_SEATS,
   seatBackingSolidOf,
   withCityOpenApproach,
 } from "./citySeats.ts";
-import { groundHeightAt } from "./ground.ts";
+import { groundHeightAt } from "./buildings/ground.ts";
 import { seatsIn, type Seat } from "../seats.ts";
 import { seatSolidsOf } from "../seatSolids.ts";
 import {
@@ -24,7 +24,7 @@ import {
 import { createWalker, SIM_STEP } from "../walker.ts";
 import { stepWalker3D } from "../walker3d.ts";
 import { SQUARE_BENCHES } from "./layout.ts";
-import { WALK_IN_SEATS } from "./walkInSeats.ts";
+import { WALK_IN_SEATS } from "./buildings/walkInSeats.ts";
 
 test("every city bench and boardbench yields >= 2 distinct seat slots facing outward along yaw", () => {
   const benches = FURNITURE.map((spot, index) => ({ spot, index })).filter(

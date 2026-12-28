@@ -17,7 +17,7 @@ import {
   PITCH,
   SPOT,
 } from "../../game/venues/outdoors/stadium.ts";
-import { useDaylight } from "../city/daylight.ts";
+import { useDaylight } from "../city/weather/daylight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "../world/cameraHold.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";

@@ -2,7 +2,7 @@
 // InstancedMesh, so a plan is a handful of draw calls however many cells
 // are loaded. Pure: the client writes these instances into its meshes.
 import type { Vec2 } from "../core/walk.ts";
-import { YARD_GROUND, YARD_TREES } from "./yards.ts";
+import { YARD_GROUND, YARD_TREES } from "./buildings/yards.ts";
 import { VIEW_RADIUS } from "./tuning.ts";
 import { cellAt, type Cell } from "./cells.ts";
 import {
@@ -13,12 +13,12 @@ import {
   type PropKind,
   type Surface,
 } from "./layout.ts";
-import { facingOf, FURNITURE, STREET_DRESS } from "./dressing.ts";
-import { CLUTTER, wiresWithin } from "./clutter.ts";
-import { STREET_FURNITURE } from "./vegetation.ts";
-import { dreamBuilding, type DreamSpot } from "./dream.ts";
-import { dreamTriangles, dreamDrawCalls } from "./dreamCosts.ts";
-import { LAMP_RANGE, type FurnitureSpot } from "./furniture.ts";
+import { facingOf, FURNITURE, STREET_DRESS } from "./street/dressing.ts";
+import { CLUTTER, wiresWithin } from "./buildings/clutter.ts";
+import { STREET_FURNITURE } from "./street/vegetation.ts";
+import { dreamBuilding, type DreamSpot } from "./buildings/dream.ts";
+import { dreamTriangles, dreamDrawCalls } from "./buildings/dreamCosts.ts";
+import { LAMP_RANGE, type FurnitureSpot } from "./street/furniture.ts";
 import {
   STREET_DRAW_CALLS,
   STREET_TRIANGLES,
@@ -26,7 +26,7 @@ import {
   sidewalkPieces,
   streetPieces,
   type StreetPiece,
-} from "./streetPieces.ts";
+} from "./street/streetPieces.ts";
 import {
   KINDS,
   type Kind,

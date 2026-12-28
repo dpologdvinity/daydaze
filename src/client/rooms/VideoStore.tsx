@@ -17,7 +17,7 @@ import { BOUNDS, CLERK, COUNTER } from "../../game/venues/dining/videoStore.ts";
 import { useReducedMotion } from "../motion.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
-import { useServiceStatus } from "../city/daylight.ts";
+import { useServiceStatus } from "../city/weather/daylight.ts";
 import { CrowdFigure } from "./shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { GamePad } from "./shared/GamePad.tsx";

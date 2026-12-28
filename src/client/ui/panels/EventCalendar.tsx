@@ -5,8 +5,8 @@
 // the quick cycles' own modules, on the shared event clocks.
 
 import { useEffect, useState } from "react";
-import { nextShowIn } from "../../../game/city/fireworks.ts";
-import { nextParadeIn } from "../../../game/city/parade.ts";
+import { nextShowIn } from "../../../game/city/events/fireworks.ts";
+import { nextParadeIn } from "../../../game/city/events/parade.ts";
 import {
   CLUB_NIGHTS,
   formatWait,
@@ -19,7 +19,7 @@ import {
   paradeClock,
   prideClock,
   showClock,
-} from "../../city/eventClocks.ts";
+} from "../../city/events/eventClocks.ts";
 
 /** Re-renders every `ms`, for countdowns. */
 function useTick(ms: number) {

@@ -4,7 +4,7 @@
 // Development only; see DevTools.tsx.
 import { useSyncExternalStore } from "react";
 import type * as THREE from "three";
-import type { DevWeather } from "../../city/daylight.ts";
+import type { DevWeather } from "../../city/weather/daylight.ts";
 import type { CameraPreset } from "./cameraPresets.ts";
 
 export type DevTab =

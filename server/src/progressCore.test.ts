@@ -9,17 +9,20 @@ import {
   GAME_LADDERS,
   LIFT_XP,
 } from "../../src/game/progression/activities.ts";
-import { WALK_INS } from "../../src/game/city/walkIns.ts";
-import { CITY_EVENT_XP } from "../../src/game/city/cityEventKinds.ts";
-import { flashMobStart } from "../../src/game/city/flashMob.ts";
-import { celebrityStart } from "../../src/game/city/celebrity.ts";
-import { stormSlotFrom, stormStart } from "../../src/game/city/storm.ts";
+import { WALK_INS } from "../../src/game/city/buildings/walkIns.ts";
+import { CITY_EVENT_XP } from "../../src/game/city/events/cityEventKinds.ts";
+import { flashMobStart } from "../../src/game/city/events/flashMob.ts";
+import { celebrityStart } from "../../src/game/city/events/celebrity.ts";
+import {
+  stormSlotFrom,
+  stormStart,
+} from "../../src/game/city/weather/storm.ts";
 import {
   blackoutSlotFrom,
   blackoutStart,
-} from "../../src/game/city/blackout.ts";
-import { chaseStart } from "../../src/game/city/chase.ts";
-import { heistStart } from "../../src/game/city/heist.ts";
+} from "../../src/game/city/events/blackout.ts";
+import { chaseStart } from "../../src/game/city/traffic/chase.ts";
+import { heistStart } from "../../src/game/city/events/heist.ts";
 import { challengesFor, dayOf } from "../../src/game/economy/challenges.ts";
 import { schedule } from "../../src/game/events/events.ts";
 import { createDefaultSave } from "../../src/game/save.ts";
@@ -36,7 +39,7 @@ import {
   DROP_REACH,
   PICKUP_REACH,
   pickCourierDrop,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import {
   applyCityEvent,
   applyCourierSettle,

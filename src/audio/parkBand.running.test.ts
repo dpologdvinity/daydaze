@@ -3,8 +3,8 @@
 // suspended contexts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { BandEvent } from "../game/city/bandTunes.ts";
-import { bandAt, type BandNow } from "../game/city/bandShell.ts";
+import type { BandEvent } from "../game/city/events/bandTunes.ts";
+import { bandAt, type BandNow } from "../game/city/events/bandShell.ts";
 import { ParkBand, playBandEvent } from "./parkBand.ts";
 import {
   makeRecordingContext,

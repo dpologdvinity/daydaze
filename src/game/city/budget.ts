@@ -6,8 +6,8 @@
 // geometry. Pure; budget.test.ts holds it to the re-baselined static caps
 // (#1611) and checks every model cost below against the shipped file.
 
-import { avenueWear, WEAR_TRIANGLES } from "./wear.ts";
-import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./vendors.ts";
+import { avenueWear, WEAR_TRIANGLES } from "./buildings/wear.ts";
+import { FOOD_CARTS, FOOD_DRAW_RANGE, VENDOR_RANGE } from "./street/vendors.ts";
 import { cellsWithin } from "./cells.ts";
 import {
   FURNITURE_KINDS,
@@ -18,7 +18,7 @@ import {
   OVERVIEW_RANGE_SCALE,
   furnitureDetail,
   type FurnitureKind,
-} from "./furniture.ts";
+} from "./street/furniture.ts";
 import {
   GROWTH_CAP,
   GROWTH_MODELS,
@@ -27,18 +27,22 @@ import {
   parkLilyPads,
   parkWear,
   type GrowthKind,
-} from "./park.ts";
-import { elBoxes } from "./el.ts";
-import { RESIDENTS, dogParkNear } from "./dogPark.ts";
-import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./bandShell.ts";
+} from "./park/park.ts";
+import { elBoxes } from "./traffic/el.ts";
+import { RESIDENTS, dogParkNear } from "./park/dogPark.ts";
+import { AUDIENCE_DRAWN, BAND, CHAIRS, shellNear } from "./events/bandShell.ts";
 import { SQUARE_FOLK, squareFolkNear } from "../social/venueFolk.ts";
-import { PEDESTRIANS } from "./pedestrians.ts";
-import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./streetLook.ts";
-import { CHAT_GROUPS, nearestChatGroups } from "./chatGroups.ts";
-import { wildlifeFor, wildlifeNear } from "./parkWildlife.ts";
+import { PEDESTRIANS } from "./crowd/pedestrians.ts";
+import { PED_DOLL_CALLS, PED_DOLL_TRIS } from "./crowd/streetLook.ts";
+import { CHAT_GROUPS, nearestChatGroups } from "./crowd/chatGroups.ts";
+import { wildlifeFor, wildlifeNear } from "./park/parkWildlife.ts";
 import { PARK_FLOCKS, flockNear } from "../venues/outdoors/butterflies.ts";
 import { CROWD_TRIS } from "../social/crowd.ts";
-import { QUEUE_NEAR_LOW, QUEUE_PERSON_TRIS, QUEUE_SPOTS } from "./queues.ts";
+import {
+  QUEUE_NEAR_LOW,
+  QUEUE_PERSON_TRIS,
+  QUEUE_SPOTS,
+} from "./crowd/queues.ts";
 import {
   bats,
   facadeCord,
@@ -47,19 +51,19 @@ import {
   pumpkins,
   treeLights,
   WARM_LIGHTS,
-} from "./seasonSpots.ts";
+} from "./weather/seasonSpots.ts";
 import { CITY_FLEET, shipModel } from "../travel/ships.ts";
-import type { DreamSpot } from "./dream.ts";
-import { dreamDrawCalls, dreamTriangles } from "./dreamCosts.ts";
+import type { DreamSpot } from "./buildings/dream.ts";
+import { dreamDrawCalls, dreamTriangles } from "./buildings/dreamCosts.ts";
 import { BUILDINGS, ROAD_NODES } from "./layout.ts";
-import { REAL_CITY_CHUNKS } from "./realCityCosts.generated.ts";
-import { regulationPoles } from "./regulationPoles.ts";
+import { REAL_CITY_CHUNKS } from "./buildings/realCityCosts.generated.ts";
+import { regulationPoles } from "./street/regulationPoles.ts";
 import {
   FACADE_RADIUS,
   standInSectorCount,
   standInTriangles,
-} from "./standIn.ts";
-import { streetSignCorners } from "./streetPoles.ts";
+} from "./crowd/standIn.ts";
+import { streetSignCorners } from "./street/streetPoles.ts";
 import { ALL_GROWTH } from "./growth.ts";
 import {
   GROUND_RANGE,
@@ -85,10 +89,10 @@ import {
   VIEW_RADIUS,
 } from "./tuning.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
-import { PARKED_CARS, parkedRange } from "./dressing.ts";
-import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
-import type { Prop } from "./meshyStreet.ts";
-import { carIsFar } from "./carDetail.ts";
+import { PARKED_CARS, parkedRange } from "./street/dressing.ts";
+import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./street/meshyStreet.ts";
+import type { Prop } from "./street/meshyStreet.ts";
+import { carIsFar } from "./traffic/carDetail.ts";
 import { TRAFFIC_DRAW_RANGE } from "./lod.ts";
 import { GLOW_DRAWS, GLOW_TRIS_PER_CAR } from "../driving/lamps.ts";
 import {
@@ -97,13 +101,13 @@ import {
   TRAFFIC_SEED,
   createTraffic,
   laneMetersWithin,
-} from "./traffic.ts";
+} from "./traffic/traffic.ts";
 import {
   WALK_INS,
   inWalkInSightline,
   walkInAt,
   type WalkIn,
-} from "./walkIns.ts";
+} from "./buildings/walkIns.ts";
 import type { Vec2 } from "../core/walk.ts";
 
 /** Triangles and primitives (one instanced mesh each) per model, by its

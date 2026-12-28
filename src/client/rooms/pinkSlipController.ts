@@ -1,6 +1,6 @@
 // App-owned persistence for Speedway stakes and their settlement.
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { ParkedCar } from "../../game/city/drive.ts";
+import type { ParkedCar } from "../../game/city/traffic/drive.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import type { PinkSlip } from "../../game/speedway/pinkSlips.ts";
 import { driving } from "../world/driving.ts";

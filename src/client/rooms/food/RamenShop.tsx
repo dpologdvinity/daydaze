@@ -5,7 +5,7 @@
 // machine by the door, red paper lanterns, hand-lettered menu boards, three
 // small tables and the clutter of a working shop (condiment caddies,
 // chopstick holders, tip jar, delivery bags, a maneki-neko). The plan is the
-// standard food shell (game/city/walkInShells.ts) and the three table spots
+// standard food shell (game/city/buildings/walkInShells.ts) and the three table spots
 // of the shared seats. Throws on render if the "steam-ladle-ramen" venue is
 // missing from FOOD_VENUES.
 

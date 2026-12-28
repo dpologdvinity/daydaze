@@ -6,7 +6,7 @@ import { isBlocked, roomArea } from "./area.ts";
 import type { WalkArea } from "./core/areaTypes.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
-import { MIN_HIT_SPEED } from "./city/carHits.ts";
+import { MIN_HIT_SPEED } from "./city/traffic/carHits.ts";
 import {
   applySupportMotion,
   createWalker,

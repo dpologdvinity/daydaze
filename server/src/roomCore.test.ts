@@ -12,7 +12,7 @@ import {
   WALK_INS,
   cityPoint,
   walkInVenueAt,
-} from "../../src/game/city/walkIns.ts";
+} from "../../src/game/city/buildings/walkIns.ts";
 import {
   INTEREST_RADIUS,
   MAX_INVALID_MESSAGES,

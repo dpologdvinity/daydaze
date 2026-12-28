@@ -2,6 +2,21 @@
 
 The open city as pure data and rules: the road graph and buildings, the shared clock, daylight, traffic, pedestrians and the scheduled events. `src/client/city/` streams and draws what these modules plan; none of it imports React or three.js.
 
+## Domain layout
+
+The folder is split into seven mirrored subdirectories matching `src/client/city/`, with the shared city kernel kept flat at the root:
+
+| Folder       | Contents                                                                                                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `(root)`     | Core kernel: `layout`, `plan`, `places`, `spots`, `cells`, `budget`, `lod`, `nearPlane`, `detail`, `sidewalk`, `solidDimensions`, `citySeats`, `citySolids`, `tuning`, `hash`, `instanceTypes`, `districtNames`, `growth`, `venuePlaces.test.ts` |
+| `traffic/`   | Cars, driving, taxi, bus, El, transit, gas stations, chase, route/checkpoint/solid helpers, crashes, and street sync/loop/knocks/note                                                                                                            |
+| `events/`    | Scheduled and interactive city events: city events, blackout, celebrity, dealer, farmers/night market, fireworks, flash mob, heist, news, parade, band shell/tunes, courier, city finds                                                          |
+| `weather/`   | Atmosphere, daylight, city clock, storm, weather, season and season spots                                                                                                                                                                        |
+| `buildings/` | Building types, dream architecture & costs, infill, real city costs, facade/crowns, roofs, walk-ins & interior streaming, ground, yards, clutter, wear, beachside decor, boardwalk                                                               |
+| `street/`    | Street dressing and props: furniture, poles, street pieces, Meshy assets, blankets, tree look, vegetation, vendors, smoking spots                                                                                                                |
+| `crowd/`     | Pedestrians, queues, schedules, chat groups, stand-in, street look                                                                                                                                                                               |
+| `park/`      | Park, park games, park wildlife, dog park                                                                                                                                                                                                        |
+
 ## Files
 
 ### Layout, cells and rendering plans

@@ -2,7 +2,7 @@
 // skips what is already past, and stops at the end.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { BandEvent } from "../game/city/bandTunes.ts";
+import type { BandEvent } from "../game/city/events/bandTunes.ts";
 import { LOOKAHEAD, dueEvents } from "./parkBand.ts";
 
 const ev = (beat: number): BandEvent => ({

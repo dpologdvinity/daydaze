@@ -4,32 +4,35 @@ import { activeTier, allows } from "../../game/core/age.ts";
 import {
   encodeStreet,
   type NpcFightReaction,
-} from "../../game/city/streetNote.ts";
+} from "../../game/city/traffic/streetNote.ts";
 import { clockSynced, wallSeconds } from "../../game/core/clock.ts";
 import {
   PEDESTRIANS,
   nearestPedestrians,
-} from "../../game/city/pedestrians.ts";
+} from "../../game/city/crowd/pedestrians.ts";
 import {
   holdForFight,
   heldForFight,
   releaseFightWatcher,
-} from "../../game/city/streetKnocks.ts";
+} from "../../game/city/traffic/streetKnocks.ts";
 import { playSoundFile, preloadSounds } from "../../audio/soundFiles.ts";
 import {
   pickLine,
   seededRng,
   type RecentLines,
 } from "../../game/dialogue/pick.ts";
-import { streetPose, type StreetPose } from "../../game/city/streetKnocks.ts";
+import {
+  streetPose,
+  type StreetPose,
+} from "../../game/city/traffic/streetKnocks.ts";
 import {
   liveStreetPose,
   encounterPose,
   streetSeconds,
   walkerState,
-} from "../city/streetHits.ts";
-import { cityHour } from "../city/daylight.ts";
-import { walkInVenueAt } from "../../game/city/walkIns.ts";
+} from "../city/traffic/streetHits.ts";
+import { cityHour } from "../city/weather/daylight.ts";
+import { walkInVenueAt } from "../../game/city/buildings/walkIns.ts";
 import { isOffFootAction } from "../../game/social/peerAction.ts";
 import {
   beginFight,

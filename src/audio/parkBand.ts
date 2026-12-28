@@ -5,8 +5,8 @@
 // shell. Brass is a pair of detuned saws through a low-pass; the tuba a
 // triangle; stabs short saws; the kick a falling sine; the snare filtered noise.
 
-import type { BandEvent } from "../game/city/bandTunes.ts";
-import { bandGain, type BandNow } from "../game/city/bandShell.ts";
+import type { BandEvent } from "../game/city/events/bandTunes.ts";
+import { bandGain, type BandNow } from "../game/city/events/bandShell.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 
 /** How far ahead (seconds) events are handed to the audio clock. */

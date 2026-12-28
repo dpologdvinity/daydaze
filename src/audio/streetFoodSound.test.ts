@@ -1,8 +1,8 @@
 // Street food ambience is local and fades as the player moves away.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STREET_PROPS } from "../game/city/meshyStreet.ts";
-import { FOOD_CARTS } from "../game/city/vendors.ts";
+import { STREET_PROPS } from "../game/city/street/meshyStreet.ts";
+import { FOOD_CARTS } from "../game/city/street/vendors.ts";
 import { createVendorSoundPlayer, vendorSoundAt } from "./streetFoodSound.ts";
 import type { OneShotId } from "./soundFiles.ts";
 

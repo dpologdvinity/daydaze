@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { PRIZE_GAMES, PRIZE_TABLES } from "../economy/prizes.ts";
 import { challengesFor, dayOf } from "../economy/challenges.ts";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
-import { cityEventAt } from "../city/cityEvents.ts";
-import { heistStart } from "../city/heist.ts";
-import { flashMobStart } from "../city/flashMob.ts";
-import { stormSlotFrom, stormStart } from "../city/storm.ts";
-import { blackoutSlotFrom, blackoutStart } from "../city/blackout.ts";
+import { cityEventAt } from "../city/events/cityEvents.ts";
+import { heistStart } from "../city/events/heist.ts";
+import { flashMobStart } from "../city/events/flashMob.ts";
+import { stormSlotFrom, stormStart } from "../city/weather/storm.ts";
+import { blackoutSlotFrom, blackoutStart } from "../city/events/blackout.ts";
 import {
   CLEAN_BONUS,
   PASSING_ORDERS,

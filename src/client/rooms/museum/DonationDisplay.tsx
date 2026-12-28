@@ -1,5 +1,5 @@
 // The community display case shows up to twelve recent collection donations.
-import { findById } from "../../../game/city/finds.ts";
+import { findById } from "../../../game/city/events/finds.ts";
 import { DONATION_CASE } from "../../../game/venues/outdoors/museum.ts";
 import {
   MUSEUM_ITEMS,

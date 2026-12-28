@@ -6,8 +6,14 @@
 // remembers of the player (game/social/npcMemory.ts), and uses their name once it
 // knows them.
 
-import { isServiceId, type ServiceId } from "../../../game/city/schedules.ts";
-import { serviceIsOpen, useServiceStatus } from "../../city/daylight.ts";
+import {
+  isServiceId,
+  type ServiceId,
+} from "../../../game/city/crowd/schedules.ts";
+import {
+  serviceIsOpen,
+  useServiceStatus,
+} from "../../city/weather/daylight.ts";
 import { stateSituation } from "../../../game/effects/buzz.ts";
 import { eventSituation } from "../../../game/events/events.ts";
 import { PRIDE_CLUBS, prideNightOn } from "../../../game/events/prideNight.ts";
@@ -19,7 +25,7 @@ import {
   npcKey,
 } from "../../../game/social/npcMemory.ts";
 import { metNpc, npcDesk } from "../../ui/state/npcDesk.ts";
-import { nightClock, prideClock } from "../../city/eventClocks.ts";
+import { nightClock, prideClock } from "../../city/events/eventClocks.ts";
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";

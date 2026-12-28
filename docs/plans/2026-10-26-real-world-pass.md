@@ -189,7 +189,7 @@ Each builds on what exists where it can; packs from the asset map above.
 
 - **Uncommitted on main (street trees, work in progress):**
   `src/game/city/plan.ts` + `plan.test.ts` (TreeSpot / `plan.trees`,
-  `TREE_VARIANTS`; tests green), `src/client/city/CityTrees.tsx` + its use in
+  `TREE_VARIANTS`; tests green), `src/client/city/street/CityTrees.tsx` + its use in
   `CityScene.tsx`, `scripts/import-nature.sh`, `art/nature/nature_lod.py`,
   `public/models/nature/*.glb`. Problem being fixed: the city-day shot hit
   410745 tris on low because the kit's trees are 3.5-6.3k tris each and

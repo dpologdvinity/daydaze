@@ -47,7 +47,7 @@ import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
 import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
-import { useCityFinds } from "./city/useCityFinds.ts";
+import { useCityFinds } from "./city/events/useCityFinds.ts";
 import { useCrafting } from "./rooms/crafting/useCrafting.ts";
 import { useCooking } from "./rooms/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
@@ -129,7 +129,7 @@ import {
 } from "../game/avatar/look.ts";
 import type { HomeSave } from "../game/home/home.ts";
 import type { GrowWallet } from "../game/home/grow.ts";
-import { parkedOrHome, type ParkedCar } from "../game/city/drive.ts";
+import { parkedOrHome, type ParkedCar } from "../game/city/traffic/drive.ts";
 import { mayEnter } from "../game/core/age.ts";
 import { buyCar, repairPrice } from "../game/venues/dining/garage.ts";
 import { buyRecord } from "../game/economy/records.ts";
@@ -150,10 +150,10 @@ import {
 } from "../game/save.ts";
 import { earn, spend, type PayGrade } from "../game/economy/wallet.ts";
 import { buyItem } from "../game/economy/shop.ts";
-import { courierResumeSpawn } from "../game/city/carCheckpoint.ts";
+import { courierResumeSpawn } from "../game/city/traffic/carCheckpoint.ts";
 import { CITY_AREA } from "../game/city/layout.ts";
-import { failCourier } from "../game/city/courier.ts";
-import { cityHour, readWeather } from "./city/daylight.ts";
+import { failCourier } from "../game/city/events/courier.ts";
+import { cityHour, readWeather } from "./city/weather/daylight.ts";
 import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
@@ -212,7 +212,7 @@ import {
   type ArrangementOutcome,
 } from "../game/hobbies/gardenBouquets.ts";
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
-import { meetAt, recordCarMeet } from "../game/city/carMeets.ts";
+import { meetAt, recordCarMeet } from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
@@ -279,7 +279,7 @@ const WantedHud = lazy(() =>
   import("./ui/hud/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
 );
 const CityNews = lazy(() =>
-  import("./city/CityNews.tsx").then((m) => ({ default: m.CityNews })),
+  import("./city/events/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
 const InjuryHud = lazy(() =>
   import("./ui/hud/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
@@ -389,7 +389,9 @@ const RestorationPanel = lazy(() =>
   })),
 );
 const CarMeetPanel = lazy(() =>
-  import("./city/CarMeetPanel.tsx").then((m) => ({ default: m.CarMeetPanel })),
+  import("./city/traffic/CarMeetPanel.tsx").then((m) => ({
+    default: m.CarMeetPanel,
+  })),
 );
 const ApartmentPanel = lazy(() =>
   import("./ui/panels/ApartmentPanel.tsx").then((m) => ({
@@ -427,7 +429,9 @@ const CityEventPopup = lazy(() =>
   })),
 );
 const CourierHud = lazy(() =>
-  import("./city/CourierHud.tsx").then((m) => ({ default: m.CourierHud })),
+  import("./city/events/CourierHud.tsx").then((m) => ({
+    default: m.CourierHud,
+  })),
 );
 
 /** The first-visit walkthrough and its starter looks: first visits only. */

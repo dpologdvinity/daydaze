@@ -5,7 +5,7 @@
 // counter, the day's Meshy desserts and hand-built parfait glasses on it,
 // capiz-shell pendants, lit menu boards and rattan-style chairs at round
 // terrazzo tables. The plan is the standard food shell
-// (game/city/walkInShells.ts) and the three table spots of the shared seats.
+// (game/city/buildings/walkInShells.ts) and the three table spots of the shared seats.
 // Throws on render if the "halo-halo-haus" venue is missing from FOOD_VENUES.
 
 import { Suspense, useEffect, useMemo, type JSX } from "react";

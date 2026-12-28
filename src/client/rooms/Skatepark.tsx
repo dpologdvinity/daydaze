@@ -39,7 +39,7 @@ import { buildSkatepark } from "./skatepark/build.ts";
 import { Batch } from "./shared/batch.ts";
 import { AssetSlot } from "./shared/AssetBoundary.tsx";
 import { Prop } from "./shared/Prop.tsx";
-import { meshyDir } from "../../game/city/meshyModels.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
 import { GLOSS, painted, plant } from "./shared/details.ts";
 import { groundMaps, surface } from "../city/worldTexture.ts";
 

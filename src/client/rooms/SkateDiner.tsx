@@ -13,7 +13,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type JSX } from "react";
 import * as THREE from "three";
-import { windowSky } from "../../game/city/daylight.ts";
+import { windowSky } from "../../game/city/weather/daylight.ts";
 import { carById } from "../../game/driving/roster.ts";
 import { FOOD_VENUES } from "../../game/food/venues.ts";
 import type { MinigameId } from "../../game/hotspots.ts";
@@ -28,7 +28,7 @@ import {
   STOOLS,
 } from "../../game/venues/dining/skateDiner.ts";
 import { Doll } from "../avatar/Doll.tsx";
-import { useDaylight, useServiceStatus } from "../city/daylight.ts";
+import { useDaylight, useServiceStatus } from "../city/weather/daylight.ts";
 import { surface } from "../city/worldTexture.ts";
 import { holdItem } from "../food/store.ts";
 import { useReducedMotion } from "../motion.ts";

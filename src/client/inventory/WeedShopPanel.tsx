@@ -2,7 +2,7 @@
 // wallet into the pouch. Used by the gas-station counter (hemp), the Green
 // Haze dispensary (every other strain) and the street dealer (a few a day). 18+ only.
 
-import { serviceIsOpen, useServiceStatus } from "../city/daylight.ts";
+import { serviceIsOpen, useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
 import type { JSX } from "react";
 import { activeTier, allows } from "../../game/core/age.ts";

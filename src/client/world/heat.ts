@@ -12,8 +12,8 @@ import {
 import {
   courierDeliveryHeat,
   courierHeatFloor,
-} from "../../game/city/courier.ts";
-import { courierDesk } from "../city/courierDesk.ts";
+} from "../../game/city/events/courier.ts";
+import { courierDesk } from "../city/events/courierDesk.ts";
 import type { JailSave } from "../../game/jail/jail.ts";
 import { createStore } from "../rooms/shared/store.ts";
 

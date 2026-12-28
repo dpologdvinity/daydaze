@@ -29,9 +29,9 @@ assets. Keep the low tier below 250 draws, 600,000 triangles and four lights.
 ## Tasks
 
 - [x] Test daily/weekly service windows and reopenings in
-      `src/game/city/schedules.test.ts`. Implement `serviceOpen` and `nextOpening`
+      `src/game/city/crowd/schedules.test.ts`. Implement `serviceOpen` and `nextOpening`
       in `schedules.ts`, using posted hours from the spec. Add a client clock read
-      and subscription in `src/client/city/daylight.ts`.
+      and subscription in `src/client/city/weather/daylight.ts`.
 - [x] Test cohort activity at 8, 14, 18, 23 and 4 hours in
       `pedestrians.test.ts`. Implement eligibility in `pedestrians.ts` and its
       corresponding chat-group trough in `chatGroups.ts`. Preserve roster size,

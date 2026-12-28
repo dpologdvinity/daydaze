@@ -54,7 +54,7 @@ All coordinates are city meters in Little Manila (`neighborhoodAt(p) ===
 - **Back-block lots (`[-240..-210, -70]`, `[-444..-394, 120]`):** off the
   main avenue with poor sightlines for arrival discovery.
 
-## Slice 1 placement (`src/game/city/meshyDecor.ts`)
+## Slice 1 placement (`src/game/city/street/meshyDecor.ts`)
 
 | Piece id                              | Model                                 | Position `[x, y, z]` | Scale / yaw                                      | Reach (low / high) | Solid footprint                                         |
 | ------------------------------------- | ------------------------------------- | -------------------- | ------------------------------------------------ | ------------------ | ------------------------------------------------------- |
@@ -80,7 +80,7 @@ district budgets are unchanged.
 ## Walkable route checks
 
 Slice 1 verifies with the radius-aware walker (`stepInArea(CITY_AREA, ...)`)
-in `src/game/city/meshyDecor.test.ts`:
+in `src/game/city/street/meshyDecor.test.ts`:
 
 1. Avenue sidewalk `[-204, 9]` south into the gathering forecourt
    `[-204, 21]`, through the bandstand front bay into `[-204, 29]`, and

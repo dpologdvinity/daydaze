@@ -4,7 +4,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, type JSX } from "react";
-import { FURNITURE } from "../../game/city/dressing.ts";
+import { FURNITURE } from "../../game/city/street/dressing.ts";
 import type { RoomId } from "../../game/rooms.ts";
 import {
   ROOM_MACHINES,

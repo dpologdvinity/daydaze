@@ -11,15 +11,15 @@ import {
   test,
 } from "node:test";
 import { resetServerClock, syncServerClock } from "../../game/core/clock.ts";
-import { holdForFight, knock } from "../../game/city/streetKnocks.ts";
-import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
-import { setDevHour } from "../city/daylight.ts";
+import { holdForFight, knock } from "../../game/city/traffic/streetKnocks.ts";
+import { PEDESTRIANS } from "../../game/city/crowd/pedestrians.ts";
+import { setDevHour } from "../city/weather/daylight.ts";
 import {
   resetStreetClock,
   streetHits,
   streetSeconds,
   walkerState,
-} from "../city/streetHits.ts";
+} from "../city/traffic/streetHits.ts";
 import { mountedWalkers } from "../world/cold.ts";
 import { driving } from "../world/driving.ts";
 import { injuryDesk } from "../world/injury.ts";

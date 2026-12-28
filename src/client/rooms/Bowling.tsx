@@ -52,7 +52,7 @@ import { surface } from "../city/worldTexture.ts";
 import { bowlCarpet, buildBowl } from "./bowling/build.ts";
 import { Kit } from "./food/real/kit.ts";
 import { AssetBoundary } from "./shared/AssetBoundary.tsx";
-import { meshyDir } from "../../game/city/meshyModels.ts";
+import { meshyDir } from "../../game/city/street/meshyModels.ts";
 
 const WALL_X = 6;
 const FRONT_Z = 10.4;

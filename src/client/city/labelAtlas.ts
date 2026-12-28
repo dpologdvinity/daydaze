@@ -2,7 +2,11 @@
 // per label in LABELS order, so all signs share a single material.
 
 import * as THREE from "three";
-import { LABELS, LABEL_COLUMNS, LABEL_ROWS } from "../../game/city/dressing.ts";
+import {
+  LABELS,
+  LABEL_COLUMNS,
+  LABEL_ROWS,
+} from "../../game/city/street/dressing.ts";
 
 const CELL_W = 512;
 const CELL_H = 128;

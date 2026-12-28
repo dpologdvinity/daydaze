@@ -44,7 +44,7 @@ import {
   SQUARE_BENCHES,
   SQUARE_BENCH_HEIGHT,
 } from "./city/layout.ts";
-import { BLANKET_SEATS } from "./city/blankets.ts";
+import { BLANKET_SEATS } from "./city/street/blankets.ts";
 import { BENCH_SEATS } from "./venues/outdoors/bowlingAlley.ts";
 import { BOOTH_SEATS, MIC } from "./karaoke/karaoke.ts";
 import * as WAREHOUSE from "./venues/nightlife/warehouse.ts";

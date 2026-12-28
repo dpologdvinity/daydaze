@@ -22,7 +22,7 @@ import {
 } from "../real/bar.ts";
 import { Bottles } from "../shared/Bottles.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
-import { meshyDir } from "../../../game/city/meshyModels.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import {
   BAR_MODEL,
   BAR_SCALE,

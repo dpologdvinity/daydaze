@@ -5,9 +5,9 @@ import {
   findClue,
   FIND_DISTRICTS,
   FIND_SETS,
-} from "../../../game/city/finds.ts";
+} from "../../../game/city/events/finds.ts";
 import { typedKeys } from "../../../game/core/typed.ts";
-import type { Neighborhood } from "../../../game/city/buildingTypes.ts";
+import type { Neighborhood } from "../../../game/city/buildings/buildingTypes.ts";
 
 export function CityFindJournal({
   found,

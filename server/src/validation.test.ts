@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import { presetGraphics } from "../../src/game/graphics.ts";
-import { CITY_FINDS } from "../../src/game/city/finds.ts";
+import { CITY_FINDS } from "../../src/game/city/events/finds.ts";
 import { MUSEUM_ITEMS } from "../../src/game/hobbies/museumDonations.ts";
 import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {

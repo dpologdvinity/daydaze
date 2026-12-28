@@ -3,7 +3,11 @@
 // stored JSON so a corrupt or older save never loses the rest. Also
 // display-name rules and random guest names.
 
-import { cleanCourier, NO_COURIER, type CourierSave } from "./city/courier.ts";
+import {
+  cleanCourier,
+  NO_COURIER,
+  type CourierSave,
+} from "./city/events/courier.ts";
 import { cleanPots, type FiredPot } from "./minigames/pottery.ts";
 import { cleanConsigned, type ConsignedSave } from "./economy/consign.ts";
 import { cleanContests, type ContestsSave } from "./events/contests.ts";
@@ -29,7 +33,7 @@ import {
   cleanCarMeetJournal,
   mergeCarMeetJournal,
   type CarMeetJournal,
-} from "./city/carMeets.ts";
+} from "./city/traffic/carMeets.ts";
 import { validateBouquet, type Bouquet } from "./venues/dining/florist.ts";
 import {
   cleanGarden,
@@ -81,7 +85,7 @@ import {
   type StreakSave,
 } from "./economy/streakSave.ts";
 import { cleanMuseumDonations } from "./hobbies/museumDonations.ts";
-import { cleanFinds } from "./city/finds.ts";
+import { cleanFinds } from "./city/events/finds.ts";
 import {
   cleanCrafts,
   EMPTY_CRAFTS,
@@ -109,7 +113,7 @@ import {
   cleanGarageDamage,
   cleanParkedCar,
   type ParkedCar,
-} from "./city/drive.ts";
+} from "./city/traffic/drive.ts";
 import { cleanGarage, STARTER } from "./venues/dining/garage.ts";
 import { cleanGraphics, defaultGraphics, type Graphics } from "./graphics.ts";
 import { cleanRecords, type RecordId } from "./economy/records.ts";

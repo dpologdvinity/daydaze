@@ -49,19 +49,19 @@
 
 - Create: `scripts/measure-solid-bounds.mjs` — reads quantized GLBs via `three`/GLTFLoader or `@gltf-transform/core` and outputs measured meters per model (no runtime dependency added).
 - Create: `src/game/city/solidDimensions.ts` — generated/checked prop classification table (`topY`, shape, `climbable`, `role`) for `FurnitureKind` + tests.
-- Create: `src/game/city/carSolids.ts` — `carObb`, `carTierSolids` (hood/cabin/trunk or box for heavy bodies), `PARKED_CAR_SOLIDS` + `src/game/city/carSolids.test.ts`.
-- Modify: `src/game/city/ground.ts` — add `groundHeightAt(x: number, z: number): number` (`0.14` sidewalk/boardwalk, `0.04` road asphalt, `0` park/open ground) + `src/game/city/ground.test.ts`.
-- Modify: `src/game/city/furniture.ts` — promote `FURNITURE_RANGE.bicycle` from `[0, 50]` to `[22, 50]` (uses `bicycle-lo.glb`) + verify `src/game/city/budget.test.ts`.
+- Create: `src/game/city/traffic/carSolids.ts` — `carObb`, `carTierSolids` (hood/cabin/trunk or box for heavy bodies), `PARKED_CAR_SOLIDS` + `src/game/city/traffic/carSolids.test.ts`.
+- Modify: `src/game/city/buildings/ground.ts` — add `groundHeightAt(x: number, z: number): number` (`0.14` sidewalk/boardwalk, `0.04` road asphalt, `0` park/open ground) + `src/game/city/buildings/ground.test.ts`.
+- Modify: `src/game/city/street/furniture.ts` — promote `FURNITURE_RANGE.bicycle` from `[0, 50]` to `[22, 50]` (uses `bicycle-lo.glb`) + verify `src/game/city/budget.test.ts`.
 - Create: `src/game/city/citySolids.ts` — builds `CITY_SOLIDS` from `CITY_BLOCKERS`, `FURNITURE`, `CLUTTER`, and ground `STREET_FURNITURE` (excluding elevated props, `low: 0` ivy/herbs, arch centers, and duplicates) + `src/game/city/citySolids.test.ts` (spawn/doorway/arch audit).
-- Modify: `src/game/city/carRoute.ts` + `src/game/city/carRoute.test.ts` — consult `CITY_SOLIDS` + `PARKED_CAR_SOLIDS` so "Get in car" walks around parked cars and street props.
+- Modify: `src/game/city/traffic/carRoute.ts` + `src/game/city/traffic/carRoute.test.ts` — consult `CITY_SOLIDS` + `PARKED_CAR_SOLIDS` so "Get in car" walks around parked cars and street props.
 - Modify: `src/game/seats.ts` (in `withOpenApproach`) — check `CITY_SOLIDS` for city seats so seat approach points never sit inside a parked prop.
 
 ### Phase 3 (PR 3 — Client verticality, climbing, gravity, parked cars)
 
-- Create: `src/client/city/carSolidStore.ts` — zero-allocation read-only handle for player's parked car (and later stopped traffic) read by `PlayerController.tsx`.
+- Create: `src/client/city/traffic/carSolidStore.ts` — zero-allocation read-only handle for player's parked car (and later stopped traffic) read by `PlayerController.tsx`.
 - Modify: `src/client/world/jump.ts` — expose climb/jump trigger compatibility with PR #1356 (`JUMP_CODES`).
 - Modify: `src/client/world/PlayerController.tsx` — call `stepWalker3D` in `CITY_AREA`, apply damped step-up visual `y`, wire `Space` (city) and `JUMP_CODES` to `climbOrJump` (allowing climbing while walking), publish `data-player-y`, `data-grounded`, `data-support`, `data-climbing`.
-- Modify: `src/client/city/ParkedCars.tsx` & `src/client/city/CityScene.tsx` — wire dynamic player-car solid handle.
+- Modify: `src/client/city/traffic/ParkedCars.tsx` & `src/client/city/CityScene.tsx` — wire dynamic player-car solid handle.
 
 ### Phase 4 (PR 4 — Auto-sit & city benches)
 
@@ -71,13 +71,13 @@
 
 ### Phase 5 (PR 5 — Stopped traffic & indoor furniture heights)
 
-- Modify: `src/client/city/Traffic.tsx` — publish slow/halted `TrafficCar` (`|speed| < MIN_HIT_SPEED`) into `carSolidStore` using reusable scratch arrays (zero per-frame allocations).
+- Modify: `src/client/city/traffic/Traffic.tsx` — publish slow/halted `TrafficCar` (`|speed| < MIN_HIT_SPEED`) into `carSolidStore` using reusable scratch arrays (zero per-frame allocations).
 - Modify: `src/game/walker.ts` — optional support horizontal delta carry for slow-moving car support (`< 3 m/s`) and knock-off callback when exceeding threshold.
 - Modify: room/walk-in furniture definitions (`src/game/home/decor.ts`, walk-in interiors) to supply climbable `topY` heights and enable `stepWalker3D` + `JUMP_CODES` climbing in standalone rooms (e.g., `apartment`).
 
 ### Phase 6 (PR 6 — Driving parity #765 & online `y` sync)
 
-- Modify: `src/game/city/drive.ts` + `src/game/city/drive.test.ts` — import `carObb` from `src/game/city/carSolids.ts` to collide with `PARKED_CARS` (closes #765).
+- Modify: `src/game/city/traffic/drive.ts` + `src/game/city/traffic/drive.test.ts` — import `carObb` from `src/game/city/traffic/carSolids.ts` to collide with `PARKED_CARS` (closes #765).
 - Follow-up PR for `src/net/` + `server/` — add optional server-validated `y` and `supportId` to peer position updates so multiplayer peers see each other on cars and props without enabling flying cheats.
 
 ---
@@ -217,9 +217,9 @@
 
 **Files:**
 
-- Modify: `src/game/city/ground.ts`
-- Modify: `src/game/city/ground.test.ts`
-- Modify: `src/game/city/furniture.ts`
+- Modify: `src/game/city/buildings/ground.ts`
+- Modify: `src/game/city/buildings/ground.test.ts`
+- Modify: `src/game/city/street/furniture.ts`
 
 **Interfaces:**
 
@@ -227,32 +227,32 @@
   - `SIDEWALK_HEIGHT = 0.14`, `ROAD_HEIGHT = 0.04`
   - `groundHeightAt(x: number, z: number): number` (`0.14` sidewalk/boardwalk, `0.04` road asphalt, `0` park/grass/beach/open land).
 
-- [ ] **Step 1: Write failing tests in `src/game/city/ground.test.ts`**
+- [ ] **Step 1: Write failing tests in `src/game/city/buildings/ground.test.ts`**
       Assert road center (`[0, 0]`) returns `0.04`, avenue sidewalk (`[0, 10]`) returns `0.14`, boardwalk deck returns `0.14`, park lawn center returns `0`, beach sand returns `0`.
 
 - [ ] **Step 2: Run test to verify it fails**
-      Run: `node --experimental-strip-types --test src/game/city/ground.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/buildings/ground.test.ts`
 
-- [ ] **Step 3: Implement `groundHeightAt` in `src/game/city/ground.ts` and update `FURNITURE_RANGE.bicycle` in `src/game/city/furniture.ts`**
+- [ ] **Step 3: Implement `groundHeightAt` in `src/game/city/buildings/ground.ts` and update `FURNITURE_RANGE.bicycle` in `src/game/city/street/furniture.ts`**
       Use `ROAD_EDGES`/`roadRect` (asphalt `0.04`), `CITY_SURFACES` sidewalk/boardwalk surfaces (`0.14`), else `0`. Change `bicycle: [0, 50]` to `bicycle: [22, 50]` (matching its `-lo.glb` twin already listed in `FURNITURE_LOD`).
 
 - [ ] **Step 4: Run targeted tests including budget check**
-      Run: `node --experimental-strip-types --test src/game/city/ground.test.ts src/game/city/budget.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/buildings/ground.test.ts src/game/city/budget.test.ts`
       Expected: PASS (if `budget.test.ts` exceeds limits due to `bicycle-lo`, tune low range down to the highest passing value and note it).
 
 - [ ] **Step 5: Commit**
-      `git add src/game/city/ground.ts src/game/city/ground.test.ts src/game/city/furniture.ts && git commit -m "feat(city): add groundHeightAt and show bicycles on low tier"`
+      `git add src/game/city/buildings/ground.ts src/game/city/buildings/ground.test.ts src/game/city/street/furniture.ts && git commit -m "feat(city): add groundHeightAt and show bicycles on low tier"`
 
-### Task 5: Build `src/game/city/carSolids.ts` and `src/game/city/citySolids.ts`
+### Task 5: Build `src/game/city/traffic/carSolids.ts` and `src/game/city/citySolids.ts`
 
 **Files:**
 
-- Create: `src/game/city/carSolids.ts`
-- Create: `src/game/city/carSolids.test.ts`
+- Create: `src/game/city/traffic/carSolids.ts`
+- Create: `src/game/city/traffic/carSolids.test.ts`
 - Create: `src/game/city/citySolids.ts`
 - Create: `src/game/city/citySolids.test.ts`
-- Modify: `src/game/city/carRoute.ts`
-- Modify: `src/game/city/carRoute.test.ts`
+- Modify: `src/game/city/traffic/carRoute.ts`
+- Modify: `src/game/city/traffic/carRoute.test.ts`
 - Modify: `src/game/seats.ts` (`withOpenApproach`)
 
 **Interfaces:**
@@ -276,17 +276,17 @@
   - `carRoute.test.ts` verifies `carApproachRoute` detours around a parked car sitting directly on the straight-line path.
 
 - [ ] **Step 2: Run tests to verify failure**
-      Run: `node --experimental-strip-types --test src/game/city/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/carRoute.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/traffic/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/traffic/carRoute.test.ts`
 
 - [ ] **Step 3: Implement `carSolids.ts`, `citySolids.ts`, update `carRoute.ts` and `seats.ts:withOpenApproach`**
       Update `withOpenApproach` in `src/game/seats.ts` to reject approach points blocked by `CITY_SOLIDS` (at floor height) in addition to `isBlocked`.
 
 - [ ] **Step 4: Run tests to verify pass**
-      Run: `node --experimental-strip-types --test src/game/city/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/carRoute.test.ts src/game/seats.test.ts`
+      Run: `node --experimental-strip-types --test src/game/city/traffic/carSolids.test.ts src/game/city/citySolids.test.ts src/game/city/traffic/carRoute.test.ts src/game/seats.test.ts`
       Expected: PASS.
 
 - [ ] **Step 5: Commit**
-      `git add src/game/city/carSolids.ts src/game/city/carSolids.test.ts src/game/city/citySolids.ts src/game/city/citySolids.test.ts src/game/city/carRoute.ts src/game/city/carRoute.test.ts src/game/seats.ts && git commit -m "feat(city): add static city solids, car OBBs, and solid-aware routing"`
+      `git add src/game/city/traffic/carSolids.ts src/game/city/traffic/carSolids.test.ts src/game/city/citySolids.ts src/game/city/citySolids.test.ts src/game/city/traffic/carRoute.ts src/game/city/traffic/carRoute.test.ts src/game/seats.ts && git commit -m "feat(city): add static city solids, car OBBs, and solid-aware routing"`
 
 ---
 
@@ -296,10 +296,10 @@
 
 **Files:**
 
-- Create: `src/client/city/carSolidStore.ts`
+- Create: `src/client/city/traffic/carSolidStore.ts`
 - Modify: `src/client/world/jump.ts`
 - Modify: `src/client/world/PlayerController.tsx`
-- Modify: `src/client/city/ParkedCars.tsx`
+- Modify: `src/client/city/traffic/ParkedCars.tsx`
 - Modify: `src/client/city/CityScene.tsx`
 
 **Interfaces:**
@@ -312,7 +312,7 @@
 - [ ] **Step 1: Rebase/check PR #1356 integration**
       Inspect `origin/main` for `JUMP_CODES` (`KeyQ`, `Slash`) and stamina hook in `PlayerController.tsx` and `jump.ts`; adapt cleanly without regressing stamina or jump costs.
 
-- [ ] **Step 2: Create `src/client/city/carSolidStore.ts` and update `src/client/world/jump.ts`**
+- [ ] **Step 2: Create `src/client/city/traffic/carSolidStore.ts` and update `src/client/world/jump.ts`**
       Keep a preallocated `SolidVolume[]` scratch array with `setPlayerParkedCar(...)` and `collectDynamicSolids(out)` (zero allocations per frame).
 
 - [ ] **Step 3: Wire `stepWalker3D` in `src/client/world/PlayerController.tsx`**
@@ -375,8 +375,8 @@
 
 **Files:**
 
-- Modify: `src/client/city/Traffic.tsx`
-- Modify: `src/client/city/carSolidStore.ts`
+- Modify: `src/client/city/traffic/Traffic.tsx`
+- Modify: `src/client/city/traffic/carSolidStore.ts`
 - Modify: `src/game/walker.ts`
 - Modify: `src/game/home/decor.ts` (and room solid lists for walk-in venues + `apartment`)
 - Modify: `src/client/world/PlayerController.tsx`
@@ -393,17 +393,17 @@
 
 ## Phase 6 Tasks: Driving Parity (#765) & Online `y` Sync
 
-### Task 9: Reuse `carObb` in `src/game/city/drive.ts` (Closes #765)
+### Task 9: Reuse `carObb` in `src/game/city/traffic/drive.ts` (Closes #765)
 
 **Files:**
 
-- Modify: `src/game/city/drive.ts`
-- Modify: `src/game/city/drive.test.ts`
+- Modify: `src/game/city/traffic/drive.ts`
+- Modify: `src/game/city/traffic/drive.test.ts`
 
-- [ ] **Step 1: Write failing test in `src/game/city/drive.test.ts`**
+- [ ] **Step 1: Write failing test in `src/game/city/traffic/drive.test.ts`**
       Assert driving into a `PARKED_CARS` entry stops/deflects the car instead of passing through its footprint.
-- [ ] **Step 2: Implement parked-car collision in `stepCityCar` reusing `carObb` from `src/game/city/carSolids.ts`**, testing against nearby parked cars using the 8 m grid.
-- [ ] **Step 3: Run `node --experimental-strip-types --test src/game/city/drive.test.ts`, commit, open PR referencing `Closes #765`.**
+- [ ] **Step 2: Implement parked-car collision in `stepCityCar` reusing `carObb` from `src/game/city/traffic/carSolids.ts`**, testing against nearby parked cars using the 8 m grid.
+- [ ] **Step 3: Run `node --experimental-strip-types --test src/game/city/traffic/drive.test.ts`, commit, open PR referencing `Closes #765`.**
 
 ### Task 10: Follow-up PR — Server-validated `y` sync for multiplayer peers
 

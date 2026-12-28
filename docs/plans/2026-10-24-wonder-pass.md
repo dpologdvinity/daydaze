@@ -111,7 +111,7 @@ The Pulse dance-off test failed under load because the shifted clock was
 read early and the short window passed.
 
 **Files.** `src/client/rooms/pulse/danceOffClock.ts`,
-`src/client/city/eventClocks.ts`, `tests/client.spec.ts` (Pulse dance-off
+`src/client/city/events/eventClocks.ts`, `tests/client.spec.ts` (Pulse dance-off
 test), a new pure helper in `src/game/clock.ts` (+ test).
 
 **Steps.**
@@ -251,8 +251,8 @@ budgets held; verify green.
 opponents move to it, your doll digs and spikes, sand puffs on landings.
 
 **Files.** `src/game/volleyball.ts` (add ball targets per touch, tested),
-`src/client/city/VolleyCourt.tsx` (new scene piece in the city), the kit
-from Task 3, `src/client/city/VolleyStop.tsx` (panel shows score only).
+`src/client/city/park/VolleyCourt.tsx` (new scene piece in the city), the kit
+from Task 3, `src/client/city/park/VolleyStop.tsx` (panel shows score only).
 
 **Steps.**
 
@@ -449,7 +449,7 @@ the owner approves in writing.
 
 **Goal.** A friend rides in your car: a passenger seat on the car; the
 driver's moves carry the passenger. **Files.** `src/game/peerAction.ts`
-(passenger code), `src/client/city/PlayerCar.tsx`, relay invite.
+(passenger code), `src/client/city/traffic/PlayerCar.tsx`, relay invite.
 **Tests.** Codec tests; online spec step.
 
 ### Task 27: Piggyback emote

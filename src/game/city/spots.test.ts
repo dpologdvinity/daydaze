@@ -11,17 +11,17 @@ import {
   ROAD_NODES,
   type Building,
 } from "./layout.ts";
-import { FURNITURE, PARKED_CARS } from "./dressing.ts";
-import { regulationPoles } from "./regulationPoles.ts";
+import { FURNITURE, PARKED_CARS } from "./street/dressing.ts";
+import { regulationPoles } from "./street/regulationPoles.ts";
 import { onSidewalk } from "./sidewalk.ts";
-import { POLES } from "./poles.ts";
+import { POLES } from "./street/poles.ts";
 import {
   crossings,
   lightSpots,
   signalSpot,
   streetPolePoints,
   streetSignCorners,
-} from "./streetPoles.ts";
+} from "./street/streetPoles.ts";
 import {
   CAMERA_OVER_KERB,
   SPOT_CAR_GAP,

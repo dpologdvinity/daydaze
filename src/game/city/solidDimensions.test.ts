@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BODY_KEYS, BODY_LENGTH } from "../driving/bodies.ts";
-import { FURNITURE_KINDS, type FurnitureKind } from "./furniture.ts";
+import { FURNITURE_KINDS, type FurnitureKind } from "./street/furniture.ts";
 import {
   CAR_HEIGHTS,
   FURNITURE_SOLIDS,

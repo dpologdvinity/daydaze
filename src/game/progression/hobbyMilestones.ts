@@ -1,6 +1,6 @@
 // All currently available harvest milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
-import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/finds.ts";
+import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
   mergeCraftSave,
   rebaseCraftPots,

@@ -5,7 +5,7 @@
 // Pure data: no React or three.js.
 
 import type { BodyKey } from "../driving/bodies.ts";
-import type { FurnitureKind } from "./furniture.ts";
+import type { FurnitureKind } from "./street/furniture.ts";
 
 /** Measured collision shape and classification for a furniture kind at scale 1. */
 export type SolidDim =

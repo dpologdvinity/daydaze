@@ -4,7 +4,7 @@
 // client's vertex shader. Pure: `flutter` fills a pose for any time, so the
 // client allocates nothing per frame. Butterflies.tsx draws them.
 import { hash } from "../../city/hash.ts";
-import { GROUND, PARK } from "../../city/park.ts";
+import { GROUND, PARK } from "../../city/park/park.ts";
 import { GLADES } from "./forest.ts";
 import { BOUNDS as GARDEN } from "./garden.ts";
 

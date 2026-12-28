@@ -5,7 +5,7 @@
 // NPC and the seated regulars. Each venue passes its `ShellSpec` and dresses
 // the rest as children.
 //
-// The plan is the standard food shell of game/city/walkInShells.ts: inner
+// The plan is the standard food shell of game/city/buildings/walkInShells.ts: inner
 // faces at x = +-4.1 and z = -2.1, a walkable floor from z = -0.6 (the
 // counter's front) to the door at z = 5.4, so the room drops into its city
 // storefront unchanged.

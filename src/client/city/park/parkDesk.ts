@@ -1,0 +1,21 @@
+// What the park's two new places tell the overlay: the market stall in reach,
+// and whether the player's pet can be let off the leash in the dog yard. The
+// 3D scene (FarmersMarket, DogPark, PetFollower) writes it; ParkPanel reads it.
+// `parkWorld` is the dog yard's shared simulation, so your own pet romps
+// among the resident dogs (src/game/city/park/dogPark.ts).
+
+import { newWorld } from "../../../game/city/park/dogPark.ts";
+import { createStore } from "../../rooms/shared/store.ts";
+
+export const parkDesk = createStore<{
+  /** Id of the open market stall within reach, or null. */
+  stall: string | null;
+  /** Your pet's name when it is with you, else null. */
+  petName: string | null;
+  /** Whether you are inside the dog yard. */
+  inYard: boolean;
+  /** Whether your pet is off the leash (it romps while you stand in the yard). */
+  offLeash: boolean;
+}>({ stall: null, petName: null, inYard: false, offLeash: false });
+
+export const parkWorld = newWorld();

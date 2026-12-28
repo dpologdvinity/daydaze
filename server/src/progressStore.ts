@@ -7,7 +7,7 @@ import {
   COURIER_DURATION,
   validCourierRoute,
   type CourierResult,
-} from "../../src/game/city/courier.ts";
+} from "../../src/game/city/events/courier.ts";
 import { dayOf } from "../../src/game/economy/challenges.ts";
 import {
   isShiftSettlementId,
@@ -16,7 +16,7 @@ import {
   type ShiftResult,
 } from "../../src/game/economy/shifts.ts";
 import { mergePhotoAssignments } from "../../src/game/photo/photoAssignments.ts";
-import { mergeCarMeetJournal } from "../../src/game/city/carMeets.ts";
+import { mergeCarMeetJournal } from "../../src/game/city/traffic/carMeets.ts";
 import type { PrizeGame } from "../../src/game/economy/prizes.ts";
 import { scorePrize } from "../../src/game/progression/prizeRewards.ts";
 import { adoptHobbyPrizeState } from "../../src/game/progression/hobbyRewards.ts";

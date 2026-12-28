@@ -15,10 +15,10 @@ import {
   ROAD_EDGES,
   ROAD_NODES,
 } from "./layout.ts";
-import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./dressing.ts";
+import { FURNITURE, PARKED_CARS, type ParkedSpot } from "./street/dressing.ts";
 import { onSidewalk } from "./sidewalk.ts";
-import { regulationPoles } from "./regulationPoles.ts";
-import { streetPolePoints } from "./streetPoles.ts";
+import { regulationPoles } from "./street/regulationPoles.ts";
+import { streetPolePoints } from "./street/streetPoles.ts";
 import { BODY_LENGTH } from "../driving/bodies.ts";
 
 /** Meters past the door's trigger radius, so no enter prompt shows. Small:

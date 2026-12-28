@@ -3,7 +3,10 @@
 // the rest of the API (see client/api.ts); anything off is refused as null.
 
 import { LADDERS, type Ladder } from "../game/progression/progression.ts";
-import { COURIER_DROPS, isCourierClaimId } from "../game/city/courier.ts";
+import {
+  COURIER_DROPS,
+  isCourierClaimId,
+} from "../game/city/events/courier.ts";
 import type { PayGrade } from "../game/economy/wallet.ts";
 
 /** The server's numbers for the signed-in account. */

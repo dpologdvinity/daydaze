@@ -1,7 +1,7 @@
 // Quiet, localized vendor ambience through the world's shared SFX bus.
-import { STREET_PROPS } from "../game/city/meshyStreet.ts";
-import { FOOD_CARTS } from "../game/city/vendors.ts";
-import { serviceOpen } from "../game/city/schedules.ts";
+import { STREET_PROPS } from "../game/city/street/meshyStreet.ts";
+import { FOOD_CARTS } from "../game/city/street/vendors.ts";
+import { serviceOpen } from "../game/city/crowd/schedules.ts";
 import type { Vec2 } from "../game/core/walk.ts";
 import {
   playControlledSoundFile,

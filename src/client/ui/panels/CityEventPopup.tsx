@@ -15,7 +15,7 @@ import {
   CITY_EVENT_KINDS,
   CITY_EVENT_LADDER,
   CITY_EVENT_XP,
-} from "../../../game/city/cityEventKinds.ts";
+} from "../../../game/city/events/cityEventKinds.ts";
 import {
   CITY_EVENTS,
   canJoin,
@@ -24,7 +24,7 @@ import {
   pickOffer,
   stillJoinable,
   type CityEvent,
-} from "../../../game/city/cityEvents.ts";
+} from "../../../game/city/events/cityEvents.ts";
 import type { Progression } from "../../../game/progression/progression.ts";
 import {
   celebrityClock,
@@ -33,7 +33,7 @@ import {
   heistClock,
   stormClock,
   blackoutClock,
-} from "../../city/eventClocks.ts";
+} from "../../city/events/eventClocks.ts";
 import { playerSpot } from "../../world/playerSpot.ts";
 
 const CLOCKS = {
