@@ -1578,6 +1578,22 @@ export const CREDITS: readonly {
           "Oxfords and monk straps, using the source fits for both doll rigs, with simplified geometry.",
       },
       {
+        title: "Mesh eyelashes (eyelashes01 pack)",
+        author: "Mindfront",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html",
+        usedFor:
+          "Three strand-mesh lash looks (natural, thick, wispy), upper lashes only, rebuilt at doll scale and fitted to both doll bodies as lashes-<style>.glb; tinted by the mascara color.",
+      },
+      {
+        title: "MakeHuman classic eyelash cards",
+        author: "MakeHuman community",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/system_assets.html",
+        usedFor:
+          "Two textured lash cards (Eyelashes01 and Eyelashes04), fitted to both doll bodies as the classic-card lash looks.",
+      },
+      {
         title: "Harvey Saddle Shoes",
         author: "callharvey3d",
         license: "CC-BY 4.0",
