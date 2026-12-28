@@ -10,7 +10,7 @@ import type { Look } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { SALON } from "../../game/venues/dining/salon.ts";
 import { Doll } from "../avatar/Doll.tsx";
-import { openShop } from "../ui/shopRequest.ts";
+import { openShop } from "../ui/state/shopRequest.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";

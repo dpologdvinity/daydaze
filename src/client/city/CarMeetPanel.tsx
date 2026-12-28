@@ -11,7 +11,7 @@ import { wallSeconds } from "../../game/core/clock.ts";
 import { formatWait } from "../../game/events/events.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { driving } from "../world/driving.ts";
-import { requestCityMap } from "../ui/cityMapRequest.ts";
+import { requestCityMap } from "../ui/state/cityMapRequest.ts";
 import { takePhoto } from "../world/photoRequest.ts";
 import "./carMeet.css";
 

@@ -7,7 +7,7 @@ import {
   trick,
   type Surf,
 } from "../../../game/minigames/surf.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A ride at Swell Surf Co.: the board's state, which way she's leaning

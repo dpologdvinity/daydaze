@@ -26,7 +26,7 @@ import { Doll } from "../../avatar/Doll.tsx";
 import { useServiceStatus } from "../../city/daylight.ts";
 import { holdItem } from "../../food/store.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { openShop } from "../../ui/shopRequest.ts";
+import { openShop } from "../../ui/state/shopRequest.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { VenueChats } from "../shared/VenueChats.tsx";

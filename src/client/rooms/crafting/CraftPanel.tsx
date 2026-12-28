@@ -16,7 +16,7 @@ import { GLAZES } from "../../../game/minigames/pottery.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
 import { account, accountHobby } from "../../net/account.ts";
 import { Panel } from "../../ui/kit/index.ts";
-import { CraftRecords } from "../../ui/CraftRecords.tsx";
+import { CraftRecords } from "../../ui/panels/CraftRecords.tsx";
 import { craftDesk } from "./craftDesk.ts";
 
 export function CraftPanel(): JSX.Element {

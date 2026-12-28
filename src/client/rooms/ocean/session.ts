@@ -12,7 +12,7 @@ import {
   speciesLabel,
   type SpeciesId,
 } from "../../../game/minigames/dive.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 export const dive = createStore({

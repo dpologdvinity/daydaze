@@ -3,7 +3,7 @@
 // and neighbor gardener interactions.
 
 import { Panel } from "../../ui/kit/index.ts";
-import { CropMasteryList } from "../../ui/CropMasteryList.tsx";
+import { CropMasteryList } from "../../ui/panels/CropMasteryList.tsx";
 import { useState, type JSX } from "react";
 import {
   GARDEN_CROP_IDS,

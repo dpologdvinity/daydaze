@@ -783,8 +783,8 @@ test("broad avatar, look, and net changes run their bounded smoke sets instead o
       "src/net/networkProtocol.ts",
       ...(i >= 35
         ? [
-            "src/client/ui/MirrorPanel.tsx",
-            "src/client/ui/Dressing.tsx",
+            "src/client/ui/wardrobe/MirrorPanel.tsx",
+            "src/client/ui/wardrobe/Dressing.tsx",
             "public/closet/hair-a.webp",
           ]
         : []),

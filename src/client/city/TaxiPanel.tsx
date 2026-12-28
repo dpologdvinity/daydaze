@@ -2,7 +2,7 @@
 // driver's words and a way out (or to skip the ride) until the trip is over.
 
 import type { JSX } from "react";
-import { DockAction } from "../ui/ActionDock.tsx";
+import { DockAction } from "../ui/hud/ActionDock.tsx";
 import { taxiRide } from "./taxiStore.ts";
 
 export function TaxiPanel(): JSX.Element | null {

@@ -1,6 +1,6 @@
 # src/game/jail
 
-Jail sentences and bail. Arrests come from [`../wanted/`](../wanted/README.md) and [`../police/`](../police/README.md); the jail HUD in `src/client/ui/` shows the countdown.
+Jail sentences and bail. Arrests come from [`../wanted/`](../wanted/README.md) and [`../police/`](../police/README.md); the jail HUD in `src/client/ui/hud/JailHud.tsx` shows the countdown.
 
 ## Files
 

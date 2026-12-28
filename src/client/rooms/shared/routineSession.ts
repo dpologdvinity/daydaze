@@ -9,7 +9,7 @@ import {
   type Routine,
 } from "../../../game/minigames/gymnastics.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "./store.ts";
 
 /** A routine's phases: waiting to start, on the clock, judged. */

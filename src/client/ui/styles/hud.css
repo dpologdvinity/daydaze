@@ -279,7 +279,7 @@ header.venue {
   pointer-events: auto;
 }
 
-/* the level chip and its 64 px XP bar (src/client/ui/Progression.tsx) */
+/* the level chip and its 64 px XP bar (src/client/ui/panels/Progression.tsx) */
 .level-hud {
   gap: var(--s2);
 }

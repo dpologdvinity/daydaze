@@ -10,7 +10,7 @@ import {
   roundOver,
   type Round,
 } from "../../../game/minigames/sushiCatch.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 const OFF: {

@@ -2,7 +2,7 @@
 // farm stand sales, and animal feeding.
 
 import { Panel } from "../../ui/kit/index.ts";
-import { CropMasteryList } from "../../ui/CropMasteryList.tsx";
+import { CropMasteryList } from "../../ui/panels/CropMasteryList.tsx";
 import { useState, type JSX } from "react";
 import {
   CROP_IDS,
