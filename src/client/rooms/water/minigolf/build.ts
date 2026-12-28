@@ -24,7 +24,7 @@ import {
   PRINT,
   UP,
   sign,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { hdr } from "../../shared/materials.ts";
 
 const WARM = hdr("#ffd27a", 2.4);

@@ -30,8 +30,8 @@ import { useDaylight } from "../../city/daylight.ts";
 import { drink } from "../../effects/drunk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { Bulbs } from "../water/amusementpark/Bulbs.tsx";
-import { Kit } from "../dining/food/real/kit.ts";
-import { WINDOWS } from "../outdoors/plaza/Sky.tsx";
+import { Kit } from "../shops/food/real/kit.ts";
+import { WINDOWS } from "../activities/plaza/Sky.tsx";
 import { RoofSky } from "../real/RoofSky.tsx";
 import { SkylarkNpcs } from "./rooftop/Npcs.tsx";
 import {

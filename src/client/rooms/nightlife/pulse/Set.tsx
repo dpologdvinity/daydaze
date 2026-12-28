@@ -7,7 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "../../../motion.ts";
-import { Kit } from "../../dining/food/real/kit.ts";
+import { Kit } from "../../shops/food/real/kit.ts";
 import { Bottles, type ShelfRow } from "../../shared/Bottles.tsx";
 import { DECO, NeonText } from "../../shared/Neon.tsx";
 import { canvasTex, neonMat } from "../../shared/materials.ts";

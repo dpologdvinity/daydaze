@@ -8,7 +8,7 @@
 // merged boxes to a Kit, so a ground costs a few draw calls.
 
 import * as THREE from "three";
-import { CYL, DOWN, Kit, PRINT } from "../dining/food/real/kit.ts";
+import { CYL, DOWN, Kit, PRINT } from "../shops/food/real/kit.ts";
 import { atlas, cellQuad } from "./shop.ts";
 import type { Bank } from "../shared/Stands.tsx";
 

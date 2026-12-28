@@ -25,7 +25,7 @@ import { useQuality } from "../../world/quality.ts";
 import { useEmbedded } from "../shared/embedded.ts";
 import { hdr } from "../shared/materials.ts";
 import { useNight } from "./useNight.ts";
-import { StarDome } from "../outdoors/StarDome.tsx";
+import { StarDome } from "../activities/StarDome.tsx";
 import { Cannons, Lasers, NightGrade, type Hall } from "./NightSignature.tsx";
 import { rand, shapeTexture, type Shape } from "../shared/nightSprites.ts";
 

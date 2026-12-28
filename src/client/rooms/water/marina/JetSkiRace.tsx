@@ -16,7 +16,7 @@ import { award } from "../../../ui/prizeDesk.ts";
 import { HARBOR_RUN } from "../../../../game/speedway/track.ts";
 import type { Vec2 } from "../../../../game/core/walk.ts";
 import { driving, releaseControls } from "../../../world/driving.ts";
-import { ChaseCamera } from "../../outdoors/speedway/ChaseCamera.tsx";
+import { ChaseCamera } from "../../activities/speedway/ChaseCamera.tsx";
 
 /** The course sits out past the yachts, on the water. */
 const ORIGIN: Vec2 = [0, -52];

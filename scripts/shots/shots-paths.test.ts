@@ -7,7 +7,7 @@ import { FRAME_PATHS, canChangeFrame } from "./shots-paths.ts";
 
 test("game files can change a frame; docs, server, tests and CI cannot", () => {
   assert.equal(
-    canChangeFrame(["src/client/rooms/outdoors/plaza/Plaza.tsx"]),
+    canChangeFrame(["src/client/rooms/activities/plaza/Plaza.tsx"]),
     true,
   );
   assert.equal(canChangeFrame(["public/models/car.glb"]), true);

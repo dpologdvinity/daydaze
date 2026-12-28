@@ -10,7 +10,7 @@
 import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { surface } from "../../../city/worldTexture.ts";
-import { BOX, disposeGroup, GLASS, Kit } from "../../dining/food/real/kit.ts";
+import { BOX, disposeGroup, GLASS, Kit } from "../../shops/food/real/kit.ts";
 import {
   BRASS,
   candle,

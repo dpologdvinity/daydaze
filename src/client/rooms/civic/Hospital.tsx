@@ -8,7 +8,7 @@
 
 import { Suspense, useMemo } from "react";
 import { ROOMS } from "../../../game/rooms.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildHospital } from "./hospital/build.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";

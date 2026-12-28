@@ -35,7 +35,7 @@ import { stringLights } from "../shared/details.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { hdr } from "../shared/materials.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildYachtExtras } from "./yacht/build.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";

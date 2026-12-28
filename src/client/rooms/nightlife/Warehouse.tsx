@@ -25,7 +25,7 @@ import { hdr } from "../shared/materials.ts";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Prop, PropSet } from "../shared/Prop.tsx";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildWarehouse, ROLL_UP } from "./warehouse/build.ts";
 import { Sparkles } from "../shared/Sparkles.tsx";
 import { WarehouseNpcs } from "./warehouse/Npcs.tsx";

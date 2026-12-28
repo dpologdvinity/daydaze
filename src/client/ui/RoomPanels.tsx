@@ -73,7 +73,7 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "PatrolPanel",
   ),
   "haunted-house": panel(
-    () => import("../rooms/outdoors/haunted/EscapePanel.tsx"),
+    () => import("../rooms/activities/haunted/EscapePanel.tsx"),
     "EscapePanel",
   ),
   karaoke: panel(
@@ -98,7 +98,7 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     ],
   ),
   bowling: panel(
-    () => import("../rooms/outdoors/bowling/BowlingPanel.tsx"),
+    () => import("../rooms/activities/bowling/BowlingPanel.tsx"),
     "BowlingPanel",
   ),
   "mini-golf": panel(
@@ -106,33 +106,33 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "GolfPanel",
   ),
   dome: panel(
-    () => import("../rooms/outdoors/dome/HoopsPanel.tsx"),
+    () => import("../rooms/activities/dome/HoopsPanel.tsx"),
     "HoopsPanel",
   ),
   skatepark: panel(
-    () => import("../rooms/outdoors/skatepark/SkatePanel.tsx"),
+    () => import("../rooms/activities/skatepark/SkatePanel.tsx"),
     "SkatePanel",
   ),
   gridiron: panel(
-    () => import("../rooms/outdoors/gridiron/FieldGoalPanel.tsx"),
+    () => import("../rooms/activities/gridiron/FieldGoalPanel.tsx"),
     "FieldGoalPanel",
   ),
   "driving-range": panel(
-    () => import("../rooms/outdoors/range/RangePanel.tsx"),
+    () => import("../rooms/activities/range/RangePanel.tsx"),
     "RangePanel",
   ),
   museum: games(
     [
       "Exhibits",
       panel(
-        () => import("../rooms/outdoors/museum/ExhibitsPanel.tsx"),
+        () => import("../rooms/activities/museum/ExhibitsPanel.tsx"),
         "ExhibitsPanel",
       ),
     ],
     [
       "Donations",
       panel(
-        () => import("../rooms/outdoors/museum/DonationsPanel.tsx"),
+        () => import("../rooms/activities/museum/DonationsPanel.tsx"),
         "DonationsPanel",
       ),
     ],
@@ -151,14 +151,14 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     [
       "Ice show",
       panel(
-        () => import("../rooms/outdoors/icerink/ShowPanel.tsx"),
+        () => import("../rooms/activities/icerink/ShowPanel.tsx"),
         "ShowPanel",
       ),
     ],
     [
       "Curling",
       panel(
-        () => import("../rooms/outdoors/icerink/CurlingPanel.tsx"),
+        () => import("../rooms/activities/icerink/CurlingPanel.tsx"),
         "CurlingPanel",
       ),
     ],
@@ -185,11 +185,11 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "SirenPanel",
   ),
   catwalk: panel(
-    () => import("../rooms/outdoors/catwalk/RunwayPanel.tsx"),
+    () => import("../rooms/activities/catwalk/RunwayPanel.tsx"),
     "RunwayPanel",
   ),
   courtside: panel(
-    () => import("../rooms/outdoors/courtside/TennisPanel.tsx"),
+    () => import("../rooms/activities/courtside/TennisPanel.tsx"),
     "TennisPanel",
   ),
   marina: games(
@@ -209,72 +209,69 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     ],
   ),
   gym: panel(
-    () => import("../rooms/outdoors/gym/RoutinePanel.tsx"),
+    () => import("../rooms/activities/gym/RoutinePanel.tsx"),
     "RoutinePanel",
   ),
   stadium: panel(
-    () => import("../rooms/outdoors/stadium/PenaltyPanel.tsx"),
+    () => import("../rooms/activities/stadium/PenaltyPanel.tsx"),
     "PenaltyPanel",
   ),
   "music-studio": panel(
-    () => import("../rooms/outdoors/studio/StudioPanel.tsx"),
+    () => import("../rooms/activities/studio/StudioPanel.tsx"),
     "StudioPanel",
   ),
   paintball: panel(
-    () => import("../rooms/outdoors/lasertag/LaserTagPanel.tsx"),
+    () => import("../rooms/activities/lasertag/LaserTagPanel.tsx"),
     "PaintballPanel",
   ),
   zoo: games(
     [
       "Photo hunt",
       panel(
-        () => import("../rooms/outdoors/zoo/SafariPanel.tsx"),
+        () => import("../rooms/activities/zoo/SafariPanel.tsx"),
         "SafariPanel",
       ),
     ],
     [
       "Feeding time",
       panel(
-        () => import("../rooms/outdoors/zoo/FeedingPanel.tsx"),
+        () => import("../rooms/activities/zoo/FeedingPanel.tsx"),
         "FeedingPanel",
       ),
     ],
     [
       "Adopt a pet",
-      panel(() => import("../rooms/outdoors/zoo/PetPanel.tsx"), "PetPanel"),
+      panel(() => import("../rooms/activities/zoo/PetPanel.tsx"), "PetPanel"),
     ],
     [
       "Pet show",
       panel(
-        () => import("../rooms/outdoors/zoo/PetShowPanel.tsx"),
+        () => import("../rooms/activities/zoo/PetShowPanel.tsx"),
         "PetShowPanel",
       ),
     ],
   ),
   "sushi-bar": panel(
-    () => import("../rooms/dining/sushi/SushiPanel.tsx"),
+    () => import("../rooms/shops/sushi/SushiPanel.tsx"),
     "SushiPanel",
   ),
   "ramen-shop": panel(
-    () => import("../rooms/dining/food/RamenPanel.tsx"),
+    () => import("../rooms/shops/food/RamenPanel.tsx"),
     "RamenPanel",
   ),
   "kamayan-hall": panel(
-    () => import("../rooms/dining/food/CookOffPanel.tsx"),
+    () => import("../rooms/shops/food/CookOffPanel.tsx"),
     "CookOffPanel",
   ),
   "halo-halo-cafe": panel(
-    () => import("../rooms/dining/food/HaloHaloPanel.tsx"),
+    () => import("../rooms/shops/food/HaloHaloPanel.tsx"),
     "HaloHaloPanel",
   ),
   "boba-matcha": panel(
-    () => import("../rooms/dining/food/BobaPanel.tsx"),
+    () => import("../rooms/shops/food/BobaPanel.tsx"),
     "BobaPanel",
   ),
-  salon: panel(
-    () => import("../rooms/dining/salon/NailPanel.tsx"),
-    "NailPanel",
-  ),
+  salon: panel(() => import("../rooms/shops/salon/NailPanel.tsx"), "NailPanel"),
   "wine-bar": panel(
     () => import("../rooms/nightlife/cellar/PourPanel.tsx"),
     "PourPanel",
@@ -291,7 +288,7 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     [
       "Pottery",
       panel(
-        () => import("../rooms/outdoors/pottery/PotteryPanel.tsx"),
+        () => import("../rooms/activities/pottery/PotteryPanel.tsx"),
         "PotteryPanel",
       ),
     ],
@@ -304,45 +301,48 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     ],
   ),
   gallery: panel(
-    () => import("../rooms/outdoors/gallery/PaintPanel.tsx"),
+    () => import("../rooms/activities/gallery/PaintPanel.tsx"),
     "PaintPanel",
   ),
   florist: panel(
-    () => import("../rooms/dining/florist/BouquetPanel.tsx"),
+    () => import("../rooms/shops/florist/BouquetPanel.tsx"),
     "BouquetPanel",
   ),
   patisserie: panel(
-    () => import("../rooms/dining/patisserie/TowerPanel.tsx"),
+    () => import("../rooms/shops/patisserie/TowerPanel.tsx"),
     "TowerPanel",
   ),
   "espresso-lab": panel(
-    () => import("../rooms/dining/espresso/BaristaPanel.tsx"),
+    () => import("../rooms/shops/espresso/BaristaPanel.tsx"),
     "BaristaPanel",
   ),
   "laser-tag": games(
     [
       "Laser tag",
       panel(
-        () => import("../rooms/outdoors/lasertag/LaserTagPanel.tsx"),
+        () => import("../rooms/activities/lasertag/LaserTagPanel.tsx"),
         "LaserTagPanel",
       ),
     ],
     [
       "Target range",
       panel(
-        () => import("../rooms/outdoors/lasertag/RangePanel.tsx"),
+        () => import("../rooms/activities/lasertag/RangePanel.tsx"),
         "RangePanel",
       ),
     ],
   ),
   speedway: panel(
-    () => import("../rooms/outdoors/speedway/SpeedwayPanels.tsx"),
+    () => import("../rooms/activities/speedway/SpeedwayPanels.tsx"),
     "SpeedwayPanels",
   ),
   farm: games(
     [
       "Farm",
-      panel(() => import("../rooms/outdoors/farm/FarmPanel.tsx"), "FarmPanel"),
+      panel(
+        () => import("../rooms/activities/farm/FarmPanel.tsx"),
+        "FarmPanel",
+      ),
     ],
     [
       "Fishing",
@@ -357,11 +357,11 @@ const PANELS: Partial<Record<RoomId, ComponentType>> = {
     "ForestFishingPanel",
   ),
   garden: panel(
-    () => import("../rooms/outdoors/garden/GardenPanel.tsx"),
+    () => import("../rooms/activities/garden/GardenPanel.tsx"),
     "GardenPanel",
   ),
   "hotel-rooftop": panel(
-    () => import("../rooms/outdoors/stargazing/SkyPanel.tsx"),
+    () => import("../rooms/activities/stargazing/SkyPanel.tsx"),
     "SkyPanel",
   ),
 };

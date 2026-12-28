@@ -8,8 +8,8 @@ import { engineMix } from "../../audio/engineMix.ts";
 import { playSoundFile, setLoop } from "../../audio/soundFiles.ts";
 import { ignoresKeys } from "../world/keyTargets.ts";
 import { carExtras } from "./carExtras.ts";
-import { DriveControls } from "../rooms/outdoors/speedway/DriveControls.tsx";
-import { useHud } from "../rooms/outdoors/speedway/RaceHud.tsx";
+import { DriveControls } from "../rooms/activities/speedway/DriveControls.tsx";
+import { useHud } from "../rooms/activities/speedway/RaceHud.tsx";
 
 const MPH = 2.23694;
 /** Meters per second the fastest road car tops out at (game/driving/roster.ts). */

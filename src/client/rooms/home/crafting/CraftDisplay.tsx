@@ -1,7 +1,7 @@
 // Keepsakes on the Clay Day display shelf, including the player's glazed pot.
 import { craftDesk } from "./craftDesk.ts";
 import { HobbyProp } from "../../shared/HobbyProp.tsx";
-import { PotMesh } from "../../outdoors/pottery/PotMesh.tsx";
+import { PotMesh } from "../../activities/pottery/PotMesh.tsx";
 
 export function CraftDisplay() {
   const { save } = craftDesk.use();

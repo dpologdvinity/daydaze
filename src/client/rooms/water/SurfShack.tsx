@@ -21,7 +21,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { isMesh } from "../../world/guards.ts";
-import { disposeGroup } from "../dining/food/real/kit.ts";
+import { disposeGroup } from "../shops/food/real/kit.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { buildSurf } from "./surf/build.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";

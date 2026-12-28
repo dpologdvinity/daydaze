@@ -20,7 +20,7 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { DaySky } from "../shared/DaySky.tsx";
 import { seaClock, seaMaterial } from "../shared/seaWater.ts";
-import { Scatter } from "../outdoors/zoo/Scatter.tsx";
+import { Scatter } from "../activities/zoo/Scatter.tsx";
 import { surface } from "../../city/worldTexture.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { SeaLife } from "./ocean/SeaLife.tsx";

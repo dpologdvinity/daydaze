@@ -23,7 +23,7 @@ import {
   UP,
   contactShadows,
   seeded,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { poster, stringLights } from "../../shared/details.ts";
 import { canvasTex } from "../../shared/materials.ts";
 import {

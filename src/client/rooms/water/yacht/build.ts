@@ -5,7 +5,7 @@
 // courtesy lights. The hull, rails, bar, hot tub and string lights stay in
 // ../Yacht.tsx.
 
-import { FACE, Kit, sign } from "../../dining/food/real/kit.ts";
+import { FACE, Kit, sign } from "../../shops/food/real/kit.ts";
 import { tumbler } from "../../real/bar.ts";
 import { hdr } from "../../shared/materials.ts";
 

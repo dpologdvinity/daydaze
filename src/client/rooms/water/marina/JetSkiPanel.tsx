@@ -3,8 +3,8 @@
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
 import { driving } from "../../../world/driving.ts";
-import { DriveControls } from "../../outdoors/speedway/DriveControls.tsx";
-import { RaceHud, useHud } from "../../outdoors/speedway/RaceHud.tsx";
+import { DriveControls } from "../../activities/speedway/DriveControls.tsx";
+import { RaceHud, useHud } from "../../activities/speedway/RaceHud.tsx";
 
 /** The jet-ski rental: start a race round the buoys, then the race HUD and
  * the throttle and steering. */

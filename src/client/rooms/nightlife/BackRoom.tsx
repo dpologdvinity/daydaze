@@ -21,7 +21,7 @@ import {
 import type { Look } from "../../../game/avatar/look.ts";
 import { meshyDir } from "../../../game/city/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { hexTileMap } from "../real/bar.ts";
 import { buildBackRoom, SHELVES } from "./backroom/build.ts";
 import { AssetBoundary, AssetSlot } from "../shared/AssetBoundary.tsx";

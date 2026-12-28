@@ -1,6 +1,6 @@
 # src/game/speedway
 
-Rules for the Speedway room: race tracks, bots, bumper cars and driving sessions. They build on the car physics in [`../driving/`](../driving/README.md); the room scene is `src/client/rooms/outdoors/speedway/`.
+Rules for the Speedway room: race tracks, bots, bumper cars and driving sessions. They build on the car physics in [`../driving/`](../driving/README.md); the room scene is `src/client/rooms/activities/speedway/`.
 
 ## Files
 

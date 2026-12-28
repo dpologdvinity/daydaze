@@ -2,7 +2,7 @@
 // a winding dirt path from the trailhead north through the woods, over a
 // creek on a plank bridge, past benches and clearings where deer, a fox and
 // rabbits wander, up to a lookout deck. One layout, shared by the room's floor
-// and blockers (rooms.ts) and the client's scene (client/rooms/outdoors/Forest.tsx).
+// and blockers (rooms.ts) and the client's scene (client/rooms/activities/Forest.tsx).
 // Everything here is pure and deterministic: the same trees grow in the same
 // places on every load.
 import { hash } from "../../city/hash.ts";

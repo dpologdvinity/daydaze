@@ -22,7 +22,7 @@ import {
 } from "../../../game/venues/nightlife/wineBar.ts";
 import { WINES } from "../../../game/minigames/winePour.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { hexTileMap } from "../real/bar.ts";
 import { Bottles } from "../shared/Bottles.tsx";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";

@@ -21,7 +21,7 @@ import { BAR_OPPONENT } from "../../../game/fight/boxingGym.ts";
 import { FightOpponent } from "../../fight/FightOpponent.tsx";
 import { ROOMS } from "../../../game/rooms.ts";
 import { drink } from "../../effects/drunk.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildNoche, HEIGHT, IN_X, IN_Z } from "./lanoche/build.ts";
 import { NocheProscenium } from "./lanoche/MeshyDecor.tsx";
 import { LaNocheNpcs } from "./lanoche/Npcs.tsx";

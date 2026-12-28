@@ -23,7 +23,7 @@ import {
   PRINT,
   seeded,
   sign,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { hdr } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;

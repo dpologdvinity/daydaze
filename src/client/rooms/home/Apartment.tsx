@@ -7,8 +7,8 @@
 import { ADULT_OK } from "../../adult.ts";
 import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
-import { pottery } from "../outdoors/pottery/session.ts";
-import { PotMesh } from "../outdoors/pottery/PotMesh.tsx";
+import { pottery } from "../activities/pottery/session.ts";
+import { PotMesh } from "../activities/pottery/PotMesh.tsx";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
   FURNITURE_CATALOG,
@@ -29,11 +29,11 @@ import {
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Batch } from "../shared/batch.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildFlat } from "./apartmentbuild/build.ts";
 import { plant, poster, stringLights } from "../shared/details.ts";
 import { GOLD, canvasTex } from "../shared/materials.ts";
-import { usePaintingTexture } from "../outdoors/gallery/painting.ts";
+import { usePaintingTexture } from "../activities/gallery/painting.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { useDaylight } from "../../city/daylight.ts";
 import { windowSky } from "../../../game/city/daylight.ts";
@@ -51,8 +51,8 @@ import { HdriLight } from "../shared/HdriLight.tsx";
 import type { HomeSave } from "../../../game/home/home.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
-import { BouquetModel } from "../dining/florist/BouquetModel.tsx";
-import { floristDesk } from "../dining/florist/session.ts";
+import { BouquetModel } from "../shops/florist/BouquetModel.tsx";
+import { floristDesk } from "../shops/florist/session.ts";
 import { bouquetDisplaySpot } from "../../../game/hobbies/gardenBouquets.ts";
 import {
   groupApartmentFurniture,
@@ -64,7 +64,7 @@ import { CookingDisplay } from "./homeCooking/CookingDisplay.tsx";
 import { HomeUses } from "./HomeUses.tsx";
 import { onlineSession } from "../../net/session.ts";
 import { useCarry } from "./useCarry.tsx";
-import { StarChart } from "../outdoors/stargazing/StarChart.tsx";
+import { StarChart } from "../activities/stargazing/StarChart.tsx";
 import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 

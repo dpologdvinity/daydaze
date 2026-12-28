@@ -500,7 +500,7 @@ test("Speedway pink slips wait for the scene, save the stake, and forfeit on rel
   const sceneHeld = new Promise<void>((resolve) => {
     releaseScene = resolve;
   });
-  await page.route("**/rooms/outdoors/Speedway.tsx*", async (route) => {
+  await page.route("**/rooms/activities/Speedway.tsx*", async (route) => {
     await sceneHeld;
     await route.continue();
   });

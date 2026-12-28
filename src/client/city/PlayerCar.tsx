@@ -40,8 +40,8 @@ import {
   fishing,
   leave as leaveFishing,
 } from "../rooms/water/marina/session.ts";
-import { CarMesh } from "../rooms/outdoors/speedway/CarMesh.tsx";
-import { ChaseCamera } from "../rooms/outdoors/speedway/ChaseCamera.tsx";
+import { CarMesh } from "../rooms/activities/speedway/CarMesh.tsx";
+import { ChaseCamera } from "../rooms/activities/speedway/ChaseCamera.tsx";
 import { driving, releaseControls } from "../world/driving.ts";
 import {
   placePlayer,

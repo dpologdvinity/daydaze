@@ -24,7 +24,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import { meshyDir } from "../../../game/city/meshyModels.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildJazz } from "./jazz/build.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Bottles } from "../shared/Bottles.tsx";

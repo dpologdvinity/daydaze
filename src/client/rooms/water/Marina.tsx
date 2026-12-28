@@ -121,7 +121,7 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { seaClock, seaMaterial } from "../shared/seaWater.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
-import { Scatter } from "../outdoors/zoo/Scatter.tsx";
+import { Scatter } from "../activities/zoo/Scatter.tsx";
 
 const TEAL = "#3fe0d0";
 

@@ -38,7 +38,7 @@ import { Prop } from "../shared/Prop.tsx";
 import { OrbitMeshyDecor } from "./orbit/MeshyDecor.tsx";
 import { OrbitNpcs } from "./orbit/Npcs.tsx";
 import { buildOrbit, spaceCarpet } from "./orbit/build.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { isMesh } from "../../world/guards.ts";
 
 const WALL_X = 8;

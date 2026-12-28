@@ -22,7 +22,7 @@ import {
   troffer,
   wallClock,
   wearMaterial,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { WALL_YAW, exitSign, wallFrame } from "../../real/bar.ts";
 import {
   dropCeiling,

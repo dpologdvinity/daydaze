@@ -22,7 +22,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { groundMaps, worldMapped } from "../../city/worldTexture.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { Scatter, Single } from "./ocean/ReefProps.tsx";
-import { Scatter as ModelScatter } from "../outdoors/zoo/Scatter.tsx";
+import { Scatter as ModelScatter } from "../activities/zoo/Scatter.tsx";
 import { hash } from "../../../game/city/hash.ts";
 import {
   endDive,

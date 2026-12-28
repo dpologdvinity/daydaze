@@ -5,7 +5,7 @@
 // room's Kit. The models (chairs, chandelier, mirror, plants) are in
 // VelvetRoom.tsx.
 
-import { FACE, Kit } from "../../dining/food/real/kit.ts";
+import { FACE, Kit } from "../../shops/food/real/kit.ts";
 import {
   BRASS,
   banquette,

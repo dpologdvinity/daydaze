@@ -6,7 +6,7 @@
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as THREE from "three";
 import { canvasTex } from "../shared/materials.ts";
-import { seeded } from "../dining/food/real/kit.ts";
+import { seeded } from "../shops/food/real/kit.ts";
 
 /** Lit office and apartment windows for the skyline at night. */
 export const WINDOWS = canvasTex(

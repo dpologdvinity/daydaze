@@ -30,7 +30,7 @@ import { Doll } from "../../avatar/Doll.tsx";
 import { ADULT_OK } from "../../adult.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { holdItem } from "../../food/store.ts";
-import { FoodSet } from "../dining/food/real/FoodSet.tsx";
+import { FoodSet } from "../shops/food/real/FoodSet.tsx";
 import {
   BOX,
   CONE,
@@ -45,11 +45,11 @@ import {
   disposeGroup,
   seeded,
   sign,
-} from "../dining/food/real/kit.ts";
-import { drawExit } from "../dining/food/wave2/signs.ts";
-import { DISC_DOWN } from "../dining/food/wave2/fixtures.ts";
-import { Hall, type HallSpec } from "../dining/food/wave3/Hall.tsx";
-import { ModelSet } from "../dining/food/wave3/ModelSet.tsx";
+} from "../shops/food/real/kit.ts";
+import { drawExit } from "../shops/food/wave2/signs.ts";
+import { DISC_DOWN } from "../shops/food/wave2/fixtures.ts";
+import { Hall, type HallSpec } from "../shops/food/wave3/Hall.tsx";
+import { ModelSet } from "../shops/food/wave3/ModelSet.tsx";
 import type { PickHandler } from "../shared/Floor.tsx";
 import { GOLD, canvasTex } from "../shared/materials.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";

@@ -24,7 +24,7 @@ import {
   UP,
   sign,
   wearMaterial,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { boardSign, lightPool, WALL_YAW, wallFrame } from "../../real/bar.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 

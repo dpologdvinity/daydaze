@@ -21,7 +21,7 @@ import { ROOMS } from "../../../game/rooms.ts";
 import { surface } from "../../city/worldTexture.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { buildGreenHazeShop } from "./greenhaze/build.ts";
-import { disposeGroup } from "../dining/food/real/kit.ts";
+import { disposeGroup } from "../shops/food/real/kit.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 import { Batch } from "../shared/batch.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";

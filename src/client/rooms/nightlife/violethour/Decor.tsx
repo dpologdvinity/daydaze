@@ -4,7 +4,7 @@
 // console's vase and the plants.
 
 import { Suspense, useMemo } from "react";
-import { Kit } from "../../dining/food/real/kit.ts";
+import { Kit } from "../../shops/food/real/kit.ts";
 import { NeonText, SCRIPT } from "../../shared/Neon.tsx";
 import { Bottles, type ShelfRow } from "../../shared/Bottles.tsx";
 import { Prop, PropSet } from "../../shared/Prop.tsx";

@@ -708,15 +708,16 @@ test("single-file room components map to their room shots", () => {
   assert.deepEqual(pickShots(["src/client/rooms/nightlife/Pulse.tsx"], known), [
     "club-pulse",
   ]);
-  assert.deepEqual(pickShots(["src/client/rooms/outdoors/Studio.tsx"], known), [
-    "music-studio",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/Studio.tsx"], known),
+    ["music-studio"],
+  );
   assert.deepEqual(
     pickShots(["src/client/rooms/water/AmusementPark.tsx"], known),
     ["amusement-park-wide"],
   );
   assert.deepEqual(
-    pickShots(["src/client/rooms/outdoors/Skatepark.tsx"], known),
+    pickShots(["src/client/rooms/activities/Skatepark.tsx"], known),
     ["skatepark", "skatepark-trophy"],
   );
   assert.deepEqual(pickShots(["src/game/skatepark.ts"], known), [
@@ -772,7 +773,7 @@ test("model, room and client visual directories are covered by PR screenshots", 
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],
     ["public/models/meshy/street/lamp.glb", "little-manila-market-street"],
-    ["src/client/rooms/dining/food/RamenShop.tsx", "bistro"],
+    ["src/client/rooms/shops/food/RamenShop.tsx", "bistro"],
     ["src/client/rooms/shared/LedFloor.tsx", "club-pulse"],
     ["src/client/rooms/shared/Bottles.tsx", "rooftop-bar"],
     ["src/client/rooms/shared/Dishes.tsx", "bistro"],

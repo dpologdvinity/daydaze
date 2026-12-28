@@ -31,7 +31,7 @@ import { PropSet } from "../shared/Prop.tsx";
 import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { surface } from "../../city/worldTexture.ts";
 import { buildArcade, SHELVES } from "./arcadebar/build.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 
 const WALL_X0 = -6.2;
 const WALL_X1 = 6.2;

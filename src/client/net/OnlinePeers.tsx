@@ -33,7 +33,7 @@ import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { getBuzz } from "../effects/drunk.ts";
 import { getMeters } from "../effects/high.ts";
 import { strongest } from "../../game/effects/substances.ts";
-import { CarMesh } from "../rooms/outdoors/speedway/CarMesh.tsx";
+import { CarMesh } from "../rooms/activities/speedway/CarMesh.tsx";
 import { courierDesk } from "../city/courierDesk.ts";
 import { driving } from "../world/driving.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";

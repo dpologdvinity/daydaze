@@ -18,7 +18,7 @@ import {
   sign,
   wallClock,
   wearMaterial,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { WALL_YAW, wallFrame } from "../../real/bar.ts";
 import {
   blockCourses,

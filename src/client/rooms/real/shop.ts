@@ -16,7 +16,7 @@ import {
   PRINT,
   seeded,
   sign,
-} from "../dining/food/real/kit.ts";
+} from "../shops/food/real/kit.ts";
 
 export type V3 = readonly [number, number, number];
 

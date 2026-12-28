@@ -5,7 +5,7 @@
 // ceiling piece faces down so the room still reads from the high camera.
 
 import * as THREE from "three";
-import { BOX, DOWN, FACE, Kit, sign } from "../dining/food/real/kit.ts";
+import { BOX, DOWN, FACE, Kit, sign } from "../shops/food/real/kit.ts";
 import { WALL_YAW, type Wall, type wallFrame } from "./bar.ts";
 
 type V3 = readonly [number, number, number];

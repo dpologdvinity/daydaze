@@ -20,7 +20,7 @@ import {
   PRINT,
   UP,
   sign,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import {
   BRASS,
   banquette,

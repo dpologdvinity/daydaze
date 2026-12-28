@@ -9,7 +9,7 @@ import { Suspense, useMemo } from "react";
 import { DEFAULT_LOOK } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { CELLS, buildJail } from "./jail/build.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";

@@ -13,7 +13,7 @@ import {
 import { ROOMS } from "../../../game/rooms.ts";
 import type { Vec2 } from "../../../game/core/walk.ts";
 import { hash } from "../../../game/city/hash.ts";
-import { Scatter } from "../outdoors/zoo/Scatter.tsx";
+import { Scatter } from "../activities/zoo/Scatter.tsx";
 import { useReducedMotion } from "../../motion.ts";
 import { leave, tick } from "./cove/session.ts";
 import { Lagoon, type Waterline } from "./cove/Lagoon.tsx";

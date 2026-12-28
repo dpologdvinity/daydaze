@@ -7,7 +7,7 @@
 // furniture, carry and hotspot logic are in ../Apartment.tsx.
 
 import * as THREE from "three";
-import { DOWN, FACE, Kit, seeded } from "../../dining/food/real/kit.ts";
+import { DOWN, FACE, Kit, seeded } from "../../shops/food/real/kit.ts";
 import { BOOK_COLORS } from "../../real/shop.ts";
 import { canvasTex } from "../../shared/materials.ts";
 

@@ -16,7 +16,7 @@ import {
   UP,
   sign,
   wearMaterial,
-} from "../../dining/food/real/kit.ts";
+} from "../../shops/food/real/kit.ts";
 import { exitSign } from "../../real/bar.ts";
 
 export const X = 7.6;

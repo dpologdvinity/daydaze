@@ -29,7 +29,7 @@ import {
 import { Couple } from "../../avatar/Couple.tsx";
 import { Doll } from "../../avatar/Doll.tsx";
 import { useDetail } from "../../world/quality.ts";
-import { disposeGroup, Kit } from "../dining/food/real/kit.ts";
+import { disposeGroup, Kit } from "../shops/food/real/kit.ts";
 import { BRASS } from "../real/bar.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";

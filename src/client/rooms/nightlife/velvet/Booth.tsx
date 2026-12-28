@@ -6,7 +6,7 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { disposeGroup } from "../../dining/food/real/kit.ts";
+import { disposeGroup } from "../../shops/food/real/kit.ts";
 import { Batch } from "../../shared/batch.ts";
 import { BOOTH } from "./layout.ts";
 import { Cocktails } from "./Props.tsx";

@@ -21,7 +21,7 @@ import {
   STOOL_Z,
 } from "../../../game/venues/nightlife/tikiBar.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { Bottles } from "../shared/Bottles.tsx";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";

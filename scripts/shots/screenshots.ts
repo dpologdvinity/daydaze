@@ -6392,9 +6392,9 @@ const SHOTS: {
 const registry = new Set(SHOTS.map((s) => s.name));
 const isRegistered = (n: string) => registry.has(n);
 const ROOM_DOMAINS = new Set([
-  "dining",
+  "shops",
   "nightlife",
-  "outdoors",
+  "activities",
   "water",
   "home",
   "civic",

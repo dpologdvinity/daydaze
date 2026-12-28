@@ -27,7 +27,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { MiniGolfNpcs } from "./minigolf/Npcs.tsx";
 import { getCourse, leaveCourse, settle } from "./minigolf/session.ts";
-import { disposeGroup } from "../dining/food/real/kit.ts";
+import { disposeGroup } from "../shops/food/real/kit.ts";
 import { buildLinks, HUB } from "./minigolf/build.ts";
 import { distantSkyline, WINDOWS } from "../real/outdoor.ts";
 import { RoofSky } from "../real/RoofSky.tsx";

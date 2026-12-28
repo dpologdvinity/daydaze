@@ -1,6 +1,6 @@
 // The seal show's overlay: the shared routine card with the show's wording.
 import type { JSX } from "react";
-import { RoutineCard } from "../../outdoors/gym/RoutinePanel.tsx";
+import { RoutineCard } from "../../activities/gym/RoutinePanel.tsx";
 import { sealShow } from "./session.ts";
 
 /** The seal show's panel: the gym's routine card, by the pool. */

@@ -18,7 +18,7 @@ import type { Player } from "../../world/PlayerController.tsx";
 import { type Beam, Beams } from "../shared/Beams.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { canvasTex, hdr } from "../shared/materials.ts";
-import { Kit } from "../dining/food/real/kit.ts";
+import { Kit } from "../shops/food/real/kit.ts";
 import { buildKaraoke, CART_AT } from "./karaoke/build.ts";
 import { MirrorBall } from "./pulse/Set.tsx";
 import { NeonText, SCRIPT } from "../shared/Neon.tsx";

@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { useNpcInstances } from "../../world/npcSolids.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { surface } from "../../city/worldTexture.ts";
-import { FAN_MODELS, usePersonAt } from "../outdoors/speedway/peopleModel.ts";
+import { FAN_MODELS, usePersonAt } from "../activities/speedway/peopleModel.ts";
 import { FAN_LOOKS } from "../../../game/social/crowd.ts";
 
 // poured-concrete steps, painted
