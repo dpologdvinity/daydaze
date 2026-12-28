@@ -122,7 +122,6 @@ import { DogPark } from "./DogPark.tsx";
 import { FarmersMarket } from "./FarmersMarket.tsx";
 import { BandShell } from "./BandShell.tsx";
 import { CityTrees, cityTrees } from "./CityTrees.tsx";
-import { cityDream } from "./DreamBuildings.tsx";
 import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { WalkInShells } from "./WalkInShells.tsx";
 import { WalkInInteriors } from "./WalkInInteriors.tsx";
@@ -636,7 +635,6 @@ export function CityScene({
       cityTrees.set({ spots: plan.trees, at });
       cityFurniture.set({ spots: plan.furniture, at, overview: !bays });
       setCityOverview(!bays);
-      cityDream.set({ spots: plan.dream });
       cityReal.set({ at });
       cityStreet.set({ pieces: plan.street });
       setWetSigns(plan.lights);
