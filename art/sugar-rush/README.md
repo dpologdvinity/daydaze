@@ -7,7 +7,7 @@ credits). They are committed under `public/models/meshy/sugar-rush/` and loaded 
 `src/game/venues/dining/sugarRush.ts`.
 
 - `sugar-rush-twisted-ribbon-tree.glb` ([archive](https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/fair/sugar-rush-twisted-ribbon-tree.glb)): Blackberry Sugar.
-  Stands at 0.8x in the south-east corner, past the bar's end; its plinth blocks.
+  Stands at 0.8x in the north-east corner between the east podium and the bar; its plinth blocks.
 - `sugar-rush-candy-moon.glb` ([archive](https://github.com/dpologdvinity/daydaze-archive/blob/1da0adec8adb5aa5bacb4fdd17b047a0c62d237b/assets/meshy/2026-12-15/variants/creative/fair/sugar-rush-candy-moon.glb)): Peach Moon. Stands at 0.85x
   on a pink acrylic shelf on the back wall over the west podium, out of reach.
 

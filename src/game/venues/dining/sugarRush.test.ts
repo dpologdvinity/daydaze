@@ -18,14 +18,19 @@ import {
 
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
 
-test("the ribbon tree's plinth is inside the floor, past the bar, and clear of the door lane", () => {
+test("the ribbon tree's plinth is inside the floor, between the east podium and the bar, off the gumball machines", () => {
   const h = RIBBON_TREE.plinthHalf;
   const [x, z] = RIBBON_TREE.at;
   assert.ok(x - h >= x0 && x + h <= x1 && z - h >= z0 && z + h <= z1);
-  assert.ok(z - h > BAR.z1, "south of the bar's end");
-  // the spawn and exit are on the middle line, a body's width away
-  for (const [px, pz] of [SPAWN, EXIT]) {
-    assert.ok(Math.abs(px - x) > h + 0.5 || Math.abs(pz - z) > h + 0.5);
+  // north of the bar, east of the east podium, with a body's width to pass
+  const [px] = PODIUMS[1] ?? [0, 0];
+  assert.ok(z + RIBBON_TREE.size.width / 2 < BAR.z0);
+  assert.ok(x - h > px + PODIUM_RADIUS);
+  // the south-east gumball machines stand at (5, 4.6) and (5, 5.4)
+  assert.ok(z < 0);
+  // the spawn and exit are on the middle line, far from it
+  for (const [sx, sz] of [SPAWN, EXIT]) {
+    assert.ok(Math.hypot(sx - x, sz - z) > 5);
   }
   assert.ok(BLOCKERS.length > 0);
 });

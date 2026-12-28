@@ -277,7 +277,7 @@ function Booth() {
 }
 
 /** The Meshy decor (positions in game/venues/dining/sugarRush.ts): the ribbon
- * tree in the south-east corner and the candy moon on a glowing shelf over
+ * tree in the north-east corner and the candy moon on a glowing shelf over
  * the west podium. Each model has its own error boundary, so a failed load
  * leaves the room (and the shelf) intact. */
 function Decor() {
@@ -290,6 +290,7 @@ function Decor() {
           model={RIBBON_TREE.model}
           position={[RIBBON_TREE.at[0], 0, RIBBON_TREE.at[1]]}
           yaw={RIBBON_TREE.yaw}
+          glow={0.4}
           {...RIBBON_TREE.size}
         />
       </AssetSlot>
@@ -307,6 +308,7 @@ function Decor() {
           dir={meshyDir(CANDY_MOON.model)}
           model={CANDY_MOON.model}
           position={[at[0], shelfTop, at[1]]}
+          glow={0.4}
           {...size}
         />
       </AssetSlot>

@@ -1846,12 +1846,12 @@ const SHOTS: {
   // Sugar Rush's candy moon on its shelf over the west podium, from the dance floor
   {
     name: "sugar-rush-moon",
-    query: "room=sugar-rush&quality=low&cam=-1.5,1.7,2.5,-4.4,2.7,-5.7",
+    query: "room=sugar-rush&quality=low&cam=-3.4,1.9,0.8,-4.4,2.6,-5.7",
   },
-  // the twisted ribbon tree in the south-east corner, from the bar
+  // the twisted ribbon tree in the north-east corner, from the dance floor
   {
     name: "sugar-rush-tree",
-    query: "room=sugar-rush&quality=low&cam=1.2,1.8,1.8,4.85,1.3,5.2",
+    query: "room=sugar-rush&quality=low&cam=2.2,1.8,-1.2,5,1.3,-4.2",
   },
   { name: "warehouse", query: "room=warehouse" },
   { name: "karaoke", query: "room=karaoke" },

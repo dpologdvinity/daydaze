@@ -27,13 +27,15 @@ export const STOOL_ZS: readonly number[] = [-1.3, -0.1, 1.1, 2.3];
 export const CHAIR_X = -5.2;
 export const CHAIR_ZS: readonly number[] = [-1.6, 0.4, 2.4];
 
-const TREE_AT: Vec2 = [4.85, 5.2];
+const TREE_AT: Vec2 = [5.0, -4.2];
 const MOON_AT: Vec2 = [-4.4, -5.7];
 
 /** The Blackberry Sugar twisted ribbon tree (Meshy): 2.26 x 1.02 m and 3 m tall
  * as made, shown at 0.8x so it reads 1.81 x 0.82 x 2.4 m. It stands in the
- * south-east corner past the bar's end (z 3), turned a quarter so its wide
- * canopy runs along the east wall; only its 0.82 m round plinth blocks. */
+ * north-east corner between the east podium (to x 4.1) and the bar's back end
+ * (z -2), turned a quarter so its wide canopy runs along the east wall; only
+ * its 0.82 m round plinth blocks. (The south-east corner holds the gumball
+ * machines.) */
 export const RIBBON_TREE = {
   model: "sugar-rush-twisted-ribbon-tree",
   at: TREE_AT,
