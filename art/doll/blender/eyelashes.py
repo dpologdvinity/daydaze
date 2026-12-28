@@ -51,6 +51,17 @@ CURL = 0.28  # tip lift (fraction of length) up and outward, quadratic in t
 # styles that get a second, jittered copy of every strand (denser than the
 # painted card); natural and wispy keep the source count
 DOUBLED = {"mh-long", "mh-thick", "mh-dramatic"}
+# long and dramatic fused into a solid block at full width and ran past the
+# eye corner: they are thinner, feathered in length and angle, and stop at
+# the outer corner (tapering over the last few strands)
+SOFT = {"mh-long", "mh-dramatic"}
+SOFT_WIDEN = 1.5
+SOFT_LENGTH_JITTER = 0.25  # +-, per strand
+SOFT_TILT = math.radians(4)  # +-, per strand
+CORNER_CULL = 0.001  # m past the outer corner a root may sit
+CORNER_FADE = 0.004  # m from the corner over which length falls to 60%
+CORNER_REACH = 0.0015  # m a tip may reach past the corner (tanh-limited)
+SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
 
 
 def ensure_assets():
@@ -148,20 +159,20 @@ def strand_pieces(faces, count):
     return [np.array(g) for g in groups.values() if len(g) > 1]
 
 
-def reshape(points, root, axis, length, outward):
+def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN):
     """One strand's points lengthened, widened toward the root and curled."""
     rel = points - root
     t = rel @ axis / length
     lateral = rel - np.outer(t * length, axis)
-    width = 1 + (WIDEN - 1) * (1 - np.clip(t, 0, 1))
-    out = root + np.outer(t * length * LENGTHEN, axis) + lateral * width[:, None]
+    width = 1 + (widen - 1) * (1 - np.clip(t, 0, 1))
+    out = root + np.outer(t * length * stretch, axis) + lateral * width[:, None]
     # bend the tip up and outward around the lid axis
     lift = np.array([outward * 0.4, 0.0, 1.0])
     lift /= np.linalg.norm(lift)
     return out + np.outer(CURL * length * np.clip(t, 0, 1.2) ** 2, lift)
 
 
-def scale_strands(ob, ctx, double):
+def scale_strands(ob, ctx, double, soft=False):
     """Rebuilds the strands at doll scale: longer, fatter at the root, curled,
     and (for `double`) with a second copy jittered along the lid and in angle.
     The shape keys go through the same reshape, so the strands still follow
@@ -178,6 +189,15 @@ def scale_strands(ob, ctx, double):
     for f in faces:
         by_first.setdefault(f[0], []).append(f)
     rng = np.random.default_rng(7)
+    # a separate stream, so the other styles' jitter stays as it was
+    soft_rng = np.random.default_rng(11)
+    # each eye's outer corner (the lid line runs inner to outer), as distance
+    # along the outward x axis
+    corners = []
+    if soft:
+        for eye, side in (("lEye", "l"), ("rEye", "r")):
+            lid = ctx.lid_line(f"helper-{side}-eyelashes-2", True)
+            corners.append(abs(lid[-1][0]))
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
     for piece in strand_pieces(faces, len(base)):
@@ -188,10 +208,31 @@ def scale_strands(ob, ctx, double):
         length = max(np.linalg.norm(tip - root), 1e-6)
         axis = (tip - root) / length
         outward = 1.0 if eye[0] > 0 else -1.0
+        stretch, widen, tilt = LENGTHEN, WIDEN, None
+        if soft:
+            corner = corners[0 if eye[0] > 0 else 1]
+            dist = corner - abs(root[0])
+            if dist < -CORNER_CULL:
+                continue
+            fade = 0.6 + 0.4 * min(max(dist, 0.0) / CORNER_FADE, 1.0)
+            widen = SOFT_WIDEN
         copies = [None, rng.uniform(-1, 1, 3)] if double else [None]
         for jitter in copies:
-            def place(p, jitter=jitter):
-                q = reshape(p, root, axis, length, outward)
+            if soft and jitter is not None and soft_rng.uniform() > SECOND_COPY_KEEP:
+                continue
+            if soft:
+                stretch = LENGTHEN * fade * (1 + SOFT_LENGTH_JITTER * soft_rng.uniform(-1, 1))
+                tilt = soft_rng.normal(size=3)
+                tilt = tilt / np.linalg.norm(tilt) * SOFT_TILT * soft_rng.uniform(-1, 1)
+
+            def shape(p, jitter=jitter, stretch=stretch, tilt=tilt):
+                q = reshape(p, root, axis, length, outward, stretch, widen)
+                if tilt is not None:
+                    # a few degrees about a random axis through the root
+                    ang = np.linalg.norm(tilt)
+                    k = tilt / max(ang, 1e-9)
+                    rel = q - root
+                    q = root + rel * math.cos(ang) + np.cross(k, rel) * math.sin(ang) + np.outer(rel @ k, k) * (1 - math.cos(ang))
                 if jitter is None:
                     return q
                 # a few degrees about a lid-parallel axis, and a slide along it
@@ -200,6 +241,18 @@ def scale_strands(ob, ctx, double):
                 rel = q - root
                 q = root + rel * math.cos(ang) + np.cross(spin, rel) * math.sin(ang)
                 return q + np.array([outward * 0.0004 * jitter[1], 0.0, 0.0])
+
+            # a strand that would reach past the corner is shortened (kept
+            # straight, so it tapers instead of piling up at a flat edge)
+            shrink = 1.0
+            if soft:
+                reach = (outward * shape(pts)[:, 0]).max() - outward * root[0]
+                room = corner + CORNER_REACH - outward * root[0]
+                shrink = min(1.0, max(room, 0.0) / max(reach, 1e-9))
+
+            def place(p, shape=shape, shrink=shrink):
+                q = shape(p)
+                return root + (q - root) * shrink
 
             index = {v: len(out_v) + i for i, v in enumerate(piece)}
             out_v.extend(place(pts))
@@ -231,7 +284,7 @@ def build(ctx):
         )
         if folder.startswith("mindfront"):
             drop_lower(ob, ctx)
-            scale_strands(ob, ctx, style in DOUBLED)
+            scale_strands(ob, ctx, style in DOUBLED, style in SOFT)
         for group in list(ob.vertex_groups):
             ob.vertex_groups.remove(group)
         head = ob.vertex_groups.new(name=ctx.HEAD)

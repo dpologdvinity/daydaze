@@ -1147,6 +1147,7 @@ def main():
         HEAD=HEAD, HEADW=weight("head"), GROUPS=GROUPS, weight=weight,
         to_blender=to_blender, new_object=new_object, rig=rig, foot_pose=foot_pose,
         target=target, ENDS=ENDS, GROUND=GROUND, SCALE=SCALE, SUFFIX=SUFFIX,
+        lid_line=lid_line,
     )
     if JEWELRY_ONLY:
         os.makedirs(OUT_DIR, exist_ok=True)
