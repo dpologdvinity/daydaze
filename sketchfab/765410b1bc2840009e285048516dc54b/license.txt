@@ -1,0 +1,11 @@
+Model Information:
+* title:	Pepperoni Pizza with Loose Slice
+* source:	https://sketchfab.com/3d-models/pepperoni-pizza-with-loose-slice-765410b1bc2840009e285048516dc54b
+* author:	qanitaarif0207 (https://sketchfab.com/qanitaarif0207)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Pepperoni Pizza with Loose Slice" (https://sketchfab.com/3d-models/pepperoni-pizza-with-loose-slice-765410b1bc2840009e285048516dc54b) by qanitaarif0207 (https://sketchfab.com/qanitaarif0207) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
