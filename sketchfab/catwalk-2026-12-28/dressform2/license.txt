@@ -1,0 +1,11 @@
+Model Information:
+* title:	1900 dress form
+* source:	https://sketchfab.com/3d-models/1900-dress-form-6353b94707ae4e799509364efb4480c1
+* author:	Aleksei Moskvin (https://sketchfab.com/alekseimoskvin1)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "1900 dress form" (https://sketchfab.com/3d-models/1900-dress-form-6353b94707ae4e799509364efb4480c1) by Aleksei Moskvin (https://sketchfab.com/alekseimoskvin1) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

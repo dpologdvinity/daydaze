@@ -1,0 +1,11 @@
+Model Information:
+* title:	Mannequin (1900s): M size
+* source:	https://sketchfab.com/3d-models/mannequin-1900s-m-size-edce03ca9ee8410b8e0485504597389b
+* author:	Aleksei Moskvin (https://sketchfab.com/alekseimoskvin1)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Mannequin (1900s): M size" (https://sketchfab.com/3d-models/mannequin-1900s-m-size-edce03ca9ee8410b8e0485504597389b) by Aleksei Moskvin (https://sketchfab.com/alekseimoskvin1) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

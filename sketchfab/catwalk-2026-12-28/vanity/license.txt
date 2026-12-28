@@ -1,0 +1,8 @@
+Model Information:
+* title:	Glamour Vanity
+* source:	https://sketchfab.com/3d-models/glamour-vanity-799a2d934d40437386f7619d55f3698a
+* author:	noobozkurt (https://sketchfab.com/noobozkurt)
+
+Model License:
+* license type:	CC0-1.0 (http://creativecommons.org/publicdomain/zero/1.0/)
+* requirements:	Credit is not mandatory. Commercial use is allowed.
