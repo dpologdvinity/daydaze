@@ -1841,8 +1841,9 @@ export function App() {
               hospital={here.room === "hospital"}
               coins={save.coins}
               onTreat={() => {
+                const treatedAt = Date.now();
                 setSave((s) => {
-                  const result = treatInjury(s.injury, Date.now(), s.coins);
+                  const result = treatInjury(s.injury, treatedAt, s.coins);
                   return result
                     ? { ...s, injury: result.injury, coins: result.coins }
                     : s;

@@ -56,7 +56,10 @@ export function InjuryHud({
         <button
           type="button"
           disabled={coins < TREATMENT_COST}
-          onClick={onTreat}
+          onClick={() => {
+            onTreat();
+            setNow(Date.now());
+          }}
         >
           Treatment ({TREATMENT_COST} coins)
         </button>
