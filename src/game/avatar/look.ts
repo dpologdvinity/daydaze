@@ -605,6 +605,9 @@ export type Figure = IdOf<typeof FIGURES>;
 export type Face = Record<FaceSlider, number> & {
   figure: Figure;
   eyeColor: string;
+  /** The right eye's own color (heterochromia); unset means both eyes wear
+   * `eyeColor`. */
+  eyeColorRight?: string;
   eyeShape: IdOf<typeof EYE_SHAPES>;
   noseShape: IdOf<typeof NOSES>;
   lipShape: IdOf<typeof LIP_SHAPES>;
@@ -652,7 +655,9 @@ const STEPS = "abcdefghijklmnopqrstu";
  * Packs a face into its short code: a letter per slider (rounded to 0.1,
  * clamped to -1..1), then single-digit indexes for figure, eye color and each
  * preset. Catalog indexes stay single-digit. Optional anatomy adjustments
- * follow `~`; an RGB iris color follows `|`. Original codes stay readable.
+ * follow `~`; an RGB iris color follows `|`, and a second `|` color is the
+ * right eye's own (the left segment may be empty when the left eye wears a
+ * catalog color). Original codes stay readable.
  */
 export function encodeFace(face: Face): string {
   const slider = (v: number) =>
@@ -671,8 +676,19 @@ export function encodeFace(face: Face): string {
       ),
     ).join("") +
     fineCode(face, slider) +
-    (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
+    eyeColorCode(face)
   );
+}
+
+/** The `|left|right` iris colors: nothing for catalog eyes alike, `|left` for
+ * a custom color, `|left|right` (left possibly empty) for two colors. */
+function eyeColorCode(face: Face): string {
+  const left = EYE_COLORS.some((c) => c.id === face.eyeColor)
+    ? ""
+    : face.eyeColor;
+  const right = face.eyeColorRight ?? "";
+  if (right) return `|${left}|${right}`;
+  return left ? `|${left}` : "";
 }
 
 /** `~` and the fine slider letters up to the last nonzero one ("" when all
@@ -708,7 +724,7 @@ export function browTuneOf(look: { browTune?: string | undefined }): BrowTune {
 /** The face a look's code describes; null when the code is malformed. */
 export function decodeFace(value: unknown): Face | null {
   if (typeof value !== "string") return null;
-  const [packed, color, ...extra] = value.split("|");
+  const [packed, color, right, ...extra] = value.split("|");
   const [code, fine, ...tail] = packed.split("~");
   if (
     tail.length ||
@@ -717,7 +733,13 @@ export function decodeFace(value: unknown): Face | null {
       (fine.length > FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
   )
     return null;
-  if (extra.length || (color !== undefined && !isColor(color))) return null;
+  // an empty left color is only a placeholder before a right eye color
+  if (
+    extra.length ||
+    (color !== undefined && !isColor(color) && !(color === "" && right)) ||
+    (right !== undefined && !isColor(right))
+  )
+    return null;
   const base = BASE_FACE_SLIDERS.length + 2;
   // codes from before the face presets stop after the eye color
   if (
@@ -739,7 +761,8 @@ export function decodeFace(value: unknown): Face | null {
     for (const [i, letter] of [...fine].entries())
       face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
-  face.eyeColor = color ?? eye.id;
+  face.eyeColor = color || eye.id;
+  if (right) face.eyeColorRight = right;
   for (const [i, g] of FACE_PRESETS.entries()) {
     if (code.length === base) break;
     const option = g.options[Number(code[base + i])];

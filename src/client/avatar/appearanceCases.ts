@@ -197,6 +197,15 @@ export function appearanceCases(): AppearanceCase[] {
     options("Eye color", "eyes", EYE_COLORS, (eyeColor) => ({
       look: { face: encodeFace({ ...DEFAULT_FACE, eyeColor }) },
     }));
+    add("Eye color", "eyes-two-colors", "Heterochromia", {
+      look: {
+        face: encodeFace({
+          ...DEFAULT_FACE,
+          eyeColor: "#6b3f22",
+          eyeColorRight: "#3f7a4a",
+        }),
+      },
+    });
     const samples = ["Minimum", "Midpoint", "Maximum"];
     for (const { id, label } of FACE_SLIDERS) {
       for (const [i, option] of samples.entries())
