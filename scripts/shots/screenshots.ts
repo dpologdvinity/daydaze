@@ -2654,6 +2654,14 @@ const SHOTS: {
     query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
   },
   {
+    name: "catwalk-backstage",
+    query: "room=catwalk&quality=low&theme=y2k&cam=-3.5,2.4,-3,-7.4,1.0,-7.6",
+  },
+  {
+    name: "catwalk-rails",
+    query: "room=catwalk&quality=low&theme=y2k&cam=3,3.4,2,7.5,1,-7",
+  },
+  {
     name: "catwalk-trophy",
     query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
   },

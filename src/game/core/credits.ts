@@ -7817,6 +7817,101 @@ export const CREDITS: readonly {
         usedFor:
           "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
       },
+      {
+        title: "Square Truss Straight Segment 21",
+        author: "akerStudio",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/f43719b6267645a587a9d3959b5f2d2b",
+        usedFor:
+          "Catwalk lighting rig: overhead truss over the runway (simplified to about 1.9k triangles, instanced).",
+      },
+      {
+        title: "STAGE LIGHTS",
+        author: "Maxime GUINARD",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/373fdaaa7fd94665b421c3a344cfbff5",
+        usedFor: "Catwalk stage lights hung from the overhead truss.",
+      },
+      {
+        title: "Glamour Vanity",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/799a2d934d40437386f7619d55f3698a",
+        usedFor:
+          "Catwalk backstage vanity stations (simplified, with bulbs added in the scene).",
+      },
+      {
+        title: "Rolling garment rail",
+        author: "Horrd",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/10f8b7382551429c98dd2b97c9f1b4cf",
+        usedFor: "Catwalk backstage garment rails (simplified).",
+      },
+      {
+        title: "CC0 - Shirt On Hanger",
+        author: "plaggy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/846d8f285fcb426498033ae67aee2d10",
+        usedFor:
+          "Shirts hung on the Catwalk garment rails, tinted per instance.",
+      },
+      {
+        title: "Arno_Blush_Velvet_Sofa_HP",
+        author: "Vitor.GomesPT",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ef3832963ab24d129ec88fd4cac4818f",
+        usedFor: "Catwalk back-row seating (simplified).",
+      },
+      {
+        title: "Chandelier",
+        author: "Mikhail Kadilnikov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7058eec02b434b9e8f3ffe3ec0f93083",
+        usedFor: "Catwalk chandeliers (shade recolored gold in the scene).",
+      },
+      {
+        title: "cinema camera with simple tripod",
+        author: "SILVER KEY",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/1268b1dafe1c4aafb25e0d6be044da0b",
+        usedFor:
+          "Catwalk press cameras on tripods (materials merged into a palette).",
+      },
+      {
+        title: "Mannequin (1900s): M size",
+        author: "Aleksei Moskvin",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/edce03ca9ee8410b8e0485504597389b",
+        usedFor: "Catwalk backstage dress form.",
+      },
+      {
+        title: "1900 dress form",
+        author: "Aleksei Moskvin",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6353b94707ae4e799509364efb4480c1",
+        usedFor: "Catwalk backstage dress form (simplified).",
+      },
+      {
+        title: "Mannequin Female",
+        author: "SketchPunk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5e9898a1ac2048d89fbcdfdb55f8c6b0",
+        usedFor: "Catwalk lobby mannequins (baked static, simplified).",
+      },
+      {
+        title: "March bouquet 2017",
+        author: "SCADL & Co",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/71541f1c55ea47c19eadc49a1fea90bc",
+        usedFor: "Catwalk lobby flower tables (simplified).",
+      },
+      {
+        title: "Stand mirror",
+        author: "Jones Studio",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/908260e1319b47f5a9ffa60d4a9544f4",
+        usedFor: "Catwalk lobby standing mirror.",
+      },
     ],
   },
   {
