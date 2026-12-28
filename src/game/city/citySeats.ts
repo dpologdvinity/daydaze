@@ -6,7 +6,7 @@
 import { areaOf, BODY_RADIUS, isBlocked } from "../area.ts";
 import { portalAt } from "../portals.ts";
 import { ROOMS } from "../rooms.ts";
-import { openApproach, walkClear } from "../seatApproach.ts";
+import { openApproach, walkClear } from "../core/seatApproach.ts";
 import { seatsIn, type Seat } from "../seats.ts";
 import {
   BODY_HEIGHT,
@@ -14,8 +14,8 @@ import {
   circleVsSolidMtv,
   queryNearbySolids,
   type SolidVolume,
-} from "../solids.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+} from "../core/solids.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { FURNITURE } from "./dressing.ts";
 import { groundHeightAt } from "./ground.ts";

@@ -20,7 +20,7 @@ import {
   STOOL_ZS,
 } from "./orbit.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 test("the bartender stands in an aisle between the bar and the back shelf", () => {
   const [x] = BARTENDER;

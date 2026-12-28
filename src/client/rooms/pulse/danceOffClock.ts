@@ -8,7 +8,7 @@ import {
   toNextStart,
   wallSeconds,
   type EventClock,
-} from "../../../game/clock.ts";
+} from "../../../game/core/clock.ts";
 import { locationSearch } from "../../flags.ts";
 
 // Node tests import this with no `location` global: read it only when present.

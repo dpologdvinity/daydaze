@@ -20,7 +20,7 @@ import {
 } from "../../game/venues/water/amusementPark.ts";
 import { areaOf } from "../../game/area.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { useReducedMotion } from "../motion.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import { isSceneReady } from "../world/ready.ts";

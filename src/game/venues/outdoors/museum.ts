@@ -2,7 +2,7 @@
 // exhibits round the walls, each on its plinth with a plaque, and a docent
 // by the door. One layout, shared by the room's floor and blockers
 // (rooms.ts) and the client's scene and exhibit panel.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -6, z1: 6 } as const;
 export const SPAWN: Vec2 = [0, 4.6];

@@ -16,7 +16,7 @@ import {
   waterPlot,
   type CropId,
 } from "./farm.ts";
-import { must } from "../../typed.ts";
+import { must } from "../../core/typed.ts";
 
 test("crop catalog contains valid definitions for carrot, tomato, corn and wheat", () => {
   const ids: CropId[] = ["carrot", "tomato", "corn", "wheat"];

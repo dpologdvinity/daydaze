@@ -7,7 +7,7 @@ import { MAX_TIP, ORDER_POINTS, TICKETS } from "../economy/orders.ts";
 
 import { myStove } from "./cookOff.ts";
 import { BLOCKERS, FLOOR, STOVES } from "../venues/outdoors/kamayanHall.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 
 test("the ghost cook's score is fixed by the seed and a fair fight", () => {
   for (const seed of [0, 1, 99, 123456]) {

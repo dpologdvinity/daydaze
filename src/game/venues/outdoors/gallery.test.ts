@@ -7,7 +7,7 @@ import { simulateWalk } from "../../../../scripts/walk-sim.ts";
 import { areaOf, isBlocked } from "../../area.ts";
 import { DECOR, DESK, EASEL, EXIT } from "./gallery.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const room = ROOMS.gallery;
 const [fx, fz] = DECOR.fold.at;

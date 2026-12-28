@@ -2,7 +2,7 @@
 // up to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointInPolygon, type Vec2 } from "../../walk.ts";
+import { pointInPolygon, type Vec2 } from "../../core/walk.ts";
 import { BLOCKERS, FLOOR, LOUNGE_CHAIRS, STOOL_XS } from "./rooftop.ts";
 
 test("each lounge armchair stands on the deck, blocks it alone, and can be walked up to from behind", () => {

@@ -6,7 +6,7 @@
 import type { MenuItem } from "../food/venues.ts";
 import { ROOMS } from "../rooms.ts";
 import { centerOf, FACINGS, HOME_ORIGIN } from "../seats.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import {
   FURNITURE_CATALOG,
   footprint,

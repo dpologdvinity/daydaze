@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CLUB_NIGHTS } from "./events.ts";
 import { hotspotsIn } from "../hotspots.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 import { ROOMS } from "../rooms.ts";
 import { TRIVIA_HOSTS, hostedTrivia } from "./triviaNight.ts";
-import { must } from "../typed.ts";
+import { must } from "../core/typed.ts";
 
 // Tuesday 2026-11-17 at 23:30 UTC: trivia night is on, and so is nothing else in these clubs
 const ON = Date.parse("2026-11-17T23:30:00Z");

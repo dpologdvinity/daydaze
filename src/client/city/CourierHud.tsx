@@ -24,7 +24,7 @@ import {
 import { playCourierCue } from "../../audio/courierSounds.ts";
 import { neighborhoodAt } from "../../game/city/cells.ts";
 import { seededRng } from "../../game/dialogue/pick.ts";
-import { vec2 } from "../../game/typed.ts";
+import { vec2 } from "../../game/core/typed.ts";
 import { COURIER_OUTFIT } from "../../game/avatar/wardrobe.ts";
 import type { SaveV1 } from "../../game/save.ts";
 import { driving } from "../world/driving.ts";

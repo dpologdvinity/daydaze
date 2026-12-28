@@ -2,7 +2,7 @@
 // judged like the gym's floor routine (gymnastics.ts). The show pool is in
 // the hall's front-right corner, by the side tank.
 import type { Element } from "../minigames/gymnastics.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export type Trick = "wave" | "ball" | "spin" | "hoop" | "clap" | "flip" | "bow";
 

@@ -8,8 +8,8 @@ import {
   circleVsSolidMtv,
   queryNearbySolids,
   type SolidVolume,
-} from "../solids.ts";
-import type { Vec2 } from "../walk.ts";
+} from "../core/solids.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   findPursuitSpawn,
   STALL_REDISPATCH_MS,

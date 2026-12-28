@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import type { WalkArea } from "../../game/areaTypes.ts";
-import type { SolidVolume } from "../../game/solids.ts";
+import type { WalkArea } from "../../game/core/areaTypes.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
 import { parkedCarSolids, setPlayerParkedCar } from "../city/carSolidStore.ts";
-import { createNpcBody, type NpcBody } from "../../game/npcBodies.ts";
+import { createNpcBody, type NpcBody } from "../../game/core/npcBodies.ts";
 import {
   collectNpcBodies,
   registerNpc,

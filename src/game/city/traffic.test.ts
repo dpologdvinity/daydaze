@@ -20,7 +20,7 @@ import {
   type Traffic,
   type TrafficCar,
 } from "./traffic.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 
 const DT = 1 / 50;
 const run = (

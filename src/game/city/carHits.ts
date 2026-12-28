@@ -5,7 +5,7 @@
 // Pure; traffic.ts brakes with it, the client plays the outcome.
 
 import type { ReactionId } from "../social/reactions.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** Seconds from a driver seeing someone to the brakes biting. */
 export const DRIVER_REACTION = 0.8;

@@ -11,7 +11,7 @@
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
 import { FOOD_VENUES } from "../../../game/food/venues.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import { FOOD_TABLES } from "../../../game/seats.ts";
 import {
   DISPLAY_HEIGHT,

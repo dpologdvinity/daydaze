@@ -53,7 +53,7 @@ import {
   sickAvoidance,
   sneezeInfectionChance,
   SNEEZE_MAX_DIST,
-} from "../../game/cold.ts";
+} from "../../game/health/cold.ts";
 import {
   playCough,
   playSneeze,
@@ -81,7 +81,7 @@ import {
   RIDER_LOOKS,
   crowdUrl,
 } from "../../game/social/crowd.ts";
-import { createNpcBody, NpcBodyGrid } from "../../game/npcBodies.ts";
+import { createNpcBody, NpcBodyGrid } from "../../game/core/npcBodies.ts";
 import {
   currentNpcBodies,
   registerNpc,

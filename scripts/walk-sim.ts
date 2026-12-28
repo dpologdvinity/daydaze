@@ -6,7 +6,7 @@ import {
   type RoomDefinition,
   type Spawn,
 } from "../src/game/rooms.ts";
-import type { Vec2 } from "../src/game/walk.ts";
+import type { Vec2 } from "../src/game/core/walk.ts";
 import {
   createWalker,
   setTarget,

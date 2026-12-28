@@ -5,7 +5,7 @@
 // back to the building: the "full" camera stands in front of her and looks
 // back (CameraRig's CLOSE), so the building fills the frame behind her.
 import type { Spawn } from "../rooms.ts";
-import { pointInPolygon, yawTowards, type Vec2 } from "../walk.ts";
+import { pointInPolygon, yawTowards, type Vec2 } from "../core/walk.ts";
 import { isBlocked } from "../area.ts";
 import {
   BUILDINGS,

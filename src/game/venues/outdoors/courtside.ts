@@ -2,7 +2,7 @@
 // under a glass roof, the net across the middle (z = 0), you at the south
 // baseline and the club pro at the north. One layout, shared by the room's
 // floor and blockers (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The court's lines: singles sidelines and the baselines. */
 export const COURT = { half: 4.1, doubles: 5.5, baseline: 11.9 } as const;

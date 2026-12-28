@@ -13,7 +13,7 @@ import {
 import { NOT_WANTED, starsOf } from "../wanted/wanted.ts";
 import { onRoad } from "./drive.ts";
 import { CITY_AREA, COURIER_PHONES } from "./layout.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 import {
   COURIER_DEPOSIT,
   COURIER_REWARD,

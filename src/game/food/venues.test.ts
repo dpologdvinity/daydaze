@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FOOD_VENUES, venueById, menuItemById } from "./venues.ts";
 import { NEIGHBORHOOD_IDS } from "../dialogue/types.ts";
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 
 // Real brands and chains, matched loosely so spacing and case do not matter.
 const BANNED = [

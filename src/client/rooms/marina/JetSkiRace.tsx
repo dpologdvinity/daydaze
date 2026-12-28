@@ -14,7 +14,7 @@ import {
 } from "../../../game/speedway/session.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { HARBOR_RUN } from "../../../game/speedway/track.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { driving, releaseControls } from "../../world/driving.ts";
 import { ChaseCamera } from "../speedway/ChaseCamera.tsx";
 

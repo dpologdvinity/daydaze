@@ -3,7 +3,7 @@
 // key movement continue to use the ordinary collision step.
 import { isBlocked, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
+import { pointInPolygon, type Vec2 } from "./core/walk.ts";
 
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 

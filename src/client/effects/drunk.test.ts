@@ -1,7 +1,7 @@
 // Drinking rules by content tier, absorption/clearing, hangover relief, and listeners.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { setActiveTier } from "../../game/age.ts";
+import { setActiveTier } from "../../game/core/age.ts";
 import { HANGOVER_SECONDS, type Drink } from "../../game/effects/buzz.ts";
 import {
   ageBuzz,

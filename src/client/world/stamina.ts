@@ -8,7 +8,7 @@ import {
   stepStaminaInPlace,
   type RunMode,
   type StaminaState,
-} from "../../game/stamina.ts";
+} from "../../game/dance/stamina.ts";
 import type { Needs } from "../../game/food/needs.ts";
 
 export type StaminaSnapshot = StaminaState & {

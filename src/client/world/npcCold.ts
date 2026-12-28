@@ -15,7 +15,7 @@ import {
   npcSneezeCooldown,
   npcSneezeDue,
   npcWearsMask,
-} from "../../game/cold.ts";
+} from "../../game/health/cold.ts";
 import { coldDesk, healedNpcs, infectedNpcs, isNpcInfected } from "./cold.ts";
 import { playerSpot } from "./playerSpot.ts";
 

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { clampToArea, isBlocked, stepInArea } from "../area.ts";
 import { portalAt } from "../portals.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { FOOD_ROOM_EXITS } from "../food/storefronts.ts";
 import { lowTierCost } from "./budget.ts";
 import { compactProxyIndices, type ProxyIndexRange } from "./walkInShells.ts";

@@ -13,7 +13,7 @@ import {
   SPAWN,
 } from "./marina.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 import { GANGWAY_AT } from "./yacht.ts";
 
 const area = areaOf(ROOMS.marina);

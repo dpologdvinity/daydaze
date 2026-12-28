@@ -4,7 +4,7 @@
 // there is neither. One layout, shared by the hotspots and the client scenes.
 import { nightsAt } from "./events.ts";
 import type { RoomId } from "../rooms.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** Where the host stands (`at`, facing `rot` radians about Y) and where you
  * stand to play (`spot`), per club. Both are on open floor. */

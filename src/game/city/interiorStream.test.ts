@@ -4,7 +4,7 @@
 // hidden room unmounts so the edge of the view never thrashes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   GRACE_SECONDS,
   InteriorStreamer,

@@ -27,7 +27,7 @@ import {
 import { pieceKey, walkProgress } from "../../game/home/uses.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { centerOf, HOME_ORIGIN } from "../../game/seats.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { showToast } from "../food/store.ts";
 import { walkTo, type Player } from "../world/PlayerController.tsx";
 import type { PickHandler } from "./shared/Floor.tsx";

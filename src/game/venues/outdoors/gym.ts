@@ -2,7 +2,7 @@
 // floor in the middle (the routine, gymnastics.ts), the balance beam and
 // uneven bars down the west, the vault and a trampoline down the east, the
 // judges' table at the north.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 export const SPRING = { x: 0, z: -0.6, half: 3.6 } as const;
 export const BEAM = { x: -7.6, z0: -4, z1: 2 } as const;

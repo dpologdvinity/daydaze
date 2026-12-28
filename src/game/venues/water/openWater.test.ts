@@ -2,7 +2,7 @@
 // slowing, key spots on the floor, and wildlife within the low-tier budget.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pointInPolygon } from "../../walk.ts";
+import { pointInPolygon } from "../../core/walk.ts";
 import {
   CRABS,
   DIVE_BUOY,

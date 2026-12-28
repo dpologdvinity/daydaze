@@ -2,7 +2,7 @@
 // photograph in two minutes. Face one, close enough, and snap: everything
 // on the list in the frame gets ticked, and closer shots score more. Pure:
 // the client passes where the animals are (zoo.ts animalsAt) at the snap.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 import type { Species } from "./zoo.ts";
 
 export const HUNT_SECONDS = 120;

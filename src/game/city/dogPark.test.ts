@@ -18,7 +18,7 @@ import {
   type DogMode,
 } from "./dogPark.ts";
 import { DOG_PARK, PARK, PATH_EW } from "./park.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 const inside = (poly: readonly Vec2[], [x, z]: Vec2) =>
   x > poly[0][0] && x < poly[1][0] && z > poly[0][1] && z < poly[2][1];

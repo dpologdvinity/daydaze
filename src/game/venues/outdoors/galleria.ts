@@ -5,9 +5,9 @@
 // it, kiosk carts, and escalators up to the balcony. One layout, shared by
 // the room's floor and blockers (rooms.ts), its seats and the client.
 import type { ShopId } from "../../economy/shop.ts";
-import type { Vec2 } from "../../walk.ts";
-import { archLegs, fitArch } from "../../meshyArch.ts";
-import { vec2 } from "../../typed.ts";
+import type { Vec2 } from "../../core/walk.ts";
+import { archLegs, fitArch } from "../../city/meshyArch.ts";
+import { vec2 } from "../../core/typed.ts";
 
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.4, z1: 9.6 } as const;
 export const NORTH_Z = -10;

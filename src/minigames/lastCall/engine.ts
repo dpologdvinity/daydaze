@@ -3,7 +3,7 @@
  * TypeScript: no DOM, no audio, so every rule is testable in Node.
  */
 
-import { activeTier, byTier, type ContentTier } from "../../game/age.ts";
+import { activeTier, byTier, type ContentTier } from "../../game/core/age.ts";
 
 export type IngredientId =
   | "tequila"

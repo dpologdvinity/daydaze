@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { setActiveTier } from "../age.ts";
+import { setActiveTier } from "../core/age.ts";
 import { DEFAULT_LOOK, OUTFITS, validateLook } from "./look.ts";
 import {
   GARMENTS,

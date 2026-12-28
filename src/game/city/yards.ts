@@ -13,7 +13,7 @@
 // dressing.ts), furniture models (`YARD_FURNITURE`: dumpsters, fences, bags,
 // benches, the court), trees (`YARD_TREES`) and parked cars (`YARD_CARS`).
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { hash, pick } from "./hash.ts";
 import type { Neighborhood } from "./layout.ts";
 import type { FurnitureSpot } from "./furniture.ts";

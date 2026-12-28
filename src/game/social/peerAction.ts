@@ -12,7 +12,7 @@
 // "react:hit-left" (for as long as the clip runs); under a substance, its
 // letter after the buzz ("dance:salsa~2^a"). A move id too
 // long to fit goes as a plain "dance".
-import { activeTier, allows, type ContentTier } from "../age.ts";
+import { activeTier, allows, type ContentTier } from "../core/age.ts";
 import { clipOf } from "../dance/clips.ts";
 import { isReactionId, type ReactionId } from "./reactions.ts";
 import { isDanceMoveId, type DanceMoveId } from "../dance/moves.ts";

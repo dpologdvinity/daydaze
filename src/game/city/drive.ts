@@ -7,7 +7,7 @@ import {
   type CarSpec,
   type CarState,
 } from "../driving/car.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { ROAD_EDGES, roadRect, rect } from "./layout.ts";
 import { GAS_STATIONS, islandsOf, apronOf, SIDEWALK } from "./gasStations.ts";
 import { PARKED_CARS, HOME_PARKING } from "./dressing.ts";

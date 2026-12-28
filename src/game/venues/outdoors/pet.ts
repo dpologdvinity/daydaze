@@ -9,9 +9,9 @@ import {
   cleanPetTraining,
   EMPTY_TRAINING,
   type PetTraining,
-} from "../../petTraining.ts";
-import type { Vec2 } from "../../walk.ts";
-import { isOneOf, isRecord } from "../../typed.ts";
+} from "../../hobbies/petTraining.ts";
+import type { Vec2 } from "../../core/walk.ts";
+import { isOneOf, isRecord } from "../../core/typed.ts";
 
 export const PET_KINDS = [
   "husky",

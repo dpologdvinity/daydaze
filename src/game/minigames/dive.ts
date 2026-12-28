@@ -3,8 +3,8 @@
 // the wreck, each school and loner). Pure: the client draws and animates it,
 // and checks sightings with `canSee`.
 
-import type { Vec2 } from "../walk.ts";
-import { vec2 } from "../typed.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { vec2 } from "../core/typed.ts";
 
 /** Seconds of air in a fresh tank at the surface's pressure. */
 export const AIR_SECONDS = 210;

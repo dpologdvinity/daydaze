@@ -6,7 +6,7 @@ import {
   type ArtGroup,
   type ArtworkId,
 } from "../venues/outdoors/artworks.ts";
-import { isOneOf, typedKeys } from "../typed.ts";
+import { isOneOf, typedKeys } from "../core/typed.ts";
 
 export const HOME_GRID = { columns: 8, rows: 6 } as const;
 

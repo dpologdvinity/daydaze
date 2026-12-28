@@ -10,7 +10,7 @@ import {
 } from "./layout.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { BUS_STOPS } from "./transit.ts";
-import { ADULT_ROOMS } from "../age.ts";
+import { ADULT_ROOMS } from "../core/age.ts";
 import { walkInFor } from "./walkIns.ts";
 import { FIELD_GATE } from "./parkGames.ts";
 

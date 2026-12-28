@@ -1,6 +1,6 @@
 // The browser's online session: joins a room copy, sends movement at 12 Hz,
 // interpolates remote players 100 ms in the past and reports its status.
-import { syncServerClock } from "../../game/clock.ts";
+import { syncServerClock } from "../../game/core/clock.ts";
 import { validateLook, type Look } from "../../game/avatar/look.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
 import type { Identity } from "../identity.ts";

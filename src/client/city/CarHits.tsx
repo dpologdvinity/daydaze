@@ -61,7 +61,7 @@ import { placePlayer, type Player } from "../world/PlayerController.tsx";
 import { react } from "../world/reaction.ts";
 import { injuryDesk } from "../world/injury.ts";
 import { TIME_SCALE } from "../timeScale.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { onlineSession } from "../net/session.ts";
 import { cityHour } from "./daylight.ts";
 import {

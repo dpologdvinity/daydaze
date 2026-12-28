@@ -17,7 +17,7 @@ import {
   press,
 } from "../minigames/gymnastics.ts";
 import { ROOMS } from "../rooms.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 test("Runway Walk's cues come in order, inside the show", () => {
   PROGRAM.forEach((e, i) => {

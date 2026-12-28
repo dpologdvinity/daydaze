@@ -22,7 +22,7 @@ import {
 import { stormStrength } from "../../game/city/storm.ts";
 import { blackoutPower } from "../../game/city/blackout.ts";
 import { blackoutClock, stormClock } from "./eventClocks.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import {
   colorGradeAt,
   daylightAt,

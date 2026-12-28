@@ -14,7 +14,7 @@ import {
   SPAWN,
 } from "./floristShop.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const area = areaOf(ROOMS.florist);
 const clear = (a: Vec2, b: Vec2): boolean => {

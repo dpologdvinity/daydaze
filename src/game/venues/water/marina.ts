@@ -3,7 +3,7 @@
 // on the landing, and a fishing spot at the end of the long dock looking
 // out to sea (-z). One layout, shared by the room's floor and blockers
 // (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The landing at the gangway's foot, where the bar stands. */
 export const LANDING = { x0: -9, x1: 9, z0: 3, z1: 9 } as const;

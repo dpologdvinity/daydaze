@@ -8,7 +8,7 @@ import { isRoomId, ROOMS } from "../rooms.ts";
 import { stillClipsOf } from "../dance/moves.ts";
 import type { DialogueSituation, LineEntry } from "../dialogue/types.ts";
 import { VENUE_CONTEXT, VENUE_PEOPLE } from "./venuePeople.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 
 test("every venue person stands on the floor, off the blockers unless seated", () => {
   let n = 0;

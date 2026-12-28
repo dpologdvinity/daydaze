@@ -10,7 +10,7 @@ import {
   type WalkArea,
 } from "./area.ts";
 import { ROOMS } from "./rooms.ts";
-import { clampToWalkable, type Vec2 } from "./walk.ts";
+import { clampToWalkable, type Vec2 } from "./core/walk.ts";
 
 const open: WalkArea = {
   surfaces: [

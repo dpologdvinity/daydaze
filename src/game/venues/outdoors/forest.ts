@@ -6,10 +6,10 @@
 // Everything here is pure and deterministic: the same trees grow in the same
 // places on every load.
 import { hash } from "../../city/hash.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 import { rectFenceSpots, type Rect, type Spot } from "./zoo.ts";
 import type { LandKind } from "./creatures.ts";
-import { vec2 } from "../../typed.ts";
+import { vec2 } from "../../core/typed.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

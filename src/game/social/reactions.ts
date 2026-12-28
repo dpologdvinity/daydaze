@@ -9,7 +9,7 @@
 import { clipOf } from "../dance/clips.ts";
 import { mix } from "../dance/idlePlan.ts";
 import { turnBetween } from "../walker.ts";
-import { yawTowards, type Vec2 } from "../walk.ts";
+import { yawTowards, type Vec2 } from "../core/walk.ts";
 
 /** One reaction: its clip, and the one that follows it (a fall's get-up). */
 export type Reaction = { clip: string; then?: ReactionId };

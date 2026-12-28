@@ -4,8 +4,8 @@
 // `crownPose` turns that and the venue's walk-in aperture (walkIns.ts) into a
 // world position and yaw, so the piece follows the door wherever the lot is.
 // Pure data and math; src/client/city/FacadeCrowns.tsx draws them.
-import type { MeshyProp } from "../meshyModels.ts";
-import type { RoomId } from "../roomTypes.ts";
+import type { MeshyProp } from "./meshyModels.ts";
+import type { RoomId } from "../core/roomTypes.ts";
 import { WALK_INS, type WalkIn } from "./walkIns.ts";
 
 /** One crown: the model, the box it is fitted into and where it starts. */

@@ -13,7 +13,7 @@ import {
 } from "../../../game/minigames/laserTag.ts";
 import { PAINT_FIELD } from "../../../game/minigames/paintball.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { award } from "../../ui/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 

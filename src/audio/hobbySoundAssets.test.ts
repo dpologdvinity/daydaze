@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { COOK_ACTIONS } from "../game/cooking.ts";
-import { CREDITS } from "../game/credits.ts";
-import { typedKeys } from "../game/typed.ts";
+import { COOK_ACTIONS } from "../game/hobbies/cooking.ts";
+import { CREDITS } from "../game/core/credits.ts";
+import { typedKeys } from "../game/core/typed.ts";
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { soundsFor } from "./ambience.ts";
 import { playCachedSound, playSoundFile, preloadSounds } from "./soundFiles.ts";

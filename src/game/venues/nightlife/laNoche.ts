@@ -2,7 +2,7 @@
 // Velvet Room. A band stage at the back, a tiled dance floor, the bar on
 // the right and tables on the left. One layout, shared by the room's floor
 // and blockers (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The walkable floor: the stage's front at the back, the door at the front. */
 export const FLOOR_BOUNDS = { x0: -6, x1: 6, z0: -3.6, z1: 5.8 } as const;

@@ -4,11 +4,11 @@ import { clampToArea, stepInArea, type WalkArea } from "./area.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal, Spawn } from "./rooms.ts";
 import { SIM_HZ } from "./city/tuning.ts";
-import type { SolidVolume } from "./solids.ts";
+import type { SolidVolume } from "./core/solids.ts";
 const SEAT_EXIT_GRACE = 0.65;
 const NO_NPCS: readonly NpcBody[] = [];
-import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
-import { blocksNpcStep, type NpcBody } from "./npcBodies.ts";
+import { WALK_SPEED, yawTowards, type Vec2 } from "./core/walk.ts";
+import { blocksNpcStep, type NpcBody } from "./core/npcBodies.ts";
 import { walkDetour } from "./walkRoute.ts";
 
 /** Seconds per simulation step: walking runs at a fixed rate, whatever the frame rate. */

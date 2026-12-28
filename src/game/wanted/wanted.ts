@@ -7,8 +7,8 @@ import {
   sentence,
   type JailSave,
 } from "../jail/jail.ts";
-import { isRecord } from "../typed.ts";
-import type { Vec2 } from "../walk.ts";
+import { isRecord } from "../core/typed.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export const MAX_STARS = 5;
 

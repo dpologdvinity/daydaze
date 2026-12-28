@@ -4,7 +4,7 @@
 // tunnel. One layout, shared by the room's floor and blockers (rooms.ts)
 // and the client.
 import { POST_X, SPOT_Z } from "../../minigames/penalty.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The goal line's center: goal space's origin. */
 export const GOAL: Vec2 = [0, -8];

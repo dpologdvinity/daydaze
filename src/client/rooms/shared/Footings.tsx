@@ -3,7 +3,7 @@
 // a GLB that is loading or failed never leaves an invisible obstacle behind.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 
 /** Slabs `height` meters tall over each of `polygons` (room x, z). */
 export function Footings({

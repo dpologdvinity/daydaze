@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROOMS } from "../../rooms.ts";
-import { pointInPolygon } from "../../walk.ts";
+import { pointInPolygon } from "../../core/walk.ts";
 import {
   pathLength,
   POOL,

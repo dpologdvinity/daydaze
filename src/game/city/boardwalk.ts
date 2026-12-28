@@ -6,7 +6,7 @@
 // wheel at the Fairground end. Pure and deterministic. layout.ts takes the
 // shops and blockers from here; the street dressing takes the furniture
 // (models in public/models/beach/, built by art/street/build_street.py).
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { hash } from "./hash.ts";
 import type { FurnitureSpot } from "./furniture.ts";
 

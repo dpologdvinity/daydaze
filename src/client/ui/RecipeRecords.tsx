@@ -1,7 +1,11 @@
 // The recipe book in Collections and at home: successful attempts and best
 // quality stay visible even when the ingredients have been eaten or sold.
 import type { JSX } from "react";
-import { RECIPE_IDS, RECIPES, type CookingSave } from "../../game/cooking.ts";
+import {
+  RECIPE_IDS,
+  RECIPES,
+  type CookingSave,
+} from "../../game/hobbies/cooking.ts";
 
 export function RecipeRecords({
   cooking,

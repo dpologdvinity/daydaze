@@ -1,5 +1,5 @@
 // Instanced copies of one of the Poly Haven models in public/models/shops/
-// (CC0, recorded in docs/assets.md and src/game/credits.ts): every material of
+// (CC0, recorded in docs/assets.md and src/game/core/credits.ts): every material of
 // the model is one instanced draw, fitted to a width, depth and height. A
 // failed load shows nothing and the room carries on.
 

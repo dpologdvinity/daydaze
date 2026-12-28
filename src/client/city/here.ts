@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { Neighborhood } from "../../game/city/layout.ts";
 import { WALK_INS, venueFor, type WalkIn } from "../../game/city/walkIns.ts";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 
 // The city neighborhood the player is walking through, for the HUD title.
 // The city scene writes it each frame; it only notifies on a change.

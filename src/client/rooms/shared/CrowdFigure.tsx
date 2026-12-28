@@ -2,7 +2,7 @@
 // about her spot, useWander). It uses the same doll as the player, which drops
 // to its low-poly body at a distance.
 import type { DanceMoveId } from "../../../game/dance/moves.ts";
-import { crowdColdId } from "../../../game/cold.ts";
+import { crowdColdId } from "../../../game/health/cold.ts";
 import { bodyOf, type Look, type Mood } from "../../../game/avatar/look.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import { Doll, type WalkState } from "../../avatar/Doll.tsx";

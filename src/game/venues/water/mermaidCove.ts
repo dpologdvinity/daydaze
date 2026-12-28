@@ -3,7 +3,7 @@
 // the sea cave's arch beyond, and four singing shells at the water's edge
 // for Siren Song. One layout, shared by the room's floor (rooms.ts), its
 // seats and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 export const SAND = { x0: -10, x1: 10, z0: 2, z1: 9 } as const;
 /** The lagoon's surface, just under the sand. */

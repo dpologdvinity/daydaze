@@ -2,7 +2,7 @@
 // wall-sliding, and front-side auto-sit triggers. Kept in its own module so
 // the initial client bundle does not load solids.ts until a 3D scene mounts.
 import { BODY_RADIUS, clampToArea, isBlocked, type WalkArea } from "./area.ts";
-import { blocksNpcStep, npcOccupies } from "./npcBodies.ts";
+import { blocksNpcStep, npcOccupies } from "./core/npcBodies.ts";
 import { portalAt } from "./portals.ts";
 import type { Portal } from "./rooms.ts";
 import {
@@ -19,8 +19,8 @@ import {
   type MtvResult,
   type SolidVolume,
   type SupportResult,
-} from "./solids.ts";
-import { WALK_SPEED, yawTowards, type Vec2 } from "./walk.ts";
+} from "./core/solids.ts";
+import { WALK_SPEED, yawTowards, type Vec2 } from "./core/walk.ts";
 import {
   GRAVITY,
   JUMP_VY,

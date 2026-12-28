@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isBlocked } from "../area.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 import { DEALER_AT, DEALER_REACH, dealerNear } from "./dealer.ts";
 import { CITY_AREA, CITY_SPAWN, CITY_SURFACES } from "./layout.ts";
 

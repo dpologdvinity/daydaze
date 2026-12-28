@@ -5,8 +5,8 @@
 // UTC day, and the blackout starts between 3 and 8 hours into it, which is
 // 22:00 to 04:00 New York time all year). Pure and deterministic on the
 // shared clock, so every player has the same outage.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { hash, hash2 } from "./hash.ts";
 
 /** Seconds in each slot: one UTC day. */

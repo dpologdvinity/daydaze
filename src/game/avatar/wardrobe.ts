@@ -2,8 +2,8 @@
 // the short wear code a look carries. Each garment is its own doll model
 // (`<slot>-<id>.glb`, art/doll/blender/doll_outfits.py); looks from before
 // the wardrobe wear their outfit's garments (OUTFIT_WEAR).
-import { activeTier, allows } from "../age.ts";
-import { isColor } from "../color.ts";
+import { activeTier, allows } from "../core/age.ts";
+import { isColor } from "../core/color.ts";
 import { fabric } from "./fabrics.ts";
 
 export const COURIER_OUTFIT = "night-runner";

@@ -53,10 +53,14 @@ import {
   STOOL_XS as VELVET_STOOL_XS,
   STOOL_Z as VELVET_STOOL_Z,
 } from "./venues/nightlife/velvetRoom.ts";
-import { yawTowards, pointInPolygon, type Vec2 } from "./walk.ts";
+import { yawTowards, pointInPolygon, type Vec2 } from "./core/walk.ts";
 import { areaOf, isBlocked } from "./area.ts";
 import { ROOMS } from "./rooms.ts";
-import { APPROACH_RADIUS, openApproach, walkClear } from "./seatApproach.ts";
+import {
+  APPROACH_RADIUS,
+  openApproach,
+  walkClear,
+} from "./core/seatApproach.ts";
 import { portalAt } from "./portals.ts";
 
 /**

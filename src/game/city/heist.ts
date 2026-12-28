@@ -5,8 +5,8 @@
 // robbers are walked to the squad cars. One heist in every 40-minute slot, at
 // a different minute each time. Pure and deterministic on the clock, so every
 // player sees the same heist.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { WEST_EDGE } from "./layout.ts";
 import { hash } from "./hash.ts";
 

@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isBlocked } from "../area.ts";
-import { MESHY_PROPS } from "../meshyModels.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { MESHY_PROPS } from "./meshyModels.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { roofSpots } from "../../client/city/realFacade.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { DECOR, DECOR_BLOCKERS, sizeOf } from "./meshyDecor.ts";

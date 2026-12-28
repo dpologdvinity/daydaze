@@ -26,8 +26,8 @@ import { FARM_FISH_SPOT } from "./venues/outdoors/farm.ts";
 import { FOREST_FISH_SPOT } from "./venues/outdoors/forest.ts";
 import { OPEN_WATER_FISH_SPOT } from "./venues/water/openWater.ts";
 import { seatsIn } from "./seats.ts";
-import { pointInPolygon, type Vec2 } from "./walk.ts";
-import { vec2 } from "./typed.ts";
+import { pointInPolygon, type Vec2 } from "./core/walk.ts";
+import { vec2 } from "./core/typed.ts";
 
 test("every room is registered under its own id", () => {
   assert.deepEqual(Object.keys(ROOMS).sort(), [

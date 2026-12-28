@@ -8,14 +8,14 @@ import {
   createNpcBody,
   npcOccupies,
   type NpcBody,
-} from "../../game/npcBodies.ts";
+} from "../../game/core/npcBodies.ts";
 import {
   BODY_HEIGHT,
   circleVsSolidMtv,
   queryNearbySolids,
   type SolidVolume,
-} from "../../game/solids.ts";
-import { stepTowards, type Vec2 } from "../../game/walk.ts";
+} from "../../game/core/solids.ts";
+import { stepTowards, type Vec2 } from "../../game/core/walk.ts";
 import type { WalkState } from "../avatar/human/HumanDoll.tsx";
 
 export const NpcSolidScope = createContext(false);

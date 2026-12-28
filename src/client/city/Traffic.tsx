@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { SIGNAL } from "../../game/city/furniture.ts";
 import { MIN_HIT_SPEED } from "../../game/city/carHits.ts";
 import { ROAD_HEIGHT } from "../../game/city/ground.ts";
-import { clockSynced, wallSeconds } from "../../game/clock.ts";
+import { clockSynced, wallSeconds } from "../../game/core/clock.ts";
 import { advance, TICK_HZ } from "../../game/driving/fixedStep.ts";
 import { stepSupportMotion } from "../../game/walker.ts";
 import {

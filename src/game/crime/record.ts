@@ -1,7 +1,7 @@
 // The crime record: offense count, store bans and the "stolen" tags, saved so
 // they survive a reload.
 import type { Penalty } from "./shoplift.ts";
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 
 // Offense count and store bans, saved so a ban and a repeat offense survive a reload.
 export type CrimeSave = {

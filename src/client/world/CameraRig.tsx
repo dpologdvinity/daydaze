@@ -20,7 +20,7 @@ import {
   swingToFront,
   zoomAbout,
   type Vec3,
-} from "../../game/cameraZoom.ts";
+} from "../../game/core/cameraZoom.ts";
 import { CITY_SPAWN } from "../../game/city/layout.ts";
 import { WALK_INS, cameraClearance } from "../../game/city/walkIns.ts";
 import { arrivalShot } from "./arrivalShot.ts";

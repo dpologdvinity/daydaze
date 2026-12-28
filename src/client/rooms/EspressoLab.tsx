@@ -24,7 +24,7 @@ import {
   TABLES,
   WINDOW_BAR,
 } from "../../game/venues/dining/espressoLab.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 import { windowSky } from "../../game/city/daylight.ts";
 import type { Look } from "../../game/avatar/look.ts";
 import { useDaylight } from "../city/daylight.ts";

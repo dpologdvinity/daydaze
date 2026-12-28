@@ -1,7 +1,7 @@
 // Minigame hotspots: floor spots in a room that open a 2D minigame over the
 // world. Tapping the spot and the keyboard button both launch the same game.
 import { isRoomId, type RoomId } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 import { DECKS_SPOT } from "./venues/nightlife/warehouse.ts";
 import {
   CABINET_SPOT,

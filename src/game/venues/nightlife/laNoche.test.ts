@@ -16,7 +16,7 @@ import {
   TABLE_SEATS,
 } from "./laNoche.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const area = areaOf(ROOMS["la-noche"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

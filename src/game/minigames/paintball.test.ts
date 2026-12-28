@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clearLine, newRound, shoot, popOut } from "./laserTag.ts";
 import { PAINT_ARENA, PAINT_FIELD, SPAWN } from "./paintball.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 const inside = ([x, z]: Vec2) =>
   x > PAINT_ARENA.x0 &&

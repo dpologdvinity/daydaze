@@ -7,7 +7,7 @@ import {
   type Garment,
   type GarmentId,
 } from "./wardrobe.ts";
-import { favoriteKey, type ClosetCategory } from "../closetSave.ts";
+import { favoriteKey, type ClosetCategory } from "./closetSave.ts";
 
 export {
   MAX_OUTFITS,
@@ -24,7 +24,7 @@ export {
   cleanCloset,
   type ClosetCategory,
   type ClosetSave,
-} from "../closetSave.ts";
+} from "./closetSave.ts";
 
 /** What a garment or accessory looks like it is for; the closet's style filter. */
 export const STYLES = [

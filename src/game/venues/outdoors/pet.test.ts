@@ -18,7 +18,7 @@ import {
   type Follower,
 } from "./pet.ts";
 
-import { EMPTY_TRAINING } from "../../petTraining.ts";
+import { EMPTY_TRAINING } from "../../hobbies/petTraining.ts";
 
 const free = () => false;
 const you = { x: 0, z: 0, yaw: 0 };

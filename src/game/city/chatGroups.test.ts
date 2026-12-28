@@ -2,7 +2,7 @@
 // and capped by the doll budget, and none placed beside a lamp or inside a wall.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closestOnSegment, pointInPolygon } from "../walk.ts";
+import { closestOnSegment, pointInPolygon } from "../core/walk.ts";
 import { isBlocked } from "../area.ts";
 import { PEDESTRIANS } from "./pedestrians.ts";
 import { FURNITURE, PARKED_CARS } from "./dressing.ts";
