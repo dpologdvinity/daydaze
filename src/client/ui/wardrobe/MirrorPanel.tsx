@@ -60,6 +60,9 @@ import {
   SKIN_TEXTURES,
   BLEMISHES,
   SCARS,
+  REDNESS,
+  PIGMENT,
+  TAN_LINES,
   LIMB_SPOTS,
   LIMB_STYLES,
   encodeLimbs,
@@ -687,6 +690,24 @@ export function Mirror({
             options={SCARS}
             value={makeup.scar}
             onPick={(scar) => setMakeup({ ...makeup, scar })}
+          />
+          <Chips
+            label="Redness"
+            options={REDNESS}
+            value={makeup.redness}
+            onPick={(redness) => setMakeup({ ...makeup, redness })}
+          />
+          <Chips
+            label="Pigmentation"
+            options={PIGMENT}
+            value={makeup.pigment}
+            onPick={(pigment) => setMakeup({ ...makeup, pigment })}
+          />
+          <Chips
+            label="Tan lines"
+            options={TAN_LINES}
+            value={makeup.tanLines}
+            onPick={(tanLines) => setMakeup({ ...makeup, tanLines })}
           />
         </Group>
         <Group title="Glasses">

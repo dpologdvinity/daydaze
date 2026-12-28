@@ -1250,3 +1250,18 @@ test("shift receipt row parsing and payload matching reject damaged or mismatche
   ])
     assert.equal(parseShiftReceiptRow(bad), null, JSON.stringify(bad));
 });
+
+test("accounts settle the first restored antique once across repeated uploads", () => {
+  const save = createDefaultSave("Restorer");
+  save.restoration = { stage: "finished", finish: "walnut" };
+  const first = applyHobbyMilestones(freshState(), save);
+  assert.deepEqual(first.xp, { hustle: 20 });
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+  save.progression = {
+    ...save.progression,
+    xp: first.state.xp,
+    hobbies: first.state.hobbies,
+  };
+  const imported = importGuestProgress(freshState(), save);
+  assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
+});
