@@ -313,6 +313,99 @@ function patch(
   ctx.restore();
 }
 
+/** Under-eye circles or bags, dimples and smile lines: the shadows a real
+ * face carries, multiplied into the skin so they read on every tone. */
+function paintSkinDetails(
+  ctx: CanvasRenderingContext2D,
+  marks: Marks,
+  skin: readonly number[],
+  makeup: Makeup,
+) {
+  const { lEye, rEye, mouthL, mouthR, noseTip } = marks;
+  // the shadow ink: the skin pulled toward a cool violet-brown
+  const shade = mixRgb(skin, [90, 55, 80], 0.6);
+  const lit = mixRgb(skin, [255, 240, 232], 0.4);
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  if (makeup.underEye !== "none") {
+    const deepish = makeup.underEye === "deep";
+    const bags = makeup.underEye === "bags";
+    for (const e of [lEye, rEye]) {
+      // circles: a shade in the hollow under the eye, heavier when deep
+      blob(
+        ctx,
+        e[0],
+        e[1] + 0.045,
+        0.065,
+        0.03,
+        shade,
+        bags ? 0.35 : deepish ? 0.85 : 0.55,
+      );
+      if (bags) {
+        // the crease under the pouch
+        ctx.save();
+        ctx.filter = "blur(3px)";
+        ctx.strokeStyle = rgba(shade, 0.75);
+        ctx.lineWidth = 0.006 * SIZE;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.ellipse(
+          e[0] * SIZE,
+          (e[1] + 0.03) * SIZE,
+          0.05 * SIZE,
+          0.028 * SIZE,
+          0,
+          0.15 * Math.PI,
+          0.85 * Math.PI,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  if (makeup.dimples === "cheeks" || makeup.dimples === "both") {
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      blob(ctx, m[0] + out * 0.038, m[1] - 0.004, 0.011, 0.014, shade, 0.6);
+    }
+  }
+  if (makeup.dimples === "chin" || makeup.dimples === "both")
+    blob(ctx, 0.5, mouthL[1] + 0.088, 0.009, 0.011, shade, 0.45);
+  if (makeup.smileLines !== "none") {
+    // the fold from each nose wing down around the mouth's corner
+    const defined = makeup.smileLines === "defined";
+    ctx.save();
+    ctx.filter = `blur(${defined ? 3.5 : 5}px)`;
+    ctx.strokeStyle = rgba(shade, defined ? 0.38 : 0.22);
+    ctx.lineWidth = (defined ? 0.0065 : 0.0075) * SIZE;
+    ctx.lineCap = "round";
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo((noseTip[0] + out * 0.03) * SIZE, (noseTip[1] + 0.005) * SIZE);
+      ctx.quadraticCurveTo(
+        (m[0] + out * 0.045) * SIZE,
+        (m[1] - 0.045) * SIZE,
+        (m[0] + out * 0.02) * SIZE,
+        (m[1] + 0.025) * SIZE,
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  // the lit ridge of an eye bag sits above the crease, over the skin
+  if (makeup.underEye === "bags")
+    for (const e of [lEye, rEye])
+      blob(ctx, e[0], e[1] + 0.022, 0.04, 0.012, lit, 0.35);
+  // a dimple catches light on its lower lip
+  if (makeup.dimples === "cheeks" || makeup.dimples === "both")
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      blob(ctx, m[0] + out * 0.038, m[1] + 0.012, 0.009, 0.006, lit, 0.3);
+    }
+}
+
 /** Vitiligo and birthmarks, in the same places for the same face. Vitiligo
  * favors the mouth, eyes, cheeks and brow (as it often does); each patch is
  * the skin with its pigment gone, so it reads on every tone. */
@@ -953,6 +1046,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const under = mixRgb(skin, [110, 80, 100], 0.2);
   for (const e of [le, re])
     blob(ctx, e[0], e[1] + 0.035, 0.045, 0.02, under, 0.12);
+  paintSkinDetails(ctx, marks, skin, makeup);
 
   // contour and highlight, faded well before the edge of the square so the
   // face meets the unpainted body skin without a seam

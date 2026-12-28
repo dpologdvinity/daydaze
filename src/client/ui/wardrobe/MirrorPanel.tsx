@@ -54,6 +54,9 @@ import {
   GLOSSES,
   HIGHLIGHTERS,
   FRECKLES,
+  UNDER_EYE,
+  DIMPLES,
+  SMILE_LINES,
   LIMB_SPOTS,
   LIMB_STYLES,
   encodeLimbs,
@@ -604,6 +607,27 @@ export function Mirror({
             options={FRECKLES}
             value={makeup.freckles}
             onPick={(freckles) => setMakeup({ ...makeup, freckles })}
+          />
+        </Group>
+        <Group title="Skin details">
+          <Chips
+            label="Under-eye"
+            options={UNDER_EYE}
+            value={makeup.underEye}
+            onPick={(underEye) => setMakeup({ ...makeup, underEye })}
+          />
+          <Chips
+            label="Dimples"
+            options={DIMPLES}
+            value={makeup.dimples}
+            onPick={(dimples) => setMakeup({ ...makeup, dimples })}
+          />
+          <Segmented
+            label="Smile lines"
+            options={SMILE_LINES}
+            value={makeup.smileLines}
+            onPick={(smileLines) => setMakeup({ ...makeup, smileLines })}
+            className="strength"
           />
         </Group>
         <Group title="Glasses">

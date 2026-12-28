@@ -886,6 +886,9 @@ export function seededMakeup(seed: number): Makeup {
     linerColor: "black",
     lashColor: "black",
     lowerLashes: "none",
+    underEye: "none",
+    dimples: "none",
+    smileLines: "none",
   };
 }
 
@@ -945,6 +948,30 @@ export const LASH_COLORS = [
   { id: "green", label: "Green", swatch: "#1a7a4a" },
   { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
   { id: "white", label: "White", swatch: "#e8e0e0" },
+] as const;
+
+/** Under-eye shadow: circles as a soft or deep shade, or bags, a shadowed
+ * pouch with a lit ridge (unlike aegyo sal, which is only the lit puff). */
+export const UNDER_EYE = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft circles" },
+  { id: "deep", label: "Deep circles" },
+  { id: "bags", label: "Eye bags" },
+] as const;
+
+/** Dimples: a soft shadow dot beside each mouth corner, on the chin, or both. */
+export const DIMPLES = [
+  { id: "none", label: "None" },
+  { id: "cheeks", label: "Cheek dimples" },
+  { id: "chin", label: "Chin dimple" },
+  { id: "both", label: "Cheeks and chin" },
+] as const;
+
+/** Smile lines: the folds from the nose wings around the mouth. */
+export const SMILE_LINES = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "defined", label: "Defined" },
 ] as const;
 
 /** Lower lashes, painted under the lower lid (the lash card is upper only). */
@@ -1202,6 +1229,9 @@ export type Makeup = {
   linerColor: string;
   lashColor: string;
   lowerLashes: IdOf<typeof LOWER_LASHES>;
+  underEye: IdOf<typeof UNDER_EYE>;
+  dimples: IdOf<typeof DIMPLES>;
+  smileLines: IdOf<typeof SMILE_LINES>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1232,6 +1262,9 @@ export const DEFAULT_MAKEUP: Makeup = {
   linerColor: "black",
   lashColor: "black",
   lowerLashes: "none",
+  underEye: "none",
+  dimples: "none",
+  smileLines: "none",
 };
 
 // Makeup travels as one short code, like the face: one base-36 digit per
@@ -1267,6 +1300,9 @@ const MAKEUP_PARTS = [
   ["linerColor", LINER_COLORS],
   ["lashColor", LASH_COLORS],
   ["lowerLashes", LOWER_LASHES],
+  ["underEye", UNDER_EYE],
+  ["dimples", DIMPLES],
+  ["smileLines", SMILE_LINES],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
