@@ -686,7 +686,10 @@ function useBody(
             // the sclera keeps its own texels: past the (scaled) iris edge the
             // sample must land outside the painted iris, so a shrunken iris
             // reads the texture at the larger of the two radii
-            `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = max(eyeR, pupilR);`,
+            // sampling is pushed outward no further than just past the painted
+            // iris edge (white there), so a shrunken iris never reads texels
+            // beyond the texture's own sclera or outside [0, 1]
+            `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = max(eyeR, min(pupilR, ${(IRIS_R * 1.08).toFixed(4)}));`,
             "vec2 irisUv = 0.5 + pupilD * (pupilFrom / max(eyeR, 1e-5));",
             "diffuseColor *= (uTwoIrises && vEyeSide < 0.0) ? texture2D(uIrisRight, irisUv) : texture2D(map, irisUv);",
             // the limbal ring: the outer band of the iris darkens toward the
@@ -909,7 +912,10 @@ function useBody(
     // iris size: ±15% of the painted radius; limbal ring: none at -1, a
     // subtle rim at 0 (most eyes have one), heavy at 1
     body.irisScale.value = 1 + 0.15 * irisSize;
-    body.limbal.value = Math.max(0, Math.min(1, 0.2 + 0.7 * limbalRing));
+    // continuous over the whole slider: -1 → 0 (painted edge only), 0 → 0.2
+    // (the subtle default), 1 → 0.9 (heavy)
+    body.limbal.value =
+      limbalRing < 0 ? 0.2 * (1 + limbalRing) : 0.2 + 0.7 * limbalRing;
     invalidate();
   }, [body, irisSize, limbalRing, invalidate]);
   const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
