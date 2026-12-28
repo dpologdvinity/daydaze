@@ -1648,10 +1648,15 @@ async function walkThroughDoor(
 }
 
 // Configure the extended timeout statically on the enclosing scope so it
-// applies across retries and fixture setup (unlike test.setTimeout inside the
-// test body, which dropped back to the 180s default on retry 1; #1656).
+// applies to fixture setup too (unlike test.setTimeout inside the test body;
+// #1656). It does not help the retry: e2e/test-map.ts clamps every retry to
+// RETRY_TIMEOUT_MS (3 min), so this test must pass on its first attempt.
+// A passing run takes 6.8-6.9 min on CI's software renderer (a loaded runner
+// takes longer), and 480 s left 15% headroom: every failure was the clock
+// running out in the final hospital-exit poll, which then reported the last
+// room title it saw ("Daydaze Hospital"; #1687). 720 s leaves about 75%.
 test.describe(() => {
-  test.describe.configure({ timeout: 480_000 });
+  test.describe.configure({ timeout: 720_000 });
 
   test("street fight knockdown injures the player and persists through reload and hospital", async ({
     page,
