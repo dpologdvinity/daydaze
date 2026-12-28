@@ -58,8 +58,11 @@ describe("InjuryHud", () => {
         });
       }
 
-      rtl.render(h(Harness));
-      const button = rtl.screen.getByRole("button", {
+      // Query the render container, not `rtl.screen`: under
+      // `--test-isolation=none`, `screen` stays bound to the first test file's
+      // jsdom document.body.
+      const view = rtl.render(h(Harness));
+      const button = view.getByRole("button", {
         name: `Treatment (${TREATMENT_COST} coins)`,
       });
       // Advance wall time without ticking the 1-second interval, mimicking a
@@ -67,12 +70,9 @@ describe("InjuryHud", () => {
       clock += 500;
       rtl.fireEvent.click(button);
 
-      assert.equal(
-        rtl.screen.queryByRole("button", { name: /Treatment/ }),
-        null,
-      );
+      assert.equal(view.queryByRole("button", { name: /Treatment/ }), null);
       assert.match(
-        rtl.screen.getByRole("timer").textContent ?? "",
+        view.getByRole("timer").textContent ?? "",
         new RegExp(`Recovering: ${TREATMENT_MS / 1000} seconds remaining`),
       );
     } finally {
