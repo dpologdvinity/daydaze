@@ -22,3 +22,5 @@ MakeHuman community wardrobe originals, license records, and per-file checksums 
 Original transit and street vendor WAV recordings are indexed in [audio/transit/](audio/transit/README.md).
 
 City hobby model packages are indexed in [sketchfab/city-hobbies-2026-12-24/](sketchfab/city-hobbies-2026-12-24/README.md).
+
+Bowling and water park source recordings are indexed in [audio/bowling](audio/bowling/README.md) and [audio/waterpark](audio/waterpark/README.md).
