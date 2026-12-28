@@ -6,6 +6,8 @@ import {
   createRateLimiter,
   EMOTE_LIMIT,
   STREET_LIMIT,
+  VOTE_LIMIT,
+  WALK_LIMIT,
   GUEST_CHAT_LIMIT,
   MOVEMENT_LIMIT,
 } from "./rateLimit.ts";
@@ -96,6 +98,24 @@ test("spec limits: chat 1/2s burst 3 for accounts, 1/4s burst 2 for guests, emot
   const burst = takes(street, "s", new Array<number>(20).fill(0));
   assert.equal(burst.filter(Boolean).length, STREET_LIMIT.capacity);
   assert.deepEqual(takes(street, "s", [2000]), [true]);
+  const walk = createRateLimiter(WALK_LIMIT);
+  assert.deepEqual(takes(walk, "w", [0, 0, 0, 19_999, 20_000]), [
+    true,
+    true,
+    false,
+    false,
+    true,
+  ]);
+  const vote = createRateLimiter(VOTE_LIMIT);
+  assert.deepEqual(takes(vote, "v", [0, 0, 0, 0, 0, 1999, 2000]), [
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+  ]);
   const movement = createRateLimiter(MOVEMENT_LIMIT);
   const sustained = Array.from({ length: 150 }, (_, i) => (i * 1000) / 15);
   assert.ok(takes(movement, "m", sustained).every(Boolean));
