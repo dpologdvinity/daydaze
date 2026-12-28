@@ -29,9 +29,11 @@ import {
   applyShift,
   applyVisit,
   cityEventReachable,
+  courierPickupReachable,
   visitVerified,
   DAILY_XP_CAP,
   progressionOf,
+  type ObservedCourierMilestones,
   type ProgressState,
 } from "../progressCore.ts";
 import { matchRoute, needsOriginCheck, type Route } from "../routes.ts";
@@ -75,6 +77,8 @@ import {
 } from "./roomInstance.ts";
 
 import {
+  COURIER_NOT_AT_PICKUP,
+  COURIER_ROUTE_INCOMPLETE,
   PROGRESS_REV_HEADER,
   SHIFT_COOLDOWN,
 } from "../../../src/net/progress.ts";
@@ -557,16 +561,64 @@ async function handle(
       );
       if (limited) return limited;
       if (courierStart) {
+        const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
+          session.id,
+        ]);
+        const seen =
+          at?.roomId === "city"
+            ? await roomStub(env, at.roomId, at.copy).positionOf(session.id)
+            : null;
+        const position: [number, number] | null = seen
+          ? [seen.x, seen.z]
+          : null;
+        if (!courierPickupReachable(courierStart.pickup, position))
+          return error(409, COURIER_NOT_AT_PICKUP);
         const claim = await issueCourierContract(
           env.DB,
           session.id,
           courierStart.pickup,
           courierStart.drop,
           now,
+          now,
         );
-        return claim ? json(claim, 201) : error(422, "refused");
+        if (!claim) return error(422, "refused");
+        if (at?.roomId === "city") {
+          try {
+            await roomStub(env, at.roomId, at.copy).trackCourier(session.id, {
+              id: claim.id,
+              userId: session.id,
+              pickup: courierStart.pickup,
+              drop: courierStart.drop,
+              endsAt: claim.endsAt,
+              pickupObservedAt: now,
+              dropObservedAt: null,
+            });
+          } catch (err) {
+            // RoomInstance also hydrates active contracts on wake/join/settle.
+            console.error("trackCourier failed", err);
+          }
+        }
+        return json(claim, 201);
       }
       if (courierSettle) {
+        let observed: Partial<ObservedCourierMilestones> | undefined;
+        if (courierSettle.outcome === "delivered") {
+          const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
+            session.id,
+          ]);
+          if (at?.roomId === "city") {
+            try {
+              observed =
+                (await roomStub(env, at.roomId, at.copy).observeCourier(
+                  session.id,
+                  courierSettle.claimId,
+                  now,
+                )) ?? undefined;
+            } catch (err) {
+              console.error("observeCourier failed", err);
+            }
+          }
+        }
         const settled = await settleCourierContract(
           env.DB,
           session.id,
@@ -575,8 +627,11 @@ async function handle(
           courierSettle.outcome,
           courierSettle.health,
           now,
+          observed,
         );
         if (settled === "busy") return error(409, "busy");
+        if (settled && "incomplete" in settled)
+          return error(409, COURIER_ROUTE_INCOMPLETE);
         if (!settled) return error(422, "refused");
         return json({
           ...settled.result,

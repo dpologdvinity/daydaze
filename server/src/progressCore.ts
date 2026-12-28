@@ -40,9 +40,13 @@ import {
 } from "../../src/game/economy/prizes.ts";
 import {
   COURIER_DROPS,
+  COURIER_PICKUPS,
+  DROP_REACH,
+  PICKUP_REACH,
   courierXpForHealth,
   isCourierClaimId,
   isCourierResult,
+  validCourierRoute,
   type CourierResult,
 } from "../../src/game/city/courier.ts";
 import {
@@ -96,6 +100,11 @@ export const CITY_JOIN_GRACE = 30;
  * retries of a delivery that completed on time.
  */
 export const COURIER_SETTLE_GRACE_MS = CITY_JOIN_GRACE * 1000;
+/**
+ * Meters past `PICKUP_REACH` / `DROP_REACH` allowed for movement between the
+ * client's click or arrival and the server's accepted WebSocket position.
+ */
+export const COURIER_OBSERVE_SLACK = 20;
 /**
  * Least time (ms) between two shifts the server will pay. A shift is eight
  * tickets, each a cup built by hand, so none honestly ends sooner than this
@@ -493,12 +502,147 @@ export function applyLift(
 export type CourierContract = {
   id: string;
   userId: string;
+  pickup: number | null;
   drop: number;
   endsAt: number;
   status: "active" | CourierResult;
   health: number | null;
   xpAwarded: number | null;
+  pickupObservedAt: number | null;
+  dropObservedAt: number | null;
 };
+
+/** Server-observed timestamps for a courier route's pickup and drop zones. */
+export type ObservedCourierMilestones = {
+  pickupObservedAt: number | null;
+  dropObservedAt: number | null;
+};
+
+/** An active courier contract watched by a city RoomInstance. */
+export type ActiveCourierWatch = {
+  id: string;
+  userId: string;
+  pickup: number;
+  drop: number;
+  endsAt: number;
+  pickupObservedAt: number | null;
+  dropObservedAt: number | null;
+};
+
+function positiveWhole(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) > 0;
+}
+
+/** Whether a server-accepted city position is close enough to accept a pickup. */
+export function courierPickupReachable(
+  pickup: number,
+  at: readonly [number, number] | null,
+): boolean {
+  if (
+    !at ||
+    !Number.isInteger(pickup) ||
+    pickup < 0 ||
+    pickup >= COURIER_PICKUPS.length
+  )
+    return false;
+  const from = COURIER_PICKUPS[pickup].at;
+  return (
+    Math.hypot(at[0] - from[0], at[1] - from[1]) <=
+    PICKUP_REACH + COURIER_OBSERVE_SLACK
+  );
+}
+
+/** Whether a server-accepted city position is close enough to complete a drop. */
+export function courierDropReachable(
+  drop: number,
+  at: readonly [number, number] | null,
+): boolean {
+  if (
+    !at ||
+    !Number.isInteger(drop) ||
+    drop < 0 ||
+    drop >= COURIER_DROPS.length
+  )
+    return false;
+  const to = COURIER_DROPS[drop].at;
+  return (
+    Math.hypot(at[0] - to[0], at[1] - to[1]) <=
+    DROP_REACH + COURIER_OBSERVE_SLACK
+  );
+}
+
+/**
+ * Advances a watched courier contract when a player's server-accepted city
+ * position enters the next unvisited milestone zone inside the contract window.
+ * Drop proximity is ignored until pickup has been observed, and existing
+ * timestamps are never overwritten.
+ */
+export function observeCourierPosition(
+  contract: ActiveCourierWatch,
+  x: number,
+  z: number,
+  now: number,
+): {
+  contract: ActiveCourierWatch;
+  milestone: "pickup" | "drop";
+  observedAt: number;
+} | null {
+  if (!positiveWhole(now) || now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+    return null;
+  if (contract.pickupObservedAt === null) {
+    if (!courierPickupReachable(contract.pickup, [x, z])) return null;
+    return {
+      contract: { ...contract, pickupObservedAt: now },
+      milestone: "pickup",
+      observedAt: now,
+    };
+  }
+  if (
+    contract.dropObservedAt === null &&
+    now >= contract.pickupObservedAt &&
+    courierDropReachable(contract.drop, [x, z])
+  ) {
+    return {
+      contract: { ...contract, dropObservedAt: now },
+      milestone: "drop",
+      observedAt: now,
+    };
+  }
+  return null;
+}
+
+/**
+ * Folds pending in-memory milestone timestamps from RoomInstance into a DB
+ * contract without overwriting persisted values or accepting out-of-order /
+ * late pending observations.
+ */
+export function mergeCourierMilestones(
+  contract: CourierContract,
+  observed?: Partial<ObservedCourierMilestones>,
+): CourierContract {
+  if (contract.status !== "active" || !observed) return contract;
+  const maxAt = contract.endsAt + COURIER_SETTLE_GRACE_MS;
+  const pickupObservedAt =
+    contract.pickupObservedAt ??
+    (positiveWhole(observed.pickupObservedAt) &&
+    observed.pickupObservedAt <= maxAt
+      ? observed.pickupObservedAt
+      : null);
+  const dropObservedAt =
+    contract.dropObservedAt ??
+    (pickupObservedAt !== null &&
+    positiveWhole(observed.dropObservedAt) &&
+    observed.dropObservedAt >= pickupObservedAt &&
+    observed.dropObservedAt <= maxAt
+      ? observed.dropObservedAt
+      : null);
+  if (
+    pickupObservedAt === contract.pickupObservedAt &&
+    dropObservedAt === contract.dropObservedAt
+  )
+    return contract;
+  return { ...contract, pickupObservedAt, dropObservedAt };
+}
 
 /** Parses a `courier_contracts` D1 row, or null when missing or damaged. */
 export function parseCourierContractRow(row: unknown): CourierContract | null {
@@ -506,11 +650,14 @@ export function parseCourierContractRow(row: unknown): CourierContract | null {
   const f = new Map<string, unknown>(Object.entries(row));
   const id = f.get("id");
   const userId = f.get("user_id");
+  const pickupRaw = f.get("pickup_index");
   const drop = f.get("drop_index");
   const endsAt = f.get("ends_at");
   const status = f.get("status");
   const health = f.get("health");
   const xpAwarded = f.get("xp_awarded");
+  const pickupObsRaw = f.get("pickup_observed_at");
+  const dropObsRaw = f.get("drop_observed_at");
   if (
     !isCourierClaimId(id) ||
     typeof userId !== "string" ||
@@ -522,23 +669,47 @@ export function parseCourierContractRow(row: unknown): CourierContract | null {
     (status !== "active" && !isCourierResult(status))
   )
     return null;
+  const pickup =
+    pickupRaw === undefined || pickupRaw === null ? null : pickupRaw;
+  if (
+    pickup !== null &&
+    (!wholeNumber(pickup) || !validCourierRoute(pickup, drop))
+  )
+    return null;
   if (health !== null && (!wholeNumber(health) || health > 100)) return null;
   if (xpAwarded !== null && !wholeNumber(xpAwarded)) return null;
+  const pickupObservedAt =
+    pickupObsRaw === undefined || pickupObsRaw === null ? null : pickupObsRaw;
+  const dropObservedAt =
+    dropObsRaw === undefined || dropObsRaw === null ? null : dropObsRaw;
+  if (pickupObservedAt !== null && !positiveWhole(pickupObservedAt))
+    return null;
+  if (dropObservedAt !== null && !positiveWhole(dropObservedAt)) return null;
+  if (
+    pickupObservedAt !== null &&
+    dropObservedAt !== null &&
+    dropObservedAt < pickupObservedAt
+  )
+    return null;
   return {
     id,
     userId,
+    pickup,
     drop,
     endsAt,
     status,
     health,
     xpAwarded,
+    pickupObservedAt,
+    dropObservedAt,
   };
 }
 
 /**
  * Settles a server-issued courier contract once. Replays and already-settled
- * contracts are idempotent no-ops returning `xp: 0`. Deliveries past
- * `endsAt + COURIER_SETTLE_GRACE_MS` settle as `"expired"` with no XP.
+ * contracts are idempotent no-ops returning `xp: 0`. Deliveries require both
+ * server-observed pickup and drop milestones and evaluate the deadline against
+ * `dropObservedAt` so delayed retries do not expire on-time completions.
  */
 export function applyCourierSettle(
   state: ProgressState,
@@ -546,13 +717,16 @@ export function applyCourierSettle(
   outcome: CourierResult,
   health: number,
   now: number,
-): {
-  state: ProgressState;
-  status: CourierResult;
-  ladder: "street";
-  xp: number;
-  alreadySettled: boolean;
-} | null {
+):
+  | {
+      state: ProgressState;
+      status: CourierResult;
+      ladder: "street";
+      xp: number;
+      alreadySettled: boolean;
+    }
+  | { incomplete: true }
+  | null {
   if (
     !isCourierResult(outcome) ||
     !Number.isInteger(health) ||
@@ -576,7 +750,19 @@ export function applyCourierSettle(
       xp: 0,
       alreadySettled: false,
     };
-  if (now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+  if (contract.pickupObservedAt === null || contract.dropObservedAt === null) {
+    if (now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+      return {
+        state,
+        status: "expired",
+        ladder: "street",
+        xp: 0,
+        alreadySettled: false,
+      };
+    return { incomplete: true };
+  }
+  if (contract.dropObservedAt < contract.pickupObservedAt) return null;
+  if (contract.dropObservedAt > contract.endsAt + COURIER_SETTLE_GRACE_MS)
     return {
       state,
       status: "expired",

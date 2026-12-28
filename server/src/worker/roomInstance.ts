@@ -2,7 +2,19 @@
 // copy or apartment. The rules live in `roomCore.ts`; this adapter only wires
 // sockets, identity and the Directory to them.
 import { DurableObject } from "cloudflare:workers";
+import {
+  CourierTracker,
+  type PendingCourierMilestone,
+} from "../courierTracker.ts";
 import { shouldFlushRestoredRoom, shouldReportRoom } from "../directoryCore.ts";
+import type {
+  ActiveCourierWatch,
+  ObservedCourierMilestones,
+} from "../progressCore.ts";
+import {
+  loadActiveCourierContracts,
+  recordCourierMilestone,
+} from "../progressStore.ts";
 import {
   CLOSE_CODES,
   REPORT_CHAT_LINES,
@@ -70,6 +82,8 @@ export class RoomInstance extends DurableObject<Env> {
   private room: RoomCopy | null = null;
   /** An apartment copy's owner; apartments aren't listed in the Directory. */
   private home: string | null = null;
+  /** Active courier contracts watched in this city room copy. */
+  private readonly couriers = new CourierTracker();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -97,6 +111,7 @@ export class RoomInstance extends DurableObject<Env> {
           ids.push(identity.id);
       }
       await this.applyBlocks(ids);
+      await this.hydrateCouriers(ids);
       if (
         shouldFlushRestoredRoom({
           isListed: this.home === null,
@@ -131,6 +146,7 @@ export class RoomInstance extends DurableObject<Env> {
       if (stale !== server) stale.close(CLOSE_CODES.replaced, "replaced");
     core.leave(identity.id);
     await this.applyBlocks([identity.id]);
+    await this.hydrateCouriers([identity.id]);
     const result = core.join(
       { ...identity, look: attachment.look },
       (message) => server.send(message),
@@ -179,6 +195,10 @@ export class RoomInstance extends DurableObject<Env> {
       } else {
         ws.serializeAttachment(nextBase);
       }
+    }
+    if (this.room?.roomId === "city" && entity) {
+      const pending = this.couriers.observe(id, entity.x, entity.z, Date.now());
+      if (pending.length > 0) await this.flushCouriers(pending);
     }
     // a venue change reports too, so friends and counts follow a walk-in
     // without a reconnect; checking reportedVenueRevision also flushes a
@@ -232,6 +252,30 @@ export class RoomInstance extends DurableObject<Env> {
     return entity ? { x: entity.x, z: entity.z } : null;
   }
 
+  /** RPC from the Worker: watch an active courier contract for this city player. */
+  trackCourier(userId: string, watch: ActiveCourierWatch): void {
+    if (this.room?.roomId !== "city" || watch.userId !== userId) return;
+    this.couriers.track(watch);
+  }
+
+  /** RPC from the Worker: check current position for any unobserved milestone,
+   * flush pending writes, and return server-observed timestamps for settlement. */
+  async observeCourier(
+    userId: string,
+    claimId: string,
+    now: number,
+  ): Promise<ObservedCourierMilestones | null> {
+    if (this.room?.roomId !== "city") return null;
+    if (!this.couriers.has(userId, claimId))
+      await this.hydrateCouriers([userId]);
+    const entity = this.core?.entity(userId);
+    if (entity) this.couriers.observe(userId, entity.x, entity.z, now);
+    const pending = this.couriers.pendingAll(userId, claimId);
+    const observed = this.couriers.observedFor(userId, claimId);
+    if (pending.length > 0) await this.flushCouriers(pending);
+    return observed;
+  }
+
   private coreFor(room: Attachment): RoomCore {
     this.room ??= { roomId: room.roomId, copy: room.copy };
     this.home ??= room.owner ?? null;
@@ -256,7 +300,51 @@ export class RoomInstance extends DurableObject<Env> {
       .getWebSockets(id)
       .some((other) => other !== ws && other.readyState === WebSocket.OPEN);
     if (!replaced) this.core.leave(id);
+    if (this.room?.roomId === "city") {
+      const pending = this.couriers.pendingAll(id);
+      if (pending.length > 0) await this.flushCouriers(pending);
+      if (!replaced) this.couriers.forget(id);
+    }
     await this.reportOccupancy();
+  }
+
+  private async hydrateCouriers(ids: string[]): Promise<void> {
+    if (this.room?.roomId !== "city" || ids.length === 0) return;
+    try {
+      const watches = await loadActiveCourierContracts(
+        this.env.DB,
+        ids,
+        Date.now(),
+      );
+      for (const watch of watches) this.couriers.track(watch);
+    } catch (error) {
+      // Non-fatal: observeCourier retries hydration before settling.
+      console.error("courier hydration failed", error);
+    }
+  }
+
+  private async flushCouriers(
+    items: readonly PendingCourierMilestone[],
+  ): Promise<void> {
+    const failedContracts = new Set<string>();
+    for (const item of items) {
+      if (failedContracts.has(item.id)) continue;
+      try {
+        await recordCourierMilestone(
+          this.env.DB,
+          item.userId,
+          item.id,
+          item.milestone,
+          item.observedAt,
+        );
+        // Both persisted (true) and already-recorded/closed (false) stop retrying.
+        this.couriers.markPersisted(item.userId, item.id, item.milestone);
+      } catch (error) {
+        // Keep the original server-observed timestamp pending for retry.
+        failedContracts.add(item.id);
+        console.error("courier milestone write failed", error);
+      }
+    }
   }
 
   private async applyBlocks(ids: string[]): Promise<void> {

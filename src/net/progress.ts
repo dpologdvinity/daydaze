@@ -19,6 +19,10 @@ export type ServerProgress = {
 
 /** Error code returned (HTTP 409) when a shift arrives inside the account cooldown. */
 export const SHIFT_COOLDOWN = "shift-cooldown";
+/** Error code returned (HTTP 409) when starting a courier contract away from pickup. */
+export const COURIER_NOT_AT_PICKUP = "not-at-pickup";
+/** Error code returned (HTTP 409) when settling a delivery before pickup/drop are observed. */
+export const COURIER_ROUTE_INCOMPLETE = "route-incomplete";
 
 /** HTTP response header carrying the committed progress revision on save replies. */
 export const PROGRESS_REV_HEADER = "X-Daydaze-Progress-Rev";

@@ -14,8 +14,10 @@ import {
 import {
   issueCourierContract,
   ladderBoard,
+  loadActiveCourierContracts,
   loadProgress,
   persistAccountSave,
+  recordCourierMilestone,
   scoreBoard,
   persistAccountSaveWithRev,
   settleCourierContract,
@@ -2117,13 +2119,85 @@ test("courier delivery settles server Street XP once, survives later progress re
   const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
   assert.ok(drop !== null);
 
-  // Invalid route rejected.
+  // Invalid route or pickup timestamp rejected.
   assert.equal(await issueCourierContract(db, "u_runner", 0, 999, NOW), null);
+  assert.equal(
+    await issueCourierContract(db, "u_runner", 0, drop, NOW, 0),
+    null,
+  );
 
+  // Contract starts without pickup observed to verify out-of-order rejection.
   const claim = await issueCourierContract(db, "u_runner", 0, drop, NOW);
   assert.ok(claim);
   assert.equal(claim.drop, drop);
   assert.equal(claim.endsAt, NOW + 150_000);
+
+  // Invalid milestone timestamp rejected.
+  assert.equal(
+    await recordCourierMilestone(db, "u_runner", claim.id, "pickup", 0),
+    false,
+  );
+  // Out-of-order drop before pickup is rejected.
+  assert.equal(
+    await recordCourierMilestone(db, "u_runner", claim.id, "drop", NOW + 5000),
+    false,
+  );
+  // Delivery without observed pickup/drop returns incomplete.
+  assert.deepEqual(
+    await settleCourierContract(
+      db,
+      "u_runner",
+      "Runner",
+      claim.id,
+      "delivered",
+      80,
+      NOW + 6000,
+    ),
+    { incomplete: true },
+  );
+
+  // Record pickup then drop; duplicate writes return false and keep first timestamp.
+  assert.equal(
+    await recordCourierMilestone(
+      db,
+      "u_runner",
+      claim.id,
+      "pickup",
+      NOW + 1000,
+    ),
+    true,
+  );
+  assert.equal(
+    await recordCourierMilestone(
+      db,
+      "u_runner",
+      claim.id,
+      "pickup",
+      NOW + 2000,
+    ),
+    false,
+  );
+  // Delivery with pickup but no drop still returns incomplete.
+  assert.deepEqual(
+    await settleCourierContract(
+      db,
+      "u_runner",
+      "Runner",
+      claim.id,
+      "delivered",
+      80,
+      NOW + 6000,
+    ),
+    { incomplete: true },
+  );
+  assert.equal(
+    await recordCourierMilestone(db, "u_runner", claim.id, "drop", NOW + 9000),
+    true,
+  );
+  assert.equal(
+    await recordCourierMilestone(db, "u_runner", claim.id, "drop", NOW + 9500),
+    false,
+  );
 
   // Another user cannot settle this claim.
   assert.equal(
@@ -2134,7 +2208,7 @@ test("courier delivery settles server Street XP once, survives later progress re
       claim.id,
       "delivered",
       100,
-      NOW + 5000,
+      NOW + 10_000,
     ),
     null,
   );
@@ -2148,7 +2222,7 @@ test("courier delivery settles server Street XP once, survives later progress re
       "c_missing0000000",
       "delivered",
       100,
-      NOW + 5000,
+      NOW + 10_000,
     ),
     null,
   );
@@ -2163,7 +2237,7 @@ test("courier delivery settles server Street XP once, survives later progress re
     80,
     NOW + 10_000,
   );
-  assert.ok(first && first !== "busy");
+  assert.ok(first && first !== "busy" && !("incomplete" in first));
   assert.equal(first.rev, 1);
   assert.equal(first.result.gained, 40);
   assert.equal(first.state.xp.street, 40);
@@ -2193,7 +2267,7 @@ test("courier delivery settles server Street XP once, survives later progress re
     100,
     NOW + 12_000,
   );
-  assert.ok(dup && dup !== "busy");
+  assert.ok(dup && dup !== "busy" && !("incomplete" in dup));
   assert.equal(dup.result.gained, 0);
   assert.equal(dup.state.xp.street, 40);
   assert.equal(dup.rev, saved.rev);
@@ -2207,8 +2281,17 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
   assert.ok(drop !== null);
 
-  const claim = await issueCourierContract(db, "u_race", 0, drop, NOW);
+  const claim = await issueCourierContract(db, "u_race", 0, drop, NOW, NOW);
   assert.ok(claim);
+  assert.equal((await loadActiveCourierContracts(db, [], NOW)).length, 0);
+  assert.equal(
+    (await loadActiveCourierContracts(db, ["u_race"], NOW)).length,
+    1,
+  );
+  assert.equal(
+    await recordCourierMilestone(db, "u_race", claim.id, "drop", NOW + 4000),
+    true,
+  );
   const results = await Promise.all([
     settleCourierContract(
       db,
@@ -2230,7 +2313,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     ),
   ]);
   const gained = results.map((r) =>
-    r && r !== "busy" ? Number(r.result.gained) : -1,
+    r && r !== "busy" && !("incomplete" in r) ? Number(r.result.gained) : -1,
   );
   assert.equal(
     gained.reduce((sum, n) => sum + n, 0),
@@ -2239,16 +2322,26 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   assert.equal((await loadProgress(db, "u_race", "Racer")).state.xp.street, 50);
 
   // Starting a new contract preserves an unexpired prior contract whose
-  // settlement may still be queued, and abandons only expired contracts.
+  // settlement may still be queued, and abandons only expired uncompleted contracts.
   const recent = await issueCourierContract(
     db,
     "u_race",
     0,
     drop,
     NOW + 10_000,
+    NOW + 10_000,
   );
-  const fresh = await issueCourierContract(db, "u_race", 0, drop, NOW + 11_000);
+  const fresh = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 11_000,
+    NOW + 11_000,
+  );
   assert.ok(recent && fresh);
+  // Pending drop observation merged atomically at settle time (e.g., if RoomInstance
+  // failed to write to D1 earlier).
   const stillPending = await settleCourierContract(
     db,
     "u_race",
@@ -2257,15 +2350,45 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     "delivered",
     20,
     NOW + 12_000,
+    { dropObservedAt: NOW + 11_500 },
   );
-  assert.ok(stillPending && stillPending !== "busy");
+  assert.ok(
+    stillPending && stillPending !== "busy" && !("incomplete" in stillPending),
+  );
   assert.equal(stillPending.result.gained, 10);
+  const persistedRecent = sqlite
+    .prepare("SELECT drop_observed_at FROM courier_contracts WHERE id = ?")
+    .get(recent.id);
+  assert.equal(persistedRecent?.drop_observed_at, NOW + 11_500);
+
+  // Completed contract waiting for a delayed retry is NOT abandoned when a new
+  // contract starts after expiry + grace, and still pays using its drop timestamp.
+  const completedLateRetry = await issueCourierContract(
+    db,
+    "u_race",
+    0,
+    drop,
+    NOW + 13_000,
+    NOW + 13_000,
+  );
+  assert.ok(completedLateRetry);
+  assert.equal(
+    await recordCourierMilestone(
+      db,
+      "u_race",
+      completedLateRetry.id,
+      "drop",
+      NOW + 25_000,
+    ),
+    true,
+  );
 
   const expiredOld = await issueCourierContract(
     db,
     "u_race",
     0,
     drop,
+    NOW + 15_000,
     NOW + 15_000,
   );
   assert.ok(expiredOld);
@@ -2275,6 +2398,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     0,
     drop,
     expiredOld.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+    expiredOld.endsAt + COURIER_SETTLE_GRACE_MS + 1,
   );
   assert.ok(replacement);
   const abandonedRow = sqlite
@@ -2282,7 +2406,21 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     .get(expiredOld.id);
   assert.equal(abandonedRow?.status, "abandoned");
 
-  // Delivery past grace settles expired with 0 XP and cannot be replayed.
+  const delayedWin = await settleCourierContract(
+    db,
+    "u_race",
+    "Racer",
+    completedLateRetry.id,
+    "delivered",
+    60,
+    completedLateRetry.endsAt + COURIER_SETTLE_GRACE_MS + 600_000,
+  );
+  assert.ok(
+    delayedWin && delayedWin !== "busy" && !("incomplete" in delayedWin),
+  );
+  assert.equal(delayedWin.result.gained, 30);
+
+  // Delivery past grace without an observed drop settles expired with 0 XP.
   const late = await settleCourierContract(
     db,
     "u_race",
@@ -2292,7 +2430,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     100,
     fresh.endsAt + COURIER_SETTLE_GRACE_MS + 1,
   );
-  assert.ok(late && late !== "busy");
+  assert.ok(late && late !== "busy" && !("incomplete" in late));
   assert.equal(late.result.gained, 0);
 
   // Failure outcome settles without bumping progress rev.
@@ -2302,6 +2440,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     "u_race",
     0,
     drop,
+    NOW + 20_000,
     NOW + 20_000,
   );
   assert.ok(seized);
@@ -2314,7 +2453,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     100,
     NOW + 21_000,
   );
-  assert.ok(failRes && failRes !== "busy");
+  assert.ok(failRes && failRes !== "busy" && !("incomplete" in failRes));
   assert.equal(failRes.result.gained, 0);
   assert.equal(failRes.rev, beforeFail.rev);
 
@@ -2328,8 +2467,19 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     0,
     drop,
     NOW + 30_000,
+    NOW + 30_000,
   );
   assert.ok(cappedClaim);
+  assert.equal(
+    await recordCourierMilestone(
+      db,
+      "u_race",
+      cappedClaim.id,
+      "drop",
+      NOW + 30_500,
+    ),
+    true,
+  );
   const capped = await settleCourierContract(
     db,
     "u_race",
@@ -2339,7 +2489,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     100,
     NOW + 31_000,
   );
-  assert.ok(capped && capped !== "busy");
+  assert.ok(capped && capped !== "busy" && !("incomplete" in capped));
   assert.equal(capped.result.gained, 0);
   const nextDay = await settleCourierContract(
     db,
@@ -2350,7 +2500,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     100,
     NOW + 86_400_000,
   );
-  assert.ok(nextDay && nextDay !== "busy");
+  assert.ok(nextDay && nextDay !== "busy" && !("incomplete" in nextDay));
   assert.equal(nextDay.result.gained, 0);
 });
 

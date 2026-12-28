@@ -297,6 +297,48 @@ if (IN_ONLINE_CHILD) {
     }
   });
 
+  test("startCourierContract retries once on 409 not-at-pickup and route-incomplete stays queued", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const claimId = "c_2222333344445555";
+    const progress = session.progress;
+    const origStart = progress.startCourier;
+    const origSettle = progress.settleCourier;
+    let startCalls = 0;
+    progress.startCourier = async () => {
+      startCalls++;
+      if (startCalls === 1)
+        return { ok: false, status: 409, error: "not-at-pickup" };
+      return { ok: true, value: { id: claimId, drop: 1, endsAt: 500_000 } };
+    };
+    progress.settleCourier = async () => ({
+      ok: false,
+      status: 409,
+      error: "route-incomplete",
+    });
+    try {
+      let attached: string | null = null;
+      await startCourierContract(
+        0,
+        1,
+        450_000,
+        (_endsAt, id) => {
+          attached = id;
+        },
+        () => {},
+      );
+      assert.equal(startCalls, 2);
+      assert.equal(attached, claimId);
+
+      await reportCourierSettle(claimId, "delivered", 90, () => {});
+      const persisted = storage.get("daydaze.pendingCourier.v1");
+      assert.ok(typeof persisted === "string" && persisted.includes(claimId));
+    } finally {
+      progress.startCourier = origStart;
+      progress.settleCourier = origSettle;
+    }
+  });
+
   test("guests never call finishShift or persist pending shifts", async () => {
     setAccount(guest, true);
     storage.clear();

@@ -31,9 +31,18 @@ import {
 } from "../../src/game/economy/shifts.ts";
 import { TICKETS } from "../../src/game/economy/orders.ts";
 import {
+  COURIER_DROPS,
+  COURIER_PICKUPS,
+  DROP_REACH,
+  PICKUP_REACH,
+  pickCourierDrop,
+} from "../../src/game/city/courier.ts";
+import {
   applyCityEvent,
   applyCourierSettle,
   cityEventReachable,
+  courierDropReachable,
+  courierPickupReachable,
   applyEventNight,
   applyLift,
   applyScore,
@@ -43,6 +52,7 @@ import {
   applyVisit,
   visitVerified,
   CITY_JOIN_GRACE,
+  COURIER_OBSERVE_SLACK,
   COURIER_SETTLE_GRACE_MS,
   DAILY_XP_CAP,
   freshState,
@@ -50,6 +60,8 @@ import {
   IMPORT_XP_CAP,
   isPlausibleScore,
   matchesShiftReceipt,
+  mergeCourierMilestones,
+  observeCourierPosition,
   parseCourierContractRow,
   parseProgressRow,
   parseShiftReceiptRow,
@@ -797,15 +809,169 @@ test("a city event pays only a player the server saw near it (#950)", () => {
   assert.equal(cityEventReachable("heist", 7, heistMs(7, 600), near(0)), false);
 });
 
-test("courier settlement validates outcome, health, expiry, daily cap and replay", () => {
+test("courier milestone reachability, ordering and merging enforce route traversal", () => {
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
+  const pickupAt = COURIER_PICKUPS[0].at;
+  const dropAt = COURIER_DROPS[drop].at;
+
+  assert.equal(courierPickupReachable(0, null), false);
+  assert.equal(courierPickupReachable(-1, pickupAt), false);
+  assert.equal(courierPickupReachable(COURIER_PICKUPS.length, pickupAt), false);
+  assert.equal(
+    courierPickupReachable(0, [
+      pickupAt[0] + PICKUP_REACH + COURIER_OBSERVE_SLACK,
+      pickupAt[1],
+    ]),
+    true,
+  );
+  assert.equal(
+    courierPickupReachable(0, [
+      pickupAt[0] + PICKUP_REACH + COURIER_OBSERVE_SLACK + 0.1,
+      pickupAt[1],
+    ]),
+    false,
+  );
+
+  assert.equal(courierDropReachable(drop, null), false);
+  assert.equal(courierDropReachable(-1, dropAt), false);
+  assert.equal(courierDropReachable(COURIER_DROPS.length, dropAt), false);
+  assert.equal(
+    courierDropReachable(drop, [
+      dropAt[0] + DROP_REACH + COURIER_OBSERVE_SLACK,
+      dropAt[1],
+    ]),
+    true,
+  );
+  assert.equal(
+    courierDropReachable(drop, [
+      dropAt[0] + DROP_REACH + COURIER_OBSERVE_SLACK + 0.1,
+      dropAt[1],
+    ]),
+    false,
+  );
+
+  const watch = {
+    id: "c_0123456789abcdef",
+    userId: "u_1",
+    pickup: 0,
+    drop,
+    endsAt: NOW + 150_000,
+    pickupObservedAt: null,
+    dropObservedAt: null,
+  };
+  // Invalid or expired timestamps ignored.
+  assert.equal(
+    observeCourierPosition(watch, pickupAt[0], pickupAt[1], 0),
+    null,
+  );
+  assert.equal(
+    observeCourierPosition(
+      watch,
+      pickupAt[0],
+      pickupAt[1],
+      watch.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+    ),
+    null,
+  );
+  // Drop before pickup ignored.
+  assert.equal(observeCourierPosition(watch, dropAt[0], dropAt[1], NOW), null);
+  // Pickup outside reach ignored.
+  assert.equal(
+    observeCourierPosition(watch, pickupAt[0] + 50, pickupAt[1], NOW),
+    null,
+  );
+  // Valid pickup -> drop progression.
+  const picked = observeCourierPosition(watch, pickupAt[0], pickupAt[1], NOW);
+  assert.ok(picked);
+  assert.equal(picked.milestone, "pickup");
+  assert.equal(picked.observedAt, NOW);
+  // Clock earlier than pickup cannot record drop.
+  assert.equal(
+    observeCourierPosition(picked.contract, dropAt[0], dropAt[1], NOW - 1),
+    null,
+  );
+  const dropped = observeCourierPosition(
+    picked.contract,
+    dropAt[0],
+    dropAt[1],
+    NOW + 30_000,
+  );
+  assert.ok(dropped);
+  assert.equal(dropped.milestone, "drop");
+  assert.equal(dropped.observedAt, NOW + 30_000);
+  // Duplicate observation does not overwrite timestamp.
+  assert.equal(
+    observeCourierPosition(
+      dropped.contract,
+      dropAt[0],
+      dropAt[1],
+      NOW + 40_000,
+    ),
+    null,
+  );
+
+  // mergeCourierMilestones keeps DB values and rejects invalid/out-of-order pending data.
+  const baseContract = {
+    id: watch.id,
+    userId: "u_1",
+    pickup: 0,
+    drop,
+    endsAt: watch.endsAt,
+    status: "active" as const,
+    health: null,
+    xpAwarded: null,
+    pickupObservedAt: null,
+    dropObservedAt: null,
+  };
+  assert.equal(mergeCourierMilestones(baseContract), baseContract);
+  const alreadyDone = { ...baseContract, status: "delivered" as const };
+  assert.equal(
+    mergeCourierMilestones(alreadyDone, { pickupObservedAt: NOW }),
+    alreadyDone,
+  );
+  // Out-of-order drop without pickup is ignored.
+  assert.equal(
+    mergeCourierMilestones(baseContract, { dropObservedAt: NOW + 10_000 }),
+    baseContract,
+  );
+  // Late drop beyond grace is ignored.
+  assert.equal(
+    mergeCourierMilestones(baseContract, {
+      pickupObservedAt: NOW,
+      dropObservedAt: watch.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+    }).dropObservedAt,
+    null,
+  );
+  // Valid pending pickup + drop merged cleanly.
+  const merged = mergeCourierMilestones(baseContract, {
+    pickupObservedAt: NOW,
+    dropObservedAt: NOW + 10_000,
+  });
+  assert.equal(merged.pickupObservedAt, NOW);
+  assert.equal(merged.dropObservedAt, NOW + 10_000);
+  // Existing DB timestamps win over pending overrides.
+  const dbWins = mergeCourierMilestones(merged, {
+    pickupObservedAt: NOW + 5000,
+    dropObservedAt: NOW + 15_000,
+  });
+  assert.equal(dbWins, merged);
+});
+
+test("courier settlement validates outcome, health, milestones, expiry, daily cap and replay", () => {
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
   const contract = {
     id: "c_0123456789abcdef",
     userId: "u_1",
-    drop: 0,
+    pickup: 0,
+    drop,
     endsAt: NOW + 150_000,
     status: "active" as const,
     health: null,
     xpAwarded: null,
+    pickupObservedAt: NOW,
+    dropObservedAt: NOW + 10_000,
   };
   // Invalid outcome or health refused.
   assert.equal(
@@ -821,6 +987,44 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
     null,
   );
 
+  // Missing pickup or drop before grace returns incomplete; after grace expires.
+  const noPickup = { ...contract, pickupObservedAt: null };
+  const noDrop = { ...contract, dropObservedAt: null };
+  assert.deepEqual(
+    applyCourierSettle(freshState(), noPickup, "delivered", 100, NOW + 1000),
+    { incomplete: true },
+  );
+  assert.deepEqual(
+    applyCourierSettle(freshState(), noDrop, "delivered", 100, NOW + 1000),
+    { incomplete: true },
+  );
+  const expiredUnvisited = applyCourierSettle(
+    freshState(),
+    noDrop,
+    "delivered",
+    100,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.ok(expiredUnvisited && !("incomplete" in expiredUnvisited));
+  assert.equal(expiredUnvisited.status, "expired");
+  assert.equal(expiredUnvisited.xp, 0);
+
+  // Corrupted milestone ordering refused.
+  assert.equal(
+    applyCourierSettle(
+      freshState(),
+      {
+        ...contract,
+        pickupObservedAt: NOW + 20_000,
+        dropObservedAt: NOW + 10_000,
+      },
+      "delivered",
+      100,
+      NOW + 25_000,
+    ),
+    null,
+  );
+
   // Delivered within window awards Street XP = floor(health / 2) under daily cap.
   const delivered = applyCourierSettle(
     freshState(),
@@ -829,7 +1033,7 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
     81,
     NOW + 10_000,
   );
-  assert.ok(delivered);
+  assert.ok(delivered && !("incomplete" in delivered));
   assert.equal(delivered.alreadySettled, false);
   assert.equal(delivered.status, "delivered");
   assert.equal(delivered.ladder, "street");
@@ -837,41 +1041,44 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
   assert.equal(delivered.state.xp.street, 40);
   assert.equal(delivered.state.dayXp, 40);
 
-  // Delivered within grace window past endsAt still counts.
-  const grace = applyCourierSettle(
+  // Delayed retry far past endsAt + grace still pays when dropObservedAt was on time.
+  const delayed = applyCourierSettle(
     freshState(),
-    contract,
+    { ...contract, dropObservedAt: contract.endsAt + COURIER_SETTLE_GRACE_MS },
     "delivered",
     100,
-    contract.endsAt + COURIER_SETTLE_GRACE_MS,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS + 600_000,
   );
-  assert.ok(grace);
-  assert.equal(grace.status, "delivered");
-  assert.equal(grace.xp, 50);
+  assert.ok(delayed && !("incomplete" in delayed));
+  assert.equal(delayed.status, "delivered");
+  assert.equal(delayed.xp, 50);
 
-  // Past grace window settles as expired with 0 XP.
+  // Drop observed past grace window settles as expired with 0 XP.
   const late = applyCourierSettle(
     freshState(),
-    contract,
+    {
+      ...contract,
+      dropObservedAt: contract.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+    },
     "delivered",
     100,
     contract.endsAt + COURIER_SETTLE_GRACE_MS + 1,
   );
-  assert.ok(late);
+  assert.ok(late && !("incomplete" in late));
   assert.equal(late.status, "expired");
   assert.equal(late.xp, 0);
   assert.equal(late.state.xp.street, 0);
 
   // Zero-health delivery settles as delivered with 0 XP.
   const zero = applyCourierSettle(freshState(), contract, "delivered", 0, NOW);
-  assert.ok(zero);
+  assert.ok(zero && !("incomplete" in zero));
   assert.equal(zero.status, "delivered");
   assert.equal(zero.xp, 0);
 
-  // Failure outcomes settle with 0 XP.
+  // Failure outcomes settle with 0 XP even without route milestones.
   for (const reason of ["expired", "seized", "abandoned"] as const) {
-    const failed = applyCourierSettle(freshState(), contract, reason, 80, NOW);
-    assert.ok(failed);
+    const failed = applyCourierSettle(freshState(), noDrop, reason, 80, NOW);
+    assert.ok(failed && !("incomplete" in failed));
     assert.equal(failed.status, reason);
     assert.equal(failed.xp, 0);
   }
@@ -887,9 +1094,9 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
     contract,
     "delivered",
     100,
-    NOW,
+    NOW + 10_000,
   );
-  assert.ok(capped);
+  assert.ok(capped && !("incomplete" in capped));
   assert.equal(capped.xp, 15);
   assert.equal(capped.state.dayXp, DAILY_XP_CAP);
 
@@ -907,27 +1114,56 @@ test("courier settlement validates outcome, health, expiry, daily cap and replay
     100,
     NOW + 20_000,
   );
-  assert.ok(replay);
+  assert.ok(replay && !("incomplete" in replay));
   assert.equal(replay.alreadySettled, true);
   assert.equal(replay.xp, 0);
   assert.equal(replay.state, delivered.state);
 
-  // Contract row parser handles valid and damaged rows.
+  // Contract row parser handles valid, legacy-null, and damaged rows.
   const row = {
     id: contract.id,
     user_id: "u_1",
-    drop_index: 0,
+    pickup_index: 0,
+    drop_index: drop,
     ends_at: contract.endsAt,
     status: "active",
     health: null,
     xp_awarded: null,
+    pickup_observed_at: NOW,
+    drop_observed_at: NOW + 10_000,
   };
   assert.deepEqual(parseCourierContractRow(row), contract);
+  assert.deepEqual(
+    parseCourierContractRow({
+      id: contract.id,
+      user_id: "u_1",
+      drop_index: drop,
+      ends_at: contract.endsAt,
+      status: "active",
+      health: null,
+      xp_awarded: null,
+    }),
+    {
+      ...contract,
+      pickup: null,
+      pickupObservedAt: null,
+      dropObservedAt: null,
+    },
+  );
   assert.equal(parseCourierContractRow(null), null);
   assert.equal(parseCourierContractRow({ ...row, id: "bad" }), null);
   assert.equal(parseCourierContractRow({ ...row, status: "unknown" }), null);
   assert.equal(parseCourierContractRow({ ...row, health: 150 }), null);
   assert.equal(parseCourierContractRow({ ...row, xp_awarded: -1 }), null);
+  assert.equal(parseCourierContractRow({ ...row, pickup_index: 999 }), null);
+  assert.equal(
+    parseCourierContractRow({ ...row, pickup_observed_at: 0 }),
+    null,
+  );
+  assert.equal(
+    parseCourierContractRow({ ...row, drop_observed_at: NOW - 1 }),
+    null,
+  );
 });
 
 test("shift receipt row parsing and payload matching reject damaged or mismatched records", () => {

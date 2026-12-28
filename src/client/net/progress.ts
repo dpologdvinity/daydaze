@@ -35,7 +35,10 @@ import {
   type PendingShift,
   visitsToSend,
 } from "../../net/client/progressSync.ts";
-import type { ServerProgress } from "../../net/progress.ts";
+import {
+  COURIER_NOT_AT_PICKUP,
+  type ServerProgress,
+} from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
@@ -602,8 +605,11 @@ function withoutCourierClaim(
   );
 }
 
+const COURIER_PICKUP_RETRY_MS = 400;
+
 /** Requests a server-issued contract id for a newly accepted courier run. If
- * the run already finished before the id returned, settles it immediately. */
+ * the server has not yet observed the player at pickup, retries once shortly
+ * after. If the run already finished before the id returned, settles it. */
 export async function startCourierContract(
   pickup: number,
   drop: number,
@@ -616,9 +622,20 @@ export async function startCourierContract(
   if (!session || !id) return;
   inFlightCourierStarts.add(localEndsAt);
   try {
-    const reply = await forAccount(id, () =>
+    let reply = await forAccount(id, () =>
       session.progress.startCourier(pickup, drop),
     );
+    if (
+      !reply.ok &&
+      reply.status === 409 &&
+      reply.error === COURIER_NOT_AT_PICKUP &&
+      current() === id
+    ) {
+      await sleep(COURIER_PICKUP_RETRY_MS);
+      reply = await forAccount(id, () =>
+        session.progress.startCourier(pickup, drop),
+      );
+    }
     if (current() !== id || !reply.ok) return;
     const claimId = reply.value.id;
     const early = finishedBeforeClaim.get(localEndsAt);
