@@ -420,8 +420,29 @@ function paintSkinDetails(
     }
   }
   ctx.restore();
-  if (makeup.scar !== "none") {
-    // a healed scar: a thin pale line with a faint shadow along one side
+  // the lit ridge of an eye bag sits above the crease, over the skin
+  if (makeup.underEye === "bags")
+    for (const e of [lEye, rEye])
+      blob(ctx, e[0], e[1] + 0.022, 0.04, 0.012, lit, 0.35);
+  // a dimple catches light on its lower lip
+  if (makeup.dimples === "cheeks" || makeup.dimples === "both")
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      blob(ctx, m[0] + out * 0.038, m[1] + 0.012, 0.009, 0.006, lit, 0.3);
+    }
+}
+
+/** A healed scar: a thin pale line with a faint shadow along one side,
+ * painted after the brows so a brow scar interrupts the hair. */
+function paintScar(
+  ctx: CanvasRenderingContext2D,
+  marks: Marks,
+  skin: readonly number[],
+  makeup: Makeup,
+) {
+  const { lEye, mouthL } = marks;
+  if (makeup.scar === "none") return;
+  {
     const pale = mixRgb(skin, [255, 236, 226], 0.55);
     const edge = skin.map((v) => v * 0.8);
     const lines: Record<
@@ -461,16 +482,6 @@ function paintSkinDetails(
     ctx.stroke();
     ctx.restore();
   }
-  // the lit ridge of an eye bag sits above the crease, over the skin
-  if (makeup.underEye === "bags")
-    for (const e of [lEye, rEye])
-      blob(ctx, e[0], e[1] + 0.022, 0.04, 0.012, lit, 0.35);
-  // a dimple catches light on its lower lip
-  if (makeup.dimples === "cheeks" || makeup.dimples === "both")
-    for (const m of [mouthL, mouthR]) {
-      const out = m[0] > 0.5 ? 1 : -1;
-      blob(ctx, m[0] + out * 0.038, m[1] + 0.012, 0.009, 0.006, lit, 0.3);
-    }
 }
 
 /** Vitiligo and birthmarks, in the same places for the same face. Vitiligo
@@ -1388,6 +1399,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
   paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
   paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
+  paintScar(ctx, marks, skin, makeup);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 
