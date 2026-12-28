@@ -17,6 +17,14 @@ export const CREDITS: readonly {
     title: "Audio",
     entries: [
       {
+        title: "tape bandages rip",
+        author: "SecureSubset",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/SecureSubset/sounds/800275/",
+        usedFor:
+          "Successful hospital treatment; faded and encoded to mono Opus.",
+      },
+      {
         title: "Cash Register",
         author: "sidequesting",
         license: "CC0 1.0",
