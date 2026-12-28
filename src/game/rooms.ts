@@ -4,6 +4,7 @@
 // agents: keep edits small and additive. A new room also needs its key in
 // rooms.test.ts, ROOM_HINTS, ROOM_SHOTS, SCENES and a city door.
 
+import { HALL_CLOCK } from "./events/hauntedSets.ts";
 import * as PULSE_DECOR from "./venues/nightlife/pulseDecor.ts";
 import { BLOCKERS as VIOLET_HOUR_BLOCKERS } from "./venues/nightlife/violetHourDecor.ts";
 import * as LUNE from "./venues/nightlife/lune.ts";
@@ -1646,7 +1647,7 @@ export const ROOMS: Record<RoomId, RoomDefinition> = {
     id: "haunted-house",
     name: "The Haunted House",
     walkable: HAUNTED_FLOOR,
-    blockers: HAUNTED_WALLS,
+    blockers: [...HAUNTED_WALLS, HALL_CLOCK.blocker],
     spawn: { position: [0, 4.4], yaw: Math.PI },
     portals: [
       {

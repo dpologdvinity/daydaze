@@ -433,6 +433,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     /^public\/models\/meshy\/sugar-rush\//,
     ["sugar-rush", "sugar-rush-moon", "sugar-rush-tree"],
   ],
+  // The Haunted House's clock and mirror transom
+  [
+    /^public\/models\/meshy\/haunted-house\//,
+    ["haunted-house", "haunted-clock", "haunted-transom"],
+  ],
   // The Skylark's feather bar and star pergola
   [
     /^src\/client\/rooms\/nightlife\/(RooftopBar\.tsx|rooftop\/)|^src\/game\/rooftop\.ts$|^public\/models\/meshy\/the-skylark\//,
