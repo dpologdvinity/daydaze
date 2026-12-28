@@ -198,93 +198,46 @@ test("at 13+ the street dealer's corner has no shop", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("Green Haze (18+, dev flag): a tab comes on slowly, then she's up and exploring", async ({
-  page,
-}) => {
-  test.setTimeout(330_000);
-  const errors = collectErrors(page);
-  await page.goto(
-    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
-  );
-  await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
-  const canvas = canvasOf(page);
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-calls")), {
-      timeout: 120_000,
-    })
-    .toBeGreaterThan(15);
-  await page.getByRole("button", { name: "Drop a tab" }).click();
-  await expect(canvas).toHaveAttribute("data-doses", "1");
-  // a tab takes its time: nothing yet (game/effects/substances.ts)
-  await expect(canvas).toHaveAttribute("data-under", "");
-  // five minutes on, past the 298 s the peak starts
-  const later = page.getByRole("button", { name: "Debug: a minute later" });
-  for (let i = 0; i < 5; i++) await later.click();
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-acid")))
-    .toBeGreaterThan(0.5);
-  await expect(canvas).toHaveAttribute("data-under", "acid");
-  expect(errors).toEqual([]);
-});
+// One onset for each single-dose substance (timings in game/effects/substances.ts):
+// nothing at the moment of the dose, then the effect peaks after N debug minutes.
+// Each row waits only as long as its own peak, since a further minute could
+// reach the comedown on a slow runner.
+const ONSETS = [
+  { button: "Drop a tab", attr: "data-acid", under: "acid", minutes: 5 },
+  { button: "Pop a molly", attr: "data-molly", under: "molly", minutes: 4 },
+  { button: "Do a line", attr: "data-cocaine", under: "cocaine", minutes: 2 },
+] as const;
 
-test("Green Haze (18+, dev flag): a molly comes on after a while, then she's glowing and dancing", async ({
-  page,
-}) => {
-  test.setTimeout(330_000);
-  const errors = collectErrors(page);
-  await page.goto(
-    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
-  );
-  await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
-  const canvas = canvasOf(page);
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-calls")), {
-      timeout: 120_000,
-    })
-    .toBeGreaterThan(15);
-  await page.getByRole("button", { name: "Pop a molly" }).click();
-  await expect(canvas).toHaveAttribute("data-doses", "1");
-  // a pill takes its time: nothing yet (game/effects/substances.ts)
-  await expect(canvas).toHaveAttribute("data-under", "");
-  // four minutes on, past the 234 s the peak starts
-  const later = page.getByRole("button", { name: "Debug: a minute later" });
-  for (let i = 0; i < 4; i++) await later.click();
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-molly")))
-    .toBeGreaterThan(0.5);
-  await expect(canvas).toHaveAttribute("data-under", "molly");
-  expect(errors).toEqual([]);
-});
-
-test("Green Haze (18+, dev flag): a line hits fast, then she's up and talking", async ({
-  page,
-}) => {
-  test.setTimeout(330_000);
-  const errors = collectErrors(page);
-  await page.goto(
-    `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
-  );
-  await expect(roomTitle(page)).toHaveText("Green Haze", { timeout: 150_000 });
-  const canvas = canvasOf(page);
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-calls")), {
-      timeout: 120_000,
-    })
-    .toBeGreaterThan(15);
-  await page.getByRole("button", { name: "Do a line" }).click();
-  await expect(canvas).toHaveAttribute("data-doses", "1");
-  // it takes a minute to land: nothing yet (game/effects/substances.ts)
-  await expect(canvas).toHaveAttribute("data-under", "");
-  // two minutes on: past the 102 s the peak starts, well before the 183 s it
-  // ends (a third click would risk the comedown on a slow runner)
-  const later = page.getByRole("button", { name: "Debug: a minute later" });
-  for (let i = 0; i < 2; i++) await later.click();
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-cocaine")))
-    .toBeGreaterThan(0.5);
-  await expect(canvas).toHaveAttribute("data-under", "cocaine");
-  expect(errors).toEqual([]);
-});
+for (const { button, attr, under, minutes } of ONSETS) {
+  test(`Green Haze (18+, dev flag): "${button}" is silent at first, then peaks as ${under}`, async ({
+    page,
+  }) => {
+    test.setTimeout(330_000);
+    const errors = collectErrors(page);
+    await page.goto(
+      `${STILL}&room=green-haze&time=12:00&date=2026-12-23&adult=1&debug=1`,
+    );
+    await expect(roomTitle(page)).toHaveText("Green Haze", {
+      timeout: 150_000,
+    });
+    const canvas = canvasOf(page);
+    await expect
+      .poll(async () => Number(await canvas.getAttribute("data-calls")), {
+        timeout: 120_000,
+      })
+      .toBeGreaterThan(15);
+    await page.getByRole("button", { name: button }).click();
+    await expect(canvas).toHaveAttribute("data-doses", "1");
+    await expect(canvas).toHaveAttribute("data-under", "");
+    const later = page.getByRole("button", { name: "Debug: a minute later" });
+    for (let i = 0; i < minutes; i++) await later.click();
+    await expect
+      .poll(async () => Number(await canvas.getAttribute(attr)))
+      .toBeGreaterThan(0.5);
+    await expect(canvas).toHaveAttribute("data-under", under);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("private home grow garden plants, waters, harvests and persists only for adults", async ({
   page,
@@ -511,8 +464,11 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
   );
   const hunger = needs.getByRole("meter", { name: "Hunger" });
   const initialHunger = Number(await hunger.getAttribute("value"));
+  // the HUD's own interval adds hunger in real time; allow a loaded runner
   await expect
-    .poll(async () => Number(await hunger.getAttribute("value")))
+    .poll(async () => Number(await hunger.getAttribute("value")), {
+      timeout: 30_000,
+    })
     .toBeGreaterThan(initialHunger);
   // Freeze time, then resume it for the lazy-loaded dialog.
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));

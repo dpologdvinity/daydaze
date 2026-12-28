@@ -434,12 +434,14 @@ test("a saved courier contract resumes in the city on reload", async ({
   await waitCityFrames(page);
   await pollText(page, roomTitle(page), "Downtown", 150_000);
   await expect(roomTitle(page)).toHaveText("Downtown");
+  // Slow-runner budgets: the lazy panels and the persisted save land after the
+  // 10th frame, and every other wait in this test already allows 150 s.
   await expect
-    .poll(async () => (await readSave(page)).courier?.run)
+    .poll(async () => (await readSave(page)).courier?.run, { timeout: 60_000 })
     .toEqual(run);
   expect((await readSave(page)).coins).toBe(50);
   const contract = page.getByRole("region", { name: "Courier contract" });
-  await pollText(page, contract, "Courier · Uptown");
+  await pollText(page, contract, "Courier · Uptown", 150_000);
   await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
   await expect(contract).toContainText("Get back in your car");
   await (await fromMenu(page, "City map")).click();
@@ -455,7 +457,7 @@ test("a saved courier contract resumes in the city on reload", async ({
         await page.clock.runFor(50);
         return (await drop.count()) > 0 ? await drop.getAttribute("title") : "";
       },
-      { timeout: 60_000 },
+      { timeout: 150_000 },
     )
     .toBe("Uptown");
   await expect(
@@ -1061,27 +1063,44 @@ test("dog park: dogs romp in the yard, and your pet can be let off the leash", a
 });
 
 // Walk-up purchasing must close exactly when the scheduled truck departs.
-test("ice-cream truck sells treats at its park stop and closes on departure", async ({
-  page,
-}) => {
-  test.setTimeout(900_000);
-  const errors = collectErrors(page);
+// Street-food tests share one paused clock so a vendor's hours cannot drift
+// while the slow software renderer loads the city.
+async function pauseAtNoon(page: Page) {
   await seedSave(page, { coins: 100 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const epoch = new Date("2026-01-01T12:00:00Z");
   await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
   await page.clock.pauseAt(epoch);
-  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=254,-264`);
+}
+
+/** Ticks the paused clock until a canvas data attribute reads `expected`. */
+async function pollCanvasAttr(
+  page: Page,
+  attr: string,
+  expected: string,
+  timeout = 180_000,
+) {
   const canvas = canvasOf(page);
   await expect
     .poll(
       async () => {
         await page.clock.runFor(100);
-        return canvas.getAttribute("data-street-food");
+        return canvas.getAttribute(attr);
       },
-      { timeout: 180_000 },
+      { timeout },
     )
-    .toBe("ready");
+    .toBe(expected);
+}
+
+test("ice-cream truck sells treats at its park stop and closes on departure", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
+  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=254,-264`);
+  const canvas = canvasOf(page);
+  await pollCanvasAttr(page, "data-street-food", "ready");
   await page.clock.runFor(200);
   await expect(canvas).toHaveAttribute("data-ice-cream-stop", "0");
   await expect(canvas).toHaveAttribute("data-food-vendors", "12");
@@ -1097,38 +1116,20 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
     "Vanilla cone purchased",
   );
   await expect(truck).toContainText("95 coins");
-  // Use the player's ordinary orbit and wheel zoom, with the whole truck in view.
-  await page.mouse.move(850, 350);
-  await page.mouse.wheel(0, 1400);
-  await page.clock.runFor(200);
-  await page.mouse.down();
-  await page.mouse.move(850, 410, { steps: 12 });
-  await page.mouse.up();
-  // Stats refresh every 30 frames; read the settled view rather than the close-up.
-  await page.clock.runFor(800);
-  await page.screenshot({ path: "docs/screenshots/street-food-park.png" });
-  console.log(
-    "street-food-park:",
-    await canvas.getAttribute("data-calls"),
-    "draw calls,",
-    await canvas.getAttribute("data-triangles"),
-    "triangles on low",
-  );
   await page.clock.fastForward(31_000);
   await page.clock.runFor(200);
   await expect(canvas).toHaveAttribute("data-ice-cream-stop", "-1");
   await expect(truck).toHaveCount(0);
   await expect.poll(() => readSave(page).then((save) => save.coins)).toBe(95);
+  expect(errors).toEqual([]);
+});
+
+test("a pretzel cart sells a salted pretzel for coins", async ({ page }) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
   await page.goto(`${LOW}&room=city&time=12:00&at=246,-267.4`);
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-food-near");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("pretzel");
+  await pollCanvasAttr(page, "data-food-near", "pretzel");
   const cart = page.getByRole("region", { name: "Pretzels", exact: true });
   await cart
     .getByRole("button", { name: "Salted pretzel · 4 coins", exact: true })
@@ -1136,28 +1137,19 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   await expect(cart.locator("[data-food-receipt]")).toHaveText(
     "Salted pretzel purchased",
   );
-  await expect(cart).toContainText("91 coins");
+  await expect(cart).toContainText("96 coins");
+  expect(errors).toEqual([]);
+});
 
-  // The new imported hot dog cart is also an orderable street vendor.
+test("the imported hot dog cart is an orderable street vendor", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
   await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-hotdog-model");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("imported");
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-food-near");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("hot-dog");
+  await pollCanvasAttr(page, "data-hotdog-model", "imported");
+  await pollCanvasAttr(page, "data-food-near", "hot-dog");
   const hotDog = page.getByRole("region", { name: "Hot dogs", exact: true });
   await hotDog
     .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
@@ -1165,7 +1157,7 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   await expect(hotDog.locator("[data-food-receipt]")).toHaveText(
     "Classic hot dog purchased",
   );
-  await expect(hotDog).toContainText("85 coins");
+  await expect(hotDog).toContainText("94 coins");
   expect(errors).toEqual([]);
 });
 
@@ -1629,11 +1621,14 @@ async function walkThroughDoor(
   room: string,
   timeout = 120_000,
 ) {
-  await walkPlayerTo(page, target);
   const title = roomTitle(page);
   await expect
     .poll(
       async () => {
+        // Re-aim every iteration (#1687): right after a room swap __dd.player
+        // can still be the previous room's player while the new scene's lazy
+        // models suspend, so a one-shot target can land on a dead player.
+        await walkPlayerTo(page, target);
         const text =
           (await title.count()) > 0 ? await title.textContent() : null;
         if (text?.includes(room)) return text;

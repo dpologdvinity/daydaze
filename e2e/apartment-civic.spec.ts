@@ -752,28 +752,7 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
     .toBeNull();
 });
 
-test("standalone boxing gym trainer uses local coordinates", async ({
-  page,
-}) => {
-  test.setTimeout(330_000);
-  await page.goto(`${LOW}&room=boxing-gym&at=0,0&debug=1`);
-  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
-    timeout: 240_000,
-  });
-  await page.getByRole("button", { name: "Spar with trainer" }).click();
-  const bout = page.getByRole("region", { name: "Sparring" });
-  await expect(bout).toBeVisible();
-  await bout.getByRole("button", { name: "2 Jab" }).click();
-  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
-    "data-fight-contacts",
-    "0",
-    { timeout: 60_000 },
-  );
-  await bout.getByRole("button", { name: "Walk away", exact: true }).click();
-  await expect(bout).toHaveCount(0);
-});
-
-test("boxing gym loads detailed models and falls back when downloads fail", async ({
+test("boxing gym loads detailed models, falls back when downloads fail, and the trainer fights in local coordinates", async ({
   page,
 }) => {
   test.setTimeout(480_000);
@@ -824,8 +803,19 @@ test("boxing gym loads detailed models and falls back when downloads fail", asyn
   await expect
     .poll(() => loaded.has("/models/boxing/punching-bag.glb"))
     .toBe(true);
+  // The standalone gym (no city offset) must still land a trainer hit; this
+  // also covers what a separate local-coordinates test used to.
   await page.getByRole("button", { name: "Spar with trainer" }).click();
-  await expect(page.getByRole("region", { name: "Sparring" })).toBeVisible();
+  const bout = page.getByRole("region", { name: "Sparring" });
+  await expect(bout).toBeVisible();
+  await bout.getByRole("button", { name: "2 Jab" }).click();
+  await expect(bout.locator("[data-fight-contacts]")).not.toHaveAttribute(
+    "data-fight-contacts",
+    "0",
+    { timeout: 60_000 },
+  );
+  await bout.getByRole("button", { name: "Walk away", exact: true }).click();
+  await expect(bout).toHaveCount(0);
 });
 
 test("home aquarium customization persists after reload", async ({ page }) => {
