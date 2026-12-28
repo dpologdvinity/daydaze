@@ -33,7 +33,7 @@ Pure, tested game logic: rooms and their layouts, the rules of every minigame, t
 
 ### Venue layouts
 
-Most venue layout modules live under [`venues/nightlife/`](venues/nightlife/README.md), [`venues/water/`](venues/water/README.md), [`venues/dining/`](venues/dining/README.md), and [`venues/outdoors/`](venues/outdoors/README.md) (plus `karaoke.ts` in [`karaoke/`](karaoke/README.md), `catwalk.ts` in [`events/`](events/README.md), and `hotelRooftop.ts`, `gridiron.ts`, and `drivingRange.ts` in [`minigames/`](minigames/README.md)). Cross-cutting layout checks live in [`checks/`](checks/README.md). See [src/client/rooms](../client/rooms/README.md) for the corresponding scene components and room-specific client code.
+Most venue layout modules live under [`venues/nightlife/`](venues/nightlife/README.md), [`venues/water/`](venues/water/README.md), [`venues/dining/`](venues/dining/README.md), and [`venues/outdoors/`](venues/outdoors/README.md) (plus `karaoke/karaoke.ts` in [`karaoke/`](karaoke/README.md), `events/catwalk.ts` in [`events/`](events/README.md), and `minigames/hotelRooftop.ts`, `minigames/gridiron.ts`, and `minigames/drivingRange.ts` in [`minigames/`](minigames/README.md)). Cross-cutting layout checks live in [`checks/`](checks/README.md). See [src/client/rooms](../client/rooms/README.md) for the corresponding scene components and room-specific client code.
 
 ### Minigame rules
 
@@ -41,15 +41,15 @@ Deterministic, seeded minigame rule sets live in [`minigames/`](minigames/README
 
 ### Economy, progress, hobbies and saves
 
-Wallet, prizes, shifts, careers, contracts, challenges, shop, holdings, records, vending, inventory, collections, achievements, and streaks live in [`economy/`](economy/README.md); cooking, crafting, journals, museum donations/trails, pet training, and restoration live in [`hobbies/`](hobbies/README.md); `garage.ts` is in [`venues/dining/`](venues/dining/README.md); `party.ts` and `npcMemory.ts` are in [`social/`](social/README.md); snapshots live in [`photo/`](photo/README.md); ships, passengers, and dock actions live in [`travel/`](travel/README.md).
+Wallet, prizes, shifts, careers, contracts, challenges, shop, holdings, records, vending, inventory, collections, achievements, and streaks live in [`economy/`](economy/README.md); cooking, crafting, journals, museum donations/trails, pet training, and restoration live in [`hobbies/`](hobbies/README.md); `venues/dining/garage.ts` is in [`venues/dining/`](venues/dining/README.md); `social/party.ts` and `social/npcMemory.ts` are in [`social/`](social/README.md); snapshots live in [`photo/`](photo/README.md); ships, passengers, and dock actions live in [`travel/`](travel/README.md).
 
 ### Look and avatar
 
-Body, face, hair, closet, wardrobe, fabrics, jewelry, nails, gaits, starter looks, closet saves, photo booth rules, and asset checks live in [`avatar/`](avatar/README.md); `nightLook.ts` is in [`venues/nightlife/`](venues/nightlife/README.md); `pet.ts`, `creature.ts`, `creatures.ts`, and `artworks.ts` are in [`venues/outdoors/`](venues/outdoors/README.md); `crowd.ts` is in [`social/`](social/README.md); Meshy model registries live in [`city/`](city/README.md).
+Body, face, hair, closet, wardrobe, fabrics, jewelry, nails, gaits, starter looks, closet saves, photo booth rules, and asset checks live in [`avatar/`](avatar/README.md); `venues/nightlife/nightLook.ts` is in [`venues/nightlife/`](venues/nightlife/README.md); `venues/outdoors/pet.ts`, `venues/outdoors/creature.ts`, `venues/outdoors/creatures.ts`, and `venues/outdoors/artworks.ts` are in [`venues/outdoors/`](venues/outdoors/README.md); `social/crowd.ts` is in [`social/`](social/README.md); Meshy model registries live in [`city/`](city/README.md).
 
 ### Events, time and the world
 
-Weekly club nights, Pride night, and stargazing live in [`events/`](events/README.md); `butterflies.ts` and `zooSounds.ts` are in [`venues/outdoors/`](venues/outdoors/README.md); shared pure kernel helpers (`age`, `clock`, `color`, `credits`, `exposure`, `starfield`, `trackId`, `typed`, `walk`, etc.) live in [`core/`](core/README.md).
+Weekly club nights, Pride night, and stargazing live in [`events/`](events/README.md); `venues/outdoors/butterflies.ts` and `venues/outdoors/zooSounds.ts` are in [`venues/outdoors/`](venues/outdoors/README.md); shared pure kernel helpers (`age`, `clock`, `color`, `credits`, `exposure`, `starfield`, `trackId`, `typed`, `walk`, etc.) live in [`core/`](core/README.md).
 
 ## Subfolders
 

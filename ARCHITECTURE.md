@@ -34,7 +34,7 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
 
 - `main.tsx` mounts `App.tsx`, which owns the save (in `localStorage`, loaded
   through `loadSave`), the current room, mood and dance, and the HUD.
-- `ui/Onboarding.tsx` is the first-visit walkthrough (name, one of
+- `ui/menus/Onboarding.tsx` is the first-visit walkthrough (name, one of
   `STARTER_LOOKS` or the closet, walking, the city map, the games). It shows
   until the save's `onboarded` flag is set; a stored save from before the
   flag loads as onboarded, so only brand-new players see it. Browser tests
@@ -45,42 +45,48 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
   camera (`CameraRig.tsx`, with a shot per room), seats and effects. The
   canvas mirrors state into `data-*` attributes (`data-frames`,
   `data-calls`, `data-triangles`, per-room ones) for the browser tests.
-- `rooms/` holds each room's scene and its game sessions. A game is a pure
-  engine in `src/game/<game>.ts`, a small store-backed session
-  (`rooms/shared/store.ts`, `createStore`), and a panel. `ui/RoomPanels.tsx`
+- `rooms/` holds each room's scene (grouped under `activities/`, `civic/`,
+  `home/`, `nightlife/`, `shops/` and `water/`) and its game sessions. A game is
+  a pure engine in `src/game/minigames/<game>.ts`, a small store-backed session
+  (`rooms/shared/store.ts`, `createStore`), and a panel. `ui/panels/RoomPanels.tsx`
   maps rooms to their panels; rooms with several games get tabs.
   In-world games build on `rooms/shared/game3d/`: `Ball`, `Splash` /
   `SandPuff` / `Burst` (instanced particles), `ScoreCard`, `useGameShot`
   (a camera shot through `cameraHold`) and `useGameClip` (the player's doll
   plays a game clip over the picked mood). `game3d/kit.html` is a dev lab.
-- `ui/` is the HUD: `Overlay.tsx` (room card, closet, action bars),
-  `Dressing.tsx`, the prize card (`prizeDesk.ts` → `App` grades, pays and
-  records bests and daily challenges), the city map, shops, jail.
-- `city/` is the streamed open city: chunks, traffic, your car, the fuel
-  stops, the beach net, events (fireworks, the Pride parade). The older
-  facade renderers and their pure logic (`NycFacades`, `DistrictLots`,
-  `CityHouses`, `FarCity`, `nyc.ts`, `districts.ts`, `far.ts`) were deleted when
-  the dream city replaced them. Streets are dressed from the same kit
-  (`public/models/street/kit.glb`, `scripts/import-street.sh`):
-  `game/city/street/streetPieces.ts` cuts the sidewalks back from the cross streets
-  and places corner blocks, crosswalks, stop and slow words, double yellow
-  lines, manholes, drains and bollards, and `city/StreetPieces.tsx` merges
-  them into two meshes (paint on the kit's decal atlas, solids in concrete)
-  on every plan reload. Block interiors are filled by an infill plan
-  (`game/city/buildings/infill.ts`, run at build time by `scripts/assets/gen-infill.ts` into
-  `infill.generated.ts`; `infill.test.ts` fails when it is stale): it finds
-  the gaps (clear of every surface, building and solid, on a 2 m grid), cuts
-  the big ones into sub-blocks by 6 m service lanes, and builds each as two
-  rows of buildings back to back, facing the streets and lanes, with a narrow
-  back alley or a pocket yard between (`layout.ts` appends the buildings to
-  `BUILDINGS`, so walls, bays, lots and the budget treat them like the rest;
-  infill is dressed lightly and drawn out to `INFILL_RANGE`). Small gaps,
-  Suburbia and the beach keep one yard (backyard, lot, sand). `game/city/buildings/yards.ts`
-  lays out each yard (ground slabs and stripes, the props in
-  `public/models/yards/`, cars joining `PARKED_CARS`, trees joining the tree
-  spots). Yards are scenery, not floor (walk rules are unchanged). The El (`game/city/traffic/el.ts` timetable, `city/ElLine.tsx` trestle,
-  stations and train, `city/ElRide.tsx` + `ElPanel.tsx` fast travel) runs
-  over Main Avenue on the shared clock.
+- `ui/` is the HUD (grouped under `hud/`, `menus/`, `panels/`, `wardrobe/` and
+  `state/`): `ui/hud/Overlay.tsx` (room card, closet, action bars),
+  `ui/wardrobe/Dressing.tsx`, the prize card (`ui/state/prizeDesk.ts` → `App`
+  grades, pays and records bests and daily challenges), the city map, shops,
+  jail.
+- `city/` is the streamed open city (mirrored with `src/game/city/` under
+  `buildings/`, `crowd/`, `events/`, `park/`, `street/`, `traffic/` and
+  `weather/`): chunks, traffic, your car, the fuel stops, the beach net, events
+  (fireworks, the Pride parade). The older facade renderers and their pure logic
+  (`NycFacades`, `DistrictLots`, `CityHouses`, `FarCity`, `nyc.ts`,
+  `districts.ts`, `far.ts`) were deleted when the dream city replaced them.
+  Streets are dressed from the same kit (`public/models/street/kit.glb`,
+  `scripts/imports/import-street.sh`): `game/city/street/streetPieces.ts` cuts
+  the sidewalks back from the cross streets and places corner blocks,
+  crosswalks, stop and slow words, double yellow lines, manholes, drains and
+  bollards, and `city/street/StreetPieces.tsx` merges them into two meshes
+  (paint on the kit's decal atlas, solids in concrete) on every plan reload.
+  Block interiors are filled by an infill plan (`game/city/buildings/infill.ts`,
+  run at build time by `scripts/assets/gen-infill.ts` into
+  `game/city/buildings/infill.generated.ts`; `infill.test.ts` fails when it is
+  stale): it finds the gaps (clear of every surface, building and solid, on a
+  2 m grid), cuts the big ones into sub-blocks by 6 m service lanes, and builds
+  each as two rows of buildings back to back, facing the streets and lanes, with
+  a narrow back alley or a pocket yard between (`layout.ts` appends the
+  buildings to `BUILDINGS`, so walls, bays, lots and the budget treat them like
+  the rest; infill is dressed lightly and drawn out to `INFILL_RANGE`). Small
+  gaps, Suburbia and the beach keep one yard (backyard, lot, sand).
+  `game/city/buildings/yards.ts` lays out each yard (ground slabs and stripes,
+  the props in `public/models/yards/`, cars joining `PARKED_CARS`, trees joining
+  the tree spots). Yards are scenery, not floor (walk rules are unchanged). The
+  El (`game/city/traffic/el.ts` timetable, `city/traffic/ElLine.tsx` trestle,
+  stations and train, `city/traffic/ElRide.tsx` + `city/traffic/ElPanel.tsx`
+  fast travel) runs over Main Avenue on the shared clock.
 - `avatar/` is the doll: `human/HumanDoll.tsx` loads the Blender-built GLB
   parts, paints the face and plays baked Mixamo clips on the full skeleton
   with an AnimationMixer (`human/anims.ts` loads the core clip file and the
@@ -94,7 +100,7 @@ floors, looks, saves, chat effects) so both sides agree on the rules. `npm run l
 
 Quality tiers (`world/quality.ts`, `?quality=low|high|ultra`) keep the low tier
 under 250 draw calls, 300k triangles and 4 real lights. The tiers are the
-presets of the Graphics menu (`ui/GraphicsPanel.tsx`): Performance is low,
+presets of the Graphics menu (`ui/menus/GraphicsPanel.tsx`): Performance is low,
 Balanced is high, Realistic is ultra, and Auto starts on Balanced and steps
 down by frame rate. The settings are one validated object in
 `save.settings.graphics` (`game/graphics.ts`: presets, advanced switches,
@@ -110,8 +116,8 @@ builds leave it out. `DevPanel` is DOM, outside the Canvas; `DevProbe` runs
 inside it (stats from `gl.info`, the view switches, picking). A small module
 store (`dev/store.ts`) carries state between the two React roots and
 remembers the panel's layout in `localStorage`. The game exposes a few
-dev-only hooks the panel calls: `setDevHour` (`city/daylight.ts`),
-`devStartEvent` and `devStartNight` (`city/eventClocks.ts`),
+dev-only hooks the panel calls: `setDevHour` (`city/weather/daylight.ts`),
+`devStartEvent` and `devStartNight` (`city/events/eventClocks.ts`),
 `devStartDanceOff` and a WebSocket frame log (`net/devNetLog.ts`). Usage is
 in [docs/guides/dev-tools.md](docs/guides/dev-tools.md).
 
@@ -123,7 +129,7 @@ band with sun stripes through the deck's ties that follows the sun.
 The city's first picture waits only on what is near. Region parts (the
 band shell, dog yard, market, Ferris wheel) and each street-furniture kind sit
 in their own `Suspense` and fetch their models when the plan or the player first
-comes near (`city/preloadNear.ts`, `CityFurniture.tsx`). Panels with big static
+comes near (`city/preloadNear.ts`, `city/street/CityFurniture.tsx`). Panels with big static
 data (the credits ledger) and drei's `Environment` (a high-tier night) are lazy
 chunks. `Warmup` compiles shaders behind the loading veil on initial world load
 and standalone trips. `LateWarmup` prepares late-arriving content.
@@ -151,38 +157,39 @@ their furnished proxy.
 Pure, deterministic and seeded where randomness matters, so tests and every
 online player agree. The main tables:
 
-- `collections.ts`: the photo album (places visited, a save field), closet
+- `economy/collections.ts`: the photo album (places visited, a save field), closet
   sets that pay a reward once complete (claimed sets, a save field) and the
   sticker book (best grade per game, from the personal bests). Snapshot
   thumbnails stay on the device (`client/albumSnaps.ts`, 12 kept): images
-  would overflow the 64 KB cloud save. The panel is `ui/Collections.tsx`.
-- `events.ts`: the weekly club nights (Y2K, Latin, chiptune) on a UTC
+  would overflow the 64 KB cloud save. The panel is `ui/panels/Collections.tsx`.
+- `events/events.ts`: the weekly club nights (Y2K, Latin, chiptune) on a UTC
   schedule shared by every player: on its night a club plays the night's
   track (`RoomAudio`), glows its color and its NPCs talk about it (the
   `event-*` dialogue situations); the city map lists them with Pride night,
-  the fireworks and the parade (`ui/EventCalendar.tsx`). `?night=<id>`
+  the fireworks and the parade (`ui/panels/EventCalendar.tsx`). `?night=<id>`
   previews a night.
 - `rooms.ts`: the `RoomId` union and `ROOMS` (floor polygons, blockers,
   spawns, portals). `city/layout.ts` is the city's buildings and streets.
-- `look.ts`, `save.ts`, `shop.ts`, `wallet.ts`: the doll's look, the save
-  (`SaveV1`, salvaged field by field from untrusted JSON), shops and coins.
-  `wardrobe.ts` is the mix-and-match wardrobe: garments by slot (top, bottom,
-  one-piece, outerwear, legwear), the layering rules and the look's `wear`
-  code; looks without one wear their outfit's garments.
-- `prizes.ts`, `challenges.ts`: grading every scored game S to C, bests,
-  daily challenges.
-- One module per game (`bowling.ts`, `tennis.ts`, `cookOff.ts`,
-  `volleyball.ts`, `karaokeGame.ts`, ...), plus `dance/` (moves, mocap
-  clips, couple poses, and `GAME_CLIP_IDS`: the dig, spike, sing, tuck, dive,
-  stir, chop and aim clips the in-world games play), `crime/`, `police/`, `driving/`, `speedway/`.
+- `avatar/look.ts`, `save.ts`, `economy/shop.ts`, `economy/wallet.ts`: the
+  doll's look, the save (`SaveV1`, salvaged field by field from untrusted JSON),
+  shops and coins. `avatar/wardrobe.ts` is the mix-and-match wardrobe: garments
+  by slot (top, bottom, one-piece, outerwear, legwear), the layering rules and
+  the look's `wear` code; looks without one wear their outfit's garments.
+- `economy/prizes.ts`, `economy/challenges.ts`: grading every scored game S to
+  C, bests, daily challenges.
+- One module per game in `minigames/` (`bowling.ts`, `tennis.ts`, `cookOff.ts`,
+  `volleyball.ts`, ...) and `karaoke/karaokeGame.ts`, plus `dance/` (moves,
+  mocap clips, couple poses, and `GAME_CLIP_IDS`: the dig, spike, sing, tuck,
+  dive, stir, chop and aim clips the in-world games play), `crime/`, `police/`,
+  `driving/`, `speedway/`.
 - `dialogue/`: handwritten NPC lines by role, picked by `pickLine`. The
   banks are a separate chunk: `loadDialogue()` fetches them (prefetched at
   idle from `client/main.tsx`), and NPCs say "..." until then.
 - `motion/`: ball flights (`lob`, `bounce`, `ballAt`) and seeded particle
-  bursts for the in-world games. `clock.ts`: held and shifted event clocks
+  bursts for the in-world games. `core/clock.ts`: held and shifted event clocks
   (`?danceoff=<s>`, `?pride=<s>` and the city's event flags pin a clock to a
   moment, so tests can't miss a window).
-- `peerAction.ts`: what a player is doing, packed into the 24-character
+- `social/peerAction.ts`: what a player is doing, packed into the 24-character
   `action` string every move carries (mood, dance, seat, car and mods,
   couple emotes, buzz).
 
@@ -253,7 +260,7 @@ it (and Quaternius' CC0 Universal Animation Library) into
 `src/game/dance/mocap.ts`. Sources and licenses: `docs/assets.md`.
 
 Crowds (club queues, the street's far walkers and cyclists, stands, the pit
-crew) are the same doll, baked: `src/game/crowd.ts` names nine looks and
+crew) are the same doll, baked: `src/game/social/crowd.ts` names nine looks and
 their poses, and `art/crowd/build-crowd.sh` paints their faces with the
 game's own painter, poses each from the doll's clips, rebuilds it as one
 closed low-poly surface (3,000 triangles near, 880 far) and Cycles-bakes its
@@ -263,12 +270,12 @@ colors onto that, writing one single-mesh GLB per look and pose into
 The sea: `art/ocean/fetch_ocean.py` downloads the reef and sea-life models
 (Poly Pizza), `art/ocean/build_ocean.py` joins and fits the reef props and
 gulls, `art/animals/build_animals.py` bakes the grouper, crab and turtle, and
-`scripts/import-ocean.sh` compresses them into `public/models/ocean/` and
-`public/models/animals/`. Seaside Swim (`openWater.ts`) and the reef
-(`dive.ts`: air, species log, seeded layout, creature paths) are pure; the
+`scripts/imports/import-ocean.sh` compresses them into `public/models/ocean/` and
+`public/models/animals/`. Seaside Swim (`venues/water/openWater.ts`) and the reef
+(`minigames/dive.ts`: air, species log, seeded layout, creature paths) are pure; the
 player's swim state is `src/client/world/water.ts` plus the `swim-front` and
 `swim-tread` clips (`afloat` in `HumanDoll`), and the rented gear is
-`ScubaGear.tsx` on her spine and head bones.
+`avatar/human/ScubaGear.tsx` on her spine and head bones.
 
 ## Service worker
 

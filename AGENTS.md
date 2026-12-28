@@ -25,9 +25,15 @@ audience, tone, age tiers, platform and open decisions.
 
 ## Layout
 
-- `src/client/`: the Vite + R3F client (`world/`, `city/`, `rooms/`, `avatar/`,
-  `ui/`, `net/`). Keep it thin; rules live in `src/game/`.
-- `src/game/`: pure, tested game logic. No React or three.js.
+- `src/client/`: the Vite + R3F client (`world/`, `city/` with domain
+  subfolders `buildings/`, `crowd/`, `events/`, `park/`, `street/`, `traffic/`,
+  `weather/`, `rooms/` with domain subfolders `activities/`, `civic/`, `home/`,
+  `nightlife/`, `shops/`, `water/`, `avatar/`, `ui/` with `hud/`, `menus/`,
+  `panels/`, `wardrobe/`, `state/`, and `net/`). Keep it thin; rules live in
+  `src/game/`.
+- `src/game/`: pure, tested game logic (27 root files plus domain subfolders
+  including `core/`, `checks/`, `city/`, `hobbies/`, `health/`, `photo/`,
+  `travel/`, `avatar/`, `minigames/`, `venues/`). No React or three.js.
 - `src/net/`: network protocol, room server and the framework-free browser
   client (`src/net/client/`). Pure TypeScript, tested.
 - `server/`: Cloudflare Worker, Durable Objects and D1 schema. Pure modules in
@@ -56,7 +62,7 @@ Node.js 22.19 or newer (`.nvmrc` pins 26).
 | `npm run typecheck`                 | Strict `tsc`, plus the Worker (regenerates `server/worker-configuration.d.ts`)                                                                  |
 | `npm run format` / `format:check`   | Prettier                                                                                                                                        |
 | `npm run verify`                    | lint, test, typecheck, format check, build, perf budget: the merge gate                                                                         |
-| `npm run test:e2e:client`           | Playwright client tests (`e2e/client.spec.ts`)                                                                                                  |
+| `npm run test:e2e:client`           | Playwright client tests (`e2e/*.spec.ts`, e.g. `city.spec.ts`, `venues.spec.ts`)                                                                |
 | `npm run test:e2e` / `test:e2e:sw`  | Playwright minigames / service-worker configs                                                                                                   |
 | `npm run test:e2e:online`           | Two browser players against a local Worker (~7 min)                                                                                             |
 | `npm run dev:server`                | Build, then local `wrangler dev` on 8787 (apply migrations first: `npx wrangler d1 migrations apply DB --local --config server/wrangler.jsonc`) |
@@ -105,7 +111,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
 - Test-first for pure logic in `src/game/`; a bug fix starts with a failing test.
 - Aim for 100% code coverage on pure logic and new/changed code; cover edge cases and error branches, and clear high/critical Codacy issues.
 - Ages: the game is 13+. Alcohol, drunk effects, drugs and 18+ venues exist only
-  behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/age.ts`) until
+  behind `ADULT_OK` (`src/client/adult.ts`, rules in `src/game/core/age.ts`) until
   the age check and 18+ servers ship. No real alcohol or tobacco brands.
 - No AI-generated dialogue. NPC lines are handwritten in `src/game/dialogue/`
   (10+ per situation; venue lines use `when: { venue: "<room-id>" }`).
@@ -115,7 +121,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   falls short. Search [Freesound.org](https://freesound.org/) for suitable CC0
   or CC-BY recordings, using the tools in `docs/agents/TOOLS.md`.
 - Record every downloaded 3D model, texture, animation or sound in
-  `docs/assets.md` and `src/game/credits.ts` (a test checks they match).
+  `docs/assets.md` and `src/game/core/credits.ts` (a test checks they match).
 - Clothes fit the body, never the other way around: no garment may move,
   shrink or reshape the doll's skin, and nothing may hide skin a garment does
   not cover. Fit the garment to the body in Blender (ease, weights) and hide
@@ -386,7 +392,7 @@ For reviewers (`@codex review`, `@claude`, people): flag these, most serious
 first. Formatting and lint are CI's job; don't comment on them.
 
 - Age gating: alcohol, drunk effects, drugs or 18+ venues reachable without
-  `ADULT_OK` (`src/client/adult.ts`, `src/game/age.ts`); real alcohol or
+  `ADULT_OK` (`src/client/adult.ts`, `src/game/core/age.ts`); real alcohol or
   tobacco brands anywhere.
 - Trust boundaries: data from the network, the server or `localStorage` used
   without validation; secrets or keys in code, logs or issues.
@@ -397,7 +403,7 @@ first. Formatting and lint are CI's job; don't comment on them.
   triangles).
 - Content rules: AI-generated NPC dialogue, or fewer than 10 handwritten lines
   for a situation; an asset missing from `docs/assets.md` and
-  `src/game/credits.ts`.
+  `src/game/core/credits.ts`.
 - A new room missing any item of the checklist under Rules.
 - Pure logic in `src/game/` without a test, or a bug fix without a test that
   failed before it.
@@ -425,7 +431,7 @@ first. Formatting and lint are CI's job; don't comment on them.
   [Myinstants](https://www.myinstants.com/en/categories/games/us/), and
   [Sounds Resource](https://sounds.spriters-resource.com/); verify each
   recording's redistribution license before import, credit it in
-  `docs/assets.md` and `src/game/credits.ts`, and archive the unmodified
+  `docs/assets.md` and `src/game/core/credits.ts`, and archive the unmodified
   original on `original-assets` when permitted.
 - glTF: `npx -y @gltf-transform/cli@4.5.1 optimize in.glb out.glb --compress meshopt --texture-compress webp`
   (on demand, not a dependency). Add
