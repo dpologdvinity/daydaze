@@ -133,3 +133,12 @@ test("themeFor takes ?theme=<id> and otherwise the week's theme", () => {
   assert.equal(themeFor("", ms), themeOfWeek(ms));
   assert.ok(THEMES.every((t) => themeFor(`?theme=${t.id}`, ms) === t));
 });
+
+test("themeFor turns over at Monday 00:00 UTC, so a room left open picks it up", () => {
+  const sunday = Date.UTC(2026, 11, 27, 23, 59, 59);
+  const monday = Date.UTC(2026, 11, 28, 0, 0, 0);
+  assert.notEqual(themeFor("", sunday).id, themeFor("", monday).id);
+  // a pinned ?theme= holds across the turnover
+  assert.equal(themeFor("?theme=y2k", sunday).id, "y2k");
+  assert.equal(themeFor("?theme=y2k", monday).id, "y2k");
+});

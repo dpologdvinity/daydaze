@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { pickLine } from "./pick.ts";
+import { coatCheckBank } from "./coat-check.ts";
 import { LINE_BANKS } from "./index.ts";
 import { pitCrewBank } from "./pit-crew.ts";
 import {
@@ -20,7 +21,13 @@ const REQUIRED_SITUATIONS: DialogueSituation[] = [
   "idle",
   "goodbye",
 ];
-const ALLOWED_PLACEHOLDERS = new Set(["name", "item", "place", "drink"]);
+const ALLOWED_PLACEHOLDERS = new Set([
+  "name",
+  "item",
+  "place",
+  "drink",
+  "theme",
+]);
 const MIN_LINES_PER_SITUATION = 10;
 const MIN_TOTAL_LINES = 1500;
 // Drug words may appear only in these situations.
@@ -157,7 +164,7 @@ for (const role of ROLE_IDS) {
           );
         }
         const withoutPlaceholders = text.replace(
-          /\{(name|item|place|drink)\}/g,
+          /\{(name|item|place|drink|theme)\}/g,
           "",
         );
         assert.doesNotMatch(
@@ -306,4 +313,16 @@ test("the Sunny Acres farmhand has ten venue lines per required situation", () =
     }
     assert.ok(seen.size >= 10, `${situation}: ${seen.size} distinct`);
   }
+});
+
+test("Sloane has ten Catwalk runway-theme lines, every one naming the theme", () => {
+  const lines = (coatCheckBank["runway-theme"] ?? []).map((entry) =>
+    typeof entry === "string" ? { text: entry } : entry,
+  );
+  assert.ok(lines.length >= 10, `${lines.length} lines`);
+  for (const line of lines) {
+    assert.ok("when" in line && line.when?.venue === "catwalk", line.text);
+  }
+  // she greets with these, so each one has to say which theme it is
+  for (const line of lines) assert.ok(line.text.includes("{theme}"), line.text);
 });

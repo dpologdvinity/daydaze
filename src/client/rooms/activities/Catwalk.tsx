@@ -1,7 +1,7 @@
 // The Catwalk room: a runway show with a seated audience and judges, run on
 // the timed program in `game/events/catwalk.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   AUDIENCE,
@@ -32,6 +32,7 @@ import { GOLD } from "../shared/materials.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
+import { themeNow } from "../../city/events/eventClocks.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table
@@ -357,6 +358,17 @@ function TrophyDisplay({ beam }: { beam: THREE.Material }) {
   );
 }
 
+/** The Catwalk's theme label, re-read each minute so a room left open across
+ * Monday 00:00 UTC (when the weekly theme turns over) names the new one. */
+function useThemeLabel(): string {
+  const [label, setLabel] = useState(() => themeNow().label);
+  useEffect(() => {
+    const id = window.setInterval(() => setLabel(themeNow().label), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return label;
+}
+
 export function Catwalk({
   onPick,
   player,
@@ -365,6 +377,12 @@ export function Catwalk({
   player: Player;
 }) {
   const dressing = useMemo(buildDressing, []);
+  // Sloane names this week's theme (or the ?theme= override) in her lines
+  const themeLabel = useThemeLabel();
+  const context = useMemo(
+    () => ({ ...CONTEXT, theme: themeLabel }),
+    [themeLabel],
+  );
   const led = useMemo(
     () =>
       new THREE.MeshBasicMaterial({ color: hdr(PINK, 3), toneMapped: false }),
@@ -547,8 +565,9 @@ export function Catwalk({
         at={[4.6, 0, 7.6]}
         rot={-Math.PI / 2}
         seed={330}
-        greet
-        context={CONTEXT}
+        greet="runway-theme"
+        situation="runway-theme"
+        context={context}
       />
       <RunwayShow player={player} />
     </>
