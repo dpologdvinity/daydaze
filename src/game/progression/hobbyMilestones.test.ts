@@ -213,3 +213,14 @@ test("mergeHobbyRecords unions finds and keeps the base when nothing is new", ()
   assert.deepEqual(merged.finds, ["downtown-1", "downtown-2"]);
   assert.equal(mergeHobbyRecords(merged, merged), merged);
 });
+
+test("the first finished antique awards Hustle once, including legacy projects", () => {
+  const save = createDefaultSave("Guest");
+  save.restoration = { stage: "sanded" };
+  assert.equal(payHobbyMilestones(save), save);
+  save.restoration = { stage: "finished", finish: "natural" };
+  const paid = payHobbyMilestones(save);
+  assert.equal(paid.progression.xp.hustle, 20);
+  assert.deepEqual(paid.progression.hobbies, ["restoration:antique-table"]);
+  assert.equal(payHobbyMilestones(paid), paid);
+});

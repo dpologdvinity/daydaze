@@ -40,7 +40,7 @@ import {
   staticAssetDetail,
   type StaticAssetDetail,
 } from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useModelDistanceTier } from "../../world/quality.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { Batch } from "../shared/batch.ts";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
@@ -344,7 +344,7 @@ function PetTrophyVariant({ detail }: { detail: StaticAssetDetail }) {
 function PetShowDisplay() {
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const invalidate = useThree((state) => state.invalidate);
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
   const active = useRef<StaticAssetDetail>("low");

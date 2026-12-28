@@ -419,7 +419,7 @@ test("courier phone stays visible when both model variants fail", async ({
 test("a saved courier contract resumes in the city on reload", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(400_000);
   // Pause the clock so the responding officer cannot arrest the player during
   // the slow CI load and menu click; tick in short steps so lazy panels mount.
   const epoch = new Date(Date.now());
@@ -434,12 +434,14 @@ test("a saved courier contract resumes in the city on reload", async ({
   await waitCityFrames(page);
   await pollText(page, roomTitle(page), "Downtown", 150_000);
   await expect(roomTitle(page)).toHaveText("Downtown");
+  // Slow-runner budgets: the lazy panels and the persisted save land after the
+  // 10th frame, and every other wait in this test already allows 150 s.
   await expect
-    .poll(async () => (await readSave(page)).courier?.run)
+    .poll(async () => (await readSave(page)).courier?.run, { timeout: 60_000 })
     .toEqual(run);
   expect((await readSave(page)).coins).toBe(50);
   const contract = page.getByRole("region", { name: "Courier contract" });
-  await pollText(page, contract, "Courier · Uptown");
+  await pollText(page, contract, "Courier · Uptown", 150_000);
   await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
   await expect(contract).toContainText("Get back in your car");
   await (await fromMenu(page, "City map")).click();
@@ -455,7 +457,7 @@ test("a saved courier contract resumes in the city on reload", async ({
         await page.clock.runFor(50);
         return (await drop.count()) > 0 ? await drop.getAttribute("title") : "";
       },
-      { timeout: 60_000 },
+      { timeout: 150_000 },
     )
     .toBe("Uptown");
   await expect(
@@ -631,9 +633,7 @@ test("the player strolls in her walk style on a short trip and hurries when a ke
   expect(errors).toEqual([]);
 });
 
-test("Space jumps in the city, once a press, and walking off ends it @city", async ({
-  page,
-}) => {
+test("Space jumps in the city, once a press @city", async ({ page }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=city&view=full`);
@@ -744,22 +744,10 @@ test("Plate Rush orders a dish and the courier drops it in hand", async ({
   expect(errors).toEqual([]);
 });
 
-test("the city map's directory takes the player to a venue's door @city", async ({
+test("the city map takes the player to Beachside and to a venue's door from its directory @city", async ({
   page,
 }) => {
-  test.setTimeout(330_000);
-  await page.goto(`${LOW}&room=city`);
-  await expect(roomTitle(page)).toHaveText("Downtown");
-  await (await fromMenu(page, "City map")).click();
-  const places = page.getByRole("region", { name: "Places" });
-  await places.locator("summary", { hasText: "Uptown" }).click();
-  await places.getByRole("button", { name: "The Courtside Club" }).click();
-  await expect(page.getByRole("dialog", { name: "City map" })).toBeHidden();
-  await expect(roomTitle(page)).toHaveText("Uptown", { timeout: 150_000 });
-});
-
-test("the city map takes the player to Beachside @city", async ({ page }) => {
-  // a cold city load plus the trip is over the default 180 s on a busy CPU
+  // a cold city load plus two trips is over the default 180 s on a busy CPU
   test.setTimeout(330_000);
   await page.goto(`${LOW}&room=city`);
   await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
@@ -777,6 +765,14 @@ test("the city map takes the player to Beachside @city", async ({ page }) => {
   await expect(roomTitle(page)).toHaveText("Beachside", {
     timeout: 150_000,
   });
+  // a second trip from the same city session: the directory lists venues by
+  // neighborhood, and picking one lands at its door
+  await (await fromMenu(page, "City map")).click();
+  const places = page.getByRole("region", { name: "Places" });
+  await places.locator("summary", { hasText: "Uptown" }).click();
+  await places.getByRole("button", { name: "The Courtside Club" }).click();
+  await expect(map).toBeHidden();
+  await expect(roomTitle(page)).toHaveText("Uptown", { timeout: 150_000 });
 });
 
 test("the city map lists the week's events, and a club glows on its night", async ({
@@ -961,25 +957,28 @@ test("city bus: board at a stop, ride to the next stop and get off @city", async
   expect(errors).toEqual([]);
 });
 
-test("the park's wildlife appears near the park, and the doe only on the high tier", async ({
-  page,
-}) => {
-  // two page loads that may each wait 240 s on SwiftShader under shard load
-  test.setTimeout(540_000);
-  const errors = collectErrors(page);
-  // data-wildlife is the count ParkWildlife decides to draw, set as soon as
-  // the player is near; it must not wait for the animals' models (#1093)
-  // the low tier keeps one deer, one rabbit and the fox (wildlifeFor)
-  await page.goto("/?quality=low&room=city&at=268,-279");
-  await expect(page.locator("canvas")).toHaveAttribute("data-wildlife", "3", {
-    timeout: 240_000,
+// data-wildlife is the count ParkWildlife decides to draw, set as soon as the
+// player is near; it must not wait for the animals' models (#1093). One test
+// per tier so each gets its own cold-load budget.
+// The low tier keeps one deer, one rabbit and the fox (wildlifeFor); the high
+// tier adds the doe and more.
+for (const [tier, count] of [
+  ["low", "3"],
+  ["high", "6"],
+] as const)
+  test(`the park's wildlife appears near the park on the ${tier} tier`, async ({
+    page,
+  }) => {
+    test.setTimeout(330_000);
+    const errors = collectErrors(page);
+    await page.goto(`/?quality=${tier}&room=city&at=268,-279`);
+    await expect(page.locator("canvas")).toHaveAttribute(
+      "data-wildlife",
+      count,
+      { timeout: 240_000 },
+    );
+    expect(errors).toEqual([]);
   });
-  await page.goto("/?quality=high&room=city&at=268,-279");
-  await expect(page.locator("canvas")).toHaveAttribute("data-wildlife", "6", {
-    timeout: 240_000,
-  });
-  expect(errors).toEqual([]);
-});
 
 test("farmers market: open on a weekend, a vendor greets you and a bunch of carrots goes to your groceries", async ({
   page,
@@ -1061,27 +1060,44 @@ test("dog park: dogs romp in the yard, and your pet can be let off the leash", a
 });
 
 // Walk-up purchasing must close exactly when the scheduled truck departs.
-test("ice-cream truck sells treats at its park stop and closes on departure", async ({
-  page,
-}) => {
-  test.setTimeout(900_000);
-  const errors = collectErrors(page);
+// Street-food tests share one paused clock so a vendor's hours cannot drift
+// while the slow software renderer loads the city.
+async function pauseAtNoon(page: Page) {
   await seedSave(page, { coins: 100 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const epoch = new Date("2026-01-01T12:00:00Z");
   await page.clock.install({ time: new Date(epoch.getTime() - 60_000) });
   await page.clock.pauseAt(epoch);
-  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=254,-264`);
+}
+
+/** Ticks the paused clock until a canvas data attribute reads `expected`. */
+async function pollCanvasAttr(
+  page: Page,
+  attr: string,
+  expected: string,
+  timeout = 180_000,
+) {
   const canvas = canvasOf(page);
   await expect
     .poll(
       async () => {
         await page.clock.runFor(100);
-        return canvas.getAttribute("data-street-food");
+        return canvas.getAttribute(attr);
       },
-      { timeout: 180_000 },
+      { timeout },
     )
-    .toBe("ready");
+    .toBe(expected);
+}
+
+test("ice-cream truck sells treats at its park stop and closes on departure", async ({
+  page,
+}) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
+  await page.goto(`${LOW}&room=city&view=full&time=12:00&at=254,-264`);
+  const canvas = canvasOf(page);
+  await pollCanvasAttr(page, "data-street-food", "ready");
   await page.clock.runFor(200);
   await expect(canvas).toHaveAttribute("data-ice-cream-stop", "0");
   await expect(canvas).toHaveAttribute("data-food-vendors", "12");
@@ -1097,38 +1113,20 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
     "Vanilla cone purchased",
   );
   await expect(truck).toContainText("95 coins");
-  // Use the player's ordinary orbit and wheel zoom, with the whole truck in view.
-  await page.mouse.move(850, 350);
-  await page.mouse.wheel(0, 1400);
-  await page.clock.runFor(200);
-  await page.mouse.down();
-  await page.mouse.move(850, 410, { steps: 12 });
-  await page.mouse.up();
-  // Stats refresh every 30 frames; read the settled view rather than the close-up.
-  await page.clock.runFor(800);
-  await page.screenshot({ path: "docs/screenshots/street-food-park.png" });
-  console.log(
-    "street-food-park:",
-    await canvas.getAttribute("data-calls"),
-    "draw calls,",
-    await canvas.getAttribute("data-triangles"),
-    "triangles on low",
-  );
   await page.clock.fastForward(31_000);
   await page.clock.runFor(200);
   await expect(canvas).toHaveAttribute("data-ice-cream-stop", "-1");
   await expect(truck).toHaveCount(0);
   await expect.poll(() => readSave(page).then((save) => save.coins)).toBe(95);
+  expect(errors).toEqual([]);
+});
+
+test("a pretzel cart sells a salted pretzel for coins", async ({ page }) => {
+  test.setTimeout(330_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
   await page.goto(`${LOW}&room=city&time=12:00&at=246,-267.4`);
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-food-near");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("pretzel");
+  await pollCanvasAttr(page, "data-food-near", "pretzel");
   const cart = page.getByRole("region", { name: "Pretzels", exact: true });
   await cart
     .getByRole("button", { name: "Salted pretzel · 4 coins", exact: true })
@@ -1136,28 +1134,19 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   await expect(cart.locator("[data-food-receipt]")).toHaveText(
     "Salted pretzel purchased",
   );
-  await expect(cart).toContainText("91 coins");
+  await expect(cart).toContainText("96 coins");
+  expect(errors).toEqual([]);
+});
 
-  // The new imported hot dog cart is also an orderable street vendor.
+test("the imported hot dog cart is an orderable street vendor", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  const errors = collectErrors(page);
+  await pauseAtNoon(page);
   await page.goto(`${LOW}&room=city&time=12:00&at=-18,15.6`);
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-hotdog-model");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("imported");
-  await expect
-    .poll(
-      async () => {
-        await page.clock.runFor(100);
-        return canvas.getAttribute("data-food-near");
-      },
-      { timeout: 180_000 },
-    )
-    .toBe("hot-dog");
+  await pollCanvasAttr(page, "data-hotdog-model", "imported");
+  await pollCanvasAttr(page, "data-food-near", "hot-dog");
   const hotDog = page.getByRole("region", { name: "Hot dogs", exact: true });
   await hotDog
     .getByRole("button", { name: "Classic hot dog · 6 coins", exact: true })
@@ -1165,7 +1154,7 @@ test("ice-cream truck sells treats at its park stop and closes on departure", as
   await expect(hotDog.locator("[data-food-receipt]")).toHaveText(
     "Classic hot dog purchased",
   );
-  await expect(hotDog).toContainText("85 coins");
+  await expect(hotDog).toContainText("94 coins");
   expect(errors).toEqual([]);
 });
 
@@ -1629,14 +1618,19 @@ async function walkThroughDoor(
   room: string,
   timeout = 120_000,
 ) {
-  await walkPlayerTo(page, target);
   const title = roomTitle(page);
   await expect
     .poll(
       async () => {
+        // Check the destination first, so no new target is issued once the
+        // player is already in the new room.
         const text =
           (await title.count()) > 0 ? await title.textContent() : null;
         if (text?.includes(room)) return text;
+        // Re-aim every iteration while still outside (#1687): right after a
+        // room swap __dd.player can still be the previous room's player while
+        // the new scene's lazy models suspend, so a one-shot target can land
+        // on a dead player.
         await walkPlayerTo(page, target);
         await page.clock.fastForward(250);
         return (await title.count()) > 0
@@ -1782,36 +1776,54 @@ test("police break up a street fight and fleeing adds heat exactly once", async 
   });
   expect(activeNpc).toBeNull();
 
-  // Flee south (away from the officer spawned north across the avenue) using
-  // real Shift+move input. Pick KeyS or KeyW from the camera's forward z so
-  // the test is independent of camera yaw.
-  const moveKey = await page.evaluate(() => {
+  // Flee away from the officer, in z, with real Shift+move input. The officer's
+  // side depends on the spawn (findPursuitSpawn), so read its pose from the
+  // pursuit module and pick KeyW or KeyS from the camera's forward z, which
+  // keeps the test independent of camera yaw.
+  const playerZ = Number(await canvas.getAttribute("data-player-z"));
+  const { officerZ, forwardZ } = await page.evaluate(async () => {
+    const pursuitSource = "/src/client/city/traffic/PlayerPursuit.tsx";
+    const mod: unknown = await import(/* @vite-ignore */ pursuitSource);
+    const pursuer: unknown =
+      typeof mod === "object" && mod !== null
+        ? Reflect.get(mod, "pursuer")
+        : null;
+    const oz: unknown =
+      typeof pursuer === "object" && pursuer !== null
+        ? Reflect.get(pursuer, "z")
+        : null;
+    // Defaults (officer north, camera looking north) flee south with KeyS.
+    let forwardZ = -1;
     const dd: unknown = Reflect.get(window, "__dd");
-    if (typeof dd !== "object" || dd === null) return "KeyS";
-    const getFn: unknown = Reflect.get(dd, "get");
-    const three: unknown = Reflect.get(dd, "THREE");
-    if (typeof getFn !== "function" || typeof three !== "object" || !three)
-      return "KeyS";
-    const state: unknown = Reflect.apply(getFn, dd, []);
+    const getFn: unknown =
+      typeof dd === "object" && dd !== null ? Reflect.get(dd, "get") : null;
+    const three: unknown =
+      typeof dd === "object" && dd !== null ? Reflect.get(dd, "THREE") : null;
+    const state: unknown =
+      typeof getFn === "function" ? Reflect.apply(getFn, dd, []) : null;
     const camera: unknown =
       typeof state === "object" && state !== null
         ? Reflect.get(state, "camera")
         : null;
-    const vec3: unknown = Reflect.get(three, "Vector3");
-    if (
-      typeof camera !== "object" ||
-      camera === null ||
-      typeof vec3 !== "function"
-    )
-      return "KeyS";
-    const dir: unknown = Reflect.construct(vec3, []);
-    const getDir: unknown = Reflect.get(camera, "getWorldDirection");
-    if (typeof getDir !== "function") return "KeyS";
-    Reflect.apply(getDir, camera, [dir]);
-    const z: unknown =
-      typeof dir === "object" && dir !== null ? Reflect.get(dir, "z") : 0;
-    return typeof z === "number" && z > 0 ? "KeyW" : "KeyS";
+    const vec3: unknown =
+      typeof three === "object" && three !== null
+        ? Reflect.get(three, "Vector3")
+        : null;
+    if (typeof camera === "object" && camera !== null && vec3) {
+      const dir: unknown =
+        typeof vec3 === "function" ? Reflect.construct(vec3, []) : null;
+      const getDir: unknown = Reflect.get(camera, "getWorldDirection");
+      if (typeof getDir === "function" && dir) {
+        Reflect.apply(getDir, camera, [dir]);
+        const z: unknown = Reflect.get(dir, "z");
+        if (typeof z === "number") forwardZ = z;
+      }
+    }
+    return { officerZ: typeof oz === "number" ? oz : null, forwardZ };
   });
+  // desired z direction: away from the officer (south when its z is unknown)
+  const fleeSouth = officerZ === null ? true : playerZ >= officerZ;
+  const moveKey = fleeSouth === forwardZ > 0 ? "KeyW" : "KeyS";
 
   const startX = Number(await canvas.getAttribute("data-player-x"));
   const startZ = Number(await canvas.getAttribute("data-player-z"));
@@ -1998,8 +2010,11 @@ test("street fight opponent stays visible during a longer bout and exits when in
       return { npc, mounted, held, visible };
     }, index);
 
-  // Stay in the bout across multiple Pedestrians.tsx REPICK cycles (0.75s).
-  for (let step = 0; step < 20; step++) {
+  // Stay in the bout across multiple Pedestrians.tsx REPICK cycles (0.75s):
+  // 12 steps of 150 ms is 1.8 s, two cycles. Stay short of the foot officer's
+  // arrival, which can be ~3 s when the spawn falls back to 12 m (it breaks
+  // up the bout and would end it before the interruption below).
+  for (let step = 0; step < 12; step++) {
     await page.clock.fastForward(150);
     await guardIfIncoming(bout, guard);
     const status = await inspectOpponent(fighter.index);

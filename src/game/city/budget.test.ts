@@ -518,8 +518,10 @@ test("MESHY_TWINS lists exactly the -lo twins shipped, each far lighter than its
     "vendor-bakery-case",
     "vendor-bento",
     "vendor-bread-rack",
+    "vendor-croissant-tray",
     "vendor-fruit-crate",
     "vendor-market-scan",
+    "vendor-pepperoni-pizza",
     "vendor-sushi-plates",
     "vendor-vegetable-rack",
   ]);

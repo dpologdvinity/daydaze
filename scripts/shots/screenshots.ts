@@ -16,7 +16,11 @@ import type { Page } from "@playwright/test";
 import {
   DEFAULT_FACE,
   DEFAULT_LOOK,
+  DEFAULT_MAKEUP,
   encodeFace,
+  encodeMakeup,
+  LASHES,
+  isMeshLash,
   type Face,
 } from "../../src/game/avatar/look.ts";
 import { GARMENTS } from "../../src/game/avatar/wardrobe.ts";
@@ -3847,6 +3851,20 @@ const SHOTS: {
     "sketchfab-food-truck",
   ),
   streetFoodShot(
+    "street-food-tasting-table",
+    "low",
+    "-35.3,8.5",
+    "-36.5,2.05,8.35,-36.7,0.89,10",
+    ["vendor-pepperoni-pizza", "vendor-croissant-tray"],
+  ),
+  streetFoodShot(
+    "street-food-tasting-table-high",
+    "high",
+    "-35.3,8.5",
+    "-36.5,2.05,8.35,-36.7,0.89,10",
+    ["vendor-pepperoni-pizza", "vendor-croissant-tray"],
+  ),
+  streetFoodShot(
     "street-food-sushi",
     "low",
     "98,10.8",
@@ -6192,6 +6210,35 @@ const SHOTS: {
       ),
     ),
   ),
+  // mesh eyelash looks (#238, #1193), up close on both bodies: the lashes sit
+  // on the lid edge, neither floating nor sunk into the eye, with the eyes at
+  // both extremes of the eye-size slider
+  ...LASHES.filter((l) => isMeshLash(l.id)).flatMap(({ id }) => {
+    const makeup = `makeup=${encodeMakeup({ ...DEFAULT_MAKEUP, lashes: id })}&hair=bald`;
+    const big = `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, eyeSize: 1 }))}`;
+    const small = `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, eyeSize: -1 }))}`;
+    return [
+      lineupShot(`lashes-${id}`, makeup, "eyetile"),
+      lineupShot(`lashes-${id}-men`, `${makeup}&men=1`, "eyetile"),
+      // the painted card on the man, to tell body geometry from lash geometry
+      ...(id === "mh-natural"
+        ? [
+            lineupShot(
+              "lashes-natural",
+              `makeup=${encodeMakeup(DEFAULT_MAKEUP)}&hair=bald`,
+              "eyetile",
+            ),
+            lineupShot(
+              "lashes-natural-men",
+              `makeup=${encodeMakeup(DEFAULT_MAKEUP)}&men=1&hair=bald`,
+              "eyetile",
+            ),
+          ]
+        : []),
+      lineupShot(`lashes-${id}-big`, `${makeup}&${big}`, "eyetile"),
+      lineupShot(`lashes-${id}-small`, `${makeup}&${small}`, "eyetile"),
+    ];
+  }),
   lineupShot("doll-lips", "", "lips"),
   // #304 re-check: jaw, lips, neck, thumbs, forearms and hips up close, one
   // doll centered per frame on the six-doll lineup (porcelain to deep skin; waves,
