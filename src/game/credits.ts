@@ -1493,7 +1493,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://quaternius.com/packs/publictransport.html",
         usedFor:
-          "City bus, merged, recolored and simplified for near and far rendering.",
+          "City bus, merged, recolored and simplified for near and far rendering; school bus (public/models/cars/schoolbus.glb and schoolbus-lo.glb), bucketed with a single wheel instance and near and low-detail twins (art/cars/import.py).",
       },
       {
         title: "Universal Base Characters",
