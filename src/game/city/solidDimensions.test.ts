@@ -83,7 +83,7 @@ test("climbable street props match measured GLB dimensions", () => {
     | { kind: "cylinder"; r: number; height: number };
   const expected: readonly (readonly [FurnitureKind, ExpectedProp])[] = [
     // From `node scripts/measure-solid-bounds.mjs`
-    ["trashcan", { kind: "obb", hx: 0.913, hz: 0.313, height: 0.95 }],
+    ["trashcan", { kind: "obb", hx: 0.262, hz: 0.342, height: 0.95 }],
     ["dumpster", { kind: "obb", hx: 1.0, hz: 0.531, height: 1.663 }],
     ["planter", { kind: "obb", hx: 0.633, hz: 0.335, height: 1.064 }],
     ["hydrant", { kind: "cylinder", r: 0.149, height: 0.749 }],
