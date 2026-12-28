@@ -28,6 +28,7 @@ import doll_hair  # noqa: E402
 import doll_outfits  # noqa: E402
 import accessories  # noqa: E402
 import carried  # noqa: E402
+import eyelashes  # noqa: E402
 import eyewear  # noqa: E402
 import fitted_hats  # noqa: E402
 import jewelry  # noqa: E402
@@ -52,7 +53,9 @@ RIG_BLEND = os.path.join(HERE, ".cache", f"rig{SUFFIX}.blend")
 # scarves and carried bags to it, and writes nothing else: no body, garments,
 # hair, skin detail or rig (jewelry.py, eyewear.py, accessories.py,
 # carried.py)
-JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY"))
+# LASHES_ONLY=1 is the same cut down to the mesh eyelash styles alone
+LASHES_ONLY = bool(os.environ.get("LASHES_ONLY"))
+JEWELRY_ONLY = bool(os.environ.get("JEWELRY_ONLY")) or LASHES_ONLY
 
 # ------------------------------------------------------------------ MakeHuman
 
@@ -1147,6 +1150,11 @@ def main():
     )
     if JEWELRY_ONLY:
         os.makedirs(OUT_DIR, exist_ok=True)
+        for ob in eyelashes.build(ctx):
+            bind(ob, rig)
+            export(rig, [ob], f"lashes-{ob.name.split('_', 1)[1]}{SUFFIX}")
+        if LASHES_ONLY:
+            return
         for ob in jewelry.build(ctx, body, BODY_SRC):
             bind(ob, rig)
             export(rig, [ob], f"jewelry-{ob.name.split('_', 1)[1]}{SUFFIX}")
@@ -1176,6 +1184,7 @@ def main():
     if not hair_only and not partial_outfit:
         parts.extend(fitted_hats.build(ctx))
         parts.extend(eyewear.build(ctx))
+        parts.extend(eyelashes.build(ctx))
         parts.extend(accessories.build(ctx))
         parts.extend(carried.build(ctx))
         parts.extend(jewelry.build(ctx, body, BODY_SRC))
