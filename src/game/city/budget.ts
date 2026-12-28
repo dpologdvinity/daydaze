@@ -786,11 +786,53 @@ function worstView(
   return worst + always;
 }
 
-/** A 64 m real-city chunk center within ~45 m (half diagonal) can overlap the camera. */
-const REAL_CITY_ALWAYS_SEEN = 45;
+/** Exact maximum cost of bounding circles `{ x, z, radius, cost }` intersecting
+ * any closed 120° view wedge from `at` (no center-point false negatives or
+ * bin quantization error). */
+export function worstViewCircles(
+  items: readonly { x: number; z: number; radius: number; cost: number }[],
+  at: Vec2,
+): number {
+  const halfWedge = VIEW_WEDGE / 2;
+  const twoPi = 2 * Math.PI;
+  const events: [number, number][] = [];
+  let always = 0;
+  for (const { x, z, radius, cost } of items) {
+    const d = Math.hypot(x - at[0], z - at[1]);
+    if (d <= radius) {
+      always += cost;
+      continue;
+    }
+    const half = Math.asin(Math.min(1, radius / d)) + halfWedge;
+    if (half >= Math.PI) {
+      always += cost;
+      continue;
+    }
+    const center = (Math.atan2(z - at[1], x - at[0]) + twoPi) % twoPi;
+    const a0 = center - half;
+    const a1 = center + half;
+    if (a0 < 0) {
+      events.push([0, cost], [a1, -cost], [a0 + twoPi, cost], [twoPi, -cost]);
+    } else if (a1 > twoPi) {
+      events.push([a0, cost], [twoPi, -cost], [0, cost], [a1 - twoPi, -cost]);
+    } else {
+      events.push([a0, cost], [a1, -cost]);
+    }
+  }
+  // Treat touching boundaries as intersecting (+cost before -cost at equal angle).
+  events.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let current = 0;
+  let worst = 0;
+  for (const [, delta] of events) {
+    current += delta;
+    if (current > worst) worst = current;
+  }
+  return always + worst;
+}
 
 /** Real-city facade chunks drawn by RealBuildings.tsx within FACADE_RADIUS.low.
- * Overview counts every loaded chunk; street views apply the 120° frustum wedge. */
+ * Overview counts every loaded chunk; street views sweep each chunk's conservative
+ * XZ bounding circle against the 120° frustum wedge. */
 export function realCityCost(
   at: Vec2,
   overview = false,
@@ -805,15 +847,13 @@ export function realCityCost(
     };
   }
   return {
-    drawCalls: worstView(
-      near.map((c) => ({ x: c.cx, z: c.cz, cost: c.calls })),
+    drawCalls: worstViewCircles(
+      near.map((c) => ({ x: c.cx, z: c.cz, radius: c.radius, cost: c.calls })),
       at,
-      REAL_CITY_ALWAYS_SEEN,
     ),
-    triangles: worstView(
-      near.map((c) => ({ x: c.cx, z: c.cz, cost: c.tris })),
+    triangles: worstViewCircles(
+      near.map((c) => ({ x: c.cx, z: c.cz, radius: c.radius, cost: c.tris })),
       at,
-      REAL_CITY_ALWAYS_SEEN,
     ),
   };
 }

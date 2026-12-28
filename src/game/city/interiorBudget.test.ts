@@ -25,8 +25,8 @@ import { WALK_INS, pointOutFrom } from "./walkIns.ts";
 // Re-baselined in #1611: lowTierCost now includes real-city chunks, walk-in
 // shells (so WALK_IN_DRAW_CALLS is no longer added separately), signs, tree
 // pits, curb ramps, outskirts, ground, and the player doll.
-const DRAW_CALLS = 325;
-const TRIANGLES = 640_000;
+const DRAW_CALLS = 345;
+const TRIANGLES = 710_000;
 const HALF_FOV = (70 * Math.PI) / 180;
 
 /** A camera 1.7 m up at (x, z), looking toward (tx, tz). */
@@ -97,8 +97,8 @@ test("every room in STREET_ROOMS_LOW fits from both sidewalk points", () => {
       const city = lowTierCost([x, z]);
       const room = roomCost(venue);
       assert.ok(
-        city.drawCalls + room.drawCalls <= 310 &&
-          city.triangles + room.triangles <= 565_000,
+        city.drawCalls + room.drawCalls <= 330 &&
+          city.triangles + room.triangles <= 620_000,
         `${venue} at ${out}`,
       );
     }
