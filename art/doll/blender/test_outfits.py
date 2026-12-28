@@ -15,8 +15,8 @@ Filipiniana's butterfly sleeves stand up off the shoulders, mirrored, and
 cover_skin encodes covered interior skin without hiding bare borders,
 opposing arm normals under torso garments, or sheer garments; tuck() gives
 every garment that mask and never a key that moves the skin (#1182); and a
-closed shoe also masks a foot that pokes through its low toe box, never an
-open instep.
+closed shoe also masks a foot or ankle that pokes through its toe box or
+shaft, never skin above it or in an open shoe.
 """
 
 import importlib
@@ -363,7 +363,7 @@ bpy.data.objects.remove(cyl, do_unlink=True)
 foot_bones = {
     f"mixamorig:{side}{bone}": SimpleNamespace(head_local=(x, y, z))
     for side, x in (("Left", 0.1), ("Right", -0.1))
-    for bone, y, z in (("Foot", 0.0, 0.07), ("ToeBase", -0.14, 0.02))
+    for bone, y, z in (("Leg", 0.0, 0.5), ("Foot", 0.0, 0.07), ("ToeBase", -0.14, 0.02))
 }
 foot_ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=foot_bones)))
 toes = np.array([[0.1, -0.14, 0.035], [-0.1, -0.14, 0.035]])  # skin on top of each toe joint
@@ -545,6 +545,43 @@ for shoe_name in ("Shoes_test-boots", "Shoes_flip-flops"):
         assert not marked[~toes_in].any(), "skin above the ankle was hidden"
     bpy.data.objects.remove(box, do_unlink=True)
 bpy.data.objects.remove(foot_skin, do_unlink=True)
+
+# 8: the ankle can stand out of a narrow boot shaft too (a heeled boot): skin
+# 2 cm outside the shaft's side, above the ankle, is masked by horizontal
+# rays from the leg's axis (leg_rays); an open shoe's never is, and neither
+# is skin above the boot's top.
+ankle_skin = bpy.data.objects.new("AnkleSkin", bpy.data.meshes.new("AnkleSkin"))
+bpy.context.collection.objects.link(ankle_skin)
+side_ys, side_zs = (-0.03, 0.0, 0.03), (0.10, 0.13, 0.16, 0.26, 0.29)
+ankle_skin.data.from_pydata(
+    [(0.15, y, z) for z in side_zs for y in side_ys], [],
+    [(r * 3 + c, r * 3 + c + 1, (r + 1) * 3 + c + 1, (r + 1) * 3 + c) for r in range(len(side_zs) - 1) for c in range(2)],
+)
+ankle_skin.data.update()
+ankle_skin.shape_key_add(name="Basis")
+ankle_co = np.array([v.co[:] for v in ankle_skin.data.vertices])
+for shoe_name in ("Shoes_tall-boots", "Shoes_gladiator-sandals"):
+    me = bpy.data.meshes.new(shoe_name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True)
+    bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.255), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0.1, -0.07, 0.0725), verts=bm.verts)  # z -0.055 to 0.20
+    bm.to_mesh(me)
+    bm.free()
+    shaft = bpy.data.objects.new(shoe_name, me)
+    bpy.context.collection.objects.link(shaft)
+    short = shoe_name.split("_", 1)[1]
+    outfits.cover_skin(ankle_skin, shaft, short, ctx=foot_ctx)
+    marked = key_delta(ankle_skin, f"cover_{short}")[:, 0] > 0.005
+    in_shaft = ankle_co[:, 2] < 0.17
+    if short == "gladiator-sandals":
+        assert not marked.any(), "an open shoe hid the ankle"
+    else:
+        assert marked[in_shaft].all(), f"ankle skin out of the boot shaft stays shown: {marked}"
+        assert not marked[~in_shaft].any(), "skin above the boot's top was hidden"
+    bpy.data.objects.remove(shaft, do_unlink=True)
+bpy.data.objects.remove(ankle_skin, do_unlink=True)
 
 # Thigh-high clearance: leg_rays follows UpLeg -> Leg horizontally above the
 # knee instead of clamping ray origins at the knee joint.

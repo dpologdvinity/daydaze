@@ -442,8 +442,9 @@ def cover_skin(body, garment, name, pose=None, ctx=None):
     Sample the cloth along the skin normal and around the vertex in its tangent
     plane. All five rays must hit before the vertex enters the cover set.
     The fixed displacement is only a serialization channel for the client mask.
-    In a closed shoe (with `ctx`, for the rig's foot bones) the foot also
-    casts rays out from its own axis (see the foot pass below).
+    In a closed shoe (with `ctx`, for the rig's leg and foot bones) the foot
+    and the leg in its shaft also cast rays out from their own axes (see the
+    foot and shaft passes below).
     """
     coords = np.array([v.co[:] for v in body.data.vertices])
     if garment.get("sheer"):
@@ -494,6 +495,20 @@ def cover_skin(body, garment, name, pose=None, ctx=None):
             origin = Vector(match[i] + foot[i])
             offsets = (Vector((0, 0, 0)), tangent, -tangent, bitangent, -bitangent)
             mask[i] = all(tree.ray_cast(origin + o, out, depth[i] + 0.10)[0] is not None for o in offsets)
+        # The ankle bone stands out of a narrow heeled shaft the same way:
+        # horizontal rays from the leg's axis (leg_rays) out through each leg
+        # vertex below the shoe's top. Arms are left out (a hand beside a
+        # thigh-high boot is not in it).
+        legs = np.flatnonzero(~mask & (match[:, 2] <= garment_coords[:, 2].max()) & (arm_weight(body) <= 0.5))
+        if len(legs):
+            axis, radii, rays = leg_rays(ctx.rig.data.bones, match[legs])
+            for k, i in enumerate(legs):
+                out = Vector(rays[k])
+                tangent = out.orthogonal().normalized() * 0.008
+                bitangent = out.cross(tangent)
+                offsets = (Vector((0, 0, 0)), tangent, -tangent, bitangent, -bitangent)
+                origin = Vector(axis[k])
+                mask[i] = all(tree.ray_cast(origin + o, out, radii[k] + 0.10)[0] is not None for o in offsets)
     if name == "pirate-boots":
         # The closed toe box encloses the entire foot. The five-ray test can
         # miss a small toe where the outsole curves sharply; use the fitted
