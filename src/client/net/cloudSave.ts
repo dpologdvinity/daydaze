@@ -231,7 +231,7 @@ export function useCloudSave(
           const localPantry =
             samePlayer &&
             ((current.garden.arrangedBouquet &&
-              !confirmed.current.garden.arrangedBouquet) ||
+              !loaded.garden.arrangedBouquet) ||
               missingCookingRuns(current.cooking, loaded.cooking) ||
               missingCraftRuns(current.crafts, loaded.crafts))
               ? mergeHobbyUpload(loaded, current, false)
