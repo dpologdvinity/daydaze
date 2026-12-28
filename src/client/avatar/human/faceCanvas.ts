@@ -347,19 +347,20 @@ function paintSkinDetails(
       if (bags) {
         // the crease under the pouch
         ctx.save();
-        ctx.filter = "blur(3px)";
-        ctx.strokeStyle = rgba(shade, 0.75);
-        ctx.lineWidth = 0.006 * SIZE;
+        // soft and short: a drawn arc under the eye reads as a line
+        ctx.filter = "blur(7px)";
+        ctx.strokeStyle = rgba(shade, 0.4);
+        ctx.lineWidth = 0.009 * SIZE;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.ellipse(
           e[0] * SIZE,
           (e[1] + 0.03) * SIZE,
-          0.05 * SIZE,
-          0.028 * SIZE,
+          0.046 * SIZE,
+          0.026 * SIZE,
           0,
-          0.15 * Math.PI,
-          0.85 * Math.PI,
+          0.25 * Math.PI,
+          0.75 * Math.PI,
         );
         ctx.stroke();
         ctx.restore();
