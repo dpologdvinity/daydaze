@@ -41,6 +41,7 @@ import {
   COURIER_SETTLE_GRACE_MS,
   importGuestProgress,
   matchesShiftReceipt,
+  mergeCourierMilestones,
   progressionOf,
   parseCourierContractRow,
   parseProgressRow,
@@ -49,6 +50,8 @@ import {
   SHIFT_GAP_MS,
   weekOf,
   weekStartMs,
+  type ActiveCourierWatch,
+  type ObservedCourierMilestones,
   type ProgressState,
 } from "./progressCore.ts";
 import { newCourierClaimId } from "./sessions.ts";
@@ -651,16 +654,22 @@ export async function persistAccountSave(
 }
 
 /** Issues a unique server-owned contract id for a valid courier route. Only
- * expired active contracts are marked abandoned so pending settlements for
- * recently finished contracts can still resolve. */
+ * expired active contracts without a recorded drop completion are marked
+ * abandoned so delayed retries for completed contracts can still settle. */
 export async function issueCourierContract(
   db: Db,
   userId: string,
   pickup: number,
   drop: number,
   now: number,
+  pickupObservedAt: number | null = null,
 ): Promise<CourierClaim | null> {
   if (!validCourierRoute(pickup, drop)) return null;
+  if (
+    pickupObservedAt !== null &&
+    (!Number.isSafeInteger(pickupObservedAt) || pickupObservedAt <= 0)
+  )
+    return null;
   const id = newCourierClaimId();
   const endsAt = now + COURIER_DURATION;
   await db.batch([
@@ -668,22 +677,110 @@ export async function issueCourierContract(
       .prepare(
         `UPDATE courier_contracts
             SET status = 'abandoned', settled_at = ?
-          WHERE user_id = ? AND status = 'active' AND ends_at + ? < ?`,
+          WHERE user_id = ? AND status = 'active'
+            AND drop_observed_at IS NULL
+            AND ends_at + ? < ?`,
       )
       .bind(now, userId, COURIER_SETTLE_GRACE_MS, now),
     db
       .prepare(
         `INSERT INTO courier_contracts
-           (id, user_id, drop_index, ends_at, status, created_at)
-         VALUES (?, ?, ?, ?, 'active', ?)`,
+           (id, user_id, pickup_index, drop_index, ends_at, status, pickup_observed_at, created_at)
+         VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
       )
-      .bind(id, userId, drop, endsAt, now),
+      .bind(id, userId, pickup, drop, endsAt, pickupObservedAt, now),
   ]);
   return { id, drop, endsAt };
 }
 
+/** Loads unexpired active courier contracts needing route observation in a city room. */
+export async function loadActiveCourierContracts(
+  db: Db,
+  userIds: readonly string[],
+  now: number,
+): Promise<ActiveCourierWatch[]> {
+  if (userIds.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM courier_contracts
+        WHERE status = 'active'
+          AND pickup_index IS NOT NULL
+          AND drop_observed_at IS NULL
+          AND ends_at + ? >= ?
+          AND user_id IN (SELECT value FROM json_each(?))`,
+    )
+    .bind(COURIER_SETTLE_GRACE_MS, now, JSON.stringify(userIds))
+    .all();
+  const watches: ActiveCourierWatch[] = [];
+  for (const row of results) {
+    const parsed = parseCourierContractRow(row);
+    if (parsed && parsed.pickup !== null && parsed.status === "active")
+      watches.push({
+        id: parsed.id,
+        userId: parsed.userId,
+        pickup: parsed.pickup,
+        drop: parsed.drop,
+        endsAt: parsed.endsAt,
+        pickupObservedAt: parsed.pickupObservedAt,
+        dropObservedAt: parsed.dropObservedAt,
+      });
+  }
+  return watches;
+}
+
+/** Records a server-observed pickup or drop milestone once, enforcing route
+ * order (`pickup` before `drop`) and the contract's expiry + grace window. */
+export async function recordCourierMilestone(
+  db: Db,
+  userId: string,
+  claimId: string,
+  milestone: "pickup" | "drop",
+  observedAt: number,
+): Promise<boolean> {
+  if (!Number.isSafeInteger(observedAt) || observedAt <= 0) return false;
+  const statement =
+    milestone === "pickup"
+      ? db
+          .prepare(
+            `UPDATE courier_contracts
+                SET pickup_observed_at = ?
+              WHERE id = ? AND user_id = ? AND status = 'active'
+                AND pickup_observed_at IS NULL
+                AND ends_at + ? >= ?`,
+          )
+          .bind(
+            observedAt,
+            claimId,
+            userId,
+            COURIER_SETTLE_GRACE_MS,
+            observedAt,
+          )
+      : db
+          .prepare(
+            `UPDATE courier_contracts
+                SET drop_observed_at = ?
+              WHERE id = ? AND user_id = ? AND status = 'active'
+                AND pickup_observed_at IS NOT NULL
+                AND pickup_observed_at <= ?
+                AND drop_observed_at IS NULL
+                AND ends_at + ? >= ?`,
+          )
+          .bind(
+            observedAt,
+            claimId,
+            userId,
+            observedAt,
+            COURIER_SETTLE_GRACE_MS,
+            observedAt,
+          );
+  const [res] = await db.batch([statement]);
+  return res?.meta.changes === 1;
+}
+
 /** Atomically settles a server-issued courier contract once. Retries, replays
- * and concurrent requests see the committed non-active status and pay 0 XP. */
+ * and concurrent requests see the committed non-active status and pay 0 XP.
+ * Pending server-observed milestones from RoomInstance are merged atomically
+ * when present, and missing milestones before grace return `{ incomplete: true }`. */
 export async function settleCourierContract(
   db: Db,
   userId: string,
@@ -692,8 +789,12 @@ export async function settleCourierContract(
   outcome: CourierResult,
   health: number,
   now: number,
+  observed?: Partial<ObservedCourierMilestones>,
 ): Promise<
-  { state: ProgressState; rev: number; result: Outcome } | null | "busy"
+  | { state: ProgressState; rev: number; result: Outcome }
+  | { incomplete: true }
+  | null
+  | "busy"
 > {
   const week = weekOf(now);
   const oldest = week - KEEP_WEEKS;
@@ -705,14 +806,16 @@ export async function settleCourierContract(
       .first();
     const contract = parseCourierContractRow(row);
     if (!contract) return null;
+    const effective = mergeCourierMilestones(contract, observed);
     const settled = applyCourierSettle(
       from.state,
-      contract,
+      effective,
       outcome,
       health,
       now,
     );
     if (!settled) return null;
+    if ("incomplete" in settled) return { incomplete: true };
     if (settled.alreadySettled)
       return {
         state: from.state,
@@ -724,14 +827,30 @@ export async function settleCourierContract(
       settled.state.day !== from.state.day ||
       settled.state.dayXp !== from.state.dayXp;
     if (!progressChanged) {
+      // Guard on the milestone values we read so a concurrent drop observation
+      // cannot be overwritten by an expiration write; retry to re-read instead.
       const [updated] = await db.batch([
         db
           .prepare(
             `UPDATE courier_contracts
-                SET status = ?, health = ?, xp_awarded = 0, settled_at = ?
-              WHERE id = ? AND user_id = ? AND status = 'active'`,
+                SET status = ?, health = ?, xp_awarded = 0, settled_at = ?,
+                    pickup_observed_at = COALESCE(pickup_observed_at, ?),
+                    drop_observed_at = COALESCE(drop_observed_at, ?)
+              WHERE id = ? AND user_id = ? AND status = 'active'
+                AND pickup_observed_at IS ?
+                AND drop_observed_at IS ?`,
           )
-          .bind(settled.status, health, now, claimId, userId),
+          .bind(
+            settled.status,
+            health,
+            now,
+            effective.pickupObservedAt,
+            effective.dropObservedAt,
+            claimId,
+            userId,
+            contract.pickupObservedAt,
+            contract.dropObservedAt,
+          ),
       ]);
       if (updated?.meta.changes === 1)
         return {
@@ -770,7 +889,9 @@ export async function settleCourierContract(
       db
         .prepare(
           `UPDATE courier_contracts
-              SET status = ?, health = ?, xp_awarded = ?, settled_at = ?
+              SET status = ?, health = ?, xp_awarded = ?, settled_at = ?,
+                  pickup_observed_at = COALESCE(pickup_observed_at, ?),
+                  drop_observed_at = COALESCE(drop_observed_at, ?)
             WHERE id = ? AND user_id = ? AND status = 'active' AND ${progressAtRev}`,
         )
         .bind(
@@ -778,6 +899,8 @@ export async function settleCourierContract(
           health,
           settled.xp,
           now,
+          effective.pickupObservedAt,
+          effective.dropObservedAt,
           claimId,
           userId,
           userId,

@@ -2,7 +2,20 @@
 // copy or apartment. The rules live in `roomCore.ts`; this adapter only wires
 // sockets, identity and the Directory to them.
 import { DurableObject } from "cloudflare:workers";
+import {
+  CourierTracker,
+  type CourierMilestone,
+  type PendingCourierMilestone,
+} from "../courierTracker.ts";
 import { shouldFlushRestoredRoom, shouldReportRoom } from "../directoryCore.ts";
+import type {
+  ActiveCourierWatch,
+  ObservedCourierMilestones,
+} from "../progressCore.ts";
+import {
+  loadActiveCourierContracts,
+  recordCourierMilestone,
+} from "../progressStore.ts";
 import {
   CLOSE_CODES,
   REPORT_CHAT_LINES,
@@ -25,6 +38,12 @@ export const DIRECTORY_NAME = "world";
 // Cloudflare Durable Object WebSocket attachments are capped at 2,048 bytes.
 const MAX_ATTACHMENT_BYTES = 2048;
 const encoder = new TextEncoder();
+/** Retry delay (ms) for flushing durable courier milestones after a D1 error. */
+const COURIER_RETRY_ALARM_MS = 15_000;
+
+function isCourierMilestone(value: unknown): value is CourierMilestone {
+  return value === "pickup" || value === "drop";
+}
 
 function sameEntity(a: Attachment["entity"], b: Attachment["entity"]): boolean {
   if (!a || !b) return a === b;
@@ -70,14 +89,27 @@ export class RoomInstance extends DurableObject<Env> {
   private room: RoomCopy | null = null;
   /** An apartment copy's owner; apartments aren't listed in the Directory. */
   private home: string | null = null;
+  /** Active courier contracts watched in this city room copy. */
+  private readonly couriers = new CourierTracker();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair("ping", "pong"),
     );
+    ctx.storage.sql.exec(
+      `CREATE TABLE IF NOT EXISTS pending_courier_milestones (
+        claim_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        milestone TEXT NOT NULL,
+        observed_at INTEGER NOT NULL,
+        PRIMARY KEY (claim_id, milestone)
+      )`,
+    );
     // After hibernation memory is empty but sockets stay open: rebuild from them.
     void ctx.blockConcurrencyWhile(async () => {
+      const pending = this.loadStoredCourierMilestones();
+      if (pending.length > 0) this.couriers.restorePending(pending);
       const ids: string[] = [];
       for (const ws of ctx.getWebSockets()) {
         const attachment = parseAttachment(ws.deserializeAttachment());
@@ -97,6 +129,8 @@ export class RoomInstance extends DurableObject<Env> {
           ids.push(identity.id);
       }
       await this.applyBlocks(ids);
+      await this.hydrateCouriers(ids);
+      if (pending.length > 0) await this.flushCouriers(pending);
       if (
         shouldFlushRestoredRoom({
           isListed: this.home === null,
@@ -131,6 +165,7 @@ export class RoomInstance extends DurableObject<Env> {
       if (stale !== server) stale.close(CLOSE_CODES.replaced, "replaced");
     core.leave(identity.id);
     await this.applyBlocks([identity.id]);
+    await this.hydrateCouriers([identity.id]);
     const result = core.join(
       { ...identity, look: attachment.look },
       (message) => server.send(message),
@@ -178,6 +213,13 @@ export class RoomInstance extends DurableObject<Env> {
         }
       } else {
         ws.serializeAttachment(nextBase);
+      }
+    }
+    if (this.room?.roomId === "city" && entity) {
+      const pending = this.couriers.observe(id, entity.x, entity.z, Date.now());
+      if (pending.length > 0) {
+        this.persistCourierMilestones(pending);
+        await this.flushCouriers(pending);
       }
     }
     // a venue change reports too, so friends and counts follow a walk-in
@@ -232,6 +274,41 @@ export class RoomInstance extends DurableObject<Env> {
     return entity ? { x: entity.x, z: entity.z } : null;
   }
 
+  /** RPC from the Worker: watch an active courier contract for this city player. */
+  trackCourier(userId: string, watch: ActiveCourierWatch): void {
+    if (this.room?.roomId !== "city" || watch.userId !== userId) return;
+    this.couriers.track(watch);
+  }
+
+  /** Retries durably stored courier milestones independently of player activity. */
+  override async alarm(): Promise<void> {
+    const pending = this.loadStoredCourierMilestones();
+    if (pending.length === 0) return;
+    this.couriers.restorePending(pending);
+    await this.flushCouriers(pending);
+  }
+
+  /** RPC from the Worker: check current position for any unobserved milestone,
+   * flush pending writes, and return server-observed timestamps for settlement. */
+  async observeCourier(
+    userId: string,
+    claimId: string,
+    now: number,
+  ): Promise<ObservedCourierMilestones | null> {
+    if (this.room?.roomId !== "city") return null;
+    if (!this.couriers.has(userId, claimId))
+      await this.hydrateCouriers([userId]);
+    const entity = this.core?.entity(userId);
+    if (entity) this.couriers.observe(userId, entity.x, entity.z, now);
+    const pending = this.couriers.pendingAll(userId, claimId);
+    const observed = this.couriers.observedFor(userId, claimId);
+    if (pending.length > 0) {
+      this.persistCourierMilestones(pending);
+      await this.flushCouriers(pending);
+    }
+    return observed;
+  }
+
   private coreFor(room: Attachment): RoomCore {
     this.room ??= { roomId: room.roomId, copy: room.copy };
     this.home ??= room.owner ?? null;
@@ -256,7 +333,114 @@ export class RoomInstance extends DurableObject<Env> {
       .getWebSockets(id)
       .some((other) => other !== ws && other.readyState === WebSocket.OPEN);
     if (!replaced) this.core.leave(id);
+    if (this.room?.roomId === "city") {
+      const pending = this.couriers.pendingAll(id);
+      if (pending.length > 0) await this.flushCouriers(pending);
+      if (!replaced) this.couriers.forget(id);
+    }
     await this.reportOccupancy();
+  }
+
+  private async hydrateCouriers(ids: string[]): Promise<void> {
+    if (this.room?.roomId !== "city" || ids.length === 0) return;
+    try {
+      const watches = await loadActiveCourierContracts(
+        this.env.DB,
+        ids,
+        Date.now(),
+      );
+      for (const watch of watches) this.couriers.track(watch);
+    } catch (error) {
+      // Non-fatal: observeCourier retries hydration before settling.
+      console.error("courier hydration failed", error);
+    }
+  }
+
+  private loadStoredCourierMilestones(): PendingCourierMilestone[] {
+    const rows = this.ctx.storage.sql
+      .exec(
+        `SELECT claim_id, user_id, milestone, observed_at
+           FROM pending_courier_milestones
+          ORDER BY CASE milestone WHEN 'pickup' THEN 0 ELSE 1 END, observed_at ASC`,
+      )
+      .toArray();
+    const out: PendingCourierMilestone[] = [];
+    for (const row of rows) {
+      if (
+        typeof row.claim_id === "string" &&
+        typeof row.user_id === "string" &&
+        isCourierMilestone(row.milestone) &&
+        typeof row.observed_at === "number" &&
+        Number.isSafeInteger(row.observed_at) &&
+        row.observed_at > 0
+      )
+        out.push({
+          id: row.claim_id,
+          userId: row.user_id,
+          milestone: row.milestone,
+          observedAt: row.observed_at,
+        });
+    }
+    return out;
+  }
+
+  private persistCourierMilestones(
+    items: readonly PendingCourierMilestone[],
+  ): void {
+    const sql = this.ctx.storage.sql;
+    for (const item of items)
+      sql.exec(
+        `INSERT OR IGNORE INTO pending_courier_milestones
+           (claim_id, user_id, milestone, observed_at)
+         VALUES (?, ?, ?, ?)`,
+        item.id,
+        item.userId,
+        item.milestone,
+        item.observedAt,
+      );
+  }
+
+  private async scheduleCourierRetry(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null)
+      await this.ctx.storage.setAlarm(Date.now() + COURIER_RETRY_ALARM_MS);
+  }
+
+  private async flushCouriers(
+    items: readonly PendingCourierMilestone[],
+  ): Promise<void> {
+    const ordered = [...items].sort((a, b) =>
+      a.milestone === b.milestone ? 0 : a.milestone === "pickup" ? -1 : 1,
+    );
+    const failedContracts = new Set<string>();
+    for (const item of ordered) {
+      if (failedContracts.has(item.id)) continue;
+      try {
+        await recordCourierMilestone(
+          this.env.DB,
+          item.userId,
+          item.id,
+          item.milestone,
+          item.observedAt,
+        );
+        this.ctx.storage.sql.exec(
+          `DELETE FROM pending_courier_milestones
+            WHERE claim_id = ? AND milestone = ?`,
+          item.id,
+          item.milestone,
+        );
+        // Both persisted (true) and already-recorded/closed (false) stop retrying.
+        this.couriers.markPersisted(item.userId, item.id, item.milestone);
+      } catch (error) {
+        // Keep the original server-observed timestamp durable for alarm retry.
+        failedContracts.add(item.id);
+        console.error("courier milestone write failed", error);
+      }
+    }
+    const [remaining] = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS count FROM pending_courier_milestones")
+      .toArray();
+    if (failedContracts.size > 0 || Number(remaining?.count ?? 0) > 0)
+      await this.scheduleCourierRetry();
   }
 
   private async applyBlocks(ids: string[]): Promise<void> {

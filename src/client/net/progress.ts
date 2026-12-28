@@ -4,6 +4,8 @@
 // the server's. Guests never call (their progress stays on the device).
 import type { CityEvent } from "../../game/city/cityEvents.ts";
 import {
+  COURIER_DROPS,
+  COURIER_PICKUPS,
   isCourierClaimId,
   isCourierResult,
   type CourierResult,
@@ -35,7 +37,10 @@ import {
   type PendingShift,
   visitsToSend,
 } from "../../net/client/progressSync.ts";
-import type { ServerProgress } from "../../net/progress.ts";
+import {
+  COURIER_NOT_AT_PICKUP,
+  type ServerProgress,
+} from "../../net/progress.ts";
 import { prizeDesk } from "../ui/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/weeklyBoardStore.ts";
 import { account } from "./account.ts";
@@ -602,8 +607,120 @@ function withoutCourierClaim(
   );
 }
 
-/** Requests a server-issued contract id for a newly accepted courier run. If
- * the run already finished before the id returned, settles it immediately. */
+const COURIER_START_RETRY_DELAYS_MS = [250, 750] as const;
+const COURIER_START_GRACE_MS = 30_000;
+const PENDING_COURIER_STARTS_KEY = "daydaze.pendingCourierStarts.v1";
+
+type PendingCourierStart = {
+  accountId: string;
+  pickup: number;
+  drop: number;
+  localEndsAt: number;
+  finished?: { outcome: CourierResult; health: number };
+};
+
+const pendingStartCallbacks = new Map<
+  number,
+  { accountId: string; onClaim: (endsAt: number, claimId: string) => void }
+>();
+
+function isPendingCourierStart(value: unknown): value is PendingCourierStart {
+  if (typeof value !== "object" || value === null) return false;
+  const f = new Map<string, unknown>(Object.entries(value));
+  const accountId = f.get("accountId");
+  const pickup = f.get("pickup");
+  const drop = f.get("drop");
+  const localEndsAt = f.get("localEndsAt");
+  const finished = f.get("finished");
+  if (
+    typeof accountId !== "string" ||
+    accountId.length === 0 ||
+    typeof pickup !== "number" ||
+    !Number.isInteger(pickup) ||
+    pickup < 0 ||
+    pickup >= COURIER_PICKUPS.length ||
+    typeof drop !== "number" ||
+    !Number.isInteger(drop) ||
+    drop < 0 ||
+    drop >= COURIER_DROPS.length ||
+    typeof localEndsAt !== "number" ||
+    !Number.isSafeInteger(localEndsAt) ||
+    localEndsAt <= 0
+  )
+    return false;
+  if (finished === undefined) return true;
+  if (typeof finished !== "object" || finished === null) return false;
+  const fin = new Map<string, unknown>(Object.entries(finished));
+  const outcome = fin.get("outcome");
+  const health = fin.get("health");
+  return (
+    isCourierResult(outcome) &&
+    typeof health === "number" &&
+    Number.isInteger(health) &&
+    health >= 0 &&
+    health <= 100
+  );
+}
+
+function loadPendingCourierStarts(): PendingCourierStart[] | null {
+  try {
+    const raw = localStorage.getItem(PENDING_COURIER_STARTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isPendingCourierStart) : [];
+  } catch {
+    return null;
+  }
+}
+
+function savePendingCourierStarts(queue: readonly PendingCourierStart[]): void {
+  try {
+    if (queue.length === 0) localStorage.removeItem(PENDING_COURIER_STARTS_KEY);
+    else
+      localStorage.setItem(PENDING_COURIER_STARTS_KEY, JSON.stringify(queue));
+  } catch {
+    // ignore storage failures (e.g. private mode or quota)
+  }
+}
+
+let pendingCourierStarts: PendingCourierStart[] =
+  loadPendingCourierStarts() ?? [];
+
+function updatePendingCourierStarts(
+  change: (queue: PendingCourierStart[]) => PendingCourierStart[],
+): PendingCourierStart[] {
+  const base = loadPendingCourierStarts() ?? pendingCourierStarts;
+  const next = change(base);
+  pendingCourierStarts = next;
+  savePendingCourierStarts(next);
+  return next;
+}
+
+function withoutCourierStart(
+  queue: readonly PendingCourierStart[],
+  accountId: string,
+  localEndsAt: number,
+): PendingCourierStart[] {
+  return queue.filter(
+    (entry) =>
+      !(entry.accountId === accountId && entry.localEndsAt === localEndsAt),
+  );
+}
+
+function isRecoverableCourierStartError(result: {
+  ok: false;
+  status: number;
+  error: string;
+}): boolean {
+  return (
+    isTransient(result) ||
+    (result.status === 409 && result.error === COURIER_NOT_AT_PICKUP)
+  );
+}
+
+/** Requests a server-issued contract id for a newly accepted courier run.
+ * Retries recoverable errors (`not-at-pickup`, transient failures) with backoff
+ * and persists the start if it still has not landed so a later flush recovers it. */
 export async function startCourierContract(
   pickup: number,
   drop: number,
@@ -616,10 +733,48 @@ export async function startCourierContract(
   if (!session || !id) return;
   inFlightCourierStarts.add(localEndsAt);
   try {
-    const reply = await forAccount(id, () =>
+    let reply = await forAccount(id, () =>
       session.progress.startCourier(pickup, drop),
     );
-    if (current() !== id || !reply.ok) return;
+    for (const delay of COURIER_START_RETRY_DELAYS_MS) {
+      if (
+        reply.ok ||
+        current() !== id ||
+        !isRecoverableCourierStartError(reply)
+      )
+        break;
+      await sleep(delay);
+      reply = await forAccount(id, () =>
+        session.progress.startCourier(pickup, drop),
+      );
+    }
+    if (current() !== id) return;
+    if (!reply.ok) {
+      if (isRecoverableCourierStartError(reply)) {
+        const early = finishedBeforeClaim.get(localEndsAt);
+        const finished =
+          early && early.accountId === id
+            ? { outcome: early.outcome, health: early.health }
+            : undefined;
+        updatePendingCourierStarts((queue) => [
+          ...withoutCourierStart(queue, id, localEndsAt),
+          {
+            accountId: id,
+            pickup,
+            drop,
+            localEndsAt,
+            ...(finished && { finished }),
+          },
+        ]);
+        if (!finished)
+          pendingStartCallbacks.set(localEndsAt, { accountId: id, onClaim });
+      }
+      return;
+    }
+    updatePendingCourierStarts((queue) =>
+      withoutCourierStart(queue, id, localEndsAt),
+    );
+    pendingStartCallbacks.delete(localEndsAt);
     const claimId = reply.value.id;
     const early = finishedBeforeClaim.get(localEndsAt);
     if (early && early.accountId === id) {
@@ -631,6 +786,54 @@ export async function startCourierContract(
   } finally {
     inFlightCourierStarts.delete(localEndsAt);
     finishedBeforeClaim.delete(localEndsAt);
+  }
+}
+
+/** Retries persisted courier contract starts for the signed-in account. */
+export async function flushCourierStarts(adopt: Adopt): Promise<void> {
+  const session = onlineSession();
+  const id = current();
+  if (!session || !id) return;
+  const now = Date.now();
+  const base = loadPendingCourierStarts() ?? pendingCourierStarts;
+  const fresh = base.filter(
+    (entry) => now <= entry.localEndsAt + COURIER_START_GRACE_MS,
+  );
+  if (fresh.length !== base.length) updatePendingCourierStarts(() => fresh);
+  const snapshot = fresh.filter((entry) => entry.accountId === id);
+  for (const entry of snapshot) {
+    const reply = await forAccount(id, () =>
+      session.progress.startCourier(entry.pickup, entry.drop),
+    );
+    if (current() !== id) return;
+    if (!reply.ok) {
+      if (isRecoverableCourierStartError(reply)) continue;
+      updatePendingCourierStarts((queue) =>
+        withoutCourierStart(queue, id, entry.localEndsAt),
+      );
+      pendingStartCallbacks.delete(entry.localEndsAt);
+      continue;
+    }
+    const latest = (loadPendingCourierStarts() ?? pendingCourierStarts).find(
+      (item) => item.accountId === id && item.localEndsAt === entry.localEndsAt,
+    );
+    updatePendingCourierStarts((queue) =>
+      withoutCourierStart(queue, id, entry.localEndsAt),
+    );
+    const callback = pendingStartCallbacks.get(entry.localEndsAt);
+    pendingStartCallbacks.delete(entry.localEndsAt);
+    const claimId = reply.value.id;
+    const finished = latest?.finished ?? entry.finished;
+    if (finished) {
+      await reportCourierSettle(
+        claimId,
+        finished.outcome,
+        finished.health,
+        adopt,
+      );
+    } else if (callback?.accountId === id) {
+      callback.onClaim(entry.localEndsAt, claimId);
+    }
   }
 }
 
@@ -679,20 +882,39 @@ export function reportCourierFinish(
     return;
   }
   const id = current();
-  if (id && inFlightCourierStarts.has(localEndsAt))
+  if (!id) return;
+  if (inFlightCourierStarts.has(localEndsAt)) {
     finishedBeforeClaim.set(localEndsAt, { accountId: id, outcome, health });
+    return;
+  }
+  const hasQueuedStart = (
+    loadPendingCourierStarts() ?? pendingCourierStarts
+  ).some(
+    (entry) => entry.accountId === id && entry.localEndsAt === localEndsAt,
+  );
+  if (hasQueuedStart) {
+    updatePendingCourierStarts((queue) =>
+      queue.map((entry) =>
+        entry.accountId === id && entry.localEndsAt === localEndsAt
+          ? { ...entry, finished: { outcome, health } }
+          : entry,
+      ),
+    );
+    pendingStartCallbacks.delete(localEndsAt);
+  }
 }
 
-/** Retries persisted courier settlements for the currently signed-in account. */
+/** Retries persisted courier starts and settlements for the currently signed-in account. */
 export async function flushCourierSettlements(adopt: Adopt): Promise<void> {
   const session = onlineSession();
   const id = current();
   if (!session || !id || flushingCourier) return;
-  pendingCourier = loadPendingCourier() ?? pendingCourier;
-  const snapshot = pendingCourier.filter((entry) => entry.accountId === id);
-  if (snapshot.length === 0) return;
   flushingCourier = true;
   try {
+    await flushCourierStarts(adopt);
+    pendingCourier = loadPendingCourier() ?? pendingCourier;
+    const snapshot = pendingCourier.filter((entry) => entry.accountId === id);
+    if (snapshot.length === 0) return;
     for (const next of snapshot) {
       const adoptNow = inOrder(id, adopt);
       const reply = await forAccount(id, () =>

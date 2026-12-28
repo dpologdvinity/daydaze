@@ -24,7 +24,7 @@ import { COURIER_OUTFIT } from "../avatar/wardrobe.ts";
 export const COURIER_DEPOSIT = 50;
 export const COURIER_REWARD = 250;
 export const COURIER_DURATION = 150_000;
-const PICKUP_REACH = 12;
+export const PICKUP_REACH = 12;
 export const DROP_REACH = 8;
 
 type Contact = { label: string; at: Vec2 };
