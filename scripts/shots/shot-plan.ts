@@ -98,7 +98,7 @@ function expandQuery(token: string): PlannedShot[] {
     throw new Error(`only [a-z0-9=&,.:_-] are allowed`);
   const params = new Map<string, string>();
   for (const pair of token.split("&")) {
-    const match = /^([a-z]+)=([^=]*)$/.exec(pair);
+    const match = /^([a-z][a-z0-9]*)=([^=]*)$/.exec(pair);
     if (!match?.[1]) throw new Error(`"${pair}" is not key=value`);
     params.set(match[1], match[2] ?? "");
   }

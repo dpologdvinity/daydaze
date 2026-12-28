@@ -118,7 +118,9 @@ test("custom colors reject malformed values and leave skin catalog controlled", 
     }
     assert.equal(validateSwim({ ...DEFAULT_SWIM, color }), false);
   }
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), false);
+  // any RGB skin is fine; a non-color, non-catalog skin is not
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "tan" }), false);
   assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}|red`), null);
   assert.equal(decodeMakeup(`${encodeMakeup(DEFAULT_MAKEUP)}|red|`), null);
 });
@@ -180,7 +182,8 @@ test("validateLook rejects missing, extra and off-catalog fields", () => {
   const { lips: _lips, ...missing } = DEFAULT_LOOK;
   assert.equal(validateLook(missing), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hat: "beret" }), false);
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#00000" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hairStyle: "mullet" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, outfitColor: 7 }), false);
   // Colors are shared across the wardrobe.
@@ -936,4 +939,29 @@ test("makeup digits are base 36, and a wide two-digit code lifts the cap past 36
   assert.equal(decodeMakeup(`!!${wide.slice(2)}`), null);
   // no catalog is past 36 yet, so codes stay narrow on the wire
   assert.ok(!code.startsWith("!"));
+});
+
+test("a right eye color rides as a second | segment; codes without one keep both eyes alike", () => {
+  const two = { ...DEFAULT_FACE, eyeColorRight: "#3f7a4a" };
+  const code = encodeFace(two);
+  // the left eye wears a catalog color, so its segment is empty
+  assert.ok(code.endsWith("||#3f7a4a"), code);
+  assert.deepEqual(decodeFace(code), two);
+  const custom = { ...two, eyeColor: "#123abc" };
+  assert.deepEqual(decodeFace(encodeFace(custom)), custom);
+  // one eye: no right segment, no eyeColorRight key
+  assert.equal(
+    "eyeColorRight" in (decodeFace(encodeFace(DEFAULT_FACE)) ?? {}),
+    false,
+  );
+  // an empty left segment without a right color, a bad right color and a
+  // third segment are malformed
+  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}|`), null);
+  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}||green`), null);
+  assert.equal(decodeFace(`${code}|#000000`), null);
+  // the longest face code (every slider, two custom irises) fits its field
+  const full = Object.fromEntries(FACE_SLIDERS.map((s) => [s.id, 0.3]));
+  const longest = encodeFace({ ...custom, ...full });
+  assert.ok(longest.length <= 64, `${longest.length} chars`);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
 });
