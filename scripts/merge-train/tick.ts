@@ -600,9 +600,9 @@ if (import.meta.main) {
       const token = process.env.LANDER_TOKEN;
       const read = (p: string): string | undefined =>
         existsSync(p) ? readFileSync(p, "utf8") : undefined;
-      const specs = readdirSync("tests")
+      const specs = readdirSync("e2e")
         .filter((f) => f.endsWith(".spec.ts"))
-        .map((f) => `tests/${f}`);
+        .map((f) => `e2e/${f}`);
       const plan = await planPhase({
         gh: ghAs(),
         lander: token ? ghAs(token) : undefined,

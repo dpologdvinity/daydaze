@@ -15,7 +15,7 @@ import {
 } from "./shard.ts";
 
 test("extractTestTitles reads the real spec's titles, non-empty and unique", () => {
-  const titles = extractTestTitles("tests/dream-city.spec.ts");
+  const titles = extractTestTitles("e2e/dream-city.spec.ts");
   assert.ok(titles.length > 0);
   assert.equal(new Set(titles).size, titles.length);
 });
@@ -222,7 +222,7 @@ async function listShard(
       cli,
       "test",
       "-c",
-      "tests/config/playwright.config.ts",
+      "e2e/config/playwright.config.ts",
       "--list",
       "--reporter=json",
     ],

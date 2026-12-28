@@ -1,11 +1,11 @@
-// Tests for the repo paths the browser test map records (tests/test-map.ts).
+// Tests for the repo paths the browser test map records (e2e/test-map.ts).
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { Browser, BrowserContext, test as base } from "@playwright/test";
-import { capRetryTimeout, recordTestMap, repoPath } from "../tests/test-map.ts";
+import { capRetryTimeout, recordTestMap, repoPath } from "../e2e/test-map.ts";
 
 test("repoPath maps dev-server URLs to repo files", () => {
   const url = (p: string) => `http://localhost:5173${p}`;

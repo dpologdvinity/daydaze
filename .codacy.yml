@@ -8,5 +8,5 @@ exclude_paths:
   - "server/worker-configuration.d.ts"
   - "package-lock.json"
   - "**/*.test.ts"
-  - "tests/**/*.spec.ts"
+  - "e2e/**/*.spec.ts"
   - "**/*.md"

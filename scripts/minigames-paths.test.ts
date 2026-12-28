@@ -10,7 +10,7 @@ const FILES: Record<string, string> = {
   "src/minigames/Dialog.css": ".dialog {}",
   "src/minigames/bassline/Bassline.tsx": `import { play } from "../../audio/instrumentSynths.ts";\n`,
   "src/audio/instrumentSynths.ts": "export const play = () => {};",
-  "tests/minigames.spec.ts": `import { test } from "@playwright/test";\n`,
+  "e2e/minigames.spec.ts": `import { test } from "@playwright/test";\n`,
 };
 const read = (p: string) => FILES[p];
 
@@ -37,9 +37,9 @@ test("runs minigames for files in its import closure, src/minigames/, and config
     "src/minigames/newGame/index.tsx",
     "src/minigames/Dialog.css",
     "src/audio/instrumentSynths.ts",
-    "tests/minigames.spec.ts",
+    "e2e/minigames.spec.ts",
     "minigames.html",
-    "tests/config/playwright.minigames.config.ts",
+    "e2e/config/playwright.minigames.config.ts",
     "vite.config.ts",
     ".github/workflows/playwright.yml",
   ]) {

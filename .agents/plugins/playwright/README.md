@@ -11,4 +11,4 @@ An Antigravity plugin that gives the agent the Playwright MCP server for driving
 
 ## Notes
 
-- This is separate from the project's own Playwright tests in `tests/`; those run through the `npm run test:e2e*` scripts.
+- This is separate from the project's own Playwright tests in `e2e/`; those run through the `npm run test:e2e*` scripts.

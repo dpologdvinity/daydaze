@@ -84,7 +84,7 @@ test("held keys or stick start a stroll and hurry after a moment", () => {
 
 test("the hurry follows frame time, not the frame count: a slow renderer's long frames get there in two", () => {
   // a software renderer can draw one frame every few seconds; the held key
-  // must still hurry her by the second frame (tests/city.spec.ts waits on
+  // must still hurry her by the second frame (e2e/city.spec.ts waits on
   // frames, not wall time, because of this)
   const s = createPace(1);
   // many short frames are no hurry until their seconds add up to HURRY_AFTER
