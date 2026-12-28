@@ -74,6 +74,9 @@ export const MESHY_PROPS = {
   "lagoon-links-shell-cup": "lagoon-links",
   "copper-leaf-canopy": "vesper-hotel",
   "catalpa-roof-planter": "vesper-hotel",
+  "fairground-pride-celestial-float": "pride-parade-float",
+  "sugar-rush-twisted-ribbon-tree": "sugar-rush",
+  "sugar-rush-candy-moon": "sugar-rush",
   "haunted-astronomers-clock": "haunted-house",
   "haunted-mirror-transom": "haunted-house",
   "meteor-roof-pavilion": "skydeck",
@@ -125,6 +128,8 @@ export const MESHY_PROPS = {
   | "lagoon-links"
   | "vesper-hotel"
   | "skydeck"
+  | "pride-parade-float"
+  | "sugar-rush"
   | "haunted-house"
 >;
 
