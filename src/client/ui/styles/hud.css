@@ -175,6 +175,14 @@ header.venue {
 
   header.venue > div[aria-live] {
     grid-column: 1;
+    min-width: 0;
+  }
+
+  /* keep the collapsed phone venue name and coin chip on one line */
+  header.venue[data-expanded="false"] .venue-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   header.venue .coins {
