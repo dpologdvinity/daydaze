@@ -4068,7 +4068,7 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://polyhaven.com/a/vintage_cabinet_01",
         usedFor:
-          "The cabinets in the furniture row at Thrift Temple, simplified.",
+          "The cabinets in the furniture row at Thrift Temple and the vintage cabinet restoration project, simplified.",
       },
       {
         title: "Vintage Suitcase",

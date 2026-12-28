@@ -2157,11 +2157,13 @@ export function App() {
         {here.room === "thrift-temple" && (
           <LazyPanel>
             <RestorationPanel
-              project={save.restoration}
+              projects={save}
               coins={save.coins}
               atShop
-              onAction={(action) =>
-                setSave((s) => restoreFurniture(s, action) ?? s)
+              onAction={(project, action) =>
+                setSave(
+                  (s) => restoreFurniture(s, action, Date.now(), project) ?? s,
+                )
               }
             />
             <FurnitureShelf
@@ -2187,13 +2189,13 @@ export function App() {
               }
             />
             <RestorationPanel
-              project={save.restoration}
+              projects={save}
               coins={save.coins}
               atShop={false}
-              onAction={(action) => {
+              onAction={(project, action) => {
                 const { signupPending } = account.get();
                 setSave((s) => {
-                  const next = restoreFurniture(s, action);
+                  const next = restoreFurniture(s, action, Date.now(), project);
                   return next ? payHobbyMilestones(next, signupPending) : s;
                 });
               }}

@@ -283,11 +283,12 @@ export function useCloudSave(
         !!confirmed.current &&
         (missingCookingRuns(current.cooking, confirmed.current.cooking) ||
           missingCraftRuns(current.crafts, confirmed.current.crafts));
-      // An ordinary upload keeps the furniture grant and finished project
-      // together. A journal-only retry cannot update the restoration.
+      // Retry the complete project and its furniture grant with the ordinary save.
       const needsRestoration =
-        current.restoration?.stage === "finished" &&
-        confirmed.current?.restoration?.stage !== "finished";
+        (current.restoration?.stage === "finished" &&
+          confirmed.current?.restoration?.stage !== "finished") ||
+        (current.cabinetRestoration?.stage === "finished" &&
+          confirmed.current?.cabinetRestoration?.stage !== "finished");
       if (
         needsRestoration ||
         needsPantry ||
