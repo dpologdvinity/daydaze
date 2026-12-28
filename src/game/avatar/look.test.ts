@@ -364,7 +364,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 32);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -496,7 +496,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 32);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -540,7 +540,7 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
     birthmark: "mole-lip-l" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 32);
   assert.deepEqual(decodeMakeup(code), m);
   // a code saved before the choices: natural lashes, apples, classic
   // highlight, no bronzer and the soft contour every face wore
@@ -596,10 +596,10 @@ test("custom RGB eyeliner and mascara colors round-trip and stay backward compat
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: fullCode }), true);
 
   // reject malformed 3- or 5-part color tails and invalid hex
-  assert.equal(decodeMakeup(`${code.slice(0, 26)}|#112233||#445566`), null);
-  assert.equal(decodeMakeup(`${code.slice(0, 26)}|||#xyz|`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 32)}|#112233||#445566`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 32)}|||#xyz|`), null);
   assert.equal(
-    decodeMakeup(`${code.slice(0, 26)}|#112233|#223344|#334455|#445566|`),
+    decodeMakeup(`${code.slice(0, 32)}|#112233|#223344|#334455|#445566|`),
     null,
   );
 });
@@ -903,7 +903,7 @@ test("additional glasses retain one character and round-trip through makeup", ()
   for (const { id } of GLASSES) {
     const makeup = { ...DEFAULT_MAKEUP, glasses: id };
     const code = encodeMakeup(makeup);
-    assert.equal(code.length, 26);
+    assert.equal(code.length, 32);
     assert.deepEqual(decodeMakeup(code), makeup);
     assert.ok(validateLook({ ...DEFAULT_LOOK, makeup: code }));
   }

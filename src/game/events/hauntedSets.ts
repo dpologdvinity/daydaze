@@ -1,7 +1,10 @@
 // The haunted escape's rooms and scares: each depth of a run is a different
 // room set (the client dresses the front hall as it), and each wrong door
 // plays one of the house's scares in the room, with its line. Jumps and
-// creaks, never gore. Pure and seeded.
+// creaks, never gore. Pure and seeded. It also places the Meshy decor of the
+// entry hall (the clock and the mirror transom).
+
+import type { Vec2 } from "../core/walk.ts";
 
 /** The house's room sets, in no order. */
 export const ROOM_SETS = [
@@ -80,3 +83,50 @@ export function scareFor(
 ): { kind: ScareKind; line: string } {
   return SCARES[hash(seed, depth * 5 + nerve) % SCARES.length] ?? FALLBACK;
 }
+
+// --- The entry hall's Meshy decor -------------------------------------------
+// The hall is the front of the house, south of the plywood wall that runs
+// across it (z 0.6 to 1.2, x -3.5 to the east wall at 7). The escape's three
+// doors, curtains, furniture slots (x up to 5.25) and rug (to x 5) all stand
+// west of x 5.3 along that wall, so the clock takes its far east end.
+
+const CLOCK_AT: Vec2 = [6.25, 1.2 + 0.21 + 0.02];
+const CLOCK_BLOCKER: readonly Vec2[] = [
+  [5.9, 1.2],
+  [6.6, 1.2],
+  [6.6, 1.7],
+  [5.9, 1.7],
+];
+
+/** The Hour of Ivy astronomer's clock: 0.6 x 0.42 m and 2.3 m tall as made,
+ * standing against the wall's south face (z 1.2), facing the hall. */
+export const HALL_CLOCK = {
+  model: "haunted-astronomers-clock",
+  at: CLOCK_AT,
+  size: { width: 0.6, depth: 0.42, height: 2.3 },
+  /** Its body is a blocker: x 5.9 to 6.6, from the wall out to z 1.7. */
+  blocker: CLOCK_BLOCKER,
+} as const;
+
+/** The doorless gap west of the cross wall (x -7 to -3.5), the route's way
+ * through to the back rooms. A dark lintel closes it from 2.2 m to the wall's
+ * 2.8 m top, so the transom has something to hang on; people walk under it. */
+export const HALL_GAP = {
+  x0: -7,
+  x1: -3.5,
+  z0: 0.6,
+  z1: 1.2,
+  under: 2.2,
+} as const;
+
+/** The Burnished Pair mirror transom: 0.66 x 1.7 m (0.13 m deep) as made, laid
+ * on its side (rolled a quarter turn) and shown at 0.8x, so it reads 1.36 m
+ * wide and 0.53 m tall on the lintel's south face, centered in the gap. */
+export const MIRROR_TRANSOM = {
+  model: "haunted-mirror-transom",
+  scale: 0.8,
+  /** After the roll: the long side runs along x. */
+  size: { width: 0.66, depth: 0.13, height: 1.7 },
+  centerX: (HALL_GAP.x0 + HALL_GAP.x1) / 2,
+  centerY: 2.5,
+} as const;

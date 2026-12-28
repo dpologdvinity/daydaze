@@ -9,8 +9,8 @@ export const CLIENT_SPECS = [
   "avatar.spec.ts",
   "budgets.spec.ts",
   "city.spec.ts",
-  "dream-city.spec.ts",
   "hud-a11y.spec.ts",
+  "real-city.spec.ts",
   "venues.spec.ts",
 ] as const;
 

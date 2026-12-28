@@ -886,6 +886,12 @@ export function seededMakeup(seed: number): Makeup {
     linerColor: "black",
     lashColor: "black",
     lowerLashes: "none",
+    underEye: "none",
+    dimples: "none",
+    smileLines: "none",
+    skinTexture: "smooth",
+    blemishes: "none",
+    scar: "none",
   };
 }
 
@@ -947,6 +953,54 @@ export const LASH_COLORS = [
   { id: "white", label: "White", swatch: "#e8e0e0" },
 ] as const;
 
+/** Under-eye shadow: circles as a soft or deep shade, or bags, a shadowed
+ * pouch with a lit ridge (unlike aegyo sal, which is only the lit puff). */
+export const UNDER_EYE = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft circles" },
+  { id: "deep", label: "Deep circles" },
+  { id: "bags", label: "Eye bags" },
+] as const;
+
+/** Dimples: a soft shadow dot beside each mouth corner, on the chin, or both. */
+export const DIMPLES = [
+  { id: "none", label: "None" },
+  { id: "cheeks", label: "Cheek dimples" },
+  { id: "chin", label: "Chin dimple" },
+  { id: "both", label: "Cheeks and chin" },
+] as const;
+
+/** Smile lines: the folds from the nose wings around the mouth. */
+export const SMILE_LINES = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "defined", label: "Defined" },
+] as const;
+
+/** Skin texture: how much the baked pores and a fine grain show. */
+export const SKIN_TEXTURES = [
+  { id: "smooth", label: "Smooth" },
+  { id: "soft-pores", label: "Soft pores" },
+  { id: "pores", label: "Visible pores" },
+] as const;
+
+/** Blemishes: small reddened spots on the forehead, cheeks and chin. */
+export const BLEMISHES = [
+  { id: "none", label: "None" },
+  { id: "few", label: "A few" },
+  { id: "some", label: "Some" },
+  { id: "breakout", label: "Breakout" },
+] as const;
+
+/** A scar: a thin pale line, where it sits. */
+export const SCARS = [
+  { id: "none", label: "None" },
+  { id: "brow", label: "Through the brow" },
+  { id: "cheek", label: "Cheek" },
+  { id: "chin", label: "Chin" },
+  { id: "lip", label: "Upper lip" },
+] as const;
+
 /** Lower lashes, painted under the lower lid (the lash card is upper only). */
 export const LOWER_LASHES = [
   { id: "none", label: "None" },
@@ -1005,6 +1059,12 @@ export const BLUSH_STYLES = [
   { id: "lifted", label: "Lifted" },
   { id: "sunburn", label: "Sunburn" },
   { id: "doll", label: "Doll circles" },
+  { id: "igari", label: "Under-eye (igari)" },
+  { id: "c-shape", label: "C-shape halo" },
+  { id: "flush", label: "All-over flush" },
+  { id: "stripe", label: "80s stripe" },
+  { id: "pop", label: "Cheek pop" },
+  { id: "sculpt", label: "Blush contour" },
 ] as const;
 
 /** Where highlighter sits; classic is the placement every look wore before
@@ -1043,6 +1103,16 @@ export const BLUSHES = [
   { id: "berry", label: "Berry", swatch: "#c2306e" },
   { id: "coral", label: "Coral", swatch: "#ff5a5a" },
   { id: "bronze", label: "Bronze", swatch: "#b5653a" },
+  { id: "pink", label: "Baby pink", swatch: "#ff8fb8" },
+  { id: "mauve", label: "Mauve", swatch: "#c98aa8" },
+  { id: "plum", label: "Plum", swatch: "#8a3f6a" },
+  { id: "terracotta", label: "Terracotta", swatch: "#c7684a" },
+  { id: "apricot", label: "Apricot", swatch: "#ffb07a" },
+  { id: "cherry", label: "Cherry", swatch: "#d8304c" },
+  { id: "lilac", label: "Lilac", swatch: "#c9a0e8" },
+  { id: "fuchsia", label: "Fuchsia", swatch: "#ff2fa0" },
+  { id: "brick", label: "Brick", swatch: "#a9442f" },
+  { id: "nude", label: "Nude", swatch: "#c9907a" },
 ] as const;
 
 /** How strongly blush is painted. */
@@ -1059,6 +1129,12 @@ export const HIGHLIGHTERS = [
   { id: "rose-gold", label: "Rose gold", swatch: "#f2b8a2" },
   { id: "icy", label: "Icy pearl", swatch: "#e6f2ff" },
   { id: "bronze", label: "Bronze glow", swatch: "#d79a5c" },
+  { id: "pearl", label: "Pearl", swatch: "#f3f0ea" },
+  { id: "gold", label: "Gold", swatch: "#f0cf7a" },
+  { id: "peach", label: "Peach glow", swatch: "#ffcfae" },
+  { id: "lilac", label: "Lilac pearl", swatch: "#e2cdf5" },
+  { id: "opal", label: "Opal", swatch: "#e8f6ee" },
+  { id: "copper", label: "Copper", swatch: "#d98a5a" },
 ] as const;
 
 /** How eyeshadow is placed around the eye. */
@@ -1202,6 +1278,12 @@ export type Makeup = {
   linerColor: string;
   lashColor: string;
   lowerLashes: IdOf<typeof LOWER_LASHES>;
+  underEye: IdOf<typeof UNDER_EYE>;
+  dimples: IdOf<typeof DIMPLES>;
+  smileLines: IdOf<typeof SMILE_LINES>;
+  skinTexture: IdOf<typeof SKIN_TEXTURES>;
+  blemishes: IdOf<typeof BLEMISHES>;
+  scar: IdOf<typeof SCARS>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1232,6 +1314,12 @@ export const DEFAULT_MAKEUP: Makeup = {
   linerColor: "black",
   lashColor: "black",
   lowerLashes: "none",
+  underEye: "none",
+  dimples: "none",
+  smileLines: "none",
+  skinTexture: "smooth",
+  blemishes: "none",
+  scar: "none",
 };
 
 // Makeup travels as one short code, like the face: one base-36 digit per
@@ -1267,6 +1355,12 @@ const MAKEUP_PARTS = [
   ["linerColor", LINER_COLORS],
   ["lashColor", LASH_COLORS],
   ["lowerLashes", LOWER_LASHES],
+  ["underEye", UNDER_EYE],
+  ["dimples", DIMPLES],
+  ["smileLines", SMILE_LINES],
+  ["skinTexture", SKIN_TEXTURES],
+  ["blemishes", BLEMISHES],
+  ["scar", SCARS],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
