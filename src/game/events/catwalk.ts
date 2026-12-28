@@ -153,6 +153,17 @@ function footprint(p: Placed, depth: number, width: number): Vec2[] {
   );
 }
 
+/** Floor boxes of the dressing a player can't walk through. */
+export const VANITY_BLOCKS: readonly (readonly Vec2[])[] = VANITIES.map((p) =>
+  footprint(p, 0.8, 1.1),
+);
+export const RAIL_BLOCKS: readonly (readonly Vec2[])[] = RAILS.map((p) =>
+  footprint(p, 0.7, 1.6),
+);
+export const SOFA_BLOCKS: readonly (readonly Vec2[])[] = SOFAS.map((p) =>
+  footprint(p, 1.0, 2.0),
+);
+
 /**
  * The runway (only the show walks it), the judges' table and chairs, the
  * trophy's plinth, and the set dressing a player can't walk through.
@@ -166,7 +177,7 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
     TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
   ),
-  ...VANITIES.map((p) => footprint(p, 0.8, 1.1)),
-  ...RAILS.map((p) => footprint(p, 0.7, 1.6)),
-  ...SOFAS.map((p) => footprint(p, 1.0, 2.0)),
+  ...VANITY_BLOCKS,
+  ...RAIL_BLOCKS,
+  ...SOFA_BLOCKS,
 ];

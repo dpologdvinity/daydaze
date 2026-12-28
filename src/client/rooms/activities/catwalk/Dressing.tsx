@@ -19,15 +19,29 @@ import {
 import * as THREE from "three";
 import {
   FLOOR_BOUNDS,
+  RAIL_BLOCKS,
   RAILS,
+  SOFA_BLOCKS,
   SOFAS,
   VANITIES,
+  VANITY_BLOCKS,
 } from "../../../../game/events/catwalk.ts";
+import {
+  BULB_SPOTS,
+  CHANDELIER_SPOTS,
+  HANGER_SPOTS,
+  LIGHT_SPOTS,
+  SEG,
+  TRUSS_SIZE,
+  TRUSS_SPOTS,
+  type Spot,
+} from "../../../../game/events/catwalkRig.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../../motion.ts";
 import { isMesh } from "../../../world/guards.ts";
 import { AssetBoundary } from "../../shared/AssetBoundary.tsx";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
+import { FootprintFallback } from "../../shared/FootprintFallback.tsx";
 import { Batch } from "../../shared/batch.ts";
 import { bulb } from "../../shared/details.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
@@ -35,19 +49,21 @@ import { Prop, useFitted, useFittedParts } from "../../shared/Prop.tsx";
 
 /** Where the downloaded models live under `public/models/`. */
 const DIR = "catwalk";
-/** Height of the lighting rig's underside, in a 7 m hall. */
-const TRUSS_Y = 5.6;
-/** One truss segment is 1.25 m long and 0.29 m square. */
-const SEG = 1.25;
-const TRUSS_SIZE = 0.29;
 const PINK = "#ff4fb3";
 /** Scratch objects for placing instances once, never inside a frame loop. */
 const DUMMY = new THREE.Object3D();
 
-/** A model or image may fail to load: the room carries on without it. */
-function Optional({ children }: { children: ReactNode }): JSX.Element {
+/** A model may fail to load: the room carries on without it, with plain boxes
+ * over any footprint the player still collides with (`fallback`). */
+function Optional({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}): JSX.Element {
   return (
-    <AssetBoundary>
+    <AssetBoundary fallback={fallback}>
       <Suspense fallback={null}>{children}</Suspense>
     </AssetBoundary>
   );
@@ -61,8 +77,6 @@ function useOwned<T extends { dispose(): void }>(make: () => T): T {
   useEffect(() => () => item.dispose(), [item]);
   return item;
 }
-
-type Spot = { x: number; y: number; z: number; ry: number; rz?: number };
 
 /** Writes `spots` into an instanced mesh's matrices when they change. */
 function useInstances(
@@ -81,34 +95,6 @@ function useInstances(
     m.instanceMatrix.needsUpdate = true;
   }, [mesh, spots]);
 }
-
-const RAIL_X = 2.5;
-/** Two rails down the runway's sides and four cross trusses between them. */
-const TRUSS_SPOTS: readonly Spot[] = (() => {
-  const y = TRUSS_Y - TRUSS_SIZE;
-  const out: Spot[] = [];
-  for (const side of [-1, 1])
-    for (let i = 0; i < 10; i++)
-      out.push({
-        x: side * RAIL_X,
-        y,
-        z: -9.5 + SEG / 2 + i * SEG,
-        ry: Math.PI / 2,
-      });
-  for (const z of [-9.5, -5.75, -2, 1.75])
-    for (let i = 0; i < 4; i++) out.push({ x: -1.875 + i * SEG, y, z, ry: 0 });
-  return out;
-})();
-
-/** Stage lights hang off both rails, each turned in toward the runway. */
-const LIGHT_SPOTS: readonly Spot[] = [-1, 1].flatMap((side) =>
-  [-9, -7.4, -5.8, -4.2, -2.6, -1, 0.6, 2.2].map((z): Spot => ({
-    x: side * RAIL_X,
-    y: TRUSS_Y - TRUSS_SIZE - 0.5,
-    z,
-    ry: side < 0 ? Math.PI / 2 : -Math.PI / 2,
-  })),
-);
 
 /** The overhead rig: truss and the stage lights hung from it. */
 function Rig(): JSX.Element {
@@ -239,25 +225,6 @@ function buildPilasters(): THREE.Group {
   return group;
 }
 
-/** Hollywood bulbs around each vanity's oval mirror, in the vanity's own
- * frame (its front is +z): center, radii and how many. */
-const BULBS = 14;
-const MIRROR = { y: 1.19, z: -0.03, rx: 0.3, ry: 0.35 } as const;
-const BULB_SPOTS: readonly Spot[] = VANITIES.flatMap((p) =>
-  Array.from({ length: BULBS }, (_, k): Spot => {
-    const a = (k / BULBS) * Math.PI * 2;
-    // rotate the vanity-local offset by its yaw (about y) into the room
-    const lx = Math.cos(a) * MIRROR.rx;
-    const lz = MIRROR.z;
-    return {
-      x: p.x + lx * Math.cos(p.yaw) + lz * Math.sin(p.yaw),
-      y: MIRROR.y + Math.sin(a) * MIRROR.ry,
-      z: p.z - lx * Math.sin(p.yaw) + lz * Math.cos(p.yaw),
-      ry: 0,
-    };
-  }),
-);
-
 /** The vanity stations: a table, oval mirror and a ring of bulbs around it. */
 function Vanities(): JSX.Element {
   const bulbs = useRef<THREE.InstancedMesh>(null);
@@ -309,20 +276,6 @@ function Rails(): JSX.Element {
     </>
   );
 }
-
-/** Pastel shirts hung along each garment rail's bar, one instanced mesh per
- * material, each shirt turned a little off the bar so its front shows. */
-const SHIRT_COLORS = ["#ffb3d9", "#c9b3ff", "#b3ecff", "#fff2b3", "#ffd0b3"];
-const HANGER_SPOTS: readonly (Spot & { color: string })[] = RAILS.flatMap(
-  (p, r) =>
-    [-0.52, -0.26, 0, 0.26, 0.52].map((dz, i) => ({
-      x: p.x,
-      y: 0.85,
-      z: p.z + dz,
-      ry: Math.PI / 2 + (i % 2 ? 0.4 : -0.4),
-      color: SHIRT_COLORS[(r + i) % SHIRT_COLORS.length],
-    })),
-);
 
 function Hangers(): JSX.Element {
   const parts = useFittedParts(
@@ -386,16 +339,6 @@ function Sofas({ looks }: { looks: readonly Look[] }): JSX.Element {
     </>
   );
 }
-
-/** Chandeliers hung from the ceiling over the lobby and the seating. */
-const CHANDELIER_SPOTS: readonly Spot[] = (
-  [
-    [-4.5, 4],
-    [4.5, 4],
-    [-5.4, -3],
-    [5.4, -3],
-  ] as const
-).map(([x, z]) => ({ x, y: 6.6 - 1.6, z, ry: 0 }));
 
 /** Chandeliers, instanced: the model's own green glass shade is swapped for a
  * warm gold so they sit with the room's pinks. */
@@ -528,16 +471,40 @@ export function CatwalkDressing({
       <Optional>
         <Rig />
       </Optional>
-      <Optional>
+      <Optional
+        fallback={
+          <FootprintFallback
+            footprints={VANITY_BLOCKS}
+            height={0.8}
+            color="#e8e0ee"
+          />
+        }
+      >
         <Vanities />
       </Optional>
-      <Optional>
+      <Optional
+        fallback={
+          <FootprintFallback
+            footprints={RAIL_BLOCKS}
+            height={1.5}
+            color="#6a6478"
+          />
+        }
+      >
         <Rails />
       </Optional>
       <Optional>
         <Hangers />
       </Optional>
-      <Optional>
+      <Optional
+        fallback={
+          <FootprintFallback
+            footprints={SOFA_BLOCKS}
+            height={0.6}
+            color="#e3a0b4"
+          />
+        }
+      >
         <Sofas looks={looks} />
       </Optional>
       <Optional>
