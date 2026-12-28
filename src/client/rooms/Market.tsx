@@ -23,7 +23,7 @@ import {
   GUARD,
   PRODUCE,
 } from "../../game/venues/dining/market.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { isMesh } from "../world/guards.ts";
 import { disposeGroup, DOWN } from "./food/real/kit.ts";

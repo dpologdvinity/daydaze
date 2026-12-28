@@ -6,7 +6,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { bodyScales, type BodyShape } from "../../game/avatar/body.ts";
-import { faceHeightOf } from "../../game/cameraZoom.ts";
+import { faceHeightOf } from "../../game/core/cameraZoom.ts";
 import { bodyOf, type Look, type SwimLook } from "../../game/avatar/look.ts";
 import type { View } from "../world/CameraRig.tsx";
 import { HumanDoll } from "./human/HumanDoll.tsx";

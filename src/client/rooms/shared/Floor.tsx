@@ -6,7 +6,7 @@
 import { MeshReflectorMaterial } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type * as THREE from "three";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { useGraphics } from "../../world/quality.ts";
 import { useEmbedded } from "./embedded.ts";
 import { tiledMaps } from "../../city/worldTexture.ts";

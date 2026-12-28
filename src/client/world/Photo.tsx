@@ -2,7 +2,7 @@
 // the picture, tagged with the place's name.
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { photoCaption, photoFileName } from "../../game/photo.ts";
+import { photoCaption, photoFileName } from "../../game/photo/photo.ts";
 import { keepSnap } from "../albumSnaps.ts";
 import { photoRequest } from "./photoRequest.ts";
 

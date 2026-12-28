@@ -1,5 +1,5 @@
 // Shared photo request, used by the HUD before the camera capture module loads.
-import type { PhotoContext } from "../../game/photoAssignments.ts";
+import type { PhotoContext } from "../../game/photo/photoAssignments.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { createStore } from "../rooms/shared/store.ts";
 

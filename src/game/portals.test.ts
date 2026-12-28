@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arrive, portalAt } from "./portals.ts";
 import { ROOMS, isRoomId, type RoomDefinition } from "./rooms.ts";
-import { pointInPolygon } from "./walk.ts";
+import { pointInPolygon } from "./core/walk.ts";
 import { WALK_INS } from "./city/walkIns.ts";
 
 const room: RoomDefinition = {

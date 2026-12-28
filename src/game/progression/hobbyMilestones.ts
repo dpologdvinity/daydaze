@@ -8,14 +8,14 @@ import {
   subtractCraftRuns,
   missingCraftRuns,
   type CraftSave,
-} from "../crafting.ts";
+} from "../hobbies/crafting.ts";
 import {
   mergeCookingSave,
   refundCookingRuns,
   subtractCookingRuns,
   missingCookingRuns,
   type CookingSave,
-} from "../cooking.ts";
+} from "../hobbies/cooking.ts";
 import { SHELF_CAP, type FiredPot } from "../minigames/pottery.ts";
 import {
   confirmEveryReceipt,
@@ -23,8 +23,8 @@ import {
   historyCheckpoint,
 } from "./hobbyHistory.ts";
 import type { PetSave } from "../venues/outdoors/pet.ts";
-import { mergePetRecords, mergeUploadedPet } from "../petTraining.ts";
-import { mergeFishJournals, type FishJournal } from "../fishJournal.ts";
+import { mergePetRecords, mergeUploadedPet } from "../hobbies/petTraining.ts";
+import { mergeFishJournals, type FishJournal } from "../hobbies/fishJournal.ts";
 import {
   mergeStrainCollections,
   type StrainCollection,
@@ -39,14 +39,14 @@ import {
   type GardenCropId,
   type GardenSave,
 } from "../venues/outdoors/garden.ts";
-import { mergeCropMastery, type CropMastery } from "../cropMastery.ts";
-import { mergeLedger } from "../harvestLedger.ts";
+import { mergeCropMastery, type CropMastery } from "../hobbies/cropMastery.ts";
+import { mergeLedger } from "../hobbies/harvestLedger.ts";
 import {
   DONATION_XP,
   MUSEUM_ITEMS,
   eligibleMuseumItems,
   mergeMuseumDonations,
-} from "../museumDonations.ts";
+} from "../hobbies/museumDonations.ts";
 
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {

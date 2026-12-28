@@ -16,7 +16,7 @@ import {
 } from "./jazzClub.ts";
 import { reachableFrom } from "../../reachFill.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const area = areaOf(ROOMS["jazz-club"]);
 

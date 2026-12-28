@@ -12,7 +12,7 @@ import {
   type LineEntry,
   type RoleBank,
 } from "./types.ts";
-import { isOneOf, typedKeys } from "../typed.ts";
+import { isOneOf, typedKeys } from "../core/typed.ts";
 
 const REQUIRED_SITUATIONS: DialogueSituation[] = [
   "greeting-first",

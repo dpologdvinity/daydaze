@@ -12,7 +12,7 @@ import { BUILDINGS } from "../../game/city/layout.ts";
 import { facingOf } from "../../game/city/dressing.ts";
 import { hash } from "../../game/city/hash.ts";
 import { walkInFor } from "../../game/city/walkIns.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 
 /** Scanned wall sets by array layer: id in public/textures and repeats per meter. */
 export const WALL_SETS = [

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { LENGTH, type CreatureKind } from "../venues/outdoors/creatures.ts";
-import { pointInPolygon } from "../walk.ts";
+import { pointInPolygon } from "../core/walk.ts";
 import {
   AIR_SECONDS,
   FLOOR,

@@ -8,7 +8,7 @@
 // A look carries everything but the style and base color (its hairStyle and
 // hairColor) in one optional short code, `Look.hair`; a look without one wears
 // its style's own hair, so every look from before this stays exactly as it was.
-import { isColor } from "../color.ts";
+import { isColor } from "../core/color.ts";
 import {
   CURLS,
   DENSITIES,

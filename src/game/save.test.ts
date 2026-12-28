@@ -1,8 +1,8 @@
 // Saves: the key is versioned, defaults are fresh and unshared, saves round-trip,
 // and older saves missing newer fields still load.
-import { beginCraft, finishCraft } from "./crafting.ts";
-import { EMPTY_CRAFTS } from "./crafting.ts";
-import { EMPTY_COOKING } from "./cooking.ts";
+import { beginCraft, finishCraft } from "./hobbies/crafting.ts";
+import { EMPTY_CRAFTS } from "./hobbies/crafting.ts";
+import { EMPTY_COOKING } from "./hobbies/cooking.ts";
 import { STARTER_STASH } from "./home/stash.ts";
 import { test } from "node:test";
 import {
@@ -10,10 +10,10 @@ import {
   beginPetShow,
   answerShowCue,
   recordPetShow,
-} from "./petTraining.ts";
+} from "./hobbies/petTraining.ts";
 import { adopt } from "./venues/outdoors/pet.ts";
 import assert from "node:assert/strict";
-import { DEFAULT_COLD } from "./cold.ts";
+import { DEFAULT_COLD } from "./health/cold.ts";
 import { DEFAULT_LOOK, DEFAULT_SWIM, type Look } from "./avatar/look.ts";
 import { DEFAULT_BODY } from "./avatar/body.ts";
 import { encodeWear, outfitWear } from "./avatar/wardrobe.ts";

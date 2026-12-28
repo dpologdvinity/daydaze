@@ -8,15 +8,15 @@ import {
   mergeHobbyUpload,
   rebaseHobbyMaterials,
 } from "../../game/progression/hobbyMilestones.ts";
-import { missingCraftRuns } from "../../game/crafting.ts";
+import { missingCraftRuns } from "../../game/hobbies/crafting.ts";
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
-import { missingCookingRuns } from "../../game/cooking.ts";
+import { missingCookingRuns } from "../../game/hobbies/cooking.ts";
 import { adoptHobbyPrizeState } from "../../game/progression/hobbyRewards.ts";
 import { prizeDesk } from "../ui/stores/prizeDesk.ts";
 import { notifyScoreLanded } from "../ui/stores/weeklyBoardStore.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
-import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
+import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import type { Adopt } from "./progress.ts";
 import { acceptProgressRevision } from "./progressRevision.ts";
 import {

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { BENCH_X, COURT } from "../../../game/venues/outdoors/dome.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import type { Look } from "../../../game/avatar/look.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";

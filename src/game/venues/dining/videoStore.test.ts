@@ -15,7 +15,7 @@ import {
   SPAWN,
   TRIVIA_SPOT,
 } from "./videoStore.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const area = areaOf(ROOMS["video-store"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

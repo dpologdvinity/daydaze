@@ -3,7 +3,7 @@
 // them. One layout, shared by the room's floor and blockers (rooms.ts), its
 // seats and the client's scene.
 import { HEADPIN_Z, PIT_Z } from "../../minigames/bowling.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** Lane centers across the room; PLAY_LANE is the one you bowl on. */
 export const LANE_XS: readonly number[] = [-3.3, -1.1, 1.1, 3.3];

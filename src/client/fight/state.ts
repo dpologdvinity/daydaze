@@ -1,5 +1,5 @@
 // Shared fight state read by the scene and the lazily loaded fight controls.
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import type {
   Fight,
   FighterIndex,

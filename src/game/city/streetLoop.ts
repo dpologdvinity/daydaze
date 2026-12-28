@@ -1,5 +1,5 @@
 // Shared arc-length street loops: rounded corners, fixed dwell, pooled poses.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 export type StreetPose = {
   x: number;
   z: number;

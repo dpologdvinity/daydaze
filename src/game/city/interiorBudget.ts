@@ -10,7 +10,7 @@
 // The seven Arts District rooms (#671) are not measured yet, so they are
 // priced at the worst measured room.
 // shortcut: measured once, by hand; re-measure when a room's contents change.
-import type { RoomId } from "../roomTypes.ts";
+import type { RoomId } from "../core/roomTypes.ts";
 
 /** Draw calls and triangles. */
 export type Cost = { drawCalls: number; triangles: number };

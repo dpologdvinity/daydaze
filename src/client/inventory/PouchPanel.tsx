@@ -3,7 +3,7 @@
 
 import { Panel } from "../ui/kit/index.ts";
 import { useState, type JSX } from "react";
-import { activeTier } from "../../game/age.ts";
+import { activeTier } from "../../game/core/age.ts";
 import {
   NAMED_STRAIN_IDS,
   NAMED_STRAINS,

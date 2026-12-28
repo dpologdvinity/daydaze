@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { BUILDINGS, type Building } from "../../game/city/layout.ts";
 import { FACADE_RADIUS } from "../../game/city/standIn.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useDetail, useQuality } from "../world/quality.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";

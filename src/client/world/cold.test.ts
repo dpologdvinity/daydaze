@@ -15,7 +15,7 @@ import {
   simulateSneezeOnPlayer,
   type ColdSneezeEvent,
 } from "./cold.ts";
-import { MILD_COLD_MS } from "../../game/cold.ts";
+import { MILD_COLD_MS } from "../../game/health/cold.ts";
 import { playerSpot } from "./playerSpot.ts";
 import { consumeFood } from "../food/store.ts";
 

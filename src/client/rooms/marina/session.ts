@@ -15,7 +15,7 @@ import {
   type FishingSpotId,
   type Trip,
 } from "../../../game/minigames/fishing.ts";
-import { fullCastOdds } from "../../../game/fishJournal.ts";
+import { fullCastOdds } from "../../../game/hobbies/fishJournal.ts";
 import { award } from "../../ui/stores/prizeDesk.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { driving } from "../../world/driving.ts";

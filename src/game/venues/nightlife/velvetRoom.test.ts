@@ -10,7 +10,7 @@ import { hotspotsIn } from "../../hotspots.ts";
 import { NPC_LOOKS } from "../../avatar/look.ts";
 import { ROOMS } from "../../rooms.ts";
 import { seatsIn } from "../../seats.ts";
-import { pointInPolygon, type Vec2 } from "../../walk.ts";
+import { pointInPolygon, type Vec2 } from "../../core/walk.ts";
 import {
   BANQUETTE_AT,
   BANQUETTE_SEAT_Y,

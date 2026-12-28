@@ -6,7 +6,7 @@
 // for free.
 
 import { BUILDINGS, type Building } from "./layout.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** One glowing bulb: world position, size (m) and color. */
 export type Bulb = {

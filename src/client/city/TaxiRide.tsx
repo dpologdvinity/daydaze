@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { onRoad } from "../../game/city/drive.ts";
 import { curbPoint } from "../../game/city/taxi.ts";
 import { cabAtCurb, cabToward, carPose } from "../../game/city/traffic.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { startEngineHum } from "../../audio/worldSounds.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { placePlayer, type Player } from "../world/PlayerController.tsx";

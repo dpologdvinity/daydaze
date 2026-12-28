@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { freshNeeds } from "../../game/food/needs.ts";
-import { JUMP_MIN_STAMINA } from "../../game/stamina.ts";
+import { JUMP_MIN_STAMINA } from "../../game/dance/stamina.ts";
 import {
   getStaminaSnapshot,
   onStaminaChange,

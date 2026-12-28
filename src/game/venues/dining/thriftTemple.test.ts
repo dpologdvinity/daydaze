@@ -17,7 +17,7 @@ import {
   ROUND_RACK_RADIUS,
   SPAWN,
 } from "./thriftTemple.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const area = areaOf(ROOMS["thrift-temple"]);
 const blocked = (at: Vec2) => isBlocked(area, at);

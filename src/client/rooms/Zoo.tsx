@@ -56,7 +56,7 @@ import { RoomSky } from "./shared/RoomSky.tsx";
 import { PortalPads } from "./shared/PortalPads.tsx";
 import type { Player } from "../world/PlayerController.tsx";
 import { tick, zooAnimals, zooView } from "./zoo/session.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import type { LandKind } from "../../game/venues/outdoors/creatures.ts";
 import { playSoundFile } from "../../audio/soundFiles.ts";
 import { nextDelay, pickCall } from "../../game/venues/outdoors/zooSounds.ts";

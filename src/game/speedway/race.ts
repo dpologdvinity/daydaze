@@ -3,7 +3,7 @@
 // immutable; every step returns a new Race. The player is always car 0 with id
 // "player".
 
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   stepCar,
   type CarInput,

@@ -10,7 +10,7 @@ import {
   isCourierResult,
   type CourierResult,
 } from "../../game/city/courier.ts";
-import { mayEnter } from "../../game/age.ts";
+import { mayEnter } from "../../game/core/age.ts";
 import { schedule } from "../../game/events/events.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";

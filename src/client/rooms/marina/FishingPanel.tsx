@@ -11,7 +11,7 @@ import {
   type Catch,
   type FishingSpotId,
 } from "../../../game/minigames/fishing.ts";
-import { fishProgress } from "../../../game/fishJournal.ts";
+import { fishProgress } from "../../../game/hobbies/fishJournal.ts";
 import { fishJournalDesk } from "./fishJournalDesk.ts";
 import { collectionsBook } from "../../ui/stores/collectionsBook.ts";
 import { driving } from "../../world/driving.ts";

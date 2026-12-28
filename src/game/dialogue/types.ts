@@ -2,7 +2,7 @@
 // placeholder ids, plus the shapes of lines, conditions and role banks. The id
 // lists are the single source; the union types derive from them.
 
-import type { ContentTier } from "../age.ts";
+import type { ContentTier } from "../core/age.ts";
 
 /** Every NPC role with a line bank; LINE_BANKS in index.ts must cover each. */
 export const ROLE_IDS = [

@@ -7,7 +7,7 @@ import {
   type CarMeetJournal,
 } from "../../game/city/carMeets.ts";
 import type { ParkedCar } from "../../game/city/drive.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { formatWait } from "../../game/events/events.ts";
 import { playerSpot } from "../world/playerSpot.ts";
 import { driving } from "../world/driving.ts";

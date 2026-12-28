@@ -8,7 +8,7 @@ import {
   PULSE_DECOR,
 } from "../../../game/venues/nightlife/pulseDecor.ts";
 import { Color } from "three";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Footings } from "../shared/Footings.tsx";
 import { Prop } from "../shared/Prop.tsx";

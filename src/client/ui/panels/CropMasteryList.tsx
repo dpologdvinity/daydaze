@@ -1,6 +1,6 @@
 // The shared crop journal: harvest milestones and rare varieties from the
 // actual farm/garden saves, shown at the venues and in Collections.
-import type { CropMastery } from "../../../game/cropMastery.ts";
+import type { CropMastery } from "../../../game/hobbies/cropMastery.ts";
 import { CROP_MILESTONES } from "../../../game/progression/hobbyMilestones.ts";
 import type { JSX } from "react";
 

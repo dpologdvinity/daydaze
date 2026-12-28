@@ -6,7 +6,7 @@ import {
   clockSynced,
   resetServerClock,
   wallSeconds,
-} from "../../game/clock.ts";
+} from "../../game/core/clock.ts";
 import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {

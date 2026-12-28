@@ -1,7 +1,7 @@
 // The `Look.hair` code's catalogs and its decoder (#249). They live apart
 // from hair.ts so look.ts can validate a code without importing the per-style
 // fits (which need look.ts's styles): hair.ts builds on this module.
-import { isColor } from "../color.ts";
+import { isColor } from "../core/color.ts";
 
 /** Curl types, Andre Walker's scale: 1 straight, 2 wavy, 3 curly, 4 coily. */
 export const CURLS = [

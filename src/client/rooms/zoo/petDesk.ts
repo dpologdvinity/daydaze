@@ -2,7 +2,7 @@
 // the saved pet in here and installs `act`, which applies a change to the
 // save (the panel never touches the save itself).
 import { playSoundFile } from "../../../audio/soundFiles.ts";
-import type { PetShow, Trick } from "../../../game/petTraining.ts";
+import type { PetShow, Trick } from "../../../game/hobbies/petTraining.ts";
 import type { PetSave } from "../../../game/venues/outdoors/pet.ts";
 import { createStore } from "../shared/store.ts";
 

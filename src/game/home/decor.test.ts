@@ -19,12 +19,12 @@ import {
   type Furniture,
 } from "./decor.ts";
 import { homeSolids } from "./decorSolids.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 import { homeSeats } from "../seats.ts";
 import { seatSolidsOf } from "../seatSolids.ts";
 import { createWalker, SIM_STEP } from "../walker.ts";
 import { stepWalker3D } from "../walker3d.ts";
-import type { WalkArea } from "../areaTypes.ts";
+import type { WalkArea } from "../core/areaTypes.ts";
 
 test("the starter catalog has named pieces with sizes in grid cells", () => {
   const ids = typedKeys(FURNITURE_CATALOG);

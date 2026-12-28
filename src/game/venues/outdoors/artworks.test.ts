@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { ARTWORKS, artworkUrl, fitInside } from "./artworks.ts";
-import { typedKeys } from "../../typed.ts";
+import { typedKeys } from "../../core/typed.ts";
 
 const ids = typedKeys(ARTWORKS);
 

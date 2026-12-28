@@ -3,8 +3,8 @@
 // in a crash and box-in. One chase in every 40-minute slot, at a different
 // minute each time, timed so it never clashes with the bank heist. Pure and
 // deterministic on the clock.
-import type { Vec2 } from "../walk.ts";
-import { secondsSince } from "../clock.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { secondsSince } from "../core/clock.ts";
 import { hash } from "./hash.ts";
 import { heistOffset } from "./heist.ts";
 import { ROAD_NODES } from "./layout.ts";

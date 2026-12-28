@@ -1,5 +1,5 @@
 // Non-graphic injury recovery and hospital treatment, on the wall clock.
-import { isRecord } from "../typed.ts";
+import { isRecord } from "../core/typed.ts";
 import { spend } from "../economy/wallet.ts";
 
 export type Injury = { endsAt: number | null };

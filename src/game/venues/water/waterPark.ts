@@ -2,7 +2,7 @@
 // the wave pool and slide tower placement, the three slides' paths, and
 // sampling a rider's position along a path. Meters, y up.
 
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** A point in meters, y up. */
 export type Vec3 = readonly [x: number, y: number, z: number];

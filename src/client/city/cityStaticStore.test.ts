@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import type { Seat } from "../../game/seats.ts";
-import type { SolidVolume } from "../../game/solids.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
 import { act, mountR3f } from "../testing/mountR3f.test.ts";
 import {
   collectCityDynamicSolids,

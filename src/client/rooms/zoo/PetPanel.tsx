@@ -22,7 +22,7 @@ import {
   TRICKS,
   TRICK_LABEL,
   type Trick,
-} from "../../../game/petTraining.ts";
+} from "../../../game/hobbies/petTraining.ts";
 import { PetTrainingRecord } from "../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk } from "./petDesk.ts";
 

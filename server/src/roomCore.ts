@@ -15,7 +15,7 @@ import { validateLook, type Look } from "../../src/game/avatar/look.ts";
 import { walkInVenueAt } from "../../src/game/city/walkIns.ts";
 import { isRoomId, ROOMS, type RoomId } from "../../src/game/rooms.ts";
 import { isValidDisplayName } from "../../src/game/save.ts";
-import { clampToWalkable, type Vec2 } from "../../src/game/walk.ts";
+import { clampToWalkable, type Vec2 } from "../../src/game/core/walk.ts";
 import {
   CLOSE_CODES,
   decodeClientMessage,

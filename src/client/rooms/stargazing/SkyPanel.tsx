@@ -6,7 +6,7 @@ import {
   SKY_TARGETS,
   skyAvailable,
   skyComplete,
-} from "../../../game/stargazing.ts";
+} from "../../../game/events/stargazing.ts";
 import {
   cityDate,
   cityHour,

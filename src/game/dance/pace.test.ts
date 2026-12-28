@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { paceBoost, soberMeters } from "../effects/substances.ts";
-import { RUN_SPEED, SPRINT_SPEED } from "../stamina.ts";
-import { WALK_SPEED } from "../walk.ts";
+import { RUN_SPEED, SPRINT_SPEED } from "./stamina.ts";
+import { WALK_SPEED } from "../core/walk.ts";
 import { naturalPace } from "./clips.ts";
 import { MAX_TEMPO, needsRun } from "./stride.ts";
 import {

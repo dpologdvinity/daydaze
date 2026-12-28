@@ -5,7 +5,7 @@ import { areaOf, isBlocked } from "./area.ts";
 import { CHAT_RING, CHAT_SPOTS } from "./chatSpots.ts";
 import { isRoomId, ROOMS } from "./rooms.ts";
 import { seatsIn } from "./seats.ts";
-import { pointInPolygon } from "./walk.ts";
+import { pointInPolygon } from "./core/walk.ts";
 
 test("every venue huddle stands on open floor, clear of seats and the way in", () => {
   let spots = 0;

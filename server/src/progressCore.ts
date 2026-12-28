@@ -4,7 +4,7 @@
 // numbers that feed the weekly boards. Pure: the D1 adapter lives in
 // progressStore.ts.
 
-import { mayEnter } from "../../src/game/age.ts";
+import { mayEnter } from "../../src/game/core/age.ts";
 import {
   cleanChallenges,
   completeChallenge,

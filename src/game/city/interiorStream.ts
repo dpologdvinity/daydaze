@@ -12,7 +12,7 @@
 // so a swinging camera or a step on the edge of the range never mounts and
 // unmounts it in a loop. Pure: the client feeds it the camera and calls it a
 // few times a second; it allocates only when the mounted set changes.
-import type { RoomId } from "../roomTypes.ts";
+import type { RoomId } from "../core/roomTypes.ts";
 import { WALK_INS, walkInVenueAt, type WalkIn } from "./walkIns.ts";
 
 /** A new room mounts when an opening in view is this near the camera (m). */

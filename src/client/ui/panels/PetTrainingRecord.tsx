@@ -1,7 +1,11 @@
 // The pet's permanent records, shared by the zoo and Collections.
 import type { JSX } from "react";
 import type { PetSave } from "../../../game/venues/outdoors/pet.ts";
-import { petRibbon, TRICKS, TRICK_LABEL } from "../../../game/petTraining.ts";
+import {
+  petRibbon,
+  TRICKS,
+  TRICK_LABEL,
+} from "../../../game/hobbies/petTraining.ts";
 
 export function PetTrainingRecord({ pet }: { pet: PetSave }): JSX.Element {
   const { training } = pet;

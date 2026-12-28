@@ -2,7 +2,7 @@
 // the boardwalk's planks, beach sand, park lawns, gravel yards or puddles. Pure.
 import { BOARDWALK, CITY_SURFACES, PARK, WATER_Z } from "./layout.ts";
 import { DOG_PARK, MARKET_GREEN, PATH_EW, PATH_NS } from "./park.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export type Ground =
   "pavement" | "wood" | "sand" | "grass" | "gravel" | "puddle";

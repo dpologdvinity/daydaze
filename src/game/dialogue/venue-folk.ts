@@ -4,7 +4,7 @@
 // written for its venue and tagged `when: { venue }` where a role serves two
 // rooms. Read through `pickLine`, never directly.
 
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 import { SITUATION_IDS, type LineEntry, type RoleBank } from "./types.ts";
 
 /** Tags every plain line of `bank` with `venue`, so it is said only there. */

@@ -1,6 +1,11 @@
 // The client's age-tier switch: `ADULT_OK` gates every 18+ venue and effect.
 // It must be the first import in main.tsx.
-import { activeTier, allows, contentTier, setActiveTier } from "../game/age.ts";
+import {
+  activeTier,
+  allows,
+  contentTier,
+  setActiveTier,
+} from "../game/core/age.ts";
 import { readFlags } from "./flags.ts";
 
 // No production build may run the adult tier: until the server-side age check

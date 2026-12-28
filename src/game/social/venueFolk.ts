@@ -10,7 +10,7 @@ import { SIDEWALK_HEIGHT } from "../city/ground.ts";
 import { DEFAULT_LOOK, type Look } from "../avatar/look.ts";
 import { encodeWear } from "../avatar/wardrobe.ts";
 import type { RoomId } from "../rooms.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** The standing holds venue folk use, all STILL_CLIPS ids. */
 export const STANDING_HOLDS = [

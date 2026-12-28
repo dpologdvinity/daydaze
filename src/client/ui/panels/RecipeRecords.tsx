@@ -5,7 +5,7 @@ import {
   RECIPE_IDS,
   RECIPES,
   type CookingSave,
-} from "../../../game/cooking.ts";
+} from "../../../game/hobbies/cooking.ts";
 
 export function RecipeRecords({
   cooking,

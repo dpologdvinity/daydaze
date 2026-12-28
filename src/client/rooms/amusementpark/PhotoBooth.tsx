@@ -9,10 +9,10 @@ import {
   BOOTH_DEPTH,
   BOOTH_WIDTH,
   nearBooth,
-} from "../../../game/photoBooth.ts";
+} from "../../../game/avatar/photoBooth.ts";
 import { areaOf } from "../../../game/area.ts";
 import { ROOMS } from "../../../game/rooms.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import {
   boothProximity,
   leaveBoothRoom,

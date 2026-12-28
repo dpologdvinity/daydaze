@@ -15,7 +15,7 @@ import {
 import { djBank } from "../dialogue/dj.ts";
 import { regularBank } from "../dialogue/regular.ts";
 import { ROOMS } from "../rooms.ts";
-import { isOneOf, must } from "../typed.ts";
+import { isOneOf, must } from "../core/typed.ts";
 
 const at = (iso: string) => Date.parse(iso);
 const night = (id: string) => must(CLUB_NIGHTS.find((n) => n.id === id));

@@ -14,7 +14,7 @@ import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import type { TrafficHit } from "../../game/city/traffic.ts";
 import type { HeistFrame } from "../../game/city/heist.ts";
 import type { ChaseFrame } from "../../game/city/chase.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { mountedWalkers } from "../world/cold.ts";
 import { TIME_SCALE } from "../timeScale.ts";
 

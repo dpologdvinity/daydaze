@@ -15,7 +15,7 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { Suspense, useEffect, useMemo } from "react";
 import { hotspotsIn, type MinigameId } from "../../game/hotspots.ts";
 import { DEFAULT_LOOK, NPC_LOOKS } from "../../game/avatar/look.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import {
   BANQUETTE_AT,

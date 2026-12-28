@@ -18,7 +18,7 @@
 //     writes <dir>/README.md: a grid of <dir>/*.{png,jpg} with <dir>/stats.jsonl numbers;
 //     with a base URL, prints the grid with absolute links instead (run summary, PR comment)
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { mayEnter } from "../../src/game/age.ts";
+import { mayEnter } from "../../src/game/core/age.ts";
 import { BUILDINGS } from "../../src/game/city/layout.ts";
 import { spotFor } from "../../src/game/city/spots.ts";
 import { ROOMS, isRoomId } from "../../src/game/rooms.ts";

@@ -88,7 +88,7 @@ import {
   coldStage,
   symptomsSuppressed,
   tissueReady,
-} from "../../../game/cold.ts";
+} from "../../../game/health/cold.ts";
 import { coldDesk } from "../../world/cold.ts";
 import { ADULT_OK } from "../../adult.ts";
 import {
@@ -129,7 +129,7 @@ import {
   packsFor,
 } from "./anims.ts";
 import { IDLE_SLOT_SECONDS, idleSlot } from "../../../game/dance/idlePlan.ts";
-import { gazeTurn, portraitAmount } from "../../../game/cameraZoom.ts";
+import { gazeTurn, portraitAmount } from "../../../game/core/cameraZoom.ts";
 import {
   pickTransition,
   postureOf,

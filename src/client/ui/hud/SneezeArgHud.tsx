@@ -5,8 +5,8 @@ import {
   stepSneezeArg,
   type ArgChoiceTone,
   type SneezeArg,
-} from "../../../game/coldArgs.ts";
-import { coldRoll } from "../../../game/cold.ts";
+} from "../../../game/health/coldArgs.ts";
+import { coldRoll } from "../../../game/health/cold.ts";
 import { Panel } from "../kit/index.ts";
 
 export function SneezeArgHud({

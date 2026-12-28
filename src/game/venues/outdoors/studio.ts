@@ -3,7 +3,7 @@
 // the panel) and play its eight notes from the panel or the keys 1 to 8.
 // One layout, shared by the room's floor and blockers (rooms.ts) and the
 // client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

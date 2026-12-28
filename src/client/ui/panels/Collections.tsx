@@ -13,9 +13,9 @@ import {
   setProgress,
   stickers,
 } from "../../../game/economy/collections.ts";
-import type { CraftSave } from "../../../game/crafting.ts";
+import type { CraftSave } from "../../../game/hobbies/crafting.ts";
 import { CraftRecords } from "./CraftRecords.tsx";
-import type { CookingSave } from "../../../game/cooking.ts";
+import type { CookingSave } from "../../../game/hobbies/cooking.ts";
 import { RecipeRecords } from "./RecipeRecords.tsx";
 import type { PetSave } from "../../../game/venues/outdoors/pet.ts";
 import { PetTrainingRecord } from "./PetTrainingRecord.tsx";
@@ -34,9 +34,9 @@ import {
   fishProgress,
   fullCastOdds,
   type FishJournal,
-} from "../../../game/fishJournal.ts";
+} from "../../../game/hobbies/fishJournal.ts";
 import { FISHING_SPOTS } from "../../../game/minigames/fishing.ts";
-import { typedKeys } from "../../../game/typed.ts";
+import { typedKeys } from "../../../game/core/typed.ts";
 import type { Bests } from "../../../game/economy/prizes.ts";
 import { ROOMS, type RoomId } from "../../../game/rooms.ts";
 import {
@@ -44,7 +44,7 @@ import {
   PHOTO_SETS,
   PHOTO_SET_XP,
   type PhotoAssignmentId,
-} from "../../../game/photoAssignments.ts";
+} from "../../../game/photo/photoAssignments.ts";
 import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../../albumSnaps.ts";
 
 const setOpen = (open: boolean) => collectionsBook.set({ open });

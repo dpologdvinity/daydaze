@@ -4,7 +4,7 @@
 // directory of places per neighborhood, and today's challenges.
 
 import { meetAt } from "../../../game/city/carMeets.ts";
-import { wallSeconds } from "../../../game/clock.ts";
+import { wallSeconds } from "../../../game/core/clock.ts";
 import { COURIER_DROPS, COURIER_PICKUPS } from "../../../game/city/courier.ts";
 import { courierDesk } from "../../city/courierDesk.ts";
 import { EventCalendar } from "./EventCalendar.tsx";

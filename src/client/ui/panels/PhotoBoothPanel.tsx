@@ -10,7 +10,7 @@ import {
   BOOTH_POSES,
   shutterDue,
   type BoothPose,
-} from "../../../game/photoBooth.ts";
+} from "../../../game/avatar/photoBooth.ts";
 import { readFlags } from "../../flags.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { HumanDoll } from "../../avatar/human/HumanDoll.tsx";

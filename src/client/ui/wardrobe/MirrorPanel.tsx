@@ -16,7 +16,7 @@ import {
   type ColorFamily,
   type Style,
 } from "../../../game/avatar/closet.ts";
-import { activeTier, allows } from "../../../game/age.ts";
+import { activeTier, allows } from "../../../game/core/age.ts";
 import {
   JEWELRY,
   JEWELRY_GROUPS,

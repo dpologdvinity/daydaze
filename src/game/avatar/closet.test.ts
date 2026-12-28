@@ -1,6 +1,6 @@
 // The closet's scaling tools: style tags, name search, favorites and saved
 // outfits, and the cleaning that keeps old or tampered saves loading.
-import { setActiveTier } from "../age.ts";
+import { setActiveTier } from "../core/age.ts";
 import { DEFAULT_BODY } from "./body.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";

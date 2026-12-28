@@ -3,8 +3,8 @@
 // along the back wall, booths down the west side, the jukebox in the east
 // corner and the skaters' loop through the middle. Its door and spawn are
 // the food interiors' (food/interiors.ts), like Kamayan Hall's.
-import type { Vec2 } from "../../walk.ts";
-import { vec2 } from "../../typed.ts";
+import type { Vec2 } from "../../core/walk.ts";
+import { vec2 } from "../../core/typed.ts";
 
 export const FLOOR_BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 5.6 } as const;
 

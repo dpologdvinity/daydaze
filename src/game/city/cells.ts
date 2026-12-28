@@ -1,6 +1,6 @@
 // The city is cut into 64 m cells; the renderer streams the ones near the
 // player. Cells are indexed from the south-west corner of the city bounds.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { CITY_BOUNDS, type Neighborhood } from "./layout.ts";
 
 export { CELL_SIZE, VIEW_RADIUS } from "./tuning.ts";

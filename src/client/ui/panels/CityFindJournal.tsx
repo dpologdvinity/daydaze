@@ -6,7 +6,7 @@ import {
   FIND_DISTRICTS,
   FIND_SETS,
 } from "../../../game/city/finds.ts";
-import { typedKeys } from "../../../game/typed.ts";
+import { typedKeys } from "../../../game/core/typed.ts";
 import type { Neighborhood } from "../../../game/city/buildingTypes.ts";
 
 export function CityFindJournal({

@@ -3,8 +3,8 @@
 // lechon carving station on the west wall, and a videoke corner in the
 // east. Its door and spawn are the food interiors' (food/interiors.ts), so
 // the street storefront lands you in the same place.
-import type { Vec2 } from "../../walk.ts";
-import { vec2 } from "../../typed.ts";
+import type { Vec2 } from "../../core/walk.ts";
+import { vec2 } from "../../core/typed.ts";
 
 export const FLOOR_BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 5.6 } as const;
 

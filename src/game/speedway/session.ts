@@ -21,7 +21,7 @@ import {
   type Traffic,
 } from "../city/traffic.ts";
 import { TANK_RANGE } from "../city/gasStations.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { stepBumpers, type Bumper } from "./bumper.ts";
 import { type BotSkill } from "./bots.ts";
 import { createRace, standings, stepRace, type Race } from "./race.ts";

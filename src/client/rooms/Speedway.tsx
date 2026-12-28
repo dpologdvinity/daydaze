@@ -31,7 +31,7 @@ import {
   bankRoll,
   type Track,
 } from "../../game/speedway/track.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import {
   driving,
   releaseControls,
@@ -70,7 +70,7 @@ import { pinkSlipDesk } from "./speedway/pinkSlipDesk.ts";
 import { RaceTrack } from "./speedway/Track.tsx";
 import { Prop } from "./shared/Prop.tsx";
 import { TrophyPlinth } from "./shared/TrophyPlinth.tsx";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 
 /** The Turbine Trophy (Meshy, 34 cm) fitted at 2.6x on a podium plinth on the
  * apron, between the race spots and the grandstand. */

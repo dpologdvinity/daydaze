@@ -4,7 +4,7 @@
 // to the reef. One layout shared by the room's floor (rooms.ts), the player's
 // swim state (PlayerController) and the client's scene. Pure.
 
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The waterline: sand is at z >= SHORE_Z, the sea beyond it (smaller z). */
 export const SHORE_Z = 3;

@@ -4,7 +4,7 @@
 // validates it.
 import { walkInArrival } from "../game/city/walkIns.ts";
 import { isRoomId, type RoomId } from "../game/rooms.ts";
-import type { Spawn } from "../game/roomTypes.ts";
+import type { Spawn } from "../game/core/roomTypes.ts";
 import { isValidDisplayName } from "../game/save.ts";
 import { isNetworkId } from "./networkProtocol.ts";
 

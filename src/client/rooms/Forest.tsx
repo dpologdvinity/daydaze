@@ -32,7 +32,7 @@ import {
   type TreeId,
 } from "../../game/venues/outdoors/forest.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { surface } from "../city/worldTexture.ts";
 import { WanderingCreature } from "../creatures/Wanderer.tsx";
 import type { Player } from "../world/PlayerController.tsx";

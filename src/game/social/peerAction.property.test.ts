@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
-import { setActiveTier } from "../age.ts";
+import { setActiveTier } from "../core/age.ts";
 import { MOODS, type Mood } from "../avatar/look.ts";
 import { RIMS, TINTS, UNDERGLOWS, WRAPS, type CarMods } from "../city/drive.ts";
 import { DANCE_MOVE_IDS, type DanceMoveId } from "../dance/moves.ts";

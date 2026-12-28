@@ -6,7 +6,7 @@ import { playerSpot } from "../world/playerSpot.ts";
 import { useFrame } from "@react-three/fiber";
 import { DEFAULT_LOOK } from "../../game/avatar/look.ts";
 import { reactionClip, type ReactionId } from "../../game/social/reactions.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { fighting } from "./state.ts";
 import { npcFightReaction } from "./npcPose.ts";

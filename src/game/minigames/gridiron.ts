@@ -1,7 +1,7 @@
 // The Gridiron: an American football field on the Fairground forecourt, the
 // end zone and its yellow goalposts at the north, stands round it; field
 // goals are kicked from the hash marks further and further out.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** The goal line's middle: field space's origin (fieldGoal.ts). */
 export const GOAL: Vec2 = [0, -9];

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CITY_AREA, CITY_SURFACES, PROPS } from "./layout.ts";
 import { FURNITURE } from "./dressing.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { STREET_PROPS } from "./meshyStreet.ts";
 
 const models = [

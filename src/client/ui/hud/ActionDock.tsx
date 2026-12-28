@@ -22,7 +22,7 @@ import {
   type JSX,
   type ReactNode,
 } from "react";
-import { dockSlots, layoutActions } from "../../../game/dockActions.ts";
+import { dockSlots, layoutActions } from "../../../game/travel/dockActions.ts";
 import { Button, Count, Sheet, usePhoneLayout } from "../kit/index.ts";
 
 type Spec = {

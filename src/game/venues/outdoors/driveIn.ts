@@ -2,7 +2,7 @@
 // rows facing a giant screen, a chrome walk-up diner window, picnic tables
 // and a carhop on skates. One layout, shared by the room's floor and
 // blockers (rooms.ts), its seats and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [

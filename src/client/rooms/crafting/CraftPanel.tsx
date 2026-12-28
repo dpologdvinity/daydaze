@@ -10,7 +10,7 @@ import {
   CRAFT_SECONDS,
   type CraftId,
   type CraftRun,
-} from "../../../game/crafting.ts";
+} from "../../../game/hobbies/crafting.ts";
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import { GLAZES } from "../../../game/minigames/pottery.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";

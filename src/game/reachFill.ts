@@ -2,7 +2,7 @@
 // own radius-aware `isBlocked`, so a body-width walker must fit through every
 // gap. Venue tests use it to prove a route from the spawn stays open.
 import { type WalkArea, clampToArea, isBlocked } from "./area.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 
 const STEP = 0.2;
 

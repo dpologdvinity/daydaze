@@ -2,7 +2,7 @@
 // that runs back from the avenue between the club blocks. One layout,
 // shared by the room's floor and blockers (rooms.ts), its seats, its
 // minigame spot and the client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The walkable floor: the container stage at the back (z = -6.5), the
  * alley door at the front. */
