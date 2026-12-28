@@ -48,7 +48,7 @@ export const REAL_CITY_CHUNKS: readonly RealCityChunkCost[] = [
   { key: "-4,-3", cx: -224, cz: -160, radius: 49.3, tris: 9800, calls: 6 },
   { key: "-4,-4", cx: -224, cz: -224, radius: 51.9, tris: 16500, calls: 5 },
   { key: "-4,-5", cx: -224, cz: -288, radius: 29.8, tris: 6356, calls: 3 },
-  { key: "-4,0", cx: -224, cz: 32, radius: 45.4, tris: 8290, calls: 6 },
+  { key: "-4,0", cx: -224, cz: 32, radius: 45.4, tris: 8270, calls: 6 },
   { key: "-4,1", cx: -224, cz: 96, radius: 43.5, tris: 8780, calls: 6 },
   { key: "-4,2", cx: -224, cz: 160, radius: 53.9, tris: 13308, calls: 6 },
   { key: "-4,3", cx: -224, cz: 224, radius: 74.8, tris: 77478, calls: 6 },
