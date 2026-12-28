@@ -212,9 +212,12 @@ function blob(
   ry: number,
   color: readonly number[],
   a: number,
+  angle = 0,
 ) {
   ctx.save();
   ctx.translate(x * SIZE, y * SIZE);
+  // a tilted ellipse (blush follows the cheekbone up toward the temple)
+  if (angle) ctx.rotate(angle);
   ctx.scale(1, ry / rx);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * SIZE);
   g.addColorStop(0, rgba(color, a));
@@ -344,19 +347,20 @@ function paintSkinDetails(
       if (bags) {
         // the crease under the pouch
         ctx.save();
-        ctx.filter = "blur(3px)";
-        ctx.strokeStyle = rgba(shade, 0.75);
-        ctx.lineWidth = 0.006 * SIZE;
+        // soft and short: a drawn arc under the eye reads as a line
+        ctx.filter = "blur(7px)";
+        ctx.strokeStyle = rgba(shade, 0.4);
+        ctx.lineWidth = 0.009 * SIZE;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.ellipse(
           e[0] * SIZE,
           (e[1] + 0.03) * SIZE,
-          0.05 * SIZE,
-          0.028 * SIZE,
+          0.046 * SIZE,
+          0.026 * SIZE,
           0,
-          0.15 * Math.PI,
-          0.85 * Math.PI,
+          0.25 * Math.PI,
+          0.75 * Math.PI,
         );
         ctx.stroke();
         ctx.restore();
@@ -439,21 +443,33 @@ function paintScar(
   marks: Marks,
   skin: readonly number[],
   makeup: Makeup,
+  brow: BrowDesign,
 ) {
-  const { lEye, mouthL } = marks;
+  const { mouthL } = marks;
   if (makeup.scar === "none") return;
   {
-    const pale = mixRgb(skin, [255, 236, 226], 0.55);
-    const edge = skin.map((v) => v * 0.8);
+    // healed scar tissue: no hair, no pigment marks, lighter than the skin
+    // around it and pinkish on fair skin (where plain cream would vanish);
+    // the darker edge is the small step where the skin dips
+    const deep = Math.max(0, Math.min(1, (200 - skin[0]) / 110));
+    const pale = mixRgb(
+      mixRgb(skin, [255, 236, 226], 0.55),
+      [238, 168, 160],
+      0.3 * (1 - deep),
+    );
+    const edge = skin.map((v) => v * 0.72);
+    const [bx, by] = browPoint(marks.lLidUpper, brow, 0.62);
     const lines: Record<
       Exclude<Makeup["scar"], "none">,
       [number, number, number, number]
     > = {
+      // through the brow's center line a little past its arch, long enough
+      // to clear the hairs on both sides whatever the brow's thickness
       brow: [
-        lEye[0] + 0.028,
-        lEye[1] - 0.085,
-        lEye[0] + 0.034,
-        lEye[1] - 0.064,
+        bx - 0.002,
+        by - brow.thickness * 0.7 - 0.004,
+        bx + 0.004,
+        by + brow.thickness * 0.7 + 0.004,
       ],
       cheek: [
         marks.lCheek[0] - 0.035,
@@ -465,21 +481,26 @@ function paintScar(
       lip: [0.512, mouthL[1] - 0.026, 0.514, mouthL[1] - 0.008],
     };
     const [x0, y0, x1, y1] = lines[makeup.scar];
+    const line = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.moveTo((x0 + dx) * SIZE, (y0 + dy) * SIZE);
+      ctx.lineTo((x1 + dx) * SIZE, (y1 + dy) * SIZE);
+      ctx.stroke();
+    };
     ctx.save();
     ctx.lineCap = "round";
+    // bare skin first: a scar through the brow has no hairs on it
+    ctx.filter = "blur(0.6px)";
+    ctx.strokeStyle = rgba(skin, 1);
+    ctx.lineWidth = 0.007 * SIZE;
+    line(0, 0);
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = rgba(edge, 0.45);
+    ctx.strokeStyle = rgba(edge, 0.6);
+    ctx.lineWidth = 0.0045 * SIZE;
+    line(0.0015, 0.0012);
+    ctx.strokeStyle = rgba(pale, 0.85);
     ctx.lineWidth = 0.0035 * SIZE;
-    ctx.beginPath();
-    ctx.moveTo((x0 + 0.0015) * SIZE, (y0 + 0.001) * SIZE);
-    ctx.lineTo((x1 + 0.0015) * SIZE, (y1 + 0.001) * SIZE);
-    ctx.stroke();
-    ctx.strokeStyle = rgba(pale, 0.8);
-    ctx.lineWidth = 0.003 * SIZE;
-    ctx.beginPath();
-    ctx.moveTo(x0 * SIZE, y0 * SIZE);
-    ctx.lineTo(x1 * SIZE, y1 * SIZE);
-    ctx.stroke();
+    line(0, 0);
     ctx.restore();
   }
 }
@@ -635,7 +656,7 @@ const LINER: Record<
   winged: [0.0055, 0.022, 1.5],
   smoky: [0.011, 0.012, 5],
   graphic: [0.012, 0.045, 0.5],
-  bold: [0.009, 0.018, 1],
+  bold: [0.011, 0, 1],
   cat: [0.007, 0.042, 1],
   puppy: [0.006, 0.02, 1],
   rimmed: [0.005, 0.008, 1],
@@ -660,7 +681,7 @@ function paintLiner(
   // puppy liner's wing follows the lower lid down instead of flicking up;
   // the floating line has no lash-line stroke at all
   if (style !== "floating") {
-    path(ctx, winged(lid, wing, style === "puppy" ? -0.5 : 0.75));
+    path(ctx, winged(lid, wing, style === "puppy" ? -0.9 : 0.75));
     ctx.stroke();
   }
   // rimmed: the lower lash line too, meeting the upper at the outer corner
@@ -770,63 +791,148 @@ function paintLowerLiner(
   ctx.restore();
 }
 
+/** A point on the brow's center line, `t` from the inner end (0) to the tail
+ * (1): from just above the inner corner, arching, past the outer end. Shared
+ * by the brow painter and the scar that cuts through the brow. */
+function browPoint(
+  lid: readonly [number, number][],
+  shape: BrowDesign,
+  t: number,
+): [number, number] {
+  const inner = lid[0];
+  const outer = lid[lid.length - 1];
+  const out = Math.sign(outer[0] - inner[0]) || 1;
+  const reach = shape.reach ?? 1;
+  const x =
+    inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
+  const lidY = inner[1] + (outer[1] - inner[1]) * t;
+  return [x, lidY - browRise(shape, t)];
+}
+
 function paintBrow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
   shape: BrowDesign,
   rand: () => number,
+  skin: readonly number[],
   colorOverride?: string,
 ) {
   const { thickness: thick, color } = shape;
-  const ink = hexRgb(colorOverride ?? color);
+  // the designs' inks are dark browns picked against fair skin; on deep skin
+  // they sit within a few values of it and the brow vanishes, so the ink is
+  // pushed toward black until it clears the skin by a margin, and the hairs'
+  // highlight comes up so the hair still has grain
+  const lum = (c: readonly number[]) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const chosen = hexRgb(colorOverride ?? color);
+  const short = Math.max(0, lum(chosen) - (lum(skin) - 70));
+  const ink = mixRgb(chosen, [8, 5, 6], Math.min(0.85, short / 70));
+  // 0 on fair skin, 1 on the deepest tones: drives how much the brow relies
+  // on hair sheen instead of darkness to read against the skin
+  const deep = Math.min(1, Math.max(0, (110 - lum(skin)) / 80));
   const n = lid.length;
   const inner = lid[0];
   const outer = lid[n - 1];
   const out = Math.sign(outer[0] - inner[0]) || 1;
   // brow line: from just above the inner corner, arching, past the outer end
-  const reach = shape.reach ?? 1;
-  const pt = (t: number): [number, number] => {
-    const x =
-      inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
-    const lidY = inner[1] + (outer[1] - inner[1]) * t;
-    return [x, lidY - browRise(shape, t)];
-  };
+  const pt = (t: number) => browPoint(lid, shape, t);
   ctx.save();
   ctx.lineCap = "round";
-  // soft fill under the hairs
-  ctx.filter = "blur(3px)";
-  ctx.strokeStyle = rgba(ink, 0.35);
-  for (let i = 0; i <= 20; i++) {
-    const t = i / 20;
-    const [x, y] = pt(t);
-    const w = thick * (1 - 0.65 * t) * SIZE;
-    ctx.lineWidth = w;
+  // soft fill under the hairs: one ribbon polygon per pass (overlapping round
+  // strokes would stack their alpha into a solid bar). A wide faint pass
+  // gives the body, a narrower denser one the core; both thin toward the tail.
+  const fill = (blur: number, widthScale: number, alpha: number) => {
+    ctx.filter = `blur(${blur}px)`;
+    ctx.fillStyle = rgba(ink, alpha);
+    const top: [number, number][] = [];
+    const bottom: [number, number][] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const [x, y] = pt(t);
+      const [x2, y2] = pt(Math.min(1, t + 0.04));
+      const [x1, y1] = pt(Math.max(0, t - 0.04));
+      // unit normal of the brow line at t
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const nx = -(y2 - y1) / len;
+      const ny = (x2 - x1) / len;
+      // the tail tapers to a point
+      const half = (thick * widthScale * (1 - 0.9 * t ** 2) * SIZE) / 2;
+      top.push([x * SIZE + nx * half, y * SIZE + ny * half]);
+      bottom.push([x * SIZE - nx * half, y * SIZE - ny * half]);
+    }
     ctx.beginPath();
-    ctx.moveTo(x * SIZE, y * SIZE);
-    const [x2, y2] = pt(Math.min(1, t + 0.05));
-    ctx.lineTo(x2 * SIZE, y2 * SIZE);
-    ctx.stroke();
-  }
+    top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    for (let i = bottom.length - 1; i >= 0; i--)
+      ctx.lineTo(bottom[i][0], bottom[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  };
+  fill(2.5, 1.05, 0.3 + deep * 0.15);
+  fill(1.4, 0.65, 0.2 + deep * 0.12);
   ctx.filter = "none";
-  // individual hairs: upward at the front, sweeping outward along the tail
-  for (let i = 0; i < 90; i++) {
+  // fine hairs, each a tapered sliver: upward at the front, sweeping outward
+  // along the tail. Hairs near the top edge are lighter and the strand color
+  // drifts a little around the brow ink so the brow reads as hair, not pen.
+  const light = mixRgb(ink, [255, 245, 235], 0.25 + deep * 0.4);
+  // hair count follows the brow's area, so a bushy brow is not solid and a
+  // thin one is not bare
+  const hairs = Math.min(480, Math.max(260, Math.round((thick / 0.014) * 260)));
+  for (let i = 0; i < hairs; i++) {
     const t = rand();
     const [x, y] = pt(t);
     const w = thick * (1 - 0.6 * t);
-    const off = (rand() - 0.5) * w;
-    const ang = (-Math.PI / 2) * (1 - t) + (t * Math.PI) / 12;
-    const len = (0.008 + rand() * 0.006) * (1 - 0.4 * t);
-    ctx.strokeStyle = rgba(ink, 0.55 + rand() * 0.35);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x * SIZE, (y + off) * SIZE);
-    ctx.lineTo(
-      (x + out * Math.cos(ang) * len * (t < 0.2 ? 0.3 : 1)) * SIZE,
-      (y + off + Math.sin(ang) * len) * SIZE,
+    const v = rand(); // 0 = bottom edge of the brow, 1 = top edge
+    const sx = x + (rand() - 0.5) * 0.004;
+    const sy = y + (0.5 - v) * w * 1.15;
+    const ang =
+      (-Math.PI / 2) * (1 - t) + (t * Math.PI) / 12 + (rand() - 0.5) * 0.35;
+    // the tail thins to a point: hairs there are shorter and finer
+    const len = (0.008 + rand() * 0.007) * (1 - 0.35 * t);
+    const dx = out * Math.cos(ang) * len * (t < 0.2 ? 0.3 : 1) * SIZE;
+    const dy = Math.sin(ang) * len * SIZE;
+    // darker than the fill so each hair shows; the top edge goes lighter, and
+    // on deep skin the sheen reaches further down and stays opaque, since
+    // the light catching the hair is all that separates brow from skin
+    const tint = mixRgb(
+      mixRgb(ink, [0, 0, 0], 0.25 * (1 - v)),
+      light,
+      Math.min(1, v * v * 0.9 + deep * v * 0.5),
     );
+    const alpha =
+      (0.22 + rand() * 0.33) * (1 - (0.45 - deep * 0.3) * v) * (1 - 0.3 * t);
+    const wid = (0.65 + rand() * 0.3) * (1 - 0.3 * t);
+    ctx.strokeStyle = rgba(tint, alpha);
+    ctx.lineWidth = wid;
+    // taper: a base segment, then a finer tip segment
+    ctx.beginPath();
+    ctx.moveTo(sx * SIZE, sy * SIZE);
+    ctx.lineTo(sx * SIZE + dx * 0.6, sy * SIZE + dy * 0.6);
+    ctx.stroke();
+    ctx.lineWidth = wid * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(sx * SIZE + dx * 0.6, sy * SIZE + dy * 0.6);
+    ctx.lineTo(sx * SIZE + dx, sy * SIZE + dy);
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** Draws `paint` on a fresh canvas, faded out toward the sides of the face:
+ * the face texture is planar-projected, so toward the ears each texel
+ * stretches over the cheek's side and soft paint there turns into streaks
+ * and patches. Cheek products stop before that. */
+function sideFaded(paint: (ctx: CanvasRenderingContext2D) => void) {
+  const { canvas, ctx } = makeCanvas(SIZE, SIZE);
+  paint(ctx);
+  ctx.globalCompositeOperation = "destination-in";
+  const g = ctx.createLinearGradient(0, 0, SIZE, 0);
+  // the cheek marks sit near x 0.23 and 0.77; the stretch starts past 0.85
+  g.addColorStop(0.03, "rgba(0,0,0,0)");
+  g.addColorStop(0.15, "rgba(0,0,0,1)");
+  g.addColorStop(0.85, "rgba(0,0,0,1)");
+  g.addColorStop(0.97, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  return canvas;
 }
 
 /** Draws `paint` on a fresh canvas and keeps only what falls on the lips. */
@@ -929,7 +1035,7 @@ function paintLips(
         style === "ombre"
           ? mixRgb(hexRgb(base), [255, 226, 220], 0.45)
           : hexRgb(base);
-      const r = style === "ombre" ? 0.32 : 0.36;
+      const r = style === "ombre" ? 0.32 : 0.3;
       ctx.globalAlpha = 1;
       ctx.drawImage(
         onLips(img, (c) => blob(c, mx, my, width * r, 0.018, light, 0.85)),
@@ -1060,25 +1166,83 @@ const CONTOUR: Record<Makeup["contour"], [number, number]> = {
   chiseled: [0.55, 0.045],
 };
 
-// placed blush, per style: [outward x, y, rx, ry, strength] spots about
-// each cheek (apples uses the painted cheek mask instead)
+// blush, per style: [outward x, y, rx, ry, share of full strength, tilt]
+// soft ellipses about each cheek, the tilt rising toward the temple (sunburn,
+// igari and flush add spots off the cheeks in paintFace). The cheek mark is
+// the apple's outer edge, so apples sit a little inward of it.
 const BLUSH_SPOTS: Record<
-  Exclude<Makeup["blushStyle"], "apples">,
-  [number, number, number, number, number][]
+  Makeup["blushStyle"],
+  [number, number, number, number, number, number][]
 > = {
+  // the apples of the cheeks, a diffuse flush along the cheekbone
+  apples: [[-0.02, 0, 0.105, 0.065, 1, 0.35]],
   // swept from the apple up the cheekbone toward the temple
   draped: [
-    [0, 0, 0.06, 0.04, 1.6],
-    [0.035, -0.045, 0.05, 0.035, 1.4],
-    [0.06, -0.09, 0.035, 0.03, 1.1],
+    [-0.02, 0, 0.1, 0.06, 1, 0.45],
+    [0.03, -0.06, 0.08, 0.05, 0.8, 0.5],
   ],
   // high on the cheekbone, out toward the ear
-  lifted: [[0.02, -0.03, 0.07, 0.03, 1.6]],
+  lifted: [[0.01, -0.035, 0.12, 0.045, 1, 0.4]],
   // the tops of the cheeks, joined across the nose below
-  sunburn: [[-0.01, -0.02, 0.06, 0.035, 1.6]],
+  sunburn: [[-0.03, -0.02, 0.1, 0.055, 1, 0.1]],
   // round, right on the apple
-  doll: [[0, 0.01, 0.045, 0.045, 1.8]],
+  doll: [[-0.02, 0.01, 0.07, 0.07, 1, 0]],
+  // igari: high under the eye, a hangover flush, joined over the nose
+  igari: [[-0.02, -0.06, 0.1, 0.045, 1, 0.15]],
+  // a C from the apple up around the eye's outer corner to the brow bone
+  "c-shape": [
+    [-0.02, 0, 0.09, 0.06, 0.9, 0.4],
+    [0.05, -0.08, 0.07, 0.055, 0.8, 0.9],
+    [0.04, -0.15, 0.06, 0.04, 0.6, 1.2],
+  ],
+  // the whole face flushed: cheeks here, nose, chin and lids in paintFace
+  flush: [[-0.02, -0.01, 0.13, 0.085, 0.8, 0.3]],
+  // an 80s stripe: one narrow diagonal from the apple to the temple
+  stripe: [[0.0, -0.03, 0.11, 0.03, 1, 0.5]],
+  // a small, bright pop right on the apple
+  pop: [[-0.02, 0, 0.05, 0.045, 1, 0]],
+  // blush worn as contour: a sweep under the cheekbone
+  sculpt: [[0.02, 0.04, 0.12, 0.04, 1, 0.35]],
 };
+
+// the pore grain per body and strength: thousands of specks painted once,
+// then multiplied into every face that wants them (the marks differ per body)
+const grains = new Map<string, HTMLCanvasElement>();
+
+/** A fine grain of darker specks on the nose, the cheeks beside it, the
+ * forehead and the chin: gray on white, so multiplying it in darkens any
+ * skin tone the same way. Painted once per body and strength. */
+function poreGrain(marks: Marks, body: string, strong: boolean) {
+  const key = `${body}|${strong ? "pores" : "soft"}`;
+  const hit = grains.get(key);
+  if (hit) return hit;
+  const { canvas, ctx } = makeCanvas(SIZE, SIZE);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  let g = 2024;
+  const grain = () => {
+    g = (g * 16807) % 2147483647;
+    return g / 2147483647;
+  };
+  const zones: [number, number, number, number][] = [
+    [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
+    [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
+    [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
+    [0.5, 0.24, 0.13, 0.07],
+    [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
+  ];
+  const count = strong ? 700 : 350;
+  for (const [zx, zy, zw, zh] of zones)
+    for (let i = 0; i < count; i++) {
+      const x = zx + (grain() * 2 - 1) * zw;
+      const y = zy + (grain() * 2 - 1) * zh;
+      const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
+      // an 18% darkening at most: the speck is a gray dot over white
+      blob(ctx, x, y, r, r, [210, 210, 210], 0.5 + grain() * 0.5);
+    }
+  grains.set(key, canvas);
+  return canvas;
+}
 
 /** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
  * any beard. */
@@ -1102,35 +1266,17 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   ctx.drawImage(detail, 0, 0, SIZE, SIZE);
   ctx.restore();
   if (makeup.skinTexture !== "smooth") {
-    // more of the baked pores, and a fine grain where pores show most: the
-    // nose, the cheeks beside it, the forehead and the chin
+    // more of the baked pores, and a fine grain where pores show most,
+    // multiplied in so it takes the skin's own color
     const strong = makeup.skinTexture === "pores";
     ctx.save();
     ctx.globalCompositeOperation = "soft-light";
     ctx.globalAlpha = strong ? 0.9 : 0.5;
     ctx.drawImage(detail, 0, 0, SIZE, SIZE);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(poreGrain(marks, suffix, strong), 0, 0);
     ctx.restore();
-    let g = 2024;
-    const grain = () => {
-      g = (g * 16807) % 2147483647;
-      return g / 2147483647;
-    };
-    const pore = skin.map((v) => v * 0.82);
-    const zones: [number, number, number, number][] = [
-      [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
-      [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
-      [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
-      [0.5, 0.24, 0.13, 0.07],
-      [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
-    ];
-    const count = strong ? 700 : 350;
-    for (const [zx, zy, zw, zh] of zones)
-      for (let i = 0; i < count; i++) {
-        const x = zx + (grain() * 2 - 1) * zw;
-        const y = zy + (grain() * 2 - 1) * zh;
-        const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
-        blob(ctx, x, y, r, r, pore, 0.18 + grain() * 0.25);
-      }
   }
 
   // living skin is never one flat color: faint mottling everywhere, warmer
@@ -1201,32 +1347,49 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     ? makeup.blush
     : BLUSHES.find((b) => b.id === makeup.blush)?.swatch;
   if (makeup.blush !== "none" && blushSwatch) {
-    const tone = mixRgb(hexRgb(blushSwatch), [150, 30, 70], deep * 0.35);
-    const cheekMask = channel(
-      img,
-      1,
-      `#${tone.map((v) => (v | 0).toString(16).padStart(2, "0")).join("")}`,
+    // a flush, not paint: the swatch pulled toward the skin, deepened a
+    // little on deep skin
+    // (deep skin keeps more of the swatch: a faint flush vanishes on it)
+    const tone = mixRgb(
+      mixRgb(hexRgb(blushSwatch), skin, 0.3 - deep * 0.2),
+      [150, 30, 70],
+      deep * 0.3,
     );
-    const strength = { soft: 0.16, medium: 0.28, bold: 0.42 }[
+    const strength = { soft: 0.09, medium: 0.16, bold: 0.25 }[
       makeup.blushStrength
     ];
-    if (makeup.blushStyle === "apples") {
-      ctx.save();
-      ctx.globalAlpha = strength;
-      ctx.filter = "blur(22px)";
-      ctx.drawImage(cheekMask, 0, 0);
-      ctx.restore();
-    } else {
-      // placed blush: soft spots about each cheek instead of the cheek mask,
-      // which is diffuse, so a little stronger to read the same
-      for (const c of [lCheek, rCheek]) {
-        const out = c[0] > 0.5 ? 1 : -1;
-        for (const [dx, dy, rx, ry, k] of BLUSH_SPOTS[makeup.blushStyle])
-          blob(ctx, c[0] + out * dx, c[1] + dy, rx, ry, tone, strength * k);
+    const style = makeup.blushStyle;
+    // the pigment at full strength in its placement, faded off the sides
+    const layer = sideFaded((c) => {
+      for (const ch of [lCheek, rCheek]) {
+        const out = ch[0] > 0.5 ? 1 : -1;
+        for (const [dx, dy, rx, ry, k, tilt] of BLUSH_SPOTS[style])
+          blob(c, ch[0] + out * dx, ch[1] + dy, rx, ry, tone, k, -out * tilt);
       }
-      if (makeup.blushStyle === "sunburn")
-        blob(ctx, noseTip[0], noseTip[1] - 0.035, 0.07, 0.02, tone, strength);
-    }
+      // the washes off the cheeks
+      if (style === "sunburn" || style === "igari")
+        blob(c, noseTip[0], noseTip[1] - 0.05, 0.11, 0.03, tone, 0.9);
+      if (style === "flush") {
+        blob(c, noseTip[0], noseTip[1] - 0.01, 0.045, 0.04, tone, 0.7);
+        blob(c, 0.5, mouthL[1] + 0.095, 0.07, 0.04, tone, 0.6);
+        for (const e of [lEye, rEye])
+          blob(c, e[0], e[1] - 0.03, 0.06, 0.025, tone, 0.6);
+      }
+    });
+    // blush is pigment: on every tone it deepens the skin first (multiply),
+    // more so on deep skin where a translucent pink alone would only lift
+    // the cheek to an ashy haze (#762), then a little of its own color on
+    // top gives the lift fair skin shows
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = Math.min(1, strength * (1.2 + deep * 0.8));
+    ctx.drawImage(layer, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    // the lift of the pigment's own color shows most on deep skin, where
+    // the multiply alone only darkens
+    ctx.globalAlpha = strength * 0.35 * (1 + deep * 0.9);
+    ctx.drawImage(layer, 0, 0);
+    ctx.restore();
   }
 
   // bronzer: where the sun would hit, warmed into the skin
@@ -1281,34 +1444,60 @@ export async function paintFace(look: FaceFields, marks: Marks) {
     const g = hexRgb(glow);
     const hs = makeup.highlightStyle;
     // glazed: everything brighter and broader, a wet sheen over the whole face
-    const k = hs === "glazed" ? 1.5 : 1;
-    for (const c of [lCheek, rCheek]) {
-      const out = c[0] > 0.5 ? 1 : -1;
-      if (hs === "beam")
-        blob(ctx, c[0] + out * 0.01, c[1] - 0.05, 0.08, 0.014, g, 0.65);
-      else blob(ctx, c[0] - out * 0.005, c[1] - 0.05, 0.055, 0.02, g, 0.32 * k);
-      // inner glow: a lit inner eye corner
-      if (hs === "inner-glow") {
-        const [ix, iy] = out > 0 ? marks.rLidUpper[0] : marks.lLidUpper[0];
-        blob(ctx, ix - out * 0.004, iy + 0.004, 0.012, 0.01, g, 0.6);
+    const k = hs === "glazed" ? 1.4 : 1;
+    // the glow shapes, broad and soft-edged (a thin or flat streak reads as
+    // a scratch or a band), faded off the sides of the face
+    const layer = sideFaded((c) => {
+      for (const ch of [lCheek, rCheek]) {
+        const out = ch[0] > 0.5 ? 1 : -1;
+        if (hs === "beam")
+          blob(
+            c,
+            ch[0] + out * 0.01,
+            ch[1] - 0.05,
+            0.13,
+            0.05,
+            g,
+            0.7,
+            -out * 0.3,
+          );
+        else
+          blob(
+            c,
+            ch[0] - out * 0.01,
+            ch[1] - 0.05,
+            0.11,
+            0.055,
+            g,
+            0.7 * k,
+            -out * 0.3,
+          );
+        // inner glow: a lit inner eye corner
+        if (hs === "inner-glow") {
+          const [ix, iy] = out > 0 ? marks.rLidUpper[0] : marks.lLidUpper[0];
+          blob(c, ix - out * 0.004, iy + 0.004, 0.018, 0.014, g, 1);
+        }
       }
-    }
-    if (hs !== "beam") {
-      blob(ctx, noseTip[0], noseTip[1] - 0.09, 0.009, 0.06, g, 0.3 * k);
-      blob(
-        ctx,
-        (mouthL[0] + mouthR[0]) / 2,
-        mouthL[1] - 0.035,
-        0.012,
-        0.006,
-        g,
-        0.6,
-      );
-    }
-    if (hs === "glazed") {
-      blob(ctx, 0.5, 0.2, 0.1, 0.05, g, 0.25);
-      blob(ctx, 0.5, 0.73, 0.03, 0.02, g, 0.3);
-    }
+      if (hs !== "beam") {
+        blob(c, noseTip[0], noseTip[1] - 0.085, 0.024, 0.09, g, 0.65 * k);
+        const mx = (mouthL[0] + mouthR[0]) / 2;
+        blob(c, mx, mouthL[1] - 0.035, 0.014, 0.007, g, 0.9);
+      }
+      if (hs === "glazed") {
+        blob(c, 0.5, 0.2, 0.17, 0.08, g, 0.65);
+        blob(c, 0.5, 0.73, 0.05, 0.03, g, 0.75);
+      }
+    });
+    // highlighter is light, not paint: screen it on so it glows on every
+    // tone, then a touch of the pearl's own color for its tint
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.32;
+    ctx.drawImage(layer, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.08;
+    ctx.drawImage(layer, 0, 0);
+    ctx.restore();
   }
 
   // aegyo sal: the soft puff under the eye lit up, with its crease below
@@ -1397,9 +1586,9 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   };
   const browInk = browColor(look);
   const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
-  paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
-  paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
-  paintScar(ctx, marks, skin, makeup);
+  paintBrow(ctx, marks.lLidUpper, brow, rand, skin, browInk);
+  paintBrow(ctx, marks.rLidUpper, brow, rand, skin, browInk);
+  paintScar(ctx, marks, skin, makeup, brow);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 
@@ -1575,7 +1764,8 @@ function paintLashes(style: Makeup["lashes"]) {
     const u = (i + rand() * 0.8) / count;
     const x = u * W;
     const len = Math.min(H, H * (share + 0.33 * rand()) * (1 + flick * u));
-    const clump = Math.floor(i / perClump) * perClump + perClump * 0.4;
+    // the clump's middle strand: 1.5 for natural, as before lash styles
+    const clump = Math.floor(i / perClump) * perClump + (perClump - 1) / 2;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);
     // far wider than a real lash: on screen the card shrinks about 2x, and a

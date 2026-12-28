@@ -12,6 +12,7 @@ import {
   PARADE_SECONDS,
   PARADE_TO,
   paradeOn,
+  TOWED_FLOAT,
 } from "./parade.ts";
 
 test("the parade fits in its slot, with time before the next", () => {
@@ -39,4 +40,14 @@ test("the countdown reads 0 during the parade and runs to the next", () => {
   assert.equal(paradeOn(t0 + 10), true);
   assert.equal(nextParadeIn(t0 + 10), 0);
   assert.equal(nextParadeIn(t0 + PARADE_EVERY - 5), 5);
+});
+
+test("the towed float trails the lead truck, hitched at its tail, inside the lane", () => {
+  const { carriedBy, x, size, hitch } = TOWED_FLOAT;
+  assert.ok(carriedBy >= 0 && carriedBy < FLOATS);
+  // the trailer's nose meets the end of the drawbar, which starts at the truck's tail
+  assert.equal(x + size.width / 2, hitch.to);
+  assert.ok(hitch.from > hitch.to);
+  // it ends well before the float behind (the gap is measured center to center)
+  assert.ok(x - size.width / 2 > -FLOAT_GAP + 3);
 });

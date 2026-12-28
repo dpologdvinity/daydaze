@@ -353,17 +353,17 @@ a.chip {
 }
 
 /* Collapsible control groups in the mirror: the title row folds the group */
-.closet details.group > summary {
+details.group > summary {
   list-style: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--s2);
 }
-.closet details.group > summary::-webkit-details-marker {
+details.group > summary::-webkit-details-marker {
   display: none;
 }
-.closet details.group > summary::after {
+details.group > summary::after {
   content: "";
   width: 0.5em;
   height: 0.5em;
@@ -374,9 +374,9 @@ a.chip {
   margin-left: auto;
   transition: transform 0.15s;
 }
-.closet details.group:not([open]) > summary::after {
+details.group:not([open]) > summary::after {
   transform: rotate(-45deg);
 }
-.closet details.group > summary h3 {
+details.group > summary h3 {
   margin: 0;
 }

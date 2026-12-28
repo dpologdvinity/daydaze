@@ -36,3 +36,16 @@ export function floatX(t: number, k: number): number | null {
 export function nextParadeIn(t: number): number {
   return paradeOn(t) ? 0 : PARADE_EVERY - into(t);
 }
+
+/** The lead float (index 0) tows the Meshy celestial float (a 7 m long, 2.97 m
+ * wide, 4.26 m tall platform with two golden crescents) on a short hitch.
+ * `x` is its center behind the truck's center: the truck is 6 m long (its tail
+ * at -3), then a 0.5 m drawbar. The pair stays on the one straight lane, so
+ * there is no turn to swing the trailer wide. */
+export const TOWED_FLOAT = {
+  carriedBy: 0,
+  model: "fairground-pride-celestial-float",
+  x: -7,
+  size: { width: 7, depth: 2.97, height: 4.26 },
+  hitch: { from: -3, to: -3.5 },
+} as const;
