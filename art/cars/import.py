@@ -102,14 +102,10 @@ MODELS = {
         lamps={"Beacon": LAMP_BLUE},
         body_tris=5000,
     ),
-    # Flatout 2 School Bus: not an "Illinois '90"-style split model, so
-    # `normalize_bus` first turns it into one (nose along +x, one object per wheel).
+    # Quaternius Public Transport Pack (Feb 2017) SchoolBus.fbx.
     "schoolbus": dict(
         length=8.0,
-        gltf=True,
-        bus=True,
-        paint={"Paint": 1.0},
-        body_tris=5200,  # no livery: its black stripes are too thin to read per face
+        paint={"Yellow": 1.0},
     ),
 }
 cfg = MODELS[key]
@@ -267,76 +263,7 @@ def livery_names(obj):
 LIVERY_DARK = 0.2
 
 
-def split_faces(obj, keep_first):
-    """Two copies of `obj`: the faces `keep_first(center)` picks, and the rest."""
-    twin = obj.copy()
-    twin.data = obj.data.copy()
-    bpy.context.scene.collection.objects.link(twin)
-    for o, want in ((obj, True), (twin, False)):
-        bm = bmesh.new()
-        bm.from_mesh(o.data)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if keep_first(f.calc_center_median()) != want], context="FACES")
-        bm.to_mesh(o.data)
-        bm.free()
-    return obj, twin
-
-
-def normalize_bus(parts):
-    """Renames a one-object-per-material source (Flatout 2 School Bus: nose along
-    +y, all four wheels in one tire object and one hub object) into the shape
-    `prepare_gltf` reads: nose along +x, a body part per material, the lamps
-    split into head and tail, one object per wheel named _FL_/_RL_."""
-    turn_nose = Matrix.Rotation(-math.pi / 2, 4, "Z")  # +y becomes +x
-    for o in parts:
-        o.data.transform(turn_nose)
-    names = {
-        "skin": "Bus_Bodymat", "windows": "Bus_Glass", "interior": "Bus_Interior",
-        "shock": "Bus_Suspension", "spring": "Bus_Suspension", "common": "Bus_Bottom",
-    }
-    out, wheel_bits = [], []
-    for o in parts:
-        mat = o.data.materials[0].name
-        if mat in ("tire.001", "material"):
-            wheel_bits.append(o)
-        elif mat == "lights":
-            head, tail = split_faces(o, lambda c: c.x > 0)
-            head.name, tail.name = "Bus_Headlights", "Bus_Brakelights"
-            out += [head, tail]
-        else:
-            o.name = names[mat]
-            out.append(o)
-    # tires and hubs fall apart into loose pieces; each piece belongs to the wheel
-    # (side, end) its center is in
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in wheel_bits:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = wheel_bits[0]
-    bpy.ops.object.join()
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.separate(type="LOOSE")
-    bpy.ops.object.mode_set(mode="OBJECT")
-    pieces = [o for o in bpy.context.scene.objects if o.type == "MESH" and o not in out]
-    groups = {}
-    for o in pieces:
-        c = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
-        groups.setdefault((c.x > 0, c.y > 0), []).append(o)
-    assert len(groups) == 4, "expected four wheels"
-    for (front, left), objs in groups.items():
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in objs:
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.object.join()
-        w = bpy.context.object
-        w.name = f"Bus_Wheel_{'F' if front else 'R'}{'L' if left else 'R'}_{len(out)}"
-        out.append(w)
-    return out
-
-
 def prepare_gltf(parts):
-    if cfg.get("bus"):
-        parts = normalize_bus(parts)
     roles = {o: gltf_role(o.name) for o in parts}
     for o, r in roles.items():
         if r is None:
