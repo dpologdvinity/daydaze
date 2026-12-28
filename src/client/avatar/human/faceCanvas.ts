@@ -667,7 +667,7 @@ function paintBrow(
     const w = thick * (1 - 0.6 * t);
     const v = rand(); // 0 = bottom edge of the brow, 1 = top edge
     const sx = x + (rand() - 0.5) * 0.004;
-    const sy = y + (v - 0.5) * w * 1.15;
+    const sy = y + (0.5 - v) * w * 1.15;
     const ang =
       (-Math.PI / 2) * (1 - t) + (t * Math.PI) / 12 + (rand() - 0.5) * 0.35;
     // the tail thins to a point: hairs there are shorter and finer
