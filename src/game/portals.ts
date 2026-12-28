@@ -3,7 +3,7 @@
 
 import { areaOf, clampToArea } from "./area.ts";
 import type { Portal, RoomDefinition, Spawn } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 
 /** The first portal whose circle contains `p` (edge included), or null. */
 export function portalAt(

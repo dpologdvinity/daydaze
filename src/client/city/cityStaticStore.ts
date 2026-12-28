@@ -4,8 +4,8 @@
 import { useSyncExternalStore } from "react";
 import type { WalkArea } from "../../game/area.ts";
 import type { Seat } from "../../game/seats.ts";
-import type { SolidVolume } from "../../game/solids.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import type { Step3DOptions, Step3DResult, Walker } from "../../game/walker.ts";
 
 export type Step3DFn = (

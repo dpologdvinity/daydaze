@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isBlocked, roomArea } from "./area.ts";
-import type { WalkArea } from "./areaTypes.ts";
+import type { WalkArea } from "./core/areaTypes.ts";
 import { CITY_AREA } from "./city/layout.ts";
 import { ROOMS } from "./rooms.ts";
 import { MIN_HIT_SPEED } from "./city/carHits.ts";
@@ -20,10 +20,10 @@ import {
   SUPPORT_KNOCKOFF_SPEED,
   SUPPORT_KNOCKOFF_VY,
 } from "./walker.ts";
-import { createNpcBody } from "./npcBodies.ts";
+import { createNpcBody } from "./core/npcBodies.ts";
 import { stepWalker3D } from "./walker3d.ts";
-import { SEAT_EXIT_GRACE, type SolidVolume } from "./solids.ts";
-import { WALK_SPEED, type Vec2 } from "./walk.ts";
+import { SEAT_EXIT_GRACE, type SolidVolume } from "./core/solids.ts";
+import { WALK_SPEED, type Vec2 } from "./core/walk.ts";
 
 const plaza = roomArea(ROOMS.plaza);
 

@@ -3,9 +3,9 @@
 import { playSoundFile } from "../../../audio/soundFiles.ts";
 import { accountHobby } from "../../net/account.ts";
 import { historyFull } from "../../../game/progression/hobbyHistory.ts";
-import { CRAFT_RECIPES } from "../../../game/crafting.ts";
+import { CRAFT_RECIPES } from "../../../game/hobbies/crafting.ts";
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { finishCraft, type CraftRun } from "../../../game/crafting.ts";
+import { finishCraft, type CraftRun } from "../../../game/hobbies/crafting.ts";
 import {
   applyPrize,
   scorePrize,

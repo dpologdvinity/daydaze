@@ -2,7 +2,7 @@
 // speed. Hold to pour and let go on the line; how close the wine comes to it
 // scores, and over the rim scores nothing. Pure: the client times the hold.
 
-import { activeTier, byTier, type ContentTier } from "../age.ts";
+import { activeTier, byTier, type ContentTier } from "../core/age.ts";
 
 export const GLASSES = 5;
 /** The line, as a fraction of the glass, and the rim. */

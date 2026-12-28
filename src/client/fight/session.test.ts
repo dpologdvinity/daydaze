@@ -10,7 +10,7 @@ import {
   describe,
   test,
 } from "node:test";
-import { resetServerClock, syncServerClock } from "../../game/clock.ts";
+import { resetServerClock, syncServerClock } from "../../game/core/clock.ts";
 import { holdForFight, knock } from "../../game/city/streetKnocks.ts";
 import { PEDESTRIANS } from "../../game/city/pedestrians.ts";
 import { setDevHour } from "../city/daylight.ts";

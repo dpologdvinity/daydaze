@@ -14,9 +14,9 @@ import {
   PEDESTAL_SIDE,
   YACHTS,
 } from "../../game/venues/water/marina.ts";
-import { meshyDir } from "../../game/meshyModels.ts";
+import { meshyDir } from "../../game/city/meshyModels.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import { MARINA_FLEET } from "../../game/ships.ts";
+import { MARINA_FLEET } from "../../game/travel/ships.ts";
 import { Fleet } from "../city/Fleet.tsx";
 import { SwimmingCreature } from "../creatures/Swimmer.tsx";
 import { useReducedMotion } from "../motion.ts";

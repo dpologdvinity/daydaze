@@ -17,7 +17,7 @@ import {
   TEE_Z,
 } from "./lagoonLinks.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const room = ROOMS["mini-golf"];
 const area = areaOf(room);

@@ -12,7 +12,7 @@ import {
   shutterDue,
   type BoothMessage,
   type BoothPose,
-} from "../../game/photoBooth.ts";
+} from "../../game/avatar/photoBooth.ts";
 import type { BodyShape } from "../../game/avatar/body.ts";
 import { booth, type Partner, type Session } from "./photoBoothStore.ts";
 import { peerCard } from "./peerCard.ts";

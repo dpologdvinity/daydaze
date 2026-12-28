@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountedWalkers } from "../world/cold.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { PEDESTRIANS, pedestrianAt } from "../../game/city/pedestrians.ts";
 import {
   holdForFight,

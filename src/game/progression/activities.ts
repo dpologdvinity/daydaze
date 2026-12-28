@@ -1,6 +1,6 @@
 // Activity-to-ladder rewards and atomic save updates. Discoveries and event
 // occurrences share their saved claim with the XP, so reloads cannot repay it.
-import { mayEnter } from "../age.ts";
+import { mayEnter } from "../core/age.ts";
 import { dayOf } from "../economy/challenges.ts";
 import {
   careerOf,

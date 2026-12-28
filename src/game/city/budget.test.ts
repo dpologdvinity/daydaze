@@ -57,8 +57,8 @@ import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
 import { WALK_INS, INDOOR_SIGHTLINE_RANGE, pointOutFrom } from "./walkIns.ts";
-import type { Vec2 } from "../walk.ts";
-import { vec2 } from "../typed.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { vec2 } from "../core/typed.ts";
 
 type Gltf = {
   meshes: {

@@ -5,7 +5,7 @@
 // them on open floor.
 
 import type { RoomId } from "./rooms.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 
 export type ChatSpot = { at: Vec2; seed: number; size: 2 | 3 | 4 };
 

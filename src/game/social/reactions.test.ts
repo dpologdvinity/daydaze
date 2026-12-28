@@ -17,7 +17,7 @@ import {
   TRIP_MIN_METERS,
   type ReactionId,
 } from "./reactions.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 
 const IDS = typedKeys(REACTIONS);
 

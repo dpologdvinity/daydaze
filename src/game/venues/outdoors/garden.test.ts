@@ -26,7 +26,7 @@ import {
   plotGrowth,
   waterPlot,
 } from "./garden.ts";
-import { must } from "../../typed.ts";
+import { must } from "../../core/typed.ts";
 
 test("creates a fresh community garden with plot 0 claimed and 7 unclaimed plots", () => {
   const garden = createDefaultGarden();

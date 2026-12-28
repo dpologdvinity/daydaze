@@ -15,7 +15,7 @@ import {
   type LandKind,
 } from "../../game/venues/outdoors/creatures.ts";
 import { loopAt, type Rect } from "../../game/venues/outdoors/zoo.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { Creature, type CreaturePose } from "./Creature.tsx";
 

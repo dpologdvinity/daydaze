@@ -6,7 +6,7 @@
 
 import { mix } from "../dance/idlePlan.ts";
 import type { Look } from "../avatar/look.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { CHAT_RING } from "../chatSpots.ts";
 import { isBlocked } from "../area.ts";
 import { quietAt } from "./weather.ts";

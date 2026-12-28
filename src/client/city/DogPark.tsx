@@ -37,7 +37,7 @@ import { propParts, type PropSpot } from "./instancedProps.ts";
 import { parkWorld } from "./parkDesk.ts";
 import { DOG_PARK } from "../../game/city/park.ts";
 import { usePreloadNear } from "./preloadNear.ts";
-import { typedKeys } from "../../game/typed.ts";
+import { typedKeys } from "../../game/core/typed.ts";
 
 const URLS = {
   fence: "/models/farm/fence.glb",

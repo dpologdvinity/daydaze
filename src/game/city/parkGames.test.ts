@@ -4,10 +4,10 @@ import { test } from "node:test";
 import { CITY_AREA } from "./layout.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { groundHeightAt } from "./ground.ts";
-import { BODY_HEIGHT, KNEE_HEIGHT, circleVsSolidMtv } from "../solids.ts";
-import { BODY_RADIUS } from "../areaTypes.ts";
+import { BODY_HEIGHT, KNEE_HEIGHT, circleVsSolidMtv } from "../core/solids.ts";
+import { BODY_RADIUS } from "../core/areaTypes.ts";
 import { clampToArea, isBlocked } from "../area.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   FIELD_GATE,
   FIELD_GAMES,

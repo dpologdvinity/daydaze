@@ -6,7 +6,7 @@
 import { carTierSolids } from "../../game/city/carSolids.ts";
 import { ROAD_HEIGHT } from "../../game/city/ground.ts";
 import type { BodyKey } from "../../game/driving/bodies.ts";
-import type { SolidVolume } from "../../game/solids.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
 
 /**
  * Input describing a dynamic car solid. `yaw` uses the `traffic.ts` /

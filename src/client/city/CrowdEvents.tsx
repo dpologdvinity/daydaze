@@ -46,7 +46,7 @@ import {
   createNpcBody,
   npcOccupies,
   type NpcBody,
-} from "../../game/npcBodies.ts";
+} from "../../game/core/npcBodies.ts";
 import { getCityStatics } from "./cityStaticStore.ts";
 import { hash } from "../../game/city/hash.ts";
 import type { Look } from "../../game/avatar/look.ts";

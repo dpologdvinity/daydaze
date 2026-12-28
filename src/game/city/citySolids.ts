@@ -3,13 +3,13 @@
 // Skips elevated props (y >= 1.5), role: "skip" kinds, and archway centers
 // while emitting side-pillar cylinders for role: "arch". Pure; no React or three.js.
 
-import { BODY_RADIUS } from "../areaTypes.ts";
+import { BODY_RADIUS } from "../core/areaTypes.ts";
 import {
   BODY_HEIGHT,
   KNEE_HEIGHT,
   circleVsSolidMtv,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { CLUTTER } from "./clutter.ts";
 import { FURNITURE } from "./dressing.ts";
 import type { FurnitureSpot } from "./furniture.ts";

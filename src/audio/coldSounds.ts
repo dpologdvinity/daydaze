@@ -2,7 +2,7 @@
 // decoded, with procedural Web Audio synthesis fallback before load or in
 // headless/test environments. Routes through the shared SFX bus.
 
-import { coldRoll } from "../game/cold.ts";
+import { coldRoll } from "../game/health/cold.ts";
 import {
   playCachedSound,
   playControlledSoundFile,

@@ -43,8 +43,8 @@ import {
 } from "./amusementPark.ts";
 import { areaOf, isBlocked } from "../../area.ts";
 import { ROOMS } from "../../rooms.ts";
-import { pointInPolygon, type Vec2 } from "../../walk.ts";
-import { must } from "../../typed.ts";
+import { pointInPolygon, type Vec2 } from "../../core/walk.ts";
+import { must } from "../../core/typed.ts";
 
 function assertNear(actual: readonly number[], expected: readonly number[]) {
   assert.equal(actual.length, expected.length);

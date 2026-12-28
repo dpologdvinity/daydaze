@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { lowTierCost, meshyStreetCost } from "../../game/city/budget.ts";
 import { MESHY_TWINS, STREET_PROPS } from "../../game/city/meshyStreet.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { facadeStreetProps } from "./meshyFacadeProps.ts";
 
 const FACADE = facadeStreetProps();

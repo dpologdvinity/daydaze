@@ -3,8 +3,8 @@
 // each, a grand piano at the back under the moon, and the pass where the
 // server brings out the courses. Its door and spawn are the food
 // interiors' (food/interiors.ts), so the street storefront lands you here.
-import type { Vec2 } from "../../walk.ts";
-import { vec2 } from "../../typed.ts";
+import type { Vec2 } from "../../core/walk.ts";
+import { vec2 } from "../../core/typed.ts";
 
 export const BOUNDS = { x0: -6, x1: 6, z0: -5, z1: 5.6 } as const;
 

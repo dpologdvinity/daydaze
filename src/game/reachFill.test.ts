@@ -2,7 +2,7 @@
 // start that is blocked or off the floor reaches nothing.
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { WalkArea } from "./areaTypes.ts";
+import type { WalkArea } from "./core/areaTypes.ts";
 import { reachableFrom } from "./reachFill.ts";
 
 const room = (blockers: WalkArea["blockers"]): WalkArea => ({

@@ -1,7 +1,7 @@
 // What the renderer draws for the cells in view. Every kind becomes one
 // InstancedMesh, so a plan is a handful of draw calls however many cells
 // are loaded. Pure: the client writes these instances into its meshes.
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { YARD_GROUND, YARD_TREES } from "./yards.ts";
 import { VIEW_RADIUS } from "./tuning.ts";
 import { cellAt, type Cell } from "./cells.ts";

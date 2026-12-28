@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ROAD_HEIGHT } from "../../game/city/ground.ts";
-import type { SolidVolume } from "../../game/solids.ts";
+import type { SolidVolume } from "../../game/core/solids.ts";
 import {
   clearTrafficSolids,
   collectDynamicSolids,

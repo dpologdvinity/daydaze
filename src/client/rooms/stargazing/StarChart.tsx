@@ -1,6 +1,6 @@
 // A finished sky journal earns a framed map for the player's own apartment.
 import { useEffect, useMemo } from "react";
-import { skyComplete, SKY_TARGETS } from "../../../game/stargazing.ts";
+import { skyComplete, SKY_TARGETS } from "../../../game/events/stargazing.ts";
 import { canvasTex } from "../shared/materials.ts";
 import { account } from "../../net/account.ts";
 import { readSkyJournal } from "./journal.ts";

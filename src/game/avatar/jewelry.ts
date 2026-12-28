@@ -11,7 +11,7 @@
 // so older, shorter codes still decode. Custom RGB metal or stone colors ride
 // after `|` as comma-separated `<slot><metal>:<stone>` entries (the slot's
 // base digit uses index 0 for each custom side).
-import { isColor } from "../color.ts";
+import { isColor } from "../core/color.ts";
 
 /** Where a piece is worn; each slot takes pieces of one kind. */
 export type JewelryKind =

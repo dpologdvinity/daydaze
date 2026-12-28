@@ -2,8 +2,8 @@
 // building footprints and street props. Pure data; the renderer and the
 // walk rules both read it. Axis-aligned throughout, so every surface is a
 // rectangle that the cell grid can clip.
-import { byTier } from "../age.ts";
-import type { WalkArea } from "../areaTypes.ts";
+import { byTier } from "../core/age.ts";
+import type { WalkArea } from "../core/areaTypes.ts";
 import { FOOD_STOREFRONTS } from "../food/storefronts.ts";
 import { WALK_INS, cityPoint, pointOutFrom, walkInFor } from "./walkIns.ts";
 import { ROOM_WAYPOINTS } from "../roomWaypoints.ts";
@@ -15,7 +15,7 @@ import { MARKET, MARKET_BLOCKERS } from "./nightMarket.ts";
 import { DOG_PARK_BLOCKERS } from "./dogPark.ts";
 import { MARKET_BLOCKERS as FARMERS_BLOCKERS } from "./farmersMarket.ts";
 import { GAS_BLOCKERS, GAS_SURFACES } from "./gasStations.ts";
-import type { Spawn } from "../roomTypes.ts";
+import type { Spawn } from "../core/roomTypes.ts";
 import type {
   Neighborhood,
   RoadNode,
@@ -130,7 +130,7 @@ import {
   SPAWN as WAREHOUSE_SPAWN,
   WAREHOUSE_DOOR,
 } from "../venues/nightlife/warehouse.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** Beachside runs south of the old city edge to the water. */
 const SOUTH_EDGE = 384;

@@ -7,7 +7,7 @@ import {
   observeSky,
   type SkyMoment,
   type SkyTarget,
-} from "../../../game/stargazing.ts";
+} from "../../../game/events/stargazing.ts";
 
 export function skyProfileKey(): string {
   const me = account.get().me;

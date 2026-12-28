@@ -25,7 +25,7 @@ import {
   type ReactNode,
 } from "react";
 import * as THREE from "three";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { activeWalkInDecorVenue } from "../../game/venues/nightlife/nightLook.ts";
 import { streetRoomFits } from "../../game/city/interiorBudget.ts";
 import {

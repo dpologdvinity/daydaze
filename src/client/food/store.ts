@@ -12,7 +12,7 @@ import {
   setDrinkListener,
   setSoftDrinkListener,
 } from "../effects/drunk.ts";
-import { activeTier, allows } from "../../game/age.ts";
+import { activeTier, allows } from "../../game/core/age.ts";
 import { drinkMollyHint, FELT } from "../../game/effects/substances.ts";
 import {
   freshNeeds,

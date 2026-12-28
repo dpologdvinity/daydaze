@@ -12,7 +12,7 @@ import {
   TROPHY_DISPLAY,
 } from "./bowlingAlley.ts";
 import { ROOMS } from "../../rooms.ts";
-import { pointInPolygon, type Vec2 } from "../../walk.ts";
+import { pointInPolygon, type Vec2 } from "../../core/walk.ts";
 
 const room = ROOMS.bowling;
 const area = areaOf(room);

@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isBlocked, stepInArea } from "../area.ts";
-import { MESHY_PROPS } from "../meshyModels.ts";
-import { pointInPolygon, type Vec2 } from "../walk.ts";
+import { MESHY_PROPS } from "./meshyModels.ts";
+import { pointInPolygon, type Vec2 } from "../core/walk.ts";
 import { neighborhoodAt } from "./cells.ts";
 import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { MARKET_BLOCKERS, MARKET_PEOPLE } from "./nightMarket.ts";

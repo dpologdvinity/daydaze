@@ -19,7 +19,7 @@ import {
   circleVsSolidMtv,
   queryNearbySolids,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { CITY_AREA, CITY_SPAWN } from "./layout.ts";
 import {
   PEDESTRIANS,

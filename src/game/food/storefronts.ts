@@ -3,8 +3,8 @@
 // that neighborhood is built, else on Downtown's rows, in data order. A
 // venue with an interior room gets a street door on its row's sidewalk.
 import type { Building, Neighborhood } from "../city/buildingTypes.ts";
-import type { RoomId } from "../roomTypes.ts";
-import type { Vec2 } from "../walk.ts";
+import type { RoomId } from "../core/roomTypes.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { INTERIOR_SPAWN } from "./interiors.ts";
 import { FOOD_VENUES, type FoodVenue } from "./venues.ts";
 import { WALK_IN_SHELLS, shellSize } from "../city/walkInShells.ts";

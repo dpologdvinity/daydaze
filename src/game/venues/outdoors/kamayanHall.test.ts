@@ -17,7 +17,7 @@ import {
   TABLE,
 } from "./kamayanHall.ts";
 import { ROOMS } from "../../rooms.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 const room = ROOMS["kamayan-hall"];
 const area = areaOf(room);

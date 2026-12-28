@@ -4,7 +4,7 @@
 // switched on by room id here. Opening the closet reframes the camera and
 // restores the old view on close.
 
-import { activeTier, allows, byTier } from "../../game/age.ts";
+import { activeTier, allows, byTier } from "../../game/core/age.ts";
 import type { ClosetSave } from "../../game/avatar/closet.ts";
 import type { ShiftsSave } from "../../game/economy/shifts.ts";
 import type { Progression } from "../../game/progression/progression.ts";
@@ -47,7 +47,7 @@ import { clearCityMapRequest, useCityMapRequest } from "./cityMapRequest.ts";
 import { RoomPanel } from "./RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../world/skates.ts";
 import { closeShop, openShop, shopRequest } from "./shopRequest.ts";
-import type { PhotoContext } from "../../game/photoAssignments.ts";
+import type { PhotoContext } from "../../game/photo/photoAssignments.ts";
 import { cityHour, readWeather } from "../city/daylight.ts";
 import { ROOMS } from "../../game/rooms.ts";
 import { takePhoto } from "../world/photoRequest.ts";

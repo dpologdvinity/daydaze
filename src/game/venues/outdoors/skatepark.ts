@@ -3,7 +3,7 @@
 // funbox with rails in the east, bleachers to the south. One layout, shared
 // by the room's floor and blockers (rooms.ts), its seats and the client.
 import { HALF_WIDTH, LIP_Y } from "../../minigames/skate.ts";
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.5, z1: 9 } as const;
 /** The half-pipe's middle on the ground, and how deep it runs (z). */

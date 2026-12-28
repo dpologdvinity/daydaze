@@ -2,7 +2,7 @@
 // in the room.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { ARENA } from "./bumper.ts";
 import { ARENA_ORIGIN, TRACK_ORIGINS } from "./layout.ts";
 import { TRACKS, trackWalls } from "./track.ts";

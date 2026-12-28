@@ -11,8 +11,8 @@
 // footprint beside it, so the model and its blockers cannot drift apart;
 // layout.ts folds them into the walk rules. Pure data and math (no React or
 // three.js); src/client/city/MeshyDecor.tsx draws the pieces near the player.
-import type { MeshyProp } from "../meshyModels.ts";
-import type { Vec2 } from "../walk.ts";
+import type { MeshyProp } from "./meshyModels.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** The models drawn here, and each one's native bounding box in meters
  * (width, height, depth: `qa_glb.mjs` on the shipped file). Its front is +z. */

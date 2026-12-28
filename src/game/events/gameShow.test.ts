@@ -20,7 +20,7 @@ import {
 } from "./gameShow.ts";
 import { gradeFor } from "../economy/prizes.ts";
 import { CLUES, CLUE_CATEGORIES } from "./gameShowClues.ts";
-import { must } from "../typed.ts";
+import { must } from "../core/typed.ts";
 
 const wedge = (kind: string, value?: number) =>
   WEDGES.findIndex(

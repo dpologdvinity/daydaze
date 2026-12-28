@@ -2,7 +2,7 @@
 // seats, plus city solid approach filtering and seat-slot uniqueness.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BODY_RADIUS, type WalkArea } from "../areaTypes.ts";
+import { BODY_RADIUS, type WalkArea } from "../core/areaTypes.ts";
 import { CITY_AREA } from "./layout.ts";
 import { CITY_SOLIDS } from "./citySolids.ts";
 import { FURNITURE } from "./dressing.ts";
@@ -20,7 +20,7 @@ import {
   KNEE_HEIGHT,
   circleVsSolidMtv,
   type SolidVolume,
-} from "../solids.ts";
+} from "../core/solids.ts";
 import { createWalker, SIM_STEP } from "../walker.ts";
 import { stepWalker3D } from "../walker3d.ts";
 import { SQUARE_BENCHES } from "./layout.ts";

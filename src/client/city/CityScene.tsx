@@ -29,13 +29,13 @@ import {
   stormTint,
 } from "../../game/city/storm.ts";
 import { emergencyFlicker } from "../../game/city/blackout.ts";
-import { wallSeconds } from "../../game/clock.ts";
+import { wallSeconds } from "../../game/core/clock.ts";
 import { stormClock } from "./eventClocks.ts";
 import { KINDS, planCity, type Kind } from "../../game/city/plan.ts";
 import { baysWanted, planView } from "../../game/city/budget.ts";
 import { nearPlaneFor, NEAR_MIN } from "../../game/city/nearPlane.ts";
-import { CITY_FLEET } from "../../game/ships.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import { CITY_FLEET } from "../../game/travel/ships.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import type { PickHandler } from "../rooms/shared/Floor.tsx";
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
@@ -127,7 +127,7 @@ import { RealBuildings, cityReal } from "./RealBuildings.tsx";
 import { WalkInShells } from "./WalkInShells.tsx";
 import { WalkInInteriors } from "./WalkInInteriors.tsx";
 import { FacadeCrowns } from "./FacadeCrowns.tsx";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { StreetSigns } from "./StreetSigns.tsx";
 import { TreePits } from "./TreePits.tsx";
 import { CurbRamps } from "./CurbRamps.tsx";

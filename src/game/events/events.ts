@@ -9,8 +9,8 @@
 // it. Pride night keeps its own quick cycle (prideNight.ts), as do the
 // city's fireworks and parade; the city map lists them all. Pure.
 
-import { byTier } from "../age.ts";
-import type { TrackId } from "../trackId.ts";
+import { byTier } from "../core/age.ts";
+import type { TrackId } from "../core/trackId.ts";
 import type { DialogueSituation } from "../dialogue/types.ts";
 import type { RoomId } from "../rooms.ts";
 

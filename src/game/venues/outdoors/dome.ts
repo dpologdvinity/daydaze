@@ -2,7 +2,7 @@
 // north end, the shootout's spots round it, stands down both sides and
 // behind, the tunnel in from the forecourt at the south end. One layout,
 // shared by the room's floor and blockers (rooms.ts) and the client.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 /** The hoop's spot on the floor: court space's origin is under the rim. */
 export const HOOP: Vec2 = [0, -4.6];

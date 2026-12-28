@@ -2,7 +2,7 @@
 // walk-in venue, overview flag, indoor walk-in selection and active venue).
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, test } from "node:test";
-import type { RoomId } from "../../game/roomTypes.ts";
+import type { RoomId } from "../../game/core/roomTypes.ts";
 import { installDom } from "../test-dom.ts";
 
 type ReactMod = typeof import("react");

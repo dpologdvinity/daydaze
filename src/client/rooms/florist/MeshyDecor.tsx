@@ -1,7 +1,7 @@
 // Petal & Stem's Meshy decor: the Night-Bloom Fan on the wrapping counter. It is
 // optional: AssetSlot lets the shop carry on if the model fails to load.
 import { COUNTER_TOP, FAN } from "../../../game/venues/dining/floristShop.ts";
-import { meshyDir } from "../../../game/meshyModels.ts";
+import { meshyDir } from "../../../game/city/meshyModels.ts";
 import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 

@@ -6,7 +6,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { newWanderGoal, wanderGoal } from "../../game/idleWander.ts";
+import { newWanderGoal, wanderGoal } from "../../game/dance/idleWander.ts";
 import type { WalkState } from "../avatar/Doll.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { stepSceneNpcActor } from "./npcSolids.ts";

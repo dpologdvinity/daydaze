@@ -7,7 +7,7 @@
 // mid-sit reverses it from wherever it is, so nothing snaps.
 
 import { turnBetween } from "./walker.ts";
-import type { Vec2 } from "./walk.ts";
+import type { Vec2 } from "./core/walk.ts";
 
 /** A sit-down or stand-up in progress. `p` runs 0 (standing at `from`) to 1
  * (on the seat); `dir` says which way it is going. */

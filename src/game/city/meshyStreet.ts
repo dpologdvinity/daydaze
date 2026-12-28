@@ -19,8 +19,8 @@ import {
   SHOWER_MODEL,
   SHOWERS,
 } from "./beachsideDecor.ts";
-import { meshyDir } from "../meshyModels.ts";
-import type { Vec2 } from "../walk.ts";
+import { meshyDir } from "./meshyModels.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 export type { Spot };
 export type Prop = {

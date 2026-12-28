@@ -5,7 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import "./phone.css";
 import { needLabel } from "../../../game/food/needs.ts";
-import { staminaHudView } from "../../../game/stamina.ts";
+import { staminaHudView } from "../../../game/dance/stamina.ts";
 import { getStaminaSnapshot, onStaminaChange } from "../../world/stamina.ts";
 import { CloseIcon } from "../icons.tsx";
 import {

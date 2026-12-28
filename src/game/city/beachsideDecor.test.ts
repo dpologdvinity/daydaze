@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BODY_RADIUS, isBlocked } from "../area.ts";
 import { createWalker, setTarget, SIM_STEP, stepWalker } from "../walker.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import {
   BEACH_ACCESS_XS,
   BENCH_ROW_XS,

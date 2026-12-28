@@ -1,7 +1,7 @@
 // A signed-in player's save goes up to the server a few seconds after the
 // last change, so a burst of edits (dressing up, decorating) is one upload.
 import { mergeStrainCollections } from "../../game/economy/inventory.ts";
-import { mergePhotoAssignments } from "../../game/photoAssignments.ts";
+import { mergePhotoAssignments } from "../../game/photo/photoAssignments.ts";
 import { sameSaveIdentity, type SaveV1 } from "../../game/save.ts";
 import { mergeCarMeetJournal } from "../../game/city/carMeets.ts";
 

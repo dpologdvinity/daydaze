@@ -3,7 +3,7 @@
 // rental counter and benches outside it, the DJ booth at the north end.
 // One layout, shared by the room's floor (rooms.ts), its seats and the
 // client's scene.
-import type { Vec2 } from "../../walk.ts";
+import type { Vec2 } from "../../core/walk.ts";
 
 export const FLOOR_BOUNDS = { x0: -11, x1: 11, z0: -8, z1: 7.6 } as const;
 /** The rink: an ellipse inside the rail. */

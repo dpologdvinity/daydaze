@@ -1,7 +1,7 @@
 // Walkers and cars: a knocked-down walker lands where the car threw her, gets
 // up and walks on from where she was hit; a walker notices a car after about
 // a second and dodges or freezes; bystanders stop and look; nobody jumps.
-import { createNpcBody } from "../npcBodies.ts";
+import { createNpcBody } from "../core/npcBodies.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PEDESTRIANS, pedestrianAt } from "./pedestrians.ts";
@@ -27,7 +27,7 @@ import {
   type CarNow,
   type StreetPose,
 } from "./streetKnocks.ts";
-import { yawTowards } from "../walk.ts";
+import { yawTowards } from "../core/walk.ts";
 import { isBlocked } from "../area.ts";
 import { CITY_AREA } from "./layout.ts";
 import { hash } from "./hash.ts";

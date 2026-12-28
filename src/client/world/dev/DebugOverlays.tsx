@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { VertexNormalsHelper } from "three-stdlib";
 import type { WalkArea } from "../../../game/area.ts";
-import type { Vec2 } from "../../../game/walk.ts";
+import type { Vec2 } from "../../../game/core/walk.ts";
 import { isMesh } from "../guards.ts";
 import { useDev } from "./store.ts";
 

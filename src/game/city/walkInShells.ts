@@ -27,8 +27,8 @@ import {
   VELVET_ROOM_FLOOR,
 } from "../venues/nightlife/clubFloors.ts";
 import { POOL_BLOCKER } from "../events/sealShow.ts";
-import type { RoomId } from "../roomTypes.ts";
-import type { Vec2 } from "../walk.ts";
+import type { RoomId } from "../core/roomTypes.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** A glazed span of the front wall, local x0..x1, sill to top in meters. */
 export type ShellWindow = {

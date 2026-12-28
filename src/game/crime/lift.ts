@@ -10,7 +10,7 @@ import {
   type ShopId,
   type ShopItem,
 } from "../economy/shop.ts";
-import { typedKeys } from "../typed.ts";
+import { typedKeys } from "../core/typed.ts";
 import type { CrimeSave } from "./record.ts";
 import { START, STORES, type Stealth, type Store } from "./shoplift.ts";
 

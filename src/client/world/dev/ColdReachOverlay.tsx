@@ -11,12 +11,12 @@ import {
   SNEEZE_MAX_DIST,
   isSick,
   sickAvoidance,
-} from "../../../game/cold.ts";
+} from "../../../game/health/cold.ts";
 import {
   measureColdReachInto,
   type ReachCharacter,
   type ReachEntry,
-} from "../../../game/coldReach.ts";
+} from "../../../game/health/coldReach.ts";
 import type { Player } from "../PlayerController.tsx";
 import { coldDesk, collectReachCharacters } from "../cold.ts";
 

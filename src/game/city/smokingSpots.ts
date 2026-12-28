@@ -3,7 +3,7 @@
 // and smoke/lighter visuals read it.
 
 import type { RoomId } from "../rooms.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 import { BONFIRES } from "./layout.ts";
 import { DECK as BOARDWALK_DECK } from "./boardwalk.ts";
 import { DECK as SKYLARK_DECK } from "../venues/nightlife/rooftop.ts";

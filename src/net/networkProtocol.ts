@@ -94,7 +94,7 @@ export type RoomSnapshotMessage = {
   roomId: string;
   entities: EntityDelta[];
   /** The server's clock (epoch ms) when it sent this: the shared city clock
-   * (src/game/clock.ts). Absent from an older server. */
+   * (src/game/core/clock.ts). Absent from an older server. */
   time?: number;
 };
 export type EntityDeltaBroadcast = {

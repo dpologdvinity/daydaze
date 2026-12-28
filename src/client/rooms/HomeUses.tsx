@@ -17,7 +17,7 @@ import {
 } from "../../game/home/uses.ts";
 import { mayUse } from "../../game/home/pieceUses.ts";
 import { ROOMS } from "../../game/rooms.ts";
-import type { Vec2 } from "../../game/walk.ts";
+import type { Vec2 } from "../../game/core/walk.ts";
 import { holdItem, showToast } from "../food/store.ts";
 import { homeVisit } from "../net/home.ts";
 import { onlineSession } from "../net/session.ts";

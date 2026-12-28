@@ -23,8 +23,8 @@ import {
   stallNear,
 } from "./farmersMarket.ts";
 import { MARKET_GREEN, PATH_NS } from "./park.ts";
-import type { Vec2 } from "../walk.ts";
-import { typedKeys } from "../typed.ts";
+import type { Vec2 } from "../core/walk.ts";
+import { typedKeys } from "../core/typed.ts";
 
 test("the market opens on weekends from 8 to 4 on the player's clock", () => {
   // Date.getDay: 0 Sunday .. 6 Saturday

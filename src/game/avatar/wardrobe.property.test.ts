@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as fc from "fast-check";
-import { setActiveTier } from "../age.ts";
+import { setActiveTier } from "../core/age.ts";
 import { FABRICS } from "./fabrics.ts";
 import { DEFAULT_LOOK, validateLook } from "./look.ts";
 import {

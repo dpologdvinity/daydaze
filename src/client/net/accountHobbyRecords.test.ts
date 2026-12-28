@@ -11,14 +11,14 @@ import {
 } from "./account.ts";
 import { cleanStrainCollection } from "../../game/economy/inventory.ts";
 import { createDefaultSave } from "../../game/save.ts";
-import { beginCraft, finishCraft } from "../../game/crafting.ts";
+import { beginCraft, finishCraft } from "../../game/hobbies/crafting.ts";
 import { confirmHobbyScores } from "../../game/progression/hobbyMilestones.ts";
 import { adopt } from "../../game/venues/outdoors/pet.ts";
 import {
   answerShowCue,
   beginPetShow,
   recordPetShow,
-} from "../../game/petTraining.ts";
+} from "../../game/hobbies/petTraining.ts";
 import { applyPrize, scorePrize } from "../../game/progression/prizeRewards.ts";
 
 test("account ownership survives disconnection and ends when the guest copy is detached", async () => {

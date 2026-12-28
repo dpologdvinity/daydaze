@@ -19,7 +19,7 @@ import {
 import { take, ageHigh, getMeters } from "../effects/high.ts";
 import { FOOD_VENUES, foodVenuesFor } from "../../game/food/venues.ts";
 import { DELIVERY_SECONDS } from "../../game/food/delivery.ts";
-import { setActiveTier } from "../../game/age.ts";
+import { setActiveTier } from "../../game/core/age.ts";
 import { ageBuzz, getBuzz, drink } from "../effects/drunk.ts";
 import {
   getStaminaSnapshot,

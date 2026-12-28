@@ -48,7 +48,7 @@ import {
   treeLights,
   WARM_LIGHTS,
 } from "./seasonSpots.ts";
-import { CITY_FLEET, shipModel } from "../ships.ts";
+import { CITY_FLEET, shipModel } from "../travel/ships.ts";
 import type { DreamSpot } from "./dream.ts";
 import { dreamDrawCalls, dreamTriangles } from "./dreamCosts.ts";
 import { BUILDINGS, ROAD_NODES } from "./layout.ts";
@@ -104,7 +104,7 @@ import {
   walkInAt,
   type WalkIn,
 } from "./walkIns.ts";
-import type { Vec2 } from "../walk.ts";
+import type { Vec2 } from "../core/walk.ts";
 
 /** Triangles and primitives (one instanced mesh each) per model, by its
  * path under public/models/ without ".glb". */
@@ -281,7 +281,7 @@ export const MODEL_COST: Readonly<
   "park/blanket": { tris: 128, parts: 2 },
   "beach/carousel": { tris: 806, parts: 5 },
   "beach/chaise": { tris: 300, parts: 2 },
-  // the offshore fleet's far twins (src/game/ships.ts): the liner is two parts
+  // the offshore fleet's far twins (src/game/travel/ships.ts): the liner is two parts
   // (hull, windows)
   "ships/cruise": { tris: 742, parts: 2 },
   "ships/sail-lo": { tris: 1072, parts: 1 },

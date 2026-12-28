@@ -2,7 +2,11 @@
 // catch, forced and natural sneezes and coughs, reach, cadence).
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
-import { npcHasCold, npcWearsMask, type GermCloud } from "../../game/cold.ts";
+import {
+  npcHasCold,
+  npcWearsMask,
+  type GermCloud,
+} from "../../game/health/cold.ts";
 import {
   coldDesk,
   healedNpcs,

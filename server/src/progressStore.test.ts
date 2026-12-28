@@ -32,18 +32,18 @@ import {
   answerRecipe,
   finishRecipe,
   RECIPES,
-} from "../../src/game/cooking.ts";
+} from "../../src/game/hobbies/cooking.ts";
 import {
   cleanCrafts,
   beginCraft,
   finishCraft,
-} from "../../src/game/crafting.ts";
+} from "../../src/game/hobbies/crafting.ts";
 import { adopt } from "../../src/game/venues/outdoors/pet.ts";
 import {
   beginPetShow,
   answerShowCue,
   recordPetShow,
-} from "../../src/game/petTraining.ts";
+} from "../../src/game/hobbies/petTraining.ts";
 import { parseSave } from "./validation.ts";
 import {
   applyPrize,

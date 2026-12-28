@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DANCE_GROUPS, groupForMove, groupOf, movesOfGroup } from "./groups.ts";
 import { PICKER_DANCE_MOVES } from "./moves.ts";
-import { isOneOf } from "../typed.ts";
+import { isOneOf } from "../core/typed.ts";
 
 test("every pickable dance is in exactly one group", () => {
   for (const m of PICKER_DANCE_MOVES) {

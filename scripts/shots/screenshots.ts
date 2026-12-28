@@ -23,7 +23,7 @@ import { createDefaultSave, serializeSave } from "../../src/game/save.ts";
 import { SEATS, homeSeats } from "../../src/game/seats.ts";
 import { CHAT_GROUPS } from "../../src/game/city/chatGroups.ts";
 import { MESHY_TWINS } from "../../src/game/city/meshyStreet.ts";
-import { yawTowards } from "../../src/game/walk.ts";
+import { yawTowards } from "../../src/game/core/walk.ts";
 import {
   FURNITURE_CATALOG,
   FURNITURE_IDS,
