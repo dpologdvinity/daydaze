@@ -1699,8 +1699,8 @@ function isId(catalog: readonly Option[], value: unknown): boolean {
 
 /**
  * Whether storage or network data is a valid Look: own fields only, catalog
- * entries or RGB colors, valid optional codes, and no extra fields. Skin
- * remains a catalog entry.
+ * entries or RGB colors, valid optional codes, and no extra fields. The
+ * skin, like the other colors, may be any RGB value (#1669).
  */
 export function validateLook(value: unknown): value is Look {
   if (typeof value !== "object" || value === null) return false;
@@ -1757,7 +1757,7 @@ export function validateLook(value: unknown): value is Look {
     (!hasMakeup || decodeMakeup(fields.get("makeup")) !== null) &&
     catalogs.every(
       ([key, catalog]) =>
-        (["hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
+        (["skin", "hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
           isColor(fields.get(key))) ||
         (key === "hairColor" && fields.get(key) === "original") ||
         isId(catalog, fields.get(key)),

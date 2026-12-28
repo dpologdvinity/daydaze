@@ -307,7 +307,7 @@ export function Mirror({
     face: (
       <>
         <Group title="Skin">
-          <Swatches
+          <ColorPicker
             label="Skin tone"
             options={SKINS}
             value={look.skin}

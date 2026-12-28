@@ -118,7 +118,9 @@ test("custom colors reject malformed values and leave skin catalog controlled", 
     }
     assert.equal(validateSwim({ ...DEFAULT_SWIM, color }), false);
   }
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), false);
+  // any RGB skin is fine; a non-color, non-catalog skin is not
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "tan" }), false);
   assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}|red`), null);
   assert.equal(decodeMakeup(`${encodeMakeup(DEFAULT_MAKEUP)}|red|`), null);
 });
@@ -180,7 +182,8 @@ test("validateLook rejects missing, extra and off-catalog fields", () => {
   const { lips: _lips, ...missing } = DEFAULT_LOOK;
   assert.equal(validateLook(missing), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hat: "beret" }), false);
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#00000" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hairStyle: "mullet" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, outfitColor: 7 }), false);
   // Colors are shared across the wardrobe.
