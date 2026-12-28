@@ -2,11 +2,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  BLOCKERS,
+  BOUNDS,
   cleanFarm,
   createDefaultFarm,
   CROPS,
   FARM_ANIMALS,
   FARM_SPECIES,
+  FARMHAND_POS,
   fastForwardFarm,
   feedAnimal,
   harvestPlot,
@@ -261,4 +264,21 @@ test("cleanFarm validates produce ledger and preserves finite future timestamps 
     produce: { day: -1, sold: 2.5 },
   });
   assert.deepEqual(invalid.produce, { day: 0, sold: 0 });
+});
+
+test("FARMHAND_POS is inside bounds and clear of every blocker", () => {
+  const [x, z] = FARMHAND_POS;
+  assert.ok(x > BOUNDS.x0 && x < BOUNDS.x1, "x inside bounds");
+  assert.ok(z > BOUNDS.z0 && z < BOUNDS.z1, "z inside bounds");
+  for (const poly of BLOCKERS) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, zi] = poly[i];
+      const [xj, zj] = poly[j];
+      const intersect =
+        zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi;
+      if (intersect) inside = !inside;
+    }
+    assert.equal(inside, false, "farmhand must not overlap a blocker");
+  }
 });
