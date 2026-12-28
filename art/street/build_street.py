@@ -176,7 +176,7 @@ def street_set():
     imported(Q("Sign_Stop"), height=2.4); export("sign-stop")
     imported(Q("Sign_NoParking"), height=2.4); export("sign-noparking")
     imported(PH("fire_hydrant"), height=0.8, tris=300); export("hydrant")
-    imported(PH("metal_trash_can"), height=0.95, tris=250); export("trashcan")
+    imported(PP("trashcan"), height=0.95); export("trashcan")
     # Poly Pizza downloads (see docs/assets.md)
     imported(PP("mailbox"), height=1.15, tris=240); export("mailbox")
     imported(PP("meter"), height=1.4, tris=400); export("meter")
