@@ -1,7 +1,7 @@
 // The midway's retro instant-photo attraction and its walk-up interaction.
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   BOOTH_APPROACH,
@@ -61,6 +61,234 @@ const velvet = new THREE.MeshStandardMaterial({
   roughness: 0.94,
 });
 
+function makeCanvasTexture(
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  draw(ctx);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function drawInstantPrint(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  angle: number,
+  topColor: string,
+  bottomColor: string,
+  caption: string,
+  pair: boolean,
+) {
+  const pad = w * 0.08;
+  const foot = w * 0.26;
+  const imgW = w - pad * 2;
+  const imgH = imgW;
+  const h = pad + imgH + foot;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.shadowColor = "rgba(18, 6, 20, 0.55)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = "#fffaf4";
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.shadowColor = "transparent";
+  const gx = -w / 2 + pad;
+  const gy = -h / 2 + pad;
+  const grad = ctx.createLinearGradient(gx, gy, gx, gy + imgH);
+  grad.addColorStop(0, topColor);
+  grad.addColorStop(1, bottomColor);
+  ctx.fillStyle = grad;
+  ctx.fillRect(gx, gy, imgW, imgH);
+  // Stylized retro silhouettes inside the instant print.
+  ctx.fillStyle = "rgba(42, 18, 42, 0.72)";
+  const drawFigure = (cx: number, scale: number) => {
+    ctx.beginPath();
+    ctx.arc(cx, gy + imgH * 0.44, imgW * 0.13 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(
+      cx,
+      gy + imgH * 0.86,
+      imgW * 0.21 * scale,
+      imgH * 0.28 * scale,
+      0,
+      Math.PI,
+      0,
+    );
+    ctx.fill();
+  };
+  if (pair) {
+    drawFigure(gx + imgW * 0.34, 0.92);
+    drawFigure(gx + imgW * 0.66, 0.96);
+  } else {
+    drawFigure(gx + imgW * 0.5, 1);
+  }
+  ctx.fillStyle = "#3a2a3a";
+  ctx.font = `italic ${Math.round(foot * 0.42)}px Georgia, serif`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText(caption, gx, gy + imgH + foot * 0.52);
+  ctx.fillStyle = "#ff2f9a";
+  ctx.font = `bold ${Math.round(foot * 0.28)}px sans-serif`;
+  ctx.textAlign = "right";
+  ctx.fillText("dd", gx + imgW, gy + imgH + foot * 0.52);
+  ctx.restore();
+}
+
+function createBoothDetails() {
+  const printsTex = makeCanvasTexture(384, 448, (ctx) => {
+    ctx.fillStyle = "#2b1628";
+    ctx.fillRect(0, 0, 384, 448);
+    ctx.strokeStyle = "#e7b16c";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 374, 438);
+    ctx.strokeStyle = "rgba(231, 177, 108, 0.4)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(18, 18, 348, 412);
+    drawInstantPrint(
+      ctx,
+      126,
+      138,
+      146,
+      -0.09,
+      "#ff9c6e",
+      "#c94d7c",
+      "MIDWAY",
+      true,
+    );
+    drawInstantPrint(
+      ctx,
+      258,
+      198,
+      142,
+      0.08,
+      "#3a2356",
+      "#9b4e8d",
+      "SMILE!",
+      false,
+    );
+    drawInstantPrint(
+      ctx,
+      178,
+      324,
+      152,
+      -0.03,
+      "#ffd4a3",
+      "#f17ea3",
+      "BESTIES",
+      true,
+    );
+  });
+
+  const approachTex = makeCanvasTexture(512, 384, (ctx) => {
+    ctx.clearRect(0, 0, 512, 384);
+    ctx.fillStyle = "rgba(38, 22, 42, 0.88)";
+    ctx.beginPath();
+    ctx.roundRect(14, 14, 484, 356, 26);
+    ctx.fill();
+    ctx.strokeStyle = "#e7b16c";
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.setLineDash([12, 10]);
+    ctx.strokeStyle = "rgba(255, 210, 166, 0.55)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(30, 30, 452, 324, 18);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Chevrons pointing into the booth (-Z in local space maps to top of texture).
+    ctx.strokeStyle = "#ffd2a6";
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const cy of [78, 122]) {
+      ctx.beginPath();
+      ctx.moveTo(208, cy + 28);
+      ctx.lineTo(256, cy);
+      ctx.lineTo(304, cy + 28);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(231, 177, 108, 0.2)";
+    ctx.strokeStyle = "#e7b16c";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(256, 244, 106, 62, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffd2a6";
+    ctx.font = "bold 30px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("STAND HERE", 256, 244);
+  });
+
+  const poseTex = makeCanvasTexture(512, 256, (ctx) => {
+    ctx.clearRect(0, 0, 512, 256);
+    const drawSpot = (
+      x: number,
+      radius: number,
+      label: string,
+      main: boolean,
+    ) => {
+      ctx.fillStyle = main
+        ? "rgba(231, 177, 108, 0.26)"
+        : "rgba(255, 210, 166, 0.16)";
+      ctx.strokeStyle = main ? "#ffd2a6" : "#e7b16c";
+      ctx.lineWidth = main ? 6 : 4;
+      ctx.beginPath();
+      ctx.arc(x, 128, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffd2a6";
+      ctx.font = `bold ${main ? 26 : 22}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, 128);
+    };
+    // Aligned with PortraitScene doll positions (-0.46, 0, +0.46) across a 1.4m decal.
+    drawSpot(512 * (0.5 - 0.46 / 1.4), 48, "PAIR", false);
+    drawSpot(256, 56, "SOLO", true);
+    drawSpot(512 * (0.5 + 0.46 / 1.4), 48, "PAIR", false);
+  });
+
+  return {
+    prints: printsTex
+      ? new THREE.MeshStandardMaterial({ map: printsTex, roughness: 0.72 })
+      : null,
+    approach: approachTex
+      ? new THREE.MeshStandardMaterial({
+          map: approachTex,
+          transparent: true,
+          roughness: 0.9,
+          depthWrite: false,
+        })
+      : null,
+    pose: poseTex
+      ? new THREE.MeshStandardMaterial({
+          map: poseTex,
+          transparent: true,
+          roughness: 0.85,
+          depthWrite: false,
+        })
+      : null,
+    textures: [printsTex, approachTex, poseTex].filter(
+      (tex): tex is THREE.CanvasTexture => tex !== null,
+    ),
+  };
+}
+
 /** The scalloped velvet wall is also used in the isolated portrait stage. */
 export function BoothBackdrop() {
   return (
@@ -82,6 +310,20 @@ export function PhotoBooth({ player }: { player: Player }) {
   const pending = useRef<Vec2 | null>(null);
   const { visit } = booth.use();
   const lastVisit = useRef(visit);
+  const [details, setDetails] = useState<ReturnType<
+    typeof createBoothDetails
+  > | null>(null);
+  useEffect(() => {
+    const created = createBoothDetails();
+    setDetails(created);
+    return () => {
+      created.prints?.dispose();
+      created.approach?.dispose();
+      created.pose?.dispose();
+      created.textures.forEach((tex) => tex.dispose());
+      setDetails(null);
+    };
+  }, []);
   useFrame(() => {
     const { x, z } = player.pos;
     const near = nearBooth(x, z) && !player.seat;
@@ -181,6 +423,47 @@ export function PhotoBooth({ player }: { player: Player }) {
         color="#302c34"
         metalness={0.55}
       />
+      {/* Example instant prints on the inner left wall and lower kiosk panel. */}
+      {details?.prints && (
+        <>
+          <mesh
+            position={[-1.312, 1.5, 0.48]}
+            rotation-y={Math.PI / 2}
+            material={details.prints}
+            dispose={null}
+          >
+            <planeGeometry args={[0.52, 0.6]} />
+          </mesh>
+          <mesh
+            position={[1.02, 0.29, 1.038]}
+            material={details.prints}
+            dispose={null}
+          >
+            <planeGeometry args={[0.34, 0.39]} />
+          </mesh>
+        </>
+      )}
+      {/* Physical approach mat and interior pose markers matching PortraitScene (-0.46, 0, +0.46). */}
+      {details?.approach && (
+        <mesh
+          position={[0, 0.014, 1.85]}
+          rotation-x={-Math.PI / 2}
+          material={details.approach}
+          dispose={null}
+        >
+          <planeGeometry args={[1.8, 1.35]} />
+        </mesh>
+      )}
+      {details?.pose && (
+        <mesh
+          position={[0, 0.124, 0.25]}
+          rotation-x={-Math.PI / 2}
+          material={details.pose}
+          dispose={null}
+        >
+          <planeGeometry args={[1.4, 0.7]} />
+        </mesh>
+      )}
       <AssetSlot
         fallback={
           <group position={[1.02, 1.55, 0.82]} rotation-y={-2.5}>

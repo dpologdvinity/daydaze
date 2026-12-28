@@ -642,6 +642,19 @@ if (IN_ONLINE_CHILD) {
   assert.equal(bout.receive, 1);
   assert.equal(bout.queue.length, 1);
 
+  // Incoming fight-move from a peer whose join snapshot left their clock
+  // ahead by more than 250 ms still commits without interrupting (#1627).
+  emitGame("peer-1", {
+    k: "fight-move",
+    bout: boutD,
+    n: 1,
+    at: fakeNow + 600,
+    move: "jab",
+    inRange: true,
+  });
+  assert.equal(bout.receive, 2);
+  assert.equal(bout.queue.length, 2);
+
   // Incoming fight-move when peer is out of range aborts with "Opponent moved away."
   remotes.set("peer-1", {
     name: "Alex",
@@ -650,7 +663,7 @@ if (IN_ONLINE_CHILD) {
   emitGame("peer-1", {
     k: "fight-move",
     bout: boutD,
-    n: 1,
+    n: 2,
     at: fakeNow,
     move: "jab",
     inRange: true,

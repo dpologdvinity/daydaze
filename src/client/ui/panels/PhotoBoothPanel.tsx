@@ -289,7 +289,14 @@ export function PhotoBoothPanel({
   body: BodyShape;
   inPark: boolean;
 }) {
-  useEffect(() => (inPark ? listenForBooth() : undefined), [inPark]);
+  const appearance = useRef({ look, body });
+  useEffect(() => {
+    appearance.current = { look, body };
+  }, [look, body]);
+  useEffect(
+    () => (inPark ? listenForBooth(() => appearance.current) : undefined),
+    [inPark],
+  );
   const { open, session, note } = booth.use();
   const [partners, setPartners] = useState(boothPartners);
   useEffect(() => {
@@ -319,7 +326,7 @@ export function PhotoBoothPanel({
       {note && <p role="status">{note}</p>}
       {!session && (
         <>
-          <Button variant="primary" onClick={startSoloBooth}>
+          <Button variant="primary" onClick={() => startSoloBooth(look, body)}>
             Take a solo photo
           </Button>
           <h3>Invite a friend</h3>
@@ -327,7 +334,7 @@ export function PhotoBoothPanel({
             partners.map((partner) => (
               <Button
                 key={partner.id}
-                onClick={() => inviteBooth(partner.id, body)}
+                onClick={() => inviteBooth(partner.id, look, body)}
               >
                 Invite {partner.name}
               </Button>
@@ -340,10 +347,15 @@ export function PhotoBoothPanel({
       {session?.phase === "invite" && (
         <>
           <p>{session.partner?.name} wants to take a photo with you.</p>
-          <Button variant="primary" onClick={() => answerBooth(true, body)}>
+          <Button
+            variant="primary"
+            onClick={() => answerBooth(true, look, body)}
+          >
             Accept photo invitation
           </Button>
-          <Button onClick={() => answerBooth(false, body)}>Decline</Button>
+          <Button onClick={() => answerBooth(false, look, body)}>
+            Decline
+          </Button>
         </>
       )}
       {session?.phase === "inviting" && (
@@ -355,8 +367,8 @@ export function PhotoBoothPanel({
           session.phase === "done") && (
           <Portrait
             key={session.id}
-            look={look}
-            body={body}
+            look={session.self?.look ?? look}
+            body={session.self?.body ?? body}
             session={session}
           />
         )}
