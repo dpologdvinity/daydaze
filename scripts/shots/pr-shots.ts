@@ -951,6 +951,10 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
     ["city-parade-float", "little-manila-market-street"],
   ],
   [
+    /^public\/models\/meshy\/pride-parade-float\//,
+    ["city-parade-float", "city-parade-towed-float"],
+  ],
+  [
     /^public\/models\/meshy\/museum\//,
     ["museum", "museum-skyline", "museum-sundial"],
   ],
