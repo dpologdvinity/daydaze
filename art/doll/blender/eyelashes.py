@@ -20,6 +20,7 @@ unpacks only the proxy, mesh and texture files into .cache/mhassets/eyelashes.
 import zipfile
 from pathlib import Path
 
+import bmesh
 import bpy
 
 import proxies
@@ -68,6 +69,26 @@ def lash_material(name, folder):
     return mat
 
 
+def drop_lower(ob, ctx):
+    """Removes the strand packs' lower lashes and lid strip: every face whose
+    center sits below its eye's center. They hang off the lid once fitted, so
+    the strand styles are upper lashes only (the painted lower-lash choice
+    stays)."""
+    centers = [ctx.JB["lEye"], ctx.JB["rEye"]]
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    low = []
+    for face in bm.faces:
+        mid = face.calc_center_median()
+        eye = min(centers, key=lambda c: abs(c[0] - mid.x))
+        if mid.z < eye[2]:
+            low.append(face)
+    bmesh.ops.delete(bm, geom=low, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def build(ctx):
     """Every style, fitted and bound to the head (the face keys stay)."""
     ensure_assets()
@@ -75,6 +96,8 @@ def build(ctx):
         ob = proxies.build(
             ctx, f"Lashes_{style}", f"eyelashes/{folder}/{folder}.mhclo", lash_material("lash", folder)
         )
+        if folder.startswith("mindfront"):
+            drop_lower(ob, ctx)
         for group in list(ob.vertex_groups):
             ob.vertex_groups.remove(group)
         head = ob.vertex_groups.new(name=ctx.HEAD)
