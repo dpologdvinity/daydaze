@@ -41,6 +41,7 @@ const PLACEHOLDER_FALLBACKS: Record<PlaceholderId, string> = {
   item: "fit",
   place: "the place",
   drink: "drink",
+  theme: "the theme",
 };
 
 /** A random source returning numbers in [0, 1), like Math.random. */
@@ -142,7 +143,7 @@ export function pickLine({
   return { text, recent: [...recent, key(chosen)].slice(-RECENT_WINDOW) };
 }
 
-// Replaces {name}, {item}, {place} and {drink}. Unknown tokens vanish, so no raw brace shows.
+// Replaces {name}, {item}, {place}, {drink} and {theme}. Unknown tokens vanish, so no raw brace shows.
 export function fillPlaceholders(
   text: string,
   context: DialogueContext,

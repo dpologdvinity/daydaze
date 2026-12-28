@@ -946,6 +946,19 @@ test("closet picks (glasses, freckles, bindi, hearing aids, vitiligo, birthmark,
     .getByRole("radio", { name: "Cat-eye" });
   await glasses.click();
   await expect(glasses).toHaveAttribute("aria-checked", "true");
+  // the skin-variation chips (#1682) sit under Skin details on the Makeup tab
+  await page
+    .getByRole("radiogroup", { name: "Redness" })
+    .getByRole("radio", { name: "Rosacea" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Pigmentation" })
+    .getByRole("radio", { name: "Melasma" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Tan lines" })
+    .getByRole("radio", { name: "Sunglasses" })
+    .click();
   await page
     .getByRole("radiogroup", { name: "Freckles" })
     .getByRole("radio", { name: "Lots" })
@@ -964,9 +977,11 @@ test("closet picks (glasses, freckles, bindi, hearing aids, vitiligo, birthmark,
     .poll(async () => {
       const save = await readSave(page);
       const code = save.look?.makeup ?? "";
-      return code.slice(6, 8) + code.slice(10, 12);
+      return `${code.slice(6, 8)}${code.slice(10, 12)} ${code.slice(32, 35)}`;
     })
-    .toBe("2223");
+    // ...and digits 33-35: redness (rosacea = 2), pigment (melasma = 1),
+    // tan (sunglasses = 1)
+    .toBe("2223 211");
   await page.getByRole("tab", { name: "Body" }).click();
   await page
     .getByRole("radiogroup", { name: "Walk style" })

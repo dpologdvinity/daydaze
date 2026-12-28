@@ -812,6 +812,7 @@ hvac
 hwprodution
 hypeddit
 hypercar
+hyperpigmentation
 hyponatremia
 iainmccurdy
 iamaviolin
@@ -1055,6 +1056,7 @@ megahope
 megaman
 megame
 melas
+melasma
 menma
 mephedrone
 merch
@@ -1377,6 +1379,7 @@ rojo
 rollerrink
 rollershutter
 romanizations
+rosacea
 rosé
 roughnessmap
 roundhand
