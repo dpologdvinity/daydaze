@@ -428,6 +428,11 @@ const AREA_SHOTS: readonly (readonly [RegExp, string | readonly string[]])[] = [
       "starship-sculpture",
     ],
   ],
+  // Sugar Rush's ribbon tree and candy moon
+  [
+    /^public\/models\/meshy\/sugar-rush\//,
+    ["sugar-rush", "sugar-rush-moon", "sugar-rush-tree"],
+  ],
   // The Haunted House's clock and mirror transom
   [
     /^public\/models\/meshy\/haunted-house\//,
