@@ -549,9 +549,10 @@ export function venueFor(room: RoomId, walkIn: RoomId | null): RoomId {
   return room === "city" ? (walkIn ?? room) : room;
 }
 
-/** Draw calls the client's shells cost (WalkInShells.tsx): walls, floor,
- * ceiling, glass, frames and the night spill, one merged mesh each, plus
- * the nearest venue's furnishing proxy. */
+/** Draw calls the client's merged shells cost (WalkInShells.tsx): walls,
+ * floor, ceiling, glass, frames and the night spill, one merged mesh each,
+ * plus the nearest venue's furnishing proxy. `budget.ts`'s `walkInShellsCost`
+ * accounts for both the merged meshes and every proxy mesh in view. */
 export const WALK_IN_DRAW_CALLS = 7;
 
 /**

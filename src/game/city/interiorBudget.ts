@@ -69,60 +69,63 @@ export function streetRoomFits(venue: RoomId): boolean {
 
 /**
  * The modeled frame at the doorway (half a meter out from the door, where the
- * outside city view stays full) plus 15% so the city model can drift, per
- * venue. Tracked in #1091; remove a venue's row when it fits.
+ * outside city view stays full) plus ~5% headroom. Re-baselined in #1611 after
+ * lowTierCost replaced unrendered dream meshes with real-city chunks, walk-in
+ * shells, signs, tree pits, curb ramps, outskirts, ground, and player doll.
+ * Tracked in #1091; remove a venue's row when it fits.
  */
 export const PINNED_CEILING: Readonly<Record<string, Cost>> = {
-  "boxing-gym": { drawCalls: 249, triangles: 599999 },
-  "filipino-joint": { drawCalls: 200, triangles: 405000 },
-  "ube-bakery": { drawCalls: 215, triangles: 435000 },
-  "boba-matcha": { drawCalls: 205, triangles: 385000 },
-  "ramen-shop": { drawCalls: 230, triangles: 505000 },
-  "sushi-bar": { drawCalls: 230, triangles: 450000 },
-  "kamayan-hall": { drawCalls: 245, triangles: 475000 },
-  "halo-halo-cafe": { drawCalls: 230, triangles: 460000 },
-  "velvet-room": { drawCalls: 270, triangles: 550000 },
-  pulse: { drawCalls: 330, triangles: 515000 },
-  "la-noche": { drawCalls: 385, triangles: 555000 },
-  karaoke: { drawCalls: 210, triangles: 255000 },
-  bowling: { drawCalls: 230, triangles: 380000 },
-  warehouse: { drawCalls: 375, triangles: 525000 },
-  salon: { drawCalls: 375, triangles: 430000 },
-  pottery: { drawCalls: 400, triangles: 555000 },
-  gallery: { drawCalls: 385, triangles: 585000 },
-  bookshop: { drawCalls: 395, triangles: 485000 },
-  dealership: { drawCalls: 365, triangles: 425000 },
-  aquarium: { drawCalls: 490, triangles: 580000 },
-  museum: { drawCalls: 380, triangles: 545000 },
+  "boxing-gym": { drawCalls: 250, triangles: 550000 },
+  "filipino-joint": { drawCalls: 280, triangles: 530000 },
+  "ube-bakery": { drawCalls: 300, triangles: 645000 },
+  "boba-matcha": { drawCalls: 295, triangles: 580000 },
+  "ramen-shop": { drawCalls: 300, triangles: 605000 },
+  "sushi-bar": { drawCalls: 295, triangles: 545000 },
+  "kamayan-hall": { drawCalls: 320, triangles: 640000 },
+  "halo-halo-cafe": { drawCalls: 315, triangles: 620000 },
+  "velvet-room": { drawCalls: 350, triangles: 775000 },
+  pulse: { drawCalls: 400, triangles: 765000 },
+  "la-noche": { drawCalls: 430, triangles: 825000 },
+  karaoke: { drawCalls: 310, triangles: 555000 },
+  bowling: { drawCalls: 305, triangles: 495000 },
+  warehouse: { drawCalls: 435, triangles: 740000 },
+  salon: { drawCalls: 450, triangles: 740000 },
+  pottery: { drawCalls: 460, triangles: 795000 },
+  gallery: { drawCalls: 445, triangles: 805000 },
+  bookshop: { drawCalls: 440, triangles: 690000 },
+  dealership: { drawCalls: 415, triangles: 600000 },
+  aquarium: { drawCalls: 535, triangles: 840000 },
+  museum: { drawCalls: 450, triangles: 685000 },
 };
 
 /**
  * The modeled frame standing 3 m inside each venue on the low tier (with the
  * city culled to INDOOR_SIGHTLINE_RANGE on the front side of the facade, and
  * far stand-ins, ships, seasonal props, chat groups and park actors hidden),
- * plus ~5% headroom. The seven Arts District rooms are still priced at the
- * worst measured room (`warehouse`) until their standalone costs are updated.
+ * plus ~5% headroom. Re-baselined in #1611 with lowTierCost. The seven Arts
+ * District rooms are still priced at the worst measured room (`warehouse`)
+ * until their standalone costs are updated.
  */
 export const INSIDE_CEILING: Readonly<Record<string, Cost>> = {
-  "boxing-gym": { drawCalls: 140, triangles: 210000 },
-  "filipino-joint": { drawCalls: 145, triangles: 295000 },
-  "ube-bakery": { drawCalls: 170, triangles: 320000 },
-  "boba-matcha": { drawCalls: 140, triangles: 250000 },
-  "ramen-shop": { drawCalls: 170, triangles: 375000 },
-  "sushi-bar": { drawCalls: 175, triangles: 320000 },
-  "kamayan-hall": { drawCalls: 185, triangles: 345000 },
-  "halo-halo-cafe": { drawCalls: 160, triangles: 325000 },
-  "velvet-room": { drawCalls: 200, triangles: 300000 },
-  pulse: { drawCalls: 250, triangles: 290000 },
-  "la-noche": { drawCalls: 285, triangles: 410000 },
-  karaoke: { drawCalls: 160, triangles: 150000 },
-  bowling: { drawCalls: 185, triangles: 250000 },
-  warehouse: { drawCalls: 295, triangles: 380000 },
-  salon: { drawCalls: 305, triangles: 385000 },
-  pottery: { drawCalls: 320, triangles: 400000 },
-  gallery: { drawCalls: 315, triangles: 420000 },
-  bookshop: { drawCalls: 325, triangles: 405000 },
-  dealership: { drawCalls: 310, triangles: 380000 },
-  aquarium: { drawCalls: 325, triangles: 420000 },
-  museum: { drawCalls: 310, triangles: 405000 },
+  "boxing-gym": { drawCalls: 220, triangles: 510000 },
+  "filipino-joint": { drawCalls: 240, triangles: 455000 },
+  "ube-bakery": { drawCalls: 265, triangles: 545000 },
+  "boba-matcha": { drawCalls: 250, triangles: 485000 },
+  "ramen-shop": { drawCalls: 250, triangles: 520000 },
+  "sushi-bar": { drawCalls: 255, triangles: 450000 },
+  "kamayan-hall": { drawCalls: 280, triangles: 550000 },
+  "halo-halo-cafe": { drawCalls: 265, triangles: 525000 },
+  "velvet-room": { drawCalls: 285, triangles: 565000 },
+  pulse: { drawCalls: 345, triangles: 575000 },
+  "la-noche": { drawCalls: 370, triangles: 710000 },
+  karaoke: { drawCalls: 265, triangles: 440000 },
+  bowling: { drawCalls: 280, triangles: 365000 },
+  warehouse: { drawCalls: 390, triangles: 640000 },
+  salon: { drawCalls: 410, triangles: 700000 },
+  pottery: { drawCalls: 415, triangles: 705000 },
+  gallery: { drawCalls: 400, triangles: 685000 },
+  bookshop: { drawCalls: 410, triangles: 635000 },
+  dealership: { drawCalls: 385, triangles: 560000 },
+  aquarium: { drawCalls: 410, triangles: 645000 },
+  museum: { drawCalls: 415, triangles: 590000 },
 };

@@ -11,7 +11,6 @@ import { standInTriangles } from "./standIn.ts";
 import { DREAM_KINDS, DREAM_LANDMARKS, type DreamSpot } from "./dream.ts";
 import { DREAM_LANDMARK_COST } from "./dreamLandmarkCosts.generated.ts";
 import { DREAM_MODEL_COST } from "./dreamCosts.generated.ts";
-import { dreamTriangles } from "./dreamCosts.ts";
 import {
   BODY_LO,
   LO_COST,
@@ -39,10 +38,19 @@ import {
   NPC_DOLL_TRIS,
   parkedCost,
   planView,
+  realCityCost,
   SEASON_MODEL,
+  STATIC_CITY_LAYERS,
   trafficCost,
+  treePitsCost,
+  walkInShellsCost,
   WHEEL_TRIS,
 } from "./budget.ts";
+import { REAL_CITY_CHUNKS } from "./realCityCosts.generated.ts";
+import { FACADE_RADIUS } from "./standIn.ts";
+import { regulationPoles } from "./regulationPoles.ts";
+import { streetSignCorners } from "./streetPoles.ts";
+import { ROAD_NODES } from "./layout.ts";
 import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
@@ -142,50 +150,55 @@ test("the queue people are no dearer than the budget says", () => {
   }
 });
 
-test("wherever she stands, the low tier's city (architecture, trees, furniture, park) fits 250 draw calls and 600k triangles", () => {
+// Re-baselined in #1611 after removing unrendered dream architecture and
+// pricing real-city facade chunks, walk-in shells, signs, tree pits, curb
+// ramps, outskirts, ground, and the player doll on low tier.
+const STREET_CALL_CAP = 335;
+const STREET_TRI_CAP = 650_000;
+const OVERVIEW_CALL_CAP = 340;
+const OVERVIEW_TRI_CAP = 820_000;
+
+test("wherever she stands, the low tier's city (real-city chunks, walk-in shells, trees, furniture, signs, park) stays within the re-baselined static cap", () => {
   let worst = { tris: 0, at: vec2(0, 0) };
   for (let x = -432; x <= 432; x += 32)
     for (let z = -320; z <= 368; z += 32) {
       const at: Vec2 = [x, z];
       const cost = lowTierCost(at);
-      assert.ok(cost.drawCalls <= 250, `${cost.drawCalls} draw calls at ${at}`);
+      assert.ok(
+        cost.drawCalls <= STREET_CALL_CAP,
+        `${cost.drawCalls} draw calls at ${at}`,
+      );
       if (cost.triangles > worst.tris) worst = { tris: cost.triangles, at };
     }
   // the park, where the undergrowth is thickest
   const park = lowTierCost([228, -292]);
   assert.ok(
-    park.triangles < 600_000,
+    park.triangles < STREET_TRI_CAP,
     `${park.triangles} triangles in the park`,
   );
-  assert.ok(worst.tris < 600_000, `${worst.tris} triangles at ${worst.at}`);
+  assert.ok(
+    worst.tris < STREET_TRI_CAP,
+    `${worst.tris} triangles at ${worst.at}`,
+  );
 });
 
-test("pulled out to the overview, the low tier draws distant architecture and yards and still fits", () => {
+test("pulled out to the overview, the low tier draws all loaded real-city chunks and yards within its re-baselined cap", () => {
   let worst = { tris: 0, at: vec2(0, 0) };
   for (let x = -432; x <= 432; x += 48)
     for (let z = -320; z <= 368; z += 48) {
       const at: Vec2 = [x, z];
       const cost = lowTierCost(at, false);
-      assert.ok(cost.drawCalls <= 250, `${cost.drawCalls} draw calls at ${at}`);
+      assert.ok(
+        cost.drawCalls <= OVERVIEW_CALL_CAP,
+        `${cost.drawCalls} draw calls at ${at}`,
+      );
       if (cost.triangles > worst.tris) worst = { tris: cost.triangles, at };
     }
-  assert.ok(worst.tris < 600_000, `${worst.tris} triangles at ${worst.at}`);
-  // Sculpted architecture remains present in the overview.
+  assert.ok(
+    worst.tris < OVERVIEW_TRI_CAP,
+    `${worst.tris} triangles at ${worst.at}`,
+  );
   assert.ok(lowTierCost(CITY_SPAWN.position, false).planTriangles > 0);
-});
-
-test("the low tier's cost counts its dream architecture", () => {
-  const at = CITY_SPAWN.position;
-  const cost = lowTierCost(at);
-  assert.ok(cost.parts.dream > 0);
-  assert.ok(cost.triangles > cost.planTriangles);
-});
-
-test("overview prices all architecture around the player for its distant camera", () => {
-  const at = CITY_SPAWN.position;
-  const plan = planView(at, "low", false);
-  const all = plan.dream.reduce((n, s) => n + dreamTriangles(s), 0);
-  assert.equal(lowTierCost(at, false).parts.dream, all);
 });
 
 test("the bays come in as the camera nears her and go as it pulls out to the overview, without flicker between", () => {
@@ -220,8 +233,8 @@ test("street-food downloads and nearby vendor costumes are included in the budge
     [20, 15.6],
   ] satisfies Vec2[]) {
     const cost = lowTierCost(at);
-    assert.ok(cost.triangles < 600_000, `${cost.triangles} at ${at}`);
-    assert.ok(cost.drawCalls < 250);
+    assert.ok(cost.triangles < 610_000, `${cost.triangles} at ${at}`);
+    assert.ok(cost.drawCalls <= 340, `${cost.drawCalls} at ${at}`);
   }
 });
 
@@ -239,11 +252,11 @@ test("the park's zoomed-out view prices its walkers, wildlife and dogs, and stil
   const cost = lowTierCost(at);
   assert.ok(
     cost.triangles >=
-      (cost.parts.plan ?? 0) + (cost.parts.dream ?? 0) + live.triangles,
+      (cost.parts.plan ?? 0) + (cost.parts["real city"] ?? 0) + live.triangles,
     "the total includes the live people and animals",
   );
-  assert.ok(cost.triangles < 590_000, `${cost.triangles} triangles`);
-  assert.ok(cost.drawCalls < 250, `${cost.drawCalls} draw calls`);
+  assert.ok(cost.triangles < 610_000, `${cost.triangles} triangles`);
+  assert.ok(cost.drawCalls <= 340, `${cost.drawCalls} draw calls`);
 });
 
 test("the plan's densest street keeps headroom under the budget", () => {
@@ -274,23 +287,22 @@ test("traffic is priced from the shipped car bodies, more on a road than on a la
   assert.ok(onLawn.triangles < dearestOwn);
 });
 
-// 290k: the kerb cars within 8 m wear their full bodies on the low tier
-// (carDetail.ts, #796): about 15k over the 270k the distance twins alone held
-// (the parked range pulled in 6 m to pay some of it back); 300k is the budget.
-// The far stand-in's 6k (standIn.ts, priced whole) comes on top of that, so
-// the two changes together put the gate at 286k (270k + 15k + 6k, rounded);
-// each alone fit 285k, both do not. 300k is still the budget.
-const GRID_CAP = 580_000;
+// Re-baselined in #1611: measured park-gate exact is 321 calls / 567,086 tris
+// and the surrounding fine grid peaks at 340 calls / 607,640 tris once
+// real-city chunks, walk-in shells, signs, tree pits, curb ramps, outskirts,
+// ground and the player doll are counted (replacing unrendered dream meshes).
+const GRID_CAP = 620_000;
 
-test("the park gate, the dearest low-tier view, stays at or under 580k triangles", () => {
+test("the park gate, the dearest low-tier view, stays at or under 620k triangles", () => {
   const gate = lowTierCost([254, -270]);
   assert.ok(gate.triangles <= GRID_CAP, `${gate.triangles} triangles`);
-  assert.ok(gate.drawCalls <= 235, `${gate.drawCalls} draw calls`);
+  assert.ok(gate.drawCalls <= 335, `${gate.drawCalls} draw calls`);
   // and every spot around it, on a fine grid (the dearest is a step off the gate)
   for (let x = 200; x <= 300; x += 8)
     for (let z = -320; z <= -230; z += 8) {
-      const { triangles } = lowTierCost([x, z]);
+      const { triangles, drawCalls } = lowTierCost([x, z]);
       assert.ok(triangles <= GRID_CAP, `${triangles} triangles at ${x},${z}`);
+      assert.ok(drawCalls <= 350, `${drawCalls} draw calls at ${x},${z}`);
     }
 });
 
@@ -554,12 +566,15 @@ test("every street prop the low tier draws has a costed model", () => {
   }
 });
 
-test("full-detail transit fixtures fit the low tier when the player is nearby", () => {
+test("full-detail transit fixtures fit the re-baselined low tier when the player is nearby", () => {
   for (const fixture of TRANSIT_MACHINES) {
     const cost = lowTierCost(fixture.at);
-    assert.ok(cost.drawCalls < 250, `${fixture.kind}: ${cost.drawCalls} draws`);
     assert.ok(
-      cost.triangles < 600_000,
+      cost.drawCalls <= 275,
+      `${fixture.kind}: ${cost.drawCalls} draws`,
+    );
+    assert.ok(
+      cost.triangles < 520_000,
       `${fixture.kind}: ${cost.triangles} triangles`,
     );
   }
@@ -623,5 +638,80 @@ test("inside a walk-in, the low tier drops occluded city layers while preserving
   assert.equal(
     meshyStreetCost(insideAt, props, pulse).triangles,
     MODEL_COST["meshy/street/cobra-light-lo"].tris,
+  );
+});
+
+test("realCityCost prices real-city chunks in FACADE_RADIUS.low and replaces unrendered dream in lowTierCost", () => {
+  const at = CITY_SPAWN.position;
+  const near = REAL_CITY_CHUNKS.filter(
+    (c) => Math.hypot(c.cx - at[0], c.cz - at[1]) < FACADE_RADIUS.low,
+  );
+  assert.ok(near.length > 0);
+  const overview = realCityCost(at, true);
+  assert.equal(
+    overview.drawCalls,
+    near.reduce((n, c) => n + c.calls, 0),
+  );
+  assert.equal(
+    overview.triangles,
+    near.reduce((n, c) => n + c.tris, 0),
+  );
+  const street = realCityCost(at, false);
+  assert.ok(street.drawCalls > 0 && street.drawCalls <= overview.drawCalls);
+  assert.ok(street.triangles > 0 && street.triangles <= overview.triangles);
+  const cost = lowTierCost(at);
+  assert.equal(cost.parts["real city"], street.triangles);
+  assert.equal(cost.parts.dream, undefined);
+  assert.equal(lowTierCost(at, false).parts["real city"], overview.triangles);
+});
+
+test("walkInShellsCost prices merged shell meshes plus per-venue proxy draws", () => {
+  const at = CITY_SPAWN.position;
+  const overview = walkInShellsCost(at, true);
+  assert.equal(overview.drawCalls, 6 + WALK_INS.length);
+  const street = walkInShellsCost(at, false);
+  assert.ok(street.drawCalls >= 6 && street.drawCalls <= overview.drawCalls);
+  assert.ok(street.triangles > 0 && street.triangles <= overview.triangles);
+  const cost = lowTierCost(at);
+  assert.equal(cost.parts["walk-in shells"], street.triangles);
+});
+
+test("static city layers (signs, tree pits, curb ramps, outskirts, ground, player doll) match renderer draw rules", () => {
+  assert.deepEqual(STATIC_CITY_LAYERS["regulation-signs"], {
+    drawCalls: 2,
+    triangles: regulationPoles().length * 36,
+  });
+  assert.deepEqual(STATIC_CITY_LAYERS["street-signs"], {
+    drawCalls: 2,
+    triangles: streetSignCorners().length * 40,
+  });
+  assert.deepEqual(STATIC_CITY_LAYERS["curb-ramps"], {
+    drawCalls: 1,
+    triangles: ROAD_NODES.length * 4 * 12,
+  });
+  assert.deepEqual(STATIC_CITY_LAYERS["city-outskirts"], {
+    drawCalls: 1,
+    triangles: 6,
+  });
+  assert.deepEqual(STATIC_CITY_LAYERS["city-ground"], {
+    drawCalls: 1,
+    triangles: 2,
+  });
+  assert.deepEqual(STATIC_CITY_LAYERS["player-doll"], {
+    drawCalls: 6,
+    triangles: 6427,
+  });
+  assert.deepEqual(treePitsCost(0), { drawCalls: 0, triangles: 0 });
+  assert.deepEqual(treePitsCost(10), { drawCalls: 3, triangles: 1680 });
+  assert.deepEqual(treePitsCost(2000), { drawCalls: 3, triangles: 1024 * 168 });
+
+  const at = CITY_SPAWN.position;
+  const plan = planView(at, "low", true);
+  const cost = lowTierCost(at);
+  for (const [name, layer] of Object.entries(STATIC_CITY_LAYERS))
+    assert.equal(cost.parts[name], layer.triangles, name);
+  assert.equal(
+    cost.parts["tree-pits"],
+    treePitsCost(plan.trees.length).triangles,
   );
 });
