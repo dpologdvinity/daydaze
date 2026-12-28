@@ -29,6 +29,7 @@ export function HauntedDecor() {
           model={HALL_CLOCK.model}
           position={[HALL_CLOCK.at[0], 0, HALL_CLOCK.at[1]]}
           {...HALL_CLOCK.size}
+          glow={0.3}
         />
       </AssetSlot>
       <mesh position={[(x0 + x1) / 2, (under + WALL_H) / 2, (z0 + z1) / 2]}>
