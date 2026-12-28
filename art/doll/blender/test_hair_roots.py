@@ -37,4 +37,16 @@ for sid, opts in roots.ROOTS.items():
     assert set(opts) <= known, f"{sid}: unknown options {set(opts) - known}"
     assert opts.get("part") in (None, "center", "left", "right"), sid
     assert opts.get("cover") in (None, "top", "fade", "strip"), sid
+# Original source materials keep dark authored RGB values that the client
+# normalizes when dyeing; tone() must skip them so the root cap stays 0.8.
+bpy = importlib.import_module("bpy")
+mesh = bpy.data.meshes.new("tone_test")
+ob = bpy.data.objects.new("tone_test", mesh)
+mat = bpy.data.materials.new("hair_original_tone_test")
+tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+img = bpy.data.images.new("dark_source", 2, 2, alpha=True)
+img.pixels.foreach_set([0.04, 0.01, 0.01, 1.0] * 4)
+tex.image = img
+ob.data.materials.append(mat)
+assert roots.tone(ob) == 0.8, f"expected 0.8 for hair_original_*, got {roots.tone(ob)}"
 print("hair_roots self-check passed")

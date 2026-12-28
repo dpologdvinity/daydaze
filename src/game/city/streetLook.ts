@@ -702,7 +702,7 @@ export const LO_COST: Readonly<
   "hair:claw-clip": { tris: 303, parts: 2 },
   "hair:messy-top-bun": { tris: 1305, parts: 2 },
   "hair:low-bun": { tris: 938, parts: 2 },
-  "hair:slick-pony": { tris: 1697, parts: 2 },
+  "hair:slick-pony": { tris: 2380, parts: 2 },
   "hair:half-up-pony": { tris: 1002, parts: 2 },
   "hair:two-braids": { tris: 1701, parts: 2 },
   "hair:short-curls": { tris: 1698, parts: 2 },
