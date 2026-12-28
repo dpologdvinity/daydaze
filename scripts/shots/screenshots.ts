@@ -2146,6 +2146,7 @@ const SHOTS: {
   { name: "yacht", query: "room=yacht" },
   { name: "courtside", query: "room=courtside" },
   { name: "catwalk", query: "room=catwalk" },
+  { name: "catwalk-theme", query: "room=catwalk&theme=y2k" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
     name: "mermaid-cove-beach",

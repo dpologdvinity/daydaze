@@ -6,6 +6,7 @@ import { GARMENTS } from "../avatar/wardrobe.ts";
 import {
   fitScore,
   npcVerdict,
+  outfitRead,
   THEMES,
   themeMatch,
   themeOfWeek,
@@ -130,4 +131,13 @@ test("npcVerdict is deterministic with 7 voters and favors higher theme match", 
     highSlays > lowSlays,
     `expected highSlays (${highSlays}) > lowSlays (${lowSlays})`,
   );
+});
+
+test("outfitRead names a match: on theme from 0.75, half there from 0.4", () => {
+  assert.equal(outfitRead(1), "On theme");
+  assert.equal(outfitRead(0.75), "On theme");
+  assert.equal(outfitRead(0.74), "Half there");
+  assert.equal(outfitRead(0.4), "Half there");
+  assert.equal(outfitRead(0.39), "Off theme");
+  assert.equal(outfitRead(0), "Off theme");
 });

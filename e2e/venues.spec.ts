@@ -1991,6 +1991,28 @@ test("the Catwalk: Runway Walk starts and its first cue comes", async ({
   expect(errors).toEqual([]);
 });
 
+test("the Catwalk: the theme shows, and a walk ends in a fit score", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto(`${LOW}&theme=y2k&room=catwalk`);
+  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10");
+  const panel = page.getByRole("region", { name: "Runway Walk" });
+  await expect(panel).toContainText("This week: Y2K");
+  await expect(panel).toContainText(
+    /Your outfit: (On theme|Half there|Off theme)/,
+  );
+  await panel.getByRole("button", { name: "Walk the runway" }).click();
+  // the 18 s program ends on its own; the crowd's verdict and fit follow
+  const result = panel.locator("[data-fit-score]");
+  await expect(result).toHaveAttribute("data-fit-score", /^\d+$/, {
+    timeout: 120_000,
+  });
+  await expect(result).toContainText(/Fit \d+ · [SABC]/);
+  await expect(result).toContainText("Slay");
+  expect(errors).toEqual([]);
+});
+
 test("the Aquarium: the seal show starts and Pepper's first trick is called", async ({
   page,
 }) => {
