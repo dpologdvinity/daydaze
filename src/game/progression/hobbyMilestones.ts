@@ -1,4 +1,4 @@
-// All currently available harvest milestones. The same allowlist determines
+// All currently available hobby milestones. The same allowlist determines
 // guest XP and account XP; neither can select a reward amount from saved data.
 import { CITY_FINDS, FIND_XP, mergeFinds } from "../city/events/finds.ts";
 import {
@@ -48,6 +48,11 @@ import {
   mergeMuseumDonations,
 } from "../hobbies/museumDonations.ts";
 
+import type { Restoration } from "../hobbies/restoration.ts";
+
+export const ANTIQUE_RESTORATION_XP = 20;
+const ANTIQUE_RESTORATION_CLAIM = "restoration:antique-table";
+
 type CropRecords = { farm: FarmSave; garden: GardenSave };
 type HobbyRecords = CropRecords & {
   fishJournal: FishJournal;
@@ -59,6 +64,7 @@ type HobbyRecords = CropRecords & {
   finds: readonly string[];
   donations: readonly string[];
   strainCollection: StrainCollection;
+  restoration?: Restoration;
 };
 
 export const CROP_MILESTONES = [
@@ -79,6 +85,7 @@ const knownClaims = new Set(
   ),
 );
 
+knownClaims.add(ANTIQUE_RESTORATION_CLAIM);
 for (const item of CITY_FINDS) knownClaims.add(`find:${item.id}`);
 for (const item of MUSEUM_ITEMS) knownClaims.add(`donation:${item.id}`);
 
@@ -123,6 +130,15 @@ export function earnedHobbyMilestones(save: HobbyRecords): HobbyMilestone[] {
   return [
     ...cropMilestones("farm", CROP_IDS, save.farm.mastery),
     ...cropMilestones("garden", GARDEN_CROP_IDS, save.garden.mastery),
+    ...(save.restoration?.stage === "finished"
+      ? [
+          {
+            id: ANTIQUE_RESTORATION_CLAIM,
+            xp: ANTIQUE_RESTORATION_XP,
+            ladder: "hustle" as const,
+          },
+        ]
+      : []),
     ...save.finds.flatMap((id): HobbyMilestone[] =>
       knownClaims.has(`find:${id}`)
         ? [{ id: `find:${id}`, xp: FIND_XP, ladder: "hustle" }]
