@@ -2,7 +2,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Vector3, type Group } from "three";
-import { useQuality } from "../../world/quality.ts";
+import { useModelDistanceTier } from "../../world/quality.ts";
 import { AssetSlot } from "./AssetBoundary.tsx";
 import { Prop } from "./Prop.tsx";
 
@@ -23,7 +23,7 @@ export function CityHobbyProp({
   fallback?: ReactNode;
   shade?: string | undefined;
 }) {
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const anchor = useRef<Group>(null);
   const position = useMemo(() => new Vector3(), []);
   const active = useRef<Detail>("low");

@@ -99,9 +99,11 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
   "vendor-bakery-case",
   "vendor-bento",
   "vendor-bread-rack",
+  "vendor-croissant-tray",
   "vendor-donuts",
   "vendor-fruit-crate",
   "vendor-market-scan",
+  "vendor-pepperoni-pizza",
   "vendor-sushi-plates",
   "vendor-vegetable-rack",
   "vendor-cooler",
@@ -157,6 +159,11 @@ const dishTables = foodSpots([
 const sushiTables = foodSpots([
   [72.2, 119.7, Math.PI / 2],
   [100, 10.5, 0],
+]);
+// Tasting tables near the bread rack and bakery display case.
+const tastingTables = foodSpots([
+  [-36.7, 10, 0],
+  [151.8, -11.5, 0],
 ]);
 const scanTables = foodSpots([
   [177.5, 12, 0],
@@ -368,7 +375,7 @@ const extraFoodProps: readonly Prop[] = [
     stream: true,
     height: MARKET_TABLE_HEIGHT,
     range: 30,
-    spots: [...dishTables, ...scanTables, ...sushiTables],
+    spots: [...dishTables, ...scanTables, ...sushiTables, ...tastingTables],
   },
   {
     file: "vendor-donuts",
@@ -390,6 +397,20 @@ const extraFoodProps: readonly Prop[] = [
     height: 0.19,
     range: 30,
     spots: tableTop(dishTables, 0.53, 0),
+  },
+  {
+    file: "vendor-pepperoni-pizza",
+    stream: true,
+    height: 0.03543,
+    range: 25,
+    spots: tableTop(tastingTables, -0.29, 0),
+  },
+  {
+    file: "vendor-croissant-tray",
+    stream: true,
+    height: 0.08933,
+    range: 25,
+    spots: tableTop(tastingTables, 0.28, 0),
   },
   {
     file: "vendor-sushi-plates",

@@ -287,7 +287,13 @@ export function useCloudSave(
           !confirmed.current.garden.arrangedBouquet) ||
           missingCookingRuns(current.cooking, confirmed.current.cooking) ||
           missingCraftRuns(current.crafts, confirmed.current.crafts));
+      // An ordinary upload keeps the furniture grant and finished project
+      // together. A journal-only retry cannot update the restoration.
+      const needsRestoration =
+        current.restoration?.stage === "finished" &&
+        confirmed.current?.restoration?.stage !== "finished";
       if (
+        needsRestoration ||
         needsPantry ||
         !confirmed.current ||
         mergeHobbyRecords(confirmed.current, current) !== confirmed.current ||
@@ -302,7 +308,10 @@ export function useCloudSave(
         const sent = owner.me?.id;
         if (!sent || owner.busy || owner.me?.name !== current.name) return;
         void onlineSession()
-          ?.storeSave(current, confirmed.current !== null && !needsPantry)
+          ?.storeSave(
+            current,
+            confirmed.current !== null && !needsPantry && !needsRestoration,
+          )
           .then((r) => {
             if (r.ok) accept(r.value, sent, current, r.progressRev);
           })

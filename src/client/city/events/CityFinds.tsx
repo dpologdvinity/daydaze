@@ -6,7 +6,7 @@ import {
   staticAssetDetail,
   type StaticAssetDetail,
 } from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useModelDistanceTier } from "../../world/quality.ts";
 import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 import { HobbyPropSet } from "../../rooms/shared/HobbyProp.tsx";
 import { FIND_MODELS } from "../../rooms/shared/hobbyModels.ts";
@@ -87,7 +87,7 @@ function FindBatch({
 }
 
 function FindModels({ found }: { found: readonly string[] }) {
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const [cell, setCell] = useState<readonly [number, number, number] | null>(
     null,
   );

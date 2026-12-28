@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
-import { useQuality } from "../../../world/quality.ts";
+import { useDetail } from "../../../world/quality.ts";
 import { growStatus, GROW_WAIT_MS } from "../../../../game/home/grow.ts";
 import { pouchDesk } from "../../../inventory/pouchDesk.ts";
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
@@ -25,7 +25,7 @@ function PotFallback() {
 /** The full plant is drawn close to the camera or on Balanced/Realistic.
  * Keep the low model visible until the detailed model has loaded. */
 function MaturePlant() {
-  const quality = useQuality();
+  const quality = useDetail();
   const camera = useThree((state) => state.camera);
   const low = useRef<Group>(null);
   const high = useRef<Group>(null);

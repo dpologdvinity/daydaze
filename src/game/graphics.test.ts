@@ -15,6 +15,7 @@ import {
   modelDetailOf,
   presetGraphics,
   resolveModelDetail,
+  modelDistanceTier,
 } from "./graphics.ts";
 
 test("auto starts on Balanced's values", () => {
@@ -289,4 +290,21 @@ test("cleanGraphics keeps every valid stored tier and repairs an invalid one", (
     cleanGraphics({ preset: "custom", tier: "extreme" }).tier,
     defaultGraphics().tier,
   );
+});
+
+test("model distance tiers honor the independent detail setting", () => {
+  for (const tier of ["low", "high", "ultra"] as const) {
+    const graphics = forcedGraphics(tier);
+    const enabled = modelDistanceTier({ ...graphics, highDetail: true }, tier);
+    const disabled = modelDistanceTier(
+      { ...graphics, highDetail: false },
+      tier,
+    );
+    assert.equal(staticAssetDetail(enabled, 4 ** 2), "high");
+    assert.equal(staticAssetDetail(enabled, 40 ** 2), "low");
+    assert.equal(staticAssetDetail(disabled, 4 ** 2), "medium");
+    assert.equal(staticAssetDetail(disabled, 40 ** 2), "low");
+    assert.equal(modelDistanceTier(graphics, tier), tier);
+  }
+  assert.equal(modelDistanceTier(presetGraphics("balanced"), "ultra"), "ultra");
 });
