@@ -8,7 +8,15 @@
 
 import * as THREE from "three";
 import { canvasTex, hdr } from "../shared/materials.ts";
-import { BOX, DOWN, HAND, Kit, PRINT, seeded, sign } from "../food/real/kit.ts";
+import {
+  BOX,
+  DOWN,
+  HAND,
+  Kit,
+  PRINT,
+  seeded,
+  sign,
+} from "../shops/food/real/kit.ts";
 
 export type V3 = readonly [number, number, number];
 

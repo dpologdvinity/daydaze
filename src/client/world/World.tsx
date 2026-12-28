@@ -88,13 +88,17 @@ const DressingStudio = lazy(() =>
 );
 // The city is the heaviest scene, so it loads on first visit only.
 const VelvetRoom = lazy(() =>
-  import("../rooms/VelvetRoom.tsx").then((m) => ({ default: m.VelvetRoom })),
+  import("../rooms/nightlife/VelvetRoom.tsx").then((m) => ({
+    default: m.VelvetRoom,
+  })),
 );
 const Plaza = lazy(() =>
-  import("../rooms/Plaza.tsx").then((m) => ({ default: m.Plaza })),
+  import("../rooms/activities/Plaza.tsx").then((m) => ({ default: m.Plaza })),
 );
 const WaterPark = lazy(() =>
-  import("../rooms/WaterPark.tsx").then((m) => ({ default: m.WaterPark })),
+  import("../rooms/water/WaterPark.tsx").then((m) => ({
+    default: m.WaterPark,
+  })),
 );
 const CityScene = lazy(() =>
   import("../city/CityScene.tsx").then((m) => ({ default: m.CityScene })),
@@ -106,7 +110,9 @@ const OnlinePeers = lazy(() =>
   import("../net/OnlinePeers.tsx").then((m) => ({ default: m.OnlinePeers })),
 );
 const NightDecor = lazy(() =>
-  import("../rooms/NightDecor.tsx").then((m) => ({ default: m.NightDecor })),
+  import("../rooms/nightlife/NightDecor.tsx").then((m) => ({
+    default: m.NightDecor,
+  })),
 );
 const VendingWatch = lazy(() =>
   import("../vending/VendingWatch.tsx").then((m) => ({
@@ -128,260 +134,330 @@ const STILL_FRAMES = 10;
 
 // The Speedway and the park are big and rarely visited, so their code loads on first arrival.
 const Speedway = lazy(() =>
-  import("../rooms/Speedway.tsx").then((m) => ({
+  import("../rooms/activities/Speedway.tsx").then((m) => ({
     default: m.Speedway,
   })),
 );
 const AmusementPark = lazy(() =>
-  import("../rooms/AmusementPark.tsx").then((m) => ({
+  import("../rooms/water/AmusementPark.tsx").then((m) => ({
     default: m.AmusementPark,
   })),
 );
 // The clubs load on first arrival, like the park: each has its own meshes and dialogue.
 const Pulse = lazy(() =>
-  import("../rooms/Pulse.tsx").then((m) => ({ default: m.Pulse })),
+  import("../rooms/nightlife/Pulse.tsx").then((m) => ({ default: m.Pulse })),
 );
 const VioletHour = lazy(() =>
-  import("../rooms/VioletHour.tsx").then((m) => ({
+  import("../rooms/nightlife/VioletHour.tsx").then((m) => ({
     default: m.VioletHour,
   })),
 );
 // The apartment and the jail are small, but their code loads on first visit too.
 const Apartment = lazy(() =>
-  import("../rooms/Apartment.tsx").then((m) => ({ default: m.Apartment })),
+  import("../rooms/home/Apartment.tsx").then((m) => ({ default: m.Apartment })),
 );
 const Hospital = lazy(() =>
-  import("../rooms/Hospital.tsx").then((m) => ({ default: m.Hospital })),
+  import("../rooms/civic/Hospital.tsx").then((m) => ({ default: m.Hospital })),
 );
 const Precinct = lazy(() =>
-  import("../rooms/Precinct.tsx").then((m) => ({ default: m.Precinct })),
+  import("../rooms/civic/Precinct.tsx").then((m) => ({ default: m.Precinct })),
 );
 const Jail = lazy(() =>
-  import("../rooms/Jail.tsx").then((m) => ({ default: m.Jail })),
+  import("../rooms/civic/Jail.tsx").then((m) => ({ default: m.Jail })),
 );
 const HauntedHouse = lazy(() =>
-  import("../rooms/HauntedHouse.tsx").then((m) => ({
+  import("../rooms/activities/HauntedHouse.tsx").then((m) => ({
     default: m.HauntedHouse,
   })),
 );
 const Gridiron = lazy(() =>
-  import("../rooms/Gridiron.tsx").then((m) => ({ default: m.Gridiron })),
+  import("../rooms/activities/Gridiron.tsx").then((m) => ({
+    default: m.Gridiron,
+  })),
 );
 const Salon = lazy(() =>
-  import("../rooms/Salon.tsx").then((m) => ({ default: m.Salon })),
+  import("../rooms/shops/Salon.tsx").then((m) => ({ default: m.Salon })),
 );
 const VideoStore = lazy(() =>
-  import("../rooms/VideoStore.tsx").then((m) => ({ default: m.VideoStore })),
+  import("../rooms/shops/VideoStore.tsx").then((m) => ({
+    default: m.VideoStore,
+  })),
 );
 const BackRoom = lazy(() =>
-  import("../rooms/BackRoom.tsx").then((m) => ({ default: m.BackRoom })),
+  import("../rooms/nightlife/BackRoom.tsx").then((m) => ({
+    default: m.BackRoom,
+  })),
 );
 const WineBar = lazy(() =>
-  import("../rooms/WineBar.tsx").then((m) => ({ default: m.WineBar })),
+  import("../rooms/nightlife/WineBar.tsx").then((m) => ({
+    default: m.WineBar,
+  })),
 );
 const DriveIn = lazy(() =>
-  import("../rooms/DriveIn.tsx").then((m) => ({ default: m.DriveIn })),
+  import("../rooms/activities/DriveIn.tsx").then((m) => ({
+    default: m.DriveIn,
+  })),
 );
 const Farm = lazy(() =>
-  import("../rooms/Farm.tsx").then((m) => ({ default: m.Farm })),
+  import("../rooms/activities/Farm.tsx").then((m) => ({ default: m.Farm })),
 );
 const Forest = lazy(() =>
-  import("../rooms/Forest.tsx").then((m) => ({ default: m.Forest })),
+  import("../rooms/activities/Forest.tsx").then((m) => ({ default: m.Forest })),
 );
 const Garden = lazy(() =>
-  import("../rooms/Garden.tsx").then((m) => ({ default: m.Garden })),
+  import("../rooms/activities/Garden.tsx").then((m) => ({ default: m.Garden })),
 );
 const BoardwalkArcade = lazy(() =>
-  import("../rooms/BoardwalkArcade.tsx").then((m) => ({
+  import("../rooms/water/BoardwalkArcade.tsx").then((m) => ({
     default: m.BoardwalkArcade,
   })),
 );
 const SurfShack = lazy(() =>
-  import("../rooms/SurfShack.tsx").then((m) => ({ default: m.SurfShack })),
+  import("../rooms/water/SurfShack.tsx").then((m) => ({
+    default: m.SurfShack,
+  })),
 );
 const Gallery = lazy(() =>
-  import("../rooms/Gallery.tsx").then((m) => ({ default: m.Gallery })),
+  import("../rooms/activities/Gallery.tsx").then((m) => ({
+    default: m.Gallery,
+  })),
 );
 const Florist = lazy(() =>
-  import("../rooms/Florist.tsx").then((m) => ({ default: m.Florist })),
+  import("../rooms/shops/Florist.tsx").then((m) => ({ default: m.Florist })),
 );
 const Patisserie = lazy(() =>
-  import("../rooms/Patisserie.tsx").then((m) => ({ default: m.Patisserie })),
+  import("../rooms/shops/Patisserie.tsx").then((m) => ({
+    default: m.Patisserie,
+  })),
 );
 const Bookshop = lazy(() =>
-  import("../rooms/Bookshop.tsx").then((m) => ({ default: m.Bookshop })),
+  import("../rooms/shops/Bookshop.tsx").then((m) => ({ default: m.Bookshop })),
 );
 const HotelRooftop = lazy(() =>
-  import("../rooms/HotelRooftop.tsx").then((m) => ({
+  import("../rooms/activities/HotelRooftop.tsx").then((m) => ({
     default: m.HotelRooftop,
   })),
 );
 const EspressoLab = lazy(() =>
-  import("../rooms/EspressoLab.tsx").then((m) => ({ default: m.EspressoLab })),
+  import("../rooms/shops/EspressoLab.tsx").then((m) => ({
+    default: m.EspressoLab,
+  })),
 );
 const ThriftTemple = lazy(() =>
-  import("../rooms/ThriftTemple.tsx").then((m) => ({
+  import("../rooms/shops/ThriftTemple.tsx").then((m) => ({
     default: m.ThriftTemple,
   })),
 );
 const TikiBar = lazy(() =>
-  import("../rooms/TikiBar.tsx").then((m) => ({ default: m.TikiBar })),
+  import("../rooms/nightlife/TikiBar.tsx").then((m) => ({
+    default: m.TikiBar,
+  })),
 );
 const VinylVault = lazy(() =>
-  import("../rooms/VinylVault.tsx").then((m) => ({ default: m.VinylVault })),
+  import("../rooms/shops/VinylVault.tsx").then((m) => ({
+    default: m.VinylVault,
+  })),
 );
 const JazzClub = lazy(() =>
-  import("../rooms/JazzClub.tsx").then((m) => ({ default: m.JazzClub })),
+  import("../rooms/nightlife/JazzClub.tsx").then((m) => ({
+    default: m.JazzClub,
+  })),
 );
 const Dealership = lazy(() =>
-  import("../rooms/Dealership.tsx").then((m) => ({ default: m.Dealership })),
+  import("../rooms/shops/Dealership.tsx").then((m) => ({
+    default: m.Dealership,
+  })),
 );
 const Zoo = lazy(() =>
-  import("../rooms/Zoo.tsx").then((m) => ({ default: m.Zoo })),
+  import("../rooms/activities/Zoo.tsx").then((m) => ({ default: m.Zoo })),
 );
 const Studio = lazy(() =>
-  import("../rooms/Studio.tsx").then((m) => ({ default: m.Studio })),
+  import("../rooms/activities/Studio.tsx").then((m) => ({ default: m.Studio })),
 );
 const Paintball = lazy(() =>
-  import("../rooms/Paintball.tsx").then((m) => ({ default: m.Paintball })),
+  import("../rooms/activities/Paintball.tsx").then((m) => ({
+    default: m.Paintball,
+  })),
 );
 const Market = lazy(() =>
-  import("../rooms/Market.tsx").then((m) => ({ default: m.Market })),
+  import("../rooms/shops/Market.tsx").then((m) => ({ default: m.Market })),
 );
 const LaserTag = lazy(() =>
-  import("../rooms/LaserTag.tsx").then((m) => ({ default: m.LaserTag })),
+  import("../rooms/activities/LaserTag.tsx").then((m) => ({
+    default: m.LaserTag,
+  })),
 );
 const GreenHaze = lazy(() =>
-  import("../rooms/GreenHaze.tsx").then((m) => ({ default: m.GreenHaze })),
+  import("../rooms/nightlife/GreenHaze.tsx").then((m) => ({
+    default: m.GreenHaze,
+  })),
 );
 const Parlor = lazy(() =>
-  import("../rooms/Parlor.tsx").then((m) => ({ default: m.Parlor })),
+  import("../rooms/activities/Parlor.tsx").then((m) => ({ default: m.Parlor })),
 );
 const Museum = lazy(() =>
-  import("../rooms/Museum.tsx").then((m) => ({ default: m.Museum })),
+  import("../rooms/activities/Museum.tsx").then((m) => ({ default: m.Museum })),
 );
 const Bistro = lazy(() =>
-  import("../rooms/food/Bistro.tsx").then((m) => ({ default: m.Bistro })),
+  import("../rooms/shops/food/Bistro.tsx").then((m) => ({
+    default: m.Bistro,
+  })),
 );
 const Lune = lazy(() =>
-  import("../rooms/Lune.tsx").then((m) => ({ default: m.Lune })),
+  import("../rooms/nightlife/Lune.tsx").then((m) => ({ default: m.Lune })),
 );
 const SushiBar = lazy(() =>
-  import("../rooms/sushi/SushiBar.tsx").then((m) => ({
+  import("../rooms/shops/sushi/SushiBar.tsx").then((m) => ({
     default: m.SushiBar,
   })),
 );
 const RamenShop = lazy(() =>
-  import("../rooms/food/RamenShop.tsx").then((m) => ({
+  import("../rooms/shops/food/RamenShop.tsx").then((m) => ({
     default: m.RamenShop,
   })),
 );
 const HaloHaloCafe = lazy(() =>
-  import("../rooms/food/HaloHaloCafe.tsx").then((m) => ({
+  import("../rooms/shops/food/HaloHaloCafe.tsx").then((m) => ({
     default: m.HaloHaloCafe,
   })),
 );
 const SkateDiner = lazy(() =>
-  import("../rooms/SkateDiner.tsx").then((m) => ({ default: m.SkateDiner })),
+  import("../rooms/shops/SkateDiner.tsx").then((m) => ({
+    default: m.SkateDiner,
+  })),
 );
 const MermaidCove = lazy(() =>
-  import("../rooms/MermaidCove.tsx").then((m) => ({
+  import("../rooms/water/MermaidCove.tsx").then((m) => ({
     default: m.MermaidCove,
   })),
 );
 const OpenWater = lazy(() =>
-  import("../rooms/OpenWater.tsx").then((m) => ({ default: m.OpenWater })),
+  import("../rooms/water/OpenWater.tsx").then((m) => ({
+    default: m.OpenWater,
+  })),
 );
 const ReefDive = lazy(() =>
-  import("../rooms/ReefDive.tsx").then((m) => ({ default: m.ReefDive })),
+  import("../rooms/water/ReefDive.tsx").then((m) => ({ default: m.ReefDive })),
 );
 const Courtside = lazy(() =>
-  import("../rooms/Courtside.tsx").then((m) => ({ default: m.Courtside })),
+  import("../rooms/activities/Courtside.tsx").then((m) => ({
+    default: m.Courtside,
+  })),
 );
 const Catwalk = lazy(() =>
-  import("../rooms/Catwalk.tsx").then((m) => ({ default: m.Catwalk })),
+  import("../rooms/activities/Catwalk.tsx").then((m) => ({
+    default: m.Catwalk,
+  })),
 );
 const Marina = lazy(() =>
-  import("../rooms/Marina.tsx").then((m) => ({ default: m.Marina })),
+  import("../rooms/water/Marina.tsx").then((m) => ({ default: m.Marina })),
 );
 const Yacht = lazy(() =>
-  import("../rooms/Yacht.tsx").then((m) => ({ default: m.Yacht })),
+  import("../rooms/water/Yacht.tsx").then((m) => ({ default: m.Yacht })),
 );
 const DrivingRange = lazy(() =>
-  import("../rooms/DrivingRange.tsx").then((m) => ({
+  import("../rooms/activities/DrivingRange.tsx").then((m) => ({
     default: m.DrivingRange,
   })),
 );
 const BoxingGym = lazy(() =>
-  import("../rooms/BoxingGym.tsx").then((m) => ({ default: m.BoxingGym })),
+  import("../rooms/activities/BoxingGym.tsx").then((m) => ({
+    default: m.BoxingGym,
+  })),
 );
 const Gym = lazy(() =>
-  import("../rooms/Gym.tsx").then((m) => ({ default: m.Gym })),
+  import("../rooms/activities/Gym.tsx").then((m) => ({ default: m.Gym })),
 );
 const Skatepark = lazy(() =>
-  import("../rooms/Skatepark.tsx").then((m) => ({ default: m.Skatepark })),
+  import("../rooms/activities/Skatepark.tsx").then((m) => ({
+    default: m.Skatepark,
+  })),
 );
 const RollerRink = lazy(() =>
-  import("../rooms/RollerRink.tsx").then((m) => ({ default: m.RollerRink })),
+  import("../rooms/activities/RollerRink.tsx").then((m) => ({
+    default: m.RollerRink,
+  })),
 );
 const Galleria = lazy(() =>
-  import("../rooms/Galleria.tsx").then((m) => ({ default: m.Galleria })),
+  import("../rooms/activities/Galleria.tsx").then((m) => ({
+    default: m.Galleria,
+  })),
 );
 const KamayanHall = lazy(() =>
-  import("../rooms/KamayanHall.tsx").then((m) => ({ default: m.KamayanHall })),
+  import("../rooms/activities/KamayanHall.tsx").then((m) => ({
+    default: m.KamayanHall,
+  })),
 );
 const Dome = lazy(() =>
-  import("../rooms/Dome.tsx").then((m) => ({ default: m.Dome })),
+  import("../rooms/activities/Dome.tsx").then((m) => ({ default: m.Dome })),
 );
 const Stadium = lazy(() =>
-  import("../rooms/Stadium.tsx").then((m) => ({ default: m.Stadium })),
+  import("../rooms/activities/Stadium.tsx").then((m) => ({
+    default: m.Stadium,
+  })),
 );
 const MiniGolf = lazy(() =>
-  import("../rooms/MiniGolf.tsx").then((m) => ({ default: m.MiniGolf })),
+  import("../rooms/water/MiniGolf.tsx").then((m) => ({ default: m.MiniGolf })),
 );
 const LaNoche = lazy(() =>
-  import("../rooms/LaNoche.tsx").then((m) => ({ default: m.LaNoche })),
+  import("../rooms/nightlife/LaNoche.tsx").then((m) => ({
+    default: m.LaNoche,
+  })),
 );
 const Orbit = lazy(() =>
-  import("../rooms/Orbit.tsx").then((m) => ({ default: m.Orbit })),
+  import("../rooms/nightlife/Orbit.tsx").then((m) => ({ default: m.Orbit })),
 );
 const ArcadeBar = lazy(() =>
-  import("../rooms/ArcadeBar.tsx").then((m) => ({ default: m.ArcadeBar })),
+  import("../rooms/nightlife/ArcadeBar.tsx").then((m) => ({
+    default: m.ArcadeBar,
+  })),
 );
 const Bowling = lazy(() =>
-  import("../rooms/Bowling.tsx").then((m) => ({ default: m.Bowling })),
+  import("../rooms/activities/Bowling.tsx").then((m) => ({
+    default: m.Bowling,
+  })),
 );
 const Karaoke = lazy(() =>
-  import("../rooms/Karaoke.tsx").then((m) => ({ default: m.Karaoke })),
+  import("../rooms/nightlife/Karaoke.tsx").then((m) => ({
+    default: m.Karaoke,
+  })),
 );
 const Warehouse = lazy(() =>
-  import("../rooms/Warehouse.tsx").then((m) => ({ default: m.Warehouse })),
+  import("../rooms/nightlife/Warehouse.tsx").then((m) => ({
+    default: m.Warehouse,
+  })),
 );
 const SugarRush = lazy(() =>
-  import("../rooms/SugarRush.tsx").then((m) => ({ default: m.SugarRush })),
+  import("../rooms/shops/SugarRush.tsx").then((m) => ({
+    default: m.SugarRush,
+  })),
 );
 const RooftopBar = lazy(() =>
-  import("../rooms/RooftopBar.tsx").then((m) => ({ default: m.RooftopBar })),
+  import("../rooms/nightlife/RooftopBar.tsx").then((m) => ({
+    default: m.RooftopBar,
+  })),
 );
 const IceRink = lazy(() =>
-  import("../rooms/IceRink.tsx").then((m) => ({ default: m.IceRink })),
+  import("../rooms/activities/IceRink.tsx").then((m) => ({
+    default: m.IceRink,
+  })),
 );
 const Aquarium = lazy(() =>
-  import("../rooms/Aquarium.tsx").then((m) => ({ default: m.Aquarium })),
+  import("../rooms/water/Aquarium.tsx").then((m) => ({ default: m.Aquarium })),
 );
 // The food rooms load on first arrival, each with its own staff and menu.
 const FilipinoJoint = lazy(() =>
-  import("../rooms/food/FilipinoJoint.tsx").then((m) => ({
+  import("../rooms/shops/food/FilipinoJoint.tsx").then((m) => ({
     default: m.FilipinoJoint,
   })),
 );
 const BobaMatchaCafe = lazy(() =>
-  import("../rooms/food/BobaMatchaCafe.tsx").then((m) => ({
+  import("../rooms/shops/food/BobaMatchaCafe.tsx").then((m) => ({
     default: m.BobaMatchaCafe,
   })),
 );
 const UbeBakery = lazy(() =>
-  import("../rooms/food/UbeBakery.tsx").then((m) => ({
+  import("../rooms/shops/food/UbeBakery.tsx").then((m) => ({
     default: m.UbeBakery,
   })),
 );
@@ -680,7 +756,9 @@ type SceneProps = {
 };
 
 const Pottery = lazy(() =>
-  import("../rooms/Pottery.tsx").then((m) => ({ default: m.Pottery })),
+  import("../rooms/activities/Pottery.tsx").then((m) => ({
+    default: m.Pottery,
+  })),
 );
 
 const SCENES: Record<Exclude<RoomId, "city">, ComponentType<SceneProps>> = {

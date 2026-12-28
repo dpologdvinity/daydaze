@@ -17,7 +17,7 @@ import {
   type RecentLines,
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
-import { farmDesk } from "../../rooms/farm/farmSession.ts";
+import { farmDesk } from "../../rooms/activities/farm/farmSession.ts";
 import { cityHour } from "../weather/daylight.ts";
 import { parkDesk } from "./parkDesk.ts";
 

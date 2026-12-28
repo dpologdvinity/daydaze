@@ -1,6 +1,6 @@
 // The Violet Hour's Meshy vitrine (Dark Iris): where it stands against the
 // east wall by the entry, and its footprint as a walk blocker. The room's own
-// measurements are in client/rooms/violethour/layout.ts (walls at x = ±6); this
+// measurements are in client/rooms/nightlife/violethour/layout.ts (walls at x = ±6); this
 // module repeats only what the walker needs, so rooms.ts can import it without
 // three.js.
 import type { Vec2 } from "../../core/walk.ts";

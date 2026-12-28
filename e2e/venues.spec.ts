@@ -2694,8 +2694,9 @@ test("the Karaoke Loft: notes on the beat light up the stage", async ({
   // the session's own clock (rendering under SwiftShader is too slow to aim by)
   await page.evaluate(async () => {
     // the dev server's own copy of the module, so it's the live session
-    const path = "/src/client/rooms/karaoke/session.ts";
-    type Session = typeof import("../src/client/rooms/karaoke/session.ts");
+    const path = "/src/client/rooms/nightlife/karaoke/session.ts";
+    type Session =
+      typeof import("../src/client/rooms/nightlife/karaoke/session.ts");
     const mod: unknown = await import(/* @vite-ignore */ path);
     const isSession = (m: unknown): m is Session =>
       typeof m === "object" &&

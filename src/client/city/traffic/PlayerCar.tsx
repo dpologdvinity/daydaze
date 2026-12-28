@@ -36,9 +36,12 @@ import {
   stepCrashScene,
   type CitySession,
 } from "../../../game/speedway/session.ts";
-import { fishing, leave as leaveFishing } from "../../rooms/marina/session.ts";
-import { CarMesh } from "../../rooms/speedway/CarMesh.tsx";
-import { ChaseCamera } from "../../rooms/speedway/ChaseCamera.tsx";
+import {
+  fishing,
+  leave as leaveFishing,
+} from "../../rooms/water/marina/session.ts";
+import { CarMesh } from "../../rooms/activities/speedway/CarMesh.tsx";
+import { ChaseCamera } from "../../rooms/activities/speedway/ChaseCamera.tsx";
 import { driving, releaseControls } from "../../world/driving.ts";
 import {
   placePlayer,

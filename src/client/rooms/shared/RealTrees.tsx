@@ -7,7 +7,7 @@
 import { useMemo, type JSX } from "react";
 import { hash } from "../../../game/city/hash.ts";
 import type { Spot } from "../../../game/venues/outdoors/zoo.ts";
-import { Scatter } from "../zoo/Scatter.tsx";
+import { Scatter } from "../activities/zoo/Scatter.tsx";
 
 /** The real-tree variants drawn in rooms (the city has eight; these read as summer greens). */
 const VARIANTS = [1, 2, 3, 4, 6, 7] as const;

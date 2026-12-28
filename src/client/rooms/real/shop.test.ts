@@ -5,7 +5,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { isMesh } from "../../world/guards.ts";
 import { installFakeCanvas } from "../../testing/fakeCanvas.test.ts";
-import { Kit, seeded } from "../food/real/kit.ts";
+import { Kit, seeded } from "../shops/food/real/kit.ts";
 import {
   BOOK_COLORS,
   COLD,

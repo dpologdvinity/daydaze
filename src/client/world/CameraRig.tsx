@@ -29,7 +29,7 @@ import {
 import { arrivalShot } from "./arrivalShot.ts";
 import { nightView } from "../../game/venues/nightlife/nightLook.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
-import { useNight } from "../rooms/useNight.ts";
+import { useNight } from "../rooms/nightlife/useNight.ts";
 import { useReducedMotion } from "../motion.ts";
 import { cameraHold } from "./cameraHold.ts";
 import { driving } from "./driving.ts";

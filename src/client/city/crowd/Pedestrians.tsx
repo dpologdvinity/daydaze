@@ -74,7 +74,7 @@ import { Creature, type CreaturePose } from "../../creatures/Creature.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { cityHour } from "../weather/daylight.ts";
 import { parkedCarSolids } from "../traffic/carSolidStore.ts";
-import { usePersonAt } from "../../rooms/speedway/peopleModel.ts";
+import { usePersonAt } from "../../rooms/activities/speedway/peopleModel.ts";
 import {
   CROWD_PEOPLE,
   FAN_LOOKS,

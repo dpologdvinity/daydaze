@@ -30,7 +30,7 @@ import {
   type WalkIn,
 } from "../../../game/city/buildings/walkIns.ts";
 import { crowdUrl } from "../../../game/social/crowd.ts";
-import { usePersonAt } from "../../rooms/speedway/peopleModel.ts";
+import { usePersonAt } from "../../rooms/activities/speedway/peopleModel.ts";
 import { useNpcInstances } from "../../world/npcSolids.ts";
 import { useDetail } from "../../world/quality.ts";
 import { cityFurniture } from "../street/CityFurniture.tsx";

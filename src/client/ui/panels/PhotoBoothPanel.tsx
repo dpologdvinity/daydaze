@@ -26,7 +26,7 @@ import {
   startSoloBooth,
 } from "../../net/photoBooth.ts";
 import { booth } from "../../net/photoBoothStore.ts";
-import { BoothBackdrop } from "../../rooms/amusementpark/PhotoBooth.tsx";
+import { BoothBackdrop } from "../../rooms/water/amusementpark/PhotoBooth.tsx";
 import {
   downloadPhoto,
   filePhoto,

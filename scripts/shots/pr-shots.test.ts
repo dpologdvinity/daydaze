@@ -49,12 +49,14 @@ test("the picker reads both NUL-delimited and newline-delimited paths on stdin",
 });
 
 test("a room folder maps to its shot, by name or by alias", () => {
-  assert.deepEqual(pickShots(["src/client/rooms/aquarium/Tank.tsx"], KNOWN), [
-    "aquarium",
-  ]);
-  assert.deepEqual(pickShots(["src/client/rooms/pulse/Floor.tsx"], KNOWN), [
-    "club-pulse",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/rooms/water/aquarium/Tank.tsx"], KNOWN),
+    ["aquarium"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/nightlife/pulse/Floor.tsx"], KNOWN),
+    ["club-pulse"],
+  );
 });
 
 test("city, avatar and UI code each map to one representative shot", () => {
@@ -209,8 +211,8 @@ test("the grow station's models select the normal, closer and higher-quality sho
       "public/models/home-grow/cannabis-mature.glb",
       "public/models/home-grow/cannabis-young.glb",
       "src/client/inventory/pouchDesk.ts",
-      "src/client/rooms/Apartment.tsx",
-      "src/client/rooms/apartmentbuild/GrowStation.tsx",
+      "src/client/rooms/home/Apartment.tsx",
+      "src/client/rooms/home/apartmentbuild/GrowStation.tsx",
       "src/client/rooms/shared/game3d/workClip.ts",
       "src/client/ui/panels/ApartmentPanel.tsx",
     ],
@@ -706,25 +708,28 @@ test("single-file room components map to their room shots", () => {
   const known = knownShots(
     readFileSync("scripts/shots/screenshots.ts", "utf8"),
   );
-  assert.deepEqual(pickShots(["src/client/rooms/Aquarium.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/rooms/water/Aquarium.tsx"], known), [
     "aquarium",
   ]);
-  assert.deepEqual(pickShots(["src/client/rooms/ArcadeBar.tsx"], known), [
-    "arcade-bar",
-  ]);
-  assert.deepEqual(pickShots(["src/client/rooms/Pulse.tsx"], known), [
+  assert.deepEqual(
+    pickShots(["src/client/rooms/nightlife/ArcadeBar.tsx"], known),
+    ["arcade-bar"],
+  );
+  assert.deepEqual(pickShots(["src/client/rooms/nightlife/Pulse.tsx"], known), [
     "club-pulse",
   ]);
-  assert.deepEqual(pickShots(["src/client/rooms/Studio.tsx"], known), [
-    "music-studio",
-  ]);
-  assert.deepEqual(pickShots(["src/client/rooms/AmusementPark.tsx"], known), [
-    "amusement-park-wide",
-  ]);
-  assert.deepEqual(pickShots(["src/client/rooms/Skatepark.tsx"], known), [
-    "skatepark",
-    "skatepark-trophy",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/Studio.tsx"], known),
+    ["music-studio"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/water/AmusementPark.tsx"], known),
+    ["amusement-park-wide"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/rooms/activities/Skatepark.tsx"], known),
+    ["skatepark", "skatepark-trophy"],
+  );
   assert.deepEqual(pickShots(["src/game/skatepark.ts"], known), [
     "skatepark",
     "skatepark-trophy",
@@ -778,7 +783,7 @@ test("model, room and client visual directories are covered by PR screenshots", 
     ["public/models/cars/sedan.glb", "cars-lineup"],
     ["public/models/animals/deer.glb", "zoo"],
     ["public/models/meshy/street/lamp.glb", "little-manila-market-street"],
-    ["src/client/rooms/food/RamenShop.tsx", "bistro"],
+    ["src/client/rooms/shops/food/RamenShop.tsx", "bistro"],
     ["src/client/rooms/shared/LedFloor.tsx", "club-pulse"],
     ["src/client/rooms/shared/Bottles.tsx", "rooftop-bar"],
     ["src/client/rooms/shared/Dishes.tsx", "bistro"],
@@ -799,7 +804,7 @@ test("pickShots round-robins across files so one file does not crowd out another
     readFileSync("scripts/shots/screenshots.ts", "utf8"),
   );
   const got = pickShots(
-    ["src/game/city/layout.ts", "src/client/rooms/Aquarium.tsx"],
+    ["src/game/city/layout.ts", "src/client/rooms/water/Aquarium.tsx"],
     known,
   );
   assert.ok(got.includes("aquarium"), got.join(", "));
@@ -884,7 +889,7 @@ test("PR captures every changed hairstyle including its far twin on both bodies"
 test("the home aquascape folder maps to the apartment aquarium shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/client/rooms/aquascape/Tank.tsx"],
+      ["src/client/rooms/home/aquascape/Tank.tsx"],
       [...KNOWN, "apartment-aquarium"],
     ),
     ["apartment-aquarium"],

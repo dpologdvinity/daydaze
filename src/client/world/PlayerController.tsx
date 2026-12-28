@@ -17,7 +17,7 @@ import { faceHeight } from "../../game/dance/reach.ts";
 import { onlineSession } from "../net/session.ts";
 import { pairUp } from "../net/together.ts";
 import { gameClip } from "../rooms/shared/game3d/gameClip.ts";
-import { carrying } from "../rooms/homeUses.ts";
+import { carrying } from "../rooms/home/homeUses.ts";
 import {
   lazy,
   useEffect,

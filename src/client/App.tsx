@@ -46,10 +46,10 @@ import { endVisit, homeVisit, listenForHomes } from "./net/home.ts";
 import { listenForDuels } from "./net/duel.ts";
 import { chatPrefs } from "./net/chatPrefs.ts";
 import { account, accountHobby } from "./net/account.ts";
-import { useMuseumDonations } from "./rooms/museum/useMuseumDonations.ts";
+import { useMuseumDonations } from "./rooms/activities/museum/useMuseumDonations.ts";
 import { useCityFinds } from "./city/events/useCityFinds.ts";
-import { useCrafting } from "./rooms/crafting/useCrafting.ts";
-import { useCooking } from "./rooms/homeCooking/useCooking.ts";
+import { useCrafting } from "./rooms/home/crafting/useCrafting.ts";
+import { useCooking } from "./rooms/home/homeCooking/useCooking.ts";
 import { useCloudSave } from "./net/cloudSave.ts";
 import {
   flushCourierSettlements,
@@ -196,14 +196,14 @@ import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
 import { postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
 import { shiftDesk } from "./ui/state/shiftDesk.ts";
 import { npcDesk } from "./ui/state/npcDesk.ts";
-import { petDesk } from "./rooms/zoo/petDesk.ts";
-import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
+import { petDesk } from "./rooms/activities/zoo/petDesk.ts";
+import { usePetShowCompletion } from "./rooms/activities/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
-import { fishJournalDesk } from "./rooms/marina/fishJournalDesk.ts";
+import { fishJournalDesk } from "./rooms/water/marina/fishJournalDesk.ts";
 import { SHELF_CAP } from "../game/minigames/pottery.ts";
-import { pottery } from "./rooms/pottery/session.ts";
-import { farmDesk } from "./rooms/farm/farmSession.ts";
-import { floristDesk } from "./rooms/florist/session.ts";
+import { pottery } from "./rooms/activities/pottery/session.ts";
+import { farmDesk } from "./rooms/activities/farm/farmSession.ts";
+import { floristDesk } from "./rooms/shops/florist/session.ts";
 import { advanceTrailSave, startTrail } from "../game/hobbies/museumTrails.ts";
 import { changeAquascape } from "../game/home/aquascape.ts";
 import type { Bouquet } from "../game/venues/dining/florist.ts";
@@ -214,14 +214,14 @@ import {
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
 import { meetAt, recordCarMeet } from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
-import { gardenDesk } from "./rooms/garden/gardenSession.ts";
+import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
 import { driving, releaseControls } from "./world/driving.ts";
 import { arrestDesk, clearHeat, crime } from "./world/heat.ts";
 import { World } from "./world/World.tsx";
 import type { ClosetSave } from "../game/avatar/closet.ts";
 
-import { pinkSlipDesk } from "./rooms/speedway/pinkSlipDesk.ts";
+import { pinkSlipDesk } from "./rooms/activities/speedway/pinkSlipDesk.ts";
 
 const FADE_MS = 300;
 const BUBBLE_MS = 6000;
@@ -369,17 +369,17 @@ const FurnitureShelf = lazy(() =>
   })),
 );
 const TrailPanel = lazy(() =>
-  import("./rooms/museum/TrailPanel.tsx").then((m) => ({
+  import("./rooms/activities/museum/TrailPanel.tsx").then((m) => ({
     default: m.TrailPanel,
   })),
 );
 const AquascapePanel = lazy(() =>
-  import("./rooms/aquascape/AquascapePanel.tsx").then((m) => ({
+  import("./rooms/home/aquascape/AquascapePanel.tsx").then((m) => ({
     default: m.AquascapePanel,
   })),
 );
 const GardenBouquetPanel = lazy(() =>
-  import("./rooms/florist/GardenBouquetPanel.tsx").then((m) => ({
+  import("./rooms/shops/florist/GardenBouquetPanel.tsx").then((m) => ({
     default: m.GardenBouquetPanel,
   })),
 );
@@ -558,7 +558,7 @@ export function App() {
   useEffect(() => {
     let dispose: (() => void) | undefined;
     let live = true;
-    void import("./rooms/pinkSlipController.ts").then(
+    void import("./rooms/activities/pinkSlipController.ts").then(
       ({ installPinkSlips }) => {
         if (live) dispose = installPinkSlips(latest, setSave, writeStorage);
       },

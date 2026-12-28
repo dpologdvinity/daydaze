@@ -1,10 +1,23 @@
 # src/client/rooms
 
-One 3D scene per room. Each loose `<Room>.tsx` here is the scene `World.tsx` loads (lazily) for a `RoomId` from `src/game/rooms.ts`; the room's data (portals, pads, NPCs, hints) lives in `src/game/`. A room's lowercase folder holds its extras: game panels, `session.ts` state for its minigame, NPCs and sub-scenes. `shared/` is the kit every room uses. Adding a room needs the checklist in `AGENTS.md` (`RoomId`, `ROOMS`, `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, a city door).
+One 3D scene per room. Each `<Room>.tsx` under a domain folder here (`shops/`, `nightlife/`, `activities/`, `water/`, `home/`, `civic/`) is the scene `World.tsx` loads (lazily) for a `RoomId` from `src/game/rooms.ts`; the room's data (portals, pads, NPCs, hints) lives in `src/game/`. A room's lowercase folder holds its extras: game panels, `session.ts` state for its minigame, NPCs and sub-scenes. `shared/` is the kit every room uses and `real/` holds the shared real-shop kit. Adding a room needs the checklist in `AGENTS.md` (`RoomId`, `ROOMS`, `rooms.test.ts`, `ROOM_HINTS`, `ROOM_SHOTS`, `SCENES`, a city door).
 
 For the corresponding pure layout data and venue rules, see [Venue layouts in src/game](../../game/README.md#venue-layouts).
 
-## Room folders
+## Domain folders
+
+| Folder                        | Contents                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `shops/`                      | Food, cafés, bakeries, florist, salon, shops, dealership and retail venues                                     |
+| `nightlife/`                  | Clubs, bars, lounges, karaoke, speakeasy and weekly-night helpers (`NightDecor`, `NightSignature`, `useNight`) |
+| `activities/`                 | Sports, arenas, parks, plaza, museums, studios, events, drive-in, haunted house, speedway and `StarDome`       |
+| `water/`                      | Waterfront, beach, ocean, aquarium, marina, yacht, surf, water park, amusement park and mini golf              |
+| `home/`                       | Player apartment, photos, uses, aquascape, crafting, cooking, carry hook and `homeUses`                        |
+| `civic/`                      | Hospital, jail and police precinct                                                                             |
+| `real/`                       | Shared real-shop storefront/prop kit used across domains                                                       |
+| [`shared/`](shared/README.md) | The shared room kit (floor, batching, neon, NPCs, props); `shared/game3d/` is the in-world game kit            |
+
+## Room folders (within their domain)
 
 Most folders hold `*Panel.tsx` overlays (mounted by [`../ui/panels/RoomPanels.tsx`](../ui/README.md)), `session.ts` (client game state), `Npcs.tsx` and layout or art files. The main file is the scene that imports them.
 

@@ -4,12 +4,12 @@
 // null when a piece does not fit.
 
 import { Panel } from "../kit/index.ts";
-import { CookingPanel } from "../../rooms/homeCooking/CookingPanel.tsx";
+import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
 import type { CookingRun } from "../../../game/hobbies/cooking.ts";
 import type { SaveV1 } from "../../../game/save.ts";
 import { collectionsBook } from "../state/collectionsBook.ts";
 import { ADULT_OK } from "../../adult.ts";
-import { GrowPanel } from "../../rooms/apartmentbuild/GrowPanel.tsx";
+import { GrowPanel } from "../../rooms/home/apartmentbuild/GrowPanel.tsx";
 import { useState, type ReactNode } from "react";
 import {
   FURNITURE_CATALOG,

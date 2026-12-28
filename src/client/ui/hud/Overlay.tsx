@@ -253,7 +253,7 @@ const PiercingPanel = lazy(() =>
   })),
 );
 const DanceOffHud = lazy(() =>
-  import("../../rooms/pulse/DanceOffHud.tsx").then((m) => ({
+  import("../../rooms/nightlife/pulse/DanceOffHud.tsx").then((m) => ({
     default: m.DanceOffHud,
   })),
 );

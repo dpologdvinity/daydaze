@@ -7,7 +7,7 @@ import {
   devStartEvent,
   devStartNight,
 } from "../../city/events/eventClocks.ts";
-import { devStartDanceOff } from "../../rooms/pulse/danceOffClock.ts";
+import { devStartDanceOff } from "../../rooms/nightlife/pulse/danceOffClock.ts";
 import { BUILDINGS } from "../../../game/city/layout.ts";
 import { spotFor } from "../../../game/city/spots.ts";
 import { CLUB_NIGHTS } from "../../../game/events/events.ts";

@@ -57,7 +57,7 @@ export function bodyUrl(key: BodyKey, lo = false): string {
  * The body each roster road car wears. The ids are the saved ones (a save
  * stores `carId`), so every car a player owns still loads. Karts, the stock
  * car, bumper cars and the jet ski are not road cars and keep their own
- * models (src/client/rooms/speedway/).
+ * models (src/client/rooms/activities/speedway/).
  */
 export const ROSTER_BODY: Readonly<Record<string, BodyKey>> = {
   "quill-lite": "sedan",

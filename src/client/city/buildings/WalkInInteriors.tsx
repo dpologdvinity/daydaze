@@ -46,14 +46,16 @@ import {
   filled,
 } from "../../rooms/shared/interiorFill.ts";
 import { createStore } from "../../rooms/shared/store.ts";
-import { useNight } from "../../rooms/useNight.ts";
+import { useNight } from "../../rooms/nightlife/useNight.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useDetail } from "../../world/quality.ts";
 import { useWalkInVenue } from "../here.ts";
 import { walkInVisibility } from "./walkInVisibility.ts";
 
 const NightDecor = lazy(() =>
-  import("../../rooms/NightDecor.tsx").then((m) => ({ default: m.NightDecor })),
+  import("../../rooms/nightlife/NightDecor.tsx").then((m) => ({
+    default: m.NightDecor,
+  })),
 );
 
 /** The venues whose rooms have loaded and are drawn right now; WalkInShells

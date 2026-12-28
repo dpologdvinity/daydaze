@@ -1,7 +1,7 @@
 // The signature look of a weekly night (src/game/events/events.ts): how far its room's
 // own lights dim, what it paints over the room, and the pure motion math for
 // the mall rave's lasers and confetti cannons. Pure, no React or three.js: the
-// client (src/client/rooms/NightDecor.tsx) draws it.
+// client (src/client/rooms/nightlife/NightDecor.tsx) draws it.
 
 import type { ClubNight } from "../../events/events.ts";
 import type { RoomId } from "../../rooms.ts";

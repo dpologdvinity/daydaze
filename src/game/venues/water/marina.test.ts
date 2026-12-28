@@ -134,7 +134,7 @@ test("from the spawn a walker reaches every portal, the fishing spot, the bar an
 
 test("no decor stands on the water route to the jet-ski course", () => {
   // the Harbor Run starts from a HUD tab and drives over open water from
-  // z = -52 (client/rooms/marina/JetSkiRace.tsx); nothing in it is on foot
+  // z = -52 (client/rooms/water/marina/JetSkiRace.tsx); nothing in it is on foot
   for (const { at } of [MARINA_DECOR.gauge, MARINA_DECOR.trophy]) {
     assert.ok(at[1] > -12, "decor stays on the dock, clear of the course");
   }
