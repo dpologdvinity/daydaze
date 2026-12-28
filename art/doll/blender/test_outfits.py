@@ -1,11 +1,9 @@
-"""Self-check for the garment cutting and the leg-pull budget in doll_outfits.
+"""Self-check for the garment cutting, layering and cover masks in doll_outfits.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_outfits.py
 
 Arm holes and hems are cut where a field crosses a limit (clip), so they are
-smooth curves and flat lines instead of rows of teeth; the leg skin that
-garments draw in to the leg's axis (LEG_SHARE) must never be drawn past it
-by the garments worn together. Under a jacket every top is pressed in to
+smooth curves and flat lines instead of rows of teeth. Under a jacket every top is pressed in to
 UNDER and every jacket stands OVER off the skin (layer), a downloaded
 bottom's waistband sits within BELT of the skin in every body shape, cloth
 staying over a shoe clears it by OVER_SHOE (over_shoe), straight jeans
@@ -15,8 +13,10 @@ stay inside knee-high shafts and any leg tucked into a shoe goes in whole
 it (drape), a skirt is pressed in around the hips under a coat, and the
 Filipiniana's butterfly sleeves stand up off the shoulders, mirrored, and
 cover_skin encodes covered interior skin without hiding bare borders,
-opposing arm normals under torso garments, or sheer garments (including
-delegation from tuck()).
+opposing arm normals under torso garments, or sheer garments; tuck() gives
+every garment that mask and never a key that moves the skin (#1182); and a
+closed shoe also masks a foot that pokes through its low toe box, never an
+open instep.
 """
 
 import importlib
@@ -24,6 +24,7 @@ import os
 import sys
 from types import SimpleNamespace
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
@@ -65,11 +66,6 @@ assert ends == {(1.5, 0.0, 0.0), (1.5, 1.0, 0.0)}, f"shared cut edge was split: 
 push = outfits.roomy(0.7, 0.9, 0.022, 0.01)
 assert np.isclose(push(0.5), 0.022) and np.isclose(push(1.0), 0.01) and 0.01 < push(0.8) < 0.022
 
-# the leg-pull shares of garments that can be worn on the same skin stay under 1
-share = outfits.LEG_SHARE
-for stack in (("Bottom", "Legwear", "Shoes"), ("Bottom", "Legwear", "Top", "Outer"), ("Dress", "Legwear", "Shoes")):
-    total = sum(share[k] for k in stack)
-    assert total < 1, f"{stack} draws the skin {total} of the way in: past the axis it shows through"
 # the skirt's thigh weights ease across the midline: a hem point on the left
 # edge stays on the left thigh, one on the midline shares, and the leg total
 # is never changed
@@ -468,7 +464,7 @@ del cover_top["sheer"]
 
 # 5: tuck() delegates to cover_skin() (including pose) when garment["cover"] is truthy.
 cover_top["cover"] = True
-outfits.tuck(None, cover_body, None, cover_top, "delegated")
+outfits.tuck(None, cover_body, cover_top, "delegated")
 assert "cover_delegated" in cover_body.data.shape_keys.key_blocks, "tuck() did not create cover_ key"
 assert "tuck_delegated" not in cover_body.data.shape_keys.key_blocks, "tuck() fell through to sink path"
 assert cover_body.data.shape_keys.key_blocks["cover_delegated"].value == 0
@@ -476,14 +472,79 @@ assert np.allclose(key_delta(cover_body, "cover_delegated"), expected_delta, ato
 
 pose = np.zeros_like(body_co)
 pose[np.isclose(body_co[:, 2], 1.25), 2] = -0.15
-outfits.tuck(None, cover_body, None, cover_top, "posed", pose=pose)
+outfits.tuck(None, cover_body, cover_top, "posed", pose=pose)
 posed_mask = (np.abs(body_co[:, 0]) < 0.05) & (np.isclose(body_co[:, 2], 1.10) | np.isclose(body_co[:, 2], 1.25))
 posed_expected = np.zeros_like(body_co)
 posed_expected[posed_mask, 0] = 0.01
 assert np.allclose(key_delta(cover_body, "cover_posed"), posed_expected, atol=1e-6), "tuck() did not forward pose to cover_skin"
 
+# 6: a garment without the "cover" flag gets the same mask, and no tuck_ key
+# that would move the skin (#1182: clothes fit the body)
+del cover_top["cover"]
+outfits.tuck(None, cover_body, cover_top, "plain")
+keys = cover_body.data.shape_keys.key_blocks
+assert "tuck_plain" not in keys, "tuck() still writes a sink key"
+assert np.allclose(key_delta(cover_body, "cover_plain"), expected_delta, atol=1e-6), "an unflagged garment's mask differs"
+
 for obj in (cover_body, cover_top, flipped_top, flipped_bottom):
     bpy.data.objects.remove(obj, do_unlink=True)
+
+# 7: a closed boot whose upper sits 1.5 cm under the flat foot's toes, with
+# its toe box low (a heeled boot's, #769): the toe skin pokes out of it, so
+# its own normal rays start outside the boot and miss it, but rays from the
+# foot's axis (tuck_foot) out through it meet the boot: masked. Skin above
+# the ankle stays, and an open shoe never takes the foot test.
+def patch(name, xs, ys, z):
+    """A flat, upward-facing grid of skin at height z."""
+    verts = [(x, y, z) for y in ys for x in xs]
+    n = len(xs)
+    faces = [(r * n + c, r * n + c + 1, (r + 1) * n + c + 1, (r + 1) * n + c) for r in range(len(ys) - 1) for c in range(n - 1)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.shape_key_add(name="Basis")
+    return ob
+
+
+def toe_box(name):
+    """A closed box around the whole foot, its top 1.5 cm under the toes' skin,
+    with a column of vertices around the toe joint well under it (tuck_foot
+    lowers its axis into the box)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=9, use_grid_fill=True)
+    bmesh.ops.scale(bm, vec=(0.06, 0.20, 0.075), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=(0.1, -0.07, -0.0175), verts=bm.verts)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    return ob
+
+
+toe_skin = patch("FootSkin", (0.08, 0.10, 0.12), (-0.16, -0.14, -0.12), 0.035)
+shin_skin = patch("ShinSkin", (0.08, 0.10, 0.12), (-0.02, 0.0, 0.02), 0.09)
+bpy.context.view_layer.objects.active = toe_skin
+toe_skin.select_set(True)
+shin_skin.select_set(True)
+bpy.ops.object.join()
+foot_skin = toe_skin
+foot_co = np.array([v.co[:] for v in foot_skin.data.vertices])
+for shoe_name in ("Shoes_test-boots", "Shoes_flip-flops"):
+    box = toe_box(shoe_name)
+    outfits.cover_skin(foot_skin, box, shoe_name.split("_", 1)[1], ctx=foot_ctx)
+    marked = key_delta(foot_skin, f"cover_{shoe_name.split('_', 1)[1]}")[:, 0] > 0.005
+    toes_in = foot_co[:, 2] < 0.05
+    if shoe_name == "Shoes_flip-flops":
+        assert not marked.any(), "an open shoe hid skin no cloth covers"
+    else:
+        assert marked[toes_in].all(), f"toes poking out of a low toe box stay shown: {marked[toes_in]}"
+        assert not marked[~toes_in].any(), "skin above the ankle was hidden"
+    bpy.data.objects.remove(box, do_unlink=True)
+bpy.data.objects.remove(foot_skin, do_unlink=True)
 
 # Thigh-high clearance: leg_rays follows UpLeg -> Leg horizontally above the
 # knee instead of clamping ray origins at the knee joint.

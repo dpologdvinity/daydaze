@@ -26,20 +26,7 @@ import garments
 import proxies
 
 UV_RADIUS = 0.16  # metres: the torso radius at which cylinder_uv measures u, so a fabric tiles as large across as up
-TUCK = 0.03  # metres the skin a garment hides sinks, at most
-DEPTH = 0.45  # ...and never more than this share of the body's thickness there
 SNUG = 0.03  # metres within which proxy cloth takes the skin's bone weights
-GRID = 0.002  # metres: the precision a tuck key is stored at
-CLEAR = 0.008  # gap kept between sunk skin and the cloth
-LEG_PULL = 1.0  # share of the way covered leg skin is drawn in to its leg's axis (swimsuits, worn alone): 1 collapses it onto the axis, so there is nothing to show through
-# The keys of every garment worn at once add up, so the shares of the layers
-# that can cover the same leg skin add up too, and stay under 1: past the axis
-# the skin is flung out the far side of the leg, and in a tight boot that is
-# a red patch on the shin (jeans, tights and boots together made 2). The
-# thigh can hold a bottom, tights and a long top or coat, the calf a bottom,
-# tights and boots: no stack passes 1.
-LEG_SHARE = {"Bottom": 0.55, "Dress": 0.55, "Legwear": 0.2, "Shoes": 0.2, "Top": 0.1, "Outer": 0.1}
-LEG_RAMP = 0.06  # metres up from a garment's lowest edge over which that pull fades in
 LEGWEAR = -0.002  # metres legwear sits off the skin: inside it, under every other layer
 SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone weights (see shell)
 SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt (outerwear gets it in layer)
@@ -52,8 +39,6 @@ BAND = 0.05  # metres: the depth of a skirt's waistband, which hugs the skin (wa
 RISE = 0.04  # ...and rises this much more at the back, over the top of the seat
 WAISTBAND = 0.008  # metres off the skin a skirt's waistband hugs it: clear of tights (LEGWEAR) as the two shift in a stride
 RIM = 0.001  # metres off the skin a dress's skirt is pressed to under its bodice
-EDGE = 0.01  # metres past a garment's edge over which its tuck fades out (tuck)
-SHARE = 0.03  # metres: hidden skin this near both pieces of a split suit goes with both
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it, whole
 OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
 SHOE_SHAPES = ("plus", "curvy", "athletic")
@@ -62,7 +47,7 @@ STRAIGHT_JEAN_BOOTS = ("boots", "knee-high-boots")
 # of ballooning over it (and sparse trouser meshes keep their edges inside).
 FLARED_BOOTS = ("hero-boots-5", "hero-boots-4", "heroine-boots-2", "pirate-boots")
 TUCK_SHARE = 0.8  # a garment tucks into a shoe only if this share of its cloth below the shoe's top is within INTO: a half-tucked leg crosses the shaft (tucks_in)
-INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose (the leg skin there is drawn in further)
+INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose
 
 
 def heights(ctx):
@@ -451,57 +436,14 @@ def clip_arms(ctx, faces, limit):
     return clip(pos, wts, polys, arm[used], limit)
 
 
-def leg_pull(ctx, body, co, covered, floor, share=LEG_PULL, ceil=np.inf):
-    """Vectors drawing covered leg skin in to the axis of its leg.
-
-    Sinking skin along its own normal does not clear the back of a bent knee:
-    the blended weights swing a normal-wise sink sideways there, and the skin
-    still shows through the crease. Skin collapsed onto the thigh-and-calf
-    axis stays inside the limb whatever the bend does: with nothing left to
-    poke out, the cloth hides it as if its faces were deleted. It fades in over
-    LEG_RAMP above the garment's lowest edge (`floor`), so a hem leaves no
-    step, and with the vertex's share of leg weight, so the hip is left alone.
-    `share` scales the pull (LEG_SHARE: each layer's part of the budget). Legwear that ends
-    on the leg (knee socks) passes its top edge as `ceil`: the pull fades
-    out the same way below it, so the bare leg above keeps its shape.
-    The weights come from the body object's own groups, so the low-poly body
-    gets the same. Also returns how much of the way each vertex is pulled
-    (0..`share`), for tuck to drop the normal-wise sink it replaces."""
-    names = {g.index: g.name for g in body.vertex_groups}
-    pull = np.zeros_like(co)
-    pulled = np.zeros(len(co))
-    bones = ctx.rig.data.bones
-    for side in ("Left", "Right"):
-        legs = {f"mixamorig:{side}UpLeg", f"mixamorig:{side}Leg"}
-        w = np.array([sum(g.weight for g in v.groups if names[g.group] in legs) for v in body.data.vertices])
-        hip, knee, ankle = (np.array(bones[f"mixamorig:{side}{b}"].head_local) for b in ("UpLeg", "Leg", "Foot"))
-        use = covered & (w > 0.5)
-        if not use.any():
-            continue
-        # the nearer point of the thigh and the calf segment to each vertex
-        best = None
-        for a, b in ((hip, knee), (knee, ankle)):
-            axis = b - a
-            t = np.clip((co - a) @ axis / (axis @ axis), 0, 1)
-            pt = a + t[:, None] * axis
-            d = np.linalg.norm(co - pt, axis=1)
-            best = (pt, d) if best is None else (np.where((d < best[1])[:, None], pt, best[0]), np.minimum(d, best[1]))
-        ramp = (
-            np.clip((co[:, 2] - floor) / LEG_RAMP, 0, 1)
-            * np.clip((ceil - co[:, 2]) / LEG_RAMP, 0, 1)
-            * np.clip((w - 0.5) * 4, 0, 1)
-        )
-        pull[use] = ((best[0] - co) * (share * ramp)[:, None])[use]
-        pulled[use] = (share * ramp)[use]
-    return pull, pulled
-
-
-def cover_skin(body, garment, name, pose=None):
+def cover_skin(body, garment, name, pose=None, ctx=None):
     """Encode the skin safely behind this garment, leaving hems and openings bare.
 
     Sample the cloth along the skin normal and around the vertex in its tangent
     plane. All five rays must hit before the vertex enters the cover set.
     The fixed displacement is only a serialization channel for the client mask.
+    In a closed shoe (with `ctx`, for the rig's foot bones) the foot also
+    casts rays out from its own axis (see the foot pass below).
     """
     coords = np.array([v.co[:] for v in body.data.vertices])
     if garment.get("sheer"):
@@ -536,6 +478,22 @@ def cover_skin(body, garment, name, pose=None):
         # the garment's outer surface, so that exposed skin stays visible.
         hits = [tree.ray_cast(origin + offset, normal, 0.10) for offset in offsets]
         mask[i] = all(hit[0] is not None for hit in hits) and (not arms[i] or hits[0][1].dot(normal) > 0.1)
+    if ctx is not None and garment.name.startswith("Shoes") and footwear.closed(name):
+        # A foot can poke out of its shoe: a heeled boot's toe box sits well
+        # under the flat foot's toes (#769). There the normal rays above
+        # start outside the shoe and miss it. Rays from the foot's own axis
+        # (footwear.tuck_foot's pull, lowered into a low toe box) out through
+        # each foot vertex meet the shoe wherever the skin is in it or
+        # pokes through it, and miss over an open instep or collar.
+        foot = footwear.tuck_foot(ctx, match, garment_coords)
+        depth = np.linalg.norm(foot, axis=1)
+        for i in np.flatnonzero(~mask & (depth > 1e-4)):
+            out = Vector(-foot[i] / depth[i])
+            tangent = out.orthogonal().normalized() * 0.008
+            bitangent = out.cross(tangent)
+            origin = Vector(match[i] + foot[i])
+            offsets = (Vector((0, 0, 0)), tangent, -tangent, bitangent, -bitangent)
+            mask[i] = all(tree.ray_cast(origin + o, out, depth[i] + 0.10)[0] is not None for o in offsets)
     if name == "pirate-boots":
         # The closed toe box encloses the entire foot. The five-ray test can
         # miss a small toe where the outsole curves sharply; use the fitted
@@ -550,88 +508,21 @@ def cover_skin(body, garment, name, pose=None):
     key.value = 0
 
 
-def tuck(ctx, body, body_src, garment, name, pose=None):
-    """A body shape key sinking the skin a garment covers.
-
-    Skin the garment hides (MakeHuman's delete_verts) sinks well into the
-    body: the cloth's bone weights are a blend of its neighbors', so in a
-    pose it slides a centimeter or two off the skin beneath, and skin only
-    4 mm behind it shows through. Any other skin near the cloth sinks just
-    far enough to sit CLEAR behind its surface. Leg skin under cloth is also
-    drawn in toward the leg's axis (leg_pull)."""
-    if garment.get("cover"):
-        cover_skin(body, garment, name, pose)
-        return
-    co = np.array([v.co[:] for v in body.data.vertices])
-    normals = np.array([v.normal[:] for v in body.data.vertices])
-    sink = np.zeros(len(co))
-    behind = np.zeros(len(co), bool)  # skin the cloth wraps
-    if "deleted" in garment:
-        hidden = np.where(np.isin(body_src, np.array(garment["deleted"], int)))[0]
-        inside = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-        for i in hidden:
-            # how thick the body is here: the ray from just under the skin
-            # to its far side (the sink stops short of the middle)
-            far, _n, _f, thick = inside.ray_cast(Vector(co[i] - normals[i] * 1e-3), Vector(-normals[i]))
-            sink[i] = TUCK if far is None else min(TUCK, DEPTH * thick)
-        behind[hidden] = True
-    if pose is not None:
-        co = co + pose
-    bvh = BVHTree.FromObject(garment, bpy.context.evaluated_depsgraph_get())
-    is_shoe = garment.name.startswith("Shoes")
-    floor = min(v.co.z for v in garment.data.vertices) if not is_shoe else -1.0
-    # legwear may end on the leg: the skin above its top edge stays bare
-    ceil = max(v.co.z for v in garment.data.vertices) if garment.name.startswith("Legwear") else np.inf
-    # skin sinks only within SNUG of the cloth; trousers and wide legs can sit
-    # up to ~10 cm off the leg, so the wider reach only marks leg skin as
-    # covered. Sinking everything within 10 cm tore the jaw and neck near a collar.
-    reach = 0.03 if is_shoe else 0.10
-    for i, p in enumerate(co):
-        if not is_shoe and (p[2] < floor or p[2] > ceil):
-            continue
-        loc, _n, _f, dist = bvh.find_nearest(Vector(p), reach)
-        if loc is None:
-            continue
-        if abs(p[0]) > 0.03 and np.sign(p[0]) != np.sign(loc[0]):
-            continue
-        outside = float(np.dot(p - np.array(loc), normals[i]))
-        if outside < 0:
-            behind[i] = True
-        # skin past the cloth's edge (its nearest cloth point further off
-        # to the side than above it) is not covered: sinking it too carved a
-        # groove beside every hem, waistband and neckline, so the skin
-        # bulged over a skirt's waistband; the sink fades out over EDGE
-        aside = float(np.linalg.norm(p - np.array(loc) - outside * normals[i])) - abs(outside)
-        if dist <= SNUG and outside > -CLEAR:
-            sink[i] = max(sink[i], min(outside + CLEAR, 0.03) * float(np.clip(1 - aside / EDGE, 0, 1)))
-    # shoes ride on the same body next to the trousers and their keys add up:
-    # a pull from the sole up would collapse the ankle the hem leaves bare
-    # leg skin under cloth is drawn in to its leg's axis (its share of the
-    # budget); shoes draw it in up to their top
-    share = LEG_SHARE.get(garment.name.split("_", 1)[0], LEG_PULL)
-    if is_shoe:
-        ceil = max(v.co.z for v in garment.data.vertices)
-    pull, pulled = leg_pull(ctx, body, co, behind, floor, share, ceil)
-    # skin drawn in to the axis needs no sink along its normal as well: on
-    # top of another garment's pull (jeans in sneakers or boots) a sink
-    # carried collapsed skin out through the far side of the shin
-    move = -normals * (sink * (1 - pulled / share))[:, None] + pull
-    if is_shoe and footwear.closed(name):
-        foot = footwear.tuck_foot(ctx, co, np.array([v.co[:] for v in garment.data.vertices]))
-        lower = np.linalg.norm(foot, axis=1) > 0
-        move[lower] = foot[lower]
-    sk = body.shape_key_add(name=f"tuck_{name}", from_mix=False)
-    # on a GRID-metre grid: the key compresses far smaller, unseen
-    sk.data.foreach_set("co", (co + np.round(move / GRID) * GRID).ravel())
+def tuck(ctx, body, garment, name, pose=None):
+    """The body's cover_<name> shape key: a mask of the skin the garment
+    covers (cover_skin), which the client hides (tucks.ts). The body never
+    moves to fit a garment (AGENTS.md: clothes fit the body). The key used
+    to sink that skin and draw covered legs in to their bones, which
+    reshaped the doll and opened holes past hems (#1182). `pose` is the
+    garment's foot pose (heels), as a per-vertex offset of the body."""
+    cover_skin(body, garment, name, pose, ctx)
 
 
 def split(ctx, ob, bottom, cut=None):
     """Splits a MakeHuman suit into its top (`ob`, kept) and its bottom, a
     new object named `bottom` (None drops it). A loose part reaching above
     mid-torso is the top's; a suit welded into one piece is cut at height
-    `cut` instead, so a tucked-in shirt ends at the belt. The skin the suit
-    hides (its "deleted" list) goes to whichever piece is nearer it, so each
-    piece's tuck sinks only the skin under that piece."""
+    `cut` instead, so a tucked-in shirt ends at the belt."""
     h = heights(ctx)
     me = ob.data
     z = np.array([v.co.z for v in me.vertices])
@@ -655,23 +546,6 @@ def split(ctx, ob, bottom, cut=None):
     else:
         lower = [p.index for p in me.polygons if p.center.z < cut]
     piece = separate(ob, lower)
-    deleted = np.array(ob["deleted"], int)
-    if len(deleted):
-        # each hidden skin vertex goes with every piece within SHARE of it
-        # (a blouse tucked into its skirt covers the waist on its own too),
-        # else with the nearer one
-        near = []
-        for part in (ob, piece):
-            co = np.array([v.co[:] for v in part.data.vertices])
-            tree = KDTree(len(co))
-            for i, p in enumerate(co):
-                tree.insert(p, i)
-            tree.balance()
-            near.append(np.array([tree.find(p)[2] for p in ctx.PB[deleted]]))
-        mine = (near[0] <= near[1]) | (near[0] < SHARE)
-        theirs = (near[1] < near[0]) | (near[1] < SHARE)
-        ob["deleted"] = sorted(deleted[mine].tolist())
-        piece["deleted"] = sorted(deleted[theirs].tolist())
     if bottom is None:
         bpy.data.objects.remove(piece)
         return None
@@ -908,10 +782,6 @@ def build(ctx, body, body_src, male):
             belts[ob.name] = "skirt" if entry.get("skirt") else "trousers"
         if entry.get("split"):
             split(ctx, ob, None)
-            # the dropped trousers' hidden skin nearest the jacket stayed
-            # with it: only skin above the jacket's hem may sink under it
-            hem = min(v.co.z for v in ob.data.vertices) - 0.01
-            ob["deleted"] = [i for i in ob["deleted"] if ctx.PB[i][2] > hem]
         if entry.get("islands"):
             islands_kept(ob, entry["islands"])
         if entry.get("hood") == "cut":
@@ -1106,7 +976,7 @@ def build(ctx, body, body_src, male):
         if ob.name.startswith(("Hat", "Bag", "Belt", "Scarf")) or ob.name == "Legwear_sheer-tights" or "fit" in ob:
             continue
         pose = poses.get(ob.name)
-        tuck(ctx, body, body_src, ob, ob.name.split("_", 1)[1],
+        tuck(ctx, body, ob, ob.name.split("_", 1)[1],
              None if pose is None else pose[body_src])
     return out, poses
 
@@ -1126,9 +996,9 @@ HEM_FREE = 0.02
 # over BELT_EASE, lie at most BELT off the skin in every body shape, so any
 # top's hem covers them: the community trousers ride higher and looser at the
 # waist than doll_outfits' own, and a top's hem hangs to the hips. A fitted
-# tee sits up to ~4 mm inside the skin there (its tuck sinks the skin
-# further), so BELT is deeper still; the bottom's own tuck sinks the skin a
-# further CLEAR behind it. Below, trouser legs and skirts keep their own shape
+# tee sits up to ~4 mm inside the skin there, so BELT is deeper still; the
+# skin under both is hidden by their cover masks (cover_skin), never moved
+# out of the way. Below, trouser legs and skirts keep their own shape
 # (a pressed ruffle crumples)
 BELT = -0.006
 BELT_HIPS = 0.02

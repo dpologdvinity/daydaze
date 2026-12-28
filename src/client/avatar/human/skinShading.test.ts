@@ -47,7 +47,11 @@ function inOrder(shader: string, ...snippets: string[]) {
   }
 }
 
-const TUCK_LINE = "transformed += texelFetch( uTuck";
+const TUCK_LINE = "vGarmentCover = texelFetch( uTuck";
+
+test("a cover mask never moves a vertex", () => {
+  assert.doesNotMatch(addTuck(standardVertex), /transformed \+=/);
+});
 
 test("the tuck is added after begin_vertex, before morphs and skinning", () => {
   inOrder(
