@@ -20,6 +20,7 @@ test("a finished game queues a score and turns it into a prize with rewards", (t
   assert.deepEqual(prizeDesk.get().pending, { game: "bowling", score: 180 });
 
   postPrize(prize, 30, 15);
+  clearPending();
   const result = prizeDesk.get();
   assert.equal(result.pending, null);
   assert.deepEqual(result.shown, prize);
@@ -46,42 +47,60 @@ test("dismissing a prize and posting another clears the previous account note", 
   assert.equal(result.note, "");
 });
 
-test("two scores handed in together are both paid, one card after the other", (t) => {
+test("two scores handed in together are both paid at once, one card after the other", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
-  prizeDesk.set({ pending: null, shown: null, queue: [] });
+  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
 
   award("runway", 9);
   award("fit-check", 80);
   assert.deepEqual(prizeDesk.get().pending, { game: "runway", score: 9 });
   assert.deepEqual(prizeDesk.get().queue, [{ game: "fit-check", score: 80 }]);
 
-  // the first card stays up: the second waits until it is dismissed
-  postPrize(prizeFor("runway", 9), 0);
-  assert.equal(prizeDesk.get().pending, null);
-  assert.equal(prizeDesk.get().shown?.game, "runway");
-  dismissPrize();
+  // paying the first lets the second through before any card is dismissed
+  // (a reload or closed tab then still keeps the fit-check coins)
+  const first = postPrize(prizeFor("runway", 9), 0);
+  clearPending();
   assert.deepEqual(prizeDesk.get().pending, { game: "fit-check", score: 80 });
-  assert.deepEqual(prizeDesk.get().queue, []);
+  const second = postPrize(prizeFor("fit-check", 80), 0);
+  clearPending();
+  assert.equal(prizeDesk.get().pending, null);
+
+  // the first card stays up; the second waits its turn with its own `at`
+  assert.equal(prizeDesk.get().shown?.game, "runway");
+  assert.equal(prizeDesk.get().at, first);
+  assert.equal(prizeDesk.get().later.length, 1);
+  assert.notEqual(second, first);
+  dismissPrize();
+  assert.equal(prizeDesk.get().shown?.game, "fit-check");
+  assert.equal(prizeDesk.get().at, second);
+  assert.deepEqual(prizeDesk.get().later, []);
+  dismissPrize();
+  assert.equal(prizeDesk.get().shown, null);
 });
 
 test("a score that earns nothing lets the next queued one through", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
-  prizeDesk.set({ pending: null, shown: null, queue: [] });
+  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
 
   award("runway", 0);
   award("fit-check", 50);
   clearPending();
   assert.deepEqual(prizeDesk.get().pending, { game: "fit-check", score: 50 });
-
-  // with a card still up, clearing leaves the queue for its dismissal
-  prizeDesk.set({
-    pending: { game: "bowling", score: 1 },
-    queue: [{ game: "runway", score: 2 }],
-    shown: prizeFor("bowling", 1),
-  });
   clearPending();
   assert.equal(prizeDesk.get().pending, null);
-  assert.deepEqual(prizeDesk.get().queue, [{ game: "runway", score: 2 }]);
+});
+
+test("a hobby card posted mid-queue leaves the pending scores alone", (t) => {
+  const original = prizeDesk.get();
+  t.after(() => prizeDesk.set(original));
+  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
+
+  award("runway", 9);
+  award("fit-check", 80);
+  postPrize(prizeFor("bowling", 1), 0, 0, "receipt-1");
+  assert.deepEqual(prizeDesk.get().pending, { game: "runway", score: 9 });
+  assert.equal(prizeDesk.get().queue.length, 1);
+  assert.equal(prizeDesk.get().hobbyReceiptId, "receipt-1");
 });

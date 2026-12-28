@@ -17,7 +17,7 @@ test("a finished walk records the verdict and queues both prizes", (t) => {
     runway.leave();
     ownLook.set({ look: null });
   });
-  prizeDesk.set({ pending: null, shown: null, queue: [] });
+  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
   ownLook.set({ look: DEFAULT_LOOK });
 
   runway.start(1000);

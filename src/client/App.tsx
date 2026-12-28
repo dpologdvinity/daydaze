@@ -1575,14 +1575,10 @@ export function App() {
       return;
     }
     setSave((s) => applyPrize(s, pending.game, result));
-    postPrize(result.prize, result.daily, result.xp);
+    const at = postPrize(result.prize, result.daily, result.xp);
+    clearPending();
     // an account's score also goes to the server, which pays the real XP
-    void reportScore(
-      pending.game,
-      pending.score,
-      prizeDesk.get().at,
-      adoptProgress,
-    );
+    void reportScore(pending.game, pending.score, at, adoptProgress);
     if (!latest.current.settings.muted)
       playFanfare(
         result.prize.grade === "S" ? 1 : result.prize.grade === "A" ? 0.6 : 0,
