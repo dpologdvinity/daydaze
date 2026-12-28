@@ -75,6 +75,8 @@ export const MESHY_PROPS = {
   "copper-leaf-canopy": "vesper-hotel",
   "catalpa-roof-planter": "vesper-hotel",
   "fairground-pride-celestial-float": "pride-parade-float",
+  "haunted-astronomers-clock": "haunted-house",
+  "haunted-mirror-transom": "haunted-house",
   "meteor-roof-pavilion": "skydeck",
   "celestial-roof-stone-blockout": "skydeck",
 } as const satisfies Record<
@@ -125,6 +127,7 @@ export const MESHY_PROPS = {
   | "vesper-hotel"
   | "skydeck"
   | "pride-parade-float"
+  | "haunted-house"
 >;
 
 export type MeshyProp = keyof typeof MESHY_PROPS;

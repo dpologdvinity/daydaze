@@ -1844,6 +1844,16 @@ const SHOTS: {
   },
   { name: "sugar-rush", query: "room=sugar-rush" },
   { name: "warehouse", query: "room=warehouse" },
+  // the Haunted House's astronomer's clock at the east end of the entry hall
+  {
+    name: "haunted-clock",
+    query: "room=haunted-house&quality=low&cam=3.5,1.7,4.4,6.25,1.3,1.4",
+  },
+  // the mirror transom on its lintel over the gap, from the entry hall
+  {
+    name: "haunted-transom",
+    query: "room=haunted-house&quality=low&cam=-3.5,1.7,4.8,-5.25,2.4,1.2",
+  },
   { name: "karaoke", query: "room=karaoke" },
   {
     // the songbook: a song from the blues shelf picked in the Loft's mic panel

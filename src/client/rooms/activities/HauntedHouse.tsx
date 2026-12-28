@@ -14,6 +14,7 @@ import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { EscapeSet } from "./haunted/EscapeSet.tsx";
+import { HauntedDecor } from "./haunted/MeshyDecor.tsx";
 import { Kit } from "../shops/food/real/kit.ts";
 import { buildHaunt } from "./hauntedhouse/build.ts";
 import type { Player } from "../../world/PlayerController.tsx";
@@ -151,6 +152,7 @@ export function HauntedHouse({
       />
       <PortalPads room={ROOMS["haunted-house"]} color="#7a5cff" />
       <primitive object={room} />
+      <HauntedDecor />
       {PORTRAITS.map(([x, y, z, yaw], i) => (
         <group key={i} position={[x, y, z]} rotation-y={yaw}>
           <mesh>
