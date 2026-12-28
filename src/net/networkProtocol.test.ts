@@ -120,8 +120,10 @@ test("look shapes are plain string records with bounded keys and values", () => 
     { ...full, extra: "v" },
   ])
     assert.equal(isLookShape(value), false);
-  // the longest makeup code (26 digits and two RGB colors) is 42 chars
-  assert.equal(isLookShape({ makeup: "m".repeat(42) }), true);
+  // the longest makeup code (a wide code: "!", 52 digits, four RGB colors)
+  // is 85 chars; anything longer is not a code
+  assert.equal(isLookShape({ makeup: "m".repeat(85) }), true);
+  assert.equal(isLookShape({ makeup: "m".repeat(97) }), false);
 });
 
 test("a look with every optional field is valid and fits the wire limit (client and server share both checks)", () => {
