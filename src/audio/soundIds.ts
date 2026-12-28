@@ -68,6 +68,7 @@ export type OneShotId =
   | "horn"
   | "coin"
   | "shop-checkout"
+  | "hospital-treatment"
   | "camera"
   | "booth-countdown"
   | "booth-shutter"

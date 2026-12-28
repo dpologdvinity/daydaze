@@ -194,6 +194,16 @@ export function resolveModelDetail(
   return graphics.tier === tier ? modelDetailOf(graphics) : detailOf(tier);
 }
 
+/** Model distance ranges keep Realistic's wider reach and let the detail
+ * setting promote Performance to Balanced ranges or reduce any tier to low. */
+export function modelDistanceTier(
+  graphics: Graphics,
+  tier: QualityTier,
+): QualityTier {
+  if (resolveModelDetail(graphics, tier) === "low") return "low";
+  return tier === "ultra" ? "ultra" : "high";
+}
+
 /** A fresh copy of a preset's values. */
 export function presetGraphics(preset: Preset): Graphics {
   return preset === "auto"
