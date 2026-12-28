@@ -189,7 +189,7 @@ const MAX_MAKEUP_CODE = 96;
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
 const MAX_JEWELRY_CODE = 352;
 /** Longest `face` code: 12 preset and slider digits, `~` and 20 fine letters,
- * then two `|#rrggbb` iris colors is 49. */
+ * a `^` pattern index (3), then two `|#rrggbb` iris colors is 52. */
 const MAX_FACE_CODE = 64;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
  * and values up to 48 (makeup up to 64, jewelry up to 352). */
