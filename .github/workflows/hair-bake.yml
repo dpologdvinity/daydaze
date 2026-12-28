@@ -23,6 +23,9 @@ on:
           - male
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   bake:
     runs-on: ubuntu-24.04
