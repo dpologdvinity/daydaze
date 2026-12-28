@@ -95,8 +95,11 @@ export function validFightMoveTime(
   simulated: number,
   serverNow: number,
   delay: number,
+  maxFuture = 250,
 ): boolean {
-  return at >= simulated && at <= serverNow + 250 && at >= serverNow - delay;
+  return (
+    at >= simulated && at <= serverNow + maxFuture && at >= serverNow - delay
+  );
 }
 
 /**
@@ -109,12 +112,13 @@ export function rebaseFightMoveTime(
   simulated: number,
   serverNow: number,
   maxLag: number,
+  maxFuture = 250,
 ): number | null {
   const commitAt = at <= simulated ? simulated + 1 : at;
   if (
-    at > serverNow + 250 ||
+    at > serverNow + maxFuture ||
     at < serverNow - maxLag ||
-    commitAt > serverNow + 250 ||
+    commitAt > serverNow + maxFuture ||
     commitAt > at + maxLag
   )
     return null;

@@ -49,6 +49,14 @@ test("Sourcery configuration alone skips the browser suites", () => {
   assert.equal(isDocsOnly([".sourcery.yaml", "src/client/App.tsx"]), false);
 });
 
+test("spell-check word lists, Codacy and Codecov configs are docs-only", () => {
+  assert.equal(
+    isDocsOnly(["cspell-street-food-words.txt", ".codacy.yml", "codecov.yml"]),
+    true,
+  );
+  assert.equal(isDocsOnly([".codacy.yml", "src/client/App.tsx"]), false);
+});
+
 test("any source, asset or workflow file makes the change code", () => {
   assert.equal(isDocsOnly(["README.md", "src/client/App.tsx"]), false);
   assert.equal(isDocsOnly(["public/models/a.glb"]), false);

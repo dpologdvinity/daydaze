@@ -5,7 +5,7 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { isMesh } from "../../world/guards.ts";
 import { installFakeCanvas } from "../../testing/fakeCanvas.test.ts";
-import { Kit, seeded } from "../shops/food/real/kit.ts";
+import { BOX, Kit, seeded } from "../shops/food/real/kit.ts";
 import {
   BOOK_COLORS,
   COLD,
@@ -18,6 +18,7 @@ import {
   TUBE,
   atlas,
   bigPlant,
+  buildSpineGeometry,
   cellQuad,
   chalkboard,
   fabricTexture,
@@ -458,6 +459,21 @@ test("a big plant is a pot, a trunk and twelve leaves, about as tall as asked", 
     0,
   );
   assert.ok(tris < 1500, "a few dozen triangles per leaf, not thousands");
+});
+
+test("buildSpineGeometry strips hidden faces when indexed and keeps non-indexed input", () => {
+  const indexed = buildSpineGeometry(BOX);
+  assert.equal((indexed.getIndex()?.count ?? 0) / 3, 8);
+  assert.equal(indexed.groups.length, 0);
+  const nonIndexed = BOX.toNonIndexed();
+  const kept = buildSpineGeometry(nonIndexed);
+  assert.equal(kept.getIndex(), null);
+  assert.equal(
+    kept.getAttribute("position").count,
+    nonIndexed.getAttribute("position").count,
+  );
+  kept.computeBoundingBox();
+  assert.ok(Math.abs((kept.boundingBox?.min.y ?? -1) - 0) < 1e-6);
 });
 
 test("garment, hanger and pants silhouettes are closed solids a unit tall", () => {

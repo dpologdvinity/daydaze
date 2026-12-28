@@ -45,6 +45,7 @@ import { grocerBank } from "./grocer.ts";
 import { harbormasterBank } from "./harbormaster.ts";
 import { anglerBank } from "./angler.ts";
 import { galleristBank } from "./gallerist.ts";
+import { farmhandBank } from "./farmhand.ts";
 import {
   carShopperBank,
   inmateBank,
@@ -114,4 +115,5 @@ export const LINE_BANKS: Record<DialogueRole, RoleBank> = {
   harbormaster: harbormasterBank,
   angler: anglerBank,
   gallerist: galleristBank,
+  farmhand: farmhandBank,
 };

@@ -398,6 +398,8 @@ export const FARM_GATE_DOOR = {
 export const BARN_POS: Vec2 = [-13, -8];
 export const SILO_POS: Vec2 = [-19, -8];
 export const STAND_POS: Vec2 = [10, 12];
+/** The farmhand stands on the gravel apron beside the farm stand, facing the path from the gate. */
+export const FARMHAND_POS: Vec2 = [6.8, 12.2];
 export const TRACTOR_POS: Vec2 = [14, -8];
 /** The farm pond in the east yard and the wooden fishing pier. */
 export const FARM_POND = { x: 17, z: 2.5, r: 4.0 } as const;

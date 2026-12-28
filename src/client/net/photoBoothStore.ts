@@ -4,6 +4,10 @@ import type { Look } from "../../game/avatar/look.ts";
 import type { BodyShape } from "../../game/avatar/body.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
+export type Appearance = {
+  look: Look;
+  body: BodyShape;
+};
 export type Partner = {
   id: string;
   name: string;
@@ -15,6 +19,7 @@ export type Session = {
   role: "solo" | "host" | "guest";
   phase: "inviting" | "invite" | "posing" | "countdown" | "done";
   partner: Partner | null;
+  self?: Appearance;
   pose: BoothPose;
   otherPose: BoothPose;
   nextPoseAt: number;

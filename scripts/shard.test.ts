@@ -15,7 +15,7 @@ import {
 } from "./shard.ts";
 
 test("extractTestTitles reads the real spec's titles, non-empty and unique", () => {
-  const titles = extractTestTitles("e2e/dream-city.spec.ts");
+  const titles = extractTestTitles("e2e/real-city.spec.ts");
   assert.ok(titles.length > 0);
   assert.equal(new Set(titles).size, titles.length);
 });

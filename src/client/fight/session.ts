@@ -319,13 +319,15 @@ export function listenForFights(): () => void {
           return;
         }
         // The room snapshot synchronizes wallSeconds with the server; both
-        // fighters submit moves on that common time base. Rebase delayed moves
-        // onto the receiver's clock within MAX_COMMIT_LAG_MS so brief stalls
-        // do not abort the bout.
+        // fighters submit moves on that common time base. Allow symmetric
+        // MAX_COMMIT_LAG_MS skew/lag in both directions and rebase delayed
+        // moves onto the receiver's clock so join-time snapshot stalls or
+        // brief frame stalls do not abort the bout.
         const commitAt = rebaseFightMoveTime(
           message.at,
           bout.fight.now,
           clock(),
+          MAX_COMMIT_LAG_MS,
           MAX_COMMIT_LAG_MS,
         );
         if (commitAt === null) {
@@ -375,6 +377,7 @@ export function listenForFights(): () => void {
             message.at,
             bout.fight.now,
             clock(),
+            MAX_COMMIT_LAG_MS,
             MAX_COMMIT_LAG_MS,
           )
         ) {

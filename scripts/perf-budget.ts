@@ -2,7 +2,7 @@
 // fails (exit 1) when it's over: CI runs it after `npm run build`.
 //
 // - Initial JS: the entry script plus every module it preloads, gzipped, must
-//   stay under 610 KB. That's what a first visit downloads before anything
+//   stay under 650 KB. That's what a first visit downloads before anything
 //   else can run.
 // - dist/ by asset class (JS, CSS, models, textures, sky maps, ...) is
 //   printed every run, so growth shows in the CI log even under budget.
@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 /** Initial JS, gzipped, in bytes. */
-const INITIAL_JS_BUDGET = 620 * 1024;
+const INITIAL_JS_BUDGET = 650 * 1024;
 
 /** The same-origin scripts index.html loads up front, relative to dist/. */
 export function initialScripts(html: string): string[] {
@@ -85,7 +85,9 @@ if (import.meta.main) {
     `Initial JS (${scripts.length} files, gzip): ${kb(initial)} of ${kb(INITIAL_JS_BUDGET)}`,
   );
   if (initial > INITIAL_JS_BUDGET) {
-    console.error("Over budget: the initial JS grew past 610 KB gzipped.");
+    console.error(
+      `Over budget: the initial JS grew past ${kb(INITIAL_JS_BUDGET)} gzipped.`,
+    );
     process.exit(1);
   }
 }

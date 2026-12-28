@@ -192,6 +192,11 @@ export function serviceIsOpen(id: ServiceId): boolean {
   return serviceOpen(id, day, cityHour(date));
 }
 
+/** Formats a 24-hour clock hour on a 12-hour clock ("12 AM", "12 PM", "5 PM"). */
+export function formatServiceHour(hour: number): string {
+  return `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+}
+
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** A counter's status, with its next opening when closed. */
 export function serviceStatus(id: ServiceId): string | null {
@@ -200,7 +205,7 @@ export function serviceStatus(id: ServiceId): string | null {
   const hour = cityHour(date);
   if (serviceOpen(id, day, hour)) return null;
   const next = nextOpening(id, day, hour);
-  const time = `${next.hour % 12 || 12} ${next.hour < 12 ? "AM" : "PM"}`;
+  const time = formatServiceHour(next.hour);
   return `Closed · opens ${next.weekday === day ? "today" : DAYS[next.weekday]} at ${time}`;
 }
 
