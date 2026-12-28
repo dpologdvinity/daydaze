@@ -31,10 +31,11 @@ import {
 } from "../../../game/venues/outdoors/bowlingAlley.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import {
+  playCachedSound,
   playControlledSoundFile,
-  playSoundFile,
   type SoundPlayback,
 } from "../../../audio/soundFiles.ts";
+import { playBowlRoll, playPinCrash } from "../../../audio/worldSounds.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { BowlingNpcs } from "./bowling/Npcs.tsx";
@@ -445,7 +446,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   useEffect(() => {
     const h = heard.current;
     const sync = () => {
-      const r = getLane().roll;
+      const { roll: r, sweepAt } = getLane();
       if (h.roll === r) return;
       h.playback?.stop();
       delete h.playback;
@@ -457,9 +458,22 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
       void playControlledSoundFile("bowling-roll", () =>
         rolling() ? 0.7 : 0,
       ).then((playback) => {
-        if (!playback) return;
-        if (rolling()) h.playback = playback;
-        else playback.stop();
+        if (!rolling()) {
+          playback?.stop();
+          return;
+        }
+        if (playback) {
+          h.playback = playback;
+          return;
+        }
+        // Keep the rumble when the recording cannot play, only for the time
+        // the current throw still has before contact.
+        const contact = r.frames.find((frame) =>
+          frame.pins.some((pin) => pin[2] > 0),
+        );
+        const remaining =
+          (contact?.t ?? 2.6) - (performance.now() - sweepAt) / 1000;
+        if (remaining >= 0.3) playBowlRoll(remaining);
       });
     };
     const unsubscribe = subscribeLane(sync);
@@ -494,7 +508,9 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
         h.crashed = true;
         h.playback?.stop();
         delete h.playback;
-        void playSoundFile("bowling-pins", 0.32 + 0.048 * r.knocked.length);
+        const count = r.knocked.length;
+        if (!playCachedSound("bowling-pins", 0.32 + 0.048 * count))
+          playPinCrash(count);
       }
       if (elapsed > r.frames[r.frames.length - 1].t + 0.9) settle();
     }
