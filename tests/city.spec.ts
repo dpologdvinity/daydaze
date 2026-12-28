@@ -420,32 +420,44 @@ test("a saved courier contract resumes in the city on reload", async ({
   page,
 }) => {
   test.setTimeout(240_000);
-  const run = { drop: 0, endsAt: Date.now() + 300_000, health: 75 };
+  // Pause the clock so the responding officer cannot arrest the player during
+  // the slow CI load and menu click; tick in short steps so lazy panels mount.
+  const epoch = new Date(Date.now());
+  await page.clock.install({ time: epoch });
+  await page.clock.pauseAt(epoch);
+  const run = { drop: 0, endsAt: epoch.getTime() + 300_000, health: 75 };
   await seedSave(page, {
     coins: 50,
     courier: { run, result: null, reputation: 0 },
   });
   await page.goto(`${STILL}&room=apartment`);
-  await expect(roomTitle(page)).toHaveText("Downtown", { timeout: 150_000 });
+  await waitCityFrames(page);
+  await pollText(page, roomTitle(page), "Downtown", 150_000);
+  await expect(roomTitle(page)).toHaveText("Downtown");
   await expect
     .poll(async () => (await readSave(page)).courier?.run)
     .toEqual(run);
   expect((await readSave(page)).coins).toBe(50);
   const contract = page.getByRole("region", { name: "Courier contract" });
-  await expect(contract).toContainText("Courier · Uptown");
+  await pollText(page, contract, "Courier · Uptown");
   await expect(contract).toContainText(/Time \d+:\d{2} · Cargo 75%/);
   await expect(contract).toContainText("Get back in your car");
-  // the city's first load holds the main thread for tens of seconds on CI,
-  // long enough that the lazy map would not render inside the expect below
-  await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
-    timeout: 150_000,
-  });
   await (await fromMenu(page, "City map")).click();
   const map = page.getByRole("dialog", { name: "City map" });
-  await expect(map.getByText("Drop", { exact: true })).toHaveAttribute(
-    "title",
-    "Uptown",
-  );
+  const drop = map.getByText("Drop", { exact: true });
+  await expect
+    .poll(
+      async () => {
+        if ((await drop.count()) > 0) {
+          const title = await drop.getAttribute("title");
+          if (title === "Uptown") return title;
+        }
+        await page.clock.runFor(50);
+        return (await drop.count()) > 0 ? await drop.getAttribute("title") : "";
+      },
+      { timeout: 60_000 },
+    )
+    .toBe("Uptown");
   await expect(
     map.getByRole("button", { name: "Uptown", exact: true }),
   ).toBeDisabled();
@@ -1533,6 +1545,30 @@ async function waitCityFrames(page: Page) {
     .toBe("10");
 }
 
+// Lazy panels retry on React timers that stay frozen under page.clock.pauseAt,
+// so tick the clock in short steps until the expected text commits.
+async function pollText(
+  page: Page,
+  locator: Locator,
+  expected: string,
+  timeout = 60_000,
+) {
+  await expect
+    .poll(
+      async () => {
+        const text =
+          (await locator.count()) > 0 ? await locator.textContent() : null;
+        if (text?.includes(expected)) return text;
+        await page.clock.runFor(50);
+        return (await locator.count()) > 0
+          ? ((await locator.textContent()) ?? "")
+          : "";
+      },
+      { timeout },
+    )
+    .toContain(expected);
+}
+
 async function guardIfIncoming(bout: Locator, guard: Locator) {
   if ((await bout.count()) === 0) return;
   const text = (await bout.textContent()) ?? "";
@@ -1622,7 +1658,7 @@ test("street fight knockdown injures the player and persists through reload and 
   expect(sawKnockdown).toBe(true);
   expect(injuredEndsAt).toEqual(expect.any(Number));
   expect(injuredEndsAt ?? 0).toBeGreaterThan(FIGHT_EPOCH.getTime());
-  await expect(recovery).toContainText("Recovering");
+  await pollText(page, recovery, "Recovering");
 
   // Reload with the mocked clock still inside the 3-minute recovery window.
   await page.reload();
@@ -1630,7 +1666,7 @@ test("street fight knockdown injures the player and persists through reload and 
   await expect
     .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
     .toBe(injuredEndsAt);
-  await expect(recovery).toContainText("Recovering");
+  await pollText(page, recovery, "Recovering");
 
   // Walk through the real city hospital door and confirm injury persists.
   await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
@@ -1641,7 +1677,7 @@ test("street fight knockdown injures the player and persists through reload and 
     if ((await roomTitle(page).textContent()) === "Daydaze Hospital") break;
   }
   await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
-  await expect(recovery).toContainText("Recovering");
+  await pollText(page, recovery, "Recovering");
   await expect
     .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
     .toBe(injuredEndsAt);
@@ -1660,7 +1696,7 @@ test("street fight knockdown injures the player and persists through reload and 
     if ((await roomTitle(page).textContent()) === "Downtown") break;
   }
   await expect(roomTitle(page)).toHaveText("Downtown");
-  await expect(recovery).toContainText("Recovering");
+  await pollText(page, recovery, "Recovering");
   await expect
     .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
     .toBe(treatedEndsAt);
