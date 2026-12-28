@@ -595,8 +595,8 @@ export function App() {
   useEffect(() => {
     if (treatmentCount === heardTreatment.current) return;
     heardTreatment.current = treatmentCount;
-    // The reducer can run more than once. Play once after the treatment commits.
-    if (!saveReplaced.current) void playSoundFile("hospital-treatment", 0.65);
+    // The save effect runs first. A failed or superseded write stays silent.
+    if (savePersisted.current) void playSoundFile("hospital-treatment", 0.65);
   }, [treatmentCount]);
   const previousCoins = useRef(save.coins);
   const previousCourier = useRef(save.courier.run);

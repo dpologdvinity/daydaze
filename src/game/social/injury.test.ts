@@ -24,11 +24,9 @@ test("treatment costs once and cannot overdraw", () => {
   assert.ok(treated);
   assert.ok(treated.coins < 100);
   assert.ok((treated.injury.endsAt ?? 0) < (injury.endsAt ?? 0));
-  assert.equal(
-    treatInjury(treated.injury, 1000, treated.coins)?.coins,
-    treated.coins,
-  );
-  assert.equal(treatInjury({ endsAt: null }, 1000, 100)?.coins, 100);
+  assert.equal(treatInjury(treated.injury, 1000, treated.coins), null);
+  assert.equal(treatInjury({ endsAt: null }, 1000, 100), null);
+  assert.equal(treatInjury({ endsAt: 999 }, 1000, 100), null);
 });
 
 test("invalid saved injury is discarded", () => {
