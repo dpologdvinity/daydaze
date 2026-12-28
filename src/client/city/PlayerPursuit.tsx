@@ -24,7 +24,9 @@ import {
 } from "../../game/wanted/pursuitSpawn.ts";
 import { Doll } from "../avatar/Doll.tsx";
 import { npcSpawnClear, stepNpcActor } from "../world/npcSolids.ts";
+import { ONLINE } from "../net/session.ts";
 import { getCityStatics } from "./cityStaticStore.ts";
+import { gatePursuitTick, hasBlockingDialog } from "./pursuitPause.ts";
 import { isSceneReady } from "../world/ready.ts";
 import { setData } from "../world/dataset.ts";
 import { driving } from "../world/driving.ts";
@@ -63,18 +65,34 @@ export function PlayerPursuit({ player }: { player: Player }) {
     let previous = performance.now();
     const tick = () => {
       const now = performance.now();
-      const dt = Math.min(150, now - previous);
-      previous = now;
+      const prev = previous;
       const frames = Number(canvas.dataset.frames ?? 0);
-      if (
-        !isSceneReady() ||
-        document.hidden ||
-        !Number.isFinite(frames) ||
-        frames < 10
-      ) {
-        captureMs = 0;
+      const ready = isSceneReady() && Number.isFinite(frames) && frames >= 10;
+      const hidden = document.hidden;
+      const gate = gatePursuitTick({
+        previous: prev,
+        now,
+        maxDtMs: 150,
+        ready,
+        hidden,
+        online: ONLINE,
+        dialogOpen:
+          ready &&
+          !hidden &&
+          !ONLINE &&
+          hasBlockingDialog(canvas.ownerDocument),
+      });
+      previous = gate.previous;
+      if (!gate.run) {
+        if (gate.resetCapture) captureMs = 0;
+        else {
+          walk.current.speed = 0;
+          if (intervention) intervention.until += gate.pauseMs;
+          if (nextDispatch > prev) nextDispatch += gate.pauseMs;
+        }
         return;
       }
+      const { dt } = gate;
       const stars = starsOf(heat.state);
       setData(canvas.dataset, "heat", heat.state.heat.toFixed(0));
       if (stars === 0) {
