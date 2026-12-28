@@ -1072,7 +1072,7 @@ export function Mirror({
           setSwim={setSwim}
           wardrobe={wardrobe}
         />
-        {tabs[tab]}
+        <Fragment key={tab}>{tabs[tab]}</Fragment>
       </div>
     </>
   );
