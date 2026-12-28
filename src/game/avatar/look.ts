@@ -605,6 +605,9 @@ export type Figure = IdOf<typeof FIGURES>;
 export type Face = Record<FaceSlider, number> & {
   figure: Figure;
   eyeColor: string;
+  /** The right eye's own color (heterochromia); unset means both eyes wear
+   * `eyeColor`. */
+  eyeColorRight?: string;
   eyeShape: IdOf<typeof EYE_SHAPES>;
   noseShape: IdOf<typeof NOSES>;
   lipShape: IdOf<typeof LIP_SHAPES>;
@@ -652,7 +655,9 @@ const STEPS = "abcdefghijklmnopqrstu";
  * Packs a face into its short code: a letter per slider (rounded to 0.1,
  * clamped to -1..1), then single-digit indexes for figure, eye color and each
  * preset. Catalog indexes stay single-digit. Optional anatomy adjustments
- * follow `~`; an RGB iris color follows `|`. Original codes stay readable.
+ * follow `~`; an RGB iris color follows `|`, and a second `|` color is the
+ * right eye's own (the left segment may be empty when the left eye wears a
+ * catalog color). Original codes stay readable.
  */
 export function encodeFace(face: Face): string {
   const slider = (v: number) =>
@@ -671,8 +676,19 @@ export function encodeFace(face: Face): string {
       ),
     ).join("") +
     fineCode(face, slider) +
-    (EYE_COLORS.some((c) => c.id === face.eyeColor) ? "" : `|${face.eyeColor}`)
+    eyeColorCode(face)
   );
+}
+
+/** The `|left|right` iris colors: nothing for catalog eyes alike, `|left` for
+ * a custom color, `|left|right` (left possibly empty) for two colors. */
+function eyeColorCode(face: Face): string {
+  const left = EYE_COLORS.some((c) => c.id === face.eyeColor)
+    ? ""
+    : face.eyeColor;
+  const right = face.eyeColorRight ?? "";
+  if (right) return `|${left}|${right}`;
+  return left ? `|${left}` : "";
 }
 
 /** `~` and the fine slider letters up to the last nonzero one ("" when all
@@ -708,7 +724,7 @@ export function browTuneOf(look: { browTune?: string | undefined }): BrowTune {
 /** The face a look's code describes; null when the code is malformed. */
 export function decodeFace(value: unknown): Face | null {
   if (typeof value !== "string") return null;
-  const [packed, color, ...extra] = value.split("|");
+  const [packed, color, right, ...extra] = value.split("|");
   const [code, fine, ...tail] = packed.split("~");
   if (
     tail.length ||
@@ -717,7 +733,13 @@ export function decodeFace(value: unknown): Face | null {
       (fine.length > FINE_FACE_SLIDERS.length || !/^[a-u]+$/.test(fine)))
   )
     return null;
-  if (extra.length || (color !== undefined && !isColor(color))) return null;
+  // an empty left color is only a placeholder before a right eye color
+  if (
+    extra.length ||
+    (color !== undefined && !isColor(color) && !(color === "" && right)) ||
+    (right !== undefined && !isColor(right))
+  )
+    return null;
   const base = BASE_FACE_SLIDERS.length + 2;
   // codes from before the face presets stop after the eye color
   if (
@@ -739,7 +761,8 @@ export function decodeFace(value: unknown): Face | null {
     for (const [i, letter] of [...fine].entries())
       face[FINE_FACE_SLIDERS[i].id] = (STEPS.indexOf(letter) - 10) / 10;
   face.figure = body.id;
-  face.eyeColor = color ?? eye.id;
+  face.eyeColor = color || eye.id;
+  if (right) face.eyeColorRight = right;
   for (const [i, g] of FACE_PRESETS.entries()) {
     if (code.length === base) break;
     const option = g.options[Number(code[base + i])];
@@ -886,6 +909,12 @@ export function seededMakeup(seed: number): Makeup {
     linerColor: "black",
     lashColor: "black",
     lowerLashes: "none",
+    underEye: "none",
+    dimples: "none",
+    smileLines: "none",
+    skinTexture: "smooth",
+    blemishes: "none",
+    scar: "none",
   };
 }
 
@@ -945,6 +974,54 @@ export const LASH_COLORS = [
   { id: "green", label: "Green", swatch: "#1a7a4a" },
   { id: "pink", label: "Hot pink", swatch: "#ff4fa3" },
   { id: "white", label: "White", swatch: "#e8e0e0" },
+] as const;
+
+/** Under-eye shadow: circles as a soft or deep shade, or bags, a shadowed
+ * pouch with a lit ridge (unlike aegyo sal, which is only the lit puff). */
+export const UNDER_EYE = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft circles" },
+  { id: "deep", label: "Deep circles" },
+  { id: "bags", label: "Eye bags" },
+] as const;
+
+/** Dimples: a soft shadow dot beside each mouth corner, on the chin, or both. */
+export const DIMPLES = [
+  { id: "none", label: "None" },
+  { id: "cheeks", label: "Cheek dimples" },
+  { id: "chin", label: "Chin dimple" },
+  { id: "both", label: "Cheeks and chin" },
+] as const;
+
+/** Smile lines: the folds from the nose wings around the mouth. */
+export const SMILE_LINES = [
+  { id: "none", label: "None" },
+  { id: "soft", label: "Soft" },
+  { id: "defined", label: "Defined" },
+] as const;
+
+/** Skin texture: how much the baked pores and a fine grain show. */
+export const SKIN_TEXTURES = [
+  { id: "smooth", label: "Smooth" },
+  { id: "soft-pores", label: "Soft pores" },
+  { id: "pores", label: "Visible pores" },
+] as const;
+
+/** Blemishes: small reddened spots on the forehead, cheeks and chin. */
+export const BLEMISHES = [
+  { id: "none", label: "None" },
+  { id: "few", label: "A few" },
+  { id: "some", label: "Some" },
+  { id: "breakout", label: "Breakout" },
+] as const;
+
+/** A scar: a thin pale line, where it sits. */
+export const SCARS = [
+  { id: "none", label: "None" },
+  { id: "brow", label: "Through the brow" },
+  { id: "cheek", label: "Cheek" },
+  { id: "chin", label: "Chin" },
+  { id: "lip", label: "Upper lip" },
 ] as const;
 
 /** Lower lashes, painted under the lower lid (the lash card is upper only). */
@@ -1020,6 +1097,12 @@ export const BLUSH_STYLES = [
   { id: "lifted", label: "Lifted" },
   { id: "sunburn", label: "Sunburn" },
   { id: "doll", label: "Doll circles" },
+  { id: "igari", label: "Under-eye (igari)" },
+  { id: "c-shape", label: "C-shape halo" },
+  { id: "flush", label: "All-over flush" },
+  { id: "stripe", label: "80s stripe" },
+  { id: "pop", label: "Cheek pop" },
+  { id: "sculpt", label: "Blush contour" },
 ] as const;
 
 /** Where highlighter sits; classic is the placement every look wore before
@@ -1058,6 +1141,16 @@ export const BLUSHES = [
   { id: "berry", label: "Berry", swatch: "#c2306e" },
   { id: "coral", label: "Coral", swatch: "#ff5a5a" },
   { id: "bronze", label: "Bronze", swatch: "#b5653a" },
+  { id: "pink", label: "Baby pink", swatch: "#ff8fb8" },
+  { id: "mauve", label: "Mauve", swatch: "#c98aa8" },
+  { id: "plum", label: "Plum", swatch: "#8a3f6a" },
+  { id: "terracotta", label: "Terracotta", swatch: "#c7684a" },
+  { id: "apricot", label: "Apricot", swatch: "#ffb07a" },
+  { id: "cherry", label: "Cherry", swatch: "#d8304c" },
+  { id: "lilac", label: "Lilac", swatch: "#c9a0e8" },
+  { id: "fuchsia", label: "Fuchsia", swatch: "#ff2fa0" },
+  { id: "brick", label: "Brick", swatch: "#a9442f" },
+  { id: "nude", label: "Nude", swatch: "#c9907a" },
 ] as const;
 
 /** How strongly blush is painted. */
@@ -1074,6 +1167,12 @@ export const HIGHLIGHTERS = [
   { id: "rose-gold", label: "Rose gold", swatch: "#f2b8a2" },
   { id: "icy", label: "Icy pearl", swatch: "#e6f2ff" },
   { id: "bronze", label: "Bronze glow", swatch: "#d79a5c" },
+  { id: "pearl", label: "Pearl", swatch: "#f3f0ea" },
+  { id: "gold", label: "Gold", swatch: "#f0cf7a" },
+  { id: "peach", label: "Peach glow", swatch: "#ffcfae" },
+  { id: "lilac", label: "Lilac pearl", swatch: "#e2cdf5" },
+  { id: "opal", label: "Opal", swatch: "#e8f6ee" },
+  { id: "copper", label: "Copper", swatch: "#d98a5a" },
 ] as const;
 
 /** How eyeshadow is placed around the eye. */
@@ -1217,6 +1316,12 @@ export type Makeup = {
   linerColor: string;
   lashColor: string;
   lowerLashes: IdOf<typeof LOWER_LASHES>;
+  underEye: IdOf<typeof UNDER_EYE>;
+  dimples: IdOf<typeof DIMPLES>;
+  smileLines: IdOf<typeof SMILE_LINES>;
+  skinTexture: IdOf<typeof SKIN_TEXTURES>;
+  blemishes: IdOf<typeof BLEMISHES>;
+  scar: IdOf<typeof SCARS>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1247,6 +1352,12 @@ export const DEFAULT_MAKEUP: Makeup = {
   linerColor: "black",
   lashColor: "black",
   lowerLashes: "none",
+  underEye: "none",
+  dimples: "none",
+  smileLines: "none",
+  skinTexture: "smooth",
+  blemishes: "none",
+  scar: "none",
 };
 
 // Makeup travels as one short code, like the face: one base-36 digit per
@@ -1282,6 +1393,12 @@ const MAKEUP_PARTS = [
   ["linerColor", LINER_COLORS],
   ["lashColor", LASH_COLORS],
   ["lowerLashes", LOWER_LASHES],
+  ["underEye", UNDER_EYE],
+  ["dimples", DIMPLES],
+  ["smileLines", SMILE_LINES],
+  ["skinTexture", SKIN_TEXTURES],
+  ["blemishes", BLEMISHES],
+  ["scar", SCARS],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
@@ -1500,7 +1617,8 @@ export function limbsOf(look: Pick<Look, "limbs">): Limbs {
  * fields are optional so older looks stay valid.
  */
 export type Look = {
-  skin: IdOf<typeof SKINS>;
+  /** A SKINS tone, or any RGB color a player picked (#1669). */
+  skin: string;
   hairStyle: HairStyle;
   hairColor: string;
   lips: string;
@@ -1642,8 +1760,8 @@ function isId(catalog: readonly Option[], value: unknown): boolean {
 
 /**
  * Whether storage or network data is a valid Look: own fields only, catalog
- * entries or RGB colors, valid optional codes, and no extra fields. Skin
- * remains a catalog entry.
+ * entries or RGB colors, valid optional codes, and no extra fields. The
+ * skin, like the other colors, may be any RGB value (#1669).
  */
 export function validateLook(value: unknown): value is Look {
   if (typeof value !== "object" || value === null) return false;
@@ -1700,7 +1818,7 @@ export function validateLook(value: unknown): value is Look {
     (!hasMakeup || decodeMakeup(fields.get("makeup")) !== null) &&
     catalogs.every(
       ([key, catalog]) =>
-        (["hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
+        (["skin", "hairColor", "outfitColor", "lips", "shadow"].includes(key) &&
           isColor(fields.get(key))) ||
         (key === "hairColor" && fields.get(key) === "original") ||
         isId(catalog, fields.get(key)),

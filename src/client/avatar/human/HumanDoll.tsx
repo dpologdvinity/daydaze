@@ -108,6 +108,7 @@ import {
 } from "../../../game/avatar/body.ts";
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
+import { hairTextureUrl } from "./hairTexture.ts";
 import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
@@ -480,7 +481,11 @@ function prepareSkinSurface(surface: THREE.Texture) {
   surface.needsUpdate = true;
 }
 
-function useBody(look: Look, eyeColor: Face["eyeColor"]) {
+function useBody(
+  look: Look,
+  eyeColor: Face["eyeColor"],
+  eyeColorRight: Face["eyeColorRight"],
+) {
   // women and men are separate dolls, each with its own skeleton
   const m = modelSuffix(look);
   const gltf = useGLTF(`${MODELS}/body${m}.glb`);
@@ -631,13 +636,29 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     // (no texture repaint, no extra draw call) blends near-white texels
     // (the sclera, #f4ece8) toward a bloodshot red
     const redness: THREE.IUniform<number> = { value: 0 };
+    // heterochromia: both eyeballs are one mesh, so the right eye (model
+    // x < 0, the side the vertex attribute keeps before skinning) samples its
+    // own iris texture when one is set
+    const irisRight: THREE.IUniform<THREE.Texture | null> = { value: null };
+    const twoIrises: THREE.IUniform<boolean> = { value: false };
     eye.onBeforeCompile = (shader) => {
       shader.uniforms.uPupil = pupil;
       shader.uniforms.uRed = redness;
+      shader.uniforms.uIrisRight = irisRight;
+      shader.uniforms.uTwoIrises = twoIrises;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nvarying float vEyeSide;",
+        )
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvEyeSide = position.x;",
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "void main() {",
-          "uniform float uPupil;\nuniform float uRed;\nvoid main() {",
+          "uniform float uPupil;\nuniform float uRed;\nuniform sampler2D uIrisRight;\nuniform bool uTwoIrises;\nvarying float vEyeSide;\nvoid main() {",
         )
         .replace(
           "#include <map_fragment>",
@@ -651,7 +672,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
             `  : mix(${PUPIL_R.toFixed(4)}, ${IRIS_R.toFixed(4)}, clamp((pupilR - pupilTo) / (${IRIS_R.toFixed(4)} - pupilTo), 0.0, 1.0));`,
             // the sclera and the back of the ball keep their own texels
             `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = pupilR;`,
-            "diffuseColor *= texture2D(map, 0.5 + pupilD * (pupilFrom / max(pupilR, 1e-5)));",
+            "vec2 irisUv = 0.5 + pupilD * (pupilFrom / max(pupilR, 1e-5));",
+            "diffuseColor *= (uTwoIrises && vEyeSide < 0.0) ? texture2D(uIrisRight, irisUv) : texture2D(map, irisUv);",
             "#endif",
             "float whites = smoothstep(0.8, 0.92, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));",
             "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.22, 0.2), uRed * whites);",
@@ -748,6 +770,8 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
       eye,
       pupil,
       redness,
+      irisRight,
+      twoIrises,
       materials: [skin, lashes, eye, cornea],
     };
   }, [gltf, loGltf, m, surface]);
@@ -851,6 +875,15 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
     invalidate();
     return () => releaseIris(eyeColor);
   }, [body, eyeColor, invalidate]);
+  useEffect(() => {
+    // the right eye's own iris, when it differs
+    body.twoIrises.value = eyeColorRight !== undefined;
+    body.irisRight.value = eyeColorRight ? acquireIris(eyeColorRight) : null;
+    invalidate();
+    return () => {
+      if (eyeColorRight) releaseIris(eyeColorRight);
+    };
+  }, [body, eyeColorRight, invalidate]);
   const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
   useEffect(() => {
     // a mesh look (LashMesh) replaces the painted card: hide it, keep the
@@ -1114,9 +1147,14 @@ function Part({
   full?: boolean;
 }) {
   const quality = useQuality();
-  const nearUrl = highDetailUrl(url, quality === "ultra");
+  const detail = useDetail();
+  const rich = detail !== "low";
+  // low detail wears hair with 1024 px maps; high keeps the authored ones
+  const nearUrl = hairTextureUrl(
+    highDetailUrl(url, quality === "ultra"),
+    detail,
+  );
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
-  const rich = useDetail() !== "low";
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
@@ -1802,7 +1840,7 @@ export function HumanDoll({
         : { ...look, makeup: encodeMakeup(seededMakeup(seed)) },
     [look, seed],
   );
-  const body = useBody(painted, face.eyeColor);
+  const body = useBody(painted, face.eyeColor, face.eyeColorRight);
   // on Realistic every doll casts the key light's shadow; each part sets its
   // own when it mounts, so only the body is covered here
   useEffect(() => {

@@ -94,6 +94,11 @@ test("a bad query is rejected before any browser starts", () => {
     assert.throws(() => expandShots([bad], known), /bad shots/, bad);
 });
 
+test("a query key may contain digits after its first letter (eye2=...)", () => {
+  const [shot] = expandShots(["shot=face&eye2=3f7a4a&lineup=1"], known);
+  assert.equal(shot?.query, "shot=face&eye2=3f7a4a");
+});
+
 test("an unknown spot id lists close building ids", () => {
   const [id] = spotIds();
   assert.ok(id);

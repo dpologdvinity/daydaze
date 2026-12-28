@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import {
   decodeFace,
+  isColor,
   encodeFace,
   DEFAULT_FACE,
   SKINS,
@@ -23,6 +24,7 @@ import {
   isShoe,
   OUTFITS,
   BEARDS,
+  BROWS,
   type Look,
 } from "../../game/avatar/look.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
@@ -164,14 +166,31 @@ function makeupParam(): Partial<Look> {
   const code = q.get("makeup");
   // `?face=<code>` likewise puts encodeFace's code on it (a monolid, say)
   const faceCode = q.get("face");
+  // `?eye2=<rrggbb>` gives the right eye its own color (heterochromia); shot
+  // tokens cannot carry the `|#` a face code with colors needs
+  const eye2 = q.get("eye2");
+  const twoEyes =
+    eye2 && isColor(`#${eye2}`)
+      ? encodeFace({
+          ...(decodeFace(faceCode) ?? DEFAULT_FACE),
+          eyeColorRight: `#${eye2}`,
+        })
+      : null;
   // `?skin=<index>` picks a SKINS tone, to see skin marks on each
   const skin = q.has("skin") ? SKINS[Number(q.get("skin"))]?.id : undefined;
   // `?men=1` puts the face and portrait shots on the masculine body, with
   // `?beard=` (a BEARDS id)
   const beard = BEARDS.find((b) => b.id === q.get("beard"))?.id;
+  // `?brows=<BROWS id>` picks the brow design, to check each one
+  const brows = BROWS.find((b) => b.id === q.get("brows"))?.id;
   return {
+    ...(brows ? { brows } : {}),
     ...(code && decodeMakeup(code) ? { makeup: code } : {}),
-    ...(faceCode && decodeFace(faceCode) ? { face: faceCode } : {}),
+    ...(twoEyes
+      ? { face: twoEyes }
+      : faceCode && decodeFace(faceCode)
+        ? { face: faceCode }
+        : {}),
     ...(skin ? { skin } : {}),
     ...(q.get("men") === "1"
       ? { body: "masculine", lips: "lips-bare-balm", beard: beard ?? "none" }
@@ -1442,15 +1461,15 @@ function Lab() {
   );
 }
 
+/** `?quality=low|ultra` picks that tier (low wears the 1024 px hair twins); anything else is high. */
+const lineupTier = (flag: string | null) =>
+  flag === "ultra" || flag === "low" ? flag : "high";
+
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
 createRoot(root).render(
   <QualityContext.Provider
-    value={
-      new URLSearchParams(location.search).get("quality") === "ultra"
-        ? "ultra"
-        : "high"
-    }
+    value={lineupTier(new URLSearchParams(location.search).get("quality"))}
   >
     <Lab />
   </QualityContext.Provider>,

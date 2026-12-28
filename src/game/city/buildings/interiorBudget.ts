@@ -50,7 +50,8 @@ export function isMeasured(venue: RoomId): boolean {
 }
 
 /**
- * The rooms that fit the low tier's frame (250 draw calls, 600k triangles)
+ * The rooms that fit the low tier's street-view ceiling (310 draw calls, 620k
+ * triangles, per interiorBudget.test.ts; the frame target is 250 and 600k)
  * from the sidewalk, 3 and 8 m out from the door, on top of the city and the
  * shells. Every other room keeps its furnished proxy from the street and
  * mounts only for the room she is in and her doorway. interiorBudget.test.ts checks

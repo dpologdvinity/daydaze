@@ -13,11 +13,13 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  INITIAL_JS_BUDGET,
   MAX_ASSET_BYTES,
   assetClass,
   files,
   initialScripts,
   kb,
+  overBudgetMessage,
   oversized,
 } from "./perf-budget.ts";
 
@@ -55,10 +57,15 @@ test("oversized lists assets at the limit and skips smaller ones, and the budget
       });
     assert.equal(run().status, 0);
     // incompressible entry script past the initial JS budget
-    writeFileSync(join(dist, "assets", "i.js"), randomBytes(700 * 1024));
+    // (derived from the budget, so raising it never needs this test edited)
+    writeFileSync(
+      join(dist, "assets", "i.js"),
+      randomBytes(INITIAL_JS_BUDGET + 64 * 1024),
+    );
     const heavy = run();
     assert.equal(heavy.status, 1);
     assert.match(heavy.stderr, /initial JS grew/);
+    assert.ok(heavy.stderr.includes(overBudgetMessage(INITIAL_JS_BUDGET)));
     writeFileSync(join(dist, "assets", "i.js"), "");
     const big = join(dist, "big.glb");
     writeFileSync(big, "");
@@ -70,6 +77,13 @@ test("oversized lists assets at the limit and skips smaller ones, and the budget
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the over-budget message names the budget that is enforced", () => {
+  assert.equal(
+    overBudgetMessage(INITIAL_JS_BUDGET),
+    `Over budget: the initial JS grew past ${INITIAL_JS_BUDGET / 1024} KB gzipped.`,
+  );
 });
 
 test("initialScripts is empty for a page with no scripts", () => {

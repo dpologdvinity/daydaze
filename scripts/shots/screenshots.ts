@@ -2150,6 +2150,7 @@ const SHOTS: {
   { name: "yacht", query: "room=yacht" },
   { name: "courtside", query: "room=courtside" },
   { name: "catwalk", query: "room=catwalk" },
+  { name: "catwalk-theme", query: "room=catwalk&theme=y2k" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
     name: "mermaid-cove-beach",
@@ -2658,6 +2659,14 @@ const SHOTS: {
     query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
   },
   {
+    name: "catwalk-backstage",
+    query: "room=catwalk&quality=low&theme=y2k&cam=-3.5,2.4,-3,-7.4,1.0,-7.6",
+  },
+  {
+    name: "catwalk-rails",
+    query: "room=catwalk&quality=low&theme=y2k&cam=3,3.4,2,7.5,1,-7",
+  },
+  {
     name: "catwalk-trophy",
     query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
   },
@@ -3033,6 +3042,32 @@ const SHOTS: {
             onboarded: true,
             npcs: { "piercing:vix": { visits: 6, last: day - 20 } },
           }),
+        );
+      });
+      await page.reload();
+      await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  // Sloane greets with this week's runway theme (a speech bubble naming Y2K)
+  {
+    name: "catwalk-sloane",
+    query: "room=catwalk&quality=low&theme=y2k&cam=2,2.4,4.8,4.6,1.5,7.6",
+    live: true,
+    act: async (page) => {
+      // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
+      await page.addInitScript(() => {
+        const native = window.setTimeout.bind(window);
+        const slowBubble = (
+          handler: TimerHandler,
+          ms?: number,
+          ...args: unknown[]
+        ) => native(handler, ms === 6000 ? 600_000 : ms, ...args);
+        Reflect.set(window, "setTimeout", slowBubble);
+      });
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ name: "Dana", onboarded: true }),
         );
       });
       await page.reload();
