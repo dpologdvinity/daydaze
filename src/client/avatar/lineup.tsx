@@ -23,6 +23,7 @@ import {
   isShoe,
   OUTFITS,
   BEARDS,
+  BROWS,
   type Look,
 } from "../../game/avatar/look.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
@@ -152,9 +153,11 @@ const bodyParams = cleanBody(
 );
 
 /** `?hair=<style>` swaps the face shot's hair, for checking one style. */
-function hairParam(): Look["hairStyle"] {
+function hairParam(
+  fallback: Look["hairStyle"] = DEFAULT_LOOK.hairStyle,
+): Look["hairStyle"] {
   const id = new URLSearchParams(location.search).get("hair");
-  return HAIR_STYLES.find((h) => h.id === id)?.id ?? DEFAULT_LOOK.hairStyle;
+  return HAIR_STYLES.find((h) => h.id === id)?.id ?? fallback;
 }
 /** `?makeup=<code>` puts encodeMakeup's code on the face shots' doll. */
 function makeupParam(): Partial<Look> {
@@ -167,7 +170,10 @@ function makeupParam(): Partial<Look> {
   // `?men=1` puts the face and portrait shots on the masculine body, with
   // `?beard=` (a BEARDS id)
   const beard = BEARDS.find((b) => b.id === q.get("beard"))?.id;
+  // `?brows=<BROWS id>` picks the brow design, to check each one
+  const brows = BROWS.find((b) => b.id === q.get("brows"))?.id;
   return {
+    ...(brows ? { brows } : {}),
     ...(code && decodeMakeup(code) ? { makeup: code } : {}),
     ...(faceCode && decodeFace(faceCode) ? { face: faceCode } : {}),
     ...(skin ? { skin } : {}),
@@ -725,7 +731,10 @@ const SHOTS = {
   // the closet's eye tile (public/closet/eye-*.webp): the eyes, close up,
   // on a clear background (`?clear=1`)
   eyetile: {
-    looks: [{ ...DEFAULT_LOOK, hairStyle: "buns" as const, ...makeupParam() }],
+    // buns keep the hair off the eyes; `?hair=bald` clears it entirely
+    looks: [
+      { ...DEFAULT_LOOK, hairStyle: hairParam("buns"), ...makeupParam() },
+    ],
     x: () => 0,
     cam: [0, 1.55 + portraitLift * 1.5, 0.55] as const,
     target: [0, 1.55 + portraitLift * 1.5, 0] as const,
@@ -733,7 +742,9 @@ const SHOTS = {
   },
   // Native lip preset previews use the same neutral face.
   lipTile: {
-    looks: [{ ...DEFAULT_LOOK, hairStyle: "buns" as const, ...makeupParam() }],
+    looks: [
+      { ...DEFAULT_LOOK, hairStyle: hairParam("buns"), ...makeupParam() },
+    ],
     x: () => 0,
     cam: [0, 1.482 + portraitLift * 1.375, 0.48] as const,
     target: [0, 1.482 + portraitLift * 1.375, 0] as const,
@@ -1435,15 +1446,15 @@ function Lab() {
   );
 }
 
+/** `?quality=low|ultra` picks that tier (low wears the 1024 px hair twins); anything else is high. */
+const lineupTier = (flag: string | null) =>
+  flag === "ultra" || flag === "low" ? flag : "high";
+
 const root = document.getElementById("root");
 if (!root) throw new Error("lineup.html is missing #root.");
 createRoot(root).render(
   <QualityContext.Provider
-    value={
-      new URLSearchParams(location.search).get("quality") === "ultra"
-        ? "ultra"
-        : "high"
-    }
+    value={lineupTier(new URLSearchParams(location.search).get("quality"))}
   >
     <Lab />
   </QualityContext.Provider>,

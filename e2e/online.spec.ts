@@ -490,7 +490,10 @@ async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
 
 // Keep this above the invite-link test: that one leaves Plaza copy 2 open,
 // and the least-full join would then split this pair across two copies.
-test("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
+// Parked (test.fixme): it failed on online-shard (2) on three unrelated PRs
+// on 2026-12-28 and passed on rerun each time; #1677 tracks making its waits
+// deterministic before it runs again.
+test.fixme("a friend's location follows them into a walk-in venue, and Go to lands inside", async ({
   browser,
 }) => {
   test.setTimeout(1_200_000);

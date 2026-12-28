@@ -392,7 +392,7 @@ test("an edited browser spec runs its own tests plus the mapped ones", () => {
   const ctx = { specTitles: () => ["a brand new test"] };
   assert.deepEqual(
     selectTests(
-      ["e2e/dream-city.spec.ts", "src/game/zoo.ts"],
+      ["e2e/real-city.spec.ts", "src/game/zoo.ts"],
       MAP,
       none,
       false,
@@ -442,12 +442,12 @@ test("importersIn maps relative imports to the modules that make them", () => {
 test("a file a browser spec imports runs that spec's tests and the page users'", () => {
   const specImports = new Set(["src/game/zoo.ts"]);
   const ctx = {
-    specsImporting: () => ["e2e/dream-city.spec.ts"],
-    specTitles: () => ["a dream city test"],
+    specsImporting: () => ["e2e/real-city.spec.ts"],
+    specTitles: () => ["a real city test"],
   };
   assert.deepEqual(
     selectTests(["src/game/zoo.ts"], MAP, specImports, false, ctx),
-    { kind: "some", titles: ["a dream city test", "the zoo's gate"] },
+    { kind: "some", titles: ["a real city test", "the zoo's gate"] },
   );
   // imported by a spec outside the selection, or no way to tell: full suite
   assert.equal(
