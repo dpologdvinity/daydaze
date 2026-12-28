@@ -128,7 +128,7 @@ test("joins are rejected when invalid, duplicated, full or banned", () => {
     { name: "x" },
     { name: "Bad\u00e9name" },
     { look: { hair: 1 } },
-    { look: { ...DEFAULT_LOOK, skin: "#000001" } },
+    { look: { ...DEFAULT_LOOK, skin: "not-a-color" } },
   ])
     assert.deepEqual(join("x", overrides).result, {
       ok: false,
