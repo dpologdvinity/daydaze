@@ -6,9 +6,10 @@
 
 /** Painted first: index 0 is the look every saved face already has. The rest
  * keep their order forever, because the face code stores the index. `credit` is
- * the texture's author (docs/assets.md and src/game/core/credits.ts). */
+ * the texture's author (docs/assets.md and src/game/core/credits.ts). The
+ * painted iris has no texture file, so its picker tile is text only. */
 export const IRIS_PATTERNS = [
-  { id: "painted", label: "Painted", credit: "Daydaze" },
+  { id: "painted", label: "Painted", credit: "Daydaze", thumbnail: false },
   {
     id: "brown",
     label: "Brown",

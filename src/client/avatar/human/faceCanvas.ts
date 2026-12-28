@@ -24,6 +24,11 @@ import {
   browRise,
   type BrowDesign,
 } from "../../../game/avatar/brows.ts";
+import {
+  IRIS_NATURAL_COLOR,
+  tintIris,
+  type IrisPattern,
+} from "../../../game/avatar/irisPatterns.ts";
 import { makeCanvas } from "../../canvas.ts";
 import { RefCache } from "./refCache.ts";
 
@@ -1623,19 +1628,76 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   return tex;
 }
 
-const irises = new RefCache<THREE.Texture>(
-  (color) => paintIris(color),
+/** An iris texture's key: its pattern and eye color. */
+const irisKey = (color: string, pattern: IrisPattern) => `${pattern}|${color}`;
+
+/** Textured irises still loading their image, by texture: see `irisReady`. */
+const irisLoads = new WeakMap<THREE.Texture, Promise<void>>();
+
+const irises = new RefCache<
+  THREE.Texture,
+  { color: string; pattern: IrisPattern }
+>(
+  (_key, { color, pattern }) =>
+    pattern === "painted" ? paintIris(color) : texturedIris(pattern, color),
   (t) => t.dispose(),
-  6,
+  12,
 );
 
-/** The iris texture for an eye color, shared; pair with `releaseIris`. */
-export function acquireIris(color: string): THREE.Texture {
-  return irises.acquire(color, undefined);
+/** The iris texture for an eye color and pattern, shared; pair with
+ * `releaseIris`. A textured one starts as the painted iris and swaps in its
+ * image once loaded: await `irisReady` to redraw then. */
+export function acquireIris(
+  color: string,
+  pattern: IrisPattern = "painted",
+): THREE.Texture {
+  return irises.acquire(irisKey(color, pattern), { color, pattern });
 }
 
-export function releaseIris(color: string): void {
-  irises.release(color);
+export function releaseIris(
+  color: string,
+  pattern: IrisPattern = "painted",
+): void {
+  irises.release(irisKey(color, pattern));
+}
+
+/** Resolves when an iris texture shows its final pixels (at once for the
+ * painted iris, or once a textured one's image has loaded and been tinted). */
+export function irisReady(texture: THREE.Texture): Promise<void> {
+  return irisLoads.get(texture) ?? Promise.resolve();
+}
+
+/** A MakeHuman iris pattern (public/models/doll/textures/iris/<id>.webp, built
+ * by scripts/assets/mh-irises.mjs) in an eye color: the painted iris as a
+ * placeholder, the image drawn over it on load, then tinted toward the color
+ * (`tintIris`; the natural color leaves it as shipped). A failed load keeps
+ * the painted iris. */
+function texturedIris(pattern: IrisPattern, color: string): THREE.Texture {
+  const tex = paintIris(color);
+  const canvas = tex.image;
+  if (!(canvas instanceof HTMLCanvasElement)) return tex;
+  irisLoads.set(
+    tex,
+    new Promise<void>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          if (color.toLowerCase() !== IRIS_NATURAL_COLOR) {
+            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            tintIris(pixels.data, canvas.width, hexRgb(color), IRIS_R, PUPIL_R);
+            ctx.putImageData(pixels, 0, 0);
+          }
+          tex.needsUpdate = true;
+        }
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = `/models/doll/textures/iris/${pattern}.webp`;
+    }),
+  );
+  return tex;
 }
 
 const lashTextures = new RefCache<THREE.Texture, Makeup["lashes"]>(

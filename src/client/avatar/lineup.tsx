@@ -27,6 +27,7 @@ import {
   BROWS,
   type Look,
 } from "../../game/avatar/look.ts";
+import { IRIS_PATTERNS } from "../../game/avatar/irisPatterns.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
 import {
   NO_JEWELRY,
@@ -166,14 +167,18 @@ function makeupParam(): Partial<Look> {
   const code = q.get("makeup");
   // `?face=<code>` likewise puts encodeFace's code on it (a monolid, say)
   const faceCode = q.get("face");
-  // `?eye2=<rrggbb>` gives the right eye its own color (heterochromia); shot
-  // tokens cannot carry the `|#` a face code with colors needs
+  // `?eye2=<rrggbb>` gives the right eye its own color (heterochromia) and
+  // `?iris=<IRIS_PATTERNS id>` its pattern; shot tokens cannot carry the `|#`
+  // or `^` a face code with them needs
   const eye2 = q.get("eye2");
+  const eyeRight = eye2 && isColor(`#${eye2}`) ? `#${eye2}` : undefined;
+  const irisPattern = IRIS_PATTERNS.find((p) => p.id === q.get("iris"))?.id;
   const twoEyes =
-    eye2 && isColor(`#${eye2}`)
+    eyeRight || irisPattern
       ? encodeFace({
           ...(decodeFace(faceCode) ?? DEFAULT_FACE),
-          eyeColorRight: `#${eye2}`,
+          ...(eyeRight ? { eyeColorRight: eyeRight } : {}),
+          ...(irisPattern ? { irisPattern } : {}),
         })
       : null;
   // `?skin=<index>` picks a SKINS tone, to see skin marks on each

@@ -142,6 +142,7 @@ import {
   Swatches,
   Tiles,
 } from "../controls.tsx";
+import { IRIS_PATTERNS } from "../../../game/avatar/irisPatterns.ts";
 import { BrowPicker } from "./BrowPicker.tsx";
 import {
   BROW_COLORS,
@@ -355,6 +356,14 @@ export function Mirror({
             options={EYE_COLORS}
             value={face.eyeColor}
             onPick={(eyeColor) => setFace({ ...face, eyeColor })}
+          />
+          <Tiles
+            label="Iris pattern"
+            options={IRIS_PATTERNS}
+            value={face.irisPattern}
+            onPick={(irisPattern) => setFace({ ...face, irisPattern })}
+            tiles="iris"
+            imageOf={(id) => `/models/doll/textures/iris/${id}.webp`}
           />
           <Segmented
             label="Right eye"

@@ -162,7 +162,8 @@ export function ColorPicker({
 /**
  * Option buttons. `tiles` shows each option as a picture card from
  * `/closet/<tiles>-<id>.webp` with its name under it. Options can omit
- * their image, and callers can set how many images load eagerly.
+ * their image, and callers can set how many images load eagerly. `imageOf`
+ * replaces the card image's path (the iris patterns show their own texture).
  */
 export function Tiles<T extends string>({
   label,
@@ -171,7 +172,12 @@ export function Tiles<T extends string>({
   onPick,
   tiles,
   eagerCount = 6,
-}: PickerProps<T> & { tiles: string; eagerCount?: number }) {
+  imageOf,
+}: PickerProps<T> & {
+  tiles: string;
+  eagerCount?: number;
+  imageOf?: (id: T) => string;
+}) {
   const selectedIndex = options.findIndex((o) => o.id === value && !o.unowned);
   const firstOwnedIndex = options.findIndex((o) => !o.unowned);
   const activeIndex =
@@ -212,7 +218,9 @@ export function Tiles<T extends string>({
             >
               {o.thumbnail !== false && (
                 <img
-                  src={`/closet/${tiles}-${o.id}.webp`}
+                  src={
+                    imageOf ? imageOf(o.id) : `/closet/${tiles}-${o.id}.webp`
+                  }
                   alt=""
                   loading={idx < eagerCount ? undefined : "lazy"}
                   decoding="async"
@@ -244,7 +252,7 @@ export function Tiles<T extends string>({
           >
             {o.thumbnail !== false && (
               <img
-                src={`/closet/${tiles}-${o.id}.webp`}
+                src={imageOf ? imageOf(o.id) : `/closet/${tiles}-${o.id}.webp`}
                 alt=""
                 loading={idx < eagerCount ? undefined : "lazy"}
                 decoding="async"
