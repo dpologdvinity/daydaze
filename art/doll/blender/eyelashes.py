@@ -22,6 +22,7 @@ import zipfile
 from pathlib import Path
 
 import bmesh
+from mathutils.bvhtree import BVHTree
 import numpy as np
 import bpy
 
@@ -67,6 +68,9 @@ ROOT_DOWN = 0.0003  # m down
 # the pack's strands lie nearly flat; rooted on the lid edge they would cross
 # the eyeball, so each is swung up about its root, toward the brow
 LIFT = math.radians(24)
+# per-style overrides: natural is shorter, swings up less and curls its tips
+# out along the lid, so its top edge is feathered rather than a comb
+TUNE = {"mh-natural": {"stretch": 1.15, "lift": math.radians(12), "curl_out": 0.9, "curl_up": 0.45}}
 SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
 
 
@@ -146,6 +150,26 @@ def drop_lower(ob, ctx):
     bm.free()
 
 
+def lid_margin(bvh, center, radius, x):
+    """Where the upper lid really meets the eyeball at this x: scans straight
+    down the front (a ray along +y) for the highest z where the eyeball shows
+    before the skin does, then returns (y, z) of that margin, or None. The
+    lash helper line sits lower than the man's real lid, so a root snapped to
+    it lands over the iris."""
+    dx = x - center[0]
+    for z in np.arange(center[2] + 0.014, center[2] - 0.010, -0.0002):
+        dz = z - center[2]
+        rest = radius**2 - dx**2 - dz**2
+        if rest <= 0:
+            continue
+        sphere = center[1] - math.sqrt(rest)
+        hit = bvh.ray_cast((x, -0.5, z), (0.0, 1.0, 0.0))
+        if hit[0] is None or hit[0].y > sphere - 0.0002:
+            above = bvh.ray_cast((x, -0.5, z + 0.0004), (0.0, 1.0, 0.0))
+            return (above[0].y if above[0] is not None else sphere), z
+    return None
+
+
 def strand_pieces(faces, count):
     """Vertex index arrays of each connected strand (union-find over faces)."""
     parent = list(range(count))
@@ -165,7 +189,7 @@ def strand_pieces(faces, count):
     return [np.array(g) for g in groups.values() if len(g) > 1]
 
 
-def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN):
+def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN, curl=(0.4, 1.0)):
     """One strand's points lengthened, widened toward the root and curled."""
     rel = points - root
     t = rel @ axis / length
@@ -173,16 +197,19 @@ def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN):
     width = 1 + (widen - 1) * (1 - np.clip(t, 0, 1))
     out = root + np.outer(t * length * stretch, axis) + lateral * width[:, None]
     # bend the tip up and outward around the lid axis
-    lift = np.array([outward * 0.4, 0.0, 1.0])
+    lift = np.array([outward * curl[0], 0.0, curl[1]])
     lift /= np.linalg.norm(lift)
     return out + np.outer(CURL * length * np.clip(t, 0, 1.2) ** 2, lift)
 
 
-def scale_strands(ob, ctx, double, soft=False):
+def scale_strands(ob, ctx, double, soft=False, style=None):
     """Rebuilds the strands at doll scale: longer, fatter at the root, curled,
     and (for `double`) with a second copy jittered along the lid and in angle.
     The shape keys go through the same reshape, so the strands still follow
     the face sliders."""
+    tune = TUNE.get(style, {})
+    lift_angle = tune.get("lift", LIFT)
+    curl = (tune.get("curl_out", 0.4), tune.get("curl_up", 1.0))
     me = ob.data
     base = np.array([v.co[:] for v in me.vertices])
     keys = {}
@@ -208,6 +235,9 @@ def scale_strands(ob, ctx, double, soft=False):
         arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
         along = np.linspace(0, arc[-1], 400)
         lids.append(np.stack([np.interp(along, arc, line[:, i]) for i in range(3)], axis=1))
+    skin = BVHTree.FromPolygons(
+        [tuple(v) for v in ctx.PB], [tuple(f) for f in ctx.FACES["body"]]
+    )
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
     for piece in strand_pieces(faces, len(base)):
@@ -223,7 +253,12 @@ def scale_strands(ob, ctx, double, soft=False):
         edge = lid[np.linalg.norm(lid - root, axis=1).argmin()]
         radial = (edge - eye) / np.linalg.norm(edge - eye)
         snap = edge - radial * ROOT_IN - np.array([0.0, 0.0, ROOT_DOWN]) - root
-        stretch, widen, tilt = LENGTHEN, WIDEN, None
+        eye_index = 0 if eye[0] > 0 else 1
+        margin = lid_margin(skin, eye, ctx.EYE["lEye" if eye_index == 0 else "rEye"][1], edge[0])
+        if margin is not None:
+            # the true lid margin, sunk a hair into the lid
+            snap = np.array([edge[0], margin[0] + ROOT_IN, margin[1] - ROOT_DOWN]) - root
+        stretch, widen, tilt = tune.get("stretch", LENGTHEN), WIDEN, None
         if soft:
             corner = corners[0 if eye[0] > 0 else 1]
             dist = corner - abs(root[0])
@@ -241,7 +276,7 @@ def scale_strands(ob, ctx, double, soft=False):
                 tilt = tilt / np.linalg.norm(tilt) * SOFT_TILT * soft_rng.uniform(-1, 1)
 
             def shape(p, jitter=jitter, stretch=stretch, tilt=tilt):
-                q = reshape(p, root, axis, length, outward, stretch, widen)
+                q = reshape(p, root, axis, length, outward, stretch, widen, curl)
                 if tilt is not None:
                     # a few degrees about a random axis through the root
                     ang = np.linalg.norm(tilt)
@@ -272,7 +307,7 @@ def scale_strands(ob, ctx, double, soft=False):
             def place(p, shape=shape, shrink=shrink, swing=swing):
                 q = shape(p)
                 rel = q - root
-                q = root + rel * math.cos(LIFT) + np.cross(swing, rel) * math.sin(LIFT) + np.outer(rel @ swing, swing) * (1 - math.cos(LIFT))
+                q = root + rel * math.cos(lift_angle) + np.cross(swing, rel) * math.sin(lift_angle) + np.outer(rel @ swing, swing) * (1 - math.cos(lift_angle))
                 return root + (q - root) * shrink + snap
 
             index = {v: len(out_v) + i for i, v in enumerate(piece)}
@@ -305,7 +340,7 @@ def build(ctx):
         )
         if folder.startswith("mindfront"):
             drop_lower(ob, ctx)
-            scale_strands(ob, ctx, style in DOUBLED, style in SOFT)
+            scale_strands(ob, ctx, style in DOUBLED, style in SOFT, style)
         for group in list(ob.vertex_groups):
             ob.vertex_groups.remove(group)
         head = ob.vertex_groups.new(name=ctx.HEAD)
