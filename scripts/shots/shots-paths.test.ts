@@ -14,7 +14,7 @@ test("game files can change a frame; docs, server, tests and CI cannot", () => {
   assert.equal(canChangeFrame(["index.html"]), true);
   assert.equal(canChangeFrame(["docs/a.md", "package-lock.json"]), true);
   assert.equal(
-    canChangeFrame(["README.md", "server/src/x.ts", "tests/a.ts"]),
+    canChangeFrame(["README.md", "server/src/x.ts", "e2e/a.ts"]),
     false,
   );
   assert.equal(

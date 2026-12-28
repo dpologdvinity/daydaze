@@ -762,7 +762,6 @@ export function worstViewDreamTriangles(
 function worstView(
   items: readonly { x: number; z: number; cost: number }[],
   at: Vec2,
-  alwaysSeen = ALWAYS_SEEN,
 ): number {
   const BINS = 36;
   const bins = new Array<number>(BINS).fill(0);
@@ -770,7 +769,7 @@ function worstView(
   for (const { x, z, cost } of items) {
     const dx = x - at[0];
     const dz = z - at[1];
-    if (Math.hypot(dx, dz) < alwaysSeen) always += cost;
+    if (Math.hypot(dx, dz) < ALWAYS_SEEN) always += cost;
     else {
       const angle = (Math.atan2(dz, dx) + 2 * Math.PI) % (2 * Math.PI);
       bins[Math.floor((angle / (2 * Math.PI)) * BINS) % BINS] += cost;
@@ -859,10 +858,9 @@ export function realCityCost(
 }
 
 /** Walk-in shells (WalkInShells.tsx): 5 always-on merged meshes (walls, floor,
- * ceiling, glass, frames) plus 1 night spill mesh, plus one separate proxy mesh
- * per venue frustum-culled around its shell. */
-const WALK_IN_MERGED_CALLS = 6;
-const WALK_IN_PROXY_ALWAYS_SEEN = 30;
+ * ceiling, glass, frames), 1 night spill mesh, and 1 merged furnishing-proxy
+ * mesh (all venues' proxies batched with index-range visibility). */
+const WALK_IN_MERGED_CALLS = 7;
 
 function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
   const { bounds, wall, height, door, entrance, windows, props } = w.shell;
@@ -893,33 +891,18 @@ function shellMeshCost(w: WalkIn): { shellTris: number; proxyTris: number } {
 }
 
 export function walkInShellsCost(
-  at: Vec2,
-  overview = false,
+  _at: Vec2,
+  _overview = false,
 ): { drawCalls: number; triangles: number } {
   let shellTris = 0;
-  const proxies: { x: number; z: number; cost: number; tris: number }[] = [];
+  let proxyTris = 0;
   for (const w of WALK_INS) {
     const cost = shellMeshCost(w);
     shellTris += cost.shellTris;
-    proxies.push({
-      x: w.aperture.center[0],
-      z: w.aperture.center[1],
-      cost: 1,
-      tris: cost.proxyTris,
-    });
+    proxyTris += cost.proxyTris;
   }
-  const proxyCalls = overview
-    ? proxies.length
-    : worstView(proxies, at, WALK_IN_PROXY_ALWAYS_SEEN);
-  const proxyTris = overview
-    ? proxies.reduce((n, p) => n + p.tris, 0)
-    : worstView(
-        proxies.map((p) => ({ x: p.x, z: p.z, cost: p.tris })),
-        at,
-        WALK_IN_PROXY_ALWAYS_SEEN,
-      );
   return {
-    drawCalls: WALK_IN_MERGED_CALLS + proxyCalls,
+    drawCalls: WALK_IN_MERGED_CALLS,
     triangles: shellTris + proxyTris,
   };
 }

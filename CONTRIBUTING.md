@@ -104,7 +104,7 @@ hooks with `LEFTHOOK=0 git commit` / `git push` or `--no-verify`.
 
 Browser and server suites are slower; run the parts you touched:
 
-- `PORT=5196 npx playwright test -c tests/config/playwright.config.ts -g "<name>" --workers=1` for the client
+- `PORT=5196 npx playwright test -c e2e/config/playwright.config.ts -g "<name>" --workers=1` for the client
   (headless WebGL runs on the CPU; a first-load failure under heavy load is
   usually a flake, so rerun it alone once before debugging).
 - `npm run test:e2e:online` (two browsers against a local Worker) after
@@ -125,7 +125,7 @@ Browser and server suites are slower; run the parts you touched:
   works, no `@ts-ignore` or lint disables to get green: fix the cause.
 - **Header comment on every code file.** `npm run lint:headers` fails on a
   tracked `.ts`, `.tsx`, `.mjs` or `.js` file under `src/`, `server/src/`,
-  `scripts/` or `tests/` that doesn't start with `//` or `/*` (after an
+  `scripts/` or `e2e/` that doesn't start with `//` or `/*` (after an
   optional shebang).
 - **No `new` inside `useFrame`.** ESLint (`no-restricted-syntax`) flags it;
   hoist the object to a module constant or `useMemo`/`useRef`. A one-off

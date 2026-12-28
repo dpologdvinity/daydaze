@@ -1,16 +1,16 @@
 // Picks which browser tests (CLIENT_SPECS in scripts/client-specs.ts)
 // a pull request runs, from the files it changed and the test map: the source
-// modules and public assets each test loaded, recorded by tests/test-map.ts on
+// modules and public assets each test loaded, recorded by e2e/test-map.ts on
 // main's full runs. The Tests workflow pipes the PR's changed files in:
 //
 //   GH_REPO=owner/repo bash scripts/pr-files.sh 12 | node --experimental-strip-types scripts/select-tests.ts <map-dir>
 //
 // It prints "all", "none", or a regular expression for Playwright's grep
-// (PW_GREP in tests/config/playwright.config.ts). Anything the map can't vouch for runs the
+// (PW_GREP in e2e/config/playwright.config.ts). Anything the map can't vouch for runs the
 // full suite: no map, a changed file outside src/, public/ and server/, a
 // public/ file no recorded test loaded (except unmapped avatar assets when
 // smoke is on), a src/ file none loaded and no importer vouches for, a file a
-// spec outside the selection imports, and test infrastructure (tests/, the
+// spec outside the selection imports, and test infrastructure (e2e/, the
 // Playwright configs and workflow). Four things narrow it: a new src/ module
 // runs the tests of the modules that import it; an edited client or dream-city
 // spec runs its own tests; a file the app mounts for every test but few
@@ -134,7 +134,7 @@ const isDependencyFile = (f: string): boolean =>
 
 /** What runs or configures the browser tests: always worth the full suite. */
 const isTestInfra = (f: string): boolean =>
-  f.startsWith("tests/") || f === ".github/workflows/playwright.yml";
+  f.startsWith("e2e/") || f === ".github/workflows/playwright.yml";
 
 /** Docs and config the browser can't see, Node unit tests, nothing else. */
 function browserRelevant(changed: readonly string[]): string[] {
@@ -603,9 +603,9 @@ if (import.meta.main) {
     );
     process.exit(0);
   }
-  const specs = readdirSync("tests")
+  const specs = readdirSync("e2e")
     .filter((f) => f.endsWith(".spec.ts"))
-    .map((f) => `tests/${f}`);
+    .map((f) => `e2e/${f}`);
   const read = (p: string) =>
     existsSync(p) ? readFileSync(p, "utf8") : undefined;
   const specClosures = new Map(

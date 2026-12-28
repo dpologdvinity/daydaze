@@ -27,7 +27,7 @@ import {
 export const COMPARE_CAP = 300;
 
 /** A browser spec: the PR edits tests the map has never recorded. */
-const SPEC = /^tests\/[^/]+\.spec\.ts$/;
+const SPEC = /^e2e\/[^/]+\.spec\.ts$/;
 
 /** The catch-up selection; `own` is the PR's normal selection, used whenever
  * either side's tests can't be narrowed or the PR edits a spec itself.
@@ -106,9 +106,9 @@ if (import.meta.main) {
       );
     const lines = (path: string) =>
       (readText(path) ?? "").split("\n").filter((l) => l.trim());
-    const specs = readdirSync("tests")
+    const specs = readdirSync("e2e")
       .filter((f) => f.endsWith(".spec.ts"))
-      .map((f) => `tests/${f}`);
+      .map((f) => `e2e/${f}`);
     const pick = catchUpPick(
       lines(prFile),
       new Set(lines(addedFile)),

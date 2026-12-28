@@ -117,6 +117,7 @@ for src in "${files[@]}"; do
       # the spiky pony's sculpt is 16k triangles: a fifth would pass the
       # far hair the street budget prices (FAR_HAIR_TRIS, src/game/city/budget.ts)
       case "$name" in hair-spiky-pony | hair-spiky-pony-m) ratio=0.16 ;;
+        hair-slick-pony | hair-slick-pony-m) ratio=0.16 ;;
         hair-crown-braid-curls | hair-crown-braid-curls-m) ratio=0.19 ;;
         hair-long-half-up | hair-long-half-up-m) ratio=0.10 ;;
         hair-slicked-flow | hair-slicked-flow-m | hair-viking-undercut | hair-viking-undercut-m) ratio=0.16 ;; esac
