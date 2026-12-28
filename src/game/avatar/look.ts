@@ -889,6 +889,9 @@ export function seededMakeup(seed: number): Makeup {
     underEye: "none",
     dimples: "none",
     smileLines: "none",
+    skinTexture: "smooth",
+    blemishes: "none",
+    scar: "none",
   };
 }
 
@@ -972,6 +975,30 @@ export const SMILE_LINES = [
   { id: "none", label: "None" },
   { id: "soft", label: "Soft" },
   { id: "defined", label: "Defined" },
+] as const;
+
+/** Skin texture: how much the baked pores and a fine grain show. */
+export const SKIN_TEXTURES = [
+  { id: "smooth", label: "Smooth" },
+  { id: "soft-pores", label: "Soft pores" },
+  { id: "pores", label: "Visible pores" },
+] as const;
+
+/** Blemishes: small reddened spots on the forehead, cheeks and chin. */
+export const BLEMISHES = [
+  { id: "none", label: "None" },
+  { id: "few", label: "A few" },
+  { id: "some", label: "Some" },
+  { id: "breakout", label: "Breakout" },
+] as const;
+
+/** A scar: a thin pale line, where it sits. */
+export const SCARS = [
+  { id: "none", label: "None" },
+  { id: "brow", label: "Through the brow" },
+  { id: "cheek", label: "Cheek" },
+  { id: "chin", label: "Chin" },
+  { id: "lip", label: "Upper lip" },
 ] as const;
 
 /** Lower lashes, painted under the lower lid (the lash card is upper only). */
@@ -1232,6 +1259,9 @@ export type Makeup = {
   underEye: IdOf<typeof UNDER_EYE>;
   dimples: IdOf<typeof DIMPLES>;
   smileLines: IdOf<typeof SMILE_LINES>;
+  skinTexture: IdOf<typeof SKIN_TEXTURES>;
+  blemishes: IdOf<typeof BLEMISHES>;
+  scar: IdOf<typeof SCARS>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1265,6 +1295,9 @@ export const DEFAULT_MAKEUP: Makeup = {
   underEye: "none",
   dimples: "none",
   smileLines: "none",
+  skinTexture: "smooth",
+  blemishes: "none",
+  scar: "none",
 };
 
 // Makeup travels as one short code, like the face: one base-36 digit per
@@ -1303,6 +1336,9 @@ const MAKEUP_PARTS = [
   ["underEye", UNDER_EYE],
   ["dimples", DIMPLES],
   ["smileLines", SMILE_LINES],
+  ["skinTexture", SKIN_TEXTURES],
+  ["blemishes", BLEMISHES],
+  ["scar", SCARS],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */

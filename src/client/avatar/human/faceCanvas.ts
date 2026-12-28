@@ -393,7 +393,74 @@ function paintSkinDetails(
     }
     ctx.restore();
   }
+  if (makeup.blemishes !== "none") {
+    // reddened spots, the same scatter for the same face; bigger ones have
+    // a paler head
+    const red = mixRgb(skin, [205, 70, 70], 0.6);
+    const head = mixRgb(skin, [250, 215, 200], 0.5);
+    let b = 1717;
+    const rand = () => {
+      b = (b * 16807) % 2147483647;
+      return b / 2147483647;
+    };
+    const count = { few: 4, some: 9, breakout: 18 }[makeup.blemishes];
+    const zones: [number, number, number, number][] = [
+      [0.5, 0.25, 0.14, 0.05],
+      [0.5, mouthL[1] + 0.085, 0.05, 0.03],
+      [lEye[0] + 0.02, lEye[1] + 0.14, 0.06, 0.04],
+      [rEye[0] - 0.02, rEye[1] + 0.14, 0.06, 0.04],
+    ];
+    for (let i = 0; i < count; i++) {
+      const [zx, zy, zw, zh] = zones[i % zones.length];
+      const x = zx + (rand() * 2 - 1) * zw;
+      const y = zy + (rand() * 2 - 1) * zh;
+      const r = 0.0035 + rand() * 0.0035;
+      blob(ctx, x, y, r * 1.6, r * 1.6, red, 0.5);
+      if (r > 0.005) blob(ctx, x, y, r * 0.5, r * 0.5, head, 0.6);
+    }
+  }
   ctx.restore();
+  if (makeup.scar !== "none") {
+    // a healed scar: a thin pale line with a faint shadow along one side
+    const pale = mixRgb(skin, [255, 236, 226], 0.55);
+    const edge = skin.map((v) => v * 0.8);
+    const lines: Record<
+      Exclude<Makeup["scar"], "none">,
+      [number, number, number, number]
+    > = {
+      brow: [
+        lEye[0] + 0.028,
+        lEye[1] - 0.085,
+        lEye[0] + 0.034,
+        lEye[1] - 0.064,
+      ],
+      cheek: [
+        marks.lCheek[0] - 0.035,
+        marks.lCheek[1] + 0.005,
+        marks.lCheek[0] - 0.01,
+        marks.lCheek[1] + 0.035,
+      ],
+      chin: [0.505, mouthL[1] + 0.092, 0.525, mouthL[1] + 0.098],
+      lip: [0.512, mouthL[1] - 0.026, 0.514, mouthL[1] - 0.008],
+    };
+    const [x0, y0, x1, y1] = lines[makeup.scar];
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = rgba(edge, 0.45);
+    ctx.lineWidth = 0.0035 * SIZE;
+    ctx.beginPath();
+    ctx.moveTo((x0 + 0.0015) * SIZE, (y0 + 0.001) * SIZE);
+    ctx.lineTo((x1 + 0.0015) * SIZE, (y1 + 0.001) * SIZE);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(pale, 0.8);
+    ctx.lineWidth = 0.003 * SIZE;
+    ctx.beginPath();
+    ctx.moveTo(x0 * SIZE, y0 * SIZE);
+    ctx.lineTo(x1 * SIZE, y1 * SIZE);
+    ctx.stroke();
+    ctx.restore();
+  }
   // the lit ridge of an eye bag sits above the crease, over the skin
   if (makeup.underEye === "bags")
     for (const e of [lEye, rEye])
@@ -1023,6 +1090,37 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   ctx.globalAlpha = 0.8;
   ctx.drawImage(detail, 0, 0, SIZE, SIZE);
   ctx.restore();
+  if (makeup.skinTexture !== "smooth") {
+    // more of the baked pores, and a fine grain where pores show most: the
+    // nose, the cheeks beside it, the forehead and the chin
+    const strong = makeup.skinTexture === "pores";
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = strong ? 0.9 : 0.5;
+    ctx.drawImage(detail, 0, 0, SIZE, SIZE);
+    ctx.restore();
+    let g = 2024;
+    const grain = () => {
+      g = (g * 16807) % 2147483647;
+      return g / 2147483647;
+    };
+    const pore = skin.map((v) => v * 0.82);
+    const zones: [number, number, number, number][] = [
+      [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
+      [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
+      [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
+      [0.5, 0.24, 0.13, 0.07],
+      [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
+    ];
+    const count = strong ? 700 : 350;
+    for (const [zx, zy, zw, zh] of zones)
+      for (let i = 0; i < count; i++) {
+        const x = zx + (grain() * 2 - 1) * zw;
+        const y = zy + (grain() * 2 - 1) * zh;
+        const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
+        blob(ctx, x, y, r, r, pore, 0.18 + grain() * 0.25);
+      }
+  }
 
   // living skin is never one flat color: faint mottling everywhere, warmer
   // where blood sits close (nose, cheeks, chin, lips' edge), a cool soft
