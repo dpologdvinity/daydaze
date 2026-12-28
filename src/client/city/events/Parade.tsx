@@ -1,5 +1,5 @@
 // The Pride parade on the Beachside boardwalk: four floats with rainbow arches,
-// neon signs and two dancers each, placed every frame by floatX from the shared
+// neon signs and two dancers each (the lead one towing a Meshy celestial float), placed every frame by floatX from the shared
 // parade clock. Floats outside the route and dancers beyond 140 m are hidden;
 // reduced motion freezes them.
 
@@ -7,12 +7,20 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { floatX, FLOATS, PARADE_Z } from "../../../game/city/events/parade.ts";
+import {
+  floatX,
+  FLOATS,
+  PARADE_Z,
+  TOWED_FLOAT,
+} from "../../../game/city/events/parade.ts";
+import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import type { Look } from "../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../motion.ts";
+import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 import { CrowdFigure } from "../../rooms/shared/CrowdFigure.tsx";
 import { hdr } from "../../rooms/shared/materials.ts";
 import { MARQUEE, NeonText } from "../../rooms/shared/Neon.tsx";
+import { Prop } from "../../rooms/shared/Prop.tsx";
 import { paradeClock } from "./eventClocks.ts";
 
 const RAINBOW = [
@@ -80,6 +88,28 @@ function Float({ k }: { k: number }) {
   );
 }
 
+/** The Meshy celestial float on its drawbar, towed behind the lead truck. A
+ * failed load leaves just the drawbar's end, so the parade still rolls. */
+function TowedFloat() {
+  const { model, x, size, hitch } = TOWED_FLOAT;
+  return (
+    <>
+      <mesh position={[(hitch.from + hitch.to) / 2, 0.45, 0]}>
+        <boxGeometry args={[hitch.from - hitch.to, 0.1, 0.12]} />
+        <meshStandardMaterial color="#2a1d3a" />
+      </mesh>
+      <AssetSlot>
+        <Prop
+          dir={meshyDir(model)}
+          model={model}
+          position={[x, 0, 0]}
+          {...size}
+        />
+      </AssetSlot>
+    </>
+  );
+}
+
 /**
  * The Pride parade on the Beachside boardwalk: four floats under rainbow
  * arches roll east from one end to the other every hour and a half, with
@@ -123,6 +153,7 @@ export function Parade() {
           visible={false}
         >
           <Float k={k} />
+          {k === TOWED_FLOAT.carriedBy && <TowedFloat />}
           <group
             ref={(g) => {
               crews.current[k] = g;

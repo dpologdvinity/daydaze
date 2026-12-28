@@ -152,9 +152,11 @@ const bodyParams = cleanBody(
 );
 
 /** `?hair=<style>` swaps the face shot's hair, for checking one style. */
-function hairParam(): Look["hairStyle"] {
+function hairParam(
+  fallback: Look["hairStyle"] = DEFAULT_LOOK.hairStyle,
+): Look["hairStyle"] {
   const id = new URLSearchParams(location.search).get("hair");
-  return HAIR_STYLES.find((h) => h.id === id)?.id ?? DEFAULT_LOOK.hairStyle;
+  return HAIR_STYLES.find((h) => h.id === id)?.id ?? fallback;
 }
 /** `?makeup=<code>` puts encodeMakeup's code on the face shots' doll. */
 function makeupParam(): Partial<Look> {
@@ -725,7 +727,10 @@ const SHOTS = {
   // the closet's eye tile (public/closet/eye-*.webp): the eyes, close up,
   // on a clear background (`?clear=1`)
   eyetile: {
-    looks: [{ ...DEFAULT_LOOK, hairStyle: "buns" as const, ...makeupParam() }],
+    // buns keep the hair off the eyes; `?hair=bald` clears it entirely
+    looks: [
+      { ...DEFAULT_LOOK, hairStyle: hairParam("buns"), ...makeupParam() },
+    ],
     x: () => 0,
     cam: [0, 1.55 + portraitLift * 1.5, 0.55] as const,
     target: [0, 1.55 + portraitLift * 1.5, 0] as const,
@@ -733,7 +738,9 @@ const SHOTS = {
   },
   // Native lip preset previews use the same neutral face.
   lipTile: {
-    looks: [{ ...DEFAULT_LOOK, hairStyle: "buns" as const, ...makeupParam() }],
+    looks: [
+      { ...DEFAULT_LOOK, hairStyle: hairParam("buns"), ...makeupParam() },
+    ],
     x: () => 0,
     cam: [0, 1.482 + portraitLift * 1.375, 0.48] as const,
     target: [0, 1.482 + portraitLift * 1.375, 0] as const,

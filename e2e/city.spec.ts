@@ -1647,76 +1647,88 @@ async function walkThroughDoor(
     .toContain(room);
 }
 
-test("street fight knockdown injures the player and persists through reload and hospital", async ({
-  page,
-}) => {
-  test.setTimeout(480_000);
-  const errors = collectErrors(page);
-  await seedSave(page, { coins: 100 });
-  const { bout } = await startStreetFight(page);
-  const recovery = page.getByRole("region", { name: "Recovery" });
-  const encounter = page.getByRole("region", { name: "Street encounter" });
+// Configure the extended timeout statically on the enclosing scope so it
+// applies across retries and fixture setup (unlike test.setTimeout inside the
+// test body, which dropped back to the 180s default on retry 1; #1656).
+test.describe(() => {
+  test.describe.configure({ timeout: 480_000 });
 
-  // Advance the bout faster than the responding officer can close 11m
-  // (fastForward clamps PlayerPursuit dt to 150ms per step while advancing
-  // combat by the full 500ms) until the NPC lands a real knockdown.
-  let injuredEndsAt: number | null = null;
-  let sawKnockdown = false;
-  for (let step = 0; step < 24; step++) {
-    await page.clock.fastForward(500);
-    if ((await bout.count()) > 0) {
-      const text = (await bout.textContent()) ?? "";
-      if (/Knockdowns [12] \/ \d/.test(text)) sawKnockdown = true;
-    } else if ((await encounter.count()) > 0) {
-      const text = (await encounter.textContent()) ?? "";
-      if (text.includes("Your opponent won the bout.")) sawKnockdown = true;
+  test("street fight knockdown injures the player and persists through reload and hospital", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await seedSave(page, { coins: 100 });
+    const { bout } = await startStreetFight(page);
+    const recovery = page.getByRole("region", { name: "Recovery" });
+    const encounter = page.getByRole("region", { name: "Street encounter" });
+
+    // Advance the bout faster than the responding officer can close 11m
+    // (fastForward clamps PlayerPursuit dt to 150ms per step while advancing
+    // combat by the full 500ms) until the NPC lands a real knockdown.
+    let injuredEndsAt: number | null = null;
+    let sawKnockdown = false;
+    for (let step = 0; step < 24; step++) {
+      await page.clock.fastForward(500);
+      if ((await bout.count()) > 0) {
+        const text = (await bout.textContent()) ?? "";
+        if (/Knockdowns [12] \/ \d/.test(text)) sawKnockdown = true;
+      } else if ((await encounter.count()) > 0) {
+        const text = (await encounter.textContent()) ?? "";
+        if (text.includes("Your opponent won the bout.")) sawKnockdown = true;
+      }
+      const saved = (await readSave(page)).injury?.endsAt ?? null;
+      if (saved !== null) {
+        injuredEndsAt = saved;
+        break;
+      }
     }
-    const saved = (await readSave(page)).injury?.endsAt ?? null;
-    if (saved !== null) {
-      injuredEndsAt = saved;
-      break;
-    }
-  }
-  expect(sawKnockdown).toBe(true);
-  expect(injuredEndsAt).toEqual(expect.any(Number));
-  expect(injuredEndsAt ?? 0).toBeGreaterThan(FIGHT_EPOCH.getTime());
-  await pollText(page, recovery, "Recovering");
+    expect(sawKnockdown).toBe(true);
+    expect(injuredEndsAt).toEqual(expect.any(Number));
+    expect(injuredEndsAt ?? 0).toBeGreaterThan(FIGHT_EPOCH.getTime());
+    await pollText(page, recovery, "Recovering");
 
-  // Reload with the mocked clock still inside the 3-minute recovery window.
-  // Verify persistence and UI directly without paying for a second 10-frame
-  // software render before navigating to the hospital entrance.
-  await page.reload();
-  await expect
-    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
-    .toBe(injuredEndsAt);
-  await pollText(page, recovery, "Recovering");
+    // Reload with the mocked clock still inside the 3-minute recovery window.
+    // Verify persistence and UI directly without paying for a second 10-frame
+    // software render before navigating to the hospital entrance.
+    await page.reload();
+    await expect
+      .poll(async () => (await readSave(page)).injury?.endsAt ?? null, {
+        timeout: 120_000,
+      })
+      .toBe(injuredEndsAt);
+    await pollText(page, recovery, "Recovering");
 
-  // Walk through the real city hospital door and confirm injury persists.
-  await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
-  await waitCityFrames(page);
-  await walkThroughDoor(page, [-30, -14], "Daydaze Hospital");
-  await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
-  await pollText(page, recovery, "Recovering");
-  await expect
-    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
-    .toBe(injuredEndsAt);
+    // Walk through the real city hospital door and confirm injury persists.
+    await page.goto(`${LOW}&room=city&time=12:00&at=-30,-11.5`);
+    await waitCityFrames(page);
+    await walkThroughDoor(page, [-30, -14], "Daydaze Hospital");
+    await expect(roomTitle(page)).toHaveText("Daydaze Hospital");
+    await pollText(page, recovery, "Recovering");
+    await expect
+      .poll(async () => (await readSave(page)).injury?.endsAt ?? null, {
+        timeout: 120_000,
+      })
+      .toBe(injuredEndsAt);
 
-  // Take hospital treatment once, then exit through the real return portal.
-  await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
-  await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(0);
-  await expect.poll(async () => (await readSave(page)).coins).toBe(80);
-  const treatedEndsAt = (await readSave(page)).injury?.endsAt ?? null;
-  expect(treatedEndsAt).toEqual(expect.any(Number));
-  expect(treatedEndsAt ?? Infinity).toBeLessThan(injuredEndsAt ?? 0);
+    // Take hospital treatment once, then exit through the real return portal.
+    await page.getByRole("button", { name: "Treatment (20 coins)" }).click();
+    await expect(page.getByRole("button", { name: /Treatment/ })).toHaveCount(
+      0,
+    );
+    await expect.poll(async () => (await readSave(page)).coins).toBe(80);
+    const treatedEndsAt = (await readSave(page)).injury?.endsAt ?? null;
+    expect(treatedEndsAt).toEqual(expect.any(Number));
+    expect(treatedEndsAt ?? Infinity).toBeLessThan(injuredEndsAt ?? 0);
 
-  await walkThroughDoor(page, [0, 3.6], "Downtown");
-  await expect(roomTitle(page)).toHaveText("Downtown");
-  await pollText(page, recovery, "Recovering");
-  await expect
-    .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
-    .toBe(treatedEndsAt);
-  expect((await readSave(page)).coins).toBe(80);
-  expect(errors).toEqual([]);
+    await walkThroughDoor(page, [0, 3.6], "Downtown");
+    await expect(roomTitle(page)).toHaveText("Downtown");
+    await pollText(page, recovery, "Recovering");
+    await expect
+      .poll(async () => (await readSave(page)).injury?.endsAt ?? null)
+      .toBe(treatedEndsAt);
+    expect((await readSave(page)).coins).toBe(80);
+    expect(errors).toEqual([]);
+  });
 });
 
 test("police break up a street fight and fleeing adds heat exactly once", async ({

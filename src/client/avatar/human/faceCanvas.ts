@@ -464,7 +464,7 @@ const LINER: Record<
   winged: [0.0055, 0.022, 1.5],
   smoky: [0.011, 0.012, 5],
   graphic: [0.012, 0.045, 0.5],
-  bold: [0.009, 0.018, 1],
+  bold: [0.011, 0, 1],
   cat: [0.007, 0.042, 1],
   puppy: [0.006, 0.02, 1],
   rimmed: [0.005, 0.008, 1],
@@ -489,7 +489,7 @@ function paintLiner(
   // puppy liner's wing follows the lower lid down instead of flicking up;
   // the floating line has no lash-line stroke at all
   if (style !== "floating") {
-    path(ctx, winged(lid, wing, style === "puppy" ? -0.5 : 0.75));
+    path(ctx, winged(lid, wing, style === "puppy" ? -0.9 : 0.75));
     ctx.stroke();
   }
   // rimmed: the lower lash line too, meeting the upper at the outer corner
@@ -758,7 +758,7 @@ function paintLips(
         style === "ombre"
           ? mixRgb(hexRgb(base), [255, 226, 220], 0.45)
           : hexRgb(base);
-      const r = style === "ombre" ? 0.32 : 0.36;
+      const r = style === "ombre" ? 0.32 : 0.3;
       ctx.globalAlpha = 1;
       ctx.drawImage(
         onLips(img, (c) => blob(c, mx, my, width * r, 0.018, light, 0.85)),
@@ -1371,7 +1371,8 @@ function paintLashes(style: Makeup["lashes"]) {
     const u = (i + rand() * 0.8) / count;
     const x = u * W;
     const len = Math.min(H, H * (share + 0.33 * rand()) * (1 + flick * u));
-    const clump = Math.floor(i / perClump) * perClump + perClump * 0.4;
+    // the clump's middle strand: 1.5 for natural, as before lash styles
+    const clump = Math.floor(i / perClump) * perClump + (perClump - 1) / 2;
     const tipX = x + (clump * (W / count) - x) * 0.6 + (u - 0.25) * 26;
     const tipY = H - len * (0.85 + rand() * 0.15);
     // far wider than a real lash: on screen the card shrinks about 2x, and a

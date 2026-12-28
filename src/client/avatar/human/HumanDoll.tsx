@@ -754,7 +754,9 @@ function useBody(look: Look, eyeColor: Face["eyeColor"]) {
 
   useEffect(
     () => () => {
-      // the textures belong to the face and iris caches (faceCanvas.ts)
+      // the textures belong to the face, iris and lash caches (faceCanvas.ts);
+      // give back the natural lashes the material started with
+      releaseLashes("natural");
       for (const m of body.materials) m.dispose();
       body.skinShadows.forEach((m) => m.dispose());
       body.tuck.dispose();
