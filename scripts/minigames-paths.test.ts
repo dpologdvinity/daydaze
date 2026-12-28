@@ -22,7 +22,7 @@ test("skips minigames for unrelated avatar, city, UI, and server changes", () =>
         "public/closet/hair-new.webp",
         "src/client/avatar/human/HumanDoll.tsx",
         "src/client/city/City.tsx",
-        "src/client/ui/MirrorPanel.tsx",
+        "src/client/ui/wardrobe/MirrorPanel.tsx",
         "server/src/worker/index.ts",
       ],
       read,

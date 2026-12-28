@@ -34,7 +34,7 @@ import {
 import { chatDistort, type Intensity } from "../game/effects/buzz.ts";
 import type { Graphics } from "../game/graphics.ts";
 import { getBuzz } from "./effects/drunk.ts";
-import { LazyPanel } from "./ui/ReloadBoundary.tsx";
+import { LazyPanel } from "./ui/hud/ReloadBoundary.tsx";
 import { ONLINE, onlineSession, useOnlineRoom } from "./net/online.ts";
 import { leaveParty, listenForParty } from "./net/party.ts";
 import { listenForPairs } from "./net/together.ts";
@@ -70,10 +70,12 @@ import { type ColdSave } from "../game/health/cold.ts";
 import type { SneezeArg } from "../game/health/coldArgs.ts";
 
 const ColdHud = lazy(() =>
-  import("./ui/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
+  import("./ui/hud/ColdHud.tsx").then((m) => ({ default: m.ColdHud })),
 );
 const SneezeArgHud = lazy(() =>
-  import("./ui/SneezeArgHud.tsx").then((m) => ({ default: m.SneezeArgHud })),
+  import("./ui/hud/SneezeArgHud.tsx").then((m) => ({
+    default: m.SneezeArgHud,
+  })),
 );
 import {
   applyFeverPatch,
@@ -155,12 +157,12 @@ import { cityHour, readWeather } from "./city/weather/daylight.ts";
 import { useNeighborhood, useVenue } from "./city/here.ts";
 import { readFlags } from "./flags.ts";
 import { ReducedMotionContext, usePrefersReducedMotion } from "./motion.ts";
-import { ChatBar } from "./ui/ChatBar.tsx";
+import { ChatBar } from "./ui/panels/ChatBar.tsx";
 import { CloseIcon } from "./ui/icons.tsx";
-import { Overlay } from "./ui/Overlay.tsx";
-import type { Caught } from "./ui/ShopliftPanel.tsx";
+import { Overlay } from "./ui/hud/Overlay.tsx";
+import type { Caught } from "./ui/panels/ShopliftPanel.tsx";
 import type { View } from "./world/CameraRig.tsx";
-import { LoadingVeil } from "./ui/LoadingVeil.tsx";
+import { LoadingVeil } from "./ui/hud/LoadingVeil.tsx";
 import { RoomAudio } from "./RoomAudio.tsx";
 import {
   playCough,
@@ -188,12 +190,12 @@ import {
   titleLabel,
   selectTitle,
 } from "../game/progression/progression.ts";
-import { RankMoment } from "./ui/Progression.tsx";
-import { collectionsBook } from "./ui/collectionsBook.ts";
+import { RankMoment } from "./ui/panels/Progression.tsx";
+import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
-import { postPrize, prizeDesk } from "./ui/prizeDesk.ts";
-import { shiftDesk } from "./ui/shiftDesk.ts";
-import { npcDesk } from "./ui/npcDesk.ts";
+import { postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
+import { shiftDesk } from "./ui/state/shiftDesk.ts";
+import { npcDesk } from "./ui/state/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";
@@ -266,19 +268,21 @@ function visit(room: RoomId, spawn: Spawn): Visit {
 // Panels the first frame doesn't need (online invites, room and event
 // panels): each loads when first rendered, behind a Suspense that shows nothing.
 const PrizeCard = lazy(() =>
-  import("./ui/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
+  import("./ui/panels/PrizeCard.tsx").then((m) => ({ default: m.PrizeCard })),
 );
 const UpdatePrompt = lazy(() =>
-  import("./ui/UpdatePrompt.tsx").then((m) => ({ default: m.UpdatePrompt })),
+  import("./ui/hud/UpdatePrompt.tsx").then((m) => ({
+    default: m.UpdatePrompt,
+  })),
 );
 const WantedHud = lazy(() =>
-  import("./ui/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
+  import("./ui/hud/WantedHud.tsx").then((m) => ({ default: m.WantedHud })),
 );
 const CityNews = lazy(() =>
   import("./city/events/CityNews.tsx").then((m) => ({ default: m.CityNews })),
 );
 const InjuryHud = lazy(() =>
-  import("./ui/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
+  import("./ui/hud/InjuryHud.tsx").then((m) => ({ default: m.InjuryHud })),
 );
 const CityJoystick = lazy(() =>
   import("./city/CityJoystick.tsx").then((m) => ({ default: m.CityJoystick })),
@@ -290,10 +294,12 @@ const DuelPanel = lazy(() =>
   import("./net/DuelPanel.tsx").then((m) => ({ default: m.DuelPanel })),
 );
 const GameOverlay = lazy(() =>
-  import("./ui/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
+  import("./ui/panels/Minigames.tsx").then((m) => ({ default: m.GameOverlay })),
 );
 const Collections = lazy(() =>
-  import("./ui/Collections.tsx").then((m) => ({ default: m.Collections })),
+  import("./ui/panels/Collections.tsx").then((m) => ({
+    default: m.Collections,
+  })),
 );
 function CollectionsHost(props: ComponentProps<typeof Collections>) {
   const { open } = collectionsBook.use();
@@ -304,7 +310,7 @@ function CollectionsHost(props: ComponentProps<typeof Collections>) {
   ) : null;
 }
 const PhotoBoothPanel = lazy(() =>
-  import("./ui/PhotoBoothPanel.tsx").then((m) => ({
+  import("./ui/panels/PhotoBoothPanel.tsx").then((m) => ({
     default: m.PhotoBoothPanel,
   })),
 );
@@ -358,7 +364,7 @@ const PeerCard = lazy(() =>
   import("./net/PeerCard.tsx").then((m) => ({ default: m.PeerCard })),
 );
 const FurnitureShelf = lazy(() =>
-  import("./ui/FurnitureShelf.tsx").then((m) => ({
+  import("./ui/panels/FurnitureShelf.tsx").then((m) => ({
     default: m.FurnitureShelf,
   })),
 );
@@ -378,7 +384,7 @@ const GardenBouquetPanel = lazy(() =>
   })),
 );
 const RestorationPanel = lazy(() =>
-  import("./ui/RestorationPanel.tsx").then((m) => ({
+  import("./ui/panels/RestorationPanel.tsx").then((m) => ({
     default: m.RestorationPanel,
   })),
 );
@@ -388,23 +394,25 @@ const CarMeetPanel = lazy(() =>
   })),
 );
 const ApartmentPanel = lazy(() =>
-  import("./ui/ApartmentPanel.tsx").then((m) => ({
+  import("./ui/panels/ApartmentPanel.tsx").then((m) => ({
     default: m.ApartmentPanel,
   })),
 );
 const ArrestSequence = lazy(() =>
-  import("./ui/ArrestSequence.tsx").then((m) => ({
+  import("./ui/panels/ArrestSequence.tsx").then((m) => ({
     default: m.ArrestSequence,
   })),
 );
 const DebugPanel = lazy(() =>
-  import("./ui/DebugPanel.tsx").then((m) => ({ default: m.DebugPanel })),
+  import("./ui/menus/DebugPanel.tsx").then((m) => ({ default: m.DebugPanel })),
 );
 const JailHud = lazy(() =>
-  import("./ui/JailHud.tsx").then((m) => ({ default: m.JailHud })),
+  import("./ui/hud/JailHud.tsx").then((m) => ({ default: m.JailHud })),
 );
 const ShopliftPanel = lazy(() =>
-  import("./ui/ShopliftPanel.tsx").then((m) => ({ default: m.ShopliftPanel })),
+  import("./ui/panels/ShopliftPanel.tsx").then((m) => ({
+    default: m.ShopliftPanel,
+  })),
 );
 
 /** The dev panel (press `), loaded only in development; production drops it. */
@@ -416,7 +424,7 @@ const DevPanel = import.meta.env.DEV
 
 /** The heist and chase popup, loaded the first time the city is open. */
 const CityEventPopup = lazy(() =>
-  import("./ui/CityEventPopup.tsx").then((m) => ({
+  import("./ui/panels/CityEventPopup.tsx").then((m) => ({
     default: m.CityEventPopup,
   })),
 );
@@ -428,12 +436,14 @@ const CourierHud = lazy(() =>
 
 /** The first-visit walkthrough and its starter looks: first visits only. */
 const Onboarding = lazy(() =>
-  import("./ui/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
+  import("./ui/menus/Onboarding.tsx").then((m) => ({ default: m.Onboarding })),
 );
 
 /** The streak calendar and celebration, loaded on first use. */
 const StreakPanel = lazy(() =>
-  import("./ui/StreakPanel.tsx").then((m) => ({ default: m.StreakPanel })),
+  import("./ui/panels/StreakPanel.tsx").then((m) => ({
+    default: m.StreakPanel,
+  })),
 );
 
 type GrowReceipt = { ok: boolean; resolve: (ok: boolean) => void };

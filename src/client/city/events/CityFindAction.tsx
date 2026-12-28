@@ -1,6 +1,6 @@
 // Accessible pickup control for a nearby permanent city discovery.
 import { cityFindDesk } from "./cityFindDesk.ts";
-import { DockAction } from "../../ui/ActionDock.tsx";
+import { DockAction } from "../../ui/hud/ActionDock.tsx";
 
 export function CityFindAction() {
   const { near, take } = cityFindDesk.use();

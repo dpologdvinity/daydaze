@@ -20,7 +20,7 @@ import { VenueFolk } from "../../rooms/shared/VenueFolk.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { canvasTex, hdr } from "../../rooms/shared/materials.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { requestCityMap } from "../../ui/cityMapRequest.ts";
+import { requestCityMap } from "../../ui/state/cityMapRequest.ts";
 
 const DROPS = 48;
 const scratch = {

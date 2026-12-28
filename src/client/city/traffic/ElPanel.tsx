@@ -2,7 +2,7 @@
 // other stations (dock actions: one pill, the rest under More); while waiting or riding, where you are headed and a way out.
 
 import { useEffect, useState, type JSX } from "react";
-import { DockAction } from "../../ui/ActionDock.tsx";
+import { DockAction } from "../../ui/hud/ActionDock.tsx";
 import { EL_STATIONS } from "../../../game/city/traffic/el.ts";
 import { elClock } from "./elLayout.ts";
 import { elRide } from "./elStore.ts";

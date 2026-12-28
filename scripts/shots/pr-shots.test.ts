@@ -39,7 +39,9 @@ test("the picker reads both NUL-delimited and newline-delimited paths on stdin",
       {
         cwd: new URL("../../", import.meta.url),
         encoding: "utf8",
-        input: ["README.md", "src/client/ui/CityMap.tsx", ""].join(delimiter),
+        input: ["README.md", "src/client/ui/panels/CityMap.tsx", ""].join(
+          delimiter,
+        ),
       },
     );
     assert.equal(shots.trim(), "city-map", JSON.stringify(delimiter));
@@ -210,7 +212,7 @@ test("the grow station's models select the normal, closer and higher-quality sho
       "src/client/rooms/Apartment.tsx",
       "src/client/rooms/apartmentbuild/GrowStation.tsx",
       "src/client/rooms/shared/game3d/workClip.ts",
-      "src/client/ui/ApartmentPanel.tsx",
+      "src/client/ui/panels/ApartmentPanel.tsx",
     ],
     shots,
   );
@@ -247,7 +249,7 @@ test("the shared order panel and the shift rules map to the pay-slip shot", () =
 test("the closet's wardrobe code maps to the closet shot", () => {
   assert.deepEqual(
     pickShots(
-      ["src/client/ui/WardrobePicker.tsx", "src/game/wardrobe.ts"],
+      ["src/client/ui/wardrobe/WardrobePicker.tsx", "src/game/wardrobe.ts"],
       [...KNOWN, "closet-wardrobe"],
     ),
     ["closet-wardrobe"],
@@ -290,14 +292,17 @@ test("the karaoke songbook's genre shelves map to the genres shot", () => {
 
 test("the weekly boards panel shows its own shot, not the generic HUD one", () => {
   assert.deepEqual(
-    pickShots(["src/client/ui/WeeklyBoards.tsx"], [...KNOWN, "weekly-board"]),
+    pickShots(
+      ["src/client/ui/panels/WeeklyBoards.tsx"],
+      [...KNOWN, "weekly-board"],
+    ),
     ["weekly-board"],
   );
 });
 
 test("Progression maps to menu-ladders and rank-up", () => {
   const known = [...KNOWN, "menu-ladders", "rank-up"];
-  assert.deepEqual(pickShots(["src/client/ui/Progression.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/panels/Progression.tsx"], known), [
     "menu-ladders",
     "rank-up",
   ]);
@@ -309,10 +314,10 @@ test("Progression maps to menu-ladders and rank-up", () => {
 
 test("PrizeCard and prizeDesk map to prize-card", () => {
   const known = [...KNOWN, "prize-card"];
-  assert.deepEqual(pickShots(["src/client/ui/PrizeCard.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/panels/PrizeCard.tsx"], known), [
     "prize-card",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/prizeDesk.ts"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/state/prizeDesk.ts"], known), [
     "prize-card",
   ]);
   assert.deepEqual(pickShots(["src/game/prizes.ts"], known), ["prize-card"]);
@@ -320,7 +325,7 @@ test("PrizeCard and prizeDesk map to prize-card", () => {
 
 test("GameMenu maps to menu-ladders and city-menu", () => {
   const known = [...KNOWN, "menu-ladders", "city-menu"];
-  assert.deepEqual(pickShots(["src/client/ui/GameMenu.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/menus/GameMenu.tsx"], known), [
     "menu-ladders",
     "city-menu",
   ]);
@@ -328,10 +333,10 @@ test("GameMenu maps to menu-ladders and city-menu", () => {
 
 test("ShopPanel and shopRequest map to shop-panel", () => {
   const known = [...KNOWN, "shop-panel"];
-  assert.deepEqual(pickShots(["src/client/ui/ShopPanel.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/panels/ShopPanel.tsx"], known), [
     "shop-panel",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/shopRequest.ts"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/state/shopRequest.ts"], known), [
     "shop-panel",
   ]);
   assert.deepEqual(pickShots(["src/game/shop.ts"], known), ["shop-panel"]);
@@ -373,32 +378,36 @@ test("on-demand UI panels map to their respective shots", () => {
     ["src/client/inventory/WeedShopPanel.tsx", "weed-shop-panel"],
   ] as const)
     assert.deepEqual(pickShots([file], known), [shot]);
-  assert.deepEqual(pickShots(["src/client/ui/CityMap.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/panels/CityMap.tsx"], known), [
     "city-map",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/cityMapRequest.ts"], known), [
-    "city-map",
-  ]);
-  assert.deepEqual(pickShots(["src/client/ui/EventCalendar.tsx"], known), [
-    "event-calendar",
-  ]);
-  assert.deepEqual(pickShots(["src/client/ui/Collections.tsx"], known), [
+  assert.deepEqual(
+    pickShots(["src/client/ui/state/cityMapRequest.ts"], known),
+    ["city-map"],
+  );
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/EventCalendar.tsx"], known),
+    ["event-calendar"],
+  );
+  assert.deepEqual(pickShots(["src/client/ui/panels/Collections.tsx"], known), [
     "collections",
     "fish-journal",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/GraphicsPanel.tsx"], known), [
-    "graphics-menu",
-  ]);
-  assert.deepEqual(pickShots(["src/client/ui/StreakPanel.tsx"], known), [
+  assert.deepEqual(
+    pickShots(["src/client/ui/menus/GraphicsPanel.tsx"], known),
+    ["graphics-menu"],
+  );
+  assert.deepEqual(pickShots(["src/client/ui/panels/StreakPanel.tsx"], known), [
     "streak-panel",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/MirrorPanel.tsx"], known), [
-    "closet-mirror",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/ui/wardrobe/MirrorPanel.tsx"], known),
+    ["closet-mirror"],
+  );
   assert.deepEqual(pickShots(["src/client/ui/phone/DeliveryApp.tsx"], known), [
     "plate-rush-app",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/CreditsPanel.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/menus/CreditsPanel.tsx"], known), [
     "credits",
   ]);
   assert.deepEqual(pickShots(["src/client/net/FriendsPanel.tsx"], known), [
@@ -407,12 +416,13 @@ test("on-demand UI panels map to their respective shots", () => {
   assert.deepEqual(pickShots(["src/client/net/AccountPanel.tsx"], known), [
     "friends-panel",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/CardTable.tsx"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/panels/CardTable.tsx"], known), [
     "card-table",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/ShopliftPanel.tsx"], known), [
-    "shoplift-panel",
-  ]);
+  assert.deepEqual(
+    pickShots(["src/client/ui/panels/ShopliftPanel.tsx"], known),
+    ["shoplift-panel"],
+  );
 });
 
 test("every component under src/client/ui/ has a mapped shot or is explicitly allowlisted", () => {
@@ -467,7 +477,7 @@ test("walk-in rules, Overlay and RoomAudio attach the in-venue shot", () => {
   assert.ok(real.includes("city-walk-in-karaoke"));
   for (const f of [
     "src/game/city/walkIns.ts",
-    "src/client/ui/Overlay.tsx",
+    "src/client/ui/hud/Overlay.tsx",
     "src/client/RoomAudio.tsx",
   ]) {
     assert.ok(pickShots([f], real).includes("city-walk-in-karaoke"), f);
@@ -815,7 +825,7 @@ test("diff-aware selection puts changed city spots first and falls back without 
   const dir = mkdtempSync(join(tmpdir(), "daydaze-picker-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "city.diff");
-  const input = "src/game/city/layout.ts\0src/client/ui/CityMap.tsx\0";
+  const input = "src/game/city/layout.ts\0src/client/ui/panels/CityMap.tsx\0";
   const base = shotsForInput(input);
 
   assert.deepEqual(shotsForInput(input, file), base);

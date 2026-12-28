@@ -92,9 +92,9 @@ const SMOKE_AREAS: readonly SmokeArea[] = [
     match: ["src/client/avatar/", "src/game/avatar/look.ts"],
     rank: [
       ...AVATAR_ASSET_DIRS,
-      "src/client/ui/MirrorPanel.tsx",
-      "src/client/ui/Dressing.tsx",
-      "src/client/ui/SavedLooks.tsx",
+      "src/client/ui/wardrobe/MirrorPanel.tsx",
+      "src/client/ui/wardrobe/Dressing.tsx",
+      "src/client/ui/wardrobe/SavedLooks.tsx",
     ],
     limit: 15,
   },

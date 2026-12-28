@@ -13,7 +13,7 @@ import {
   type Gun,
   type Target,
 } from "../../../game/minigames/targetRange.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 export type Phase = "off" | "playing" | "over";

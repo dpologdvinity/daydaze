@@ -10,8 +10,8 @@ import {
   type Judged,
   type Situation,
 } from "../../../game/police/patrol.ts";
-import { award } from "../../ui/prizeDesk.ts";
-import { clockOut, shiftDesk } from "../../ui/shiftDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
+import { clockOut, shiftDesk } from "../../ui/state/shiftDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** Keep instant patrols at least as far apart as the server shift cooldown. */

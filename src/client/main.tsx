@@ -7,7 +7,7 @@ import { loadDialogue } from "../game/dialogue/pick.ts";
 import { unlockAllShoes } from "../game/economy/shop.ts";
 import { afterSceneReady } from "./world/ready.ts";
 import { App } from "./App.tsx";
-import { ReloadBoundary } from "./ui/ReloadBoundary.tsx";
+import { ReloadBoundary } from "./ui/hud/ReloadBoundary.tsx";
 import { registerServiceWorker } from "./serviceWorker.ts";
 import "./styles.css";
 

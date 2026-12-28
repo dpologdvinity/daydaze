@@ -8,7 +8,7 @@ import { dayOf } from "../game/economy/challenges.ts";
 import type { SaveV1 } from "../game/save.ts";
 import { applyCheckIn } from "../game/progression/streakReward.ts";
 import { checkIn } from "../game/economy/streak.ts";
-import { postCheckIn } from "./ui/Streak.tsx";
+import { postCheckIn } from "./ui/hud/Streak.tsx";
 
 /** Counts today for the streak; a no-op when today is already counted. */
 export function countToday(

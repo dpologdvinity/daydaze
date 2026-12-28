@@ -10,7 +10,7 @@ import {
   type Run,
 } from "../../../game/minigames/speedSlide.ts";
 import { gradeSwing, type Swing } from "../../../game/minigames/tennis.ts";
-import { award } from "../../ui/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A speed slide race: tuck as you hit each bend, then the times. */
