@@ -363,10 +363,9 @@ export function compactProxyIndices(
     for (let i = 0; i < full.length; i++) out[i] = full[i] ?? 0;
     return full.length;
   }
-  const hidden = new Set(mounted);
   let cursor = 0;
   for (const r of ranges) {
-    if (hidden.has(r.venue)) continue;
+    if (mounted.includes(r.venue)) continue;
     for (let i = 0; i < r.count; i++) {
       out[cursor++] = full[r.start + i] ?? 0;
     }
