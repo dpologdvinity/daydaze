@@ -143,6 +143,19 @@ import {
   browColor,
 } from "../../../game/avatar/brows.ts";
 
+/** One titled group of controls; a tap on its title folds it away, so a
+ * player can keep only the groups they are working on open. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group" open>
+      <summary>
+        <h3>{title}</h3>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
 const PRONOUN_CHIPS = [
   { id: "", label: "None shown" },
   ...PRONOUNS.map((p) => ({ id: p, label: p })),
@@ -287,8 +300,7 @@ export function Mirror({
   const tabs: Record<MirrorTab, ReactNode> = {
     face: (
       <>
-        <section>
-          <h3>Skin</h3>
+        <Group title="Skin">
           <Swatches
             label="Skin tone"
             options={SKINS}
@@ -308,9 +320,8 @@ export function Mirror({
             value={makeup.birthmark}
             onPick={(birthmark) => setMakeup({ ...makeup, birthmark })}
           />
-        </section>
-        <section>
-          <h3>Face shape</h3>
+        </Group>
+        <Group title="Face shape">
           <Tiles
             label="Face shape"
             options={FACE_SHAPES}
@@ -318,9 +329,8 @@ export function Mirror({
             onPick={(faceShape) => setFace({ ...face, faceShape })}
             tiles="face"
           />
-        </section>
-        <section>
-          <h3>Eyes</h3>
+        </Group>
+        <Group title="Eyes">
           <Tiles
             label="Eye shape"
             options={EYE_SHAPES}
@@ -334,9 +344,8 @@ export function Mirror({
             value={face.eyeColor}
             onPick={(eyeColor) => setFace({ ...face, eyeColor })}
           />
-        </section>
-        <section>
-          <h3>Nose</h3>
+        </Group>
+        <Group title="Nose">
           <Tiles
             label="Nose"
             options={NOSES}
@@ -344,9 +353,8 @@ export function Mirror({
             onPick={(noseShape) => setFace({ ...face, noseShape })}
             tiles="nose"
           />
-        </section>
-        <section>
-          <h3>Lips</h3>
+        </Group>
+        <Group title="Lips">
           <Tiles
             label="Lip shape"
             options={LIP_SHAPES}
@@ -354,9 +362,8 @@ export function Mirror({
             onPick={(lipShape) => setFace({ ...face, lipShape })}
             tiles="lips"
           />
-        </section>
-        <section>
-          <h3>Fine tune</h3>
+        </Group>
+        <Group title="Fine tune">
           {FACE_SLIDERS.map((s) => (
             <Slider
               key={s.id}
@@ -368,7 +375,7 @@ export function Mirror({
               onChange={(v) => setFace({ ...face, [s.id]: v })}
             />
           ))}
-        </section>
+        </Group>
       </>
     ),
     makeup: (
@@ -417,8 +424,7 @@ export function Mirror({
             Favorites only
           </button>
         </section>
-        <section>
-          <h3>Lipstick</h3>
+        <Group title="Lipstick">
           <ColorPicker
             label="Lipstick"
             options={find("lip", LIPS, look.lips)}
@@ -447,9 +453,8 @@ export function Mirror({
             value={makeup.lipStyle}
             onPick={(lipStyle) => setMakeup({ ...makeup, lipStyle })}
           />
-        </section>
-        <section>
-          <h3>Eyes</h3>
+        </Group>
+        <Group title="Eyeshadow">
           <ColorPicker
             label="Eyeshadow"
             options={find("shadow", EYESHADOWS, look.shadow)}
@@ -464,19 +469,19 @@ export function Mirror({
             onPick={(shadowStyle) => setMakeup({ ...makeup, shadowStyle })}
             tiles="shadow"
           />
-          <Tiles
+        </Group>
+        <Group title="Eyeliner">
+          <Chips
             label="Eyeliner"
             options={LINERS}
             value={makeup.liner}
             onPick={(liner) => setMakeup({ ...makeup, liner })}
-            tiles="liner"
           />
-          <Tiles
+          <Chips
             label="Lower liner"
             options={LOWER_LINERS}
             value={makeup.lowerLiner}
             onPick={(lowerLiner) => setMakeup({ ...makeup, lowerLiner })}
-            tiles="lower-liner"
           />
           <ColorPicker
             label="Liner color"
@@ -484,12 +489,13 @@ export function Mirror({
             value={makeup.linerColor}
             onPick={(linerColor) => setMakeup({ ...makeup, linerColor })}
           />
-          <Tiles
+        </Group>
+        <Group title="Lashes and under-eye">
+          <Chips
             label="Lashes"
             options={LASHES}
             value={makeup.lashes}
             onPick={(lashes) => setMakeup({ ...makeup, lashes })}
-            tiles="lashes"
           />
           <Segmented
             label="Lower lashes"
@@ -511,7 +517,8 @@ export function Mirror({
             onPick={(aegyoSal) => setMakeup({ ...makeup, aegyoSal })}
             className="strength"
           />
-          <p className="tiles-label">Brows</p>
+        </Group>
+        <Group title="Brows">
           <BrowPicker
             value={look.brows}
             color={browColor(look)}
@@ -539,9 +546,8 @@ export function Mirror({
               }
             />
           ))}
-        </section>
-        <section>
-          <h3>Cheeks</h3>
+        </Group>
+        <Group title="Blush">
           <ColorPicker
             label="Blush"
             options={find("blush", BLUSHES, makeup.blush)}
@@ -556,13 +562,14 @@ export function Mirror({
             onPick={(blushStrength) => setMakeup({ ...makeup, blushStrength })}
             className="strength"
           />
-          <Tiles
+          <Chips
             label="Blush style"
             options={BLUSH_STYLES}
             value={makeup.blushStyle}
             onPick={(blushStyle) => setMakeup({ ...makeup, blushStyle })}
-            tiles="blush-style"
           />
+        </Group>
+        <Group title="Highlighter, bronzer and contour">
           <ColorPicker
             label="Highlighter"
             options={find("highlight", HIGHLIGHTERS, makeup.highlight)}
@@ -570,39 +577,36 @@ export function Mirror({
             onPick={(highlight) => setMakeup({ ...makeup, highlight })}
           />
           {favBtn("highlight", makeup.highlight, "highlighter")}
-          <Tiles
+          <Chips
             label="Highlighter style"
             options={HIGHLIGHT_STYLES}
             value={makeup.highlightStyle}
             onPick={(highlightStyle) =>
               setMakeup({ ...makeup, highlightStyle })
             }
-            tiles="highlight-style"
           />
-          <Tiles
+          <Chips
             label="Bronzer"
             options={BRONZERS}
             value={makeup.bronzer}
             onPick={(bronzer) => setMakeup({ ...makeup, bronzer })}
-            tiles="bronzer"
           />
-          <Tiles
+          <Chips
             label="Contour"
             options={CONTOURS}
             value={makeup.contour}
             onPick={(contour) => setMakeup({ ...makeup, contour })}
-            tiles="contour"
           />
-          <Tiles
+        </Group>
+        <Group title="Freckles">
+          <Chips
             label="Freckles"
             options={FRECKLES}
             value={makeup.freckles}
             onPick={(freckles) => setMakeup({ ...makeup, freckles })}
-            tiles="freckles"
           />
-        </section>
-        <section>
-          <h3>Glasses</h3>
+        </Group>
+        <Group title="Glasses">
           <Tiles
             label="Glasses"
             options={find("glasses", GLASSES, makeup.glasses).map((g) => ({
@@ -632,9 +636,8 @@ export function Mirror({
             </>
           )}
           {favBtn("glasses", makeup.glasses, "glasses")}
-        </section>
-        <section>
-          <h3>Bindi and hearing aids</h3>
+        </Group>
+        <Group title="Bindi and hearing aids">
           <Chips
             label="Bindi"
             options={find("bindi", BINDIS, makeup.bindi)}
@@ -649,9 +652,8 @@ export function Mirror({
             onPick={(hearing) => setMakeup({ ...makeup, hearing })}
           />
           {favBtn("hearing", makeup.hearing, "hearing aids")}
-        </section>
-        <section>
-          <h3>Piercings</h3>
+        </Group>
+        <Group title="Piercings">
           {PIERCING_SPOTS.map((spot) => (
             <Fragment key={spot.id}>
               <p className="tiles-label">{spot.label}</p>
@@ -681,9 +683,8 @@ export function Mirror({
               )}
             </Fragment>
           ))}
-        </section>
-        <section>
-          <h3>Jewelry</h3>
+        </Group>
+        <Group title="Jewelry">
           <Chips
             label="Jewelry spot"
             options={JEWELRY_GROUPS}
@@ -772,13 +773,12 @@ export function Mirror({
               {favBtn("jewelry", worn.piece, wornPiece?.label ?? "piece")}
             </>
           )}
-        </section>
+        </Group>
       </>
     ),
     hair: (
       <>
-        <section>
-          <h3>Style</h3>
+        <Group title="Style">
           <Tiles
             label="Hair style"
             options={wearable(CLOSET_HAIR_STYLES, wardrobe)}
@@ -792,9 +792,8 @@ export function Mirror({
             }
             tiles="hair"
           />
-        </section>
-        <section>
-          <h3>Color</h3>
+        </Group>
+        <Group title="Color">
           <ColorPicker
             label="Hair color"
             options={
@@ -812,13 +811,12 @@ export function Mirror({
             value={hairColorForStyle(look.hairStyle, look.hairColor)}
             onPick={(hairColor) => setLook({ ...look, hairColor })}
           />
-        </section>
+        </Group>
       </>
     ),
     body: (
       <>
-        <section>
-          <h3>Build</h3>
+        <Group title="Build">
           <Chips
             label="Build"
             options={BODIES}
@@ -835,18 +833,16 @@ export function Mirror({
               setLook(beard === "none" ? rest : { ...rest, beard });
             }}
           />
-        </section>
-        <section>
-          <h3>Walk</h3>
+        </Group>
+        <Group title="Walk">
           <Chips
             label="Walk style"
             options={GAITS.filter((g) => g.id !== "carrying")}
             value={gaitOf(look.gait).id}
             onPick={(gait) => setLook({ ...look, gait })}
           />
-        </section>
-        <section>
-          <h3>Limbs</h3>
+        </Group>
+        <Group title="Limbs">
           {LIMB_SPOTS.map((spot) => (
             <Chips
               key={spot.id}
@@ -865,9 +861,8 @@ export function Mirror({
               }}
             />
           ))}
-        </section>
-        <section>
-          <h3>Pronouns</h3>
+        </Group>
+        <Group title="Pronouns">
           <Chips
             label="Pronouns"
             options={PRONOUN_CHIPS}
@@ -878,9 +873,8 @@ export function Mirror({
               setLook(pronouns ? { ...rest, pronouns } : rest);
             }}
           />
-        </section>
-        <section>
-          <h3>Figure</h3>
+        </Group>
+        <Group title="Figure">
           <Tiles
             label="Figure"
             options={FIGURES}
@@ -898,13 +892,12 @@ export function Mirror({
               }
             />
           ))}
-        </section>
+        </Group>
       </>
     ),
     outfit: (
       <>
-        <section>
-          <h3>Outfit</h3>
+        <Group title="Outfit">
           <Tiles
             label="Outfit"
             tiles="outfit"
@@ -949,7 +942,7 @@ export function Mirror({
               })
             }
           />
-        </section>
+        </Group>
         <WardrobePicker
           look={look}
           setLook={setLook}
@@ -957,8 +950,7 @@ export function Mirror({
           closet={closet}
           setCloset={setCloset}
         />
-        <section>
-          <h3>Shoes</h3>
+        <Group title="Shoes">
           <Tiles
             label="Shoes"
             tiles="shoes"
@@ -973,9 +965,8 @@ export function Mirror({
             }}
           />
           {look.shoes && favBtn("shoe", look.shoes, "shoes")}
-        </section>
-        <section>
-          <h3>Swimsuit</h3>
+        </Group>
+        <Group title="Swimsuit">
           <Tiles
             label="Swimsuit"
             tiles="swim"
@@ -989,28 +980,26 @@ export function Mirror({
             value={swim.color}
             onPick={(color) => setSwim({ ...swim, color })}
           />
-        </section>
+        </Group>
         {allows(activeTier(), "alcohol") && (
-          <section>
-            <h3>Drunk effects</h3>
+          <Group title="Drunk effects">
             <Chips
               label="Drunk effects"
               options={EFFECT_LEVELS}
               value={effects}
               onPick={setEffects}
             />
-          </section>
+          </Group>
         )}
         {allows(activeTier(), "drugs") && setHighAudio && (
-          <section>
-            <h3>High audio</h3>
+          <Group title="High audio">
             <Chips
               label="High audio"
               options={HIGH_AUDIO_CHIPS}
               value={highAudio ? "on" : "off"}
               onPick={(v) => setHighAudio(v === "on")}
             />
-          </section>
+          </Group>
         )}
       </>
     ),
