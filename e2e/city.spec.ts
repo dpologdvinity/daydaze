@@ -1591,12 +1591,6 @@ async function startStreetFight(page: Page, epoch = FIGHT_EPOCH) {
     exact: true,
   });
   await expect(provoke).toBeVisible();
-  // FightPanel is lazily mounted under React StrictMode in dev, so its
-  // simulated unmount calls stopFight() and sets the 4 s street cooldown
-  // (lastNpc). One 4.5 s jump clears that cooldown while Pedestrians clamps
-  // simulation dt to 0.25 s, keeping the pedestrian within reach.
-  await page.clock.fastForward(4500);
-  await expect(provoke).toBeVisible();
   await provoke.click();
   const bout = page.getByRole("region", { name: "Street fight" });
   await expect(bout).toBeVisible();
