@@ -586,6 +586,45 @@ test("every street prop the low tier draws has a costed model", () => {
   }
 });
 
+test("live facade props (window-ac, fire-escape) are priced from their attached spots", () => {
+  const spot = { x: 0, y: 2, z: 0, yaw: 0 };
+  const far = { x: LOW_RANGE + 1, y: 2, z: 0, yaw: 0 };
+  const empty = meshyStreetCost(
+    [0, 0],
+    [
+      { file: "window-ac", height: 0.42, spots: [], live: "ac" },
+      { file: "fire-escape", height: 3.6, spots: [], live: "escape" },
+    ],
+  );
+  assert.deepEqual(empty, { drawCalls: 0, triangles: 0, byModel: {} });
+
+  const ac = MODEL_COST["meshy/street/window-ac"];
+  const esc = MODEL_COST["meshy/street/fire-escape-lo"];
+  assert.ok(ac, "window-ac cost");
+  assert.ok(esc, "fire-escape-lo cost");
+  const priced = meshyStreetCost(
+    [0, 0],
+    [
+      { file: "window-ac", height: 0.42, spots: [spot, spot, far], live: "ac" },
+      {
+        file: "fire-escape",
+        height: 3.6,
+        spots: [spot, far],
+        live: "escape",
+        lift: -2.6,
+      },
+    ],
+  );
+  assert.deepEqual(priced, {
+    drawCalls: ac.parts + esc.parts,
+    triangles: 2 * ac.tris + esc.tris,
+    byModel: {
+      "meshy/street/window-ac": 2 * ac.tris,
+      "meshy/street/fire-escape-lo": esc.tris,
+    },
+  });
+});
+
 test("full-detail transit fixtures fit the interim low-tier baseline when the player is nearby", () => {
   for (const fixture of TRANSIT_MACHINES) {
     const cost = lowTierCost(fixture.at);
