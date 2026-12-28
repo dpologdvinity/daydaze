@@ -202,3 +202,26 @@ The **High-quality models** toggle (`highDetail`) is exposed through
 Should `highDetail: true` enable the `-hi` doll and jewelry GLBs on Balanced
 (`high`) as well as Realistic (`ultra`) — or should `-hi` doll/jewelry stay
 `ultra`-only to limit memory and draw cost on Balanced?
+
+## Hair texture twins (`-1k`, #1176)
+
+Near hair ships at its authored map size (`scripts/optimize-doll.sh` keeps it:
+bob 3600 px, slick-pony 4096 px). That is the file the `high` model detail
+wears, so the high and ultra tiers already get the sharpest maps. Left alone,
+the low detail would download and upload those too (about 200 MB of GPU
+texture memory for one bob). `node scripts/hair-low-textures.mjs` therefore
+writes `hair-<id>[-m]-1k.glb` for every near hair with a map over 1024 px (18
+styles, both builds): the same geometry with every map capped at 1024 px,
+never upscaled. `hairTextureUrl()` (`src/client/avatar/human/hairTexture.ts`)
+picks it when `useDetail()` is `low`; the far `-lo` twins are unchanged.
+Rerun the script after rebuilding the doll, and add a new style to
+`HAIR_WITH_LOW_TEXTURES` (a test checks the list against the files).
+
+Decoded GPU texture memory (with mipmaps), per hair:
+
+| Style      | high / ultra |   low |
+| ---------- | -----------: | ----: |
+| bob        |       208 MB | 27 MB |
+| slick-pony |        91 MB | 11 MB |
+| top-knot   |       112 MB | 32 MB |
+| puffs      |        53 MB | 21 MB |
