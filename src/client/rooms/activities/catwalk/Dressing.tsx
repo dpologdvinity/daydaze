@@ -8,6 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import {
   Suspense,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -24,6 +25,7 @@ import {
 } from "../../../../game/events/catwalk.ts";
 import type { Look } from "../../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../../motion.ts";
+import { isMesh } from "../../../world/guards.ts";
 import { AssetBoundary } from "../../shared/AssetBoundary.tsx";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { Batch } from "../../shared/batch.ts";
@@ -49,6 +51,15 @@ function Optional({ children }: { children: ReactNode }): JSX.Element {
       <Suspense fallback={null}>{children}</Suspense>
     </AssetBoundary>
   );
+}
+
+/** A three.js resource made once per mount and disposed when the room goes. */
+function useOwned<T extends { dispose(): void }>(make: () => T): T {
+  // shortcut: made once per mount; the makers read no props, so no deps to track
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const item = useMemo(make, []);
+  useEffect(() => () => item.dispose(), [item]);
+  return item;
 }
 
 type Spot = { x: number; y: number; z: number; ry: number; rz?: number };
@@ -115,23 +126,21 @@ function Rig(): JSX.Element {
   const lightRef = useRef<THREE.InstancedMesh>(null);
   useInstances(trussRef, TRUSS_SPOTS);
   useInstances(lightRef, LIGHT_SPOTS);
-  const steel = useMemo(
+  const steel = useOwned(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#9a96a8",
         metalness: 0.6,
         roughness: 0.4,
       }),
-    [],
   );
-  const lamp = useMemo(
+  const lamp = useOwned(
     () =>
       new THREE.MeshStandardMaterial({
         color: "#1c1824",
         metalness: 0.5,
         roughness: 0.5,
       }),
-    [],
   );
   return (
     <>
@@ -174,16 +183,15 @@ function ledTexture(): THREE.CanvasTexture {
 
 /** The backstage LED walls either side of the entrance arch, scrolling. */
 function LedWalls(): JSX.Element {
-  const tex = useMemo(ledTexture, []);
+  const tex = useOwned(ledTexture);
   const calm = useReducedMotion();
-  const mat = useMemo(
+  const mat = useOwned(
     () =>
       new THREE.MeshBasicMaterial({
         map: tex,
         color: hdr("#ffffff", 1.4),
         toneMapped: false,
       }),
-    [tex],
   );
   useFrame((_, dt) => {
     if (!calm) tex.offset.x = (tex.offset.x + dt * 0.03) % 1;
@@ -201,13 +209,15 @@ function LedWalls(): JSX.Element {
 }
 
 /** Pilasters along both side walls, each with a glowing strip down its face. */
+const PILASTER_BODY = new THREE.MeshStandardMaterial({
+  color: "#241830",
+  roughness: 0.35,
+  metalness: 0.4,
+});
+
 function buildPilasters(): THREE.Group {
   const b = new Batch();
-  const body = new THREE.MeshStandardMaterial({
-    color: "#241830",
-    roughness: 0.35,
-    metalness: 0.4,
-  });
+  const body = PILASTER_BODY;
   const post = new THREE.BoxGeometry(0.36, 5.2, 0.2);
   const strip = new THREE.BoxGeometry(0.06, 5, 0.05);
   for (const side of [-1, 1])
@@ -222,7 +232,11 @@ function buildPilasters(): THREE.Group {
         rotation: [0, Math.PI / 2, 0],
       });
     }
-  return b.build();
+  const group = b.build();
+  // the batch merged copies; the source boxes are no longer needed
+  post.dispose();
+  strip.dispose();
+  return group;
 }
 
 /** Hollywood bulbs around each vanity's oval mirror, in the vanity's own
@@ -248,13 +262,12 @@ const BULB_SPOTS: readonly Spot[] = VANITIES.flatMap((p) =>
 function Vanities(): JSX.Element {
   const bulbs = useRef<THREE.InstancedMesh>(null);
   useInstances(bulbs, BULB_SPOTS);
-  const glow = useMemo(
+  const glow = useOwned(
     () =>
       new THREE.MeshBasicMaterial({
         color: hdr("#ffe3b0", 3),
         toneMapped: false,
       }),
-    [],
   );
   return (
     <>
@@ -359,7 +372,7 @@ function Sofas({ looks }: { looks: readonly Look[] }): JSX.Element {
       {SOFAS.map((p, i) => (
         <group key={`${p.x}${p.z}`} position={[p.x, 0, p.z]} rotation-y={p.yaw}>
           <Prop model="sofa" dir={DIR} width={1.9} depth={0.9} height={0.85} />
-          {i % 3 !== 1 && (
+          {looks.length > 0 && i % 3 !== 1 && (
             <group position={[i % 2 ? 0.35 : -0.3, 0.07, -0.14]}>
               <CrowdFigure
                 look={looks[(i + 3) % looks.length]}
@@ -392,7 +405,7 @@ function Chandeliers(): JSX.Element {
     { width: 0.9, depth: 0.9, height: 1.6 },
     DIR,
   );
-  const gold = useMemo(() => {
+  const gold = useOwned(() => {
     const m = chandelier.material.clone();
     if (m instanceof THREE.MeshStandardMaterial) {
       m.map = null;
@@ -405,7 +418,7 @@ function Chandeliers(): JSX.Element {
       m.emissiveIntensity = 0.7;
     }
     return m;
-  }, [chandelier]);
+  });
   const ref = useRef<THREE.InstancedMesh>(null);
   useInstances(ref, CHANDELIER_SPOTS);
   return (
@@ -500,6 +513,14 @@ export function CatwalkDressing({
   looks: readonly Look[];
 }): JSX.Element {
   const pilasters = useMemo(buildPilasters, []);
+  // the merged geometry is this mount's; the materials are shared module state
+  useEffect(
+    () => () =>
+      pilasters.traverse((o) => {
+        if (isMesh(o)) o.geometry.dispose();
+      }),
+    [pilasters],
+  );
   return (
     <>
       <primitive object={pilasters} />
