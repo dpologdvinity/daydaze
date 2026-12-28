@@ -9,7 +9,8 @@ import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { playSplash, playWhoosh } from "../../../../audio/worldSounds.ts";
+import { playSoundFile } from "../../../../audio/soundFiles.ts";
+import { playWhoosh } from "../../../../audio/worldSounds.ts";
 import {
   diveTurn,
   splashSize,
@@ -229,7 +230,7 @@ function useDiver(player: Player, splash: RefObject<BurstHandle | null>) {
         splashed.current = s.since;
         const size = splashSize(last.entry);
         splash.current?.fire(LAND[0], POOL.water, LAND[2], 0.6 + size);
-        playSplash(size);
+        void playSoundFile("waterpark-dive", 0.22 + size * 0.32);
       }
     }
     if (s.phase === "splash" || s.phase === "over") {

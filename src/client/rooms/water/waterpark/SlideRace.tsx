@@ -10,11 +10,8 @@ import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
-import {
-  playGlide,
-  playSplash,
-  playWhoosh,
-} from "../../../../audio/worldSounds.ts";
+import { playSoundFile } from "../../../../audio/soundFiles.ts";
+import { playGlide, playWhoosh } from "../../../../audio/worldSounds.ts";
 import type { GameClipId } from "../../../../game/dance/moves.ts";
 import type { Look, SwimLook } from "../../../../game/avatar/look.ts";
 import type { Vec3 } from "../../../../game/motion/ball.ts";
@@ -244,7 +241,7 @@ function useRider(
     if (splashed.current !== st.pushedOff && end) {
       splashed.current = st.pushedOff;
       splash.current?.fire(end[0], POOL.water, end[2], 1.2);
-      playSplash(0.8);
+      void playSoundFile("waterpark-splash", 0.68);
     }
     if (end && t < RIDE_SECONDS + SWIM) {
       // treading water at the bottom
@@ -290,7 +287,7 @@ function Rival({ splash }: { splash: RefObject<BurstHandle | null> }) {
     if (end && splashed.current !== start) {
       splashed.current = start;
       splash.current?.fire(end[0], POOL.water, end[2], 0.9);
-      playSplash(0.6);
+      void playSoundFile("waterpark-splash", 0.52);
       g.position.set(end[0], POOL.water - 1.12, end[2]);
     }
   });
