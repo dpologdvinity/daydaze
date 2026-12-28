@@ -750,7 +750,22 @@ export function applyCourierSettle(
       xp: 0,
       alreadySettled: false,
     };
-  if (contract.pickupObservedAt === null || contract.dropObservedAt === null) {
+  // Contracts created before migration 0012 have pickup === null (no tracked
+  // route columns); settle them under the legacy deadline rule so deploy never
+  // strands an in-flight run, while all post-0012 contracts require milestones.
+  if (contract.pickup === null) {
+    if (now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+      return {
+        state,
+        status: "expired",
+        ladder: "street",
+        xp: 0,
+        alreadySettled: false,
+      };
+  } else if (
+    contract.pickupObservedAt === null ||
+    contract.dropObservedAt === null
+  ) {
     if (now > contract.endsAt + COURIER_SETTLE_GRACE_MS)
       return {
         state,
@@ -760,9 +775,12 @@ export function applyCourierSettle(
         alreadySettled: false,
       };
     return { incomplete: true };
-  }
-  if (contract.dropObservedAt < contract.pickupObservedAt) return null;
-  if (contract.dropObservedAt > contract.endsAt + COURIER_SETTLE_GRACE_MS)
+  } else if (contract.dropObservedAt < contract.pickupObservedAt) {
+    return null;
+  } else if (
+    contract.dropObservedAt >
+    contract.endsAt + COURIER_SETTLE_GRACE_MS
+  ) {
     return {
       state,
       status: "expired",
@@ -770,6 +788,7 @@ export function applyCourierSettle(
       xp: 0,
       alreadySettled: false,
     };
+  }
   const owed = courierXpForHealth(health);
   if (owed === 0)
     return {

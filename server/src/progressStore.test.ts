@@ -2504,6 +2504,78 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   assert.equal(nextDay.result.gained, 0);
 });
 
+test("expiration write yields to a concurrent drop observation and pre-0012 rows still settle", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_legacy", "Legacy");
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
+
+  // Legacy row created before migration 0012 (pickup_index is NULL).
+  sqlite
+    .prepare(
+      `INSERT INTO courier_contracts
+         (id, user_id, drop_index, ends_at, status, created_at)
+       VALUES (?, ?, ?, ?, 'active', ?)`,
+    )
+    .run("c_legacy00000000", "u_legacy", drop, NOW + 150_000, NOW);
+  const legacyRes = await settleCourierContract(
+    db,
+    "u_legacy",
+    "Legacy",
+    "c_legacy00000000",
+    "delivered",
+    60,
+    NOW + 10_000,
+  );
+  assert.ok(legacyRes && legacyRes !== "busy" && !("incomplete" in legacyRes));
+  assert.equal(legacyRes.result.gained, 30);
+
+  // Concurrent drop observation landing right before an expiration UPDATE wins.
+  const raceClaim = await issueCourierContract(
+    db,
+    "u_legacy",
+    0,
+    drop,
+    NOW,
+    NOW,
+  );
+  assert.ok(raceClaim);
+  let injected = false;
+  const racedDb: Db = {
+    prepare: (sql) => db.prepare(sql),
+    batch: async (statements) => {
+      if (!injected && statements.length === 1) {
+        injected = true;
+        sqlite
+          .prepare(
+            "UPDATE courier_contracts SET drop_observed_at = ? WHERE id = ?",
+          )
+          .run(NOW + 20_000, raceClaim.id);
+      }
+      return db.batch(statements);
+    },
+  };
+  const settled = await settleCourierContract(
+    racedDb,
+    "u_legacy",
+    "Legacy",
+    raceClaim.id,
+    "delivered",
+    80,
+    raceClaim.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.equal(injected, true);
+  assert.ok(settled && settled !== "busy" && !("incomplete" in settled));
+  assert.equal(settled.result.gained, 40);
+  const row = sqlite
+    .prepare(
+      "SELECT status, drop_observed_at FROM courier_contracts WHERE id = ?",
+    )
+    .get(raceClaim.id);
+  assert.equal(row?.status, "delivered");
+  assert.equal(row?.drop_observed_at, NOW + 20_000);
+});
+
 test("shift settlement IDs deduplicate retries >=10s apart, return original outcome, and scope per account", async () => {
   const { sqlite, db } = database();
   addUser(sqlite, "u_a", "Ana");

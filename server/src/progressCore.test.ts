@@ -1100,6 +1100,35 @@ test("courier settlement validates outcome, health, milestones, expiry, daily ca
   assert.equal(capped.xp, 15);
   assert.equal(capped.state.dayXp, DAILY_XP_CAP);
 
+  // Pre-0012 legacy contract (pickup: null) settles under the legacy deadline
+  // rule so deploy never strands an in-flight run.
+  const legacy = {
+    ...contract,
+    pickup: null,
+    pickupObservedAt: null,
+    dropObservedAt: null,
+  };
+  const legacyOk = applyCourierSettle(
+    freshState(),
+    legacy,
+    "delivered",
+    60,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS,
+  );
+  assert.ok(legacyOk && !("incomplete" in legacyOk));
+  assert.equal(legacyOk.status, "delivered");
+  assert.equal(legacyOk.xp, 30);
+  const legacyLate = applyCourierSettle(
+    freshState(),
+    legacy,
+    "delivered",
+    60,
+    contract.endsAt + COURIER_SETTLE_GRACE_MS + 1,
+  );
+  assert.ok(legacyLate && !("incomplete" in legacyLate));
+  assert.equal(legacyLate.status, "expired");
+  assert.equal(legacyLate.xp, 0);
+
   // Already-settled contract is an idempotent no-op.
   const settledContract = {
     ...contract,

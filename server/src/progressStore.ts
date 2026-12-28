@@ -827,6 +827,8 @@ export async function settleCourierContract(
       settled.state.day !== from.state.day ||
       settled.state.dayXp !== from.state.dayXp;
     if (!progressChanged) {
+      // Guard on the milestone values we read so a concurrent drop observation
+      // cannot be overwritten by an expiration write; retry to re-read instead.
       const [updated] = await db.batch([
         db
           .prepare(
@@ -834,7 +836,9 @@ export async function settleCourierContract(
                 SET status = ?, health = ?, xp_awarded = 0, settled_at = ?,
                     pickup_observed_at = COALESCE(pickup_observed_at, ?),
                     drop_observed_at = COALESCE(drop_observed_at, ?)
-              WHERE id = ? AND user_id = ? AND status = 'active'`,
+              WHERE id = ? AND user_id = ? AND status = 'active'
+                AND pickup_observed_at IS ?
+                AND drop_observed_at IS ?`,
           )
           .bind(
             settled.status,
@@ -844,6 +848,8 @@ export async function settleCourierContract(
             effective.dropObservedAt,
             claimId,
             userId,
+            contract.pickupObservedAt,
+            contract.dropObservedAt,
           ),
       ]);
       if (updated?.meta.changes === 1)

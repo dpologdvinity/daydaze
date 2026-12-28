@@ -189,3 +189,80 @@ test("CourierTracker prunes expired contracts with no pending writes and handles
   tracker.forget(active.userId);
   assert.equal(tracker.has(active.userId, active.id), false);
 });
+
+test("CourierTracker restores durably persisted pending milestones and reconciles route metadata", () => {
+  const tracker = new CourierTracker();
+  const watch = makeWatch({ id: "c_restore0000000", pickupObservedAt: null });
+
+  // Restore drop before pickup; tracker orders pickup ahead of drop.
+  tracker.restorePending([
+    {
+      id: watch.id,
+      userId: watch.userId,
+      milestone: "drop",
+      observedAt: NOW + 20_000,
+    },
+    {
+      id: watch.id,
+      userId: watch.userId,
+      milestone: "pickup",
+      observedAt: NOW + 1000,
+    },
+  ]);
+  assert.deepEqual(tracker.observedFor(watch.userId, watch.id), {
+    pickupObservedAt: NOW + 1000,
+    dropObservedAt: NOW + 20_000,
+  });
+  assert.deepEqual(tracker.pendingAll(watch.userId, watch.id), [
+    {
+      id: watch.id,
+      userId: watch.userId,
+      milestone: "pickup",
+      observedAt: NOW + 1000,
+    },
+    {
+      id: watch.id,
+      userId: watch.userId,
+      milestone: "drop",
+      observedAt: NOW + 20_000,
+    },
+  ]);
+
+  // Reconciling with the DB watch restores metadata without dropping pending timestamps.
+  tracker.track({ ...watch, pickupObservedAt: null, dropObservedAt: null });
+  assert.deepEqual(tracker.observedFor(watch.userId, watch.id), {
+    pickupObservedAt: NOW + 1000,
+    dropObservedAt: NOW + 20_000,
+  });
+  tracker.markPersisted(watch.userId, watch.id, "pickup");
+  tracker.markPersisted(watch.userId, watch.id, "drop");
+  assert.equal(tracker.has(watch.userId, watch.id), false);
+
+  // Restoring a pending pickup then hydrating metadata lets observe() advance to drop.
+  const second = makeWatch({ id: "c_restore_pick00", pickupObservedAt: null });
+  tracker.restorePending([
+    {
+      id: second.id,
+      userId: second.userId,
+      milestone: "pickup",
+      observedAt: NOW + 500,
+    },
+  ]);
+  tracker.track({ ...second, pickupObservedAt: null, dropObservedAt: null });
+  const dropAt = COURIER_DROPS[second.drop].at;
+  const out = tracker.observe(second.userId, dropAt[0], dropAt[1], NOW + 9000);
+  assert.deepEqual(out, [
+    {
+      id: second.id,
+      userId: second.userId,
+      milestone: "pickup",
+      observedAt: NOW + 500,
+    },
+    {
+      id: second.id,
+      userId: second.userId,
+      milestone: "drop",
+      observedAt: NOW + 9000,
+    },
+  ]);
+});

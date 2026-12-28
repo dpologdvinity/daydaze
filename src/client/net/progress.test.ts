@@ -339,6 +339,66 @@ if (IN_ONLINE_CHILD) {
     }
   });
 
+  test("startCourierContract keeps recoverable starts persisted and settles on later flush", async () => {
+    setAccount(runner, true);
+    storage.clear();
+    const claimId = "c_3333444455556666";
+    const localEndsAt = Date.now() + 150_000;
+    const progress = session.progress;
+    const origStart = progress.startCourier;
+    const origSettle = progress.settleCourier;
+    let startCalls = 0;
+    const settled: { id: string; outcome: CourierResult; health: number }[] =
+      [];
+    progress.startCourier = async () => {
+      startCalls++;
+      if (startCalls <= 3)
+        return { ok: false, status: 409, error: "not-at-pickup" };
+      return { ok: true, value: { id: claimId, drop: 1, endsAt: localEndsAt } };
+    };
+    progress.settleCourier = async (id, outcome, health) => {
+      settled.push({ id, outcome, health });
+      return {
+        ok: true,
+        value: {
+          xp: { street: 45, fame: 0, hustle: 0 },
+          title: null,
+          dailyXpLeft: 4955,
+          rev: 1,
+          ladder: "street",
+          gained: 45,
+        },
+      };
+    };
+    try {
+      await startCourierContract(
+        0,
+        1,
+        localEndsAt,
+        () => assert.fail("should settle after finish arrives"),
+        () => {},
+      );
+      assert.equal(startCalls, 3);
+      assert.ok(
+        storage
+          .get("daydaze.pendingCourierStarts.v1")
+          ?.includes(String(localEndsAt)),
+      );
+
+      // Run finishes while the start is still queued for retry.
+      reportCourierFinish(localEndsAt, undefined, "delivered", 90, () => {});
+      await flushCourierSettlements(() => {});
+      assert.equal(startCalls, 4);
+      assert.deepEqual(settled, [
+        { id: claimId, outcome: "delivered", health: 90 },
+      ]);
+      assert.equal(storage.get("daydaze.pendingCourierStarts.v1"), undefined);
+    } finally {
+      progress.startCourier = origStart;
+      progress.settleCourier = origSettle;
+    }
+  });
+
   test("guests never call finishShift or persist pending shifts", async () => {
     setAccount(guest, true);
     storage.clear();

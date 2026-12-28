@@ -53,11 +53,59 @@ function hasPending(entry: TrackedEntry): boolean {
 export class CourierTracker {
   private readonly byUser = new Map<string, TrackedEntry[]>();
 
+  /** Restores durably persisted pending milestones after hibernation or restart. */
+  restorePending(items: readonly PendingCourierMilestone[]): void {
+    const ordered = [...items].sort((a, b) =>
+      a.milestone === b.milestone ? 0 : a.milestone === "pickup" ? -1 : 1,
+    );
+    for (const item of ordered) {
+      const list = this.byUser.get(item.userId) ?? [];
+      let entry = list.find((candidate) => candidate.watch.id === item.id);
+      if (!entry) {
+        entry = {
+          watch: {
+            id: item.id,
+            userId: item.userId,
+            pickup: -1,
+            drop: -1,
+            endsAt: 0,
+            pickupObservedAt: null,
+            dropObservedAt: null,
+          },
+          pending: {},
+        };
+        this.byUser.set(item.userId, [...list, entry]);
+      }
+      if (item.milestone === "pickup") {
+        entry.pending.pickupObservedAt ??= item.observedAt;
+        entry.watch = {
+          ...entry.watch,
+          pickupObservedAt: entry.watch.pickupObservedAt ?? item.observedAt,
+        };
+      } else {
+        entry.pending.dropObservedAt ??= item.observedAt;
+        entry.watch = {
+          ...entry.watch,
+          dropObservedAt: entry.watch.dropObservedAt ?? item.observedAt,
+        };
+      }
+    }
+  }
+
   /** Registers or reconciles an active contract from the Worker or D1. */
   track(watch: ActiveCourierWatch): void {
     const existingList = this.byUser.get(watch.userId) ?? [];
     const existing = existingList.find((entry) => entry.watch.id === watch.id);
     if (existing) {
+      // Restore route metadata if this entry was reconstructed from pending SQLite.
+      existing.watch = {
+        ...existing.watch,
+        pickup:
+          existing.watch.pickup >= 0 ? existing.watch.pickup : watch.pickup,
+        drop: existing.watch.drop >= 0 ? existing.watch.drop : watch.drop,
+        endsAt:
+          existing.watch.endsAt > 0 ? existing.watch.endsAt : watch.endsAt,
+      };
       // Persisted D1 timestamps are authoritative; preserve local pending
       // milestones whose D1 write has not landed yet.
       if (watch.pickupObservedAt !== null) {
