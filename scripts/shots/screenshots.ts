@@ -1843,6 +1843,16 @@ const SHOTS: {
     query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
   },
   { name: "sugar-rush", query: "room=sugar-rush" },
+  // Sugar Rush's candy moon on its shelf over the west podium, from above and east of the dance floor, clear of the lollipops
+  {
+    name: "sugar-rush-moon",
+    query: "room=sugar-rush&quality=low&cam=-1.5,3.0,-2.5,-4.4,2.4,-5.7",
+  },
+  // the twisted ribbon tree in the north-east corner, from the dance floor
+  {
+    name: "sugar-rush-tree",
+    query: "room=sugar-rush&quality=low&cam=2.2,1.8,-1.2,5,1.3,-4.2",
+  },
   { name: "warehouse", query: "room=warehouse" },
   // the Haunted House's astronomer's clock at the east end of the entry hall
   {
