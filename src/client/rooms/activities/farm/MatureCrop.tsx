@@ -7,7 +7,7 @@ import {
   staticAssetDetail,
   type StaticAssetDetail,
 } from "../../../../game/graphics.ts";
-import { useQuality } from "../../../world/quality.ts";
+import { useModelDistanceTier } from "../../../world/quality.ts";
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { PropSet } from "../../shared/Prop.tsx";
 
@@ -114,7 +114,7 @@ export function MatureCrop({
 }) {
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const invalidate = useThree((state) => state.invalidate);
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
   const current = useRef<StaticAssetDetail>("low");

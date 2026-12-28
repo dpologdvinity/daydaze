@@ -149,59 +149,21 @@ Notes:
   intentionally full-density props; compare against `original-assets` before
   assuming a re-import is needed.
 
-## Code-level `useDetail()` and `quality === "ultra"` gaps
+## Model detail selection
 
-The **High-quality models** toggle (`highDetail`) is exposed through
-`useDetail()` in `src/client/world/quality.ts`. Four code paths still read
-`useQuality()` directly or gate `-hi` assets to `quality === "ultra"`, bypassing
-`highDetail`:
+The **High-quality models** setting selects available `-hi` doll, garment,
+and jewelry files on any preset. Grow station models also follow this setting.
+Static city finds, hobby props, farm crops, and zoo models adjust with camera
+distance. With the setting enabled, Performance uses Balanced model distances
+and Realistic keeps its wider distances. With the setting disabled, those props
+use Performance model distances. All three presets retain their far variants.
 
-1. **`src/client/avatar/human/HumanDoll.tsx:1113-1116,1299,1455`**:
-   - `Part` calls `highDetailUrl(url, quality === "ultra")` using `useQuality()`
-     instead of `useDetail()`.
-   - `Garments` sets `const realistic = useQuality() === "ultra"` and passes it
-     to `highDetailUrl(g.url, realistic)`.
-2. **`src/client/avatar/human/WornJewelry.tsx:269-273`**:
-   - Computes `quality === "ultra" && useHighDetail`, so toggling
-     `highDetail: true` on Balanced (`high`) or Performance (`low`) does not
-     load the `-hi` jewelry files.
-3. **`src/client/rooms/shared/useStaticAssetDetail.ts:14` and direct
-   `staticAssetDetail(quality, ...)` callers**:
-   - `useStaticAssetDetail.ts:14` reads `useQuality()` and passes it straight
-     to `staticAssetDetail(quality, distanceSquared)`.
-   - Four direct callers bypass `useDetail()` the same way:
-     - `src/client/city/events/CityFinds.tsx:91,124`
-     - `src/client/rooms/farm/MatureCrop.tsx:117,125`
-     - `src/client/rooms/Farm.tsx:116,126`
-     - `src/client/rooms/Zoo.tsx:345,352`
-4. **Inline `useQuality()` detail switches**:
-   - `src/client/rooms/shared/CityHobbyProp.tsx:26,37-40` branches on
-     `quality === "ultra"`, `quality === "high"`, and `quality === "low"`
-     instead of `useDetail()`.
-   - `src/client/rooms/apartmentbuild/GrowStation.tsx:28,34,54` checks
-     `quality !== "low"` directly instead of `useDetail() !== "low"`.
+## Remaining source comparisons
 
-## Follow-up split plan
-
-1. **Slice 1 (this doc)**: Document the `original-assets` workflow, snapshot
-   the 46 `public/models/` families, and list the 4 code-level gaps.
-2. **Slice 2 (code wiring)**: Wire `useStaticAssetDetail.ts`, its 4 direct
-   callers, `CityHobbyProp.tsx`, `GrowStation.tsx`, and (pending the owner
-   decision below) `HumanDoll.tsx` and `WornJewelry.tsx` to `useDetail()` with
-   unit tests covering `highDetail` toggling on each preset.
-3. **Slice 3 (archive reconciliation)**: Compare the 1,199 single-res GLBs and
-   the 15 `far`-only / 4 `near`-only `crowd` assets against
-   `origin/original-assets` and `local-assets/` to separate already-full props
-   from genuinely downsampled imports.
-4. **Slice 4+ (per-family re-imports)**: Re-import and archive missing
-   high-detail sources one family per PR (keeping vehicles in `#1386` and hair
-   in `#1369`/`#1379`/`#1384`).
-
-## Open question for owner
-
-Should `highDetail: true` enable the `-hi` doll and jewelry GLBs on Balanced
-(`high`) as well as Realistic (`ultra`) — or should `-hi` doll/jewelry stay
-`ultra`-only to limit memory and draw cost on Balanced?
+Compare single-resolution and unpaired crowd assets against
+`origin/original-assets` and `local-assets/` before scheduling re-imports.
+Import and archive missing high-detail sources by family. Vehicles are tracked
+in #1386 and hair fidelity in #1369, #1379, and #1384.
 
 ## Hair texture twins (`-1k`, #1176)
 

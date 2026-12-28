@@ -5,6 +5,7 @@
 import { createContext, useContext } from "react";
 import {
   resolveModelDetail,
+  modelDistanceTier,
   presetGraphics,
   type Graphics,
 } from "../../game/graphics.ts";
@@ -27,6 +28,11 @@ export const useQuality = () => useContext(QualityContext);
 /** The selected model detail, independently of lighting and post effects. */
 export function useDetail(): "low" | "high" {
   return resolveModelDetail(useContext(GraphicsContext), useQuality());
+}
+
+/** The distance ranges used by models with several authored variants. */
+export function useModelDistanceTier() {
+  return modelDistanceTier(useContext(GraphicsContext), useQuality());
 }
 
 /** The tier plus the advanced switches (reflections, shadows ...) in force. */
