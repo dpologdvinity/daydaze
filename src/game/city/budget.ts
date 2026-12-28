@@ -210,7 +210,7 @@ export const MODEL_COST: Readonly<
   "meshy/beachside/beachside-conch-shower": { tris: 7158, parts: 2 },
   "meshy/beachside/beachside-shell-seat": { tris: 7258, parts: 2 },
   "street/hydrant-lo": { tris: 636, parts: 1 },
-  "street/trashcan": { tris: 249, parts: 2 },
+  "street/trashcan": { tris: 739, parts: 2 },
   "street/bench": { tris: 350, parts: 2 },
   "street/boardbench": { tris: 350, parts: 2 },
   "street/mailbox": { tris: 240, parts: 1 },

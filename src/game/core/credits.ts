@@ -3906,11 +3906,11 @@ export const CREDITS: readonly {
           "Sidewalk hydrants, painted version without the chain, 0.75 m tall, simplified to about 1,500 triangles (art/street/build_real_shrubs.py).",
       },
       {
-        title: "Metal Trash Can",
-        author: "Poly Haven",
+        title: "Trashcan",
+        author: "Quaternius",
         license: "CC0 1.0",
-        url: "https://polyhaven.com/a/metal_trash_can",
-        usedFor: "Sidewalk bins, decimated to about 300 triangles.",
+        url: "https://poly.pizza/m/XSwahu252t",
+        usedFor: "Sidewalk bins, normalized to 0.95 m tall (739 triangles).",
       },
       {
         title: "Cash Register 01",
