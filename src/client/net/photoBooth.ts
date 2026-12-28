@@ -7,30 +7,50 @@ import {
   changedPose,
   countdownAt,
   encodeBooth,
+  isClosedBooth,
   nearBooth,
   parseBooth,
+  rememberClosedBooth,
   shutterDue,
   type BoothMessage,
   type BoothPose,
 } from "../../game/avatar/photoBooth.ts";
-import type { BodyShape } from "../../game/avatar/body.ts";
-import { booth, type Partner, type Session } from "./photoBoothStore.ts";
+import { cleanBody, type BodyShape } from "../../game/avatar/body.ts";
+import type { Look } from "../../game/avatar/look.ts";
+import {
+  booth,
+  type Appearance,
+  type Partner,
+  type Session,
+} from "./photoBoothStore.ts";
 import { peerCard } from "./peerCard.ts";
 import { onlineSession } from "./session.ts";
 
 const firstPose = BOOTH_POSES[0].id;
+// Track recently closed paired sessions so delayed duplicate invitations cannot reopen them.
+const closedSessions = new Map<string, number>();
+
+function cloneLook(look: Look): Look {
+  return structuredClone(look);
+}
+
+function freezeAppearance(look: Look, body: BodyShape): Appearance {
+  return { look: cloneLook(look), body: cleanBody(body) };
+}
 
 function makeSession(
   id: string,
   role: Session["role"],
   phase: Session["phase"],
   partner: Partner | null,
+  self?: Appearance,
 ): Session {
   return {
     id,
     role,
     phase,
     partner,
+    ...(self ? { self } : {}),
     pose: firstPose,
     otherPose: firstPose,
     nextPoseAt: 0,
@@ -72,6 +92,14 @@ function update(session: Session, changes: Partial<Session>) {
 
 function resetBooth(note: string, notify: boolean) {
   const session = booth.get().session;
+  if (session?.partner) {
+    rememberClosedBooth(
+      closedSessions,
+      session.partner.id,
+      session.id,
+      Date.now(),
+    );
+  }
   if (
     notify &&
     session?.partner &&
@@ -102,36 +130,63 @@ export function boothProximity(near: boolean) {
   if (!near) closeBooth();
 }
 
-export function startSoloBooth() {
+export function startSoloBooth(look: Look, body: BodyShape) {
   if (booth.get().near && !booth.get().session)
     booth.set({
-      session: makeSession(crypto.randomUUID(), "solo", "posing", null),
+      session: makeSession(
+        crypto.randomUUID(),
+        "solo",
+        "posing",
+        null,
+        freezeAppearance(look, body),
+      ),
       note: "",
     });
 }
 
-export function inviteBooth(id: string, body: BodyShape) {
+export function inviteBooth(id: string, look: Look, body: BodyShape) {
   if (!booth.get().near || booth.get().session) return;
   const partner = partnerOf(id);
   if (!partner) return;
-  const session = makeSession(crypto.randomUUID(), "host", "inviting", partner);
-  if (send(id, { k: "booth-invite", id: session.id, body }))
+  // Freeze both local and partner appearances at invite time so a dressing-room
+  // change during the invitation cannot make the host and guest prints disagree.
+  const self = freezeAppearance(look, body);
+  const frozenPartner: Partner = { ...partner, look: cloneLook(partner.look) };
+  const session = makeSession(
+    crypto.randomUUID(),
+    "host",
+    "inviting",
+    frozenPartner,
+    self,
+  );
+  if (send(id, { k: "booth-invite", id: session.id, body: self.body }))
     booth.set({ session, note: "" });
   else booth.set({ note: "Your friend could not be reached." });
 }
 
-export function answerBooth(yes: boolean, body: BodyShape) {
+export function answerBooth(yes: boolean, look: Look, body: BodyShape) {
   const session = booth.get().session;
   if (!session?.partner || session.phase !== "invite") return;
   if (!yes || !booth.get().near || !partnerOf(session.partner.id)) {
     closeBooth();
     return;
   }
-  if (!send(session.partner.id, { k: "booth-accept", id: session.id, body })) {
+  const self = session.self ?? freezeAppearance(look, body);
+  if (
+    !send(session.partner.id, {
+      k: "booth-accept",
+      id: session.id,
+      body: self.body,
+    })
+  ) {
     closeBooth("Your friend could not be reached.");
     return;
   }
-  update(session, { phase: "posing", expires: Date.now() + BOOTH_TIMEOUT_MS });
+  update(session, {
+    phase: "posing",
+    self,
+    expires: Date.now() + BOOTH_TIMEOUT_MS,
+  });
 }
 
 export function chooseBoothPose(pose: BoothPose): boolean {
@@ -201,8 +256,17 @@ export function readyBooth() {
 
 export function finishBooth(id: string) {
   const session = booth.get().session;
-  if (session?.id === id && session.phase === "countdown")
+  if (session?.id === id && session.phase === "countdown") {
+    if (session.partner) {
+      rememberClosedBooth(
+        closedSessions,
+        session.partner.id,
+        session.id,
+        Date.now(),
+      );
+    }
     update(session, { phase: "done" });
+  }
 }
 
 export function tickBooth(now: number) {
@@ -216,31 +280,58 @@ export function tickBooth(now: number) {
     closeBooth("The booth session ended.");
 }
 
-function receiveInvite(from: string, id: string, body: BodyShape) {
+function receiveInvite(
+  from: string,
+  id: string,
+  body: BodyShape,
+  getAppearance?: () => Appearance,
+) {
+  const now = Date.now();
+  if (isClosedBooth(closedSessions, from, id, now)) return;
   const { near, session } = booth.get();
   if (session?.id === id && session.partner?.id === from) return;
   const partner = partnerOf(from);
   if (!near || session || !partner) {
+    rememberClosedBooth(closedSessions, from, id, now);
     send(from, { k: "booth-cancel", id });
     return;
   }
+  const current = getAppearance?.();
+  const self = current
+    ? freezeAppearance(current.look, current.body)
+    : undefined;
   booth.set({
     open: true,
-    session: makeSession(id, "guest", "invite", { ...partner, body }),
+    session: makeSession(
+      id,
+      "guest",
+      "invite",
+      {
+        ...partner,
+        look: cloneLook(partner.look),
+        body: cleanBody(body),
+      },
+      self,
+    ),
     note: "",
   });
 }
 
-function receiveBooth(from: string, message: BoothMessage) {
+function receiveBooth(
+  from: string,
+  message: BoothMessage,
+  getAppearance?: () => Appearance,
+) {
   if (message.k === "booth-invite") {
-    receiveInvite(from, message.id, message.body);
+    receiveInvite(from, message.id, message.body, getAppearance);
     return;
   }
   const { near, session } = booth.get();
   if (
     !session ||
+    !session.partner ||
     session.id !== message.id ||
-    session.partner?.id !== from ||
+    session.partner.id !== from ||
     session.phase === "done"
   )
     return;
@@ -255,7 +346,8 @@ function receiveBooth(from: string, message: BoothMessage) {
     if (session.phase === "inviting")
       update(session, {
         phase: "posing",
-        partner: { ...partner, body: message.body },
+        // Keep the partner look frozen from invite time; only add the accepted body shape.
+        partner: { ...session.partner, body: cleanBody(message.body) },
         expires: Date.now() + BOOTH_TIMEOUT_MS,
       });
     return;
@@ -287,13 +379,13 @@ function receiveBooth(from: string, message: BoothMessage) {
 }
 
 /** Listen while the midway booth panel host is mounted, before a portrait is opened. */
-export function listenForBooth(): () => void {
+export function listenForBooth(getAppearance?: () => Appearance): () => void {
   const net = onlineSession();
   if (!net) return () => {};
   const offs = [
     net.on("game", ({ from, data }) => {
       const message = parseBooth(data);
-      if (message) receiveBooth(from, message);
+      if (message) receiveBooth(from, message, getAppearance);
     }),
     net.on("leave", (id) => {
       const session = booth.get().session;

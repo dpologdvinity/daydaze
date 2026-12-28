@@ -32,7 +32,9 @@ import {
   showClock,
   blackoutClock,
   stormClock,
+  themeFor,
 } from "./eventClocks.ts";
+import { THEMES, themeOfWeek } from "../../../game/events/fashionShow.ts";
 
 test("heistPreviewConfig defaults to slot 1000's escape heist", () => {
   const { slot, lead } = heistPreviewConfig("");
@@ -120,4 +122,23 @@ test("devStartEvent and devStartNight operate safely without window or location"
   const beforeNight = nightClock();
   devStartNight("latin-night");
   assert.ok(nightClock() >= beforeNight);
+});
+
+test("themeFor takes ?theme=<id> and otherwise the week's theme", () => {
+  const ms = Date.UTC(2026, 11, 28, 12);
+  assert.equal(themeFor("?theme=y2k", ms).id, "y2k");
+  assert.equal(themeFor("?theme=all-black", ms).id, "all-black");
+  // unknown or absent: the real rotation
+  assert.equal(themeFor("?theme=nope", ms), themeOfWeek(ms));
+  assert.equal(themeFor("", ms), themeOfWeek(ms));
+  assert.ok(THEMES.every((t) => themeFor(`?theme=${t.id}`, ms) === t));
+});
+
+test("themeFor turns over at Monday 00:00 UTC, so a room left open picks it up", () => {
+  const sunday = Date.UTC(2026, 11, 27, 23, 59, 59);
+  const monday = Date.UTC(2026, 11, 28, 0, 0, 0);
+  assert.notEqual(themeFor("", sunday).id, themeFor("", monday).id);
+  // a pinned ?theme= holds across the turnover
+  assert.equal(themeFor("?theme=y2k", sunday).id, "y2k");
+  assert.equal(themeFor("?theme=y2k", monday).id, "y2k");
 });

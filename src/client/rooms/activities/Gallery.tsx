@@ -32,6 +32,13 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { ImagePiece } from "../shared/ImagePiece.tsx";
+import { selectDisplayPots } from "../../../game/economy/consignSync.ts";
+import {
+  galleryPots,
+  listenForGalleryPots,
+  PEER_PLINTH_SPOTS,
+} from "../../net/galleryPots.ts";
+import { PotMesh } from "./pottery/PotMesh.tsx";
 import { usePaintingTexture } from "./gallery/painting.ts";
 import { buildGalleryShop, ceilingMaterial } from "./gallery/shop.ts";
 import { isMesh } from "../../world/guards.ts";
@@ -529,6 +536,30 @@ const VISITOR: Look = {
   shadow: "#3fe0d0",
 };
 
+/** Consigned pots shared by other players in Gallery 44, placed on small
+ * plinths along the west wall. */
+function PeerGalleryPots(): JSX.Element | null {
+  const { peers } = galleryPots.use();
+  const shown = useMemo(() => selectDisplayPots(peers), [peers]);
+  if (shown.length === 0) return null;
+  return (
+    <>
+      {shown.map(({ peerId, slot, piece }, i) => {
+        const spot = PEER_PLINTH_SPOTS[i];
+        if (!spot) return null;
+        return (
+          <group key={`${peerId}:${slot}`} position={[spot[0], 0, spot[1]]}>
+            <mesh geometry={PLINTH} material={WHITE} position-y={0.5} />
+            <group position-y={1} scale={0.42}>
+              <PotMesh clay={piece.pot.clay} color={piece.pot.glaze} />
+            </group>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * Gallery 44 on Gallery Row: a white cube under track lights, six drawn pieces
  * and nine paintings on the walls with their labels, a knot and a stack of spheres on plinths, an
@@ -539,6 +570,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
   const calm = useReducedMotion();
+  useEffect(() => listenForGalleryPots(), []);
   const atlas = useMemo(atlasTex, []);
   useEffect(() => () => atlas.dispose(), [atlas]);
   const room = useRoom(atlas);
@@ -662,6 +694,7 @@ export function Gallery({ onPick }: { onPick: PickHandler }): JSX.Element {
         </Suspense>
       </AssetBoundary>
       <OpenWall />
+      <PeerGalleryPots />
       <NeonText
         text="gallery 44"
         color="#ff2f9a"

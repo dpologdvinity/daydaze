@@ -1843,7 +1843,27 @@ const SHOTS: {
     query: "room=rooftop-bar&time=22:00&cam=5,3.2,9,2.6,1,4.3",
   },
   { name: "sugar-rush", query: "room=sugar-rush" },
+  // Sugar Rush's candy moon on its shelf over the west podium, from above and east of the dance floor, clear of the lollipops
+  {
+    name: "sugar-rush-moon",
+    query: "room=sugar-rush&quality=low&cam=-1.5,3.0,-2.5,-4.4,2.4,-5.7",
+  },
+  // the twisted ribbon tree in the north-east corner, from the dance floor
+  {
+    name: "sugar-rush-tree",
+    query: "room=sugar-rush&quality=low&cam=2.2,1.8,-1.2,5,1.3,-4.2",
+  },
   { name: "warehouse", query: "room=warehouse" },
+  // the Haunted House's astronomer's clock at the east end of the entry hall
+  {
+    name: "haunted-clock",
+    query: "room=haunted-house&quality=low&cam=3.5,1.7,4.4,6.25,1.3,1.4",
+  },
+  // the mirror transom on its lintel over the gap, from the entry hall
+  {
+    name: "haunted-transom",
+    query: "room=haunted-house&quality=low&cam=-3.5,1.7,4.8,-5.25,2.4,1.2",
+  },
   { name: "karaoke", query: "room=karaoke" },
   {
     // the songbook: a song from the blues shelf picked in the Loft's mic panel
@@ -2126,6 +2146,7 @@ const SHOTS: {
   { name: "yacht", query: "room=yacht" },
   { name: "courtside", query: "room=courtside" },
   { name: "catwalk", query: "room=catwalk" },
+  { name: "catwalk-theme", query: "room=catwalk&theme=y2k" },
   { name: "mermaid-cove", query: "room=mermaid-cove" },
   {
     name: "mermaid-cove-beach",
@@ -2634,6 +2655,14 @@ const SHOTS: {
     query: "room=skatepark&quality=low&cam=1.0,4.6,4.5,4.7,2.9,-3.3",
   },
   {
+    name: "catwalk-backstage",
+    query: "room=catwalk&quality=low&theme=y2k&cam=-3.5,2.4,-3,-7.4,1.0,-7.6",
+  },
+  {
+    name: "catwalk-rails",
+    query: "room=catwalk&quality=low&theme=y2k&cam=3,3.4,2,7.5,1,-7",
+  },
+  {
     name: "catwalk-trophy",
     query: "room=catwalk&quality=low&cam=-1.2,1.9,5.2,-7,1.0,7.6",
   },
@@ -3009,6 +3038,32 @@ const SHOTS: {
             onboarded: true,
             npcs: { "piercing:vix": { visits: 6, last: day - 20 } },
           }),
+        );
+      });
+      await page.reload();
+      await expect(page.locator(".bubble")).toBeVisible({ timeout: 150_000 });
+    },
+  },
+  // Sloane greets with this week's runway theme (a speech bubble naming Y2K)
+  {
+    name: "catwalk-sloane",
+    query: "room=catwalk&quality=low&theme=y2k&cam=2,2.4,4.8,4.6,1.5,7.6",
+    live: true,
+    act: async (page) => {
+      // the capture waits out 8 quiet seconds and the bubble lasts 6: keep it up
+      await page.addInitScript(() => {
+        const native = window.setTimeout.bind(window);
+        const slowBubble = (
+          handler: TimerHandler,
+          ms?: number,
+          ...args: unknown[]
+        ) => native(handler, ms === 6000 ? 600_000 : ms, ...args);
+        Reflect.set(window, "setTimeout", slowBubble);
+      });
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "daydaze-save-v1",
+          JSON.stringify({ name: "Dana", onboarded: true }),
         );
       });
       await page.reload();
@@ -4234,6 +4289,13 @@ const SHOTS: {
     name: "city-parade-float",
     query:
       "room=city&view=room&time=15:00&parade=60&at=-40,283&cam=-62,2.6,288,-10,2.2,283",
+    act: furnitureReady,
+  },
+  {
+    // the lead float's celestial trailer, side-on (held 60 s into a parade)
+    name: "city-parade-towed-float",
+    query:
+      "room=city&view=room&time=15:00&parade=60&at=-37,276&cam=-37,3.2,274,-37,2.2,283",
     act: furnitureReady,
   },
   {

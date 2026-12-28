@@ -181,12 +181,17 @@ function coordinate(value: unknown): value is number {
 export function normalizeYaw(yaw: number): number {
   return yaw - 2 * Math.PI * Math.ceil((yaw - Math.PI) / (2 * Math.PI));
 }
-/** Longest value of the `makeup` field: 26 catalog digits plus up to four
- * optional `|#rrggbb` RGB colors (blush, highlight, liner, lashes) is 58. */
-const MAX_MAKEUP_CODE = 64;
+/** Longest value of the `makeup` field: a wide code ("!" then two base-36
+ * digits for each of 35 catalogs) plus four `|#rrggbb` RGB colors (blush,
+ * highlight, liner, lashes) is 103; the limit leaves room for a few more
+ * catalogs. */
+export const MAX_MAKEUP_CODE = 112;
 /** Longest value of the `jewelry` field: 30 base chars plus up to 15 custom
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
 const MAX_JEWELRY_CODE = 352;
+/** Longest `face` code: 12 preset and slider digits, `~` and 20 fine letters,
+ * then two `|#rrggbb` iris colors is 49. */
+const MAX_FACE_CODE = 64;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
  * and values up to 48 (makeup up to 64, jewelry up to 352). */
 export function isLookShape(value: unknown): value is LookShape {
@@ -205,7 +210,9 @@ export function isLookShape(value: unknown): value is LookShape {
             ? MAX_JEWELRY_CODE
             : key === "makeup"
               ? MAX_MAKEUP_CODE
-              : 48),
+              : key === "face"
+                ? MAX_FACE_CODE
+                : 48),
     )
   );
 }

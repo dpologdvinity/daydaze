@@ -109,6 +109,13 @@ export function themeMatch(wear: Wear, theme: FashionTheme): number {
   return Math.min(1, score);
 }
 
+/** The two-word read of an outfit's match, for the card before a walk. */
+export function outfitRead(match: number): string {
+  if (match >= 0.75) return "On theme";
+  if (match >= 0.4) return "Half there";
+  return "Off theme";
+}
+
 /** Crowd vote tally for a Runway Walk. */
 export type Verdict = { slay: number; cute: number; voters: number };
 

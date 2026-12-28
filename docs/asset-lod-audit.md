@@ -202,3 +202,46 @@ The **High-quality models** toggle (`highDetail`) is exposed through
 Should `highDetail: true` enable the `-hi` doll and jewelry GLBs on Balanced
 (`high`) as well as Realistic (`ultra`) — or should `-hi` doll/jewelry stay
 `ultra`-only to limit memory and draw cost on Balanced?
+
+## City hobby source comparison
+
+The five shipped `public/models/city-hobbies/` props were compared with their
+[archived Sketchfab ZIPs](https://github.com/dpologdvinity/daydaze/tree/original-assets/sketchfab/city-hobbies-2026-12-24).
+Triangle counts come from the glTF primitives referenced by mesh nodes. Map
+sizes come from the original images and the images embedded in the high GLBs.
+
+| Prop           | Source triangles | High    | Medium | Low    | Source maps | High maps |
+| -------------- | ---------------- | ------- | ------ | ------ | ----------- | --------- |
+| Antique table  | 15,979           | 15,979  | 7,999  | 4,499  | 2K          | 2K        |
+| Driftwood      | 40,000           | 40,000  | 8,000  | 4,500  | 4K          | 2K        |
+| Baluster vase  | 149,999          | 149,999 | 34,999 | 15,998 | 4K          | 2K        |
+| Instant camera | 14,990           | 14,990  | 8,000  | 4,500  | 2K          | 2K        |
+| Telescope      | 3,232            | 3,232   | 3,232  | 3,232  | 1K          | 1K        |
+
+All five high models keep the source triangle count. The telescope fits the
+geometry budget at every level. Driftwood and vase each have three 4K source
+maps capped at 2K by `art/props/city-hobbies/build_prop.py`. For those two props,
+compare close views and measure GPU texture memory before changing the cap.
+
+## Hair texture twins (`-1k`, #1176)
+
+Near hair ships at its authored map size (`scripts/optimize-doll.sh` keeps it:
+bob 3600 px, slick-pony 4096 px). That is the file the `high` model detail
+wears, so the high and ultra tiers already get the sharpest maps. Left alone,
+the low detail would download and upload those too (about 200 MB of GPU
+texture memory for one bob). `node scripts/hair-low-textures.mjs` therefore
+writes `hair-<id>[-m]-1k.glb` for every near hair with a map over 1024 px (18
+styles, both builds): the same geometry with every map capped at 1024 px,
+never upscaled. `hairTextureUrl()` (`src/client/avatar/human/hairTexture.ts`)
+picks it when `useDetail()` is `low`; the far `-lo` twins are unchanged.
+Rerun the script after rebuilding the doll, and add a new style to
+`HAIR_WITH_LOW_TEXTURES` (a test checks the list against the files).
+
+Decoded GPU texture memory (with mipmaps), per hair:
+
+| Style      | high / ultra |   low |
+| ---------- | -----------: | ----: |
+| bob        |       208 MB | 27 MB |
+| slick-pony |        91 MB | 11 MB |
+| top-knot   |       112 MB | 32 MB |
+| puffs      |        53 MB | 21 MB |

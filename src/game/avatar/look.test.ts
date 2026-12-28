@@ -2,6 +2,8 @@
 // validateLook accepts valid combinations and rejects junk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+// the wire limit the room server enforces on a look's makeup code
+import { MAX_MAKEUP_CODE } from "../../net/networkProtocol.ts";
 import {
   browTuneOf,
   decodeBrowTune,
@@ -118,7 +120,9 @@ test("custom colors reject malformed values and leave skin catalog controlled", 
     }
     assert.equal(validateSwim({ ...DEFAULT_SWIM, color }), false);
   }
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), false);
+  // any RGB skin is fine; a non-color, non-catalog skin is not
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#123abc" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "tan" }), false);
   assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}|red`), null);
   assert.equal(decodeMakeup(`${encodeMakeup(DEFAULT_MAKEUP)}|red|`), null);
 });
@@ -180,7 +184,8 @@ test("validateLook rejects missing, extra and off-catalog fields", () => {
   const { lips: _lips, ...missing } = DEFAULT_LOOK;
   assert.equal(validateLook(missing), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hat: "beret" }), false);
-  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), false);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#000000" }), true);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, skin: "#00000" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, hairStyle: "mullet" }), false);
   assert.equal(validateLook({ ...DEFAULT_LOOK, outfitColor: 7 }), false);
   // Colors are shared across the wardrobe.
@@ -364,7 +369,7 @@ test("freckles and glasses ride in the makeup code; 6-digit codes still decode",
     glasses: "cat-eye" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   // a code from before freckles and glasses: the same makeup, none of either
   const old = code.slice(0, 6);
@@ -496,7 +501,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
     lipStyle: "ombre" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   assert.deepEqual(decodeMakeup(code.slice(0, 12)), {
     ...m,
@@ -509,7 +514,7 @@ test("lip liner and lip style ride at the end of the makeup code; 12-digit codes
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
-test("the longest makeup code fits the 48-character wire value", () => {
+test("the longest makeup code fits the wire value the protocol allows", () => {
   const code = encodeMakeup({
     ...DEFAULT_MAKEUP,
     blush: "#123456",
@@ -518,7 +523,7 @@ test("the longest makeup code fits the 48-character wire value", () => {
     contour: "chiseled",
     lashColor: "white",
   });
-  assert.ok(code.length <= 48, `${code.length} chars`);
+  assert.ok(code.length <= MAX_MAKEUP_CODE, `${code.length} chars`);
 });
 
 test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner and lash colors ride at the end of the makeup code; 16-digit codes still decode", () => {
@@ -540,7 +545,7 @@ test("lashes, cheek styles, bronzer, contour, aegyo sal, lower liner and liner a
     birthmark: "mole-lip-l" as const,
   };
   const code = encodeMakeup(m);
-  assert.equal(code.length, 26);
+  assert.equal(code.length, 35);
   assert.deepEqual(decodeMakeup(code), m);
   // a code saved before the choices: natural lashes, apples, classic
   // highlight, no bronzer and the soft contour every face wore
@@ -591,15 +596,15 @@ test("custom RGB eyeliner and mascara colors round-trip and stay backward compat
     lashColor: "#aabbcc",
   };
   const fullCode = encodeMakeup(allFour);
-  assert.ok(fullCode.length <= 64, `${fullCode.length} chars`);
+  assert.ok(fullCode.length <= MAX_MAKEUP_CODE, `${fullCode.length} chars`);
   assert.deepEqual(decodeMakeup(fullCode), allFour);
   assert.equal(validateLook({ ...DEFAULT_LOOK, makeup: fullCode }), true);
 
   // reject malformed 3- or 5-part color tails and invalid hex
-  assert.equal(decodeMakeup(`${code.slice(0, 26)}|#112233||#445566`), null);
-  assert.equal(decodeMakeup(`${code.slice(0, 26)}|||#xyz|`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 32)}|#112233||#445566`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 32)}|||#xyz|`), null);
   assert.equal(
-    decodeMakeup(`${code.slice(0, 26)}|#112233|#223344|#334455|#445566|`),
+    decodeMakeup(`${code.slice(0, 32)}|#112233|#223344|#334455|#445566|`),
     null,
   );
 });
@@ -903,9 +908,80 @@ test("additional glasses retain one character and round-trip through makeup", ()
   for (const { id } of GLASSES) {
     const makeup = { ...DEFAULT_MAKEUP, glasses: id };
     const code = encodeMakeup(makeup);
-    assert.equal(code.length, 26);
+    assert.equal(code.length, 35);
     assert.deepEqual(decodeMakeup(code), makeup);
     assert.ok(validateLook({ ...DEFAULT_LOOK, makeup: code }));
   }
   assert.equal(decodeMakeup(legacy.replace(/^./, "a")), null);
+});
+
+test("makeup digits are base 36, and a wide two-digit code lifts the cap past 36 options", () => {
+  const code = encodeMakeup(DEFAULT_MAKEUP);
+  // the liner catalog is full at ten: index 10 ("a") has no option yet, so
+  // it is rejected rather than wrapped
+  assert.equal(decodeMakeup(`a${code.slice(1)}`), null);
+  // uppercase and symbols never decode
+  assert.equal(decodeMakeup(`A${code.slice(1)}`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 1)}-${code.slice(2)}`), null);
+  // the glasses digit, the first past ten, still round-trips as a letter
+  const last = GLASSES[GLASSES.length - 1];
+  const m = { ...DEFAULT_MAKEUP, glasses: last.id };
+  assert.deepEqual(decodeMakeup(encodeMakeup(m)), m);
+  // a wide code ("!" then two digits a part) means the same as the narrow one
+  const wide = `!${[...encodeMakeup(m)].map((d) => `0${d}`).join("")}`;
+  assert.deepEqual(decodeMakeup(wide), m);
+  // a shorter wide code leaves the missing parts at their defaults
+  assert.deepEqual(decodeMakeup(wide.slice(0, 1 + 2 * 7)), {
+    ...m,
+    glasses: "none",
+  });
+  // odd length, an index past the catalog and a stray marker are malformed
+  assert.equal(decodeMakeup(wide.slice(0, -1)), null);
+  assert.equal(decodeMakeup(`!zz${wide.slice(3)}`), null);
+  assert.equal(decodeMakeup(`!!${wide.slice(2)}`), null);
+  // no catalog is past 36 yet, so codes stay narrow on the wire
+  assert.ok(!code.startsWith("!"));
+});
+
+test("redness, pigment and tan lines ride at the end of the makeup code; a 32-digit code has none", () => {
+  const m = {
+    ...DEFAULT_MAKEUP,
+    redness: "rosacea" as const,
+    pigment: "melasma" as const,
+    tanLines: "sunglasses" as const,
+  };
+  const code = encodeMakeup(m);
+  assert.equal(code.length, 35);
+  assert.equal(code.slice(32), "211");
+  assert.deepEqual(decodeMakeup(code), m);
+  // a code saved before the three parts: clear skin, no tan line
+  const old = decodeMakeup(code.slice(0, 32));
+  assert.equal(old?.redness, "none");
+  assert.equal(old?.pigment, "none");
+  assert.equal(old?.tanLines, "none");
+});
+
+test("a right eye color rides as a second | segment; codes without one keep both eyes alike", () => {
+  const two = { ...DEFAULT_FACE, eyeColorRight: "#3f7a4a" };
+  const code = encodeFace(two);
+  // the left eye wears a catalog color, so its segment is empty
+  assert.ok(code.endsWith("||#3f7a4a"), code);
+  assert.deepEqual(decodeFace(code), two);
+  const custom = { ...two, eyeColor: "#123abc" };
+  assert.deepEqual(decodeFace(encodeFace(custom)), custom);
+  // one eye: no right segment, no eyeColorRight key
+  assert.equal(
+    "eyeColorRight" in (decodeFace(encodeFace(DEFAULT_FACE)) ?? {}),
+    false,
+  );
+  // an empty left segment without a right color, a bad right color and a
+  // third segment are malformed
+  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}|`), null);
+  assert.equal(decodeFace(`${encodeFace(DEFAULT_FACE)}||green`), null);
+  assert.equal(decodeFace(`${code}|#000000`), null);
+  // the longest face code (every slider, two custom irises) fits its field
+  const full = Object.fromEntries(FACE_SLIDERS.map((s) => [s.id, 0.3]));
+  const longest = encodeFace({ ...custom, ...full });
+  assert.ok(longest.length <= 64, `${longest.length} chars`);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
 });

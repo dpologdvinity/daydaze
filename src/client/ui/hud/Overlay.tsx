@@ -380,7 +380,7 @@ const ROOM_HINTS: Record<RoomId, string> = {
   "mermaid-cove":
     "Mermaid Cove. The mermaids sing on the shells at the waterline: sing it back, one note longer each round. Or sit on a log and watch them swim.",
   catwalk:
-    "The Catwalk. Walk the runway for the judges: strut, pose and twirl as each cue's ring closes.",
+    "The Catwalk. Walk the runway for the judges: strut, pose and twirl as each cue's ring closes. Dress for this week's theme and the crowd rates your fit.",
   "open-water":
     "Seaside Swim. Wade in and swim out among the fish: click the water to swim there. Rent scuba gear at the dive shack, then swim into the red buoy to dive.",
   "reef-dive":

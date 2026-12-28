@@ -258,6 +258,28 @@ test("rebaseFightMoveTime tolerates bounded lag and advances stale timestamps st
   assert.equal(rebaseFightMoveTime(10_251, 9_500, serverNow, maxLag), null);
   assert.equal(rebaseFightMoveTime(9_800, 10_250, serverNow, maxLag), null);
   assert.equal(rebaseFightMoveTime(8_000, 10_000, serverNow, maxLag), null);
+  // Symmetric maxFuture tolerates join-snapshot clock skew where the sender's
+  // clock is ahead of the receiver's by more than 250 ms (#1627).
+  assert.equal(
+    rebaseFightMoveTime(10_589, 9_500, serverNow, maxLag, maxLag),
+    10_589,
+  );
+  assert.equal(
+    rebaseFightMoveTime(12_000, 9_500, serverNow, maxLag, maxLag),
+    12_000,
+  );
+  assert.equal(
+    rebaseFightMoveTime(12_001, 9_500, serverNow, maxLag, maxLag),
+    null,
+  );
+  assert.equal(
+    validFightMoveTime(10_589, 9_500, serverNow, maxLag, maxLag),
+    true,
+  );
+  assert.equal(
+    validFightMoveTime(12_001, 9_500, serverNow, maxLag, maxLag),
+    false,
+  );
 });
 
 test("delayed peer move rebased strictly past simulated converges across both peers", () => {

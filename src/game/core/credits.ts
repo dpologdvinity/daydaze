@@ -1328,7 +1328,7 @@ export const CREDITS: readonly {
         license: "Per Meshy terms for paid plans",
         url: "https://www.meshy.ai/terms-of-use",
         usedFor:
-          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, Mermaid Cove's coral gate, shell throne, wave fountain and pearl lanterns, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (the Vesper Hotel's copper-leaf canopy and catalpa roof planters, the Skydeck's roof pavilion and obsidian bloom), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), Little Manila's plaza (a capiz luminaire and a mango-leaf bandstand), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
+          "Generated for Daydaze: Filipino food, museum pieces, mangos, festival props, merch, paintings and posters, Mermaid Cove's coral gate, shell throne, wave fountain and pearl lanterns, and Starboard Marina's boardwalk gateway, sail monument, tide gauge and inshore catch trophy, the Glow Bowl trophy, Sugar Rush's twisted ribbon tree and candy moon (art/sugar-rush/), the Velvet Room's scalloped bar, crescent banquette and moon crown (art/velvet-room/), the amusement park's Starlight Coaster roof crest and queue portal, midway mango comet cart, Kiddie Land star signal and Starship marquee sculpture, the feather bar, star pergola, brass wall sculpture and sunburst fireplace of The Skylark, Jazz Club and Back Room, decor in the Starlight Galleria (a runway arch and halo pedestals), the Vinyl Vault (a sound crown), the Espresso Lab (a roaster) and Sucre (a ribbon counter), the decor of Petal & Stem, Thrift Temple and Rewind Video (botanical fan, clothing rail and laserdisc display), the waterfront (Beachside's conch showers and shell seats on the boardwalk deck, and Lagoon Links' black-pearl shell and copper shell cup), skyline B's towers (the Vesper Hotel's copper-leaf canopy and catalpa roof planters, the Skydeck's roof pavilion and obsidian bloom), Gallery 44's hanging mobile and sculpture, and the decor of Club Pulse, Orbit, The Violet Hour and La Noche (DJ booth, entry portal, light crown, lounge island, orrery pendant, vitrine and stage proscenium), the Haunted House's astronomer's clock and mirror transom (art/haunted-house/), and the trophy displays in Karaoke, the Speedway, the Boardwalk Arcade, Surf Shack, the Skatepark and the Catwalk, and the decor of Little Manila's venues (Kamayan Hall's bamboo proscenium, feast centerpiece and cook-off trophy, the Halo-Halo Haus facade crown and the Purple Pandesal window display), Little Manila's plaza (a capiz luminaire and a mango-leaf bandstand), and the East District streets (a patchwork canopy and a pointed awning on Little Manila's food street, the night market's moon gate and a lantern finial on the Jade Tea House roof), the Pride parade's celestial float towed behind the lead truck on the Beachside boardwalk (art/pride-parade-float/), and skyline A's rooftops and facades (the Arcade Square's botanical finials and celestial bay, the Glass Tower's orrery crown and comet spire, the Museo's moon glass cupola and terrace sundial, the Exchange Block's ziggurat and frieze); the textures of the barong, Filipiniana top, football jersey, track, bomber and varsity jackets, painted onto free closet garments (art/doll/blender/src/meshy/).",
       },
       {
         title: "Animated Flying Fluttering Butterfly Loop",
@@ -1666,7 +1666,7 @@ export const CREDITS: readonly {
         title: "Medical mouth protection",
         author: "Joel Palmius",
         license: "CC0 1.0",
-        url: "http://www.makehumancommunity.org/node/2369",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/masks01.html",
         usedFor:
           "Wearable medical face mask (`face-mask.glb`, `face-mask-m.glb`), fitted to both doll rigs (art/doll/blender/face_mask.py).",
       },
@@ -3906,11 +3906,11 @@ export const CREDITS: readonly {
           "Sidewalk hydrants, painted version without the chain, 0.75 m tall, simplified to about 1,500 triangles (art/street/build_real_shrubs.py).",
       },
       {
-        title: "Metal Trash Can",
-        author: "Poly Haven",
+        title: "Trashcan",
+        author: "Quaternius",
         license: "CC0 1.0",
-        url: "https://polyhaven.com/a/metal_trash_can",
-        usedFor: "Sidewalk bins, decimated to about 300 triangles.",
+        url: "https://poly.pizza/m/XSwahu252t",
+        usedFor: "Sidewalk bins, normalized to 0.95 m tall (739 triangles).",
       },
       {
         title: "Cash Register 01",
@@ -7816,6 +7816,101 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/5736/937454473/Male_pajamas2.mhclo",
         usedFor:
           "Pajama set, fitted to both doll rigs with a grayscale detail map for tinting.",
+      },
+      {
+        title: "Square Truss Straight Segment 21",
+        author: "akerStudio",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/f43719b6267645a587a9d3959b5f2d2b",
+        usedFor:
+          "Catwalk lighting rig: overhead truss over the runway (simplified to about 1.9k triangles, instanced).",
+      },
+      {
+        title: "STAGE LIGHTS",
+        author: "Maxime GUINARD",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/373fdaaa7fd94665b421c3a344cfbff5",
+        usedFor: "Catwalk stage lights hung from the overhead truss.",
+      },
+      {
+        title: "Glamour Vanity",
+        author: "Stuffin3D.com",
+        license: "CC0 1.0",
+        url: "https://sketchfab.com/3d-models/799a2d934d40437386f7619d55f3698a",
+        usedFor:
+          "Catwalk backstage vanity stations (simplified, with bulbs added in the scene).",
+      },
+      {
+        title: "Rolling garment rail",
+        author: "Horrd",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/10f8b7382551429c98dd2b97c9f1b4cf",
+        usedFor: "Catwalk backstage garment rails (simplified).",
+      },
+      {
+        title: "CC0 - Shirt On Hanger",
+        author: "plaggy",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/846d8f285fcb426498033ae67aee2d10",
+        usedFor:
+          "Shirts hung on the Catwalk garment rails, tinted per instance.",
+      },
+      {
+        title: "Arno_Blush_Velvet_Sofa_HP",
+        author: "Vitor.GomesPT",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/ef3832963ab24d129ec88fd4cac4818f",
+        usedFor: "Catwalk back-row seating (simplified).",
+      },
+      {
+        title: "Chandelier",
+        author: "Mikhail Kadilnikov",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/7058eec02b434b9e8f3ffe3ec0f93083",
+        usedFor: "Catwalk chandeliers (shade recolored gold in the scene).",
+      },
+      {
+        title: "cinema camera with simple tripod",
+        author: "SILVER KEY",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/1268b1dafe1c4aafb25e0d6be044da0b",
+        usedFor:
+          "Catwalk press cameras on tripods (materials merged into a palette).",
+      },
+      {
+        title: "Mannequin (1900s): M size",
+        author: "Aleksei Moskvin",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/edce03ca9ee8410b8e0485504597389b",
+        usedFor: "Catwalk backstage dress form.",
+      },
+      {
+        title: "1900 dress form",
+        author: "Aleksei Moskvin",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/6353b94707ae4e799509364efb4480c1",
+        usedFor: "Catwalk backstage dress form (simplified).",
+      },
+      {
+        title: "Mannequin Female",
+        author: "SketchPunk",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/5e9898a1ac2048d89fbcdfdb55f8c6b0",
+        usedFor: "Catwalk lobby mannequins (baked static, simplified).",
+      },
+      {
+        title: "March bouquet 2017",
+        author: "SCADL & Co",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/71541f1c55ea47c19eadc49a1fea90bc",
+        usedFor: "Catwalk lobby flower tables (simplified).",
+      },
+      {
+        title: "Stand mirror",
+        author: "Jones Studio",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/908260e1319b47f5a9ffa60d4a9544f4",
+        usedFor: "Catwalk lobby standing mirror.",
       },
     ],
   },

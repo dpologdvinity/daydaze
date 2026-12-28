@@ -12,7 +12,7 @@
 // smoke is on), a src/ file none loaded and no importer vouches for, a file a
 // spec outside the selection imports, and test infrastructure (e2e/, the
 // Playwright configs and workflow). Four things narrow it: a new src/ module
-// runs the tests of the modules that import it; an edited client or dream-city
+// runs the tests of the modules that import it; an edited client or real-city
 // spec runs its own tests; a file the app mounts for every test but few
 // exercise (src/{client,game}/city/) runs a smoke set of the tests that load
 // most of the city; and unmapped public/models/doll/, public/doll/, and

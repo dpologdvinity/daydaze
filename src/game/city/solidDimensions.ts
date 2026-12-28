@@ -58,8 +58,8 @@ export const FURNITURE_SOLIDS: Readonly<Record<FurnitureKind, SolidDim>> = {
   },
   trashcan: {
     kind: "obb",
-    hx: 0.913,
-    hz: 0.313,
+    hx: 0.262,
+    hz: 0.342,
     height: 0.95,
     climbable: true,
     role: "solid",

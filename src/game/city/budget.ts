@@ -175,6 +175,7 @@ export const MODEL_COST: Readonly<
   "meshy/street/bus-stop-sign": { tris: 411, parts: 1 },
   "meshy/street/cobra-light-lo": { tris: 250, parts: 1 },
   "meshy/street/dumpster-lo": { tris: 348, parts: 1 },
+  "meshy/street/fire-escape-lo": { tris: 350, parts: 1 },
   "meshy/street/food-truck-lo": { tris: 360, parts: 1 },
   "meshy/street/fruit-stand-lo": { tris: 1766, parts: 1 },
   "meshy/street/halal-cart-lo": { tris: 350, parts: 1 },
@@ -205,10 +206,11 @@ export const MODEL_COST: Readonly<
   "meshy/street/vendor-table-lo": { tris: 349, parts: 1 },
   "meshy/street/water-tank-lo": { tris: 346, parts: 1 },
   "meshy/street/wifi-kiosk-lo": { tris: 350, parts: 1 },
+  "meshy/street/window-ac": { tris: 258, parts: 1 },
   "meshy/beachside/beachside-conch-shower": { tris: 7158, parts: 2 },
   "meshy/beachside/beachside-shell-seat": { tris: 7258, parts: 2 },
   "street/hydrant-lo": { tris: 636, parts: 1 },
-  "street/trashcan": { tris: 249, parts: 2 },
+  "street/trashcan": { tris: 739, parts: 2 },
   "street/bench": { tris: 350, parts: 2 },
   "street/boardbench": { tris: 350, parts: 2 },
   "street/mailbox": { tris: 240, parts: 1 },
@@ -520,7 +522,7 @@ export function meshyStreetCost(
   let triangles = 0;
   const byModel: Record<string, number> = {};
   for (const prop of props) {
-    if (prop.highOnly || prop.live) continue;
+    if (prop.highOnly) continue;
     let n = 0;
     for (const s of prop.spots)
       if (

@@ -1,7 +1,7 @@
 // The Catwalk room: a runway show with a seated audience and judges, run on
 // the timed program in `game/events/catwalk.ts`.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   AUDIENCE,
@@ -23,6 +23,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";
+import { CatwalkDressing } from "./catwalk/Dressing.tsx";
 import { runway } from "./catwalk/session.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
@@ -32,6 +33,7 @@ import { GOLD } from "../shared/materials.ts";
 import { Prop } from "../shared/Prop.tsx";
 import { TrophyPlinth } from "../shared/TrophyPlinth.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
+import { themeNow } from "../../city/events/eventClocks.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
 // velvet-draped walls, a lacquered judges' table
@@ -357,6 +359,17 @@ function TrophyDisplay({ beam }: { beam: THREE.Material }) {
   );
 }
 
+/** The Catwalk's theme label, re-read each minute so a room left open across
+ * Monday 00:00 UTC (when the weekly theme turns over) names the new one. */
+function useThemeLabel(): string {
+  const [label, setLabel] = useState(() => themeNow().label);
+  useEffect(() => {
+    const id = window.setInterval(() => setLabel(themeNow().label), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return label;
+}
+
 export function Catwalk({
   onPick,
   player,
@@ -365,6 +378,12 @@ export function Catwalk({
   player: Player;
 }) {
   const dressing = useMemo(buildDressing, []);
+  // Sloane names this week's theme (or the ?theme= override) in her lines
+  const themeLabel = useThemeLabel();
+  const context = useMemo(
+    () => ({ ...CONTEXT, theme: themeLabel }),
+    [themeLabel],
+  );
   const led = useMemo(
     () =>
       new THREE.MeshBasicMaterial({ color: hdr(PINK, 3), toneMapped: false }),
@@ -440,10 +459,6 @@ export function Catwalk({
           <mesh position-y={HEIGHT / 2 + 0.3} material={beam}>
             <coneGeometry args={[1.3, HEIGHT - 0.6, 20, 1, true]} />
           </mesh>
-          <mesh position-y={HEIGHT - 0.4}>
-            <cylinderGeometry args={[0.18, 0.24, 0.4, 10]} />
-            <meshStandardMaterial color="#1c1424" metalness={0.6} />
-          </mesh>
         </group>
       ))}
       {/* the walls, backstage's curtain and its LED arch */}
@@ -485,7 +500,7 @@ export function Catwalk({
         width={6}
         k={3.4}
         flicker
-        position={[0, 5, FLOOR_BOUNDS.z0 + 0.06]}
+        position={[0, 6.2, FLOOR_BOUNDS.z0 + 0.06]}
       />
       {/* the judges' table, a pink strip down its front, and the judges */}
       <mesh position={[0, 0.38, (JUDGES.z0 + JUDGES.z1) / 2]}>
@@ -538,6 +553,7 @@ export function Catwalk({
         </group>
       ))}
       <TrophyDisplay beam={beam} />
+      <CatwalkDressing looks={CROWD_LOOKS} />
       <Flashes />
       <TalkingNpc
         name="Sloane"
@@ -547,8 +563,9 @@ export function Catwalk({
         at={[4.6, 0, 7.6]}
         rot={-Math.PI / 2}
         seed={330}
-        greet
-        context={CONTEXT}
+        greet="runway-theme"
+        situation="runway-theme"
+        context={context}
       />
       <RunwayShow player={player} />
     </>

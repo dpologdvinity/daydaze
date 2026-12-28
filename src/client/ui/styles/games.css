@@ -589,6 +589,20 @@
   color: #ff5c5c;
 }
 
+/* The Runway Walk's theme banner and result lines under the routine card. */
+.routine-theme,
+.routine-result {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.routine-result strong {
+  font-size: 18px;
+}
+
 /* The floor routine's cue: a ring closing on a target. */
 .routine-cue {
   position: relative;

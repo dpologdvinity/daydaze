@@ -17,6 +17,7 @@ import {
   NATURAL_LIMBS,
   NO_PIERCINGS,
   decodeFace,
+  decodeMakeup,
   encodeFace,
   FACE_SLIDERS,
   encodeLimbs,
@@ -120,8 +121,13 @@ test("look shapes are plain string records with bounded keys and values", () => 
     { ...full, extra: "v" },
   ])
     assert.equal(isLookShape(value), false);
-  // the longest makeup code (26 digits and two RGB colors) is 42 chars
-  assert.equal(isLookShape({ makeup: "m".repeat(42) }), true);
+  // the longest makeup code (a wide code: "!", 52 digits, four RGB colors)
+  // is 85 chars; anything longer is not a code
+  assert.equal(isLookShape({ makeup: "m".repeat(85) }), true);
+  // the longest face code (two iris colors) is 49 chars
+  assert.equal(isLookShape({ face: "f".repeat(49) }), true);
+  assert.equal(isLookShape({ face: "f".repeat(65) }), false);
+  assert.equal(isLookShape({ makeup: "m".repeat(113) }), false);
 });
 
 test("a look with every optional field is valid and fits the wire limit (client and server share both checks)", () => {
@@ -429,6 +435,14 @@ test("a face with every slider set and a custom iris color is a valid look field
   assert.deepEqual(decodeFace(code), face);
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: code }), true);
   assert.equal(isLookShape({ ...DEFAULT_LOOK, face: `${code}${code}` }), false);
+});
+
+test("the longest valid wide makeup code (every catalog, four custom colors) fits the wire limit", () => {
+  const catalogs = encodeMakeup(DEFAULT_MAKEUP).length;
+  const code = `!${"00".repeat(catalogs)}${"|#112233".repeat(4)}`;
+  assert.ok(code.length > 96, "past the old 96-char limit");
+  assert.ok(decodeMakeup(code) !== null, "decodes");
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, makeup: code }), true);
 });
 
 test("makeup with all four custom RGB colors is a valid look field", () => {

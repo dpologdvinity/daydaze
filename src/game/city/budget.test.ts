@@ -166,6 +166,15 @@ const LOW_TIER_TARGET = { drawCalls: 250, triangles: 600_000 } as const;
 // Interim measured static baselines after merging WalkInShells proxy meshes
 // and dropping unused cityDream.set (#1629). Kept separate from LOW_TIER_TARGET
 // so regressions fail now and these ceilings tighten as follow-ups land.
+// Measured peaks on the grids below (2026-12-28), so the headroom is visible:
+//   street grid (32 m): 325 draw calls at [240, -256], 684,282 triangles at
+//     [80, 0], against the 332 / 695k cap below;
+//   overview grid (48 m): 312 draw calls at [48, 16], 810,263 triangles at
+//     [144, 16], against the 320 / 820k cap below.
+// Only the plan street at [-144, 0] (236 calls, 442,643 triangles) is held to
+// LOW_TIER_TARGET itself; nothing on the grids is, until #1629 lands. A cap
+// needs raising only when a real cost goes up: lower it in the same change
+// whenever a cut brings a peak down.
 const INTERIM_STREET_CAP = { drawCalls: 332, triangles: 695_000 } as const;
 const INTERIM_OVERVIEW_CAP = { drawCalls: 320, triangles: 820_000 } as const;
 
@@ -270,7 +279,9 @@ test("the park's zoomed-out view prices its walkers, wildlife and dogs, and stay
   assert.ok(cost.drawCalls <= 345, `${cost.drawCalls} draw calls`);
 });
 
-test("the plan's densest street still meets LOW_TIER_TARGET", () => {
+// [-144, 0] is a plan street that meets the real target, not the grid's peak
+// (those are the interim caps above), so this guards that one spot from drift.
+test("the plan street at [-144, 0] still meets LOW_TIER_TARGET", () => {
   const cost = lowTierCost([-144, 0]);
   assert.ok(
     cost.drawCalls <= LOW_TIER_TARGET.drawCalls,
@@ -584,6 +595,45 @@ test("every street prop the low tier draws has a costed model", () => {
     const model = streetPropModel(p);
     assert.ok(MODEL_COST[model], model);
   }
+});
+
+test("live facade props (window-ac, fire-escape) are priced from their attached spots", () => {
+  const spot = { x: 0, y: 2, z: 0, yaw: 0 };
+  const far = { x: LOW_RANGE + 1, y: 2, z: 0, yaw: 0 };
+  const empty = meshyStreetCost(
+    [0, 0],
+    [
+      { file: "window-ac", height: 0.42, spots: [], live: "ac" },
+      { file: "fire-escape", height: 3.6, spots: [], live: "escape" },
+    ],
+  );
+  assert.deepEqual(empty, { drawCalls: 0, triangles: 0, byModel: {} });
+
+  const ac = MODEL_COST["meshy/street/window-ac"];
+  const esc = MODEL_COST["meshy/street/fire-escape-lo"];
+  assert.ok(ac, "window-ac cost");
+  assert.ok(esc, "fire-escape-lo cost");
+  const priced = meshyStreetCost(
+    [0, 0],
+    [
+      { file: "window-ac", height: 0.42, spots: [spot, spot, far], live: "ac" },
+      {
+        file: "fire-escape",
+        height: 3.6,
+        spots: [spot, far],
+        live: "escape",
+        lift: -2.6,
+      },
+    ],
+  );
+  assert.deepEqual(priced, {
+    drawCalls: ac.parts + esc.parts,
+    triangles: 2 * ac.tris + esc.tris,
+    byModel: {
+      "meshy/street/window-ac": 2 * ac.tris,
+      "meshy/street/fire-escape-lo": esc.tris,
+    },
+  });
 });
 
 test("full-detail transit fixtures fit the interim low-tier baseline when the player is nearby", () => {
