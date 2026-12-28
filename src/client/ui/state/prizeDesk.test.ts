@@ -10,9 +10,14 @@ import {
   prizeDesk,
 } from "./prizeDesk.ts";
 
+/** Other test files share this process and may leave a card or score behind. */
+const clean = () =>
+  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
+
 test("a finished game queues a score and turns it into a prize with rewards", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
+  clean();
 
   const prize = prizeFor("bowling", 180, 150);
   const started = performance.now();
@@ -32,6 +37,7 @@ test("a finished game queues a score and turns it into a prize with rewards", (t
 test("dismissing a prize and posting another clears the previous account note", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
+  clean();
 
   postPrize(prizeFor("bowling", 180), 30, 15);
   prizeDesk.set({ note: "Saved to your account." });
@@ -50,7 +56,7 @@ test("dismissing a prize and posting another clears the previous account note", 
 test("two scores handed in together are both paid at once, one card after the other", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
-  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
+  clean();
 
   award("runway", 9);
   award("fit-check", 80);
@@ -82,7 +88,7 @@ test("two scores handed in together are both paid at once, one card after the ot
 test("a score that earns nothing lets the next queued one through", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
-  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
+  clean();
 
   award("runway", 0);
   award("fit-check", 50);
@@ -95,7 +101,7 @@ test("a score that earns nothing lets the next queued one through", (t) => {
 test("a hobby card posted mid-queue leaves the pending scores alone", (t) => {
   const original = prizeDesk.get();
   t.after(() => prizeDesk.set(original));
-  prizeDesk.set({ pending: null, shown: null, queue: [], later: [] });
+  clean();
 
   award("runway", 9);
   award("fit-check", 80);
