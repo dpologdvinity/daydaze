@@ -439,21 +439,33 @@ function paintScar(
   marks: Marks,
   skin: readonly number[],
   makeup: Makeup,
+  brow: BrowDesign,
 ) {
-  const { lEye, mouthL } = marks;
+  const { mouthL } = marks;
   if (makeup.scar === "none") return;
   {
-    const pale = mixRgb(skin, [255, 236, 226], 0.55);
-    const edge = skin.map((v) => v * 0.8);
+    // healed scar tissue: no hair, no pigment marks, lighter than the skin
+    // around it and pinkish on fair skin (where plain cream would vanish);
+    // the darker edge is the small step where the skin dips
+    const deep = Math.max(0, Math.min(1, (200 - skin[0]) / 110));
+    const pale = mixRgb(
+      mixRgb(skin, [255, 236, 226], 0.55),
+      [238, 168, 160],
+      0.3 * (1 - deep),
+    );
+    const edge = skin.map((v) => v * 0.72);
+    const [bx, by] = browPoint(marks.lLidUpper, brow, 0.62);
     const lines: Record<
       Exclude<Makeup["scar"], "none">,
       [number, number, number, number]
     > = {
+      // through the brow's center line a little past its arch, long enough
+      // to clear the hairs on both sides whatever the brow's thickness
       brow: [
-        lEye[0] + 0.028,
-        lEye[1] - 0.085,
-        lEye[0] + 0.034,
-        lEye[1] - 0.064,
+        bx - 0.002,
+        by - brow.thickness * 0.7 - 0.004,
+        bx + 0.004,
+        by + brow.thickness * 0.7 + 0.004,
       ],
       cheek: [
         marks.lCheek[0] - 0.035,
@@ -465,21 +477,26 @@ function paintScar(
       lip: [0.512, mouthL[1] - 0.026, 0.514, mouthL[1] - 0.008],
     };
     const [x0, y0, x1, y1] = lines[makeup.scar];
+    const line = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.moveTo((x0 + dx) * SIZE, (y0 + dy) * SIZE);
+      ctx.lineTo((x1 + dx) * SIZE, (y1 + dy) * SIZE);
+      ctx.stroke();
+    };
     ctx.save();
     ctx.lineCap = "round";
+    // bare skin first: a scar through the brow has no hairs on it
+    ctx.filter = "blur(0.6px)";
+    ctx.strokeStyle = rgba(skin, 1);
+    ctx.lineWidth = 0.007 * SIZE;
+    line(0, 0);
     ctx.filter = "blur(0.8px)";
-    ctx.strokeStyle = rgba(edge, 0.45);
+    ctx.strokeStyle = rgba(edge, 0.6);
+    ctx.lineWidth = 0.0045 * SIZE;
+    line(0.0015, 0.0012);
+    ctx.strokeStyle = rgba(pale, 0.85);
     ctx.lineWidth = 0.0035 * SIZE;
-    ctx.beginPath();
-    ctx.moveTo((x0 + 0.0015) * SIZE, (y0 + 0.001) * SIZE);
-    ctx.lineTo((x1 + 0.0015) * SIZE, (y1 + 0.001) * SIZE);
-    ctx.stroke();
-    ctx.strokeStyle = rgba(pale, 0.8);
-    ctx.lineWidth = 0.003 * SIZE;
-    ctx.beginPath();
-    ctx.moveTo(x0 * SIZE, y0 * SIZE);
-    ctx.lineTo(x1 * SIZE, y1 * SIZE);
-    ctx.stroke();
+    line(0, 0);
     ctx.restore();
   }
 }
@@ -770,6 +787,24 @@ function paintLowerLiner(
   ctx.restore();
 }
 
+/** A point on the brow's center line, `t` from the inner end (0) to the tail
+ * (1): from just above the inner corner, arching, past the outer end. Shared
+ * by the brow painter and the scar that cuts through the brow. */
+function browPoint(
+  lid: readonly [number, number][],
+  shape: BrowDesign,
+  t: number,
+): [number, number] {
+  const inner = lid[0];
+  const outer = lid[lid.length - 1];
+  const out = Math.sign(outer[0] - inner[0]) || 1;
+  const reach = shape.reach ?? 1;
+  const x =
+    inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
+  const lidY = inner[1] + (outer[1] - inner[1]) * t;
+  return [x, lidY - browRise(shape, t)];
+}
+
 function paintBrow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -784,13 +819,7 @@ function paintBrow(
   const outer = lid[n - 1];
   const out = Math.sign(outer[0] - inner[0]) || 1;
   // brow line: from just above the inner corner, arching, past the outer end
-  const reach = shape.reach ?? 1;
-  const pt = (t: number): [number, number] => {
-    const x =
-      inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
-    const lidY = inner[1] + (outer[1] - inner[1]) * t;
-    return [x, lidY - browRise(shape, t)];
-  };
+  const pt = (t: number) => browPoint(lid, shape, t);
   ctx.save();
   ctx.lineCap = "round";
   // soft fill under the hairs
@@ -1420,7 +1449,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
   paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
   paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
-  paintScar(ctx, marks, skin, makeup);
+  paintScar(ctx, marks, skin, makeup, brow);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 
