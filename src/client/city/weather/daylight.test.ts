@@ -16,6 +16,7 @@ import {
   useServiceStatus,
   devDaySeconds,
   devWeatherReading,
+  formatServiceHour,
   serviceIsOpen,
   serviceStatus,
   setDevHour,
@@ -108,6 +109,13 @@ test("devWeatherReading maps clear, rain, storm, and snow overrides", () => {
   assert.equal(snow.rain, 1);
   assert.equal(snow.storm, 0);
   assert.equal(snow.kind, "snow");
+});
+
+test("formatServiceHour formats midnight, morning, noon, and evening hours", () => {
+  assert.equal(formatServiceHour(0), "12 AM");
+  assert.equal(formatServiceHour(8), "8 AM");
+  assert.equal(formatServiceHour(12), "12 PM");
+  assert.equal(formatServiceHour(17), "5 PM");
 });
 
 test("service status follows the city date and the live hour pin", (t) => {

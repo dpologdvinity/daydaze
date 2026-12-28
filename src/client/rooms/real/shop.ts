@@ -270,10 +270,13 @@ export function spineTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Unit book, base-centered on y = 0, front on +z. Only the faces a shopper
- * can see are kept: front, top and both sides (8 triangles, not 12). */
-const SPINE_GEO = (() => {
-  const g = BOX.clone().translate(0, 0.5, 0);
+/** Builds a unit book base-centered on y = 0 with its front on +z. Drops
+ * hidden bottom and back faces (BoxGeometry groups 3 and 5) when indexed,
+ * leaving non-indexed geometry intact. */
+export function buildSpineGeometry(
+  source: THREE.BufferGeometry,
+): THREE.BufferGeometry {
+  const g = source.clone().translate(0, 0.5, 0);
   const index = g.getIndex();
   if (!index) return g;
   // BoxGeometry draws +x, -x, +y, -y, +z, -z as groups 0 to 5; keep 0, 1, 2, 4
@@ -285,7 +288,11 @@ const SPINE_GEO = (() => {
   g.setIndex(keep);
   g.clearGroups();
   return g;
-})();
+}
+
+/** Unit book, base-centered on y = 0, front on +z. Only the faces a shopper
+ * can see are kept: front, top and both sides (8 triangles, not 12). */
+const SPINE_GEO = buildSpineGeometry(BOX);
 
 /** One instanced mesh for every book or record in `slots`: a single draw
  * call, each its own size, color and lean. `palette` indexes `Spine.color`. */
@@ -585,7 +592,7 @@ export function bigPlant(
     kit.piece(
       "matte",
       LEAF,
-      greens[i % greens.length] ?? "#3f7a45",
+      greens[i % greens.length],
       [
         x + Math.cos(a) * r,
         pd * 0.8 + (h - pd * 0.8) * (0.35 + t * 0.65),

@@ -9,6 +9,8 @@ export const BOOTH_APPROACH: Vec2 = [-7.9, -7.4];
 export const COUNTDOWN_MS = 3000;
 export const POSE_SEND_INTERVAL_MS = 600;
 export const BOOTH_TIMEOUT_MS = 60_000;
+export const CLOSED_SESSION_TTL_MS = 5 * 60_000;
+export const MAX_CLOSED_SESSIONS = 64;
 export const BOOTH_PLACE = "Amusement Park Photo Booth";
 export const BOOTH_POSES = [
   { id: "pose-relaxed", label: "Relaxed" },
@@ -88,4 +90,46 @@ export function changedPose(
 
 export function shutterDue(at: number | null, now: number): boolean {
   return at !== null && now >= at;
+}
+
+/** Build a stable key scoping a session ID to the sending peer. */
+export function boothSessionKey(from: string, id: string): string {
+  return `${from}\0${id}`;
+}
+
+function pruneClosedBooths(closed: Map<string, number>, now: number): void {
+  for (const [key, expires] of closed) {
+    if (now >= expires) closed.delete(key);
+  }
+}
+
+/** Remember a declined, cancelled, rejected, or completed session ID with bounded retention. */
+export function rememberClosedBooth(
+  closed: Map<string, number>,
+  from: string,
+  id: string,
+  now: number,
+): void {
+  pruneClosedBooths(closed, now);
+  const key = boothSessionKey(from, id);
+  // Refresh insertion order so eviction drops the oldest entry first.
+  closed.delete(key);
+  closed.set(key, now + CLOSED_SESSION_TTL_MS);
+  while (closed.size > MAX_CLOSED_SESSIONS) {
+    const oldest = closed.keys().next().value;
+    if (oldest === undefined) break;
+    closed.delete(oldest);
+  }
+}
+
+/** Return true when a delayed invitation matches a recently closed session. */
+export function isClosedBooth(
+  closed: Map<string, number>,
+  from: string,
+  id: string,
+  now: number,
+): boolean {
+  pruneClosedBooths(closed, now);
+  const expires = closed.get(boothSessionKey(from, id));
+  return expires !== undefined && now < expires;
 }
