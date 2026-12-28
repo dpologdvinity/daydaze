@@ -485,4 +485,179 @@ assert np.allclose(key_delta(cover_body, "cover_posed"), posed_expected, atol=1e
 for obj in (cover_body, cover_top, flipped_top, flipped_bottom):
     bpy.data.objects.remove(obj, do_unlink=True)
 
+# Thigh-high clearance: leg_rays follows UpLeg -> Leg horizontally above the
+# knee instead of clamping ray origins at the knee joint.
+thigh_bones = {
+    "mixamorig:LeftUpLeg": SimpleNamespace(head_local=(0.12, 0.0, 0.90)),
+    "mixamorig:LeftLeg": SimpleNamespace(head_local=(0.18, 0.0, 0.50)),
+    "mixamorig:LeftFoot": SimpleNamespace(head_local=(0.18, 0.0, 0.07)),
+    "mixamorig:RightUpLeg": SimpleNamespace(head_local=(-0.12, 0.0, 0.90)),
+    "mixamorig:RightLeg": SimpleNamespace(head_local=(-0.18, 0.0, 0.50)),
+    "mixamorig:RightFoot": SimpleNamespace(head_local=(-0.18, 0.0, 0.07)),
+}
+pts = np.array([[0.25, -0.10, 0.70], [0.25, 0.0, 0.02]])
+origs, rads, unit_rays = outfits.leg_rays(thigh_bones, pts)
+assert np.allclose(origs[0], [0.15, 0.0, 0.70], atol=1e-6), f"thigh ray not interpolated horizontally: {origs[0]}"
+assert np.allclose(origs[1], [0.18, 0.0, 0.02], atol=1e-6), f"foot ray not clamped to ankle XY: {origs[1]}"
+assert np.allclose(unit_rays[:, 2], 0.0, atol=1e-6), f"leg_rays are not horizontal: {unit_rays}"
+
+# clear_boot_points pushes sparse garment faces out past a localized boot peak
+# that misses every garment vertex (including with oblique vertex rays), and
+# validates the resulting face surface directly.
+skirt = quad_grid("Bottom_mini", (0.05, 0.30), (0.60, 0.90), y=-0.05, keys=False)
+skirt_co = np.array([v.co[:] for v in skirt.data.vertices])
+skirt_faces = [tuple(p.vertices) for p in skirt.data.polygons]
+_, _, skirt_rays = outfits.leg_rays(thigh_bones, skirt_co)
+boot_peak = np.array([[0.18, -0.07, 0.75], [0.18, -0.20, 0.50]])  # peak pokes 2 cm out; lower point is below hem
+pushed = outfits.clear_boot_points(skirt_co, skirt_rays, np.zeros(len(skirt_co)), skirt_faces, boot_peak, thigh_bones)
+new_skirt = skirt_co + skirt_rays * pushed[:, None]
+skirt_bvh = BVHTree.FromPolygons([tuple(p) for p in new_skirt], skirt_faces)
+peak_orig, peak_rad, peak_ray = outfits.leg_rays(thigh_bones, boot_peak[:1])
+peak_hit = skirt_bvh.ray_cast(tuple(peak_orig[0]), tuple(peak_ray[0]), peak_rad[0] + 0.05)
+assert peak_hit[0] is not None and peak_hit[3] >= peak_rad[0] + outfits.OVER_SHOE - 0.001, (
+    f"final face did not clear boot peak: dist={peak_hit[3]} need={peak_rad[0] + outfits.OVER_SHOE}"
+)
+# Oblique vertex rays still achieve the requested final-surface clearance.
+oblique_rays = np.tile(np.array([0.75, -np.sqrt(1 - 0.75**2), 0.0]), (len(skirt_co), 1))
+oblique_push = outfits.clear_boot_points(
+    skirt_co, oblique_rays, np.zeros(len(skirt_co)), skirt_faces, boot_peak[:1], thigh_bones
+)
+oblique_skirt = skirt_co + oblique_rays * oblique_push[:, None]
+oblique_bvh = BVHTree.FromPolygons([tuple(p) for p in oblique_skirt], skirt_faces)
+oblique_hit = oblique_bvh.ray_cast(tuple(peak_orig[0]), tuple(peak_ray[0]), peak_rad[0] + 0.05)
+assert oblique_hit[0] is not None and oblique_hit[3] >= peak_rad[0] + outfits.OVER_SHOE - 0.001, (
+    f"oblique vertex rays fell short of requested clearance: dist={oblique_hit[3]} need={peak_rad[0] + outfits.OVER_SHOE}"
+)
+# Boot faces spanning from below z_min to above z_max are sampled even when
+# none of their vertices fall inside the garment's vertical range.
+span_boot_co = np.array([[0.16, -0.08, 0.40], [0.20, -0.08, 0.40], [0.18, -0.08, 1.05]])
+span_boot_faces = [(0, 1, 2)]
+span_push = outfits.clear_boot_points(
+    skirt_co, skirt_rays, np.zeros(len(skirt_co)), skirt_faces, span_boot_co, thigh_bones, boot_faces=span_boot_faces
+)
+span_skirt = skirt_co + skirt_rays * span_push[:, None]
+span_bvh = BVHTree.FromPolygons([tuple(p) for p in span_skirt], skirt_faces)
+span_probe = np.array([[0.18, -0.08, 0.75]])
+sp_orig, sp_rad, sp_ray = outfits.leg_rays(thigh_bones, span_probe)
+sp_hit = span_bvh.ray_cast(tuple(sp_orig[0]), tuple(sp_ray[0]), sp_rad[0] + 0.05)
+assert sp_hit[0] is not None and sp_hit[3] >= sp_rad[0] + outfits.OVER_SHOE - 0.001, (
+    f"spanning boot face was not cleared: dist={sp_hit[3]} need={sp_rad[0] + outfits.OVER_SHOE}"
+)
+bpy.data.objects.remove(skirt, do_unlink=True)
+
+# Flared boots tuck non-skirt trousers in (even wide ones), while skirts stay over.
+flare_bones = {
+    "mixamorig:LeftUpLeg": SimpleNamespace(head_local=(0.20, 0.0, 0.90)),
+    "mixamorig:LeftLeg": SimpleNamespace(head_local=(0.20, 0.0, 0.50)),
+    "mixamorig:LeftFoot": SimpleNamespace(head_local=(0.20, 0.0, 0.07)),
+    "mixamorig:RightUpLeg": SimpleNamespace(head_local=(-0.20, 0.0, 0.90)),
+    "mixamorig:RightLeg": SimpleNamespace(head_local=(-0.20, 0.0, 0.50)),
+    "mixamorig:RightFoot": SimpleNamespace(head_local=(-0.20, 0.0, 0.07)),
+}
+thigh_ctx = SimpleNamespace(rig=SimpleNamespace(data=SimpleNamespace(bones=flare_bones)))
+flare_boot = tube("Shoes_hero-boots-5", 0.09, (0.03, 0.58), 0.0)
+wide_pants = tube("Bottom_cargo-pants", 0.12, (0.06, 0.80), 0.0)
+flared_skirt = tube("Bottom_black-mini", 0.12, (0.45, 0.80), 0.0)
+# Put boot peak slightly outside skirt radius so the skirt must push out.
+flare_bvh = BVHTree.FromObject(flare_boot, bpy.context.evaluated_depsgraph_get())
+boot_pts = {"hero-boots-5": {"Basis": np.array([[0.20, -0.14, 0.52]])}}
+outfits.into_shoes(thigh_ctx, wide_pants, [("hero-boots-5", 0.58, flare_bvh, None, {})], boot_points=boot_pts, is_skirt=False)
+outfits.into_shoes(thigh_ctx, flared_skirt, [("hero-boots-5", 0.58, flare_bvh, None, {})], boot_points=boot_pts, is_skirt=True)
+pants_in = np.array([d.co[:] for d in wide_pants.data.shape_keys.key_blocks["in_hero-boots-5"].data])
+pants_r = np.hypot(pants_in[pants_in[:, 2] < 0.50, 0] - 0.20, pants_in[pants_in[:, 2] < 0.50, 1])
+assert pants_r.max() < 0.09, f"trousers did not tuck into flared boot: r={pants_r.max():.3f}"
+skirt_in = np.array([d.co[:] for d in flared_skirt.data.shape_keys.key_blocks["in_hero-boots-5"].data])
+skirt_delta = np.linalg.norm(skirt_in - np.array([v.co[:] for v in flared_skirt.data.vertices]), axis=1)
+assert skirt_delta.max() > 0.01 and (np.hypot(skirt_in[:, 0] - 0.2, skirt_in[:, 1]) >= 0.119).all(), "skirt tucked instead of clearing flared boot"
+bpy.data.objects.remove(flare_boot, do_unlink=True)
+bpy.data.objects.remove(wide_pants, do_unlink=True)
+bpy.data.objects.remove(flared_skirt, do_unlink=True)
+
+# Sparse trousers with vertices only at the ankle and above the cuff still tuck
+# their spanning edge inside the boot shaft via tuck_shaft's edge pass.
+sparse_boot = tube("Shoes_hero-boots-4", 0.06, (0.03, 0.35), 0.0)
+sparse_pants = bpy.data.objects.new("Bottom_sparse", bpy.data.meshes.new("Bottom_sparse"))
+bpy.context.collection.objects.link(sparse_pants)
+sparse_pants.data.from_pydata([(0.2 + 0.10, 0.0, 0.08), (0.2 + 0.10, 0.0, 0.37)], [(0, 1)], [])
+sparse_pants.shape_key_add(name="Basis")
+sparse_bvh = BVHTree.FromObject(sparse_boot, bpy.context.evaluated_depsgraph_get())
+sparse_co = np.array([v.co[:] for v in sparse_pants.data.vertices])
+sparse_orig, _, _ = outfits.leg_rays(rig_bones, sparse_co)
+sparse_move = outfits.tuck_shaft(sparse_co, sparse_co, sparse_orig, 0.35, sparse_bvh, {}, {}, edges=np.array([[0, 1]]))
+sparse_end = sparse_co + sparse_move
+mid = (sparse_end[0] + sparse_end[1]) / 2
+assert np.hypot(mid[0] - 0.2, mid[1]) < 0.059, f"sparse trouser edge still pokes outside boot shaft: r={np.hypot(mid[0] - 0.2, mid[1]):.3f}"
+bpy.data.objects.remove(sparse_boot, do_unlink=True)
+bpy.data.objects.remove(sparse_pants, do_unlink=True)
+
+# Sparse trousers with an edge spanning past top + taper still tuck the
+# crossing segment inside the shaft without moving the high upper vertex.
+tall_boot = tube("Shoes_hero-boots-4", 0.06, (0.03, 0.35), 0.0)
+tall_pants = bpy.data.objects.new("Bottom_tall_sparse", bpy.data.meshes.new("Bottom_tall_sparse"))
+bpy.context.collection.objects.link(tall_pants)
+tall_pants.data.from_pydata([(0.2 + 0.10, 0.0, 0.08), (0.2 + 0.10, 0.0, 0.55)], [(0, 1)], [])
+tall_pants.shape_key_add(name="Basis")
+tall_bvh = BVHTree.FromObject(tall_boot, bpy.context.evaluated_depsgraph_get())
+tall_co = np.array([v.co[:] for v in tall_pants.data.vertices])
+tall_orig, _, _ = outfits.leg_rays(rig_bones, tall_co)
+tall_move = outfits.tuck_shaft(tall_co, tall_co, tall_orig, 0.35, tall_bvh, {}, {}, edges=np.array([[0, 1]]))
+tall_end = tall_co + tall_move
+assert np.allclose(tall_end[1], tall_co[1], atol=1e-6), f"high upper vertex moved: {tall_end[1]}"
+# At z = 0.25 (inside shaft), interpolated segment must sit inside the 0.06 m boot.
+u_check = (0.25 - 0.08) / (0.55 - 0.08)
+seg_pt = tall_end[0] * (1 - u_check) + tall_end[1] * u_check
+assert np.hypot(seg_pt[0] - 0.2, seg_pt[1]) < 0.059, (
+    f"spanning trouser edge intersects boot shaft at z=0.25: r={np.hypot(seg_pt[0] - 0.2, seg_pt[1]):.3f}"
+)
+bpy.data.objects.remove(tall_boot, do_unlink=True)
+bpy.data.objects.remove(tall_pants, do_unlink=True)
+
+# Midline bridges passing through a zero-x vertex are detected just like
+# opposite-sign edges, while separate legs touching zero-x are not.
+center_co = np.array([[-0.05, -0.05, 0.20], [0.0, -0.05, 0.20], [0.05, -0.05, 0.20]])
+assert outfits.legs_bridged(center_co, np.array([[0, 1], [1, 2]]), 0.43)
+multi_co = np.array([[-0.05, -0.05, 0.20], [0.0, -0.05, 0.20], [0.0, 0.0, 0.20], [0.05, -0.05, 0.20]])
+assert outfits.legs_bridged(multi_co, np.array([[0, 1], [1, 2], [2, 3]]), 0.43)
+unbridged_co = np.array([[-0.05, -0.05, 0.20], [0.0, -0.05, 0.20], [0.05, -0.05, 0.20]])
+assert not outfits.legs_bridged(unbridged_co, np.array([[0, 1]]), 0.43)
+
+# Center-vertex culotte (5 cm outside boot wall so tucks_in is False) is not
+# force-tucked into FLARED_BOOTS.
+center_boot = tube("Shoes_hero-boots-5", 0.09, (0.03, 0.58), 0.0)
+center_bvh = BVHTree.FromObject(center_boot, bpy.context.evaluated_depsgraph_get())
+center_culotte = bpy.data.objects.new("Bottom_center_culotte", bpy.data.meshes.new("Bottom_center_culotte"))
+bpy.context.collection.objects.link(center_culotte)
+center_culotte.data.from_pydata(
+    [(-0.20, -0.14, 0.20), (0.0, -0.14, 0.20), (0.20, -0.14, 0.20), (0.20, -0.14, 0.70)],
+    [(0, 1), (1, 2), (2, 3)],
+    [],
+)
+center_culotte.shape_key_add(name="Basis")
+outfits.into_shoes(thigh_ctx, center_culotte, [("hero-boots-5", 0.58, center_bvh, None, {})], is_skirt=False)
+center_in = np.array([d.co[:] for d in center_culotte.data.shape_keys.key_blocks["in_hero-boots-5"].data])
+assert center_in[2, 1] <= -0.139, f"center-vertex culotte was force-tucked: {center_in[2]}"
+bpy.data.objects.remove(center_boot, do_unlink=True)
+bpy.data.objects.remove(center_culotte, do_unlink=True)
+
+# Midline-bridged wide pants never force-tuck into flared boots, and trouser
+# over-shoe pushes stop short of the midline so legs never overlap.
+culotte_boot = tube("Shoes_hero-boots-5", 0.09, (0.03, 0.58), 0.0)
+culotte_bvh = BVHTree.FromObject(culotte_boot, bpy.context.evaluated_depsgraph_get())
+culotte = bpy.data.objects.new("Bottom_wide-leg-pants", bpy.data.meshes.new("Bottom_wide-leg-pants"))
+bpy.context.collection.objects.link(culotte)
+culotte.data.from_pydata(
+    [(0.02, -0.05, 0.20), (-0.02, -0.05, 0.20), (0.30, -0.05, 0.20), (0.30, -0.05, 0.70)],
+    [(0, 1), (0, 2), (2, 3)],
+    [],
+)
+culotte.shape_key_add(name="Basis")
+culotte_pts = {"hero-boots-5": {"Basis": np.array([[0.05, -0.08, 0.20]])}}
+outfits.into_shoes(
+    thigh_ctx, culotte, [("hero-boots-5", 0.58, culotte_bvh, None, {})], boot_points=culotte_pts, is_skirt=False
+)
+culotte_in = np.array([d.co[:] for d in culotte.data.shape_keys.key_blocks["in_hero-boots-5"].data])
+assert culotte_in[0, 0] >= 0.0019, f"trouser inner edge crossed midline: x={culotte_in[0, 0]:.4f}"
+bpy.data.objects.remove(culotte_boot, do_unlink=True)
+bpy.data.objects.remove(culotte, do_unlink=True)
+
 print("test_outfits: ok")
