@@ -505,6 +505,193 @@ function paintScar(
   }
 }
 
+/** Skin color variation that is not makeup (#1682): persistent redness,
+ * darker pigment patches and tan lines. Redness and pigment multiply into the
+ * skin so they follow its tone, and fade before the side of the face like the
+ * cheek products; tan lines screen a paler band where the sun did not reach.
+ * Every placement is deterministic (seeded) so a saved look repaints alike. */
+function paintPigment(
+  ctx: CanvasRenderingContext2D,
+  marks: Marks,
+  skin: readonly number[],
+  makeup: Makeup,
+) {
+  if (
+    makeup.redness === "none" &&
+    makeup.pigment === "none" &&
+    makeup.tanLines === "none"
+  )
+    return;
+  const { lEye, rEye, lCheek, rCheek, noseTip, mouthL } = marks;
+  // 0 on fair skin, 1 on the deepest tones
+  const deep = Math.max(0, Math.min(1, (200 - skin[0]) / 110));
+  let seed = 4242;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const layer = (
+    mode: GlobalCompositeOperation,
+    alpha: number,
+    paint: (c: CanvasRenderingContext2D) => void,
+  ) => {
+    ctx.save();
+    ctx.globalCompositeOperation = mode;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sideFaded(paint), 0, 0);
+    ctx.restore();
+  };
+
+  if (makeup.redness !== "none") {
+    // flushed capillary red; on deep skin redness reads darker and more
+    // violet than pink, so the ink shifts with the tone
+    const red = mixRgb([225, 95, 95], [120, 40, 60], deep * 0.6);
+    const kind = makeup.redness;
+    layer("multiply", 0.42 + deep * 0.15, (c) => {
+      if (kind === "butterfly") {
+        // across the nose bridge and onto the upper cheeks
+        blob(c, 0.5, lEye[1] + 0.02, 0.04, 0.06, red, 0.5);
+        for (const ch of [lCheek, rCheek])
+          blob(c, ch[0], ch[1] - 0.02, 0.075, 0.045, red, 0.5);
+        return;
+      }
+      const rosacea = kind === "rosacea";
+      for (const ch of [lCheek, rCheek])
+        blob(
+          c,
+          ch[0],
+          ch[1],
+          rosacea ? 0.085 : 0.07,
+          rosacea ? 0.065 : 0.05,
+          red,
+          0.5,
+        );
+      blob(
+        c,
+        noseTip[0],
+        noseTip[1] - 0.01,
+        0.035,
+        0.03,
+        red,
+        rosacea ? 0.6 : 0.4,
+      );
+      if (!rosacea) return;
+      // rosacea: the chin too, blotches, and fine broken capillaries
+      blob(c, 0.5, mouthL[1] + 0.075, 0.04, 0.03, red, 0.4);
+      for (let i = 0; i < 16; i++) {
+        const ch = i % 2 ? lCheek : rCheek;
+        const r = 0.01 + rand() * 0.012;
+        blob(
+          c,
+          ch[0] + (rand() - 0.5) * 0.12,
+          ch[1] + (rand() - 0.5) * 0.09,
+          r,
+          r * 0.8,
+          red,
+          0.45,
+        );
+      }
+      c.lineCap = "round";
+      c.lineWidth = 0.8;
+      c.strokeStyle = rgba(mixRgb(red, [160, 30, 50], 0.5), 0.55);
+      for (let i = 0; i < 28; i++) {
+        const ch = i % 2 ? lCheek : rCheek;
+        // near the nose side of each cheek, where capillaries show first
+        const x = ch[0] + (0.5 - ch[0]) * 0.35 + (rand() - 0.5) * 0.08;
+        const y = ch[1] + (rand() - 0.5) * 0.07;
+        const ang = rand() * Math.PI;
+        const len = 0.005 + rand() * 0.008;
+        c.beginPath();
+        c.moveTo(x * SIZE, y * SIZE);
+        c.lineTo(
+          (x + Math.cos(ang) * len) * SIZE,
+          (y + Math.sin(ang) * len) * SIZE,
+        );
+        c.stroke();
+      }
+    });
+  }
+
+  if (makeup.pigment !== "none") {
+    // the skin's own brown, deepened: hyperpigmentation is more melanin
+    const brown = mixRgb(skin, [70, 42, 30], 0.45 + deep * 0.15);
+    const kind = makeup.pigment;
+    layer("multiply", 0.5 + deep * 0.1, (c) => {
+      if (kind === "melasma") {
+        // soft symmetric patches: cheekbones, upper lip and the forehead,
+        // each built from a few overlapping blobs so the edge is irregular
+        for (const ch of [lCheek, rCheek])
+          for (let i = 0; i < 4; i++)
+            blob(
+              c,
+              ch[0] + (rand() - 0.5) * 0.05,
+              ch[1] - 0.015 + (rand() - 0.5) * 0.03,
+              0.045 + rand() * 0.02,
+              0.028 + rand() * 0.012,
+              brown,
+              0.45,
+            );
+        for (let i = 0; i < 3; i++)
+          blob(
+            c,
+            0.5 + (rand() - 0.5) * 0.08,
+            lEye[1] - 0.16 + (rand() - 0.5) * 0.03,
+            0.06 + rand() * 0.03,
+            0.03,
+            brown,
+            0.4,
+          );
+        blob(c, 0.5, mouthL[1] - 0.02, 0.06, 0.012, brown, 0.45);
+        return;
+      }
+      if (kind === "lip-shadow") {
+        blob(c, 0.5, mouthL[1] - 0.018, 0.065, 0.014, brown, 0.6);
+        return;
+      }
+      // sun spots: small specks on the cheekbones, nose bridge and forehead
+      const spots = mixRgb(brown, [60, 35, 25], 0.3);
+      for (let i = 0; i < 44; i++) {
+        const where = i % 3;
+        const ch = i % 2 ? lCheek : rCheek;
+        const x =
+          where === 0
+            ? ch[0] + (rand() - 0.5) * 0.14
+            : where === 1
+              ? 0.5 + (rand() - 0.5) * 0.3
+              : 0.5 + (rand() - 0.5) * 0.08;
+        const y =
+          where === 0
+            ? ch[1] - 0.02 + (rand() - 0.5) * 0.08
+            : where === 1
+              ? lEye[1] - 0.17 + (rand() - 0.5) * 0.07
+              : lEye[1] + 0.03 + (rand() - 0.5) * 0.08;
+        const r = 0.0025 + rand() * 0.0045;
+        blob(c, x, y, r, r * (0.8 + rand() * 0.4), spots, 0.75);
+      }
+    });
+  }
+
+  if (makeup.tanLines !== "none") {
+    // the covered skin stayed paler than the tanned face around it
+    const pale = mixRgb(skin, [255, 245, 235], 0.55);
+    const kind = makeup.tanLines;
+    layer("screen", 0.3 + deep * 0.1, (c) => {
+      if (kind === "cap") {
+        // the brim shaded the forehead down to just above the brows
+        blob(c, 0.5, lEye[1] - 0.19, 0.24, 0.075, pale, 0.7);
+        return;
+      }
+      // sunglasses: a lens over each eye and the bridge between them,
+      // doubled so the edge is firmer than one soft gradient
+      for (const e of [lEye, rEye]) {
+        blob(c, e[0], e[1] + 0.005, 0.085, 0.058, pale, 0.55);
+        blob(c, e[0], e[1] + 0.005, 0.07, 0.048, pale, 0.5);
+      }
+      blob(c, 0.5, lEye[1] + 0.01, 0.05, 0.022, pale, 0.5);
+    });
+  }
+}
+
 /** Vitiligo and birthmarks, in the same places for the same face. Vitiligo
  * favors the mouth, eyes, cheeks and brow (as it often does); each patch is
  * the skin with its pigment gone, so it reads on every tone. */
@@ -1248,6 +1435,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   for (const e of [le, re])
     blob(ctx, e[0], e[1] + 0.035, 0.045, 0.02, under, 0.12);
   paintSkinDetails(ctx, marks, skin, makeup);
+  paintPigment(ctx, marks, skin, makeup);
 
   // contour and highlight, faded well before the edge of the square so the
   // face meets the unpainted body skin without a seam

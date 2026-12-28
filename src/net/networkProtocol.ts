@@ -184,7 +184,7 @@ export function normalizeYaw(yaw: number): number {
 /** Longest value of the `makeup` field: a wide code ("!" then two base-36
  * digits for each of 26 catalogs) plus up to four optional `|#rrggbb` RGB
  * colors (blush, highlight, liner, lashes) is 85. */
-const MAX_MAKEUP_CODE = 96;
+export const MAX_MAKEUP_CODE = 96;
 /** Longest value of the `jewelry` field: 30 base chars plus up to 15 custom
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
 const MAX_JEWELRY_CODE = 352;

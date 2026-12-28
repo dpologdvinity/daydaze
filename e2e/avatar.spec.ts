@@ -955,14 +955,29 @@ test("vitiligo, a birthmark and the monolid from the closet go into the saved lo
     .getByRole("radiogroup", { name: "Eye shape" })
     .getByRole("radio", { name: "Monolid" })
     .click();
-  // makeup code digits 9-10: vitiligo (patchy = 2), birthmark (port-wine = 1)
+  // the skin-variation chips (#1682) sit in the same group
+  await page
+    .getByRole("radiogroup", { name: "Redness" })
+    .getByRole("radio", { name: "Rosacea" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Pigmentation" })
+    .getByRole("radio", { name: "Melasma" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Tan lines" })
+    .getByRole("radio", { name: "Sunglasses" })
+    .click();
+  // makeup code digits 9-10: vitiligo (patchy = 2), birthmark (port-wine = 1);
+  // digits 33-35: redness (rosacea = 2), pigment (melasma = 1), tan (sunglasses = 1)
   await expect
     .poll(async () => {
       const save = await readSave(page);
-      return `${(save.look?.makeup ?? "").slice(8, 10)} ${(save.look?.face ?? "")[8]}`;
+      const makeup = save.look?.makeup ?? "";
+      return `${makeup.slice(8, 10)} ${makeup.slice(32, 35)} ${(save.look?.face ?? "")[8]}`;
     })
     // ...and the face code's eye shape digit (monolid = 5)
-    .toBe("21 5");
+    .toBe("21 211 5");
 });
 
 test("a hair style picked in the closet survives a reload @avatar", async ({
