@@ -119,7 +119,55 @@ export const FLOOR: readonly Vec2[] = box(
  */
 export const TROPHY_DISPLAY = { x: -7, z: 7.6, half: 0.45 } as const;
 
-/** The runway (only the show walks it), the judges' table and chairs, and the trophy's plinth. */
+/** A set-dressing piece on the floor: its center, and `yaw` the way it faces. */
+export type Placed = { x: number; z: number; yaw: number };
+
+/** Vanity stations with mirrors along the west wall, backstage, facing east. */
+export const VANITIES: readonly Placed[] = [-9.4, -7.6, -5.8].map((z) => ({
+  x: -7.45,
+  z,
+  yaw: Math.PI / 2,
+}));
+/** Rolling garment rails along the east wall, backstage, facing west. */
+export const RAILS: readonly Placed[] = [-9.4, -7.6, -5.8].map((z) => ({
+  x: 7.3,
+  z,
+  yaw: -Math.PI / 2,
+}));
+/** Back-row sofas either side, behind the standing audience, facing the runway. */
+export const SOFAS: readonly Placed[] = [-1, 1].flatMap((side) =>
+  [-7, -3, 1].map((z) => ({
+    x: side * 5.4,
+    z,
+    yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2,
+  })),
+);
+
+/** A wall-aligned piece's floor box: `depth` out from the wall, `width` along it. */
+function footprint(p: Placed, depth: number, width: number): Vec2[] {
+  return box(
+    p.x - depth / 2,
+    p.z - width / 2,
+    p.x + depth / 2,
+    p.z + width / 2,
+  );
+}
+
+/** Floor boxes of the dressing a player can't walk through. */
+export const VANITY_BLOCKS: readonly (readonly Vec2[])[] = VANITIES.map((p) =>
+  footprint(p, 0.8, 1.1),
+);
+export const RAIL_BLOCKS: readonly (readonly Vec2[])[] = RAILS.map((p) =>
+  footprint(p, 0.7, 1.6),
+);
+export const SOFA_BLOCKS: readonly (readonly Vec2[])[] = SOFAS.map((p) =>
+  footprint(p, 1.0, 2.0),
+);
+
+/**
+ * The runway (only the show walks it), the judges' table and chairs, the
+ * trophy's plinth, and the set dressing a player can't walk through.
+ */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(-RUNWAY.half, RUNWAY.z0, RUNWAY.half, RUNWAY.z1),
   box(JUDGES.x0, JUDGES.z0, JUDGES.x1, JUDGE_Z + 0.4),
@@ -129,4 +177,7 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     TROPHY_DISPLAY.x + TROPHY_DISPLAY.half,
     TROPHY_DISPLAY.z + TROPHY_DISPLAY.half,
   ),
+  ...VANITY_BLOCKS,
+  ...RAIL_BLOCKS,
+  ...SOFA_BLOCKS,
 ];

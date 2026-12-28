@@ -23,6 +23,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";
+import { CatwalkDressing } from "./catwalk/Dressing.tsx";
 import { runway } from "./catwalk/session.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
@@ -458,10 +459,6 @@ export function Catwalk({
           <mesh position-y={HEIGHT / 2 + 0.3} material={beam}>
             <coneGeometry args={[1.3, HEIGHT - 0.6, 20, 1, true]} />
           </mesh>
-          <mesh position-y={HEIGHT - 0.4}>
-            <cylinderGeometry args={[0.18, 0.24, 0.4, 10]} />
-            <meshStandardMaterial color="#1c1424" metalness={0.6} />
-          </mesh>
         </group>
       ))}
       {/* the walls, backstage's curtain and its LED arch */}
@@ -503,7 +500,7 @@ export function Catwalk({
         width={6}
         k={3.4}
         flicker
-        position={[0, 5, FLOOR_BOUNDS.z0 + 0.06]}
+        position={[0, 6.2, FLOOR_BOUNDS.z0 + 0.06]}
       />
       {/* the judges' table, a pink strip down its front, and the judges */}
       <mesh position={[0, 0.38, (JUDGES.z0 + JUDGES.z1) / 2]}>
@@ -556,6 +553,7 @@ export function Catwalk({
         </group>
       ))}
       <TrophyDisplay beam={beam} />
+      <CatwalkDressing looks={CROWD_LOOKS} />
       <Flashes />
       <TalkingNpc
         name="Sloane"
