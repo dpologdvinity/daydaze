@@ -494,8 +494,10 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
         const { id, walk, voters, slay, cute } = value;
         if (!isNetworkId(id) || !isWalkNumber(walk) || !isCount(voters))
           return null;
-        if (slay === undefined && cute === undefined)
-          return { type: "tally", roomId, id, walk, voters };
+        if (voters < 2)
+          return slay === undefined && cute === undefined
+            ? { type: "tally", roomId, id, walk, voters }
+            : null;
         return isCount(slay) && isCount(cute) && slay + cute <= voters
           ? { type: "tally", roomId, id, walk, voters, slay, cute }
           : null;
