@@ -18,7 +18,7 @@ import {
   nameFor,
   npcKey,
 } from "../../../game/social/npcMemory.ts";
-import { metNpc, npcDesk } from "../../ui/stores/npcDesk.ts";
+import { metNpc, npcDesk } from "../../ui/state/npcDesk.ts";
 import { nightClock, prideClock } from "../../city/eventClocks.ts";
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";

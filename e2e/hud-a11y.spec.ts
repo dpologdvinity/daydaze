@@ -834,7 +834,7 @@ test("panel kit: an update and a prize keep both controls reachable", async ({
       throw new Error("Update store unavailable");
     // Only the offer is under test; no service worker is registered or applied.
     Reflect.apply(module.update.set, module.update, [{ waiting: {} }]);
-    const prizeSource = "/src/client/ui/stores/prizeDesk.ts";
+    const prizeSource = "/src/client/ui/state/prizeDesk.ts";
     const prize: unknown = await import(/* @vite-ignore */ prizeSource);
     if (
       typeof prize !== "object" ||

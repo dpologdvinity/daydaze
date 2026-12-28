@@ -11,7 +11,7 @@ import {
   type Run,
 } from "../../../game/events/hauntedRun.ts";
 import { scareFor, type ScareKind } from "../../../game/events/hauntedSets.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** Off, choosing a door, walking to it, a scare, going through, done. */

@@ -27,7 +27,7 @@ import type { DanceMoveId, Holds } from "../../../game/dance/moves.ts";
 import { type Intensity } from "../../../game/effects/buzz.ts";
 import type { Graphics } from "../../../game/graphics.ts";
 import { driving } from "../../world/driving.ts";
-import { collectionsBook } from "../stores/collectionsBook.ts";
+import { collectionsBook } from "../state/collectionsBook.ts";
 import { openStreak } from "./Streak.tsx";
 import { GameMenu, MenuButton, closeMenu } from "../menus/GameMenu.tsx";
 import { Button } from "../kit/index.ts";
@@ -53,10 +53,10 @@ import { VIEWS, type View } from "../../world/CameraRig.tsx";
 import {
   clearCityMapRequest,
   useCityMapRequest,
-} from "../stores/cityMapRequest.ts";
+} from "../state/cityMapRequest.ts";
 import { RoomPanel } from "../panels/RoomPanels.tsx";
 import { setSkates, skates, SKATE_ROOMS } from "../../world/skates.ts";
-import { closeShop, openShop, shopRequest } from "../stores/shopRequest.ts";
+import { closeShop, openShop, shopRequest } from "../state/shopRequest.ts";
 import type { PhotoContext } from "../../../game/photo/photoAssignments.ts";
 import { cityHour, readWeather } from "../../city/daylight.ts";
 import { ROOMS } from "../../../game/rooms.ts";

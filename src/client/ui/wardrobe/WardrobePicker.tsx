@@ -36,7 +36,7 @@ import {
   type Slot,
 } from "../../../game/avatar/wardrobe.ts";
 import { Chips, ColorPicker, Tiles } from "../controls.tsx";
-import { openShop } from "../stores/shopRequest.ts";
+import { openShop } from "../state/shopRequest.ts";
 
 /** The fabric row: the garment's own weave first, then every fabric. */
 const FABRIC_OPTIONS = [

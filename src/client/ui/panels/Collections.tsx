@@ -6,7 +6,7 @@
 import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "../kit/index.ts";
 import { useEffect, type JSX } from "react";
-import { COLLECTION_TABS, collectionsBook } from "../stores/collectionsBook.ts";
+import { COLLECTION_TABS, collectionsBook } from "../state/collectionsBook.ts";
 import {
   ALBUM_PLACES,
   CLOSET_SETS,

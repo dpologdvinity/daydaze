@@ -6,7 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "../motion.ts";
-import { prizeDesk } from "../ui/stores/prizeDesk.ts";
+import { prizeDesk } from "../ui/state/prizeDesk.ts";
 
 const COUNT = 160;
 const SECONDS = 3.6;

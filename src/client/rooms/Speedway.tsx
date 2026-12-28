@@ -40,7 +40,7 @@ import {
 import { useReducedMotion } from "../motion.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { claimSeat, releaseSeat } from "./shared/game3d/seatClaim.ts";
-import { award } from "../ui/stores/prizeDesk.ts";
+import { award } from "../ui/state/prizeDesk.ts";
 import { Floor, type PickHandler } from "./shared/Floor.tsx";
 import { RoomSky } from "./shared/RoomSky.tsx";
 import { surface } from "../city/worldTexture.ts";

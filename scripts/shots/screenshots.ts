@@ -4490,7 +4490,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/prizeDesk.ts').then((m) => m.award('bowling', 190))",
+        "import('/src/client/ui/state/prizeDesk.ts').then((m) => m.award('bowling', 190))",
       );
       await expect(page.locator(".prize-card")).toBeVisible({
         timeout: 120_000,
@@ -4509,7 +4509,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/shopRequest.ts').then((m) => m.openShop('thrift', 'Thrift Temple'))",
+        "import('/src/client/ui/state/shopRequest.ts').then((m) => m.openShop('thrift', 'Thrift Temple'))",
       );
       await expect(
         page.getByRole("dialog", { name: "Thrift Temple" }),
@@ -4546,7 +4546,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/cityMapRequest.ts').then((m) => m.requestCityMap())",
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
       );
       await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
         timeout: 120_000,
@@ -4564,7 +4564,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/cityMapRequest.ts').then((m) => m.requestCityMap())",
+        "import('/src/client/ui/state/cityMapRequest.ts').then((m) => m.requestCityMap())",
       );
       await expect(page.getByRole("dialog", { name: "City map" })).toBeVisible({
         timeout: 120_000,
@@ -4585,7 +4585,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true }))",
+        "import('/src/client/ui/state/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true }))",
       );
       await expect(
         page.getByRole("dialog", { name: "Collections" }),
@@ -4618,7 +4618,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
+        "import('/src/client/ui/state/collectionsBook.ts').then((m) => m.collectionsBook.set({ open: true, tab: 'Fishing' }))",
       );
       await expect(
         page.getByRole("region", { name: "Starboard Marina" }),
@@ -5026,7 +5026,7 @@ const SHOTS: {
         { timeout: 300_000 },
       );
       await page.evaluate(
-        "import('/src/client/ui/stores/prizeDesk.ts').then((m) => m.award('bowling', 190))",
+        "import('/src/client/ui/state/prizeDesk.ts').then((m) => m.award('bowling', 190))",
       );
       await expect(page.getByText("4,875 XP left today")).toBeVisible();
     },

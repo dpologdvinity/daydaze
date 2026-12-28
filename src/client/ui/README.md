@@ -1,6 +1,6 @@
 # src/client/ui
 
-The 2D HUD and panels over the 3D canvas. `hud/Overlay.tsx` composes them; `App.tsx` (in [`../`](../README.md)) owns the save and passes callbacks down. Small stores in `stores/` let the 3D scene hand something to the HUD (or the HUD to the scene) without a provider. Rules for each feature are in `src/game/`.
+The 2D HUD and panels over the 3D canvas. `hud/Overlay.tsx` composes them; `App.tsx` (in [`../`](../README.md)) owns the save and passes callbacks down. Small stores in `state/` let the 3D scene hand something to the HUD (or the HUD to the scene) without a provider. Rules for each feature are in `src/game/`.
 
 ## Root files
 
@@ -28,7 +28,7 @@ The 2D HUD and panels over the 3D canvas. `hud/Overlay.tsx` composes them; `App.
 
 `Dressing.tsx`, `MirrorPanel.tsx`, `SavedLooks.tsx`, `WardrobePicker.tsx`, `BrowPicker.tsx`, `LookChip.tsx`.
 
-### `stores/` — tiny pub/sub stores bridging the 3D scene and HUD
+### `state/` — tiny pub/sub stores bridging the 3D scene and HUD
 
 `chatState.ts` (`chatState.test.ts`), `cityMapRequest.ts`, `collectionsBook.ts`, `npcDesk.ts`, `prizeDesk.ts` (`prizeDesk.test.ts`), `shiftDesk.ts`, `shopRequest.ts`, `weeklyBoardStore.ts`.
 

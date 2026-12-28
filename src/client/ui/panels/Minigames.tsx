@@ -8,7 +8,7 @@ import { themeOfWeek } from "../../../minigames/trivia/themes.ts";
 import type { PayGrade } from "../../../game/economy/wallet.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
 import type { BoothId } from "../../../minigames/midway/engine.ts";
-import { award } from "../stores/prizeDesk.ts";
+import { award } from "../state/prizeDesk.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { nightClock } from "../../city/eventClocks.ts";
 

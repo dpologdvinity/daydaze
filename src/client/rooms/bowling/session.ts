@@ -13,7 +13,7 @@ import {
   type Game,
   type Roll,
 } from "../../../game/minigames/bowling.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { minigameAssist } from "../../effects/minigameAssist.ts";
 import { sweepDuration } from "../../../game/effects/minigameModifiers.ts";
 

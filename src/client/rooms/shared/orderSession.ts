@@ -15,8 +15,8 @@ import {
 } from "../../../game/economy/orders.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
 import { isJob } from "../../../game/economy/shifts.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
-import { clockOut, shiftDesk } from "../../ui/stores/shiftDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
+import { clockOut, shiftDesk } from "../../ui/state/shiftDesk.ts";
 import { createStore } from "./store.ts";
 
 /** A shift at an order station (the espresso bar, the boba bar): tickets one

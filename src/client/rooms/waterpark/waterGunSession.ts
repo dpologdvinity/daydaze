@@ -12,7 +12,7 @@ import {
   type Battle,
   type Target,
 } from "../../../game/minigames/waterGuns.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 export type Phase = "off" | "playing" | "over";

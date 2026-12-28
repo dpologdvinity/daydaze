@@ -6,8 +6,8 @@ import { Card, Button } from "../kit/index.ts";
 import { useEffect } from "react";
 import { PRIZE_TABLES } from "../../../game/economy/prizes.ts";
 import { ONLINE } from "../../net/online.ts";
-import { dismissPrize, prizeDesk } from "../stores/prizeDesk.ts";
-import { openWeeklyBoard } from "../stores/weeklyBoardStore.ts";
+import { dismissPrize, prizeDesk } from "../state/prizeDesk.ts";
+import { openWeeklyBoard } from "../state/weeklyBoardStore.ts";
 
 const SHOW_MS = 5000;
 // `?prizehold=1` keeps the card up until dismissed, for tests: a slow runner

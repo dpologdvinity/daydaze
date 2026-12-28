@@ -13,7 +13,7 @@ import {
   ROUNDS,
   scoreAnswer,
 } from "../../../game/minigames/reefSpotter.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 import { useNow } from "../shared/useNow.ts";
 

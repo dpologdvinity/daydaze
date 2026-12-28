@@ -10,8 +10,8 @@ import {
 } from "../../../game/economy/orders.ts";
 import { setDevHour } from "../../city/daylight.ts";
 import { answerCook, cookOff } from "../../net/cookOff.ts";
-import { prizeDesk } from "../../ui/stores/prizeDesk.ts";
-import { shiftDesk } from "../../ui/stores/shiftDesk.ts";
+import { prizeDesk } from "../../ui/state/prizeDesk.ts";
+import { shiftDesk } from "../../ui/state/shiftDesk.ts";
 import { cookOffSession as session } from "../food/cookOffSession.ts";
 import { createOrderSession } from "./orderSession.ts";
 

@@ -9,7 +9,7 @@ import {
   danceOffClock as clock,
   releaseDanceOffClock,
 } from "./danceOffClock.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 
 const TICK_MS = 250;
 

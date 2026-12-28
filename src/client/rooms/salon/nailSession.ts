@@ -9,7 +9,7 @@ import {
   type Nail,
   type Session,
 } from "../../../game/avatar/nails.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A shift at the nail station: the session, and when this client sat. */

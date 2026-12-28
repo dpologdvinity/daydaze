@@ -317,7 +317,7 @@ test("PrizeCard and prizeDesk map to prize-card", () => {
   assert.deepEqual(pickShots(["src/client/ui/panels/PrizeCard.tsx"], known), [
     "prize-card",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/stores/prizeDesk.ts"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/state/prizeDesk.ts"], known), [
     "prize-card",
   ]);
   assert.deepEqual(pickShots(["src/game/prizes.ts"], known), ["prize-card"]);
@@ -336,7 +336,7 @@ test("ShopPanel and shopRequest map to shop-panel", () => {
   assert.deepEqual(pickShots(["src/client/ui/panels/ShopPanel.tsx"], known), [
     "shop-panel",
   ]);
-  assert.deepEqual(pickShots(["src/client/ui/stores/shopRequest.ts"], known), [
+  assert.deepEqual(pickShots(["src/client/ui/state/shopRequest.ts"], known), [
     "shop-panel",
   ]);
   assert.deepEqual(pickShots(["src/game/shop.ts"], known), ["shop-panel"]);
@@ -382,7 +382,7 @@ test("on-demand UI panels map to their respective shots", () => {
     "city-map",
   ]);
   assert.deepEqual(
-    pickShots(["src/client/ui/stores/cityMapRequest.ts"], known),
+    pickShots(["src/client/ui/state/cityMapRequest.ts"], known),
     ["city-map"],
   );
   assert.deepEqual(

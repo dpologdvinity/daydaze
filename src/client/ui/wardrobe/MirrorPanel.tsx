@@ -126,7 +126,7 @@ import {
   startFinish,
   wearable,
 } from "../../../game/economy/shop.ts";
-import { openShop } from "../stores/shopRequest.ts";
+import { openShop } from "../state/shopRequest.ts";
 import { GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
 import {
   Chips,

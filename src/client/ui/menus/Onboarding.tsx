@@ -20,7 +20,7 @@ import {
 } from "../../../game/avatar/starterLooks.ts";
 import { isValidDisplayName } from "../../../game/save.ts";
 import { LookChip } from "../wardrobe/LookChip.tsx";
-import { requestCityMap } from "../stores/cityMapRequest.ts";
+import { requestCityMap } from "../state/cityMapRequest.ts";
 
 const STEPS = ["name", "look", "walk", "map", "game"] as const;
 

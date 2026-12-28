@@ -11,7 +11,7 @@ import {
   type Outcome,
   type Swing,
 } from "../../../game/minigames/tennis.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { crowd } from "../shared/Stands.tsx";
 import { createStore } from "../shared/store.ts";
 

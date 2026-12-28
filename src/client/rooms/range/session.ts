@@ -8,7 +8,7 @@ import {
   type Bucket,
   type Shot,
 } from "../../../game/venues/outdoors/golfRange.ts";
-import { award } from "../../ui/stores/prizeDesk.ts";
+import { award } from "../../ui/state/prizeDesk.ts";
 import { createStore } from "../shared/store.ts";
 
 /** A bucket of balls: press to start the backswing, press at the top for

@@ -14,7 +14,7 @@ import {
 } from "../../../net/client/progressSync.ts";
 import { account } from "../../net/account.ts";
 import { ONLINE, onlineSession } from "../../net/online.ts";
-import { weeklyBoard } from "../stores/weeklyBoardStore.ts";
+import { weeklyBoard } from "../state/weeklyBoardStore.ts";
 
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
 const GAMES = [...PRIZE_GAMES].sort((a, b) =>

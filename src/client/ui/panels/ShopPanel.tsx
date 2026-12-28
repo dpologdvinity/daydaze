@@ -28,7 +28,7 @@ import {
 } from "../../../game/crime/shoplift.ts";
 import type { Caught } from "./ShopliftPanel.tsx";
 import { serviceIsOpen, useServiceStatus } from "../../city/daylight.ts";
-import { closeShop, shopRequest } from "../stores/shopRequest.ts";
+import { closeShop, shopRequest } from "../state/shopRequest.ts";
 
 const MOVES: readonly { action: Action; label: string }[] = [
   { action: "browse", label: "Browse a moment" },

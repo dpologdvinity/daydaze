@@ -191,11 +191,11 @@ import {
   selectTitle,
 } from "../game/progression/progression.ts";
 import { RankMoment } from "./ui/panels/Progression.tsx";
-import { collectionsBook } from "./ui/stores/collectionsBook.ts";
+import { collectionsBook } from "./ui/state/collectionsBook.ts";
 import { ALBUM_PLACES, claimSet } from "../game/economy/collections.ts";
-import { postPrize, prizeDesk } from "./ui/stores/prizeDesk.ts";
-import { shiftDesk } from "./ui/stores/shiftDesk.ts";
-import { npcDesk } from "./ui/stores/npcDesk.ts";
+import { postPrize, prizeDesk } from "./ui/state/prizeDesk.ts";
+import { shiftDesk } from "./ui/state/shiftDesk.ts";
+import { npcDesk } from "./ui/state/npcDesk.ts";
 import { petDesk } from "./rooms/zoo/petDesk.ts";
 import { usePetShowCompletion } from "./rooms/zoo/usePetShowCompletion.ts";
 import { recordFish } from "../game/hobbies/fishJournal.ts";

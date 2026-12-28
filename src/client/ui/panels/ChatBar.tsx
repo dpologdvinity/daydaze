@@ -20,7 +20,7 @@ import {
   nextChatPhase,
   shownChatPhase,
   type ChatEvent,
-} from "../stores/chatState.ts";
+} from "../state/chatState.ts";
 import { Button, usePhoneLayout } from "../kit/index.ts";
 
 const MAX_LENGTH = 120;
