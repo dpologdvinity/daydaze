@@ -4,13 +4,18 @@ import { test } from "node:test";
 import { DEFAULT_BODY } from "./body.ts";
 import {
   BOOTH_APPROACH,
+  CLOSED_SESSION_TTL_MS,
   COUNTDOWN_MS,
+  MAX_CLOSED_SESSIONS,
   POSE_SEND_INTERVAL_MS,
+  boothSessionKey,
   countdownAt,
   changedPose,
+  isClosedBooth,
   nearBooth,
   encodeBooth,
   parseBooth,
+  rememberClosedBooth,
   shutterDue,
   type BoothMessage,
 } from "./photoBooth.ts";
@@ -109,5 +114,40 @@ test("body sliders from a photo partner are validated", () => {
       }),
     ),
     { k: "booth-invite", id, body: { ...DEFAULT_BODY, height: 20 } },
+  );
+});
+
+test("recently closed booth sessions block duplicate IDs per sender until TTL", () => {
+  const closed = new Map<string, number>();
+  const now = 10_000;
+  rememberClosedBooth(closed, "peer-a", "sess-1", now);
+
+  assert.equal(boothSessionKey("peer-a", "sess-1"), "peer-a\0sess-1");
+  assert.equal(isClosedBooth(closed, "peer-a", "sess-1", now + 1), true);
+  assert.equal(isClosedBooth(closed, "peer-b", "sess-1", now + 1), false);
+  assert.equal(isClosedBooth(closed, "peer-a", "sess-2", now + 1), false);
+  assert.equal(
+    isClosedBooth(closed, "peer-a", "sess-1", now + CLOSED_SESSION_TTL_MS - 1),
+    true,
+  );
+  assert.equal(
+    isClosedBooth(closed, "peer-a", "sess-1", now + CLOSED_SESSION_TTL_MS),
+    false,
+  );
+  assert.equal(closed.size, 0);
+});
+
+test("closed booth session retention evicts oldest entries past capacity", () => {
+  const closed = new Map<string, number>();
+  for (let i = 0; i < MAX_CLOSED_SESSIONS + 5; i++) {
+    rememberClosedBooth(closed, "peer-a", `sess-${i}`, 1000 + i);
+  }
+  assert.equal(closed.size, MAX_CLOSED_SESSIONS);
+  assert.equal(isClosedBooth(closed, "peer-a", "sess-0", 2000), false);
+  assert.equal(isClosedBooth(closed, "peer-a", "sess-4", 2000), false);
+  assert.equal(isClosedBooth(closed, "peer-a", "sess-5", 2000), true);
+  assert.equal(
+    isClosedBooth(closed, "peer-a", `sess-${MAX_CLOSED_SESSIONS + 4}`, 2000),
+    true,
   );
 });
