@@ -193,7 +193,8 @@ export const CREDITS: readonly {
         author: "megahope",
         license: "CC0 1.0",
         url: "https://freesound.org/people/megahope/sounds/829282/",
-        usedFor: "Chopping ingredients.",
+        usedFor:
+          "Chopping ingredients at home and in the Kamayan Hall cook-off.",
       },
       {
         title: "Mixing",
@@ -207,14 +208,16 @@ export const CREDITS: readonly {
         author: "eqavox",
         license: "CC0 1.0",
         url: "https://freesound.org/people/eqavox/sounds/683522/",
-        usedFor: "Heating food in a pan.",
+        usedFor:
+          "Heating food in a pan at home and in the Kamayan Hall cook-off.",
       },
       {
         title: "Plates Set Down",
         author: "davjanus",
         license: "CC0 1.0",
         url: "https://freesound.org/people/davjanus/sounds/420440/",
-        usedFor: "Plating a meal.",
+        usedFor:
+          "Plating a meal at home and serving a dish in the Kamayan Hall cook-off.",
       },
       {
         title: "Clicker Training",
@@ -1032,6 +1035,22 @@ export const CREDITS: readonly {
           "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
       },
       {
+        title: "Pepperoni Pizza with Loose Slice",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/pepperoni-pizza-with-loose-slice-765410b1bc2840009e285048516dc54b",
+        usedFor:
+          "Pizza on sidewalk tasting tables, with full close geometry and a simplified distance mesh (art/street/import_collection_food.py).",
+      },
+      {
+        title: "Croissant Tray 3D Clay Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/croissant-tray-3d-clay-model-0960a0f6eaf84515a240cba82256d283",
+        usedFor:
+          "Croissant tray on sidewalk tasting tables, with full close geometry and a simplified distance mesh (art/street/import_collection_food.py).",
+      },
+      {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",
         author: "Saigon Sidewalk Assets",
         license: "CC-BY 4.0",
@@ -1573,6 +1592,22 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/shoes02.html",
         usedFor:
           "Oxfords and monk straps, using the source fits for both doll rigs, with simplified geometry.",
+      },
+      {
+        title: "Mesh eyelashes (eyelashes01 pack)",
+        author: "Mindfront",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html",
+        usedFor:
+          "Three strand-mesh lash looks (natural, thick, wispy), upper lashes only, rebuilt at doll scale and fitted to both doll bodies as lashes-<style>.glb; tinted by the mascara color.",
+      },
+      {
+        title: "MakeHuman classic eyelash cards",
+        author: "MakeHuman community",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/system_assets.html",
+        usedFor:
+          "Two textured lash cards (Eyelashes01 and Eyelashes04), fitted to both doll bodies as the classic-card lash looks.",
       },
       {
         title: "Harvey Saddle Shoes",

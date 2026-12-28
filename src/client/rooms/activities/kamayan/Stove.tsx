@@ -11,11 +11,8 @@ import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import {
-  playChop,
-  playGong,
-  playSizzle,
-} from "../../../../audio/worldSounds.ts";
+import { playSoundFile } from "../../../../audio/soundFiles.ts";
+import { playGong } from "../../../../audio/worldSounds.ts";
 import { COOKOFF, myStove } from "../../../../game/minigames/cookOff.ts";
 import type { GameClipId } from "../../../../game/dance/moves.ts";
 import { STOVES } from "../../../../game/venues/outdoors/kamayanHall.ts";
@@ -264,16 +261,16 @@ export function Kitchen({ player }: { player: Player }) {
     if (cup.length > added.current) {
       const last = cup[cup.length - 1] ?? "";
       if (CHOPPED.has(last)) {
-        playChop();
+        void playSoundFile("cooking-chop", 0.65);
         setClip("chop");
         const id = window.setTimeout(() => {
-          playSizzle();
+          void playSoundFile("cooking-heat", 0.65);
           setClip("stir");
         }, 700);
         added.current = cup.length;
         return () => window.clearTimeout(id);
       }
-      playSizzle();
+      void playSoundFile("cooking-heat", 0.65);
     }
     added.current = cup.length;
     setClip(over ? null : "stir");
@@ -286,6 +283,7 @@ export function Kitchen({ player }: { player: Player }) {
     if (!s.last) return;
     const shift = cookOffSession.store.get().shift;
     setPlate(ticket(COOKOFF, shift.seed, shift.served - 1).recipe);
+    void playSoundFile("cooking-plate", 0.65);
     if (shiftOver(shift)) playGong();
     const id = window.setTimeout(() => setPlate(null), 1800);
     return () => window.clearTimeout(id);

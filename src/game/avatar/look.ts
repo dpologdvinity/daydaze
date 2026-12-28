@@ -1075,7 +1075,22 @@ export const LASHES = [
   { id: "doll", label: "Doll" },
   { id: "cat", label: "Cat flick" },
   { id: "spiky", label: "Spiky" },
+  // real strand meshes (MakeHuman's CC0 eyelash packs, fitted in Blender by
+  // art/doll/blender/eyelashes.py): the painted card is hidden for these
+  { id: "mh-natural", label: "Strands: natural" },
+  { id: "mh-thick", label: "Strands: thick" },
+  { id: "mh-wispy", label: "Strands: wispy" },
+  { id: "mh-default", label: "Classic cards" },
+  { id: "mh-default-2", label: "Classic cards, long" },
 ] as const;
+
+/** The lash looks that are fitted meshes rather than the painted card. */
+export type MeshLashId = Extract<IdOf<typeof LASHES>, `mh-${string}`>;
+
+/** Whether a lash look is a fitted mesh (its `mh-` ids) and not the card. */
+export function isMeshLash(id: IdOf<typeof LASHES>): id is MeshLashId {
+  return id.startsWith("mh-");
+}
 
 /** Lip finishes. */
 export const GLOSSES = [

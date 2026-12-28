@@ -143,6 +143,8 @@ export function soundsFor(
       "pet-click",
       "pet-applause",
     );
+  else if (room === "kamayan-hall")
+    sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
   else if (
     room === "water-park" ||
     room === "marina" ||

@@ -137,8 +137,11 @@ test("Pulse renders within the low-tier draw call budget and Bassline opens/clos
       timeout: 240_000,
     })
     .toBeGreaterThan(40);
-  const calls = Number(await canvas.getAttribute("data-calls"));
-  expect(calls).toBeLessThan(250);
+  // the first frames draw mid-load, so read the count once frame ten settled it
+  await expect(canvas).toHaveAttribute("data-frames", "10", {
+    timeout: 120_000,
+  });
+  expect(Number(await canvas.getAttribute("data-calls"))).toBeLessThan(250);
   await page
     .getByRole("button", { name: "Play Bassline at the DJ booth" })
     .click();
@@ -167,7 +170,6 @@ test("apartment: a fully furnished flat with repeated pieces stays within the lo
     timeout: 120_000,
   });
   const calls = Number(await canvas.getAttribute("data-calls"));
-  console.log("apartment-48-pieces data-calls:", calls);
   expect(calls).toBeGreaterThan(10);
   expect(calls).toBeLessThan(250);
 });
