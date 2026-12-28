@@ -4237,6 +4237,13 @@ const SHOTS: {
     act: furnitureReady,
   },
   {
+    // the lead float's celestial trailer, side-on (held 60 s into a parade)
+    name: "city-parade-towed-float",
+    query:
+      "room=city&view=room&time=15:00&parade=60&at=-37,276&cam=-37,3.2,274,-37,2.2,283",
+    act: furnitureReady,
+  },
+  {
     // the heist: robbers running from City Trust to the getaway car, alarm
     // strobe over the door (slot 1000's heist, an escape)
     name: "city-heist-run",
