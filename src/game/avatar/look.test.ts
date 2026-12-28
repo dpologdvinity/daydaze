@@ -2,6 +2,8 @@
 // validateLook accepts valid combinations and rejects junk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+// the wire limit the room server enforces on a look's face code
+import { MAX_FACE_CODE } from "../../net/networkProtocol.ts";
 import {
   browTuneOf,
   decodeBrowTune,
@@ -854,8 +856,13 @@ test("a face code with the older, shorter fine sliders still decodes", () => {
   assert.deepEqual(decodeFace(old), { ...DEFAULT_FACE, noseLength: 0.2 });
   const padded = `${encodeFace(DEFAULT_FACE)}~m${"k".repeat(13)}`;
   assert.deepEqual(decodeFace(padded), decodeFace(old));
+  // iris size and limbal ring (#1689) made it 16 letters; 17 is too many
+  assert.deepEqual(
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(14)}u`),
+    { ...DEFAULT_FACE, irisSize: 1 },
+  );
   assert.equal(
-    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(15)}`),
+    decodeFace(`${encodeFace(DEFAULT_FACE)}~${"k".repeat(17)}`),
     null,
   );
   assert.equal(
@@ -868,7 +875,7 @@ test("every face slider round-trips and the code stays within the wire limit", (
   const face = { ...DEFAULT_FACE };
   for (const [i, s] of FACE_SLIDERS.entries()) face[s.id] = i % 2 ? -0.7 : 0.9;
   assert.deepEqual(decodeFace(encodeFace(face)), face);
-  assert.ok(encodeFace(face).length <= 32);
+  assert.ok(encodeFace(face).length <= MAX_FACE_CODE);
   // zeros after the last used slider are dropped
   assert.equal(
     encodeFace({ ...DEFAULT_FACE, noseLength: 0.2 }),
@@ -878,7 +885,7 @@ test("every face slider round-trips and the code stays within the wire limit", (
   const iris = { ...face, eyeColor: "#123abc", cheekFullness: 0 };
   iris.eyeHeight = 0;
   iris.foreheadHeight = 0;
-  assert.ok(encodeFace(iris).length <= 32);
+  assert.ok(encodeFace(iris).length <= MAX_FACE_CODE);
 });
 
 test("brow sliders ride as a four-letter code; looks without one wear the design as drawn", () => {
@@ -964,4 +971,15 @@ test("a right eye color rides as a second | segment; codes without one keep both
   const longest = encodeFace({ ...custom, ...full });
   assert.ok(longest.length <= 64, `${longest.length} chars`);
   assert.equal(validateLook({ ...DEFAULT_LOOK, face: longest }), true);
+});
+
+test("iris size and limbal ring are the last two fine sliders", () => {
+  const face = { ...DEFAULT_FACE, irisSize: -0.5, limbalRing: 0.8 };
+  const code = encodeFace(face);
+  assert.equal(code.split("~")[1], `${"k".repeat(14)}fs`);
+  assert.deepEqual(decodeFace(code), face);
+  // a face from before the two sliders keeps the default iris
+  const before = decodeFace(encodeFace(DEFAULT_FACE));
+  assert.equal(before?.irisSize, 0);
+  assert.equal(before?.limbalRing, 0);
 });

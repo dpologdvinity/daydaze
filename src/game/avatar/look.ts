@@ -534,6 +534,10 @@ const FINE_FACE_SLIDERS = [
   { id: "eyeHeight", label: "Eye height" },
   { id: "foreheadHeight", label: "Forehead" },
   { id: "cheekFullness", label: "Cheek fullness" },
+  // the eye shader, not a shape key: iris radius about ±15%, and the dark
+  // limbal rim (-1 none, 0 subtle, 1 strong) (#1689)
+  { id: "irisSize", label: "Iris size" },
+  { id: "limbalRing", label: "Limbal ring" },
 ] as const;
 
 /** Face sliders, -1..1; ids are the doll model's shape-key names. */
@@ -638,6 +642,8 @@ export const DEFAULT_FACE: Face = {
   eyeHeight: 0,
   foreheadHeight: 0,
   cheekFullness: 0,
+  irisSize: 0,
+  limbalRing: 0,
   figure: "classic",
   eyeColor: "#6b3f22",
   eyeShape: "almond",
