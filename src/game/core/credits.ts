@@ -9183,6 +9183,86 @@ export const CREDITS: readonly {
         usedFor:
           "One of the ten photographed shop interiors in public/textures/shop-interiors.jpg, seen through the real city's storefront glass (RealBuildings.tsx).",
       },
+      {
+        title: "MakeHuman system eye materials",
+        author: "MakeHuman community",
+        license: "CC0 1.0",
+        url: "https://www.makehumancommunity.org",
+        usedFor:
+          "Brown, Light brown, Blue-green, Blue, Deep blue, Green, Grey, Ice, Light blue: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "bobby_03 MakeHuman eye materials",
+        author: "bobby_03",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+        usedFor:
+          "Amber, Clear blue, Steel grey, Hazel, Sea breeze: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "Mindfront MakeHuman eye materials",
+        author: "Mindfront",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+        usedFor:
+          "Dark brown: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "Nyloseth MakeHuman eye materials",
+        author: "Nyloseth",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+        usedFor:
+          "Sapphire: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "spamrakuen MakeHuman eye materials",
+        author: "spamrakuen",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+        usedFor:
+          "Anime navy, Anime blue, Anime red: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "WojackOWL MakeHuman eye materials",
+        author: "WojackOWL",
+        license: "CC0 1.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials01.html",
+        usedFor:
+          "Toon blue, Toon brown, Toon green: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "callharvey3d MakeHuman eye materials",
+        author: "callharvey3d",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials03.html",
+        usedFor:
+          "Soft hazel, Soft blue: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "culturalibre MakeHuman eye materials",
+        author: "culturalibre",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials03.html",
+        usedFor:
+          "Snake, Target: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "Elvaerwyn MakeHuman eye materials",
+        author: "Elvaerwyn",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials03.html",
+        usedFor:
+          "Cartoon anime, Hippy cat, Bionic red, Blurple, Cat yellow rainbow, Devilian, Earth and moon, Fruitcake, Fuchsia rainbow, Midnight rainbow, Rainbow, Holiday, Sapphire rainbow, Sunspot, Z fashion: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
+      {
+        title: "MTKnife MakeHuman eye materials",
+        author: "MTKnife",
+        license: "CC-BY 4.0",
+        url: "https://static.makehumancommunity.org/assets/assetpacks/system_eye_materials03.html",
+        usedFor:
+          "Violet: the iris patterns of the same names, cropped and resampled into our eyeball layout and tinted toward the chosen eye color (scripts/assets/mh-irises.mjs, public/models/doll/textures/iris).",
+      },
     ],
   },
   {
