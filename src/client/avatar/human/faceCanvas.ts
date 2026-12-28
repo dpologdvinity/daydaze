@@ -547,7 +547,7 @@ function paintPigment(
     // violet than pink, so the ink shifts with the tone
     const red = mixRgb([225, 95, 95], [120, 40, 60], deep * 0.6);
     const kind = makeup.redness;
-    layer("multiply", 0.42 + deep * 0.15, (c) => {
+    layer("multiply", 0.6 + deep * 0.15, (c) => {
       if (kind === "butterfly") {
         // across the nose bridge and onto the upper cheeks
         blob(c, 0.5, lEye[1] + 0.02, 0.04, 0.06, red, 0.5);
@@ -556,24 +556,28 @@ function paintPigment(
         return;
       }
       const rosacea = kind === "rosacea";
-      for (const ch of [lCheek, rCheek])
+      // the flush sits on the cheek's front, between the cheek mark and the
+      // nose, where real rosacea and rosy cheeks show (blush sits further out)
+      for (const ch of [lCheek, rCheek]) {
+        const x = ch[0] + (0.5 - ch[0]) * 0.3;
         blob(
           c,
-          ch[0],
-          ch[1],
-          rosacea ? 0.085 : 0.07,
-          rosacea ? 0.065 : 0.05,
+          x,
+          ch[1] + 0.01,
+          rosacea ? 0.1 : 0.08,
+          rosacea ? 0.08 : 0.06,
           red,
-          0.5,
+          0.6,
         );
+      }
       blob(
         c,
         noseTip[0],
-        noseTip[1] - 0.01,
-        0.035,
-        0.03,
+        noseTip[1] - 0.015,
+        0.04,
+        0.04,
         red,
-        rosacea ? 0.6 : 0.4,
+        rosacea ? 0.7 : 0.45,
       );
       if (!rosacea) return;
       // rosacea: the chin too, blotches, and fine broken capillaries
@@ -614,7 +618,12 @@ function paintPigment(
 
   if (makeup.pigment !== "none") {
     // the skin's own brown, deepened: hyperpigmentation is more melanin
-    const brown = mixRgb(skin, [70, 42, 30], 0.45 + deep * 0.15);
+    // tan on fair skin, a deeper brown on deep skin: never gray
+    const brown = mixRgb(
+      skin,
+      mixRgb([150, 95, 60], [55, 30, 22], deep),
+      0.5 + deep * 0.15,
+    );
     const kind = makeup.pigment;
     layer("multiply", 0.5 + deep * 0.1, (c) => {
       if (kind === "melasma") {
@@ -624,10 +633,10 @@ function paintPigment(
           for (let i = 0; i < 4; i++)
             blob(
               c,
-              ch[0] + (rand() - 0.5) * 0.05,
-              ch[1] - 0.015 + (rand() - 0.5) * 0.03,
-              0.045 + rand() * 0.02,
-              0.028 + rand() * 0.012,
+              ch[0] + (rand() - 0.5) * 0.03,
+              ch[1] - 0.01 + (rand() - 0.5) * 0.012,
+              0.05 + rand() * 0.025,
+              0.03 + rand() * 0.012,
               brown,
               0.45,
             );
@@ -672,22 +681,36 @@ function paintPigment(
   }
 
   if (makeup.tanLines !== "none") {
-    // the covered skin stayed paler than the tanned face around it
-    const pale = mixRgb(skin, [255, 245, 235], 0.55);
+    // the covered skin stayed paler than the tanned face around it; a tan
+    // line is an edge, so these are solid shapes with a small blur rather
+    // than soft gradients
+    // deep skin tans less visibly, so the contrast eases with the tone
+    const pale = mixRgb(skin, [255, 245, 235], 0.55 - deep * 0.25);
     const kind = makeup.tanLines;
-    layer("screen", 0.3 + deep * 0.1, (c) => {
+    const oval = (
+      c: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      rx: number,
+      ry: number,
+    ) => {
+      c.beginPath();
+      c.ellipse(x * SIZE, y * SIZE, rx * SIZE, ry * SIZE, 0, 0, Math.PI * 2);
+      c.fill();
+    };
+    layer("screen", 0.5 - deep * 0.2, (c) => {
+      c.filter = "blur(5px)";
+      c.fillStyle = rgba(pale, 0.75);
       if (kind === "cap") {
-        // the brim shaded the forehead down to just above the brows
-        blob(c, 0.5, lEye[1] - 0.19, 0.24, 0.075, pale, 0.7);
+        // the brim shaded everything from the crown down to a little above
+        // the brows: a wide oval reaching past the top of the texture, so
+        // its only visible edge is the bottom one
+        oval(c, 0.5, lEye[1] - 0.4, 0.34, 0.3);
         return;
       }
-      // sunglasses: a lens over each eye and the bridge between them,
-      // doubled so the edge is firmer than one soft gradient
-      for (const e of [lEye, rEye]) {
-        blob(c, e[0], e[1] + 0.005, 0.085, 0.058, pale, 0.55);
-        blob(c, e[0], e[1] + 0.005, 0.07, 0.048, pale, 0.5);
-      }
-      blob(c, 0.5, lEye[1] + 0.01, 0.05, 0.022, pale, 0.5);
+      // sunglasses: a lens over each eye and the bridge between them
+      for (const e of [lEye, rEye]) oval(c, e[0], e[1] + 0.005, 0.082, 0.056);
+      oval(c, 0.5, lEye[1] + 0.012, 0.06, 0.02);
     });
   }
 }
