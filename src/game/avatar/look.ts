@@ -1557,7 +1557,8 @@ export function limbsOf(look: Pick<Look, "limbs">): Limbs {
  * fields are optional so older looks stay valid.
  */
 export type Look = {
-  skin: IdOf<typeof SKINS>;
+  /** A SKINS tone, or any RGB color a player picked (#1669). */
+  skin: string;
   hairStyle: HairStyle;
   hairColor: string;
   lips: string;
