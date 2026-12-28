@@ -47,6 +47,7 @@ import { BODY_KEYS, ROSTER_BODY } from "../driving/bodies.ts";
 import { NEAR_BODY } from "./carDetail.ts";
 import { PARKED_CARS, PARKED_RANGE } from "./dressing.ts";
 import { LOW_RANGE, MESHY_TWINS, STREET_PROPS } from "./meshyStreet.ts";
+import { WALK_INS, INDOOR_SIGHTLINE_RANGE, pointOutFrom } from "./walkIns.ts";
 import type { Vec2 } from "../walk.ts";
 import { vec2 } from "../typed.ts";
 
@@ -562,4 +563,65 @@ test("full-detail transit fixtures fit the low tier when the player is nearby", 
       `${fixture.kind}: ${cost.triangles} triangles`,
     );
   }
+});
+
+test("inside a walk-in, the low tier drops occluded city layers while preserving front sightlines and outside views", () => {
+  const pulse = WALK_INS.find((w) => w.venue === "pulse");
+  assert.ok(pulse);
+  const insideAt = pointOutFrom(pulse, -3);
+  const inside = lowTierCost(insideAt);
+  const door = lowTierCost(pointOutFrom(pulse, 0.5));
+  // occluded layers drop to zero inside and remain active at the doorway
+  assert.equal(inside.parts.standIn, 0);
+  assert.equal(inside.parts.season, 0);
+  assert.equal(inside.parts.ships ?? 0, 0);
+  assert.ok(door.parts.standIn > 0);
+  assert.ok(door.parts.season > 0);
+  assert.ok((door.parts.ships ?? 0) > 0);
+  // front-hemisphere layers shrink inside while keeping visible items outside
+  assert.ok(inside.parts.queues > 0 && inside.parts.queues < door.parts.queues);
+  assert.ok(inside.parts.kerb > 0 && inside.parts.kerb < door.parts.kerb);
+  assert.ok(inside.parts.live > 0 && inside.parts.live < door.parts.live);
+  assert.ok(inside.drawCalls < door.drawCalls);
+  assert.ok(inside.triangles < door.triangles);
+  // overview mode never applies indoor walk-in culling
+  const overview = lowTierCost(insideAt, false);
+  assert.ok(overview.parts.standIn > 0);
+  assert.ok(overview.parts.season > 0);
+
+  // park actors are culled inside a park-adjacent venue (aquarium)
+  const aquarium = WALK_INS.find((w) => w.venue === "aquarium");
+  assert.ok(aquarium);
+  const aqAt = pointOutFrom(aquarium, -3);
+  const outdoorModels: string[] = [];
+  const indoorModels: string[] = [];
+  liveCost(aqAt, (m) => outdoorModels.push(m), false);
+  liveCost(aqAt, (m) => indoorModels.push(m), true);
+  assert.ok(outdoorModels.includes("park/band-shell"));
+  assert.ok(!indoorModels.includes("park/band-shell"));
+  assert.ok(!indoorModels.some((m) => m.startsWith("animals/")));
+
+  // meshyStreetCost retains front-side spots within range and drops behind/far
+  const [fx, fz] = pointOutFrom(pulse, 4);
+  const [bx, bz] = pointOutFrom(pulse, -4);
+  const [farX, farZ] = pointOutFrom(pulse, INDOOR_SIGHTLINE_RANGE + 5);
+  const props = [
+    {
+      file: "cobra-light",
+      height: 9,
+      spots: [
+        { x: fx, y: 0, z: fz, yaw: 0 },
+        { x: bx, y: 0, z: bz, yaw: 0 },
+        { x: farX, y: 0, z: farZ, yaw: 0 },
+      ],
+    },
+  ];
+  assert.equal(
+    meshyStreetCost(insideAt, props, null).triangles,
+    3 * MODEL_COST["meshy/street/cobra-light-lo"].tris,
+  );
+  assert.equal(
+    meshyStreetCost(insideAt, props, pulse).triangles,
+    MODEL_COST["meshy/street/cobra-light-lo"].tris,
+  );
 });

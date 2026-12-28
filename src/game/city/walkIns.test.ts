@@ -15,14 +15,17 @@ import { BUILDINGS, CITY_AREA } from "./layout.ts";
 import { VENUE_PLACES } from "./places.ts";
 import {
   CLUB_LOTS,
+  INDOOR_SIGHTLINE_RANGE,
   WALK_IN_DRAW_CALLS,
   WALK_INS,
   cameraClearance,
   cityDirection,
   cityPoint,
+  inWalkInSightline,
   localPoint,
   pointOutFrom as outFrom,
   walkInArrival,
+  walkInAt,
   walkInFor,
   venueFor,
   walkInVenueAt,
@@ -277,4 +280,40 @@ test("a friend join lands inside each walk-in's doorway, facing in, and nowhere 
   assert.equal(walkInArrival("city", "city"), undefined);
   // a friend in the standalone room that shares a walk-in's id gets no city spot
   assert.equal(walkInArrival("karaoke", "karaoke"), undefined);
+});
+
+test("walkInAt returns the placement only inside the shell and inWalkInSightline keeps only the front half-space in range", () => {
+  for (const w of WALK_INS) {
+    const inside = outFrom(w, -2);
+    assert.equal(walkInAt(...inside), w, w.venue);
+    assert.equal(walkInVenueAt(...inside), w.venue, w.venue);
+    assert.equal(walkInAt(...outFrom(w, 0.5)), null, w.venue);
+    assert.equal(walkInAt(...outFrom(w, 3)), null, w.venue);
+
+    // straight out of the door up to the sightline range stays visible
+    assert.equal(inWalkInSightline(w, ...outFrom(w, 0)), true, w.venue);
+    assert.equal(
+      inWalkInSightline(w, ...outFrom(w, INDOOR_SIGHTLINE_RANGE)),
+      true,
+      w.venue,
+    );
+    assert.equal(
+      inWalkInSightline(w, ...outFrom(w, INDOOR_SIGHTLINE_RANGE + 0.1)),
+      false,
+      w.venue,
+    );
+    // behind the facade plane is always culled
+    assert.equal(inWalkInSightline(w, ...outFrom(w, -0.1)), false, w.venue);
+    // sideways along the facade plane respects the radius
+    assert.equal(
+      inWalkInSightline(w, ...outFrom(w, 0, INDOOR_SIGHTLINE_RANGE)),
+      true,
+      w.venue,
+    );
+    assert.equal(
+      inWalkInSightline(w, ...outFrom(w, 0, INDOOR_SIGHTLINE_RANGE + 0.1)),
+      false,
+      w.venue,
+    );
+  }
 });

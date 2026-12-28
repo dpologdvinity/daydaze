@@ -7,8 +7,10 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PARKED_CARS, parkedRange } from "../../game/city/dressing.ts";
 import { PARKED_RANGE_SCALE, carFarAt } from "../../game/city/lod.ts";
+import { inWalkInSightline } from "../../game/city/walkIns.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { useDetail, useGraphics } from "../world/quality.ts";
+import { useIndoorWalkIn } from "./here.ts";
 import { useTrafficBodies } from "./trafficBodies.ts";
 
 /** She must move this far before the cars are repacked. */
@@ -18,6 +20,7 @@ const CAM_REPACK = 3;
 
 export function ParkedCars({ player }: { player: Player }) {
   const tier = useDetail();
+  const indoor = useIndoorWalkIn(tier === "low");
   const { lod } = useGraphics();
   const bodies = useTrafficBodies(PARKED_CARS.length);
   const colors = useMemo(
@@ -32,6 +35,7 @@ export function ParkedCars({ player }: { player: Player }) {
     cz: Infinity,
     tier: "",
     lod: "",
+    indoor: "",
   });
   const canvas = useThree((state) => state.gl.domElement);
   const camera = useThree((state) => state.camera);
@@ -49,11 +53,13 @@ export function ParkedCars({ player }: { player: Player }) {
     const cy = camera.position.y;
     const cz = camera.position.z;
     const last = packed.current;
+    const indoorKey = indoor?.venue ?? "";
     if (
       Math.hypot(x - last.x, z - last.z) < REPACK &&
       Math.hypot(cx - last.cx, cy - last.cy, cz - last.cz) < CAM_REPACK &&
       last.tier === tier &&
-      last.lod === lod
+      last.lod === lod &&
+      last.indoor === indoorKey
     )
       return;
     last.x = x;
@@ -63,9 +69,11 @@ export function ParkedCars({ player }: { player: Player }) {
     last.cz = cz;
     last.tier = tier;
     last.lod = lod;
+    last.indoor = indoorKey;
     const rangeScale = PARKED_RANGE_SCALE[lod][tier];
     bodies.reset();
     PARKED_CARS.forEach((car, i) => {
+      if (indoor && !inWalkInSightline(indoor, car.x, car.z)) return;
       const distance = Math.hypot(car.x - x, car.z - z);
       if (distance > parkedRange(car, tier) * rangeScale) return;
       const camDistance = Math.hypot(car.x - cx, -cy, car.z - cz);

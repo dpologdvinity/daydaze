@@ -37,8 +37,10 @@ import { paintVending } from "../vending/vendingLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useDetail } from "../world/quality.ts";
 import { FURNITURE_LOD_SCALE } from "../../game/city/lod.ts";
+import { inWalkInSightline, type WalkIn } from "../../game/city/walkIns.ts";
 import { PAD_LIFT, contactPads } from "./contactPads.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";
+import { useIndoorWalkIn } from "./here.ts";
 import { boxMapped, surface } from "./worldTexture.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { disposeInstanced } from "./dispose.ts";
@@ -211,12 +213,14 @@ function place(
   summer: boolean,
   overview: boolean,
   lodScale: number,
+  indoor: WalkIn | null,
 ) {
   const byKey = new Map<MeshKey, FurnitureSpot[]>();
   const drawn: Partial<Record<FurnitureKind, number>> = {};
   pads.count = 0;
   for (const f of spots) {
     if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
+    if (indoor && !inWalkInSightline(indoor, f.x, f.z)) continue;
     const detail = furnitureDetail(
       f.kind,
       Math.hypot(f.x - at[0], f.z - at[1]),
@@ -353,6 +357,7 @@ const MESHY_KINDS = new Set([
 
 export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
   const low = useDetail() === "low";
+  const indoor = useIndoorWalkIn(low);
   const { ao, lod } = useGraphics();
   const lodScale = FURNITURE_LOD_SCALE[lod];
   const { spots: allSpots, at, overview } = cityFurniture.use();
@@ -393,6 +398,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
     >();
     for (const f of spots) {
       if (!inSeason(f.kind, summer) || (low && f.detail)) continue;
+      if (indoor && !inWalkInSightline(indoor, f.x, f.z)) continue;
       const detail = furnitureDetail(
         f.kind,
         Math.hypot(f.x - at[0], f.z - at[1]),
@@ -406,7 +412,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
       }
     }
     return map;
-  }, [spots, at, summer, low, overview, lodScale]);
+  }, [spots, at, summer, low, overview, lodScale, indoor]);
   const seen = useRef(
     new Map<MeshKey, { kind: FurnitureKind; detail: FurnitureDetail }>(),
   );
@@ -435,6 +441,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
       summer,
       overview,
       lodScale,
+      indoor,
     );
     pads.mesh.visible = !ao && pads.mesh.count > 0;
     // read by the screenshot script and tests: the models are in and placed
@@ -452,6 +459,7 @@ export function CityFurniture({ summer }: { summer: boolean }): JSX.Element {
     summer,
     overview,
     lodScale,
+    indoor,
     canvas,
   ]);
   return (

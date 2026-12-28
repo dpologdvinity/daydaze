@@ -22,10 +22,12 @@ import { leafTint } from "../../game/city/treeLook.ts";
 import { createStore } from "../rooms/shared/store.ts";
 import { useGraphics, useDetail } from "../world/quality.ts";
 import { TREE_LOW_RANGE, TREE_NEAR_RANGE } from "../../game/city/lod.ts";
+import { inWalkInSightline, type WalkIn } from "../../game/city/walkIns.ts";
 import { bakedGeometry } from "../world/bakedGeometry.ts";
 import { dimMeshes } from "./CityFurniture.tsx";
 import { useDaylight } from "./daylight.ts";
 import { disposeInstanced } from "./dispose.ts";
+import { useIndoorWalkIn } from "./here.ts";
 import { isMesh } from "../world/guards.ts";
 
 const MODELS = "/models/nature";
@@ -134,11 +136,13 @@ function place(
   autumn: boolean,
   nearRange: number,
   lowFar: number,
+  indoor: WalkIn | null,
 ) {
   const counts = new Map<THREE.InstancedMesh, number>();
   for (const t of spots) {
     const d = Math.hypot(t.x - at[0], t.z - at[1]);
     if (allFar && d > lowFar) continue;
+    if (indoor && !inWalkInSightline(indoor, t.x, t.z)) continue;
     const near = !allFar && d < nearRange;
     const parts = (near ? levels.near : levels.far)[t.variant] ?? [];
     q.setFromAxisAngle(up, t.yaw);
@@ -166,6 +170,7 @@ function place(
 
 export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
   const low = useDetail() === "low";
+  const indoor = useIndoorWalkIn(low);
   const { lod } = useGraphics();
   const nearRange = TREE_NEAR_RANGE[lod];
   const lowFar = TREE_LOW_RANGE[lod];
@@ -175,8 +180,8 @@ export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
   const near = useLevel(low);
   const { spots, at } = cityTrees.use();
   useEffect(() => {
-    place({ near, far }, spots, at, low, autumn, nearRange, lowFar);
-  }, [near, far, spots, at, low, autumn, nearRange, lowFar]);
+    place({ near, far }, spots, at, low, autumn, nearRange, lowFar, indoor);
+  }, [near, far, spots, at, low, autumn, nearRange, lowFar, indoor]);
   const all = useMemo(() => [...near.flat(), ...far.flat()], [near, far]);
   // dim with the night like the rest of the city (dimForDay in meshes.ts)
   const { neon } = useDaylight();

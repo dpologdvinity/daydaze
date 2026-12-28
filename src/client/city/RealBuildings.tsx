@@ -16,6 +16,7 @@ import { createStore } from "../rooms/shared/store.ts";
 import { useDetail, useQuality } from "../world/quality.ts";
 import { useCityPower, useDaylight } from "./daylight.ts";
 import { createFarStandIn } from "./farStandIn.ts";
+import { useIndoorWalkIn } from "./here.ts";
 import {
   type Attach,
   type Attachments,
@@ -489,6 +490,7 @@ export function RealBuildings() {
   const canvas = useThree((s) => s.gl.domElement);
   const invalidate = useThree((s) => s.invalidate);
   const detail = useDetail();
+  const indoor = useIndoorWalkIn(detail === "low");
   const realistic = useQuality() === "ultra";
   const day = useDaylight();
   // the grid's power (1; less in a blackout) scales the lit windows and boards
@@ -553,6 +555,9 @@ export function RealBuildings() {
   useEffect(() => {
     standIn?.setLight(day.sun, day.neon);
   }, [standIn, day.sun, day.neon]);
+  useEffect(() => {
+    if (standIn) standIn.group.visible = !indoor;
+  }, [standIn, indoor]);
   const built = useMemo(() => new Map<string, THREE.Mesh>(), []);
   const hung = useMemo(() => new Map<string, Attachments>(), []);
   const { at } = cityReal.use();
