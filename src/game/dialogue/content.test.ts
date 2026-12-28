@@ -315,7 +315,7 @@ test("the Sunny Acres farmhand has ten venue lines per required situation", () =
   }
 });
 
-test("Sloane has ten Catwalk runway-theme lines, four or more naming the theme", () => {
+test("Sloane has ten Catwalk runway-theme lines, every one naming the theme", () => {
   const lines = (coatCheckBank["runway-theme"] ?? []).map((entry) =>
     typeof entry === "string" ? { text: entry } : entry,
   );
@@ -323,5 +323,6 @@ test("Sloane has ten Catwalk runway-theme lines, four or more naming the theme",
   for (const line of lines) {
     assert.ok("when" in line && line.when?.venue === "catwalk", line.text);
   }
-  assert.ok(lines.filter((l) => l.text.includes("{theme}")).length >= 4);
+  // she greets with these, so each one has to say which theme it is
+  for (const line of lines) assert.ok(line.text.includes("{theme}"), line.text);
 });

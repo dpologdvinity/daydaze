@@ -299,7 +299,7 @@ test("{theme} fills from the context and falls back to neutral words", () => {
   assert.equal(fillPlaceholders("{theme}", { theme: "{name}" }), "name");
 });
 
-test("Sloane's runway-theme lines show only at the Catwalk and name the theme", () => {
+test("Sloane's runway-theme lines show only at the Catwalk and each names the theme", () => {
   const at = (venue: string, seed: number) =>
     pickLine({
       role: "coat-check",
@@ -312,7 +312,11 @@ test("Sloane's runway-theme lines show only at the Catwalk and name the theme", 
     Array.from({ length: 80 }, (_, i) => at("catwalk", i)),
   );
   assert.ok(catwalk.size >= 10, `${catwalk.size} distinct lines`);
-  assert.ok([...catwalk].some((t) => t.includes("Y2K")));
+  // a greeting or a tap, every eligible line names the active theme
+  assert.ok(
+    [...catwalk].every((t) => t.includes("Y2K")),
+    "every line names it",
+  );
   assert.ok([...catwalk].every((t) => !t.includes("{")));
   // elsewhere the situation has no eligible line: she falls back to a plain one
   const pulse = new Set(Array.from({ length: 80 }, (_, i) => at("pulse", i)));

@@ -212,7 +212,8 @@ export const coatCheckBank: RoleBank = {
     "Humid out, so maybe just keep the jacket light.",
     "Rainy night, cozy coats. Hand it over and dance.",
   ],
-  // the Catwalk's weekly theme; Sloane greets with these and taps draw from them
+  // the Catwalk's weekly theme: every line names it, so a greeting always does;
+  // Sloane greets with these and taps draw from them
   "runway-theme": [
     {
       text: "Welcome to the Catwalk, {name}. This week's theme is {theme}, so wear it like you mean it.",
@@ -235,31 +236,31 @@ export const coatCheckBank: RoleBank = {
       when: { venue: "catwalk" },
     },
     {
-      text: "Every walker gets the same runway and the same lights. What you wear is the only difference, {name}.",
+      text: "Every walker gets the same runway and the same lights. For {theme}, what you wear is the only difference, {name}.",
       when: { venue: "catwalk" },
     },
     {
-      text: "Don't stare at the judges. Eyes up, shoulders back, and let the outfit do the talking.",
+      text: "Don't stare at the judges. For {theme}, eyes up, shoulders back, and let the outfit do the talking.",
       when: { venue: "catwalk" },
     },
     {
-      text: "The photographers love a good pose at the end of the runway. Hold it for a beat longer than feels comfortable.",
+      text: "The photographers love a good {theme} pose at the end of the runway. Hold it a beat longer than feels comfortable.",
       when: { venue: "catwalk" },
     },
     {
-      text: "Thrifted, borrowed or brand new, I don't care where it came from. I care that it works, {name}.",
+      text: "Thrifted, borrowed or brand new, I don't care where it came from. I care that it says {theme}, {name}.",
       when: { venue: "catwalk" },
     },
     {
-      text: "Nervous is normal. I've watched people walk that runway shaking and walk off glowing.",
+      text: "Nervous is normal. I've watched people walk the {theme} runway shaking and walk off glowing.",
       when: { venue: "catwalk" },
     },
     {
-      text: "Match the theme with one hero piece and keep the rest simple. That's the whole secret, {name}.",
+      text: "Match {theme} with one hero piece and keep the rest simple. That's the whole secret, {name}.",
       when: { venue: "catwalk" },
     },
     {
-      text: "Go on, {name}. The crowd votes, the judges score, and I hold your coat. You can't lose.",
+      text: "Go on, {name}. The crowd votes on {theme}, the judges score, and I hold your coat. You can't lose.",
       when: { venue: "catwalk" },
     },
   ],
