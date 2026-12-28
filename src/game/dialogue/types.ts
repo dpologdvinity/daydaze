@@ -121,6 +121,7 @@ export const SITUATION_IDS = [
   "event-haunted-late",
   "event-pajama-party",
   "event-fashion-show",
+  "runway-theme",
   "event-night-market",
   "event-bonfire-singalong",
   "event-game-show-night",
@@ -179,7 +180,13 @@ export type NeighborhoodId = (typeof NEIGHBORHOOD_IDS)[number];
  * Tokens a line may contain as `{id}`; fillPlaceholders swaps them for context
  * values.
  */
-export const PLACEHOLDER_IDS = ["name", "item", "place", "drink"] as const;
+export const PLACEHOLDER_IDS = [
+  "name",
+  "item",
+  "place",
+  "drink",
+  "theme",
+] as const;
 
 /** One of PLACEHOLDER_IDS. */
 export type PlaceholderId = (typeof PLACEHOLDER_IDS)[number];
@@ -226,6 +233,8 @@ export type DialogueContext = {
   item?: string;
   place?: string;
   drink?: string;
+  /** This week's Catwalk theme label ("Y2K"), for runway-theme lines. */
+  theme?: string;
   neighborhood?: NeighborhoodId;
   venue?: string;
   time?: TimeOfDay;

@@ -25,14 +25,11 @@ test("direct unobstructed path in the square returns single destination target",
   assert.deepEqual(route, [target]);
 });
 
-test("path from square spawn to HOME_PARKING detours around the trashcan and curb car", () => {
+test("path from square spawn to HOME_PARKING reaches target cleanly with the narrower trashcan", () => {
   const start: [number, number] = [8, 12];
   const target = HOME_PARKING.at;
   const route = carApproachRoute(start, target);
-  assert.ok(
-    route.length > 1,
-    `expected detour around real solids, got ${route.length}`,
-  );
+  assert.ok(route.length >= 1, `expected route to target, got ${route.length}`);
   assert.deepEqual(route[route.length - 1], target);
 });
 

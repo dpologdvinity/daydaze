@@ -1,5 +1,5 @@
 // Handwritten lines for the coat-check attendant, keyed by situation; outfit
-// reactions and tips dominate. Venue-tagged entries are for Pulse. Read through
+// reactions and tips dominate. Venue-tagged entries are for Pulse and the Catwalk. Read through
 // `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
@@ -211,5 +211,57 @@ export const coatCheckBank: RoleBank = {
     "Weather's a little crazy, so coat check is the best place to be.",
     "Humid out, so maybe just keep the jacket light.",
     "Rainy night, cozy coats. Hand it over and dance.",
+  ],
+  // the Catwalk's weekly theme: every line names it, so a greeting always does;
+  // Sloane greets with these and taps draw from them
+  "runway-theme": [
+    {
+      text: "Welcome to the Catwalk, {name}. This week's theme is {theme}, so wear it like you mean it.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "{theme} week, {name}! I'll mind your coat, you go mind the runway.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Doors open, cameras ready. The theme is {theme}, and the judges notice who actually dressed for it.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Peek at the card by the runway, {name}: it reads how well your outfit fits {theme}. No pressure. A little pressure.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Change your mind about the outfit? There's a mirror right over there. {theme} deserves your best look.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Every walker gets the same runway and the same lights. For {theme}, what you wear is the only difference, {name}.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Don't stare at the judges. For {theme}, eyes up, shoulders back, and let the outfit do the talking.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "The photographers love a good {theme} pose at the end of the runway. Hold it a beat longer than feels comfortable.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Thrifted, borrowed or brand new, I don't care where it came from. I care that it says {theme}, {name}.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Nervous is normal. I've watched people walk the {theme} runway shaking and walk off glowing.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Match {theme} with one hero piece and keep the rest simple. That's the whole secret, {name}.",
+      when: { venue: "catwalk" },
+    },
+    {
+      text: "Go on, {name}. The crowd votes on {theme}, the judges score, and I hold your coat. You can't lose.",
+      when: { venue: "catwalk" },
+    },
   ],
 };

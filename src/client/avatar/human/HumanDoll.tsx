@@ -110,7 +110,7 @@ import {
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
 import { hairTextureUrl } from "./hairTexture.ts";
-import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
+import { useDetail, useGraphics } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
@@ -1173,14 +1173,10 @@ function Part({
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
 }) {
-  const quality = useQuality();
   const detail = useDetail();
   const rich = detail !== "low";
   // low detail wears hair with 1024 px maps; high keeps the authored ones
-  const nearUrl = hairTextureUrl(
-    highDetailUrl(url, quality === "ultra"),
-    detail,
-  );
+  const nearUrl = hairTextureUrl(highDetailUrl(url, detail === "high"), detail);
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
@@ -1364,7 +1360,7 @@ function Garments({
   track: (key: string) => (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const gltfs = useGLTF(garments.map((g) => lodOf(g.url)));
-  const realistic = useQuality() === "ultra";
+  const highDetail = useDetail() === "high";
   const { shadows } = useGraphics();
   const tints = garments.map((g) => g.color).join(",");
   const lo = useMemo(() => {
@@ -1520,7 +1516,7 @@ function Garments({
         garments.map((g) => (
           <Suspense key={g.url} fallback={null}>
             <NearPart
-              url={highDetailUrl(g.url, realistic)}
+              url={highDetailUrl(g.url, highDetail)}
               bones={bones}
               tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}

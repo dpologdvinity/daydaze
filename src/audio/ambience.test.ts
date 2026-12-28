@@ -158,3 +158,8 @@ test("new original sound downloads are preferred over their Ogg fallbacks", () =
     );
   }
 });
+
+test("hospital treatment preloads only for hospital visits", () => {
+  assert.ok(soundsFor("hospital").includes("hospital-treatment"));
+  assert.ok(!soundsFor("city").includes("hospital-treatment"));
+});
