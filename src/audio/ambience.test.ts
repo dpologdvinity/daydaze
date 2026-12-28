@@ -102,6 +102,12 @@ test("the forest trail hears birdsong over the creek, day and night", () => {
   }
 });
 
+test("Kamayan preloads the cooking and serving recordings", () => {
+  const sounds = soundsFor("kamayan-hall");
+  for (const id of ["cooking-chop", "cooking-heat", "cooking-plate"] as const)
+    assert.ok(sounds.includes(id));
+});
+
 test("the farm and garden preload their chore sounds", () => {
   const chores = ["crop-plant", "crop-water", "crop-harvest", "crop-rare"];
   const base = (room: "garden" | "farm") => [
