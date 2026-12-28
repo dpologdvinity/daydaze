@@ -1080,6 +1080,45 @@ const BLUSH_SPOTS: Record<
   doll: [[0, 0.01, 0.045, 0.045, 1.8]],
 };
 
+// the pore grain per body and strength: thousands of specks painted once,
+// then multiplied into every face that wants them (the marks differ per body)
+const grains = new Map<string, HTMLCanvasElement>();
+
+/** A fine grain of darker specks on the nose, the cheeks beside it, the
+ * forehead and the chin: gray on white, so multiplying it in darkens any
+ * skin tone the same way. Painted once per body and strength. */
+function poreGrain(marks: Marks, body: string, strong: boolean) {
+  const key = `${body}|${strong ? "pores" : "soft"}`;
+  const hit = grains.get(key);
+  if (hit) return hit;
+  const { canvas, ctx } = makeCanvas(SIZE, SIZE);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  let g = 2024;
+  const grain = () => {
+    g = (g * 16807) % 2147483647;
+    return g / 2147483647;
+  };
+  const zones: [number, number, number, number][] = [
+    [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
+    [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
+    [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
+    [0.5, 0.24, 0.13, 0.07],
+    [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
+  ];
+  const count = strong ? 700 : 350;
+  for (const [zx, zy, zw, zh] of zones)
+    for (let i = 0; i < count; i++) {
+      const x = zx + (grain() * 2 - 1) * zw;
+      const y = zy + (grain() * 2 - 1) * zh;
+      const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
+      // an 18% darkening at most: the speck is a gray dot over white
+      blob(ctx, x, y, r, r, [210, 210, 210], 0.5 + grain() * 0.5);
+    }
+  grains.set(key, canvas);
+  return canvas;
+}
+
 /** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
  * any beard. */
 export async function paintFace(look: FaceFields, marks: Marks) {
@@ -1102,35 +1141,17 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   ctx.drawImage(detail, 0, 0, SIZE, SIZE);
   ctx.restore();
   if (makeup.skinTexture !== "smooth") {
-    // more of the baked pores, and a fine grain where pores show most: the
-    // nose, the cheeks beside it, the forehead and the chin
+    // more of the baked pores, and a fine grain where pores show most,
+    // multiplied in so it takes the skin's own color
     const strong = makeup.skinTexture === "pores";
     ctx.save();
     ctx.globalCompositeOperation = "soft-light";
     ctx.globalAlpha = strong ? 0.9 : 0.5;
     ctx.drawImage(detail, 0, 0, SIZE, SIZE);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(poreGrain(marks, suffix, strong), 0, 0);
     ctx.restore();
-    let g = 2024;
-    const grain = () => {
-      g = (g * 16807) % 2147483647;
-      return g / 2147483647;
-    };
-    const pore = skin.map((v) => v * 0.82);
-    const zones: [number, number, number, number][] = [
-      [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
-      [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
-      [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
-      [0.5, 0.24, 0.13, 0.07],
-      [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
-    ];
-    const count = strong ? 700 : 350;
-    for (const [zx, zy, zw, zh] of zones)
-      for (let i = 0; i < count; i++) {
-        const x = zx + (grain() * 2 - 1) * zw;
-        const y = zy + (grain() * 2 - 1) * zh;
-        const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
-        blob(ctx, x, y, r, r, pore, 0.18 + grain() * 0.25);
-      }
   }
 
   // living skin is never one flat color: faint mottling everywhere, warmer
