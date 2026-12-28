@@ -202,13 +202,13 @@ test("at 13+ the street dealer's corner has no shop", async ({ page }) => {
 // nothing at the moment of the dose, then the effect peaks after N debug minutes.
 // Each row waits only as long as its own peak, since a further minute could
 // reach the comedown on a slow runner.
-const ONSETS = [
-  { button: "Drop a tab", attr: "data-acid", under: "acid", minutes: 5 },
-  { button: "Pop a molly", attr: "data-molly", under: "molly", minutes: 4 },
-  { button: "Do a line", attr: "data-cocaine", under: "cocaine", minutes: 2 },
-] as const;
-
-for (const { button, attr, under, minutes } of ONSETS) {
+// The shard planner expands only loops over an inline literal array, so the
+// rows are tuples: [button, data attribute, "under" tag, minutes to peak].
+for (const [button, attr, under, minutes] of [
+  ["Drop a tab", "data-acid", "acid", 5],
+  ["Pop a molly", "data-molly", "molly", 4],
+  ["Do a line", "data-cocaine", "cocaine", 2],
+] as const) {
   test(`Green Haze (18+, dev flag): "${button}" is silent at first, then peaks as ${under}`, async ({
     page,
   }) => {
