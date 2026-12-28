@@ -967,10 +967,8 @@ export const LASHES = [
   // real strand meshes (MakeHuman's CC0 eyelash packs, fitted in Blender by
   // art/doll/blender/eyelashes.py): the painted card is hidden for these
   { id: "mh-natural", label: "Strands: natural" },
-  { id: "mh-long", label: "Strands: long" },
   { id: "mh-thick", label: "Strands: thick" },
   { id: "mh-wispy", label: "Strands: wispy" },
-  { id: "mh-dramatic", label: "Strands: dramatic" },
   { id: "mh-default", label: "Classic cards" },
   { id: "mh-default-2", label: "Classic cards, long" },
 ] as const;

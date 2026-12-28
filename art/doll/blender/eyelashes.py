@@ -35,10 +35,8 @@ PACKS = next(
 # style id -> (zip, proxy folder). Ids match LASHES in src/game/avatar/look.ts.
 STYLES = {
     "mh-natural": ("eyelashes01_cc0.zip", "mindfront_eyelashes_01"),
-    "mh-long": ("eyelashes01_cc0.zip", "mindfront_eyelashes_02"),
     "mh-thick": ("eyelashes01_cc0.zip", "mindfront_eyelashes_03"),
     "mh-wispy": ("eyelashes01_cc0.zip", "mindfront_eyelashes_04"),
-    "mh-dramatic": ("eyelashes01_cc0.zip", "mindfront_eyelashes_05"),
     "mh-default": ("makehuman_system_assets_cc0.zip", "eyelashes01"),
     "mh-default-2": ("makehuman_system_assets_cc0.zip", "eyelashes04"),
 }
@@ -50,11 +48,12 @@ WIDEN = 2.4  # cross-section at the root, tapering to 1x at the tip
 CURL = 0.28  # tip lift (fraction of length) up and outward, quadratic in t
 # styles that get a second, jittered copy of every strand (denser than the
 # painted card); natural and wispy keep the source count
-DOUBLED = {"mh-long", "mh-thick", "mh-dramatic"}
+DOUBLED = {"mh-thick"}
 # long and dramatic fused into a solid block at full width and ran past the
 # eye corner: they are thinner, feathered in length and angle, and stop at
 # the outer corner (tapering over the last few strands)
-SOFT = {"mh-long", "mh-dramatic"}
+# (none ship now: long and dramatic are parked in follow-up #1678)
+SOFT: set[str] = set()
 SOFT_WIDEN = 1.5
 SOFT_LENGTH_JITTER = 0.25  # +-, per strand
 SOFT_TILT = math.radians(4)  # +-, per strand
