@@ -133,7 +133,8 @@ export function CarMeetPanel({
           <small>{CAR_MEET_XP} Fame XP per meet</small>
           {!checked && failedSlot === meet.slot && (
             <p role="status">
-              Check-in could not be confirmed. Try again beside your car.
+              Check-in could not be confirmed. If you just parked, give your car
+              a moment to sync and try again.
             </p>
           )}
         </div>

@@ -64,8 +64,7 @@ import {
   encodeMakeup,
   type Face,
   makeupOf,
-  LASH_COLORS,
-  isColor,
+  isMeshLash,
   type Look,
   shoesOf,
   SHOES,
@@ -110,7 +109,7 @@ import {
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
 import { hairTextureUrl } from "./hairTexture.ts";
-import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
+import { useDetail, useGraphics } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
 import { BUILT_STRIDE, walkPhaseRate } from "../../../game/dance/stride.ts";
@@ -175,6 +174,7 @@ import {
 } from "../../../game/avatar/jewelry.ts";
 import { FaceMask } from "./FaceMask.tsx";
 import { Glasses } from "./Glasses.tsx";
+import { LashMesh, lashTint } from "./LashMesh.tsx";
 import { HearingAids } from "./HearingAids.tsx";
 import { isBone, isMesh, isSkinnedMesh } from "../../world/guards.ts";
 import { setData } from "../../world/dataset.ts";
@@ -886,15 +886,16 @@ function useBody(
   }, [body, eyeColorRight, invalidate]);
   const { lashes: lashStyle, lashColor } = makeupOf({ makeup });
   useEffect(() => {
-    body.lashes.map = acquireLashes(lashStyle);
-    body.lashes.color.set(
-      isColor(lashColor)
-        ? lashColor
-        : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609"),
-    );
+    // a mesh look (LashMesh) replaces the painted card: hide it, keep the
+    // natural texture so switching back needs no repaint
+    const mesh = isMeshLash(lashStyle);
+    body.lashes.visible = !mesh;
+    const card = mesh ? "natural" : lashStyle;
+    body.lashes.map = acquireLashes(card);
+    body.lashes.color.set(lashTint(lashColor));
     body.lashes.needsUpdate = true;
     invalidate();
-    return () => releaseLashes(lashStyle);
+    return () => releaseLashes(card);
   }, [body, lashStyle, lashColor, invalidate]);
   return body;
 }
@@ -1145,14 +1146,10 @@ function Part({
   /** Wear the full model from the start, with no twin. */
   full?: boolean;
 }) {
-  const quality = useQuality();
   const detail = useDetail();
   const rich = detail !== "low";
   // low detail wears hair with 1024 px maps; high keeps the authored ones
-  const nearUrl = hairTextureUrl(
-    highDetailUrl(url, quality === "ultra"),
-    detail,
-  );
+  const nearUrl = hairTextureUrl(highDetailUrl(url, detail === "high"), detail);
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
@@ -1336,7 +1333,7 @@ function Garments({
   track: (key: string) => (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
   const gltfs = useGLTF(garments.map((g) => lodOf(g.url)));
-  const realistic = useQuality() === "ultra";
+  const highDetail = useDetail() === "high";
   const { shadows } = useGraphics();
   const tints = garments.map((g) => g.color).join(",");
   const lo = useMemo(() => {
@@ -1492,7 +1489,7 @@ function Garments({
         garments.map((g) => (
           <Suspense key={g.url} fallback={null}>
             <NearPart
-              url={highDetailUrl(g.url, realistic)}
+              url={highDetailUrl(g.url, highDetail)}
               bones={bones}
               tint={{ color: g.color, kind: "cloth", fabric: g.fabric }}
               onBuilt={onBuilt(g.url)}
@@ -2149,7 +2146,8 @@ export function HumanDoll({
           body.skin.map !== null &&
           body.eye.map !== null &&
           (!captureClip || anim.current?.playing === captureClip.id) &&
-          (glasses.glasses === "none" || worn.current.has("glasses"));
+          (glasses.glasses === "none" || worn.current.has("glasses")) &&
+          (!isMeshLash(glasses.lashes) || worn.current.has("lashes"));
       }
     }
     if (own)
@@ -2804,6 +2802,18 @@ export function HumanDoll({
             bones={body.bones}
             far={farParts}
             onMeshes={track("glasses")}
+          />
+        </Suspense>
+      )}
+      {isMeshLash(glasses.lashes) && (
+        <Suspense fallback={pending}>
+          <LashMesh
+            style={glasses.lashes}
+            color={lashTint(glasses.lashColor)}
+            suffix={modelSuffix(look)}
+            bones={body.bones}
+            far={farParts}
+            onMeshes={track("lashes")}
           />
         </Suspense>
       )}

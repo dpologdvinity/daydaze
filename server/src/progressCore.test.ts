@@ -43,6 +43,7 @@ import {
 } from "../../src/game/city/events/courier.ts";
 import {
   applyCityEvent,
+  parkedCarMeetReachable,
   applyCourierSettle,
   cityEventReachable,
   courierDropReachable,
@@ -1256,18 +1257,6 @@ test("live car meets are reachable at the active forecourt and pay Fame once", (
   const now = 17 * 15 * 60 * 1000;
   const meet = meetAt(now);
   const s = freshState();
-  assert.equal(cityEventReachable("car-meet", meet.slot, now, meet.at), true);
-  assert.equal(
-    cityEventReachable("car-meet", meet.slot + 1, now, meet.at),
-    false,
-  );
-  assert.equal(
-    cityEventReachable("car-meet", meet.slot, now, [
-      meet.at[0] + 25,
-      meet.at[1],
-    ]),
-    false,
-  );
   const joined = applyCityEvent(s, "car-meet", meet.slot, now);
   assert.equal(joined.xp, 20);
   assert.equal(joined.state.xp.fame, 20);
@@ -1289,4 +1278,63 @@ test("an imported guest's car-meet claim isn't paid again, and a newer one stays
     importGuestProgress(newer, save).city["car-meet"],
     meet.slot + 3,
   );
+});
+
+test("legacy guest journals block a repeat account reward for the same meet", () => {
+  const now = 17 * 15 * 60 * 1000;
+  const { slot } = meetAt(now);
+  const save = createDefaultSave("Legacy Guest");
+  save.carMeets = { slot, attended: 1 };
+  save.progression.xp.fame = 20;
+  const adopted = importGuestProgress(freshState(), save);
+  assert.equal(applyCityEvent(adopted, "car-meet", slot, now).xp, 0);
+});
+
+test("a live account check-in needs a recorded parked car and an on-foot room pose", () => {
+  const now = 17 * 15 * 60 * 1000;
+  const meet = meetAt(now);
+  const car = {
+    id: "quill-lite",
+    color: "#ff4fb3",
+    yaw: 0,
+    fuel: 1,
+    at: meet.at,
+  };
+  const pose = { x: meet.at[0], z: meet.at[1], action: "idle" };
+  assert.equal(parkedCarMeetReachable(meet.slot, now, pose, car), true);
+  assert.equal(parkedCarMeetReachable(meet.slot, now, null, car), false);
+  assert.equal(parkedCarMeetReachable(meet.slot, now, pose, null), false);
+  assert.equal(
+    parkedCarMeetReachable(meet.slot, now, { ...pose, action: "ride" }, car),
+    false,
+  );
+  assert.equal(
+    parkedCarMeetReachable(
+      meet.slot,
+      now,
+      { ...pose, action: "c:ff4fb300quill-lite" },
+      car,
+    ),
+    false,
+  );
+  assert.equal(
+    parkedCarMeetReachable(meet.slot, now, { ...pose, x: pose.x + 9 }, car),
+    false,
+  );
+  assert.equal(parkedCarMeetReachable(meet.slot + 1, now, pose, car), false);
+});
+
+test("accounts settle the first restored antique once across repeated uploads", () => {
+  const save = createDefaultSave("Restorer");
+  save.restoration = { stage: "finished", finish: "walnut" };
+  const first = applyHobbyMilestones(freshState(), save);
+  assert.deepEqual(first.xp, { hustle: 20 });
+  assert.deepEqual(applyHobbyMilestones(first.state, save).xp, {});
+  save.progression = {
+    ...save.progression,
+    xp: first.state.xp,
+    hobbies: first.state.hobbies,
+  };
+  const imported = importGuestProgress(freshState(), save);
+  assert.deepEqual(applyHobbyMilestones(imported, save).xp, {});
 });

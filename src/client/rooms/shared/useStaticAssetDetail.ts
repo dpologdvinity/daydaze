@@ -6,12 +6,12 @@ import {
   staticAssetDetail,
   type StaticAssetDetail,
 } from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useModelDistanceTier } from "../../world/quality.ts";
 
 export function useStaticAssetDetail() {
   const group = useRef<Group>(null);
   const center = useMemo(() => new Vector3(), []);
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
   const active = useRef<StaticAssetDetail>("low");
   useFrame(({ camera }) => {

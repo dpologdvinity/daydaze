@@ -55,12 +55,15 @@ import {
   CITY_EVENT_LADDER,
   CITY_EVENT_XP,
   type CityAttendanceKind,
+  type CityEventKind,
 } from "../../src/game/city/events/cityEventKinds.ts";
 import {
   JOIN_RADIUS,
   cityEventAt,
 } from "../../src/game/city/events/cityEvents.ts";
-import { meetAt } from "../../src/game/city/traffic/carMeets.ts";
+import { canAttendMeet, meetAt } from "../../src/game/city/traffic/carMeets.ts";
+import type { ParkedCar } from "../../src/game/city/traffic/drive.ts";
+import { isOffFootAction } from "../../src/game/social/peerAction.ts";
 import { isWalkInVenue } from "../../src/game/city/buildings/walkIns.ts";
 import { isRoomId, type RoomId } from "../../src/game/rooms.ts";
 import {
@@ -349,18 +352,12 @@ export const CITY_EVENT_SLACK = 20;
  * plus slack of where that event is now or was at any point in the join grace.
  */
 export function cityEventReachable(
-  kind: CityAttendanceKind,
+  kind: CityEventKind,
   slot: number,
   now: number,
   at: readonly [number, number] | null,
 ): boolean {
   if (!at) return false;
-  if (kind === "car-meet") {
-    const meet = activeCarMeet(slot, now);
-    // Park-and-show allows five meters from the center to the car and
-    // another five to the player. Allow two meters for position sync.
-    return !!meet && Math.hypot(at[0] - meet.at[0], at[1] - meet.at[1]) <= 12;
-  }
   // sample the whole grace window (every 5 s), since a chase moves
   for (let back = 0; back <= CITY_JOIN_GRACE; back += 5) {
     const event = cityEventAt(kind, now / 1000 - back);
@@ -372,6 +369,21 @@ export function cityEventReachable(
       return true;
   }
   return false;
+}
+
+/** Require the account's saved car and a server-observed on-foot city pose. */
+export function parkedCarMeetReachable(
+  slot: number,
+  now: number,
+  pose: { x: number; z: number; action: string } | null,
+  car: ParkedCar | null,
+): boolean {
+  const meet = activeCarMeet(slot, now);
+  return (
+    !!meet &&
+    !!pose &&
+    canAttendMeet(meet, car, [pose.x, pose.z], isOffFootAction(pose.action))
+  );
 }
 
 /**
@@ -932,6 +944,10 @@ export function importGuestProgress(
     if (claimed !== undefined && claimed > (city[kind] ?? -1))
       city[kind] = claimed;
   }
+  // Early guest builds recorded attendance directly in the car meet journal.
+  const legacySlot = save.carMeets?.slot;
+  if (legacySlot !== undefined && legacySlot > (city["car-meet"] ?? -1))
+    city["car-meet"] = legacySlot;
   // items the guest already stole were paid in their XP; claim them so the
   // account can't be paid for them again
   const lifted = cleanLifted([

@@ -215,6 +215,7 @@ import {
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
 import {
   canAttendMeet,
+  confirmCarMeet,
   meetAt,
   recordCarMeet,
 } from "../game/city/traffic/carMeets.ts";
@@ -460,9 +461,11 @@ type AppSave = {
   save: SaveV1;
   growReceipt: GrowReceipt | null;
   bouquetReceipt?: BouquetReceipt;
+  treatmentCount?: number;
 };
 type SaveAction =
   | SetStateAction<SaveV1>
+  | { treatedAt: number }
   | { bouquetChange: Bouquet; resolve: BouquetReceipt["resolve"] }
   | {
       growChange: (current: GrowWallet) => GrowWallet | null;
@@ -487,6 +490,16 @@ function reduceSave(current: AppSave, action: SaveAction): AppSave {
       bouquetReceipt: { ok: next !== null, resolve: action.resolve },
     };
   }
+  if (typeof action !== "function" && "treatedAt" in action) {
+    const { injury, coins } = current.save;
+    const result = treatInjury(injury, action.treatedAt, coins);
+    if (!result) return current;
+    return {
+      ...current,
+      save: { ...current.save, ...result },
+      treatmentCount: (current.treatmentCount ?? 0) + 1,
+    };
+  }
   const save = typeof action === "function" ? action(current.save) : action;
   return save === current.save ? current : { ...current, save };
 }
@@ -503,10 +516,8 @@ export function App() {
   );
   const reducedMotion = usePrefersReducedMotion();
   const [dollFrozen, setDollFrozen] = useState(false);
-  const [{ save, growReceipt, bouquetReceipt }, setSave] = useReducer(
-    reduceSave,
-    null,
-    () => {
+  const [{ save, growReceipt, bouquetReceipt, treatmentCount }, setSave] =
+    useReducer(reduceSave, null, () => {
       const loaded = payHobbyMilestones(
         ensureProfileId(
           loadSave(readStorage(), generateGuestName(Math.random)),
@@ -518,8 +529,7 @@ export function App() {
         m.preloadLook(loaded.look),
       );
       return { save: loaded, growReceipt: null };
-    },
-  );
+    });
   const latest = useRef(save);
   const saveReplaced = useRef(false);
   const savePersisted = useRef(false);
@@ -586,6 +596,13 @@ export function App() {
   useEffect(() => {
     coldDesk.cold = save.cold;
   }, [save.cold]);
+  const heardTreatment = useRef(treatmentCount);
+  useEffect(() => {
+    if (treatmentCount === heardTreatment.current) return;
+    heardTreatment.current = treatmentCount;
+    // The reducer can run more than once. Play once after the treatment commits.
+    if (!saveReplaced.current) void playSoundFile("hospital-treatment", 0.65);
+  }, [treatmentCount]);
   const previousCoins = useRef(save.coins);
   const previousCourier = useRef(save.courier.run);
   useEffect(() => {
@@ -1846,15 +1863,7 @@ export function App() {
               injury={save.injury}
               hospital={here.room === "hospital"}
               coins={save.coins}
-              onTreat={() => {
-                const treatedAt = Date.now();
-                setSave((s) => {
-                  const result = treatInjury(s.injury, treatedAt, s.coins);
-                  return result
-                    ? { ...s, injury: result.injury, coins: result.coins }
-                    : s;
-                });
-              }}
+              onTreat={() => setSave({ treatedAt: Date.now() })}
             />
           </LazyPanel>
         )}
@@ -1963,13 +1972,15 @@ export function App() {
                   setSave((current) =>
                     account.get().me?.id === me?.id &&
                     sameSaveIdentity(current, save)
-                      ? (recordCarMeet(
-                          current,
-                          meet,
-                          position,
-                          inVehicle,
-                          guest,
-                        ) ?? current)
+                      ? guest
+                        ? (recordCarMeet(
+                            current,
+                            meet,
+                            position,
+                            inVehicle,
+                            true,
+                          ) ?? current)
+                        : confirmCarMeet(current, slot)
                       : current,
                   );
                   return true;
@@ -2214,9 +2225,13 @@ export function App() {
               project={save.restoration}
               coins={save.coins}
               atShop={false}
-              onAction={(action) =>
-                setSave((s) => restoreFurniture(s, action) ?? s)
-              }
+              onAction={(action) => {
+                const { signupPending } = account.get();
+                setSave((s) => {
+                  const next = restoreFurniture(s, action);
+                  return next ? payHobbyMilestones(next, signupPending) : s;
+                });
+              }}
             />
             <ApartmentPanel
               home={save.home}

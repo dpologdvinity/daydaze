@@ -111,11 +111,8 @@ export function recordCarMeet<
     (save.carMeets?.slot ?? -1) >= meet.slot
   )
     return null;
-  const carMeets = {
-    slot: meet.slot,
-    attended: (save.carMeets?.attended ?? 0) + 1,
-  };
-  if (!guest) return { ...save, carMeets };
+  const attended = confirmCarMeet(save, meet.slot);
+  if (!guest) return attended;
   const reward = addXp(
     {
       ...save.progression,
@@ -125,10 +122,21 @@ export function recordCarMeet<
     CAR_MEET_XP,
   );
   return {
-    ...save,
-    carMeets,
+    ...attended,
     progression: reward.progression,
     coins: earn(save.coins, reward.coins),
+  };
+}
+
+/** Apply an acknowledged slot to the latest same-player save, even after changing cars. */
+export function confirmCarMeet<T extends { carMeets?: CarMeetJournal }>(
+  save: T,
+  slot: number,
+): T {
+  if ((save.carMeets?.slot ?? -1) >= slot) return save;
+  return {
+    ...save,
+    carMeets: { slot, attended: (save.carMeets?.attended ?? 0) + 1 },
   };
 }
 

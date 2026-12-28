@@ -190,6 +190,8 @@ export const MODEL_COST: Readonly<
   "meshy/street/steam-stack-lo": { tris: 348, parts: 1 },
   "meshy/street/usps-mailbox-lo": { tris: 350, parts: 1 },
   "meshy/street/vendor-asian-dishes": { tris: 644, parts: 7 },
+  "meshy/street/vendor-pepperoni-pizza-lo": { tris: 2896, parts: 1 },
+  "meshy/street/vendor-croissant-tray-lo": { tris: 2376, parts: 1 },
   "meshy/street/vendor-sushi-plates-lo": { tris: 2472, parts: 6 },
   "meshy/street/vendor-bakery-case-lo": { tris: 5456, parts: 1 },
   "meshy/street/vendor-bento-lo": { tris: 2854, parts: 1 },

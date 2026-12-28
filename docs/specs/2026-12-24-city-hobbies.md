@@ -5,7 +5,7 @@ Daydaze's next hobby expansion gives players things to do during a city drive, a
 | Activity         | First release                                                                                                                                                                                                           | Issue |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
 | Photography      | Twelve assignments through the existing camera, an album checklist, and photos players can select for their apartment wall. Guest sets award Fame. Signed-in journals are collections pending server-validated rewards. | #1493 |
-| Restoration      | Restore found furniture and props into placeable apartment pieces with a choice of finish. First restorations award Hustle.                                                                                             | #1487 |
+| Restoration      | Restore found furniture and props into placeable apartment pieces with a choice of finish. Finishing the antique table for the first time awards 20 Hustle XP in guest and account saves.                               | #1487 |
 | Car meets        | Visit rotating themed gatherings, show a car, and take a picture with other players. Attendance awards limited Fame.                                                                                                    | #1492 |
 | Flower arranging | Grow and harvest flowers, assemble bouquets, and display or share them. First arrangements award Hustle.                                                                                                                | #1489 |
 | Stargazing       | Use a rooftop telescope in suitable conditions and complete a sky journal. A set unlocks a star map for the apartment.                                                                                                  | #1488 |
@@ -20,4 +20,4 @@ The regular camera checks the active venue, its district where relevant, and the
 
 ## Car meets
 
-Check in beside a parked car at the live forecourt. Guests earn 20 Fame XP once per slot. For signed-in players, the server checks their city position and the live slot before awarding Fame, subject to the account XP cap. The photo control opens the regular camera for the group.
+Check in beside a parked car at the live forecourt. Guests earn 20 Fame XP once per slot. For signed-in players, the server checks the live slot, their on-foot city position, and their saved parked car before awarding Fame, subject to the account XP cap. The photo control opens the regular camera for the group.

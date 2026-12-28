@@ -1,7 +1,7 @@
 """Builds the wearable CC0 medical face mask for both Daydaze doll rigs.
 
 Source: joepal_medical_mouth_protection by Joel Palmius (CC0 1.0),
-MakeHuman community masks01 pack (http://www.makehumancommunity.org/node/2369).
+MakeHuman community masks01 pack (https://static.makehumancommunity.org/assets/assetpacks/masks01.html).
 
 Usage:
     blender --background --python art/doll/blender/face_mask.py
