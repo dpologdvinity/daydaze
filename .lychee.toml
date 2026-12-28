@@ -13,6 +13,8 @@ exclude = [
   '^https://deepscan\.io/',
   # CMU's mocap server intermittently times out; keep the original credit URL in docs/assets.md.
   '^https?://mocap\.cs\.cmu\.edu/?$',
+  # Placeholder URL for local MotionSmith asset license entry in docs/assets.md.
+  '^https://www\.daydaze\.local/?$',
 ]
 exclude_path = ["node_modules", ".worktrees", ".claude", ".agents", "docs/agents"]
 

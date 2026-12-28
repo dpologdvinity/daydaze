@@ -36,7 +36,7 @@ import {
   staticAssetDetail,
   type StaticAssetDetail,
 } from "../../../game/graphics.ts";
-import { useQuality } from "../../world/quality.ts";
+import { useModelDistanceTier } from "../../world/quality.ts";
 import { WanderingCreature } from "../../creatures/Wanderer.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useFarmState } from "./farm/farmSession.ts";
@@ -127,7 +127,7 @@ function HarvestBasketVariant({ detail }: { detail: StaticAssetDetail }) {
 /** The harvest basket swaps to a more detailed source as the camera
  * approaches. The low model remains visible while a detailed one loads. */
 function HarvestBasket() {
-  const quality = useQuality();
+  const quality = useModelDistanceTier();
   const invalidate = useThree((state) => state.invalidate);
   const group = useRef<THREE.Group>(null);
   const center = useMemo(() => new THREE.Vector3(), []);

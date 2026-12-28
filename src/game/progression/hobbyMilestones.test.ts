@@ -226,3 +226,14 @@ test("the first-bouquet flag merges in from another device and stays put", () =>
     ["garden:bouquet:first"],
   );
 });
+
+test("the first finished antique awards Hustle once, including legacy projects", () => {
+  const save = createDefaultSave("Guest");
+  save.restoration = { stage: "sanded" };
+  assert.equal(payHobbyMilestones(save), save);
+  save.restoration = { stage: "finished", finish: "natural" };
+  const paid = payHobbyMilestones(save);
+  assert.equal(paid.progression.xp.hustle, 20);
+  assert.deepEqual(paid.progression.hobbies, ["restoration:antique-table"]);
+  assert.equal(payHobbyMilestones(paid), paid);
+});

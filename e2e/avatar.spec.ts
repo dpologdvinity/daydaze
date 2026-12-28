@@ -910,51 +910,16 @@ test("natural faces can add and remove eyeshadow and keep that choice after relo
   await expect(none).toHaveAttribute("aria-checked", "true");
 });
 
-test("glasses, freckles, a bindi and hearing aids from the closet go into the saved makeup @avatar", async ({
+test("closet picks (glasses, freckles, bindi, hearing aids, vitiligo, birthmark, eye shape, gait, prosthetic) go into the saved look @avatar", async ({
   page,
 }) => {
+  // one room load for every pick-and-save check: each load is slow on SwiftShader
   test.setTimeout(300_000);
   await page.goto(VELVET);
   await page
     .getByRole("button", { name: "Dressing room", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Makeup" }).click();
-  const glasses = page
-    .getByRole("radiogroup", { name: "Glasses" })
-    .getByRole("radio", { name: "Cat-eye" });
-  await glasses.click();
-  await expect(glasses).toHaveAttribute("aria-checked", "true");
-  await page
-    .getByRole("radiogroup", { name: "Freckles" })
-    .getByRole("radio", { name: "Lots" })
-    .click();
-  await page
-    .getByRole("radiogroup", { name: "Bindi" })
-    .getByRole("radio", { name: "Gold" })
-    .click();
-  await page
-    .getByRole("radiogroup", { name: "Hearing aids" })
-    .getByRole("radio", { name: "Teal" })
-    .click();
-  // the makeup code's digits 7, 8, 11 and 12: freckles (lots = 2), glasses
-  // (cat-eye = 2), bindi (gold = 2), hearing aids (teal = 3)
-  await expect
-    .poll(async () => {
-      const save = await readSave(page);
-      const code = save.look?.makeup ?? "";
-      return code.slice(6, 8) + code.slice(10, 12);
-    })
-    .toBe("2223");
-});
-
-test("vitiligo, a birthmark and the monolid from the closet go into the saved look @avatar", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await page.goto(VELVET);
-  await page
-    .getByRole("button", { name: "Dressing room", exact: true })
-    .click();
+  // the face and skin pickers sit on the dressing room's default tab
   await page
     .getByRole("radiogroup", { name: "Vitiligo" })
     .getByRole("radio", { name: "Patchy" })
@@ -975,6 +940,63 @@ test("vitiligo, a birthmark and the monolid from the closet go into the saved lo
     })
     // ...and the face code's eye shape digit (monolid = 5)
     .toBe("21 5");
+  await page.getByRole("tab", { name: "Makeup" }).click();
+  const glasses = page
+    .getByRole("radiogroup", { name: "Glasses" })
+    .getByRole("radio", { name: "Cat-eye" });
+  await glasses.click();
+  await expect(glasses).toHaveAttribute("aria-checked", "true");
+  // the skin-variation chips (#1682) sit under Skin details on the Makeup tab
+  await page
+    .getByRole("radiogroup", { name: "Redness" })
+    .getByRole("radio", { name: "Rosacea" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Pigmentation" })
+    .getByRole("radio", { name: "Melasma" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Tan lines" })
+    .getByRole("radio", { name: "Sunglasses" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Freckles" })
+    .getByRole("radio", { name: "Lots" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Bindi" })
+    .getByRole("radio", { name: "Gold" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Hearing aids" })
+    .getByRole("radio", { name: "Teal" })
+    .click();
+  // the makeup code's digits 7, 8, 11 and 12: freckles (lots = 2), glasses
+  // (cat-eye = 2), bindi (gold = 2), hearing aids (teal = 3)
+  await expect
+    .poll(async () => {
+      const save = await readSave(page);
+      const code = save.look?.makeup ?? "";
+      return `${code.slice(6, 8)}${code.slice(10, 12)} ${code.slice(32, 35)}`;
+    })
+    // ...and digits 33-35: redness (rosacea = 2), pigment (melasma = 1),
+    // tan (sunglasses = 1)
+    .toBe("2223 211");
+  await page.getByRole("tab", { name: "Body" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Walk style" })
+    .getByRole("radio", { name: "Wheelchair" })
+    .click();
+  await page
+    .getByRole("radiogroup", { name: "Right leg" })
+    .getByRole("radio", { name: "Prosthetic" })
+    .click();
+  await expect
+    .poll(async () => {
+      const save = await readSave(page);
+      return `${save.look?.gait} ${save.look?.limbs}`;
+    })
+    .toBe("wheelchair 01");
 });
 
 test("a hair style picked in the closet survives a reload @avatar", async ({
@@ -992,10 +1014,12 @@ test("a hair style picked in the closet survives a reload @avatar", async ({
   await expect(buns).toHaveAttribute("aria-checked", "false");
   await buns.click();
   await expect(buns).toHaveAttribute("aria-checked", "true");
-  const saved = await page.evaluate(() =>
-    localStorage.getItem("daydaze-save-v1"),
-  );
-  expect(saved).toContain('"hairStyle":"buns"');
+  // the save is written a beat after the click: poll the stored text
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("daydaze-save-v1") ?? ""),
+    )
+    .toContain('"hairStyle":"buns"');
   await page.reload();
   await page.getByRole("tab", { name: "Hair" }).click();
   await expect(
@@ -1003,31 +1027,6 @@ test("a hair style picked in the closet survives a reload @avatar", async ({
       .getByRole("radiogroup", { name: "Hair style" })
       .getByRole("radio", { name: "Double buns" }),
   ).toHaveAttribute("aria-checked", "true");
-});
-
-test("a wheelchair and a prosthetic leg from the closet go into the saved look @avatar", async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
-  await page.goto(VELVET);
-  await page
-    .getByRole("button", { name: "Dressing room", exact: true })
-    .click();
-  await page.getByRole("tab", { name: "Body" }).click();
-  await page
-    .getByRole("radiogroup", { name: "Walk style" })
-    .getByRole("radio", { name: "Wheelchair" })
-    .click();
-  await page
-    .getByRole("radiogroup", { name: "Right leg" })
-    .getByRole("radio", { name: "Prosthetic" })
-    .click();
-  await expect
-    .poll(async () => {
-      const save = await readSave(page);
-      return `${save.look?.gait} ${save.look?.limbs}`;
-    })
-    .toBe("wheelchair 01");
 });
 
 test("the closet's Build makes a man, with a beard, and it survives a reload @avatar", async ({
@@ -1053,11 +1052,10 @@ test("the closet's Build makes a man, with a beard, and it survives a reload @av
     .getByRole("radiogroup", { name: "Hair style" })
     .getByRole("radio", { name: "Crop", exact: true })
     .click();
-  const saved = await page.evaluate(() =>
-    localStorage.getItem("daydaze-save-v1"),
-  );
-  expect(saved).toContain('"body":"masculine"');
-  expect(saved).toContain('"beard":"short"');
+  const stored = () =>
+    page.evaluate(() => localStorage.getItem("daydaze-save-v1") ?? "");
+  await expect.poll(stored).toContain('"body":"masculine"');
+  await expect.poll(stored).toContain('"beard":"short"');
   await page.reload();
   await page.getByRole("tab", { name: "Body" }).click();
   await expect(
