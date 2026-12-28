@@ -97,7 +97,7 @@ def fetch_fitted_hats():
 def source_folders(styles):
     """The proxy folders a pack's styles name. A footwear style lists its
     female and male folders; an eyewear style lists one folder, then options
-    (a decimate ratio, the lens mode "faces") that name no folder."""
+    (a decimate ratio, a lens mode from LENS_MODES) that name no folder."""
     folders = set()
     for spec in styles.values():
         names = [entry for entry in spec if isinstance(entry, str)]
@@ -106,9 +106,16 @@ def source_folders(styles):
 
 
 # eyewear.py's lens modes, which ride in an eyewear style's list
-LENS_MODES = {"faces"}
-assert source_folders({"sport": ["punkduck_sport-sunglasses", "faces"], "aviator": ["elvs", 0.12]}) == {
+LENS_MODES = {"faces", "color"}
+assert source_folders(
+    {
+        "sport": ["punkduck_sport-sunglasses", "faces"],
+        "goggles": ["elvs_covid_goggles1", "color"],
+        "aviator": ["elvs", 0.12],
+    }
+) == {
     "punkduck_sport-sunglasses",
+    "elvs_covid_goggles1",
     "elvs",
 }
 assert source_folders({"boots": ["toigo_female", "toigo_male"]}) == {"toigo_female", "toigo_male"}
