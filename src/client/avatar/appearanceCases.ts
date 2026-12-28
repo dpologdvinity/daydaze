@@ -37,6 +37,12 @@ import {
   FIGURES,
   FRAME_COLORS,
   FRECKLES,
+  UNDER_EYE,
+  DIMPLES,
+  SMILE_LINES,
+  SKIN_TEXTURES,
+  BLEMISHES,
+  SCARS,
   GLASSES,
   GLOSSES,
   HAIR_COLORS,
@@ -253,6 +259,12 @@ export function appearanceCases(): AppearanceCase[] {
     makeup("Bronzer", "bronzer", BRONZERS);
     makeup("Contour", "contour", CONTOURS);
     makeup("Freckles", "freckles", FRECKLES);
+    makeup("Under-eye", "underEye", UNDER_EYE);
+    makeup("Dimples", "dimples", DIMPLES);
+    makeup("Smile lines", "smileLines", SMILE_LINES);
+    makeup("Skin texture", "skinTexture", SKIN_TEXTURES);
+    makeup("Blemishes", "blemishes", BLEMISHES);
+    makeup("Scar", "scar", SCARS);
     makeup("Vitiligo", "vitiligo", VITILIGO);
     makeup("Birthmarks", "birthmark", BIRTHMARKS);
     makeup("Glasses", "glasses", GLASSES);

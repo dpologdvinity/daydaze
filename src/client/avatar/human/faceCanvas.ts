@@ -313,6 +313,194 @@ function patch(
   ctx.restore();
 }
 
+/** Under-eye circles or bags, dimples and smile lines: the shadows a real
+ * face carries, multiplied into the skin so they read on every tone. */
+function paintSkinDetails(
+  ctx: CanvasRenderingContext2D,
+  marks: Marks,
+  skin: readonly number[],
+  makeup: Makeup,
+) {
+  const { lEye, rEye, mouthL, mouthR, noseTip } = marks;
+  // the shadow ink: the skin pulled toward a cool violet-brown
+  const shade = mixRgb(skin, [90, 55, 80], 0.6);
+  const lit = mixRgb(skin, [255, 240, 232], 0.4);
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  if (makeup.underEye !== "none") {
+    const deepish = makeup.underEye === "deep";
+    const bags = makeup.underEye === "bags";
+    for (const e of [lEye, rEye]) {
+      // circles: a shade in the hollow under the eye, heavier when deep
+      blob(
+        ctx,
+        e[0],
+        e[1] + 0.045,
+        0.065,
+        0.03,
+        shade,
+        bags ? 0.35 : deepish ? 0.85 : 0.55,
+      );
+      if (bags) {
+        // the crease under the pouch
+        ctx.save();
+        ctx.filter = "blur(3px)";
+        ctx.strokeStyle = rgba(shade, 0.75);
+        ctx.lineWidth = 0.006 * SIZE;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.ellipse(
+          e[0] * SIZE,
+          (e[1] + 0.03) * SIZE,
+          0.05 * SIZE,
+          0.028 * SIZE,
+          0,
+          0.15 * Math.PI,
+          0.85 * Math.PI,
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  if (makeup.dimples === "cheeks" || makeup.dimples === "both") {
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      blob(ctx, m[0] + out * 0.038, m[1] - 0.004, 0.011, 0.014, shade, 0.6);
+    }
+  }
+  if (makeup.dimples === "chin" || makeup.dimples === "both")
+    blob(ctx, 0.5, mouthL[1] + 0.088, 0.009, 0.011, shade, 0.45);
+  if (makeup.smileLines !== "none") {
+    // the fold from each nose wing down around the mouth's corner
+    const defined = makeup.smileLines === "defined";
+    ctx.save();
+    ctx.filter = `blur(${defined ? 3.5 : 5}px)`;
+    ctx.strokeStyle = rgba(shade, defined ? 0.38 : 0.22);
+    ctx.lineWidth = (defined ? 0.0065 : 0.0075) * SIZE;
+    ctx.lineCap = "round";
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo((noseTip[0] + out * 0.03) * SIZE, (noseTip[1] + 0.005) * SIZE);
+      ctx.quadraticCurveTo(
+        (m[0] + out * 0.045) * SIZE,
+        (m[1] - 0.045) * SIZE,
+        (m[0] + out * 0.02) * SIZE,
+        (m[1] + 0.025) * SIZE,
+      );
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (makeup.blemishes !== "none") {
+    // reddened spots, the same scatter for the same face; bigger ones have
+    // a paler head
+    const red = mixRgb(skin, [205, 70, 70], 0.6);
+    const head = mixRgb(skin, [250, 215, 200], 0.5);
+    let b = 1717;
+    const rand = () => {
+      b = (b * 16807) % 2147483647;
+      return b / 2147483647;
+    };
+    const count = { few: 4, some: 9, breakout: 18 }[makeup.blemishes];
+    const zones: [number, number, number, number][] = [
+      [0.5, 0.25, 0.14, 0.05],
+      [0.5, mouthL[1] + 0.085, 0.05, 0.03],
+      [lEye[0] + 0.02, lEye[1] + 0.14, 0.06, 0.04],
+      [rEye[0] - 0.02, rEye[1] + 0.14, 0.06, 0.04],
+    ];
+    for (let i = 0; i < count; i++) {
+      const [zx, zy, zw, zh] = zones[i % zones.length];
+      const x = zx + (rand() * 2 - 1) * zw;
+      const y = zy + (rand() * 2 - 1) * zh;
+      const r = 0.0035 + rand() * 0.0035;
+      blob(ctx, x, y, r * 1.6, r * 1.6, red, 0.5);
+      if (r > 0.005) blob(ctx, x, y, r * 0.5, r * 0.5, head, 0.6);
+    }
+  }
+  ctx.restore();
+  // the lit ridge of an eye bag sits above the crease, over the skin
+  if (makeup.underEye === "bags")
+    for (const e of [lEye, rEye])
+      blob(ctx, e[0], e[1] + 0.022, 0.04, 0.012, lit, 0.35);
+  // a dimple catches light on its lower lip
+  if (makeup.dimples === "cheeks" || makeup.dimples === "both")
+    for (const m of [mouthL, mouthR]) {
+      const out = m[0] > 0.5 ? 1 : -1;
+      blob(ctx, m[0] + out * 0.038, m[1] + 0.012, 0.009, 0.006, lit, 0.3);
+    }
+}
+
+/** A healed scar: a thin pale line with a faint shadow along one side,
+ * painted after the brows so a brow scar interrupts the hair. */
+function paintScar(
+  ctx: CanvasRenderingContext2D,
+  marks: Marks,
+  skin: readonly number[],
+  makeup: Makeup,
+  brow: BrowDesign,
+) {
+  const { mouthL } = marks;
+  if (makeup.scar === "none") return;
+  {
+    // healed scar tissue: no hair, no pigment marks, lighter than the skin
+    // around it and pinkish on fair skin (where plain cream would vanish);
+    // the darker edge is the small step where the skin dips
+    const deep = Math.max(0, Math.min(1, (200 - skin[0]) / 110));
+    const pale = mixRgb(
+      mixRgb(skin, [255, 236, 226], 0.55),
+      [238, 168, 160],
+      0.3 * (1 - deep),
+    );
+    const edge = skin.map((v) => v * 0.72);
+    const [bx, by] = browPoint(marks.lLidUpper, brow, 0.62);
+    const lines: Record<
+      Exclude<Makeup["scar"], "none">,
+      [number, number, number, number]
+    > = {
+      // through the brow's center line a little past its arch, long enough
+      // to clear the hairs on both sides whatever the brow's thickness
+      brow: [
+        bx - 0.002,
+        by - brow.thickness * 0.7 - 0.004,
+        bx + 0.004,
+        by + brow.thickness * 0.7 + 0.004,
+      ],
+      cheek: [
+        marks.lCheek[0] - 0.035,
+        marks.lCheek[1] + 0.005,
+        marks.lCheek[0] - 0.01,
+        marks.lCheek[1] + 0.035,
+      ],
+      chin: [0.505, mouthL[1] + 0.092, 0.525, mouthL[1] + 0.098],
+      lip: [0.512, mouthL[1] - 0.026, 0.514, mouthL[1] - 0.008],
+    };
+    const [x0, y0, x1, y1] = lines[makeup.scar];
+    const line = (dx: number, dy: number) => {
+      ctx.beginPath();
+      ctx.moveTo((x0 + dx) * SIZE, (y0 + dy) * SIZE);
+      ctx.lineTo((x1 + dx) * SIZE, (y1 + dy) * SIZE);
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.lineCap = "round";
+    // bare skin first: a scar through the brow has no hairs on it
+    ctx.filter = "blur(0.6px)";
+    ctx.strokeStyle = rgba(skin, 1);
+    ctx.lineWidth = 0.007 * SIZE;
+    line(0, 0);
+    ctx.filter = "blur(0.8px)";
+    ctx.strokeStyle = rgba(edge, 0.6);
+    ctx.lineWidth = 0.0045 * SIZE;
+    line(0.0015, 0.0012);
+    ctx.strokeStyle = rgba(pale, 0.85);
+    ctx.lineWidth = 0.0035 * SIZE;
+    line(0, 0);
+    ctx.restore();
+  }
+}
+
 /** Vitiligo and birthmarks, in the same places for the same face. Vitiligo
  * favors the mouth, eyes, cheeks and brow (as it often does); each patch is
  * the skin with its pigment gone, so it reads on every tone. */
@@ -599,6 +787,24 @@ function paintLowerLiner(
   ctx.restore();
 }
 
+/** A point on the brow's center line, `t` from the inner end (0) to the tail
+ * (1): from just above the inner corner, arching, past the outer end. Shared
+ * by the brow painter and the scar that cuts through the brow. */
+function browPoint(
+  lid: readonly [number, number][],
+  shape: BrowDesign,
+  t: number,
+): [number, number] {
+  const inner = lid[0];
+  const outer = lid[lid.length - 1];
+  const out = Math.sign(outer[0] - inner[0]) || 1;
+  const reach = shape.reach ?? 1;
+  const x =
+    inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
+  const lidY = inner[1] + (outer[1] - inner[1]) * t;
+  return [x, lidY - browRise(shape, t)];
+}
+
 function paintBrow(
   ctx: CanvasRenderingContext2D,
   lid: readonly [number, number][],
@@ -613,13 +819,7 @@ function paintBrow(
   const outer = lid[n - 1];
   const out = Math.sign(outer[0] - inner[0]) || 1;
   // brow line: from just above the inner corner, arching, past the outer end
-  const reach = shape.reach ?? 1;
-  const pt = (t: number): [number, number] => {
-    const x =
-      inner[0] - out * 0.012 + (outer[0] - inner[0] + out * 0.03) * reach * t;
-    const lidY = inner[1] + (outer[1] - inner[1]) * t;
-    return [x, lidY - browRise(shape, t)];
-  };
+  const pt = (t: number) => browPoint(lid, shape, t);
   ctx.save();
   ctx.lineCap = "round";
   // soft fill under the hairs
@@ -909,6 +1109,45 @@ const BLUSH_SPOTS: Record<
   doll: [[0, 0.01, 0.045, 0.045, 1.8]],
 };
 
+// the pore grain per body and strength: thousands of specks painted once,
+// then multiplied into every face that wants them (the marks differ per body)
+const grains = new Map<string, HTMLCanvasElement>();
+
+/** A fine grain of darker specks on the nose, the cheeks beside it, the
+ * forehead and the chin: gray on white, so multiplying it in darkens any
+ * skin tone the same way. Painted once per body and strength. */
+function poreGrain(marks: Marks, body: string, strong: boolean) {
+  const key = `${body}|${strong ? "pores" : "soft"}`;
+  const hit = grains.get(key);
+  if (hit) return hit;
+  const { canvas, ctx } = makeCanvas(SIZE, SIZE);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  let g = 2024;
+  const grain = () => {
+    g = (g * 16807) % 2147483647;
+    return g / 2147483647;
+  };
+  const zones: [number, number, number, number][] = [
+    [marks.noseTip[0], marks.noseTip[1] - 0.04, 0.06, 0.09],
+    [marks.lCheek[0] - 0.06, marks.lCheek[1], 0.09, 0.07],
+    [marks.rCheek[0] + 0.06, marks.rCheek[1], 0.09, 0.07],
+    [0.5, 0.24, 0.13, 0.07],
+    [0.5, marks.mouthL[1] + 0.085, 0.06, 0.04],
+  ];
+  const count = strong ? 700 : 350;
+  for (const [zx, zy, zw, zh] of zones)
+    for (let i = 0; i < count; i++) {
+      const x = zx + (grain() * 2 - 1) * zw;
+      const y = zy + (grain() * 2 - 1) * zh;
+      const r = 0.001 + grain() * (strong ? 0.0012 : 0.0008);
+      // an 18% darkening at most: the speck is a gray dot over white
+      blob(ctx, x, y, r, r, [210, 210, 210], 0.5 + grain() * 0.5);
+    }
+  grains.set(key, canvas);
+  return canvas;
+}
+
 /** The face texture: skin, contour, blush, shadow, liner, brows, lips, and
  * any beard. */
 export async function paintFace(look: FaceFields, marks: Marks) {
@@ -930,6 +1169,19 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   ctx.globalAlpha = 0.8;
   ctx.drawImage(detail, 0, 0, SIZE, SIZE);
   ctx.restore();
+  if (makeup.skinTexture !== "smooth") {
+    // more of the baked pores, and a fine grain where pores show most,
+    // multiplied in so it takes the skin's own color
+    const strong = makeup.skinTexture === "pores";
+    ctx.save();
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = strong ? 0.9 : 0.5;
+    ctx.drawImage(detail, 0, 0, SIZE, SIZE);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(poreGrain(marks, suffix, strong), 0, 0);
+    ctx.restore();
+  }
 
   // living skin is never one flat color: faint mottling everywhere, warmer
   // where blood sits close (nose, cheeks, chin, lips' edge), a cool soft
@@ -953,6 +1205,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const under = mixRgb(skin, [110, 80, 100], 0.2);
   for (const e of [le, re])
     blob(ctx, e[0], e[1] + 0.035, 0.045, 0.02, under, 0.12);
+  paintSkinDetails(ctx, marks, skin, makeup);
 
   // contour and highlight, faded well before the edge of the square so the
   // face meets the unpainted body skin without a seam
@@ -1196,6 +1449,7 @@ export async function paintFace(look: FaceFields, marks: Marks) {
   const brow = tunedBrow(BROW_DESIGNS[look.brows], browTuneOf(look));
   paintBrow(ctx, marks.lLidUpper, brow, rand, browInk);
   paintBrow(ctx, marks.rLidUpper, brow, rand, browInk);
+  paintScar(ctx, marks, skin, makeup, brow);
 
   paintSkinMarks(ctx, marks, skin, makeup);
 
