@@ -26,12 +26,9 @@ async function prepareCityPage(page: Page): Promise<string[]> {
   return errors;
 }
 
-// downtown by the spawn, Nightlife Row and Little Manila's walk-in row
-for (const [street, at] of [
-  ["downtown spawn", "8,12"],
-  ["Nightlife Row", "113,9"],
-  ["Little Manila", "-316,60"],
-] as const) {
+// Little Manila's walk-in row; downtown and Nightlife Row facades are covered
+// by the render-budget tests below, which also wait on the facades.
+for (const [street, at] of [["Little Manila", "-316,60"]] as const) {
   test(`real city: facades build at ${street}`, async ({ page }) => {
     test.setTimeout(180_000);
     const errors = await prepareCityPage(page);
@@ -99,6 +96,7 @@ for (const [spot, at, triangleLimit] of [
     await expect(canvas).toHaveAttribute("data-architecture", "ready", {
       timeout: 150_000,
     });
+    await expect(canvas).toHaveAttribute("data-architecture-metal", "ready");
     await expect(canvas).toHaveAttribute("data-street", "ready", {
       timeout: 150_000,
     });

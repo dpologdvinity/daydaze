@@ -915,6 +915,9 @@ export function seededMakeup(seed: number): Makeup {
     skinTexture: "smooth",
     blemishes: "none",
     scar: "none",
+    redness: "none",
+    pigment: "none",
+    tanLines: "none",
   };
 }
 
@@ -1024,6 +1027,31 @@ export const SCARS = [
   { id: "lip", label: "Upper lip" },
 ] as const;
 
+/** Persistent redness, the skin's own and not blush: rosy cheeks and nose,
+ * rosacea's blotches with fine broken capillaries, or the butterfly across
+ * the nose bridge and upper cheeks. */
+export const REDNESS = [
+  { id: "none", label: "None" },
+  { id: "rosy", label: "Rosy" },
+  { id: "rosacea", label: "Rosacea" },
+  { id: "butterfly", label: "Butterfly" },
+] as const;
+
+/** Hyperpigmentation: darker patches where sun and hormones leave them. */
+export const PIGMENT = [
+  { id: "none", label: "None" },
+  { id: "melasma", label: "Melasma" },
+  { id: "sun-spots", label: "Sun spots" },
+  { id: "lip-shadow", label: "Upper lip shadow" },
+] as const;
+
+/** Tan lines on the face: paler skin where something kept the sun off. */
+export const TAN_LINES = [
+  { id: "none", label: "None" },
+  { id: "sunglasses", label: "Sunglasses" },
+  { id: "cap", label: "Cap" },
+] as const;
+
 /** Lower lashes, painted under the lower lid (the lash card is upper only). */
 export const LOWER_LASHES = [
   { id: "none", label: "None" },
@@ -1041,7 +1069,22 @@ export const LASHES = [
   { id: "doll", label: "Doll" },
   { id: "cat", label: "Cat flick" },
   { id: "spiky", label: "Spiky" },
+  // real strand meshes (MakeHuman's CC0 eyelash packs, fitted in Blender by
+  // art/doll/blender/eyelashes.py): the painted card is hidden for these
+  { id: "mh-natural", label: "Strands: natural" },
+  { id: "mh-thick", label: "Strands: thick" },
+  { id: "mh-wispy", label: "Strands: wispy" },
+  { id: "mh-default", label: "Classic cards" },
+  { id: "mh-default-2", label: "Classic cards, long" },
 ] as const;
+
+/** The lash looks that are fitted meshes rather than the painted card. */
+export type MeshLashId = Extract<IdOf<typeof LASHES>, `mh-${string}`>;
+
+/** Whether a lash look is a fitted mesh (its `mh-` ids) and not the card. */
+export function isMeshLash(id: IdOf<typeof LASHES>): id is MeshLashId {
+  return id.startsWith("mh-");
+}
 
 /** Lip finishes. */
 export const GLOSSES = [
@@ -1307,6 +1350,9 @@ export type Makeup = {
   skinTexture: IdOf<typeof SKIN_TEXTURES>;
   blemishes: IdOf<typeof BLEMISHES>;
   scar: IdOf<typeof SCARS>;
+  redness: IdOf<typeof REDNESS>;
+  pigment: IdOf<typeof PIGMENT>;
+  tanLines: IdOf<typeof TAN_LINES>;
 };
 
 /** Makeup for looks without a makeup code. */
@@ -1343,6 +1389,9 @@ export const DEFAULT_MAKEUP: Makeup = {
   skinTexture: "smooth",
   blemishes: "none",
   scar: "none",
+  redness: "none",
+  pigment: "none",
+  tanLines: "none",
 };
 
 // Makeup travels as one short code, like the face: one base-36 digit per
@@ -1384,6 +1433,9 @@ const MAKEUP_PARTS = [
   ["skinTexture", SKIN_TEXTURES],
   ["blemishes", BLEMISHES],
   ["scar", SCARS],
+  ["redness", REDNESS],
+  ["pigment", PIGMENT],
+  ["tanLines", TAN_LINES],
 ] as const;
 /** Where the frame color sits in the code, and the colors the frames came in
  * before it did. */
