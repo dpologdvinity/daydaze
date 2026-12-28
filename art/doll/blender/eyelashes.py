@@ -21,6 +21,7 @@ import zipfile
 from pathlib import Path
 
 import bmesh
+import numpy as np
 import bpy
 
 import proxies
@@ -69,20 +70,50 @@ def lash_material(name, folder):
     return mat
 
 
+def components(bm):
+    """Connected pieces of the mesh (each strand, and any lid strip), as
+    lists of faces."""
+    seen, pieces = set(), []
+    for start in bm.faces:
+        if start.index in seen:
+            continue
+        seen.add(start.index)
+        stack, piece = [start], []
+        while stack:
+            face = stack.pop()
+            piece.append(face)
+            for vert in face.verts:
+                for other in vert.link_faces:
+                    if other.index not in seen:
+                        seen.add(other.index)
+                        stack.append(other)
+        pieces.append(piece)
+    return pieces
+
+
 def drop_lower(ob, ctx):
-    """Removes the strand packs' lower lashes and lid strip: every face whose
-    center sits below its eye's center. They hang off the lid once fitted, so
-    the strand styles are upper lashes only (the painted lower-lash choice
-    stays)."""
+    """Removes the strand packs' lower lashes and lid strip. They hang off
+    the lid once fitted, so the strand styles are upper lashes only (the
+    painted lower-lash choice stays). Each piece (strand or strip) is told
+    apart by its height above its own eye's center: the upper and lower rows
+    form two clusters, and the biggest gap between pieces' heights splits
+    them, whatever the body's eye height or lash droop (a fixed height cut
+    clipped the man's lower upper-lash strands)."""
     centers = [ctx.JB["lEye"], ctx.JB["rEye"]]
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    low = []
-    for face in bm.faces:
-        mid = face.calc_center_median()
-        eye = min(centers, key=lambda c: abs(c[0] - mid.x))
-        if mid.z < eye[2]:
-            low.append(face)
+    bm.faces.ensure_lookup_table()
+    pieces = components(bm)
+    heights = []
+    for piece in pieces:
+        mid = np.mean([f.calc_center_median() for f in piece], axis=0)
+        eye = min(centers, key=lambda c: abs(c[0] - mid[0]))
+        heights.append(mid[2] - eye[2])
+    order = np.sort(heights)
+    gap = int(np.argmax(np.diff(order)))
+    cut = (order[gap] + order[gap + 1]) / 2
+    print(f"lash pieces {len(pieces)}, cut {cut * 1000:.1f} mm, gap {np.ptp(order[gap:gap + 2]) * 1000:.1f} mm", flush=True)
+    low = [f for piece, h in zip(pieces, heights) if h < cut for f in piece]
     bmesh.ops.delete(bm, geom=low, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(ob.data)

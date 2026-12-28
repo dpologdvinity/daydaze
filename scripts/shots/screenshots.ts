@@ -6163,7 +6163,17 @@ const SHOTS: {
     const small = `face=${encodeURIComponent(encodeFace({ ...DEFAULT_FACE, eyeSize: -1 }))}`;
     return [
       lineupShot(`lashes-${id}`, makeup, "eyetile"),
-      lineupShot(`lashes-${id}-men`, `${makeup}&men=1`, "eyetile"),
+      lineupShot(`lashes-${id}-men`, `${makeup}&men=1&hair=bald`, "eyetile"),
+      // the painted card on the man, to tell body geometry from lash geometry
+      ...(id === "mh-natural"
+        ? [
+            lineupShot(
+              "lashes-natural-men",
+              `makeup=${encodeMakeup(DEFAULT_MAKEUP)}&men=1&hair=bald`,
+              "eyetile",
+            ),
+          ]
+        : []),
       lineupShot(`lashes-${id}-big`, `${makeup}&${big}`, "eyetile"),
       lineupShot(`lashes-${id}-small`, `${makeup}&${small}`, "eyetile"),
     ];
