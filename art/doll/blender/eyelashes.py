@@ -18,6 +18,7 @@ unpacks only the proxy, mesh and texture files into .cache/mhassets/eyelashes.
 """
 
 import math
+import os
 import zipfile
 from pathlib import Path
 
@@ -64,13 +65,22 @@ CORNER_REACH = 0.0015  # m a tip may reach past the corner (tanh-limited)
 # Each strand's root is snapped onto the upper lid edge (the lash line the
 # painted card uses) and sunk a little into the lid, so no skin shows under it
 ROOT_IN = 0.0004  # m toward the eye's center
-ROOT_DOWN = 0.0003  # m down
+ROOT_DOWN = 0.0  # m down (0: the root sits exactly on the margin; ROOT_IN sinks it into the lid)
 # the pack's strands lie nearly flat; rooted on the lid edge they would cross
 # the eyeball, so each is swung up about its root, toward the brow
+# (kept only for a style whose TUNE still names it; the strand base now leaves
+# the lid along the eyeball's normal, tilted up by TILT)
 LIFT = math.radians(24)
+# Real lashes leave the lid margin along the eyeball's outward normal, tilted
+# up by about 40 degrees, and fan outward toward the outer corner.
+TILT = math.radians(40)
+TILT_JITTER = math.radians(4)  # +-, per strand
+SPIN_JITTER = math.radians(7)  # +-, about the normal, per strand
+FAN = 0.55  # outward share of the axis at 12 mm from the eye's center
+FAN_SPAN = 0.012  # m along x over which the fan reaches FAN
 # per-style overrides: natural is shorter, swings up less and curls its tips
 # out along the lid, so its top edge is feathered rather than a comb
-TUNE = {"mh-natural": {"stretch": 1.15, "lift": math.radians(12), "curl_out": 0.9, "curl_up": 0.45}}
+TUNE = {"mh-natural": {"stretch": 1.15, "tilt": math.radians(36), "curl_out": 0.9, "curl_up": 0.45}}
 SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
 
 
@@ -170,6 +180,66 @@ def lid_margin(bvh, center, radius, x):
     return None
 
 
+def debug_margin(ctx, skin, centers, lids):
+    """LASH_DEBUG=1: per eye and x, the helper lid z, the lid_margin z and the real hole top (mm above eye center)."""
+    for i, eye in enumerate(centers):
+        rad = ctx.EYE["lEye" if i == 0 else "rEye"][1]
+        out = 1.0 if eye[0] > 0 else -1.0
+        print(f"EYE {i} center {np.round(eye * 1000, 2)} mm radius {rad * 1000:.2f}", flush=True)
+        lid = lids[i]
+        print(f" lid x range {1000 * (lid[:, 0].min() - eye[0]):.1f}..{1000 * (lid[:, 0].max() - eye[0]):.1f}", flush=True)
+        for dxm in (-0.012, -0.009, -0.006, -0.003, 0.0, 0.003, 0.006, 0.009, 0.012, 0.015):
+            x = eye[0] + out * dxm
+            e = lid[np.abs(lid[:, 0] - x).argmin()]
+            hole = None
+            for z in np.arange(eye[2] + 0.014, eye[2] - 0.01, -0.0001):
+                h = skin.ray_cast((x, -0.5, z), (0.0, 1.0, 0.0))
+                if h[0] is None or h[0].y > eye[1]:
+                    hole = z - eye[2]
+                    break
+            m = lid_margin(skin, eye, rad, x)
+            mz = None if m is None else round(1000 * (m[1] - eye[2]), 2)
+            hz = None if hole is None else round(1000 * hole, 2)
+            print(f" dx{dxm * 1000:+.0f}: helper dz {1000 * (e[2] - eye[2]):.2f}  margin dz {mz}  hole top dz {hz}", flush=True)
+
+
+def debug_render(ctx, ob):
+    """LASH_DEBUG=1: front orthographic close-up of the left eye (body, lashes) to /tmp/lash-debug-<n>.png."""
+    for o in bpy.data.objects:
+        o.hide_render = o.name not in ("Body", "Eyes", ob.name)
+    ws = [ob.matrix_world @ v.co for v in ob.data.vertices]
+    left = [w for w in ws if w.x > 0]
+    eye = np.mean([w[:] for w in left], axis=0)
+    print("lash mean world", eye, "scale", ob.matrix_world.to_scale(), flush=True)
+    ob.hide_render = False
+    cam = bpy.data.objects.new("dbgcam", bpy.data.cameras.new("dbgcam"))
+    bpy.context.scene.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = 0.034
+    cam.location = (eye[0] + 0.001, eye[1] - 0.5, eye[2] - 0.003)
+    cam.data.clip_end = 5
+    cam.rotation_euler = (math.pi / 2, 0, 0)
+    sc = bpy.context.scene
+    sc.camera = cam
+    # the painted lash card shares the skin color, so only the mesh strands show
+    for m in bpy.data.objects["Body"].data.materials:
+        m.diffuse_color = (0.85, 0.6, 0.5, 1)
+    for o, col in ((bpy.data.objects["Eyes"], (1, 1, 1, 1)), (ob, (0, 0, 0, 1))):
+        o.color = col
+    sc.display.shading.color_type = "MATERIAL"
+    for m in bpy.data.objects["Eyes"].data.materials:
+        m.diffuse_color = (1, 1, 1, 1)
+    for m in ob.data.materials:
+        m.diffuse_color = (0, 0, 0, 1)
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.display.shading.light = "STUDIO"
+    sc.render.resolution_x = sc.render.resolution_y = 800
+    sc.render.filepath = os.environ.get("LASH_DEBUG_OUT", "/tmp/lash-debug") + ".png"
+    bpy.context.view_layer.update()
+    print("scenes", [(s.name, len(s.objects)) for s in bpy.data.scenes], bpy.context.scene.name, [o.name for o in bpy.context.view_layer.objects], flush=True)
+    bpy.ops.render.render(write_still=True)
+
+
 def strand_pieces(faces, count):
     """Vertex index arrays of each connected strand (union-find over faces)."""
     parent = list(range(count))
@@ -202,13 +272,40 @@ def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN, 
     return out + np.outer(CURL * length * np.clip(t, 0, 1.2) ** 2, lift)
 
 
+def lash_axis(root, eye, outward, tilt, rng):
+    """Unit direction a strand leaves the lid margin at `root`: the eyeball's
+    outward normal there, tilted up by `tilt` (with a little per-strand
+    jitter), then fanned toward the outer corner by how far along x it sits."""
+    normal = (root - eye) / np.linalg.norm(root - eye)
+    side = np.cross(normal, [0.0, 0.0, 1.0])
+    side /= max(np.linalg.norm(side), 1e-9)
+    up = tilt + TILT_JITTER * rng.uniform(-1, 1)
+    axis = normal * math.cos(up) + np.cross(side, normal) * math.sin(up)
+    along = np.clip(outward * (root[0] - eye[0]) / FAN_SPAN, -1.0, 1.0)
+    axis = axis + np.array([outward, 0.0, 0.0]) * FAN * along
+    axis /= np.linalg.norm(axis)
+    spin = SPIN_JITTER * rng.uniform(-1, 1)
+    return axis * math.cos(spin) + np.cross(normal, axis) * math.sin(spin)
+
+
+def rotate_between(a, b):
+    """Rotation matrix taking unit vector a onto unit vector b."""
+    v = np.cross(a, b)
+    c = float(a @ b)
+    if c < -0.999999:
+        raise ValueError("strand axis flips")
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + c)
+
+
 def scale_strands(ob, ctx, double, soft=False, style=None):
     """Rebuilds the strands at doll scale: longer, fatter at the root, curled,
     and (for `double`) with a second copy jittered along the lid and in angle.
     The shape keys go through the same reshape, so the strands still follow
     the face sliders."""
     tune = TUNE.get(style, {})
-    lift_angle = tune.get("lift", LIFT)
+    tilt_angle = tune.get("tilt", TILT)
+    axis_rng = np.random.default_rng(13)
     curl = (tune.get("curl_out", 0.4), tune.get("curl_up", 1.0))
     me = ob.data
     base = np.array([v.co[:] for v in me.vertices])
@@ -240,6 +337,8 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
     )
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
+    if os.environ.get("LASH_DEBUG"):
+        debug_margin(ctx, skin, centers, lids)
     for piece in strand_pieces(faces, len(base)):
         pts = base[piece]
         eye = centers[np.argmin(np.abs(centers[:, 0] - pts[:, 0].mean()))]
@@ -300,15 +399,14 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
                 room = corner + CORNER_REACH - outward * root[0]
                 shrink = min(1.0, max(room, 0.0) / max(reach, 1e-9))
 
-            # the axis that swings the strand toward straight up
-            swing = np.cross(axis, [0.0, 0.0, 1.0])
-            swing = swing / max(np.linalg.norm(swing), 1e-9)
+            # swing the whole strand so its base leaves the margin along the
+            # lash axis (rotating about the root, so the pack's own shape stays)
+            target = root + snap
+            spin = rotate_between(axis, lash_axis(target, eye, outward, tilt_angle, axis_rng))
 
-            def place(p, shape=shape, shrink=shrink, swing=swing):
+            def place(p, shape=shape, shrink=shrink, spin=spin):
                 q = shape(p)
-                rel = q - root
-                q = root + rel * math.cos(lift_angle) + np.cross(swing, rel) * math.sin(lift_angle) + np.outer(rel @ swing, swing) * (1 - math.cos(lift_angle))
-                return root + (q - root) * shrink + snap
+                return root + (spin @ (q - root).T).T * shrink + snap
 
             index = {v: len(out_v) + i for i, v in enumerate(piece)}
             out_v.extend(place(pts))
@@ -346,4 +444,6 @@ def build(ctx):
         head = ob.vertex_groups.new(name=ctx.HEAD)
         head.add(list(range(len(ob.data.vertices))), 1.0, "REPLACE")
         print(f"lashes {style}: {len(ob.data.polygons)} faces", flush=True)
+        if os.environ.get("LASH_DEBUG") and style == "mh-natural":
+            debug_render(ctx, ob)
         yield ob
