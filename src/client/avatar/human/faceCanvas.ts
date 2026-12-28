@@ -622,37 +622,77 @@ function paintBrow(
   };
   ctx.save();
   ctx.lineCap = "round";
-  // soft fill under the hairs
-  ctx.filter = "blur(3px)";
-  ctx.strokeStyle = rgba(ink, 0.35);
-  for (let i = 0; i <= 20; i++) {
-    const t = i / 20;
-    const [x, y] = pt(t);
-    const w = thick * (1 - 0.65 * t) * SIZE;
-    ctx.lineWidth = w;
+  // soft fill under the hairs: one ribbon polygon per pass (overlapping round
+  // strokes would stack their alpha into a solid bar). A wide faint pass
+  // gives the body, a narrower denser one the core; both thin toward the tail.
+  const fill = (blur: number, widthScale: number, alpha: number) => {
+    ctx.filter = `blur(${blur}px)`;
+    ctx.fillStyle = rgba(ink, alpha);
+    const top: [number, number][] = [];
+    const bottom: [number, number][] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const [x, y] = pt(t);
+      const [x2, y2] = pt(Math.min(1, t + 0.04));
+      const [x1, y1] = pt(Math.max(0, t - 0.04));
+      // unit normal of the brow line at t
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const nx = -(y2 - y1) / len;
+      const ny = (x2 - x1) / len;
+      // the tail tapers to a point
+      const half = (thick * widthScale * (1 - 0.9 * t ** 2) * SIZE) / 2;
+      top.push([x * SIZE + nx * half, y * SIZE + ny * half]);
+      bottom.push([x * SIZE - nx * half, y * SIZE - ny * half]);
+    }
     ctx.beginPath();
-    ctx.moveTo(x * SIZE, y * SIZE);
-    const [x2, y2] = pt(Math.min(1, t + 0.05));
-    ctx.lineTo(x2 * SIZE, y2 * SIZE);
-    ctx.stroke();
-  }
+    top.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    for (let i = bottom.length - 1; i >= 0; i--)
+      ctx.lineTo(bottom[i][0], bottom[i][1]);
+    ctx.closePath();
+    ctx.fill();
+  };
+  fill(2.5, 1.05, 0.3);
+  fill(1.4, 0.65, 0.2);
   ctx.filter = "none";
-  // individual hairs: upward at the front, sweeping outward along the tail
-  for (let i = 0; i < 90; i++) {
+  // fine hairs, each a tapered sliver: upward at the front, sweeping outward
+  // along the tail. Hairs near the top edge are lighter and the strand color
+  // drifts a little around the brow ink so the brow reads as hair, not pen.
+  const light = mixRgb(ink, [255, 245, 235], 0.25);
+  // hair count follows the brow's area, so a bushy brow is not solid and a
+  // thin one is not bare
+  const hairs = Math.min(480, Math.max(260, Math.round((thick / 0.014) * 260)));
+  for (let i = 0; i < hairs; i++) {
     const t = rand();
     const [x, y] = pt(t);
     const w = thick * (1 - 0.6 * t);
-    const off = (rand() - 0.5) * w;
-    const ang = (-Math.PI / 2) * (1 - t) + (t * Math.PI) / 12;
-    const len = (0.008 + rand() * 0.006) * (1 - 0.4 * t);
-    ctx.strokeStyle = rgba(ink, 0.55 + rand() * 0.35);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x * SIZE, (y + off) * SIZE);
-    ctx.lineTo(
-      (x + out * Math.cos(ang) * len * (t < 0.2 ? 0.3 : 1)) * SIZE,
-      (y + off + Math.sin(ang) * len) * SIZE,
+    const v = rand(); // 0 = bottom edge of the brow, 1 = top edge
+    const sx = x + (rand() - 0.5) * 0.004;
+    const sy = y + (v - 0.5) * w * 1.15;
+    const ang =
+      (-Math.PI / 2) * (1 - t) + (t * Math.PI) / 12 + (rand() - 0.5) * 0.35;
+    // the tail thins to a point: hairs there are shorter and finer
+    const len = (0.008 + rand() * 0.007) * (1 - 0.35 * t);
+    const dx = out * Math.cos(ang) * len * (t < 0.2 ? 0.3 : 1) * SIZE;
+    const dy = Math.sin(ang) * len * SIZE;
+    // darker than the fill so each hair shows; the top edge goes lighter
+    const tint = mixRgb(
+      mixRgb(ink, [0, 0, 0], 0.25 * (1 - v)),
+      light,
+      v * v * 0.9,
     );
+    const alpha = (0.22 + rand() * 0.33) * (1 - 0.45 * v) * (1 - 0.3 * t);
+    const wid = (0.65 + rand() * 0.3) * (1 - 0.3 * t);
+    ctx.strokeStyle = rgba(tint, alpha);
+    ctx.lineWidth = wid;
+    // taper: a base segment, then a finer tip segment
+    ctx.beginPath();
+    ctx.moveTo(sx * SIZE, sy * SIZE);
+    ctx.lineTo(sx * SIZE + dx * 0.6, sy * SIZE + dy * 0.6);
+    ctx.stroke();
+    ctx.lineWidth = wid * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(sx * SIZE + dx * 0.6, sy * SIZE + dy * 0.6);
+    ctx.lineTo(sx * SIZE + dx, sy * SIZE + dy);
     ctx.stroke();
   }
   ctx.restore();

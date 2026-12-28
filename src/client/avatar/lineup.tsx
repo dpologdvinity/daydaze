@@ -23,6 +23,7 @@ import {
   isShoe,
   OUTFITS,
   BEARDS,
+  BROWS,
   type Look,
 } from "../../game/avatar/look.ts";
 import { STARTER_LOOKS } from "../../game/avatar/starterLooks.ts";
@@ -169,7 +170,10 @@ function makeupParam(): Partial<Look> {
   // `?men=1` puts the face and portrait shots on the masculine body, with
   // `?beard=` (a BEARDS id)
   const beard = BEARDS.find((b) => b.id === q.get("beard"))?.id;
+  // `?brows=<BROWS id>` picks the brow design, to check each one
+  const brows = BROWS.find((b) => b.id === q.get("brows"))?.id;
   return {
+    ...(brows ? { brows } : {}),
     ...(code && decodeMakeup(code) ? { makeup: code } : {}),
     ...(faceCode && decodeFace(faceCode) ? { face: faceCode } : {}),
     ...(skin ? { skin } : {}),
