@@ -56,7 +56,7 @@ Node.js 22.19 or newer (`.nvmrc` pins 26).
 | `npm run typecheck`                 | Strict `tsc`, plus the Worker (regenerates `server/worker-configuration.d.ts`)                                                                  |
 | `npm run format` / `format:check`   | Prettier                                                                                                                                        |
 | `npm run verify`                    | lint, test, typecheck, format check, build, perf budget: the merge gate                                                                         |
-| `npm run test:e2e:client`           | Playwright client tests (`tests/client.spec.ts`)                                                                                                |
+| `npm run test:e2e:client`           | Playwright client tests (`e2e/client.spec.ts`)                                                                                                  |
 | `npm run test:e2e` / `test:e2e:sw`  | Playwright minigames / service-worker configs                                                                                                   |
 | `npm run test:e2e:online`           | Two browser players against a local Worker (~7 min)                                                                                             |
 | `npm run dev:server`                | Build, then local `wrangler dev` on 8787 (apply migrations first: `npx wrangler d1 migrations apply DB --local --config server/wrangler.jsonc`) |
@@ -248,7 +248,7 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
     `deploy.yml` runs only by hand. A PR that touches only docs or editor/lint
     config skips the browser steps (`scripts/ci/docs-only.ts`) and reports green.
     Other PRs run only the browser tests their changes reach: main's full
-    runs record which files each test loads (`tests/test-map.ts`), and
+    runs record which files each test loads (`e2e/test-map.ts`), and
     `scripts/select-tests.ts` picks the tests from that map, falling back to
     the full suite for anything it can't vouch for. main always runs the full
     suite. A new spec file must call `recordTestMap(test)` like the others.

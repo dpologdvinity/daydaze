@@ -10,6 +10,6 @@ coverage:
 
 ignore:
   - "**/*.test.ts"
-  - "tests/**"
+  - "e2e/**"
   - "art/**"
   - "docs/**"

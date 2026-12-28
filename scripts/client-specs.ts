@@ -15,7 +15,7 @@ export const CLIENT_SPECS = [
 ] as const;
 
 const CLIENT_SPEC_PATHS = new Set<string>(
-  CLIENT_SPECS.map((name) => `tests/${name}`),
+  CLIENT_SPECS.map((name) => `e2e/${name}`),
 );
 
 /** True when `file` (repo-relative path) is one of the client suite specs. */

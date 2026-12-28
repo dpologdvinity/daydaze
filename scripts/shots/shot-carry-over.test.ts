@@ -103,10 +103,10 @@ test("carryDecision: an unmapped input alongside a disjoint shot forces a fresh 
 test("carryDecision: the client browser spec is safe but shared test helpers are not", () => {
   const go = (file: string) =>
     carryDecision("abc", ["plaza"], [file], approved, known);
-  assert.equal(go("tests/city.spec.ts"), 42);
-  assert.equal(go("tests/venues.spec.ts"), 42);
-  assert.equal(go("tests/client-helpers.ts"), undefined);
-  assert.equal(go("tests/dock.ts"), undefined);
+  assert.equal(go("e2e/city.spec.ts"), 42);
+  assert.equal(go("e2e/venues.spec.ts"), 42);
+  assert.equal(go("e2e/client-helpers.ts"), undefined);
+  assert.equal(go("e2e/dock.ts"), undefined);
 });
 
 test("carryDecision: a delta that changes how shots are captured can't vouch", () => {
