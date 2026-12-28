@@ -109,6 +109,7 @@ import {
 } from "../../../game/avatar/body.ts";
 import { pose, type Rig } from "../pose.ts";
 import { highDetailUrl } from "./highDetail.ts";
+import { hairTextureUrl } from "./hairTexture.ts";
 import { useDetail, useGraphics, useQuality } from "../../world/quality.ts";
 import { dollLodRange } from "../../../game/city/lod.ts";
 import { NPC_GAITS, gaitOf } from "../../../game/avatar/gaits.ts";
@@ -1113,9 +1114,10 @@ function Part({
   full?: boolean;
 }) {
   const quality = useQuality();
-  const nearUrl = highDetailUrl(url, quality === "ultra");
-  const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const rich = useDetail() !== "low";
+  // low detail wears hair with 1024 px maps; high keeps the authored ones
+  const nearUrl = hairTextureUrl(highDetailUrl(url, quality === "ultra"), rich);
+  const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;
   const lo = useMemo(
