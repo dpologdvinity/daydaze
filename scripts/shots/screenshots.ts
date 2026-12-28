@@ -3851,6 +3851,20 @@ const SHOTS: {
     "sketchfab-food-truck",
   ),
   streetFoodShot(
+    "street-food-tasting-table",
+    "low",
+    "-35.3,8.5",
+    "-36.5,2.05,8.35,-36.7,0.89,10",
+    ["vendor-pepperoni-pizza", "vendor-croissant-tray"],
+  ),
+  streetFoodShot(
+    "street-food-tasting-table-high",
+    "high",
+    "-35.3,8.5",
+    "-36.5,2.05,8.35,-36.7,0.89,10",
+    ["vendor-pepperoni-pizza", "vendor-croissant-tray"],
+  ),
+  streetFoodShot(
     "street-food-sushi",
     "low",
     "98,10.8",

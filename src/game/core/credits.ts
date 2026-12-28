@@ -1035,6 +1035,22 @@ export const CREDITS: readonly {
           "Five distinct sushi plates extracted from the original booth for city display tables, with a lower-detail distance mesh (art/street/import_sushi_plates.py).",
       },
       {
+        title: "Pepperoni Pizza with Loose Slice",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/pepperoni-pizza-with-loose-slice-765410b1bc2840009e285048516dc54b",
+        usedFor:
+          "Pizza on sidewalk tasting tables, with full close geometry and a simplified distance mesh (art/street/import_collection_food.py).",
+      },
+      {
+        title: "Croissant Tray 3D Clay Model",
+        author: "qanitaarif0207",
+        license: "CC-BY 4.0",
+        url: "https://sketchfab.com/3d-models/croissant-tray-3d-clay-model-0960a0f6eaf84515a240cba82256d283",
+        usedFor:
+          "Croissant tray on sidewalk tasting tables, with full close geometry and a simplified distance mesh (art/street/import_collection_food.py).",
+      },
+      {
         title: "Vietnamese Red Plastic Stool - Game Ready PBR",
         author: "Saigon Sidewalk Assets",
         license: "CC-BY 4.0",
