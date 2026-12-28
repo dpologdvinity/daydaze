@@ -11,10 +11,15 @@ import { DEFAULT_LOOK } from "../../src/game/avatar/look.ts";
 import {
   WALK_INS,
   cityPoint,
+  pointOutFrom,
   walkInVenueAt,
 } from "../../src/game/city/buildings/walkIns.ts";
 import {
+  CITY_RECONNECT_GRACE_MS,
+  CITY_STEP_SLACK,
   INTEREST_RADIUS,
+  MAX_CITY_SPEED,
+  MAX_CITY_STEP,
   MAX_INVALID_MESSAGES,
   RoomCore,
   type CloseReason,
@@ -565,9 +570,11 @@ test("in the city, players only hear about those within reach", () => {
   assert.equal(a.received.length, quiet, "nothing from b while far away");
   // b drives back into range: a gets b's profile and where b is
   clock.t = 3000;
+  room.handle("b", update(entity("b", { x: 200, z: 0, timestamp: 3 })));
+  clock.t = 4000;
   room.handle(
     "b",
-    update(entity("b", { x: INTEREST_RADIUS - 5, z: 0, timestamp: 3 })),
+    update(entity("b", { x: INTEREST_RADIUS - 5, z: 0, timestamp: 4 })),
   );
   const back = a.received.slice(quiet);
   assert.deepEqual(
@@ -576,10 +583,10 @@ test("in the city, players only hear about those within reach", () => {
   );
   assert.equal(ofType(b.received, "profile").at(-1)?.id, "a");
   // a little past the edge still counts, so the border doesn't flicker
-  clock.t = 4000;
+  clock.t = 5000;
   room.handle(
     "b",
-    update(entity("b", { x: INTEREST_RADIUS + 5, z: 0, timestamp: 4 })),
+    update(entity("b", { x: INTEREST_RADIUS + 5, z: 0, timestamp: 5 })),
   );
   assert.equal(a.received.at(-1)?.type, "delta");
 });
@@ -899,42 +906,246 @@ test("flipping lights is rate limited per person", () => {
   assert.equal(offs(owner.received).length, flips + 1);
 });
 
-// the middle of the first walk-in's floor, in city meters
-const inside = (() => {
+// the first walk-in's sidewalk, doorway and interior points in city meters
+const firstWalkIn = (() => {
   const w = WALK_INS[0];
   assert.ok(w);
-  const [x, z] = cityPoint(w.floor, [0, 0]);
-  assert.equal(walkInVenueAt(x, z), w.venue);
-  return { venue: w.venue, x, z };
+  const outside = pointOutFrom(w, 1.5);
+  const door = w.aperture.center;
+  const entry = cityPoint(w.floor, [
+    w.floor.entrance[0],
+    w.floor.entrance[1] - 1.6,
+  ]);
+  const center = cityPoint(w.floor, [0, 0]);
+  // alongside the facade, clear of the doorway opening
+  const wallOutside = pointOutFrom(w, 1.5, w.aperture.width);
+  const wallInside = pointOutFrom(w, -1.5, w.aperture.width);
+  assert.equal(walkInVenueAt(outside[0], outside[1]), null);
+  assert.equal(walkInVenueAt(center[0], center[1]), w.venue);
+  assert.equal(walkInVenueAt(entry[0], entry[1]), w.venue);
+  return {
+    venue: w.venue,
+    outside,
+    door,
+    entry,
+    center,
+    wallOutside,
+    wallInside,
+  };
 })();
 
-test("a city occupant's venue comes from the accepted position, not the client", () => {
+test("a city occupant's venue comes from walking through the doorway, not the client", () => {
   const { room, clock, join } = setup(undefined, "city");
   join("a");
   assert.deepEqual(room.venues(), { a: "city" });
   const before = room.venueRevision();
   clock.t = 100;
-  room.handle("a", update(entity("a", { x: inside.x, z: inside.z })));
-  assert.deepEqual(room.venues(), { a: inside.venue });
-  assert.equal(room.venueRevision(), before + 1);
-  // staying put changes nothing
-  clock.t = 200;
   room.handle(
     "a",
-    update(entity("a", { x: inside.x, z: inside.z, timestamp: 1 })),
+    update(
+      entity("a", { x: firstWalkIn.outside[0], z: firstWalkIn.outside[1] }),
+    ),
+  );
+  assert.deepEqual(room.venues(), { a: "city" });
+  // step through the open doorway into the venue
+  clock.t = 500;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  clock.t = 1000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.entry[0],
+        z: firstWalkIn.entry[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+  assert.equal(room.venueRevision(), before + 1);
+  // staying put changes nothing
+  clock.t = 1200;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.entry[0],
+        z: firstWalkIn.entry[1],
+        timestamp: 3,
+      }),
+    ),
   );
   assert.equal(room.venueRevision(), before + 1);
-  // walking back out onto the street
-  clock.t = 300;
-  room.handle("a", update(entity("a", { x: 0, z: 0, timestamp: 2 })));
+  // walking further inside stays in the venue
+  clock.t = 1800;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 4,
+      }),
+    ),
+  );
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+  assert.equal(room.venueRevision(), before + 1);
+  // walking back out through the doorway onto the sidewalk
+  clock.t = 2500;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 5,
+      }),
+    ),
+  );
+  clock.t = 3000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.outside[0],
+        z: firstWalkIn.outside[1],
+        timestamp: 6,
+      }),
+    ),
+  );
   assert.deepEqual(room.venues(), { a: "city" });
   assert.equal(room.venueRevision(), before + 2);
 });
 
-test("a position outside the city's bounds is clamped before the venue is read", () => {
-  const { room, join } = setup(undefined, "city");
+test("teleporting directly into a walk-in or clipping through a wall is rejected and keeps the last legal position", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const watcher = join("w");
   join("a");
-  room.handle("a", update(entity("a", { x: 99_999, z: 99_999 })));
+  watcher.received.length = 0;
+  const before = room.venueRevision();
+
+  // First update directly inside a walk-in is rejected.
+  clock.t = 100;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  assert.equal(room.entity("a"), null);
+  assert.deepEqual(room.venues(), { w: "city", a: "city" });
+  assert.equal(room.venueRevision(), before);
+  assert.equal(ofType(watcher.received, "delta").length, 0);
+
+  // Legitimate spawn outside the wall succeeds.
+  clock.t = 200;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallOutside[0],
+        z: firstWalkIn.wallOutside[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  const lastLegal = room.entity("a");
+  assert.ok(lastLegal);
+  assert.equal(ofType(watcher.received, "delta").length, 1);
+
+  // Trying to clip straight through the front wall into the walk-in is rejected.
+  clock.t = 2000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallInside[0],
+        z: firstWalkIn.wallInside[1],
+        timestamp: 3,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), lastLegal);
+  assert.deepEqual(room.venues(), { w: "city", a: "city" });
+  assert.equal(room.venueRevision(), before);
+  assert.equal(ofType(watcher.received, "delta").length, 1);
+
+  // Trying to jump diagonally through the wall to the center is also rejected.
+  clock.t = 4000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 4,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), lastLegal);
+  assert.deepEqual(room.venues(), { w: "city", a: "city" });
+  assert.equal(room.venueRevision(), before);
+});
+
+test("city moves allow driving speeds on clear roads and reject excessive jumps", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("driver");
+  clock.t = 0;
+  room.handle("driver", update(entity("driver", { x: 0, z: 0, timestamp: 1 })));
+  // 95 m/s car at ~12 Hz (~8 m per 85 ms) stays valid along clear z = 0 road.
+  let x = 0;
+  for (let i = 2; i <= 6; i++) {
+    clock.t += 85;
+    x += 8;
+    room.handle("driver", update(entity("driver", { x, z: 0, timestamp: i })));
+    assert.equal(room.entity("driver")?.x, x);
+  }
+  const beforeJump = room.entity("driver");
+  // Instant jump beyond step budget is rejected even on an open road.
+  clock.t += 100;
+  const tooFar = x + CITY_STEP_SLACK + MAX_CITY_SPEED * 0.1 + 5;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: tooFar, z: 0, timestamp: 7 })),
+  );
+  assert.deepEqual(room.entity("driver"), beforeJump);
+
+  // Even after a long idle period, one single update cannot exceed MAX_CITY_STEP.
+  clock.t += 60_000;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: x + MAX_CITY_STEP + 5, z: 0, timestamp: 8 })),
+  );
+  assert.deepEqual(room.entity("driver"), beforeJump);
+});
+
+test("an out-of-bounds city position is rejected and keeps the last legal position", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("a");
+  room.handle("a", update(entity("a", { x: 99_999, z: 99_999, timestamp: 1 })));
+  assert.equal(room.entity("a"), null);
+  assert.deepEqual(room.venues(), { a: "city" });
+
+  clock.t = 100;
+  room.handle("a", update(entity("a", { x: 0, z: 0, timestamp: 2 })));
+  const legal = room.entity("a");
+  assert.ok(legal);
+  clock.t = 200;
+  room.handle("a", update(entity("a", { x: 99_999, z: 99_999, timestamp: 3 })));
+  assert.deepEqual(room.entity("a"), legal);
   assert.deepEqual(room.venues(), { a: "city" });
 });
 
@@ -1023,7 +1234,7 @@ test("restore preserves a stationary host's clamped entity across hibernation fo
   assert.deepEqual(woken.entity("host"), hostEntity);
 });
 
-test("restore clamps out-of-bounds entities, rejects mismatched ids, derives venue, and respects city visibility radius", () => {
+test("restore ignores out-of-bounds city entities, rejects mismatched ids, derives venue, and respects city visibility radius", () => {
   const room = new RoomCore({ roomId: "city", now: () => 0 });
   // Mismatched entity id is ignored rather than rejecting the socket.
   assert.equal(
@@ -1043,9 +1254,14 @@ test("restore clamps out-of-bounds entities, rejects mismatched ids, derives ven
   );
   assert.equal(room.entity("mismatch"), null);
 
-  // Far-away player with clamped position.
+  // Far-away out-of-bounds position is ignored; valid outdoor & walk-in positions restore.
   const near = entity("near", { x: 0, z: 0, timestamp: 100 });
   const far = entity("far", { x: 50000, z: 50000, timestamp: 100 });
+  const insideSaved = entity("inside", {
+    x: firstWalkIn.center[0],
+    z: firstWalkIn.center[1],
+    timestamp: 100,
+  });
   room.restore(
     { id: "near", name: "Near", isGuest: false, isAdmin: false, look },
     () => undefined,
@@ -1058,14 +1274,17 @@ test("restore clamps out-of-bounds entities, rejects mismatched ids, derives ven
     () => undefined,
     far,
   );
-  const clampedFar = room.entity("far");
-  assert.ok(clampedFar !== null);
-  assert.ok(
-    clampedFar.x !== 50000 || clampedFar.z !== 50000,
-    "restored entity should be clamped to walkable bounds",
+  room.restore(
+    { id: "inside", name: "Inside", isGuest: false, isAdmin: false, look },
+    () => undefined,
+    () => undefined,
+    insideSaved,
   );
+  assert.equal(room.entity("far"), null);
+  assert.deepEqual(room.entity("inside"), insideSaved);
+  assert.equal(room.venues().inside, firstWalkIn.venue);
 
-  // Visitor at (0, 0) sees near, not far (outside 120 m interest radius).
+  // Visitor at (0, 0) sees near in snapshot.
   const visitor: string[] = [];
   room.join(
     { id: "vis", name: "Visitor", isGuest: true, isAdmin: false, look },
@@ -1078,13 +1297,6 @@ test("restore clamps out-of-bounds entities, rejects mismatched ids, derives ven
   if (visSnap?.type === "snapshot") {
     const ids = visSnap.entities.map((e) => e.id);
     assert.ok(ids.includes("near"));
-  }
-  const farDist = Math.hypot(clampedFar.x - 0, clampedFar.z - 0);
-  if (farDist > INTEREST_RADIUS) {
-    const leaves = visitor
-      .map((raw) => decodeServerMessage(raw))
-      .filter((m) => m?.type === "entity-leave" && m.id === "far");
-    assert.equal(leaves.length, 1);
   }
 });
 
@@ -1124,4 +1336,240 @@ test("an owner can update the aquarium that visitors see, but visitors cannot ch
     ofType(visitor.received, "home").at(-1)?.home.aquascape,
     next.aquascape,
   );
+});
+
+test("city speed budget accumulates over time with bounded burst credit", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const driver = join("driver");
+  clock.t = 0;
+  room.handle("driver", update(entity("driver", { x: 0, z: 0, timestamp: 1 })));
+
+  // First 100 ms: earns 10 m plus full burst credit (CITY_STEP_SLACK = 4 m) = 14 m available.
+  assert.equal(CITY_STEP_SLACK, 4);
+  clock.t = 100;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 14, z: 0, timestamp: 2 })),
+  );
+  assert.equal(room.entity("driver")?.x, 14);
+
+  // Next 100 ms: burst credit is spent, so only 10 m is earned (14 m rejected).
+  clock.t = 200;
+  driver.received.length = 0;
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 28, z: 0, timestamp: 3 })),
+  );
+  assert.equal(room.entity("driver")?.x, 14);
+  // Sender receives authoritative delta back to resync after rejection.
+  const resync = ofType(driver.received, "delta");
+  assert.equal(resync.length, 1);
+  assert.equal(resync[0]?.entity.x, 14);
+
+  // Moving strictly within the earned 10 m succeeds.
+  room.handle(
+    "driver",
+    update(entity("driver", { x: 24, z: 0, timestamp: 4 })),
+  );
+  assert.equal(room.entity("driver")?.x, 24);
+});
+
+test("trusted reconnect inside a walk-in succeeds within grace window and rejects untrusted/expired", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const a = join("a");
+  clock.t = 0;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.outside[0],
+        z: firstWalkIn.outside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  clock.t = 400;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  clock.t = 800;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 3,
+      }),
+    ),
+  );
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+  a.received.length = 0;
+
+  // Disconnect and reconnect inside the grace window at the same interior spot.
+  room.leave("a");
+  clock.t += 5_000;
+  join("a");
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 4,
+      }),
+    ),
+  );
+  assert.ok(room.entity("a"));
+  assert.deepEqual(room.venues(), { a: firstWalkIn.venue });
+
+  // After the grace window expires, direct interior spawn is rejected again.
+  room.leave("a");
+  clock.t += CITY_RECONNECT_GRACE_MS + 1;
+  join("a");
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 5,
+      }),
+    ),
+  );
+  assert.equal(room.entity("a"), null);
+  assert.deepEqual(room.venues(), { a: "city" });
+
+  // Banned players lose their trusted reconnect snapshot.
+  join("b");
+  clock.t += 100;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.outside[0],
+        z: firstWalkIn.outside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  clock.t += 400;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.door[0],
+        z: firstWalkIn.door[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  clock.t += 800;
+  room.handle(
+    "b",
+    update(
+      entity("b", {
+        x: firstWalkIn.center[0],
+        z: firstWalkIn.center[1],
+        timestamp: 3,
+      }),
+    ),
+  );
+  room.enforceBan("b");
+  assert.equal(room.entity("b"), null);
+});
+
+test("rejected wall-clip and post-gap step-cap moves send authoritative delta back to sender", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  const a = join("a");
+  clock.t = 0;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallOutside[0],
+        z: firstWalkIn.wallOutside[1],
+        timestamp: 1,
+      }),
+    ),
+  );
+  const legal = room.entity("a");
+  assert.ok(legal);
+  a.received.length = 0;
+
+  // Wall clip is rejected and sends back the last accepted delta.
+  clock.t = 1000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: firstWalkIn.wallInside[0],
+        z: firstWalkIn.wallInside[1],
+        timestamp: 2,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), legal);
+  const wallResync = ofType(a.received, "delta");
+  assert.equal(wallResync.length, 1);
+  assert.deepEqual(wallResync[0]?.entity, legal);
+
+  // Post-gap jump beyond MAX_CITY_STEP is also rejected with a resync delta.
+  a.received.length = 0;
+  clock.t += 60_000;
+  room.handle(
+    "a",
+    update(
+      entity("a", {
+        x: legal.x + MAX_CITY_STEP + 10,
+        z: legal.z,
+        timestamp: 3,
+      }),
+    ),
+  );
+  assert.deepEqual(room.entity("a"), legal);
+  const gapResync = ofType(a.received, "delta");
+  assert.equal(gapResync.length, 1);
+  assert.deepEqual(gapResync[0]?.entity, legal);
+});
+
+test("same-venue L-path corner turn succeeds around an outdoor blocker and respects budget", () => {
+  const { room, clock, join } = setup(undefined, "city");
+  join("walker");
+  clock.t = 0;
+  // [-34, 14] -> [-30, 18] straight sweep hits [-32, 16]; L-path via [-34, 18] is clear (8 m).
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -34, z: 14, timestamp: 1 })),
+  );
+  // Only ~2 m earned (4 m burst + 2 m = 6 m < 8 m cornerDist): rejected.
+  clock.t = 20;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 2 })),
+  );
+  assert.equal(room.entity("walker")?.x, -34);
+
+  // After 100 ms (10 m earned + 4 m burst = 14 m >= 8 m): accepted via L-path.
+  clock.t = 100;
+  room.handle(
+    "walker",
+    update(entity("walker", { x: -30, z: 18, timestamp: 3 })),
+  );
+  assert.equal(room.entity("walker")?.x, -30);
+  assert.equal(room.entity("walker")?.z, 18);
+
+  // Another player leaving after the grace window prunes expired snapshots.
+  join("other");
+  room.handle("other", update(entity("other", { x: 0, z: 0, timestamp: 1 })));
+  room.leave("walker");
+  clock.t += CITY_RECONNECT_GRACE_MS + 1;
+  room.leave("other");
 });

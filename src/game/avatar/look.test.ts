@@ -909,3 +909,31 @@ test("additional glasses retain one character and round-trip through makeup", ()
   }
   assert.equal(decodeMakeup(legacy.replace(/^./, "a")), null);
 });
+
+test("makeup digits are base 36, and a wide two-digit code lifts the cap past 36 options", () => {
+  const code = encodeMakeup(DEFAULT_MAKEUP);
+  // the liner catalog is full at ten: index 10 ("a") has no option yet, so
+  // it is rejected rather than wrapped
+  assert.equal(decodeMakeup(`a${code.slice(1)}`), null);
+  // uppercase and symbols never decode
+  assert.equal(decodeMakeup(`A${code.slice(1)}`), null);
+  assert.equal(decodeMakeup(`${code.slice(0, 1)}-${code.slice(2)}`), null);
+  // the glasses digit, the first past ten, still round-trips as a letter
+  const last = GLASSES[GLASSES.length - 1];
+  const m = { ...DEFAULT_MAKEUP, glasses: last.id };
+  assert.deepEqual(decodeMakeup(encodeMakeup(m)), m);
+  // a wide code ("!" then two digits a part) means the same as the narrow one
+  const wide = `!${[...encodeMakeup(m)].map((d) => `0${d}`).join("")}`;
+  assert.deepEqual(decodeMakeup(wide), m);
+  // a shorter wide code leaves the missing parts at their defaults
+  assert.deepEqual(decodeMakeup(wide.slice(0, 1 + 2 * 7)), {
+    ...m,
+    glasses: "none",
+  });
+  // odd length, an index past the catalog and a stray marker are malformed
+  assert.equal(decodeMakeup(wide.slice(0, -1)), null);
+  assert.equal(decodeMakeup(`!zz${wide.slice(3)}`), null);
+  assert.equal(decodeMakeup(`!!${wide.slice(2)}`), null);
+  // no catalog is past 36 yet, so codes stay narrow on the wire
+  assert.ok(!code.startsWith("!"));
+});

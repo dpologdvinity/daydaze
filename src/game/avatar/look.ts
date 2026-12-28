@@ -1234,9 +1234,12 @@ export const DEFAULT_MAKEUP: Makeup = {
   lowerLashes: "none",
 };
 
-// Makeup travels as one short code, like the face: one digit per choice,
-// each the option's index in its catalog. Parts added later go on the end,
-// so older, shorter codes still decode (the new parts at their defaults).
+// Makeup travels as one short code, like the face: one base-36 digit per
+// choice (0-9 then a-z), each the option's index in its catalog. Once any
+// catalog passes 36 options the code starts with MAKEUP_WIDE and spends two
+// digits a choice (1296 options), so catalogs have no practical cap. Parts
+// added later go on the end, so older, shorter codes still decode (the new
+// parts at their defaults).
 const MAKEUP_PARTS = [
   ["liner", LINERS],
   ["gloss", GLOSSES],
@@ -1273,19 +1276,25 @@ const OLD_FRAME_COLORS: Partial<
 > = { round: "gold", "cat-eye": "pink" };
 /** The code's length before freckles, glasses, bindis and hearing aids. */
 const MAKEUP_V1 = 6;
+/** Marks a wide code: two base-36 digits per part. */
+const MAKEUP_WIDE = "!";
 
 /**
- * Packs makeup into its code: one digit per catalog part, followed by optional
+ * Packs makeup into its code: one base-36 digit per catalog part, followed by optional
  * RGB blush and highlighter values (and optional liner and mascara RGB values).
  * Older catalog-only and 2-color codes stay readable.
  */
 export function encodeMakeup(m: Makeup): string {
-  const code = MAKEUP_PARTS.map(([key, list]) =>
+  const indexes = MAKEUP_PARTS.map(([key, list]) =>
     Math.max(
       0,
       list.findIndex((o) => o.id === m[key]),
-    ).toString(key === "glasses" ? 36 : 10),
-  ).join("");
+    ),
+  );
+  const wide = indexes.some((i) => i >= 36);
+  const code =
+    (wide ? MAKEUP_WIDE : "") +
+    indexes.map((i) => i.toString(36).padStart(wide ? 2 : 1, "0")).join("");
   const blush = isColor(m.blush) ? m.blush : "";
   const highlight = isColor(m.highlight) ? m.highlight : "";
   const liner = isColor(m.linerColor) ? m.linerColor : "";
@@ -1309,19 +1318,24 @@ export function decodeMakeup(value: unknown): Makeup | null {
       colors.some((c) => c !== "" && !isColor(c)))
   )
     return null;
+  if (typeof code !== "string") return null;
+  const wide = code.startsWith(MAKEUP_WIDE);
+  const digits = wide ? code.slice(1) : code;
+  const width = wide ? 2 : 1;
   if (
-    typeof code !== "string" ||
-    code.length < MAKEUP_V1 ||
-    code.length > MAKEUP_PARTS.length
+    digits.length % width !== 0 ||
+    digits.length < MAKEUP_V1 * width ||
+    digits.length > MAKEUP_PARTS.length * width
   )
     return null;
+  // how many parts the code carries; the rest keep their defaults
+  const carried = digits.length / width;
   const out: Makeup = { ...DEFAULT_MAKEUP };
   for (const [i, [key, list]] of MAKEUP_PARTS.entries()) {
-    if (i >= code.length) break;
-    const digit = code[i];
-    if (!(key === "glasses" ? /^[0-9a-z]$/ : /^[0-9]$/).test(digit))
-      return null;
-    const option = list[Number.parseInt(digit, key === "glasses" ? 36 : 10)];
+    if (i >= carried) break;
+    const digit = digits.slice(i * width, (i + 1) * width);
+    if (!/^[0-9a-z]+$/.test(digit)) return null;
+    const option = list[Number.parseInt(digit, 36)];
     if (!option) return null;
     Object.assign(out, { [key]: option.id });
   }
@@ -1331,7 +1345,7 @@ export function decodeMakeup(value: unknown): Makeup | null {
   if (colors[3]) out.lashColor = colors[3];
   // codes from before frame colors: the old frames keep the color they were
   // made in (gold rounds, pink cat-eyes)
-  if (code.length <= FRAME_COLOR_AT)
+  if (carried <= FRAME_COLOR_AT)
     out.frameColor = OLD_FRAME_COLORS[out.glasses] ?? "black";
   return out;
 }
