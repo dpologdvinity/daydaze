@@ -967,7 +967,8 @@ test("vitiligo, a birthmark and the monolid from the closet go into the saved lo
     .getByRole("radiogroup", { name: "Eye shape" })
     .getByRole("radio", { name: "Monolid" })
     .click();
-  // the skin-variation chips (#1682) sit in the same group
+  // the skin-variation chips (#1682) sit under Skin details on the Makeup tab
+  await page.getByRole("tab", { name: "Makeup", exact: true }).click();
   await page
     .getByRole("radiogroup", { name: "Redness" })
     .getByRole("radio", { name: "Rosacea" })
