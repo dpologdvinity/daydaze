@@ -28,8 +28,8 @@ export const HAIR_WITH_LOW_TEXTURES: ReadonlySet<string> = new Set([
 ]);
 
 /** The hair file to load: the 1024 px twin on low model detail, else `url`. */
-export function hairTextureUrl(url: string, lowDetail: boolean): string {
-  if (!lowDetail) return url;
+export function hairTextureUrl(url: string, detail: "low" | "high"): string {
+  if (detail !== "low") return url;
   const m = /\/hair-([a-z0-9-]+?)(-m)?\.glb$/.exec(url);
   return m && HAIR_WITH_LOW_TEXTURES.has(m[1])
     ? url.replace(/\.glb$/, "-1k.glb")

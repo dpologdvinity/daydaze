@@ -145,17 +145,25 @@ export async function textureVariant(input, limit, ignoreColorMetadata = false) 
   for (let i = 1; i < replacements.length; i++)
     if (replacements[i].start < replacements[i - 1].end)
       throw new Error("Overlapping image views");
+  // Pad each image to a 4-byte boundary of its ABSOLUTE new offset (glTF
+  // spec), not of its own length: an unaligned view start would otherwise
+  // leave the data after it misaligned. `shift` is the total delta once the
+  // part is passed.
+  let delta = 0;
+  for (const part of replacements) {
+    const start = part.start + delta;
+    const end = Math.ceil((start + part.output.length) / 4) * 4;
+    part.pad = end - start - part.output.length;
+    delta += end - start - (part.end - part.start);
+    part.shift = delta;
+  }
   const offset = (n) => {
-    let delta = 0;
+    let moved = 0;
     for (const part of replacements) {
-      if (n >= part.end)
-        delta +=
-          part.output.length +
-          ((4 - (part.output.length % 4)) % 4) -
-          (part.end - part.start);
+      if (n >= part.end) moved = part.shift;
       else if (n > part.start) throw new Error("Buffer data overlaps an image");
     }
-    return n + delta;
+    return n + moved;
   };
   for (const [index, view] of json.bufferViews.entries()) {
     const start = view.byteOffset ?? 0;
@@ -190,7 +198,7 @@ export async function textureVariant(input, limit, ignoreColorMetadata = false) 
     chunks.push(
       bin.subarray(cursor, part.start),
       part.output,
-      Buffer.alloc((4 - (part.output.length % 4)) % 4),
+      Buffer.alloc(part.pad),
     );
     cursor = part.end;
   }

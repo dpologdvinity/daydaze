@@ -1114,9 +1114,13 @@ function Part({
   full?: boolean;
 }) {
   const quality = useQuality();
-  const rich = useDetail() !== "low";
+  const detail = useDetail();
+  const rich = detail !== "low";
   // low detail wears hair with 1024 px maps; high keeps the authored ones
-  const nearUrl = hairTextureUrl(highDetailUrl(url, quality === "ultra"), rich);
+  const nearUrl = hairTextureUrl(
+    highDetailUrl(url, quality === "ultra"),
+    detail,
+  );
   const gltfLo = useGLTF(full ? nearUrl : lodOf(url));
   const { shadows } = useGraphics();
   const { color, kind, alphaMap, fabric } = tint;

@@ -303,3 +303,38 @@ test("rejects PNGs with gamma metadata instead of silently changing it", async (
   // the batch script opts in: loaders ignore these tags anyway
   await textureVariant(glb(json, encoded), 1024, true);
 });
+
+test("pads a resized image from its absolute offset when the view starts unaligned", async () => {
+  const large = await sharp({
+    create: { width: 2048, height: 512, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const geometry = Buffer.alloc(8, 7);
+  // image view at offset 1 (unaligned), then a 4-aligned geometry view
+  const imageEnd = 1 + large.length;
+  const geometryAt = Math.ceil(imageEnd / 4) * 4;
+  const bin = Buffer.concat([
+    Buffer.alloc(1),
+    large,
+    Buffer.alloc(geometryAt - imageEnd),
+    geometry,
+  ]);
+  const json = {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: bin.length }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 1, byteLength: large.length },
+      { buffer: 0, byteOffset: geometryAt, byteLength: 8 },
+    ],
+    images: [{ bufferView: 0, mimeType: "image/png" }],
+  };
+  const out = unpack(await textureVariant(glb(json, bin), 1024));
+  const [image, geo] = out.json.bufferViews;
+  assert.equal(geo.byteOffset % 4, 0);
+  assert.equal(
+    out.bin.subarray(geo.byteOffset, geo.byteOffset + 8).toString("hex"),
+    geometry.toString("hex"),
+  );
+  assert.ok(image.byteOffset + image.byteLength <= geo.byteOffset);
+});
