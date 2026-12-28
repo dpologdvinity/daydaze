@@ -216,9 +216,13 @@ test("dressing room isolates the character and saves unrestricted colors @avatar
   await expect(canvasOf(page)).toHaveAttribute("data-studio", "ready", {
     timeout: 150_000,
   });
+  // skin is a free color like the others (#1670), with its own hex field
   await expect(
     page.locator('input[type="color"][aria-label*="skin"]'),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
+  await page
+    .getByRole("textbox", { name: "Skin tone hex", exact: true })
+    .fill("#8b5a3c");
   await page
     .getByRole("slider", { name: "Nose length", exact: true })
     .press("End");
@@ -247,6 +251,7 @@ test("dressing room isolates the character and saves unrestricted colors @avatar
     .poll(() =>
       readSave(page).then(({ look }) => {
         return [
+          look?.skin,
           look?.hairColor,
           look?.outfitColor,
           look?.lips,
@@ -255,7 +260,14 @@ test("dressing room isolates the character and saves unrestricted colors @avatar
         ];
       }),
     )
-    .toEqual(["#7ee8a2", "#c9a227", "#cc1234", "#12ab34", "#aa5678"]);
+    .toEqual([
+      "#8b5a3c",
+      "#7ee8a2",
+      "#c9a227",
+      "#cc1234",
+      "#12ab34",
+      "#aa5678",
+    ]);
   const outfitImages = page
     .getByRole("radiogroup", { name: "Outfit", exact: true })
     .locator("img:not([hidden])");

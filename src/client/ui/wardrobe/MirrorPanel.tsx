@@ -165,6 +165,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Whether the right eye wears the left's color or its own (heterochromia). */
+const EYE_MATCH = [
+  { id: "same", label: "Same as left" },
+  { id: "own", label: "Its own color" },
+] as const;
+
 const PRONOUN_CHIPS = [
   { id: "", label: "None shown" },
   ...PRONOUNS.map((p) => ({ id: p, label: p })),
@@ -310,7 +316,7 @@ export function Mirror({
     face: (
       <>
         <Group title="Skin">
-          <Swatches
+          <ColorPicker
             label="Skin tone"
             options={SKINS}
             value={look.skin}
@@ -353,6 +359,28 @@ export function Mirror({
             value={face.eyeColor}
             onPick={(eyeColor) => setFace({ ...face, eyeColor })}
           />
+          <Segmented
+            label="Right eye"
+            options={EYE_MATCH}
+            value={face.eyeColorRight === undefined ? "same" : "own"}
+            onPick={(match) => {
+              const { eyeColorRight: _right, ...same } = face;
+              setFace(
+                match === "same"
+                  ? same
+                  : { ...face, eyeColorRight: face.eyeColor },
+              );
+            }}
+            className="strength"
+          />
+          {face.eyeColorRight !== undefined && (
+            <ColorPicker
+              label="Right eye color"
+              options={EYE_COLORS}
+              value={face.eyeColorRight}
+              onPick={(eyeColorRight) => setFace({ ...face, eyeColorRight })}
+            />
+          )}
         </Group>
         <Group title="Nose">
           <Tiles

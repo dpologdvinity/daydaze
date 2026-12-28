@@ -3,7 +3,7 @@
 // shared by other routine games; RoutinePanel is the gym's floor routine.
 
 import { Panel } from "../../../ui/kit/index.ts";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import {
   judgesScore,
   LEAD,
@@ -28,13 +28,19 @@ export type RoutineWords = {
   leave: string;
 };
 
-/** A judged routine: press as each element's ring closes, for the judges. */
+/** A judged routine: press as each element's ring closes, for the judges.
+ * `banner` sits under the intro and `result` under the final score, for a
+ * room that adds to the routine (the Catwalk's theme and fit check). */
 export function RoutineCard({
   session,
   words,
+  banner,
+  result,
 }: {
   session: RoutineSession;
   words: RoutineWords;
+  banner?: ReactNode;
+  result?: ReactNode;
 }): JSX.Element {
   const { store, program, routineTime, start, press, leave } = session;
   const s = store.use();
@@ -49,6 +55,7 @@ export function RoutineCard({
         aria-label={words.region}
       >
         <p className="game-call">{words.intro}</p>
+        {banner}
         <button
           type="button"
           className="game-main"
@@ -88,6 +95,7 @@ export function RoutineCard({
             ? `${program[lastIndex].name}: ${MARK[lastMark]}`
             : "Here we go…"}
       </p>
+      {s.phase === "over" && result}
       <div className="routine-cue" aria-hidden="true">
         <span className="routine-name">{el ? el.name : ""}</span>
         <span
