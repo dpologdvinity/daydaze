@@ -1,0 +1,54 @@
+{
+    "joepal_crude_high_socks": {
+        "author": "Joel Palmius",
+        "category": "Shoes/Boots/Socks",
+        "changed": "2015-07-22",
+        "created": "2015-07-22",
+        "description": "The crude series of clothes are intended as starting points for further development. They are mostly low-poly and intended for subdivision and may therefore look a bit clunky inside MakeHuman . Each piece comes with a plain diffuse texture where the faces have been painted plain white. If you modify or texture paint one of the pieces in this series and want to share just upload it again here as if you were the original author of it.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/25",
+        "thumbnail": "joepal_crude_high_socks.png",
+        "type": "clothes"
+    },
+    "joepal_crude_low_socks": {
+        "author": "Joel Palmius",
+        "category": "Shoes/Boots/Socks",
+        "changed": "2015-07-22",
+        "created": "2015-07-22",
+        "description": "The crude series of clothes are intended as starting points for further development. They are mostly low-poly and intended for subdivision and may therefore look a bit clunky inside MakeHuman . Each piece comes with a plain diffuse texture where the faces have been painted plain white. If you modify or texture paint one of the pieces in this series and want to share just upload it again here as if you were the original author of it.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/32",
+        "thumbnail": "joepal_crude_low_socks.png",
+        "type": "clothes"
+    },
+    "toigo_lace_frill_socks": {
+        "author": "MargaretToigo",
+        "category": "Shoes/Boots/Socks",
+        "changed": "2017-10-23",
+        "created": "2017-10-23",
+        "description": "This is a pair of socks with a lace frill. They were designed for adult female humans but will go on almost any other human with little to no adjustment. With proper masking these socks can be used with many different shoe styles.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1078",
+        "thumbnail": "toigo_lace_frill_socks.png",
+        "type": "clothes"
+    },
+    "toigo_leg_warmer_socks": {
+        "author": "MargaretToigo",
+        "category": "Shoes/Boots/Socks",
+        "changed": "2017-11-07",
+        "created": "2017-11-07",
+        "description": "These are like the slouchy scrunchy socks that were popular back in the 1980s. There are ten additional colors available in Materials.",
+        "license": "CC0",
+        "original_author": "",
+        "original_source": "",
+        "source": "http://www.makehumancommunity.org/node/1092",
+        "thumbnail": "toigo_leg_warmer_socks.png",
+        "type": "clothes"
+    }
+}
