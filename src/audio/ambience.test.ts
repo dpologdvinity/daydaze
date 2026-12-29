@@ -40,15 +40,17 @@ test("music beds play only in their rooms", () => {
   );
 });
 
-test("in Uptown's park the city hears birds and the fountain, and less traffic", () => {
+test("in Uptown's park the city hears birds, park atmosphere and the fountain, and less traffic", () => {
   const park = ambienceFor("city", "uptown", 12, true);
   assert.equal(park.park, 0.3);
+  assert.equal(park["park-atmosphere"], 0.22);
   assert.equal(park.fountain, 0.2);
   assert.ok(
     (park["city-day"] ?? 0) <
       (ambienceFor("city", "uptown", 12)["city-day"] ?? 0),
   );
   assert.equal(ambienceFor("city", "uptown", 12).park, undefined);
+  assert.equal(ambienceFor("city", "uptown", 12)["park-atmosphere"], undefined);
 });
 
 test("the synthesized bed stays on unless a sound file that plays covers the place", () => {
@@ -103,12 +105,18 @@ test("bowling preloads the roll and pin contact sounds", () => {
   assert.ok(sounds.includes("bowling-pins"));
 });
 
-test("the forest trail hears birdsong over the creek, day and night", () => {
+test("the forest trail hears recorded birdsong over the creek, day and night", () => {
   for (const hour of [12, 23]) {
     const levels = ambienceFor("forest", "downtown", hour);
-    assert.equal(levels.park, 0.35);
+    assert.equal(levels.forest, 0.35);
     assert.equal(levels.creek, 0.3);
+    assert.equal(levels.park, undefined);
   }
+  for (const id of ["forest", "park-atmosphere"] as const)
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
 });
 
 test("Kamayan preloads the cooking and serving recordings", () => {
