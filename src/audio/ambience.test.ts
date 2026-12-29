@@ -165,6 +165,17 @@ test("boardwalk arcade preloads its retro minigame cues", () => {
   assert.ok(!soundsFor("city").includes("arcade-coin"));
 });
 
+test("skatepark preloads the rolling, wheels, and landing sounds", () => {
+  const sounds = soundsFor("skatepark");
+  for (const id of ["skate-roll", "skate-wheels", "skate-land"] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  }
+});
+
 test("the forest trail hears recorded birdsong over the creek, day and night", () => {
   for (const hour of [12, 23]) {
     const levels = ambienceFor("forest", "downtown", hour);
@@ -247,6 +258,13 @@ test("new original sound downloads are preferred over their Ogg fallbacks", () =
 test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(soundsFor("hospital").includes("hospital-treatment"));
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
+});
+
+test("city preloads fuel pump cues and checkout receipt sound", () => {
+  const city = soundsFor("city");
+  assert.ok(city.includes("fuel-pump-start"));
+  assert.ok(city.includes("fuel-pump-stop"));
+  assert.ok(city.includes("shop-checkout"));
 });
 
 test("recorded venue music is distinct and yields to an override", () => {
