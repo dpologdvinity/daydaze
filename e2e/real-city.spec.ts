@@ -87,7 +87,8 @@ test("real city: the Velvet Room's room stands inside its storefront @city", asy
 });
 
 // Issue #772 tracks lighter street props. Until then, each ceiling is the
-// highest measured CI triangle count at that spot plus 10%, rounded up.
+// highest measured CI triangle count at that spot plus 10%, rounded up, so
+// some (Nightlife Row) are above the 600,000 low-tier triangle budget.
 // Draw calls use the shared 250 low-tier cap. Each tuple is
 // [spot name, `at=` x,z, triangle ceiling]; the date, weather and market are
 // pinned so the crowd and props do not vary between runs. The triangle and

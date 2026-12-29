@@ -1,7 +1,8 @@
 // Playwright end-to-end tests for low-tier draw call budgets (AGENTS.md: under
 // 250 draw calls on the low tier). Each test opens a room at `?quality=low
-// &still=1` and reads the canvas's `data-calls` once `data-frames` reaches 10,
-// the point at which streamed-in content has settled. Waits are on those
+// &still=1` and reads the canvas's `data-calls` once `data-frames` reaches 10.
+// Ten frames only prove the canvas rendered; streamed-in assets may still be
+// mounting, so a new budget test must also wait for its room's own markers. Waits are on those
 // canvas attributes (never waitForTimeout), with generous timeouts because
 // shaders compile on the CPU SwiftShader renderer. Covers every room in the
 // list below, Pulse (plus its Bassline minigame), and a furnished apartment.

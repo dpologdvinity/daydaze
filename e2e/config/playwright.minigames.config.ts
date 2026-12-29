@@ -19,7 +19,8 @@ export default defineConfig({
   // CI retries a failed test once; a pass on the retry is reported as flaky, not green
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
-  // kept out of the repo so a parallel worktree run does not clash
+  // kept out of the repo, but this fixed path is shared by every worktree, so
+  // two runs at once overwrite each other's traces and diagnostics
   outputDir: "/tmp/daydaze-minigames-test-results",
   use: {
     baseURL: `http://localhost:${port}`,
