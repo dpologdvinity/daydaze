@@ -26,7 +26,14 @@
 // right after the merge.
 //
 // With BASE_REV set (the PR's base commit), the CLI reads package.json and
-// package-lock.json at that revision to see whether the toolchain moved.
+// package-lock.json at that revision to see whether the toolchain moved. It
+// also drops, before anything above runs, every changed code file whose
+// behavior fingerprint (scripts/ci/behavior-fingerprint.ts: TypeScript output
+// with comments and types removed) equals the base revision's: a comment,
+// whitespace or type-only edit cannot change a test, even under e2e/. Added,
+// deleted, renamed, non-code and unreadable files are never dropped, so when
+// every file drops the answer is "none" and otherwise the rules above see
+// only the files that changed behavior.
 // "--deps-only" instead prints "true" when the change is nothing but a
 // dependency bump that leaves the toolchain alone, for the minigames job,
 // which has no test map.
@@ -35,6 +42,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { isClientSpec } from "./client-specs.ts";
+import { behaviorChangedFiles } from "./ci/behavior-fingerprint.ts";
 import { isDocsOnly } from "./ci/docs-only.ts";
 
 /** One recorded test: its title and the repo paths it loaded. */
@@ -642,11 +650,38 @@ export function toolchainMovedSince(
   return toolchainChanged(base, head);
 }
 
+/** `changed` minus the files whose behavior is identical at `rev` and in the
+ * working tree. Without a revision nothing is dropped. A file git cannot show
+ * at `rev` (new, or a bad revision) reads as null, which keeps it. */
+export function behaviorChangedSince(
+  changed: readonly string[],
+  rev: string | undefined,
+): string[] {
+  const files = changed.map((f) => f.trim()).filter(Boolean);
+  if (!rev) return files;
+  return behaviorChangedFiles(
+    files,
+    (path) => {
+      try {
+        return execFileSync("git", ["show", `${rev}:${path}`], {
+          encoding: "utf8",
+          maxBuffer: 1 << 28,
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+      } catch {
+        return null;
+      }
+    },
+    (path) => (existsSync(path) ? readFileSync(path, "utf8") : null),
+  );
+}
+
 // CLI: changed files on stdin; argv[2] is the test-map dir (default `test-map`) or `--deps-only`.
 // Diagnostics go to stderr; stdout carries only the `all`, `none` or grep answer.
 if (import.meta.main) {
-  const changed = readFileSync(0, "utf8").split("\n");
+  const listed = readFileSync(0, "utf8").split("\n");
   if (process.argv[2] === "--deps-only") {
+    const changed = listed;
     console.log(
       String(
         isDependencyOnly(
@@ -657,6 +692,12 @@ if (import.meta.main) {
     );
     process.exit(0);
   }
+  const changed = behaviorChangedSince(listed, process.env.BASE_REV);
+  const dropped = listed.filter((f) => f.trim() && !changed.includes(f.trim()));
+  if (dropped.length > 0)
+    console.error(
+      `select-tests: behavior unchanged, ignored: ${dropped.join(", ")}`,
+    );
   const specs = readdirSync("e2e")
     .filter((f) => f.endsWith(".spec.ts"))
     .map((f) => `e2e/${f}`);
