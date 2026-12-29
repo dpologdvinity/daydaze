@@ -249,6 +249,30 @@ export const CREDITS: readonly {
         usedFor: "Audience applause at the end of a pet show.",
       },
       {
+        title: "A dog groaning, moaning, sniffing, panting and grunting",
+        author: "felix.blume",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/felix.blume/sounds/137981/",
+        usedFor:
+          "Dog pet interaction responses; trimmed, level-adjusted and encoded to mono Opus.",
+      },
+      {
+        title: "Cat purr.wav",
+        author: "rareguy27",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/rareguy27/sounds/690620/",
+        usedFor:
+          "Cat pet treat purr response; trimmed, filtered, level-adjusted and encoded to mono Opus.",
+      },
+      {
+        title: "cat-meow-01.wav",
+        author: "templeofhades",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/templeofhades/sounds/95516/",
+        usedFor:
+          "Cat pet interaction meow response; trimmed, level-adjusted and encoded to mono Opus.",
+      },
+      {
         title: "Water falling on grass.WAV",
         author: "14G_Panska_SosnaM",
         license: "CC0 1.0",

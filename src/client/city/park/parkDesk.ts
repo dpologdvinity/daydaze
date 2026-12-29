@@ -5,6 +5,7 @@
 // among the resident dogs (src/game/city/park/dogPark.ts).
 
 import { newWorld } from "../../../game/city/park/dogPark.ts";
+import type { PetKind } from "../../../game/venues/outdoors/pet.ts";
 import { createStore } from "../../rooms/shared/store.ts";
 
 export const parkDesk = createStore<{
@@ -12,10 +13,18 @@ export const parkDesk = createStore<{
   stall: string | null;
   /** Your pet's name when it is with you, else null. */
   petName: string | null;
+  /** Your pet's species when it is with you, else null. */
+  petKind: PetKind | null;
   /** Whether you are inside the dog yard. */
   inYard: boolean;
   /** Whether your pet is off the leash (it romps while you stand in the yard). */
   offLeash: boolean;
-}>({ stall: null, petName: null, inYard: false, offLeash: false });
+}>({
+  stall: null,
+  petName: null,
+  petKind: null,
+  inYard: false,
+  offLeash: false,
+});
 
 export const parkWorld = newWorld();

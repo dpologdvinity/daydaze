@@ -25,6 +25,11 @@ import {
 import type { RoomId } from "../../game/rooms.ts";
 import type { Vec2 } from "../../game/core/walk.ts";
 import type { Player } from "../world/PlayerController.tsx";
+import {
+  playPetSound,
+  resetPetSound,
+  stopPetSound,
+} from "../../audio/petSounds.ts";
 import { parkDesk, parkWorld } from "../city/park/parkDesk.ts";
 import { petCue } from "../rooms/activities/zoo/petDesk.ts";
 import { Creature, type CreaturePose } from "./Creature.tsx";
@@ -49,12 +54,17 @@ export function PetFollower({
   // the dog yard: off the leash the pet romps on the yard's own rules
   const free = useRef<Dog | null>(null);
   const state = useRef<Follower>({ x: 0, z: 0, yaw: 0, clip: "idle" });
+  // Track previous apartment clip so waking triggers audio once per wake.
+  const prevClip = useRef<Follower["clip"]>(
+    room === "apartment" ? "sleep" : "idle",
+  );
   useMemo(() => {
     const you = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
     state.current =
       room === "apartment"
         ? { x: PET_BED[0], z: PET_BED[1], yaw: 0, clip: "sleep" }
         : placeBeside(you);
+    prevClip.current = state.current.clip;
   }, [player, room]);
   useFrame(() => {
     frame.current += 1;
@@ -70,10 +80,20 @@ export function PetFollower({
   const you = useRef({ x: 0, z: 0, yaw: 0 }).current;
   const blocked = useMemo(() => (at: Vec2) => isBlocked(area, at), [area]);
   useEffect(() => {
-    parkDesk.set({ petName: pet.name });
-    return () =>
-      parkDesk.set({ petName: null, offLeash: false, inYard: false });
-  }, [pet.name]);
+    parkDesk.set({ petName: pet.name, petKind: pet.kind });
+    return () => {
+      parkDesk.set({
+        petName: null,
+        petKind: null,
+        offLeash: false,
+        inYard: false,
+      });
+      stopPetSound();
+    };
+  }, [pet.name, pet.kind]);
+  useEffect(() => {
+    return () => resetPetSound();
+  }, [pet.kind]);
   const drive = (dt: number, pose: CreaturePose) => {
     you.x = player.pos.x;
     you.z = player.pos.z;
@@ -115,8 +135,11 @@ export function PetFollower({
     if (responding && (cue.trick === "sit" || cue.trick === "stay")) {
       f.yaw = Math.atan2(you.x - f.x, you.z - f.z);
       f.clip = cue.trick === "sit" ? "sit" : "idle";
-    } else if (room === "apartment") sleeping(f, you, PET_BED, f);
-    else
+    } else if (room === "apartment") {
+      const wasAsleep = prevClip.current === "sleep";
+      sleeping(f, you, PET_BED, f);
+      if (wasAsleep && f.clip === "sit") playPetSound(pet.kind, "wake");
+    } else
       followStep(
         f,
         you,
@@ -125,6 +148,7 @@ export function PetFollower({
         blocked,
         f,
       );
+    prevClip.current = f.clip;
     pose.x = f.x;
     pose.z = f.z;
     pose.yaw = f.yaw;

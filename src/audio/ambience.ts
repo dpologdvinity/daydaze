@@ -3,6 +3,7 @@ import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   COURIER_SOUND_IDS,
+  PET_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
@@ -121,8 +122,11 @@ export function soundsFor(
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
-  if (room === "apartment" && allows(tier, "drugs"))
-    sounds.push("farm-plant", "farm-water", "farm-harvest");
+  if (room === "apartment") {
+    sounds.push(...PET_SOUND_IDS);
+    if (allows(tier, "drugs"))
+      sounds.push("farm-plant", "farm-water", "farm-harvest");
+  }
   if (room === "hospital") sounds.push("hospital-treatment");
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
   if (room === "city")
@@ -131,6 +135,7 @@ export function soundsFor(
       ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
       ...VEHICLE_IMPACT_IDS,
+      ...PET_SOUND_IDS,
     );
   else if (room === "farm" || room === "garden") {
     sounds.push("crop-plant", "crop-water", "crop-harvest", "crop-rare");
@@ -143,6 +148,7 @@ export function soundsFor(
       "donkey",
       "pet-click",
       "pet-applause",
+      ...PET_SOUND_IDS,
     );
   else if (room === "kamayan-hall")
     sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
