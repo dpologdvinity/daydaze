@@ -348,7 +348,8 @@ function Play() {
   useFrame((_, dt) => {
     const c = getCourse();
     const playing = c.phase !== "off";
-    cameraHold.by = playing ? "mini-golf" : null;
+    if (playing) cameraHold.by = "mini-golf";
+    else if (cameraHold.by === "mini-golf") cameraHold.by = null;
     const i = holeIndex(c.round);
     let [bx, bz] = c.round.ball;
     if (c.putt) {
