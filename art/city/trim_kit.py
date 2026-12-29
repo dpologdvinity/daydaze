@@ -21,6 +21,9 @@ heavy paneled leaves under a transom with muntins, in a molded casing. Both
 stand with the wall plane at z = 0, the leaves set 0.12 m in, the bottom of
 the frame at y = 0 and x centered; realFacade.doorSpots() puts them where
 the facade's painted door quads are.
+
+`utility-pole.glb`: an 11 m street pole (tapered trunk, two crossarms with
+pin insulators, a transformer can, a bracket), built first in main().
 """
 
 import os

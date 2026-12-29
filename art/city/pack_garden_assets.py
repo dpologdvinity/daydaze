@@ -19,9 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMON = Path(subprocess.check_output(
     ["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True
 ).strip())
+# Owner downloads live in the main checkout's local-assets (git-ignored); the git common dir finds it from any worktree.
 SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/game/curated-world/gardens/sketchfab"
 VINE_SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/game/curated-world/gardens/quaternius/medieval_village"
+# Compact runtime GLBs ship here.
 DEST = ROOT / "public/models/garden"
+# Source folder -> (output name, license id that its license.txt must contain).
 MODELS = {
     "pergola_ivy_arch": ("ivy-arch", "CC-BY-4.0"),
     "rose_arch": ("rose-arch", "CC-BY-4.0"),
@@ -29,6 +32,7 @@ MODELS = {
     "hanging_planter": ("hanging-planter", "CC-BY-4.0"),
     "wisteria_flowers": ("wisteria", "CC-BY-4.0"),
 }
+# Quaternius Medieval Village vine props -> output names.
 VINES = {
     "Prop_Vine1": "ivy",
     "Prop_Vine2": "ivy-2",

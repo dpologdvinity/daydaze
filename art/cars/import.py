@@ -36,6 +36,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+# Command-line arguments after `--`; `detail` is "near" or "lo" (the distance twin).
 source, output, key, detail = sys.argv[sys.argv.index("--") + 1 :]
 
 # Per model: body length in meters; the materials that are paint, mapped to a
@@ -264,6 +265,7 @@ def livery_names(obj):
     return out
 
 
+# Brightest channel below this reads as a black panel when sampling a livery texture.
 LIVERY_DARK = 0.2
 
 
@@ -335,6 +337,7 @@ def prepare_gltf(parts):
     return out
 
 
+# Wheel faces farther than this fraction of the radius from the axle are rubber; the dish inside is the rim.
 RIM_FRACTION = 0.68
 if cfg.get("gltf"):
     objects = prepare_gltf(objects)
@@ -369,6 +372,7 @@ for o in objects:
 
 # Bucket materials, one per mesh in the output. A vertex color node feeds the
 # base color, so the exporter writes COLOR_0.
+# Output mesh names: one mesh and one material per bucket.
 BUCKETS = ["paint", "glass", "trim", "tyre", "rim", "light"]
 bucket_mat = {}
 for name in BUCKETS:

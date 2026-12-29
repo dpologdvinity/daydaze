@@ -34,8 +34,11 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+# Output GLB: first argument after `--`, else the shipped path under public/.
 OUT = Path(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else ROOT / "public/models/city-dream/architecture.glb"
+# Optional path of a PNG contact sheet of every building (env PREVIEW).
 PREVIEW = os.environ.get("PREVIEW")
+# The twelve building kinds; each has a function of the same name below and a -lo twin.
 KINDS = ("observatory", "conservatory", "palazzo", "theater", "ribbon", "pagoda", "heritage", "shell", "sail", "storybook", "lantern", "terrace")
 
 
@@ -45,6 +48,7 @@ def linear(h):
     return tuple(v / 12.92 if v < .04045 else ((v + .055) / 1.055) ** 2.4 for v in c) + (1,)
 
 
+# Palette in linear RGB (vertex colors); the hex is the authored sRGB value.
 IVORY = linear("eee2c9")
 PALE = linear("fff0d3")
 STONE = linear("c8b5a6")
@@ -61,6 +65,7 @@ LIGHT = linear("f8dda2")
 LILAC = linear("a49bbd")
 BLUE = linear("6d89a9")
 TIMBER = linear("725c6b")
+# Reduced CC0 detail meshes by key: (parts, bbox center, bbox size); filled by load_details().
 DETAILS = {}
 
 
@@ -681,6 +686,7 @@ def terrace(b):
         b.detail("vine",x,6.1,7.99,2.8,3.7,.35,GREEN,.75)
 
 
+# Kind name -> builder function, for the loop in main().
 BUILDERS={name:globals()[name] for name in KINDS}
 
 

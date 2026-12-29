@@ -20,6 +20,7 @@ import sys
 import bmesh
 import bpy
 
+# Folder of the Train Pack FBX files (untrusted data, only imported).
 TRAINS = os.environ["TRAINS"]
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/kiddie"
 PREVIEW = os.environ.get("PREVIEW_DIR")
@@ -48,6 +49,7 @@ PALETTE = {
 }
 WHEELS = {"Black": "#1c0d2e", "Grey": "#ffb02e"}
 # the wagon's roof begins above this height (m, pack scale)
+# The wagon's roof begins above this height (meters, pack scale).
 ROOF = 2.25
 
 

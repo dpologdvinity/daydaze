@@ -49,7 +49,9 @@ SOLIDS = {
     "drain": ("Prop_Drain", 1.0, IRON),
     "bollard": ("Prop_Bollard", 0.3, IRON),
 }
+# Sidewalk top height in meters (matches the city's sidewalks).
 SIDEWALK_TOP = 0.14
+# Sidewalk corner block edge length in meters.
 CORNER_SIZE = 4.0
 
 

@@ -35,8 +35,11 @@ ROOT = Path(__file__).resolve().parents[2]
 # The common checkout owns large local sources even from a linked worktree.
 COMMON_GIT = Path(subprocess.check_output(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True).strip())
 PROJECT = (ROOT / COMMON_GIT).resolve().parent
+# Owner-downloaded Sketchfab sources (untouched originals); override with LANDMARK_SOURCE.
 SOURCE = Path(os.environ.get("LANDMARK_SOURCE", str(PROJECT / "local-assets/downloads/game/curated-world/architecture")))
+# Raw GLBs, metadata.json and previews go here; pack_dream_landmarks.py reads it.
 OUTPUT = Path(os.environ.get("LANDMARK_OUT", "/tmp/dream-landmarks"))
+# Landmark key -> source folder, title, author, Sketchfab uid, extra yaw (degrees) and target height (m); all CC-BY-4.0.
 MODELS = {
     "palace": {"folder": "majestic-victorian-mansion-rapid-assets-cdd1a0", "title": "Majestic Victorian Mansion [Rapid Assets]", "author": "RapidAssets", "uid": "cdd1a04e6c8b4a14b2681baf3c8fb66a", "yaw": 270, "height": 20},
     "manor": {"folder": "free-fairytale-gothic-manor-house-524cb9", "title": "FREE Fairytale Gothic Manor House", "author": "Hamanzz", "uid": "524cb97cc77541b99e225970efd8abe8", "yaw": 0, "height": 26},

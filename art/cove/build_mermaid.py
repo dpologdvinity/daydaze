@@ -13,6 +13,7 @@ rig = bpy.data.objects['rig']
 mesh.shape_key_clear()
 bpy.context.view_layer.objects.active = mesh
 mod = mesh.modifiers.new('Reduce triangles', 'DECIMATE')
+# keep 12 percent of the triangles (the assert below checks the 10k-15k band)
 mod.ratio = 0.12
 bpy.ops.object.modifier_apply(modifier=mod.name)
 for obj in list(bpy.data.objects):
