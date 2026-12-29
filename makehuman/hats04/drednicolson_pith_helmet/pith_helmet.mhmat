@@ -1,0 +1,35 @@
+# MakeHuman Material definition
+
+name pith_helmet01Material
+
+// Color shading attributes
+diffuseColor  0.8 0.8 0.8
+specularColor  0.1329 0.1329 0.1329
+shininess 0.1255
+opacity 1
+
+shadeless False
+wireframe False
+transparent False
+alphaToCoverage True
+backfaceCull True
+depthless False
+
+// Textures and properties
+diffuseTexture pith_helmet_diff.jpg
+normalmapTexture pith_helmet_nrml.jpg
+specularTexture pith_helmet_spec.jpg
+normalmapIntensity 1.0
+
+// Shader programme
+shader data/shaders/glsl/phong
+
+// Configure built-in shader defines
+shaderConfig ambientOcclusion True
+shaderConfig normal True
+shaderConfig bump False
+shaderConfig displacement False
+shaderConfig vertexColors True
+shaderConfig spec False
+shaderConfig transparency True
+shaderConfig diffuse True
