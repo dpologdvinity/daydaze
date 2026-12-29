@@ -184,7 +184,7 @@ function spots(kit: Kit, spotsAt: readonly Spot[]) {
   for (const s of spotsAt) {
     kit.cyl("matte", "#1a1a1e", [s.x, 2.66, s.z], 0.14, 0.1);
     kit.piece("glow", DOWN, SPOT, [s.x, 2.6, s.z], [0.1, 1, 0.1]);
-    kit.mat(BEAM, CONE, [s.x, 1.3, s.z], [1.1, 2.6, 1.1], [Math.PI, 0, 0]);
+    kit.mat(BEAM, CONE, [s.x, 1.3, s.z], [1.1, 2.6, 1.1]);
   }
 }
 
