@@ -74,7 +74,9 @@ test("waterfront layers are distinct and fall away inland", () => {
 test("rooms select only their own ambience", () => {
   assert.deepEqual(ambienceFor("stadium", "downtown", 12), { stadium: 0.3 });
   assert.deepEqual(ambienceFor("plaza", "downtown", 12), { fountain: 0.3 });
-  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {});
+  assert.deepEqual(ambienceFor("apartment", "downtown", 12), {
+    "music-apartment": 0.2,
+  });
 });
 test("music beds play only in their rooms", () => {
   assert.equal(ambienceFor("tiki-bar", "downtown", 12)["music-boardwalk"], 0.2);
@@ -260,6 +262,23 @@ test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
 });
 
+test("open-water preloads shoreline entry, swim bubbles, and sand/puddle footsteps", () => {
+  const sounds = soundsFor("open-water");
+  for (const id of [
+    "footstep-sand",
+    "footstep-sand-alt",
+    "footstep-puddle",
+    "footstep-puddle-alt",
+    "splash",
+    "waterpark-splash",
+    "shoreline-entry",
+    "shoreline-bubbles",
+  ] as const) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(existsSync(`public/audio/${id}.ogg`), `${id}.ogg`);
+  }
+});
+
 test("city preloads fuel pump cues and checkout receipt sound", () => {
   const city = soundsFor("city");
   assert.ok(city.includes("fuel-pump-start"));
@@ -269,12 +288,20 @@ test("city preloads fuel pump cues and checkout receipt sound", () => {
 
 test("recorded venue music is distinct and yields to an override", () => {
   const venues = [
+    "apartment",
     "aquarium",
+    "boba-matcha",
     "bookshop",
     "boardwalk-arcade",
+    "espresso-lab",
     "galleria",
+    "haunted-house",
+    "hospital",
     "hotel-rooftop",
+    "museum",
+    "ramen-shop",
     "speedway",
+    "thrift-temple",
   ] as const;
   for (const room of venues) {
     const track = `music-${room}` as const;

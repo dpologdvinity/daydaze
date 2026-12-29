@@ -8,6 +8,7 @@ import {
   FUEL_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
+  SHORELINE_SOUND_IDS,
   SKATE_SOUND_IDS,
   TRANSIT_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
@@ -43,6 +44,14 @@ export const AMBIENCE_IDS = [
   "music-galleria",
   "music-hotel-rooftop",
   "music-speedway",
+  "music-apartment",
+  "music-boba-matcha",
+  "music-espresso-lab",
+  "music-haunted-house",
+  "music-hospital",
+  "music-museum",
+  "music-ramen-shop",
+  "music-thrift-temple",
 ] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
@@ -62,12 +71,20 @@ const LOUNGE_ROOMS: readonly RoomId[] = [
 
 // Recorded scores with a unique assignment to a single venue.
 const VENUE_MUSIC: Partial<Record<RoomId, AmbienceId>> = {
+  apartment: "music-apartment",
   aquarium: "music-aquarium",
+  "boba-matcha": "music-boba-matcha",
   bookshop: "music-bookshop",
   "boardwalk-arcade": "music-boardwalk-arcade",
+  "espresso-lab": "music-espresso-lab",
   galleria: "music-galleria",
+  "haunted-house": "music-haunted-house",
+  hospital: "music-hospital",
   "hotel-rooftop": "music-hotel-rooftop",
+  museum: "music-museum",
+  "ramen-shop": "music-ramen-shop",
   speedway: "music-speedway",
+  "thrift-temple": "music-thrift-temple",
 };
 
 /** Whether a recorded default can replace this room's procedural score. */
@@ -216,6 +233,16 @@ export function soundsFor(
       "waterpark-dive",
       "waterpark-splash",
       "waterpark-jet",
+    );
+  else if (room === "open-water")
+    sounds.push(
+      "footstep-sand",
+      "footstep-sand-alt",
+      "footstep-puddle",
+      "footstep-puddle-alt",
+      "splash",
+      "waterpark-splash",
+      ...SHORELINE_SOUND_IDS,
     );
   else if (
     room === "marina" ||
