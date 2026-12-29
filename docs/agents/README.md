@@ -146,14 +146,19 @@ The repo is public and shares about 20 concurrent runners, so queue time, not
 run time, is what delays a merge. The browser suites (`playwright.yml`,
 `online-test.yml`, `sw-test.yml`) therefore follow one rule:
 
-- **On a pull request** they run only when a change can reach them:
-  `playwright.yml` asks `scripts/select-tests.ts` (and `docs-only.ts`,
-  `minigames-paths.ts`); `online-test.yml` and `sw-test.yml` use workflow
-  `paths:` filters, so an unrelated PR gets no run of them at all. When
-  `playwright.yml` skips, its `plan` job summary says what was skipped and why,
-  and `main`'s post-merge run covers the change. The required checks still
-  report: `browser-tests` aggregates `plan`, and `minigames` is a skipped job
-  (GitHub counts a skipped job as passing).
+- **On a pull request** they are opt-in. A PR runs them only when it carries
+  the `run-browser` label (adding the label starts a run) or touches test
+  infrastructure (`e2e/`, the suites' own workflows and the install action, the
+  shard and selection scripts: `scripts/ci/browser-infra.ts`). Then
+  `playwright.yml` still asks `scripts/select-tests.ts` (and `docs-only.ts`,
+  `minigames-paths.ts`) which tests the change reaches, and calls
+  `online-test.yml` and `sw-test.yml` (`workflow_call`) only when the change
+  touches what they exercise. A PR that skips them gets a sticky comment and a
+  `plan` job summary saying so ("browser suites run on main after merge; add
+  the `run-browser` label to run them here"), and `main`'s post-merge run
+  covers the change. A label other than `run-browser` starts no job. None of
+  these jobs is a required check (main requires `lint`, `test`, `build` and
+  `screenshot-review`), so a red browser run after merge is fixed forward.
 - **On push to `main`** each suite runs on every merge that reaches it
   (`online-test.yml` and `sw-test.yml` are path-filtered; `playwright.yml`
   runs the full suite and records the test map). Their concurrency group uses
@@ -163,13 +168,13 @@ run time, is what delays a merge. The browser suites (`playwright.yml`,
 
 Cheap gate jobs also avoid taking a runner when they have nothing to do:
 
-- Required checks (`lint`, `test`, `build`, `minigames`, `browser-tests`,
-  `screenshot-review`) must always report. A job skipped by an `if:` on the
+- Required checks (`lint`, `test`, `build`, `screenshot-review`) must always report. A job skipped by an `if:` on the
   event payload takes no runner and counts as passing; a workflow skipped by
   `paths:` reports nothing and would leave a required check pending forever, so
   required checks never sit behind workflow-level `paths:`.
 - `screenshot-review` (`pick`, `gate`): skipped when the PR description has no
-  `shots:` text. `browser-tests`: skipped when `plan` found nothing to run.
+  `shots:` text. `browser-tests`: skipped when `plan` found nothing to run
+  (not required).
 - Not required, so they may use `paths:` or `if:`: `autofix` (only formattable
   files, never for Dependabot or its own push), `title` (a push re-checks only
   a title with no colon), `pr-labels` and `issue-status` (a title
