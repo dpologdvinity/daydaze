@@ -73,6 +73,10 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** City weather storm recordings: rain loop and thunder one-shots. */
+export const STORM_LOOP_ID = "city-rain" as const;
+export const STORM_SOUND_IDS = ["storm-thunder-a", "storm-thunder-b"] as const;
+
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
 export type OneShotId =
   | FootstepId
@@ -83,6 +87,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof STORM_SOUND_IDS)[number]
   | (typeof VENDING_SOUND_IDS)[number]
   | "horn"
   | "coin"

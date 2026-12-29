@@ -1,9 +1,17 @@
-// Procedural city rain, wind, and thunder audio tied to the shared weather
-// and storm clocks. Routes through worldSounds.ts so global mute and unlock
-// behavior match the rest of the game. Zero allocations inside useFrame.
+// City rain, wind, and thunder audio tied to the shared weather and storm
+// clocks. Layers recorded city rain and thunder clips from soundFiles.ts over
+// the procedural wind/hiss bed in worldSounds.ts so global mute, volume, and
+// unlock match the rest of the game, with immediate fallback if a recording is
+// still decoding or fails to load. Zero allocations inside useFrame.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
+import {
+  playCachedSound,
+  preloadSounds,
+  setLoop,
+} from "../../../audio/soundFiles.ts";
+import { STORM_LOOP_ID, STORM_SOUND_IDS } from "../../../audio/soundIds.ts";
 import {
   playThunder,
   startRainLoop,
@@ -12,6 +20,8 @@ import {
 import {
   createThunderTracker,
   pollThunder,
+  recordedRainLevel,
+  thunderVariant,
   type ThunderTracker,
 } from "../../../game/city/weather/storm.ts";
 import { stormClock } from "../events/eventClocks.ts";
@@ -37,17 +47,22 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
   useEffect(() => {
     const sync = () => {
       const r = rainRef.current;
+      const s = stormRef.current;
+      const sh = shelteredRef.current;
       if (r <= 0) {
         if (loopRef.current) {
           loopRef.current.stop();
           loopRef.current = null;
         }
+        setLoop(STORM_LOOP_ID, 0);
         return;
       }
       if (!loopRef.current) {
         loopRef.current = startRainLoop();
       }
-      loopRef.current?.setLevel(r, stormRef.current, shelteredRef.current);
+      loopRef.current?.setLevel(r, s, sh);
+      setLoop(STORM_LOOP_ID, recordedRainLevel(r, s, sh));
+      if (s > 0) preloadSounds(STORM_SOUND_IDS);
     };
 
     sync();
@@ -69,6 +84,7 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
     () => () => {
       loopRef.current?.stop();
       loopRef.current = null;
+      setLoop(STORM_LOOP_ID, 0);
     },
     [],
   );
@@ -81,7 +97,12 @@ export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
     const strength = pollThunder(tracker, stormClock());
     if (strength <= 0) return;
     const scale = shelteredRef.current ? 0.55 : 1;
-    playThunder(strength * stormRef.current * scale);
+    const gain = strength * stormRef.current * scale;
+    const clip = STORM_SOUND_IDS[thunderVariant(strength)];
+    // Subtle pitch offset by strength keeps repeated strikes from sounding identical.
+    if (!playCachedSound(clip, gain, 0.94 + (strength - 0.55) * 0.2)) {
+      playThunder(gain);
+    }
   });
 
   return null;

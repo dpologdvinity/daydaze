@@ -468,6 +468,22 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Summer Rain on Quiet City Street",
+        author: "tarasyoung",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/tarasyoung/sounds/399685/",
+        usedFor:
+          "Looping city rain bed (`city-rain.ogg`). Trimmed, filtered, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "THUNDERSTORM & RAIN",
+        author: "SamuelGremaud",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/SamuelGremaud/sounds/429189/",
+        usedFor:
+          "Distant and close storm thunder (`storm-thunder-a.ogg`, `storm-thunder-b.ogg`). Trimmed to mono Opus clips.",
+      },
+      {
         title: "Sea Waves Against Rocks",
         author: "emainta",
         license: "CC0 1.0",
