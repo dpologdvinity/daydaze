@@ -43,7 +43,10 @@ step() {
   if [ -n "${NET_STEP:-}" ]; then
     # outside the worktree, so a later format check never sees the log
     log=$(mktemp "${TMPDIR:-/tmp}/check-group-step.XXXXXX") || exit 3
-    "$@" 2>&1 | tee "$log" || code=$?
+    # a file, not a pipe into tee: the status is the check's own, and a failing
+    # tee or cat cannot turn into a verdict on the pull requests
+    "$@" > "$log" 2>&1 || code=$?
+    cat "$log" || true
   else
     "$@" || code=$?
   fi
@@ -51,7 +54,7 @@ step() {
     0) ;;
     126 | 127 | 12[89] | 1[3-9][0-9] | [2-9][0-9][0-9]) echo "check-group: '$*' exited $code without a verdict" >&2; exit 3 ;;
     *)
-      if [ -n "$log" ] && grep -qiE "$NET_ERRORS" "$log"; then
+      if [ -n "$log" ] && grep -iE "$NET_LINES" "$log" | grep -qiE "$NET_ERRORS"; then
         echo "check-group: '$*' could not reach the network, not a verdict" >&2
         rm -f "$log"
         exit 3
@@ -64,7 +67,10 @@ step() {
 
 # What npm and pip print when the registry or PyPI is unreachable (npm audit
 # and pip both exit 1 then): a lookup, connect or timeout failure, or the
-# registry answering the audit request with an error.
+# registry answering the audit request with an error. Only the installers' own
+# message lines (NET_LINES) are searched, so a lint diagnostic that happens to
+# contain one of these words in a file name or message stays a red verdict.
+NET_LINES='^(npm (error|ERR!)|ERROR:|WARNING:|Fatal error)'
 NET_ERRORS='audit endpoint returned an error|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNREFUSED|ECONNRESET|Temporary failure in name resolution|Failed to establish a new connection|Max retries exceeded|Could not find a version that satisfies|No matching distribution'
 
 # netstep <command...>: step for the checks that need the network

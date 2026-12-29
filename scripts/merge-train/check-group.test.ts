@@ -213,6 +213,12 @@ describe("check-group.sh", () => {
         assert.equal(r.worktrees.length, 1);
       }
     }
+    // a lint diagnostic that merely mentions a network word is still a verdict
+    const diagnostic = run([main, clean], {
+      STUB_FAIL_RUFF: "1",
+      STUB_MSG: "scripts/ECONNRESET.py:1:1: E501 line too long",
+    });
+    assert.equal(diagnostic.status, 1);
     // a real audit finding (no network message) is still a verdict
     const found = run([main, clean], {
       STUB_FAIL_AUDIT: "1",
