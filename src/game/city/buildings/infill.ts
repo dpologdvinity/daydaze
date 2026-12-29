@@ -153,9 +153,13 @@ export function freeRects(input: InfillInput): Rect[] {
         stack.push(i);
       }
     }
-    if (!best || best.w * CELL < MIN_GAP || best.h * CELL < MIN_GAP) break;
+    // no free cell left
+    if (!best) break;
     for (let j = best.j; j < best.j + best.h; j++)
       for (let i = best.i; i < best.i + best.w; i++) taken[j * cols + i] = 1;
+    // a strip too thin to build on is dropped, and the search goes on: a
+    // smaller rectangle elsewhere can still be at least MIN_GAP on a side
+    if (best.w * CELL < MIN_GAP || best.h * CELL < MIN_GAP) continue;
     out.push({
       x0: x0 + best.i * CELL,
       z0: z0 + best.j * CELL,

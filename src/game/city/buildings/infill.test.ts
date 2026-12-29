@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { pointInPolygon, type Vec2 } from "../../core/walk.ts";
 import { neighborhoodAt } from "../cells.ts";
 import { hash } from "../hash.ts";
-import { planInfill, renderInfill, type Rect } from "./infill.ts";
+import { freeRects, planInfill, renderInfill, type Rect } from "./infill.ts";
 import {
   INFILL_BUILDINGS,
   INFILL_LANES,
@@ -170,4 +170,24 @@ test("the checked-in generated file matches the plan's counts", () => {
   assert.equal(rows("INFILL_BUILDINGS"), INFILL_BUILDINGS.length);
   assert.equal(rows("INFILL_YARDS"), INFILL_YARDS.length);
   assert.equal(rows("INFILL_LANES"), INFILL_LANES.length);
+});
+
+test("a thin largest free strip does not hide a smaller gap that still fits", () => {
+  // x 0..6 is an open strip 100 m long (the largest free area, but too thin);
+  // walls cut the rest so only a 12 x 12 m gap remains, at x 28..40, z 38..50
+  const box = (x0: number, z0: number, x1: number, z1: number): Vec2[] => [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+  const rects = freeRects({
+    surfaces: [],
+    solids: [box(7, -50, 27, 50), box(41, -50, 60, 50), box(27, -50, 41, 37)],
+    buildings: [],
+    bounds: { x0: 0, z0: -50, x1: 60, z1: 50 },
+    neighborhoodAt: () => "downtown",
+  });
+  assert.equal(rects.length, 1, JSON.stringify(rects));
+  assert.ok(rects[0].x0 >= 28 && rects[0].x1 <= 40 && rects[0].z0 >= 38);
 });
