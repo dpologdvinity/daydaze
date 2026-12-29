@@ -66,10 +66,17 @@ test("accepted purchase plays payment immediately then dispense clunk after dela
   assert.equal(scheduled.length, 1);
   assert.equal(scheduled[0]?.ms, VENDING_DISPENSE_DELAY_MS);
 
+  // Rapid repeat during payment cooldown must not queue another dispense timer.
+  player.purchase();
+  assert.deepEqual(played, ["vending-payment"]);
+  assert.equal(scheduled.length, 1);
+
   time += VENDING_DISPENSE_DELAY_MS;
   scheduled[0]?.fn();
   assert.deepEqual(played, ["vending-payment", "vending-dispense"]);
 
+  // Advance past payment cooldown so a fresh purchase plays and can be canceled.
+  time += VENDING_COOLDOWN_MS.payment;
   player.purchase();
   assert.equal(scheduled.length, 2);
   player.cancel();

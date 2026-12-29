@@ -71,7 +71,8 @@ export function createVendingSoundPlayer({
   return {
     play: playCue,
     purchase() {
-      playCue("payment");
+      // Only queue the item drop clunk when the payment cue actually plays.
+      if (!playCue("payment")) return;
       let cancel: () => void = () => undefined;
       cancel = schedule(() => {
         pendingCancels.delete(cancel);
@@ -94,4 +95,8 @@ export function playVendingCue(cue: VendingCue): boolean {
 
 export function playVendingPurchase(): void {
   shared.purchase();
+}
+
+export function cancelVendingSounds(): void {
+  shared.cancel();
 }

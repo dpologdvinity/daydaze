@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import {
+  cancelVendingSounds,
   playVendingCue,
   playVendingPurchase,
 } from "../../audio/vendingSounds.ts";
@@ -27,7 +28,11 @@ export function VendingMenu({
     pending.current = false;
   }, [coins]);
   useEffect(() => {
-    if (!near) setReceipt("");
+    if (!near) {
+      setReceipt("");
+      cancelVendingSounds();
+    }
+    return () => cancelVendingSounds();
   }, [near]);
   if (!near) return null;
   return (
@@ -46,7 +51,7 @@ export function VendingMenu({
           <button
             key={d.id}
             type="button"
-            disabled={coins < d.price}
+            aria-disabled={coins < d.price}
             onClick={() => {
               playVendingCue("button");
               if (pending.current) return;
