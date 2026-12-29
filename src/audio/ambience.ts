@@ -2,6 +2,7 @@
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
+  ARCADE_SOUND_IDS,
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
@@ -125,6 +126,7 @@ export function soundsFor(
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "boardwalk-arcade") sounds.push(...ARCADE_SOUND_IDS);
   if (room === "city")
     sounds.push(
       ...CAR_DOOR_SOUND_IDS,

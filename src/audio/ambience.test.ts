@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { footstepsFor } from "./footstepIds.ts";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
-import { ROOM_DOOR_SOUND_IDS, soundFileFormats } from "./soundIds.ts";
+import {
+  ARCADE_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  soundFileFormats,
+} from "./soundIds.ts";
 
 test("city ambience follows daylight and beachside", () => {
   assert.deepEqual(ambienceFor("city", "downtown", 12), {
@@ -101,6 +105,18 @@ test("bowling preloads the roll and pin contact sounds", () => {
   const sounds = soundsFor("bowling");
   assert.ok(sounds.includes("bowling-roll"));
   assert.ok(sounds.includes("bowling-pins"));
+});
+
+test("boardwalk arcade preloads its retro minigame cues", () => {
+  const sounds = soundsFor("boardwalk-arcade");
+  for (const id of ARCADE_SOUND_IDS) {
+    assert.ok(sounds.includes(id), id);
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  }
+  assert.ok(!soundsFor("city").includes("arcade-coin"));
 });
 
 test("the forest trail hears birdsong over the creek, day and night", () => {

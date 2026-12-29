@@ -1342,6 +1342,20 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Bowlingball_Rolling.wav            | drewsimko                   | CC0 1.0 | https://freesound.org/people/drewsimko/sounds/682867/ | Ball rolling down the bowling lane. Trimmed and level-adjusted to mono Opus. |
 | B_2 Bowling ball striking pins.wav | Stuart Bowditch / Yarmonics | CC0 1.0 | https://freesound.org/people/Yarmonics/sounds/441856/ | Bowling pin impact. Trimmed and encoded to mono Opus.                        |
 
+### Boardwalk Arcade recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/arcade).
+
+| Title                                           | Author  | License | URL                             | Used for                                                               |
+| ----------------------------------------------- | ------- | ------- | ------------------------------- | ---------------------------------------------------------------------- |
+| 878330__qvantor__8-bit-menu-select.wav          | Qvantor | CC0 1.0 | https://freesound.org/s/878330/ | Boardwalk Arcade: start game and lock aim. Encoded to mono Opus.       |
+| 878322__qvantor__8-bit-hit.wav                  | Qvantor | CC0 1.0 | https://freesound.org/s/878322/ | Boardwalk Arcade: launch Skee-Ball roll. Encoded to mono Opus.         |
+| 878307__qvantor__8-bit-coin-pickup.wav          | Qvantor | CC0 1.0 | https://freesound.org/s/878307/ | Boardwalk Arcade: score 10–40 points. Encoded to mono Opus.            |
+| 878309__qvantor__8-bit-coins-collect-triple.wav | Qvantor | CC0 1.0 | https://freesound.org/s/878309/ | Boardwalk Arcade: score 50 or 100 points. Encoded to mono Opus.        |
+| 878325__qvantor__8-bit-error-buzz.wav           | Qvantor | CC0 1.0 | https://freesound.org/s/878325/ | Boardwalk Arcade: gutter ball (0 points). Encoded to mono Opus.        |
+| 878321__qvantor__8-bit-level-complete.wav       | Qvantor | CC0 1.0 | https://freesound.org/s/878321/ | Boardwalk Arcade: round win (150+ points). Encoded to mono Opus.       |
+| 878327__qvantor__8-bit-game-over.wav            | Qvantor | CC0 1.0 | https://freesound.org/s/878327/ | Boardwalk Arcade: round game over (<150 points). Encoded to mono Opus. |
+
 ### Combat recordings
 
 | Title                                                                           | Author         | License | URL                                                        | Used for                              |
