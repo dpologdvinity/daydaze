@@ -553,16 +553,49 @@ test("enforceBan removes a player the gateway banned and keeps them out", () => 
   assert.deepEqual(join("absent").result, { ok: false, reason: "banned" });
 });
 
+test("city room traffic requires an accepted position on both ends", () => {
+  const { room, join } = setup(undefined, "city");
+  const a = join("a");
+  room.handle("a", update(entity("a", { x: 0, z: 0 })));
+  const b = join("b");
+  assert.deepEqual(ofType(b.received, "snapshot")[0]?.entities, []);
+  assert.deepEqual(ofType(a.received, "profile"), []);
+  assert.deepEqual(ofType(b.received, "profile"), []);
+
+  // A rejected initial position doesn't make a player visible.
+  room.handle("b", update(entity("b", { x: 50_000, z: 0 })));
+  const before = [a.received.length, b.received.length];
+  for (const id of ["a", "b"]) {
+    room.handle(id, chat("hello"));
+    room.handle(id, emote("wave"));
+    room.handle(id, street(NOTE));
+  }
+  room.handle("a", update(entity("a", { x: 1, z: 0, timestamp: 1 })));
+  assert.deepEqual([a.received.length, b.received.length], before);
+
+  room.handle("b", update(entity("b", { x: 2, z: 0, timestamp: 1 })));
+  assert.deepEqual(
+    a.received.slice(before[0]).map((message) => message.type),
+    ["profile", "delta"],
+  );
+  assert.deepEqual(
+    b.received.slice(before[1]).map((message) => message.type),
+    ["profile", "delta"],
+  );
+  room.handle("b", chat("nearby"));
+  assert.equal(ofType(a.received, "chat").at(-1)?.text, "nearby");
+});
+
 test("in the city, players only hear about those within reach", () => {
   const { room, clock, join } = setup(undefined, "city");
   const a = join("a");
   const b = join("b");
   room.handle("a", update(entity("a", { x: 0, z: 0 })));
   clock.t = 1000;
-  // b turns up across town: a is told b has gone
+  // b first appears across town, outside a's interest radius.
   room.handle("b", update(entity("b", { x: 300, z: 0, timestamp: 1 })));
-  assert.deepEqual(ofType(a.received, "entity-leave").at(-1)?.id, "b");
-  assert.deepEqual(ofType(b.received, "entity-leave").at(-1)?.id, "a");
+  assert.deepEqual(ofType(a.received, "profile"), []);
+  assert.deepEqual(ofType(b.received, "profile"), []);
   const quiet = a.received.length;
   clock.t = 2000;
   room.handle("b", update(entity("b", { x: 290, z: 0, timestamp: 2 })));
@@ -1029,6 +1062,16 @@ test("a city occupant's venue comes from walking through the doorway, not the cl
 test("teleporting directly into a walk-in or clipping through a wall is rejected and keeps the last legal position", () => {
   const { room, clock, join } = setup(undefined, "city");
   const watcher = join("w");
+  room.handle(
+    "w",
+    update(
+      entity("w", {
+        x: firstWalkIn.wallOutside[0],
+        z: firstWalkIn.wallOutside[1],
+      }),
+    ),
+  );
+  assert.ok(room.entity("w"));
   join("a");
   watcher.received.length = 0;
   const before = room.venueRevision();
@@ -1284,20 +1327,27 @@ test("restore ignores out-of-bounds city entities, rejects mismatched ids, deriv
   assert.deepEqual(room.entity("inside"), insideSaved);
   assert.equal(room.venues().inside, firstWalkIn.venue);
 
-  // Visitor at (0, 0) sees near in snapshot.
-  const visitor: string[] = [];
+  // The city snapshot is empty before the visitor moves. Once positioned,
+  // the restored stationary neighbor is introduced with a profile and delta.
+  const visitor: ServerMessage[] = [];
   room.join(
     { id: "vis", name: "Visitor", isGuest: true, isAdmin: false, look },
-    (raw) => visitor.push(raw),
+    (raw) => {
+      const message = decodeServerMessage(raw);
+      assert.ok(message);
+      visitor.push(message);
+    },
     () => undefined,
   );
+  assert.deepEqual(ofType(visitor, "snapshot")[0]?.entities, []);
   room.handle("vis", update(entity("vis", { x: 0, z: 0, timestamp: 100 })));
-  const visSnap = decodeServerMessage(visitor[0]);
-  assert.equal(visSnap?.type, "snapshot");
-  if (visSnap?.type === "snapshot") {
-    const ids = visSnap.entities.map((e) => e.id);
-    assert.ok(ids.includes("near"));
-  }
+  const profiles = ofType(visitor, "profile").map(({ id }) => id);
+  assert.ok(profiles.includes("near"));
+  assert.ok(!profiles.includes("mismatch") && !profiles.includes("far"));
+  assert.deepEqual(
+    ofType(visitor, "delta").find(({ entity }) => entity.id === "near")?.entity,
+    near,
+  );
 });
 
 test("an owner can update the aquarium that visitors see, but visitors cannot change it", () => {
