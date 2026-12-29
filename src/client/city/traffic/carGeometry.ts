@@ -41,10 +41,10 @@ function extrudeSide(points: [number, number][], width: number) {
   }).translate(0, 0, -width / 2);
 }
 
-// Merges the parts into one geometry and frees the sources.
-function merge(parts: THREE.BufferGeometry[]) {
+function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
+  if (!g) throw new Error("Failed to merge jeepney geometries");
   return g;
 }
 

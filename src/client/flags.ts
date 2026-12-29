@@ -71,31 +71,38 @@ export function locationSearch(): string {
   return typeof location !== "undefined" ? location.search : "";
 }
 
+/** Parses a numeric query param, treating missing or blank values as NaN. */
+function numParam(q: URLSearchParams, name: string): number {
+  const raw = q.get(name);
+  if (raw === null || raw.trim() === "") return Number.NaN;
+  return Number(raw);
+}
+
 /** Reads the flags from a location.search string. */
 export function readFlags(search: string = locationSearch()): Flags {
   const q = new URLSearchParams(search);
   const quality = q.get("quality");
   const room = q.get("room");
-  const slide = Number(q.get("slide") ?? Number.NaN);
+  const slide = numParam(q, "slide");
   const view = VIEW_IDS.find((v) => v === q.get("view")) ?? null;
   const yaw = q.get("yaw");
   const spot = spotFor(q.get("spot") ?? "");
   if (spot && yaw !== null && Number.isFinite(Number(yaw)))
     spot.yaw = Number(yaw);
-  const fovNum = Number(q.get("fov") ?? Number.NaN);
+  const fovNum = numParam(q, "fov");
   const fov =
     Number.isFinite(fovNum) && fovNum >= 15 && fovNum <= 120 ? fovNum : null;
-  const distNum = Number(q.get("dist") ?? Number.NaN);
+  const distNum = numParam(q, "dist");
   const dist =
     Number.isFinite(distNum) && distNum >= 0.5 && distNum <= 100
       ? distNum
       : null;
-  const pitchNum = Number(q.get("pitch") ?? Number.NaN);
+  const pitchNum = numParam(q, "pitch");
   const pitch =
     Number.isFinite(pitchNum) && pitchNum >= -85 && pitchNum <= 85
       ? pitchNum
       : null;
-  const heightNum = Number(q.get("height") ?? Number.NaN);
+  const heightNum = numParam(q, "height");
   const height =
     Number.isFinite(heightNum) && heightNum >= -20 && heightNum <= 60
       ? heightNum

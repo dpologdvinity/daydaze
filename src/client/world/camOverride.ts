@@ -106,7 +106,14 @@ export function getCamOverride(): CamShot | null {
  * not parse (including null) clears it; returns what is now active.
  */
 export function setCamOverride(input: unknown): CamShot | null {
-  active = parseCamOverride(input);
+  if (input === null || input === undefined) {
+    active = null;
+  } else {
+    const parsed = parseCamOverride(input);
+    // Keep the active override intact if invalid text is submitted (e.g. on blur).
+    if (!parsed) return null;
+    active = parsed;
+  }
   for (const listener of listeners) {
     listener(active);
   }

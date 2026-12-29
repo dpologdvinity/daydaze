@@ -8,6 +8,7 @@
 // cspell:ignore sparkline Reinhard Cineon
 import { useState } from "react";
 import * as THREE from "three";
+import { DEFAULT_EXPOSURE } from "../exposure.ts";
 import { sampleStats } from "./format.ts";
 import { topTriangleOffenders, type TriangleOffender } from "./sceneUtil.ts";
 import { actions, canvas, patch, useDev } from "./store.ts";
@@ -409,7 +410,7 @@ export function RenderSection() {
             type="button"
             className="dp-btn dp-btn-sm"
             onClick={() => {
-              gl.toneMappingExposure = 1;
+              gl.toneMappingExposure = DEFAULT_EXPOSURE;
               patch({});
             }}
           >

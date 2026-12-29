@@ -395,16 +395,16 @@ function Walker({
               indoor: false,
             });
           }
-          return;
-        }
-        // some sneezes build up first ("ah... ah..."), the walker stopping
-        // in place the whole time
-        const build = coldRoll() < 0.4;
-        pendingSneeze.current = t + (build ? BUILD_UP_S : 0);
-        holdUntil.current = t + (build ? BUILD_UP_S : 0) + SNEEZE_CLIP_S;
-        if (build) {
-          const d = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
-          if (d <= 10) playSneezeBuildUp(d);
+        } else {
+          // some sneezes build up first ("ah... ah..."), the walker stopping
+          // in place the whole time
+          const build = coldRoll() < 0.4;
+          pendingSneeze.current = t + (build ? BUILD_UP_S : 0);
+          holdUntil.current = t + (build ? BUILD_UP_S : 0) + SNEEZE_CLIP_S;
+          if (build) {
+            const d = Math.hypot(now.x - playerSpot.x, now.z - playerSpot.z);
+            if (d <= 10) playSneezeBuildUp(d);
+          }
         }
       }
     }

@@ -680,11 +680,9 @@ function GoSection({
   const [tpZ, setTpZ] = useState("0");
   const [recentJumps, setRecentJumps] = useState<RecentJump[]>(loadRecentJumps);
   const pushJump = (entry: Omit<RecentJump, "at">) => {
-    setRecentJumps((prev) => {
-      const next = recordRecentJump(prev, entry);
-      saveRecentJumps(next);
-      return next;
-    });
+    const next = recordRecentJump(recentJumps, entry);
+    setRecentJumps(next);
+    saveRecentJumps(next);
   };
   const jumpRoom = (id: RoomId) => {
     pushJump({ label: id, room: id });
@@ -1571,13 +1569,6 @@ export function DevPanel({
             {activeTab === "audio" && <AudioTab />}
             {activeTab === "net" && <NetLog />}
           </div>
-          <CommandPalette
-            open={paletteOpen}
-            onClose={() => setPaletteOpen(false)}
-            onGo={onGo}
-            onGame={onGame}
-            onScreenshot={() => captureScreenshot("viewport")}
-          />
           <div
             className="dp-resize-handle"
             role="separator"
@@ -1588,6 +1579,13 @@ export function DevPanel({
           />
         </>
       )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onGo={onGo}
+        onGame={onGame}
+        onScreenshot={() => captureScreenshot("viewport")}
+      />
     </div>
   );
 }

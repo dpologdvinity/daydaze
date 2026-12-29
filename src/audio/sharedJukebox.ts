@@ -56,6 +56,7 @@ export type KaraokeBand = {
   chords: readonly (readonly number[])[];
 };
 
+/** The one controller for the page; null until proceduralJukebox.ts makes it. */
 let shared: JukeboxController | null = null;
 
 /** The shared controller if something has made it, without waking audio: the

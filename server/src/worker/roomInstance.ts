@@ -1,6 +1,12 @@
 // The RoomInstance Durable Object: one hibernating WebSocket host per room
 // copy or apartment. The rules live in `roomCore.ts`; this adapter only wires
-// sockets, identity and the Directory to them.
+// sockets, identity and the Directory to them. Trust boundary: the gateway
+// (index.ts) authenticates the player and forwards the identity in
+// IDENTITY_HEADER; this object trusts only that header and the validated
+// attachment kept on each socket, never anything the browser sends directly.
+// SQLite table `pending_courier_milestones` holds courier checkpoints whose D1
+// write failed, so they survive hibernation and restarts.
+
 import { DurableObject } from "cloudflare:workers";
 import {
   CourierTracker,
@@ -34,6 +40,7 @@ import {
 
 /** Set by the gateway Worker only; clients never reach this object directly. */
 export const IDENTITY_HEADER = "X-Daydaze-Identity";
+/** Name of the single Directory Durable Object that tracks every room copy. */
 export const DIRECTORY_NAME = "world";
 // Cloudflare Durable Object WebSocket attachments are capped at 2,048 bytes.
 const MAX_ATTACHMENT_BYTES = 2048;
@@ -41,10 +48,12 @@ const encoder = new TextEncoder();
 /** Retry delay (ms) for flushing durable courier milestones after a D1 error. */
 const COURIER_RETRY_ALARM_MS = 15_000;
 
+/** Type guard for the milestone column read back from SQLite. */
 function isCourierMilestone(value: unknown): value is CourierMilestone {
   return value === "pickup" || value === "drop";
 }
 
+/** Field-wise equality of two stored poses, so unchanged ones skip a rewrite. */
 function sameEntity(a: Attachment["entity"], b: Attachment["entity"]): boolean {
   if (!a || !b) return a === b;
   return (
@@ -67,6 +76,7 @@ export function homeObjectName(ownerId: string): string {
   return `apartment:home:${ownerId}`;
 }
 
+/** Parses JSON text; null for missing or malformed (callers then validate). */
 function parseJson(text: string | null): unknown {
   try {
     return JSON.parse(text ?? "null");
@@ -77,8 +87,11 @@ function parseJson(text: string | null): unknown {
 
 /** One room copy. A thin socket host around RoomCore. */
 export class RoomInstance extends DurableObject<Env> {
+  /** The room rules; created on the first socket (see coreFor). */
   private core: RoomCore | null = null;
+  /** The Directory report in flight, so reports never overlap. */
   private reporting: Promise<void> | null = null;
+  /** Set when state changed during a report, so another follows it. */
   private reportDirty = false;
   /** Last `core.venueRevision()` confirmed written to the Directory, or null until confirmed. */
   private reportedVenueRevision: number | null = null;
@@ -86,6 +99,7 @@ export class RoomInstance extends DurableObject<Env> {
   private inFlightVenueRevision: number | null = null;
   /** When the last directory report failed; null while the last one landed. */
   private reportFailedAt: number | null = null;
+  /** Which room copy this object hosts; set with `core`. */
   private room: RoomCopy | null = null;
   /** An apartment copy's owner; apartments aren't listed in the Directory. */
   private home: string | null = null;
@@ -94,6 +108,7 @@ export class RoomInstance extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Answered without waking the object, so idle sockets stay hibernated.
     ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair("ping", "pong"),
     );
@@ -107,6 +122,7 @@ export class RoomInstance extends DurableObject<Env> {
       )`,
     );
     // After hibernation memory is empty but sockets stay open: rebuild from them.
+    // Sockets with an unreadable attachment are closed rather than trusted.
     void ctx.blockConcurrencyWhile(async () => {
       const pending = this.loadStoredCourierMilestones();
       if (pending.length > 0) this.couriers.restorePending(pending);
@@ -141,6 +157,10 @@ export class RoomInstance extends DurableObject<Env> {
     });
   }
 
+  /**
+   * WebSocket upgrade, forwarded by the gateway. Anything without the
+   * gateway's identity header (or for a non-socket route) is refused.
+   */
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const route = matchRoute("GET", url.pathname);
@@ -176,6 +196,12 @@ export class RoomInstance extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /**
+   * One client message: hands it to RoomCore, persists a changed look or pose
+   * in the socket attachment (for restore after hibernation), feeds city
+   * positions to the courier tracker, and reports to the Directory when the
+   * headcount or venues changed.
+   */
   override async webSocketMessage(
     ws: WebSocket,
     message: string | ArrayBuffer,
@@ -199,6 +225,7 @@ export class RoomInstance extends DurableObject<Env> {
         ...attachment,
         look: look ?? attachment.look,
       };
+      // Attachments are capped, so the pose is the first thing dropped.
       if (entity) {
         const withEntity: Attachment = { ...nextBase, entity };
         if (
@@ -240,10 +267,12 @@ export class RoomInstance extends DurableObject<Env> {
       await this.reportOccupancy();
   }
 
+  /** A closed socket leaves the room. */
   override async webSocketClose(ws: WebSocket): Promise<void> {
     await this.drop(ws);
   }
 
+  /** A failed socket leaves the room like a closed one. */
   override async webSocketError(ws: WebSocket): Promise<void> {
     await this.drop(ws);
   }
@@ -311,6 +340,7 @@ export class RoomInstance extends DurableObject<Env> {
     return observed;
   }
 
+  /** The RoomCore for this object, created from the first socket's room. */
   private coreFor(room: Attachment): RoomCore {
     this.room ??= { roomId: room.roomId, copy: room.copy };
     this.home ??= room.owner ?? null;
@@ -322,10 +352,12 @@ export class RoomInstance extends DurableObject<Env> {
     return this.core;
   }
 
+  /** Closes a socket with the WebSocket code mapped to a RoomCore reason. */
   private close(ws: WebSocket, reason: CloseReason): void {
     ws.close(CLOSE_CODES[reason], reason);
   }
 
+  /** A socket ended: leave the room, flush courier writes, report headcount. */
   private async drop(ws: WebSocket): Promise<void> {
     const attachment = parseAttachment(ws.deserializeAttachment());
     if (!attachment || !this.core) return;
@@ -343,6 +375,10 @@ export class RoomInstance extends DurableObject<Env> {
     await this.reportOccupancy();
   }
 
+  /**
+   * Loads these players' active courier contracts from D1 into the tracker.
+   * Best effort: a D1 error is logged and observeCourier retries before settling.
+   */
   private async hydrateCouriers(ids: string[]): Promise<void> {
     if (this.room?.roomId !== "city" || ids.length === 0) return;
     try {
@@ -358,6 +394,7 @@ export class RoomInstance extends DurableObject<Env> {
     }
   }
 
+  /** Reads (and validates) milestones stored in SQLite, pickup before drop. */
   private loadStoredCourierMilestones(): PendingCourierMilestone[] {
     const rows = this.ctx.storage.sql
       .exec(
@@ -386,6 +423,7 @@ export class RoomInstance extends DurableObject<Env> {
     return out;
   }
 
+  /** Durably stores milestones before the D1 write; the first timestamp wins. */
   private persistCourierMilestones(
     items: readonly PendingCourierMilestone[],
   ): void {
@@ -402,11 +440,17 @@ export class RoomInstance extends DurableObject<Env> {
       );
   }
 
+  /** Arms the retry alarm unless one is already set. */
   private async scheduleCourierRetry(): Promise<void> {
     if ((await this.ctx.storage.getAlarm()) === null)
       await this.ctx.storage.setAlarm(Date.now() + COURIER_RETRY_ALARM_MS);
   }
 
+  /**
+   * Writes milestones to D1 (pickup first), deleting each stored row once it
+   * lands. A failure for one contract skips its later milestones and arms the
+   * retry alarm; the stored rows keep their original timestamps.
+   */
   private async flushCouriers(
     items: readonly PendingCourierMilestone[],
   ): Promise<void> {
@@ -445,6 +489,7 @@ export class RoomInstance extends DurableObject<Env> {
       await this.scheduleCourierRetry();
   }
 
+  /** Re-applies stored blocks involving these players to this copy (blocks are in D1). */
   private async applyBlocks(ids: string[]): Promise<void> {
     const core = this.core;
     if (!core || ids.length === 0) return;
@@ -474,6 +519,10 @@ export class RoomInstance extends DurableObject<Env> {
     return this.reporting;
   }
 
+  /**
+   * Sends reports until nothing is dirty. A failed report stops the loop and
+   * records the time; shouldReportRoom schedules the retry.
+   */
   private async drainReports(): Promise<void> {
     while (this.reportDirty) {
       this.reportDirty = false;

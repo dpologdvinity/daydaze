@@ -64,9 +64,6 @@ function atlas(): THREE.Texture {
     g.lineTo(w / 2 + 46, 164);
     g.stroke();
     lines(0, "#1b1b1b", ["P"], 84);
-    g.fillStyle = "#1b1b1b";
-    g.font = '700 84px "Helvetica Neue", Arial, sans-serif';
-    g.fillText("P", w / 2, 124);
     lines(0, "#c8102e", ["", "", "NO PARKING", "ANY TIME"], 32);
     // 1: no standing anytime
     plate(w, "#f4f4f2", "#c8102e");

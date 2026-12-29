@@ -56,6 +56,10 @@ export function PlayerExtras({
 
   // sets coins to the typed whole amount by adding the difference
   const applyCoins = () => {
+    if (!coinTarget.trim()) {
+      setStatus("Enter a non-negative coin amount.");
+      return;
+    }
     const parsed = Number(coinTarget);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setStatus("Enter a non-negative coin amount.");

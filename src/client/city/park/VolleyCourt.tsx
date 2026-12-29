@@ -308,8 +308,9 @@ function Rally({
   useEffect(
     () => () => {
       if (took.current) releaseSeat(player, took.current);
+      delete canvas.dataset.volleyBall;
     },
-    [player],
+    [player, canvas],
   );
   const here: Vec3 = useMemo(() => [0, 0, 0], []);
   const want = useRef<{ n: number; at: Vec3 }>({ n: -1, at: [0, 0, 0] });

@@ -283,7 +283,14 @@ test("isLookShape enforces entry count, key length, and string value bounds", as
         for (const [k, v] of entries) {
           assert.ok(k.length <= 32);
           assert.equal(typeof v, "string");
-          const limit = k === "jewelry" ? 352 : k === "makeup" ? 64 : 48;
+          const limit =
+            k === "jewelry"
+              ? 352
+              : k === "makeup"
+                ? 112
+                : k === "wear"
+                  ? 400
+                  : 48;
           assert.ok(v.length <= limit);
         }
       }
@@ -339,4 +346,11 @@ test("valid server messages round-trip through encodeServerMessage and decodeSer
     }),
     { numRuns: RUNS, seed: SEED + 5 },
   );
+});
+
+test("isLookShape accepts a wear code exactly as long as decodeWear does", () => {
+  const code = "a".repeat(400); // only the length matters to isLookShape
+  assert.equal(code.length, 400);
+  assert.equal(isLookShape({ wear: code }), true);
+  assert.equal(isLookShape({ wear: `${code}x` }), false);
 });

@@ -281,5 +281,6 @@ export function MeshyStreet({ player }: { player: Player }) {
 for (const p of PROPS) {
   if (p.stream) continue;
   useGLTF.preload(`${p.dir ?? DIR}/${p.file}.glb`);
-  if (MESHY_TWINS.has(p.file)) useGLTF.preload(`${DIR}/${p.file}-lo.glb`);
+  if (MESHY_TWINS.has(p.file))
+    useGLTF.preload(`${p.dir ?? DIR}/${p.file}-lo.glb`);
 }

@@ -4,7 +4,7 @@
 // so CityScene can lazy-load it and the HDR loaders stay out of the main bundle.
 // High and ultra tiers only; CityScene remounts it (keyed) when day turns to night.
 import { Environment, useEnvironment } from "@react-three/drei";
-import { useMemo, useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import * as THREE from "three";
 import { hdriDayIntensity } from "../../../game/city/weather/daylight.ts";
 import type { KindMeshes } from "../meshes.ts";
@@ -94,7 +94,7 @@ export default function CityHdri({
   // on glass with any reflection strength they bloom into a haze over the
   // whole frame; the lights are only ambience here, so clamp them before the
   // prefiltered map is built (the data is half float or float)
-  useMemo(() => {
+  useLayoutEffect(() => {
     const image: unknown = envMap.image;
     const data =
       image && typeof image === "object" && "data" in image ? image.data : null;

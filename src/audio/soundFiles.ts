@@ -9,17 +9,21 @@ import {
 } from "./soundIds.ts";
 export type { OneShotId } from "./soundIds.ts";
 
+/** Decode promises by id, so concurrent callers share one fetch. */
 const buffers = new Map<string, Promise<AudioBuffer>>();
 /** Buffers already decoded, for sounds that must start this instant (steps). */
 const decoded = new Map<string, AudioBuffer>();
 /** Files that would not load or decode (no Ogg Opus in this browser, say):
  * never fetched again this session; their places keep the synthesized bed. */
 const failed = new Set<string>();
+/** Fetches and decodes one file; throws on a non-2xx status. */
 const decode = async (url: string, ctx: AudioContext) => {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return ctx.decodeAudioData(await r.arrayBuffer());
 };
+/** Loads `id` once: tries the preferred format, then the fallback, caching
+ * the buffer. A file that fails both is marked failed for the session. */
 async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   if (failed.has(id)) throw new Error(`Audio ${id} is unavailable`);
   let promise = buffers.get(id);
@@ -40,11 +44,15 @@ async function load(id: string, ctx: AudioContext): Promise<AudioBuffer> {
   }
   return promise;
 }
+/** Looped ambience files now playing, by id. */
 const active = new Map<
   AmbienceId,
   { source: AudioBufferSourceNode; gain: GainNode }
 >();
+/** Bumped on every setFileAmbience call; a slower earlier call sees a newer
+ * token and abandons its work instead of overriding the latest levels. */
 let generation = 0;
+/** Ambience ids whose files failed to load or decode. */
 const failedIds = (): ReadonlySet<AmbienceId> =>
   new Set(AMBIENCE_IDS.filter((id) => failed.has(id)));
 /** Fades the looped files to `levels`; resolves with the ids that failed to
@@ -137,10 +145,13 @@ export type LoopId =
   | "skate-roll"
   | typeof STORM_LOOP_ID
   | (typeof STREET_LOOP_IDS)[number];
+/** World loops (engines, pumps, rain...) now playing, by id. */
 const loops = new Map<
   LoopId,
   { source: AudioBufferSourceNode; gain: GainNode }
 >();
+/** Loops whose file is still loading, so a second request does not start a
+ * duplicate source. */
 const starting = new Set<LoopId>();
 /** The latest level and rate asked for, which a loop still loading starts with. */
 const wanted = new Map<LoopId, { level: number; rate: number }>();
@@ -196,6 +207,7 @@ export function setLoop(id: LoopId, level: number, rate = 1): void {
     .finally(() => starting.delete(id));
 }
 
+/** Handle to a playing one-shot: change its gain live or stop it early. */
 export type SoundPlayback = {
   setGain: (gain: number) => void;
   stop: () => void;

@@ -3,6 +3,7 @@
 // resilience, shareable URL builder, time scale clamping, and date validation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { parseTimeScale } from "../../timeScale.ts";
 import {
   BOOKMARKS_KEY,
   MAX_RECENT_JUMPS,
@@ -52,6 +53,14 @@ test("clampTimeScale bounds values and handles non-finite input", () => {
   assert.equal(clampTimeScale(99), 10);
   assert.equal(clampTimeScale(Number.NaN), 1);
   assert.equal(clampTimeScale(Infinity), 1);
+});
+
+test("buildShareUrl timescale above 1 round-trips through parseTimeScale", () => {
+  const url = buildShareUrl({ timescale: 5 });
+  assert.equal(parseTimeScale(url), 5);
+  assert.equal(parseTimeScale("?timescale="), 1);
+  assert.equal(parseTimeScale("?timescale=0.01"), 1);
+  assert.equal(parseTimeScale("?timescale=11"), 1);
 });
 
 test("isValidIsoDate accepts real calendar dates and rejects invalid ones", () => {

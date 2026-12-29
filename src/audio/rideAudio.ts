@@ -5,6 +5,7 @@
 import type { RideId, RideState } from "../game/venues/water/amusementPark.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 
+/** The ride state machine's phases (e.g. waiting, riding). */
 type RidePhase = RideState["phase"];
 
 /** Maximum hearing distance (meters) for the boardwalk Ferris wheel motor. */
@@ -16,6 +17,7 @@ export const COASTER_RANGE = 32;
 
 /** Peak linear gain for each mechanical loop before bus volume. */
 export const FERRIS_PEAK_GAIN = 0.09;
+/** Coaster is louder than a Ferris wheel: it is a rumbling track, not a motor. */
 export const COASTER_PEAK_GAIN = 0.24;
 
 /** Smooth quadratic distance falloff clamped to `[0, peakGain]`. */
@@ -41,7 +43,11 @@ export function rideCueFor(
   return null;
 }
 
-/** Computes coaster track loop level and playback rate from listener distance. */
+/** Computes coaster track loop level and playback rate. Riding a coaster
+ * plays its loop at full level (the Starlight slightly louder and faster);
+ * otherwise the nearer of the two coasters within COASTER_RANGE sets it, with
+ * the Starlight preferred on a tie. `calm` (a gentler ride mode) slows the
+ * loop. Writes into `out` to avoid allocating per frame. */
 export function coasterLoopParams(
   cometDist: number,
   starlightDist: number,
@@ -84,7 +90,9 @@ export function coasterLoopParams(
   return out;
 }
 
-/** Computes Ferris wheel motor level and pitch from distance and motion state. */
+/** Computes Ferris wheel motor level and pitch (Hz, 52..88) from distance and
+ * motion state. Silent when inactive or stopped; a rider hears it at 1.2x
+ * peak regardless of distance. `speedScale` (clamped 0..2) raises the pitch. */
 export function ferrisMotorParams(
   distance: number,
   maxRange: number,

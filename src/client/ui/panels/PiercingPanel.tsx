@@ -10,6 +10,7 @@ import {
   useServiceStatus,
 } from "../../city/weather/daylight.ts";
 import { Panel } from "../kit/index.ts";
+import { onRadioKeyDown } from "../controls.tsx";
 import { lazy, useState, type JSX } from "react";
 import {
   PIERCING_SPOTS,
@@ -103,13 +104,15 @@ function Piercings({
     <>
       <p className="game-call">Pick a spot, then a piece.</p>
       <div className="parlor-spots" role="radiogroup" aria-label="Spot">
-        {PIERCING_SPOTS.map((s) => (
+        {PIERCING_SPOTS.map((s, idx) => (
           <button
             key={s.id}
             type="button"
             role="radio"
             aria-checked={s.id === spot}
+            tabIndex={s.id === spot ? 0 : -1}
             onClick={() => setSpot(s.id)}
+            onKeyDown={(e) => onRadioKeyDown(e, PIERCING_SPOTS, idx, setSpot)}
           >
             {s.label}
           </button>

@@ -85,8 +85,12 @@ export function SmokeWisps({ player }: { player: Player }): JSX.Element | null {
     if (lm) {
       if (isLighting) {
         lm.visible = true;
-        // Offset 0.2 m toward +z (south) of the player, whatever way she faces
-        lm.position.set(px, py - 0.1, pz + 0.2);
+        // Position slightly in front of the player along their facing yaw
+        lm.position.set(
+          px + Math.sin(player.yaw) * 0.2,
+          py - 0.1,
+          pz + Math.cos(player.yaw) * 0.2,
+        );
         const t = clock.elapsedTime;
         const flicker = calm ? 1.0 : 0.7 + 0.3 * Math.sin(t * 35.0);
         lm.scale.set(flicker, flicker, flicker);

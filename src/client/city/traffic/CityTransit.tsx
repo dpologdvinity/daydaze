@@ -16,6 +16,7 @@ import {
   canGetOff,
   nextBusIn,
 } from "../../../game/city/traffic/transit.ts";
+import { wallSeconds } from "../../../game/core/clock.ts";
 import { placePlayer, type Player } from "../../world/PlayerController.tsx";
 import { cameraHold } from "../../world/cameraHold.ts";
 import { driving } from "../../world/driving.ts";
@@ -54,12 +55,10 @@ const STOP_URL = "/models/street/busstop.glb";
 function Rider({
   stop,
   leaving,
-  origin,
   hour,
 }: {
   stop: number;
   leaving: boolean;
-  origin: React.RefObject<number | null>;
   hour: number;
 }) {
   const group = useRef<THREE.Group>(null);
@@ -67,8 +66,8 @@ function Rider({
   const walk = useMemo(() => ({ current: { speed: 1.2 } }), []);
   const scheduled = useRef({ cycle: -Infinity, visible: false });
   useFrame(() => {
-    if (!group.current || origin.current === null) return;
-    const seconds = performance.now() / 1000 - origin.current;
+    if (!group.current) return;
+    const seconds = wallSeconds();
     const moving = busRiderAt(seconds, stop, leaving, pose);
     if (moving) {
       const phase = busStopPhase(seconds, stop);
@@ -146,7 +145,6 @@ export function CityTransit({ player }: { player: Player }) {
       }
     };
   }, [stopMeshes]);
-  const origin = useRef<number | null>(null);
   const riding = useRef(false);
   const lastStop = useRef(0);
   const seat = useMemo(
@@ -201,9 +199,8 @@ export function CityTransit({ player }: { player: Player }) {
   );
   useFrame(({ camera, gl }) => {
     if (!isSceneReady()) return;
-    const now = performance.now() / 1000;
-    if (origin.current === null) origin.current = now;
-    const t = now - origin.current;
+    // Shared wall-clock seconds so every player sees the bus in the same place.
+    const t = wallSeconds();
     busMotion.active = true;
     busMotion.seconds = t;
     const pose = busMotion.pose;
@@ -319,16 +316,10 @@ export function CityTransit({ player }: { player: Player }) {
         <primitive key={mesh.uuid} object={mesh} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider key={i} stop={i} leaving={false} origin={origin} hour={hour} />
+        <Rider key={i} stop={i} leaving={false} hour={hour} />
       ))}
       {BUS_STOPS.map((_, i) => (
-        <Rider
-          key={`leave-${i}`}
-          stop={i}
-          leaving
-          origin={origin}
-          hour={hour}
-        />
+        <Rider key={`leave-${i}`} stop={i} leaving hour={hour} />
       ))}
       <group visible={!HIDE_FOR_SHOT}>
         {all.map((mesh) => (

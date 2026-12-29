@@ -229,7 +229,12 @@ export function boxMapped<M extends THREE.MeshStandardMaterial>(
   // the scale rides in each map's own transform (repeat), so every
   // box-mapped material shares one shader program; the maps must be this
   // material's own (clones share the GPU image)
-  for (const t of [material.map, material.normalMap, material.roughnessMap])
+  for (const t of [
+    material.map,
+    material.normalMap,
+    material.roughnessMap,
+    material.aoMap,
+  ])
     t?.repeat.set(scale, scale);
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
@@ -262,7 +267,7 @@ export function boxMapped<M extends THREE.MeshStandardMaterial>(
         "vRoughnessMapUv = (roughnessMapTransform * vec3(boxUv, 1.0)).xy;",
         "#endif",
         "#ifdef USE_AOMAP",
-        "vAoMapUv = (mapTransform * vec3(boxUv, 1.0)).xy;",
+        "vAoMapUv = (aoMapTransform * vec3(boxUv, 1.0)).xy;",
         "#endif",
         "#ifdef USE_EMISSIVEMAP",
         "vEmissiveMapUv = (emissiveMapTransform * vec3(boxUv, 1.0)).xy;",
