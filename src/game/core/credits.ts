@@ -25,6 +25,14 @@ export const CREDITS: readonly {
           "Successful hospital treatment; faded and encoded to mono Opus.",
       },
       {
+        title: "Fuel pump",
+        author: "Nomracer",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Nomracer/sounds/750486/",
+        usedFor:
+          "Gas station refueling start click, motor loop and shutoff click; trimmed, normalized and encoded to mono Opus.",
+      },
+      {
         title: "Cash Register",
         author: "sidequesting",
         license: "CC0 1.0",
@@ -225,6 +233,30 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/Yarmonics/sounds/441856/",
         usedFor: "Bowling pin impact. Trimmed and encoded to mono Opus.",
+      },
+      {
+        title: "skate board rolling.wav",
+        author: "bruno.auzet",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/836284/",
+        usedFor:
+          "Skateboard rolling loop on the half-pipe. Trimmed, crossfaded, and level-adjusted to mono Opus.",
+      },
+      {
+        title: "skateboard wheels 2.ogg",
+        author: "FOSSarts",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/FOSSarts/sounds/669932/",
+        usedFor:
+          "Skate wheel spin on lip launches and skatepark pushes. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Ollie.wav",
+        author: "BlackNeon1234",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BlackNeon1234/sounds/348321/",
+        usedFor:
+          "Half-pipe landing impact. Trimmed and level-adjusted to mono Opus.",
       },
       {
         title: "cloth ribbon rustle",
