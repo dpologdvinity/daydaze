@@ -32,7 +32,7 @@ export type CuteRow = {
   lawn?: boolean;
   /** Stand beside the building's door (needs one; buildings without it get none). */
   atDoor?: boolean;
-  /** Turn its face to the street (forward is +z in the GLB) instead of a random yaw. */
+  /** Turn its face to the street (forward is -x in the GLB) instead of a random yaw. */
   faceStreet?: boolean;
   /** Meters out from the wall (default 0.8 to 1.8, off the shop base and well inside the 4 m sidewalk); lawn ornaments go deeper. */
   depth?: readonly [number, number];
