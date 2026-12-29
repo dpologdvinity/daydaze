@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { specialsBoard } from "./laNoche.ts";
 
-const ALCOHOL = /\b(daiq\w*|cuba libre|cerveza|beer|rum|wine)\b/i;
+const ALCOHOL = /\b(mojito|daiq\w*|paloma|cuba libre|cerveza|beer|rum|wine)\b/i;
 
 test("the teen board lists no alcohol and shares no line with the adult one", () => {
   const teen = specialsBoard("teen");

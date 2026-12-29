@@ -111,9 +111,9 @@ export function specialsBoard(tier: ContentTier): {
     {
       title: "especiales",
       lines: [
-        "Mojito Fresco .. 7",
-        "Passion Fizz ... 7",
-        "Paloma Soda ..... 6",
+        "Mint Limeade ... 7",
+        "Passion Fruit Pop 7",
+        "Grapefruit Soda . 6",
         "Limonada ....... 5",
         "Horchata ....... 5",
       ],
