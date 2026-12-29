@@ -8,7 +8,8 @@
 // models. Positions come from src/game/venues/nightlife/jazzClub.ts. Only the
 // candle glow light (frozen under reduced motion) and the flickering neon sign
 // animate. The back (north) wall carries a Meshy brass sculpture behind the
-// band. No alcohol is served here, so nothing in this room is age-gated.
+// band. There is no bartender or drink hook here; the back-bar bottles use the
+// tier-aware labels in shared/Bottles.tsx.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";

@@ -1,10 +1,15 @@
 // The backroom's Crazy Eights overlay: a start button that opens the shared
-// card table against Odette.
+// card table (ui/panels/CardTable.tsx, rules in src/game/cards/) against
+// Odette. Lazily mounted for the "back-room" room by ui/panels/RoomPanels.tsx.
 import { Panel } from "../../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
 import { CardTable } from "../../../ui/panels/CardTable.tsx";
 
-/** Odette keeps a deck behind the bar for Crazy Eights between pours. */
+/**
+ * Odette keeps a deck behind the bar for Crazy Eights between pours. Local
+ * state `playing` swaps the intro panel for the card table; closing the table
+ * returns to the intro (nothing is persisted).
+ */
 export function CardsPanel(): JSX.Element {
   const [playing, setPlaying] = useState(false);
   if (playing)

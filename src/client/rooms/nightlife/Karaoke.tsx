@@ -2,7 +2,7 @@
 // and mirrored walls (one merged Kit, ./karaoke/build.ts), plum banquettes with
 // low tables, a stage with mic and footlights, a mirror ball and the lyric
 // screen with its bouncing ball. The screen shows notes, never lyrics. Tapping
-// the bartender (./karaoke/Npcs.tsx) calls drink("cocktail"), which serves a
+// the server Jo (./karaoke/Npcs.tsx) calls drink("cocktail"), which serves a
 // mocktail below the 18+ tier. The singing session itself lives in
 // ./karaoke/Stage.tsx and ./karaoke/session.ts.
 
@@ -277,7 +277,7 @@ function Lights() {
 }
 
 /**
- * The Karaoke Loft, up the stair off Bassline Alley: violet velvet walls,
+ * The Karaoke Loft, up the stair off Bassline Alley: charcoal acoustic walls with mirror bays,
  * a carpeted floor, a stage with footlights and a mic stand under a pink
  * spot, a big screen where a ball hops along the notes (the note lanes
  * while someone sings, see ./karaoke/Stage.tsx), and banquettes with a

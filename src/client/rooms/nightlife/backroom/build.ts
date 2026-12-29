@@ -3,8 +3,10 @@
 // walnut bar under a foxed antique mirror, oxblood leather booths, an upright
 // piano, a bookcase that is the door, bare Edison bulbs, candles, a
 // reservation chalkboard and a framed menu. The south side stays open for the
-// camera. Models (stools, chairs, barrels, rotary phone, bust) are placed in
-// ../BackRoom.tsx.
+// camera. Models (stools, chairs, barrels, plants, armchair, wall clock, bust)
+// are placed in ../BackRoom.tsx. Note the framed "the list" below names
+// cocktails with prices and is not tier-aware (unlike the bottle labels), so
+// it reads the same at every age.
 
 import * as THREE from "three";
 import {
@@ -40,10 +42,15 @@ import {
 } from "../../real/bar.ts";
 import { canvasTex } from "../../shared/materials.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the bar wall), z1 south
+// (the open front, where the bookcase door stands).
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Ceiling height in meters (low, for a speakeasy). */
 export const HEIGHT = 2.8;
 const frame = wallFrame(x1, z0);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room width (x) and depth (z), meters. */
 const LEN = x1 - x0;
 const SIDE = z1 - z0;
 
@@ -63,6 +70,7 @@ const WALNUT = surface("wood_veneer", {
   roughness: 0.45,
 });
 const RUG = surface("carpet_red", { scale: 0.6, color: "#e0988a" });
+/** Foxed (spotted, aged) antique mirror: dark metal with a faint warm glow. */
 const MIRROR = new THREE.MeshStandardMaterial({
   color: "#6a5a4a",
   metalness: 0.85,
@@ -70,10 +78,13 @@ const MIRROR = new THREE.MeshStandardMaterial({
   emissive: "#1c1008",
   emissiveIntensity: 1,
 });
+/** Unit plane for mirrors and the book-spine face (scaled per use). */
 const PLANE = new THREE.PlaneGeometry(1, 1);
+/** Oxblood leather for the booth benches and the bar bumper. */
 const LEATHER = "#4a1414";
 
-/** Book spines for the bookcase that hides the door. */
+/** Book spines for the bookcase that hides the door: four rows of colored
+ * spines with a gold band, laid out by a small deterministic pattern. */
 function spines() {
   return canvasTex(256, 256, (ctx) => {
     const colors = [
@@ -99,6 +110,7 @@ function spines() {
     }
   });
 }
+/** Shared material carrying the spines canvas. */
 const BOOKS = new THREE.MeshStandardMaterial({ map: spines(), roughness: 0.8 });
 
 /** The bottle shelves' heights, shared with the bottles in BackRoom.tsx. */
@@ -233,7 +245,8 @@ export function buildBackRoom(kit: Kit) {
   candle(kit, [x0 + 0.2, 1.34, (PIANO.z0 + PIANO.z1) / 2 + 0.5]);
   lightPool(kit, [-6.8, 0.1], 3.4, "#ffa860", 0.16);
 
-  // ---- the bookcase door by the entrance (front wall, facing north) ----
+  // ---- the bookcase door by the entrance (south edge of the room at z1, its
+  // spines facing north into the room) ----
   kit.mat(WALNUT, BOX, [-3.6, 1.3, z1 - 0.2], [2.2, 2.6, 0.4]);
   kit.mat(BOOKS, PLANE, [-3.6, 1.3, z1 - 0.41], [2.0, 2.4, 1], [0, Math.PI, 0]);
 
