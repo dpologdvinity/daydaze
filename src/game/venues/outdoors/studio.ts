@@ -64,7 +64,8 @@ export function stationNear(p: Vec2): Station | null {
 
 /** Type guard: whether `id` is a station key. */
 export function isStation(id: string): id is Station {
-  return id in STATIONS;
+  // hasOwn, not `in`: `in` also matches inherited keys such as "toString".
+  return Object.hasOwn(STATIONS, id);
 }
 
 /** The walkable floor polygon (room-local meters); walking clamps to it. */

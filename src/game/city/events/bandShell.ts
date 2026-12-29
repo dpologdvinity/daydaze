@@ -179,39 +179,36 @@ export function lookOf(seed: number): Look {
 
 /** World z of the stage's front edge: the shell's north side (smaller z), the side the audience is on. */
 const FRONT = BAND_SHELL.z - 0.4;
-/** The five on the stage: the bandleader at the front, two trumpets and a
- * sax behind, the drum at the back (larger z is farther from the audience).
- * Their yaw is 0, which by the (sin yaw, cos yaw) convention faces +z (south),
- * so check it against the shell's open side if the band looks turned around. */
+/** The five on the stage, facing north (-z, yaw PI) into the audience. */
 export const BAND: readonly Musician[] = [
   {
     instrument: "baton",
     at: [BAND_SHELL.x, FRONT - 0.2],
-    yaw: 0,
+    yaw: Math.PI,
     look: lookOf(701),
   },
   {
     instrument: "trumpet",
     at: [BAND_SHELL.x - 2.1, FRONT + 0.6],
-    yaw: 0,
+    yaw: Math.PI,
     look: lookOf(702),
   },
   {
     instrument: "sax",
     at: [BAND_SHELL.x + 2.1, FRONT + 0.6],
-    yaw: 0,
+    yaw: Math.PI,
     look: lookOf(703),
   },
   {
     instrument: "trumpet",
     at: [BAND_SHELL.x - 1.1, FRONT + 1.3],
-    yaw: 0,
+    yaw: Math.PI,
     look: lookOf(704),
   },
   {
     instrument: "drum",
     at: [BAND_SHELL.x + 1.1, FRONT + 1.3],
-    yaw: 0,
+    yaw: Math.PI,
     look: lookOf(705),
   },
 ];
@@ -224,9 +221,8 @@ export const CHAIRS: readonly { at: Vec2; yaw: number }[] = [
 ].flatMap((z, row) =>
   Array.from({ length: 6 - row }, (_, i) => ({
     at: vec2(BAND_SHELL.x - 5.4 + row * 1.1 + i * 2.2, z),
-    // meant to face the stage, which is south (+z) of the audience; yaw PI
-    // is -z by the (sin yaw, cos yaw) convention, so verify this in the scene
-    yaw: Math.PI + (hash(row, i) - 0.5) * 0.12,
+    // yaw 0 faces +z (south): the stage is south of the audience
+    yaw: (hash(row, i) - 0.5) * 0.12,
   })),
 );
 
@@ -247,7 +243,7 @@ export const CROWD: readonly CrowdMember[] = [
   ...STAGE_BLANKETS.flatMap(([x, z], b) =>
     [-0.45, 0.45].map((dx, i): CrowdMember => ({
       at: [x + dx, z],
-      yaw: Math.PI + (hash(b, i, 9) - 0.5) * 0.5,
+      yaw: (hash(b, i, 9) - 0.5) * 0.5,
       pose: "sit",
       seat: 0.25,
       look: lookOf(720 + b * 2 + i),
@@ -262,7 +258,7 @@ export const CROWD: readonly CrowdMember[] = [
   })),
   ...[-4.2, 0.4, 4.6].map((dx, i): CrowdMember => ({
     at: [BAND_SHELL.x + dx, AUDIENCE.z0 + 3.2 + i * 0.4],
-    yaw: Math.PI,
+    yaw: 0,
     pose: "sway",
     seat: 0,
     look: lookOf(790 + i),

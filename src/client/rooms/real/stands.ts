@@ -64,7 +64,8 @@ export type Trim = {
 export function standsTrim(kit: Kit, bank: Bank, t: Trim, key: string) {
   const yaw = bank.yaw;
   const rot: readonly [number, number, number] = [0, yaw, 0];
-  const topY = bank.rows * STEP_RISE;
+  // Top step's top surface is (rows - 0.5) * STEP_RISE (Stands.tsx:153).
+  const topY = (bank.rows - 0.5) * STEP_RISE;
   const depth = bank.rows * STEP_DEPTH;
   const mid = (back: number): [number, number] => place(bank, 0, back);
 
@@ -109,6 +110,17 @@ export function standsTrim(kit: Kit, bank: Bank, t: Trim, key: string) {
     rot,
   );
   const arches = Math.floor(bank.length / 0.9);
+  const archEuler = new THREE.Euler().setFromQuaternion(
+    new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(Math.PI / 2, yaw, 0, "YXZ"),
+    ),
+    "XYZ",
+  );
+  const archRot: readonly [number, number, number] = [
+    archEuler.x,
+    archEuler.y,
+    archEuler.z,
+  ];
   for (let i = 0; i < arches; i++) {
     const [ax, az] = place(bank, (i - (arches - 1) / 2) * 0.9, depth + 0.02);
     kit.box("matte", t.trim, [ax, topY + 1.65, az], [0.6, 0.3, 0.06], rot);
@@ -118,7 +130,7 @@ export function standsTrim(kit: Kit, bank: Bank, t: Trim, key: string) {
       t.trim,
       [ax, topY + 1.5, az],
       [0.6, 0.06, 0.6],
-      [Math.PI / 2, 0, 0],
+      archRot,
     );
   }
   for (let i = 0; i < count; i++) {
@@ -170,6 +182,15 @@ export function tower(
   const yaw = Math.atan2(aimX - x, aimZ - z);
   kit.piece("metal", CYL, "#8a9098", [x, h / 2, z], [0.45, h, 0.45]);
   kit.box("matte", "#3a3f48", [x, h + 0.2, z], [3.6, 2.2, 0.3], [0, yaw, 0]);
+  const lensEuler = new THREE.Euler().setFromQuaternion(
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, yaw, 0, "YXZ")),
+    "XYZ",
+  );
+  const lensRot: readonly [number, number, number] = [
+    lensEuler.x,
+    lensEuler.y,
+    lensEuler.z,
+  ];
   for (let r = 0; r < 3; r++)
     for (let c = 0; c < 6; c++) {
       const u = (c - 2.5) * 0.56;
@@ -180,7 +201,7 @@ export function tower(
         color,
         [lx, h - 0.35 + r * 0.55, lz],
         [0.46, 0.42, 0.05],
-        [0.12, yaw, 0],
+        lensRot,
       );
     }
 }

@@ -354,11 +354,14 @@ export function marks(game: Game): string[][] {
     // the tenth: up to three balls, each racked fresh after a strike/spare
     const balls: string[] = [];
     let left = 10;
+    // whether the next ball starts a fresh rack: a gutter ball leaves all
+    // ten up but the rack is no longer fresh, so clearing it is a spare
+    let fresh = true;
     for (const n of r.slice(i, i + 3)) {
-      if (n === 10 && left === 10) balls.push("X");
-      else if (n === left) balls.push("/");
+      if (n === left) balls.push(fresh ? "X" : "/");
       else balls.push(digit(n));
-      left = n === left ? 10 : left - n;
+      fresh = n === left;
+      left = fresh ? 10 : left - n;
     }
     out.push(balls);
     i = r.length;

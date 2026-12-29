@@ -4,6 +4,7 @@
 // wall. One layout, shared by the room's blockers (rooms.ts), its seats and the
 // client's scene (src/client/rooms/nightlife/VelvetRoom.tsx, velvet/).
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** A model's native bounding box in meters: width (x), height (y), depth (z). */
 export type ModelSize = { w: number; h: number; d: number };
@@ -77,3 +78,37 @@ export const BANQUETTE_AT: Vec2 = [4.85, 0.7];
 export const BANQUETTE_YAW = -Math.PI / 2;
 /** The top of its cushions, measured from the mesh. */
 export const BANQUETTE_SEAT_Y = 0.55;
+
+/**
+ * The specials board east of the bar: cocktails and house wine at the adult tier, mocktails and sodas at 13+ (alcohol menus exist only at the adult tier, core/age.ts).
+ */
+export function specialsBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "tonight",
+      lines: [
+        "Velvet Hour .... 14",
+        "Cherry Smoke ... 16",
+        "Pink Negroni ... 15",
+        "Orchard Sour ... 14",
+        "Midnight Mule .. 13",
+        "House red/white 11",
+      ],
+    },
+    {
+      title: "tonight",
+      lines: [
+        "Berry Hibiscus .. 8",
+        "Cherry Cola ..... 9",
+        "Pink Lemonade ... 7",
+        "Orchard Fizz .... 8",
+        "Ginger Cooler .. 8",
+        "House lemonade . 5",
+      ],
+    },
+    tier,
+  );
+}

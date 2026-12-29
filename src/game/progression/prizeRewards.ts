@@ -118,15 +118,20 @@ export function rewardXp<T extends { progression: Progression; coins: number }>(
 }
 
 /** Grades a finished game against the save: what the prize card shows.
- * Null for a non-finite score or one of 10 million or more in magnitude. */
+ * Null for a score no game can produce. `coinMultiplier` scales the prize
+ * coins only (not the daily challenge pay). */
 export function scorePrize(
   s: PrizeSave,
   game: PrizeGame,
   score: number,
   now: number,
+  coinMultiplier = 1,
 ) {
   if (!Number.isFinite(score) || Math.abs(score) >= 1e7) return null;
-  const prize = prizeFor(game, score, s.bests[game]);
+  const graded = prizeFor(game, score, s.bests[game]);
+  // an event multiplier (Runway night) scales the pay after grading, so the
+  // grade, the saved best and the reported score stay the real ones
+  const prize = { ...graded, coins: graded.coins * coinMultiplier };
   const daily = completeChallenge(s.challenges, dayOf(now), game, score);
   const xp =
     prizeXp(prize.grade, prize.best) + (daily.coins > 0 ? CHALLENGE_XP : 0);

@@ -5961,6 +5961,7 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/14/646629210/f_top_01.mhclo",
         usedFor:
           "Fitted top, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "High Neck Crop Top",
@@ -6177,6 +6178,7 @@ export const CREDITS: readonly {
         url: "https://files.makehumancommunity.org/sites/default/files/clothes/1665/366979824/straplessbodysuit.mhclo",
         usedFor:
           "Strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Short Bodysuit (Female)",
@@ -7473,6 +7475,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
         usedFor:
           "Strappy lace thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Armsleeves black fishnet large (v0rt3x)",
@@ -7577,6 +7580,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
         usedFor:
           "Female panties 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Female top 01 (wolgade)",
@@ -7585,6 +7589,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear01.html",
         usedFor:
           "Female top 01, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bow bottom panty (elvs)",
@@ -7593,6 +7598,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bow bottom panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bow front bra (elvs)",
@@ -7601,6 +7607,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bow front bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Crude bootyshorts (elvs)",
@@ -7609,6 +7616,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Crude bootyshorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Lace panty (elvs)",
@@ -7617,6 +7625,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Lace panty, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Stockings (jaldmic)",
@@ -7641,6 +7650,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Babydoll, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bandeau bikini bra (punkduck)",
@@ -7649,6 +7659,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bandeau bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bandeau bikini slip (punkduck)",
@@ -7657,6 +7668,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bandeau bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bandeau bra (punkduck)",
@@ -7665,6 +7677,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bandeau bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bikini02 bra (punkduck)",
@@ -7673,6 +7686,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bikini02 bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bikini02 slip (punkduck)",
@@ -7681,6 +7695,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Bikini02 slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Brazilian bikini bra (punkduck)",
@@ -7689,6 +7704,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Brazilian bikini bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Brazilian bikini slip (punkduck)",
@@ -7697,6 +7713,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Brazilian bikini slip, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "French lingerie bra (punkduck)",
@@ -7705,6 +7722,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "French lingerie mini briefs (punkduck)",
@@ -7713,6 +7731,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie mini briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "French lingerie stockings (punkduck)",
@@ -7721,6 +7740,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie stockings, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "French lingerie suspender belt (punkduck)",
@@ -7729,6 +7749,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie suspender belt, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "French lingerie thong (punkduck)",
@@ -7737,6 +7758,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "French lingerie thong, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Frill bikini bottom (punkduck)",
@@ -7745,6 +7767,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Frill bikini bottom, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Frill bikini top (punkduck)",
@@ -7753,6 +7776,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Frill bikini top, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Sport bra (punkduck)",
@@ -7769,6 +7793,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "Sport briefs, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "String 2 (punkduck)",
@@ -7777,6 +7802,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "String 2, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "String 4 (punkduck)",
@@ -7785,6 +7811,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "String 4, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "String 5 (punkduck)",
@@ -7793,6 +7820,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear02.html",
         usedFor:
           "String 5, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "All tied up bikini (elvs)",
@@ -7801,6 +7829,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "All tied up bikini, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Bandeau swimwear top 1 (elvs)",
@@ -7809,6 +7838,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Bandeau swimwear top 1, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Camisole1 (elvs)",
@@ -7817,6 +7847,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Camisole1, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Swimwear micro shorts (elvs)",
@@ -7825,6 +7856,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Swimwear micro shorts, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Vintage swimwear1 50s strapless (elvs)",
@@ -7841,6 +7873,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Plain bra, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "F one piece swimsuit 01 (mindfront)",
@@ -7857,6 +7890,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Female strapless bodysuit, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Halterneck romper (punkduck)",
@@ -7881,6 +7915,7 @@ export const CREDITS: readonly {
         url: "https://static.makehumancommunity.org/assets/assetpacks/underwear03.html",
         usedFor:
           "Shapewear, fitted to both doll rigs with a grayscale detail map for tinting.",
+        adultOnly: true,
       },
       {
         title: "Crude high socks (joepal)",

@@ -620,7 +620,8 @@ function superSlidePose(progress: number, out: Pose): Pose {
   out.y = slideHeight(s) + 0.12 - SIT_HIPS;
   out.yaw = 0;
   const ds = 0.01;
-  out.pitch = -Math.atan2(slideHeight(s + ds) - slideHeight(s), len * ds);
+  // nose up (+) on a rise, down (-) on a fall, as trackPose does
+  out.pitch = Math.atan2(slideHeight(s + ds) - slideHeight(s), len * ds);
   return out;
 }
 

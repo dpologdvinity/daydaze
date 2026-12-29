@@ -3,6 +3,7 @@
 // and a bar down the east wall. One layout, shared by the room's floor and
 // blockers (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
@@ -86,3 +87,24 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     box(x - TABLE_R, z - TABLE_R, x + TABLE_R, z + TABLE_R),
   ),
 ];
+
+/**
+ * The set-times board on the west wall. Its last line is the drink minimum at
+ * the adult tier; at 13+ it points at the tea and soda bar instead (drink
+ * minimums imply alcohol, which exists only at the adult tier, core/age.ts).
+ */
+export function setsBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return {
+    title: "tonight",
+    lines: [
+      "8:00  trio set",
+      "9:30  the Horn quartet",
+      "11:00 late jam",
+      "cover $10",
+      byTier("2 drink min.", "tea & soda bar", tier),
+    ],
+  };
+}

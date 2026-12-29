@@ -135,7 +135,8 @@ export function freeRects(input: InfillInput): Rect[] {
   const out: Rect[] = [];
   const height = new Int32Array(cols);
   for (;;) {
-    // the largest free rectangle, by the histogram stack method
+    // the largest free rectangle at least MIN_GAP on a side, by the histogram
+    // stack method (every such rectangle lies inside one it visits)
     let best: { i: number; j: number; w: number; h: number } | null = null;
     let bestArea = 0;
     height.fill(0);
@@ -153,7 +154,10 @@ export function freeRects(input: InfillInput): Rect[] {
           const h = height[top] ?? 0;
           const left = stack.length ? (stack[stack.length - 1] ?? 0) + 1 : 0;
           const area = h * (i - left);
-          if (area > bestArea) {
+          // only rectangles that fit a yard compete, so a long thin strip
+          // never wins (and never uses up the cells of a gap that touches it)
+          const fits = h * CELL >= MIN_GAP && (i - left) * CELL >= MIN_GAP;
+          if (fits && area > bestArea) {
             bestArea = area;
             best = { i: left, j: j - h + 1, w: i - left, h };
           }
@@ -161,7 +165,7 @@ export function freeRects(input: InfillInput): Rect[] {
         stack.push(i);
       }
     }
-    if (!best || best.w * CELL < MIN_GAP || best.h * CELL < MIN_GAP) break;
+    if (!best) break;
     for (let j = best.j; j < best.j + best.h; j++)
       for (let i = best.i; i < best.i + best.w; i++) taken[j * cols + i] = 1;
     out.push({

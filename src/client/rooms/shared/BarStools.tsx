@@ -104,7 +104,13 @@ export function BarStools({
       emissiveIntensity: 0.18,
     });
   }, [color]);
-  useLayoutEffect(() => () => velvet.map?.dispose(), [velvet]);
+  useLayoutEffect(
+    () => () => {
+      velvet.map?.dispose();
+      velvet.dispose();
+    },
+    [velvet],
+  );
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
