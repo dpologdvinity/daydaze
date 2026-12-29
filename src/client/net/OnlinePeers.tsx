@@ -448,10 +448,16 @@ export function OnlinePeers({
     car: { id: "", color: "", mods: undefined },
     pair: { emote: "hug", role: "lead" },
     leadAt: [0, 0],
-    holdInput: { mood: "idle", dance: "idle", picked: "", seatHold: undefined },
+    // "groove" is a placeholder: hasAction is false until the first save.
+    holdInput: {
+      mood: "idle",
+      dance: "groove",
+      picked: "",
+      seatHold: undefined,
+    },
     hasAction: false,
     mood: "idle",
-    dance: "idle",
+    dance: "groove",
     hasSeat: false,
     hasCar: false,
     carId: "",
