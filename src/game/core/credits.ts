@@ -4883,6 +4883,7 @@ export const CREDITS: readonly {
         url: "https://polyhaven.com/a/wine_bottles_01",
         usedFor:
           "Wine bottles on Bistro Rue Vert's back-bar shelves, shown only behind ADULT_OK, decimated.",
+        adultOnly: true,
       },
       {
         title: "Chandelier 01",

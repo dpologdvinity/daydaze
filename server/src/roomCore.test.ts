@@ -1726,3 +1726,16 @@ test("sole eligible voter tally omits live counts; walk expires lazily after 30 
   });
   assert.deepEqual(ofType(w.received, "verdict"), []);
 });
+
+test("a look with a long wear code does not break joining for others", () => {
+  // Three garments make a 76-character wear code: valid for validateLook but
+  // longer than the 48-character default of isLookShape (issue #1852).
+  const wear =
+    "kwnet-at-pantyhose01#112233+frankyaye-mini-skirt-01#112233+sport-crop#112233";
+  const { join, room } = setup();
+  const first = join("a", { look: { ...DEFAULT_LOOK, wear } });
+  assert.equal(first.result.ok, true);
+  const second = join("b");
+  assert.equal(second.result.ok, true);
+  assert.equal(room.occupancy(), 2);
+});

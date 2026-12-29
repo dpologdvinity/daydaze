@@ -5,8 +5,10 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_JAIL,
   GOOD_BEHAVIOR_MS,
+  PUSHUP_COOLDOWN_MS,
   bailCost,
   bailOut,
+  canDoPushups,
   goodBehavior,
   isJailed,
   jailAllowsTravel,
@@ -87,4 +89,11 @@ test("an active sentence blocks travel out of jail until it ends", () => {
   assert.equal(jailAllowsTravel(jail, NOW, "jail"), true);
   assert.equal(jailAllowsTravel(jail, NOW + 60000, "city"), true);
   assert.equal(jailAllowsTravel(DEFAULT_JAIL, NOW, "city"), true);
+});
+
+test("yard push-ups require a cooldown before another set", () => {
+  assert.equal(canDoPushups(null, NOW), true);
+  assert.equal(canDoPushups(NOW, NOW + 1_000), false);
+  assert.equal(canDoPushups(NOW, NOW + PUSHUP_COOLDOWN_MS - 1), false);
+  assert.equal(canDoPushups(NOW, NOW + PUSHUP_COOLDOWN_MS), true);
 });

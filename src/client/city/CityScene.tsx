@@ -697,7 +697,7 @@ export function CityScene({
     const dom = gl.domElement.dataset;
     // Sync the player's own parked car into carSolidStore; clear while driving.
     const carBody = bodyOfCar(car.id);
-    const carActive = driving.session?.kind !== "city" && carBody !== null;
+    const carActive = !driving.session && carBody !== null;
     const carX = car.at[0];
     const carZ = car.at[1];
     // PlayerCar uses walk/OBB yaw (0 = +z); carTierSolids expects traffic yaw (0 = +x).
