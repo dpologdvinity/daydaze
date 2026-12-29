@@ -170,6 +170,8 @@ export function AmusementPark({
   );
   const ride = useRef<RideState>({ phase: "idle" });
   const ferrisMotor = useRef<FerrisMotorLoop | null>(null);
+  const ferrisParams = useRef({ level: 0, freq: 58 });
+  const coasterParams = useRef({ level: 0, rate: 1 });
   const lastAudioAt = useRef(-1);
   // The walk target that means "still walking to the ring"; a new target cancels.
   const boardTarget = useRef<Vec2 | null>(null);
@@ -264,6 +266,7 @@ export function AmusementPark({
         ridingId === "ferris-wheel",
         true,
         calm ? 0.35 : 1,
+        ferrisParams.current,
       );
       ferrisMotor.current?.update(motor.level, motor.freq);
       const cometDist = Math.hypot(
@@ -274,7 +277,13 @@ export function AmusementPark({
         px - RIDES.starlight.spot[0],
         pz - RIDES.starlight.spot[1],
       );
-      const coaster = coasterLoopParams(cometDist, starDist, ridingId, calm);
+      const coaster = coasterLoopParams(
+        cometDist,
+        starDist,
+        ridingId,
+        calm,
+        coasterParams.current,
+      );
       setLoop("coaster-track", coaster.level, coaster.rate);
     }
     // a coaster's lead car (or the flume's lead log) carries the rider:

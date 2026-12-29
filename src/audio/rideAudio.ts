@@ -47,12 +47,17 @@ export function coasterLoopParams(
   starlightDist: number,
   ridingRide: RideId | null,
   calm: boolean,
+  out: { level: number; rate: number } = { level: 0, rate: 1 },
 ): { level: number; rate: number } {
   if (ridingRide === "starlight") {
-    return { level: COASTER_PEAK_GAIN * 1.15, rate: calm ? 0.85 : 1.18 };
+    out.level = COASTER_PEAK_GAIN * 1.15;
+    out.rate = calm ? 0.85 : 1.18;
+    return out;
   }
   if (ridingRide === "coaster") {
-    return { level: COASTER_PEAK_GAIN, rate: calm ? 0.8 : 1.0 };
+    out.level = COASTER_PEAK_GAIN;
+    out.rate = calm ? 0.8 : 1.0;
+    return out;
   }
   const cometLevel = rideGain(
     cometDist,
@@ -65,12 +70,18 @@ export function coasterLoopParams(
     COASTER_PEAK_GAIN * 0.9,
   );
   if (starLevel >= cometLevel && starLevel > 0) {
-    return { level: starLevel, rate: calm ? 0.82 : 1.1 };
+    out.level = starLevel;
+    out.rate = calm ? 0.82 : 1.1;
+    return out;
   }
   if (cometLevel > 0) {
-    return { level: cometLevel, rate: calm ? 0.78 : 0.96 };
+    out.level = cometLevel;
+    out.rate = calm ? 0.78 : 0.96;
+    return out;
   }
-  return { level: 0, rate: 1 };
+  out.level = 0;
+  out.rate = 1;
+  return out;
 }
 
 /** Computes Ferris wheel motor level and pitch from distance and motion state. */
@@ -80,13 +91,18 @@ export function ferrisMotorParams(
   riding: boolean,
   active: boolean,
   speedScale = 1,
+  out: { level: number; freq: number } = { level: 0, freq: 58 },
 ): { level: number; freq: number } {
-  if (!active || speedScale <= 0) return { level: 0, freq: 58 };
-  const base = riding
+  if (!active || speedScale <= 0) {
+    out.level = 0;
+    out.freq = 58;
+    return out;
+  }
+  out.level = riding
     ? FERRIS_PEAK_GAIN * 1.2
     : rideGain(distance, maxRange, FERRIS_PEAK_GAIN);
-  const freq = 52 + Math.min(2, Math.max(0, speedScale)) * 18;
-  return { level: base, freq };
+  out.freq = 52 + Math.min(2, Math.max(0, speedScale)) * 18;
+  return out;
 }
 
 /**
