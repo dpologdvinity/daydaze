@@ -5,6 +5,9 @@
 # 3. Barn, silo, hay bale, market stand, fence by Quaternius (CC0 via Poly Pizza)
 # 4. Tractor and scarecrow by Poly by Google (CC-BY 3.0 via Poly Pizza)
 # Outputs optimized GLBs to public/models/farm/
+# Run (needs blender, curl and the sources named above): bash scripts/imports/import-farm.sh
+# The Blender step writes crop GLBs into a temp dir (the heredoc script below); any GLB gltf-transform
+# cannot optimize is copied as downloaded.
 set -euo pipefail
 
 CROPS_DIR="/tmp/daydaze-city/q/Nature_Crops_Pack__Jan_2020/Nature Crops Pack - Jan 2020/FBX"

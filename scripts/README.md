@@ -68,10 +68,10 @@ It exits with 0 on arrival, 1 if the walk falls short, or 2 for invalid input.
 
 ### Archive
 
-| File                                           | What it does                                                                                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `archive-run.sh`                               | Copies a CI run's files into a permanent release on `dpologdvinity/daydaze-artifacts`; called by `screenshots.yml` and `record.yml` |
-| `archive-sweep.ts` (+ `archive-sweep.test.ts`) | Copies expiring artifacts (screenshots, recordings, reports, profiles) to permanent releases; run daily by `archive-sweep.yml`      |
+| File                                 | What it does                                                                                                                        |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `ci/archive-run.sh`                  | Copies a CI run's files into a permanent release on `dpologdvinity/daydaze-artifacts`; called by `screenshots.yml` and `record.yml` |
+| `ci/archive-sweep.ts` (+ `.test.ts`) | Copies expiring artifacts (screenshots, recordings, reports, profiles) to permanent releases; run daily by `archive-sweep.yml`      |
 
 ### Asset import and build
 
@@ -82,6 +82,10 @@ The [appearance scripts](appearance/README.md) handle the appearance gallery, ch
 The [asset scripts](assets/README.md) fetch textures, fabrics and Freesound previews, generate infill and audio, and post-process garden crops.
 
 The [CI scripts](ci/README.md) handle quality checks, `docs-only` and catch-up selection, workflow guards, and artifact archiving.
+
+The [hair bake helpers](hair-bake/README.md) back the manual `hair-bake.yml` workflow, and the [hair batches](hair-batches/README.md) rebuild single hairstyles by hand.
+
+The [merge train](merge-train/README.md) groups and checks PRs for `merge-train.yml`.
 
 The [Mixamo download utilities](mixamo-downloads/README.md) help prepare downloaded animation files for the mocap pipeline.
 
@@ -119,7 +123,8 @@ The [screenshot and recording scripts](shots/README.md) capture shots and MP4 re
 | `assets/fetch-textures.ts`                      | Downloads CC0 PBR texture sets (Poly Haven, ambientCG) into `public/textures/`                                                          |
 | `assets/gen-sounds.mjs`                         | Generates sound effects and music beds with ElevenLabs into `public/audio/` (costs credits; run through `with-env.sh`)                  |
 | `assets/freesound.mjs`                          | Searches and downloads Freesound previews (CC0 and CC-BY)                                                                               |
-| `build-recordings.sh`                           | Builds recorded sounds in `public/audio/` from Freesound previews                                                                       |
+| `shots/build-recordings.sh`                     | Builds recorded sounds in `public/audio/` from Freesound previews                                                                       |
+| `build-hobby-recordings.sh`                     | Cuts CC0 Freesound originals into short mono Opus hobby effects in `public/audio/`                                                      |
 | `tripo.sh`                                      | Runs the Tripo 3D CLI scoped to this repo (key in git-ignored `.tripo-home/`); costs credits, ask first                                 |
 
 ### Environment

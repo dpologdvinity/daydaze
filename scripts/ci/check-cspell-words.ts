@@ -1,5 +1,6 @@
 // Validates that cspell-words.txt is alphabetically sorted and free of duplicates.
 // Run via `npm run lint:spelling:words` or lefthook pre-commit.
+// Reads cspell-words.txt at the repo root; exits 1 and prints each error.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -45,6 +46,7 @@ export function validateCspellWords(content: string): string[] {
   return errors;
 }
 
+// CLI: optional path argument (default cspell-words.txt).
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const file = process.argv[2] ?? "cspell-words.txt";
   const content = readFileSync(file, "utf8");

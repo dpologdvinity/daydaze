@@ -37,7 +37,9 @@ export type PlannedShot = {
 
 /** Characters a query token may use: no spaces, quotes or shell globs. */
 const QUERY_CHARS = /^[a-z0-9=&,.:_~-]+$/;
+/** A shot's output name: lowercase words joined by hyphens. */
 const NAME = /^[a-z0-9-]+$/;
+/** Most yaw steps one `turn=` may request. */
 const MAX_TURN = 36;
 
 /** The preset tokens, expanded to query tokens. */
@@ -58,6 +60,7 @@ function preset(token: string, extra: readonly string[]): string[] | null {
   return null;
 }
 
+/** File-name slug of a query (runs of other characters become one hyphen). */
 const slug = (query: string) =>
   query.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
@@ -79,6 +82,7 @@ export function unknownSpot(id: string): string {
   return `no building with id "${id}"; ${hint}`;
 }
 
+/** Canonical token for a shot: name, optional lineup flag, flags, viewport size (`size` is `&w=..&h=..` or empty). */
 function formatShotQuery(
   name: string,
   query: string,
@@ -237,12 +241,14 @@ function shotWarnings(name: string, s: ShotStats): string[] {
   return reasons;
 }
 
+/** Gallery sections in order: a shot goes in the first group whose prefix its name has. */
 const GROUPS: readonly { title: string; prefix: string }[] = [
   { title: "Rooms", prefix: "tour-room-" },
   { title: "City spots", prefix: "tour-spot-" },
   { title: "Other shots", prefix: "" },
 ];
 
+/** Characters escaped before text goes into the gallery's inline HTML. */
 const HTML_ESCAPES: Record<string, string> = {
   "&": "&amp;",
   '"': "&quot;",
@@ -251,6 +257,7 @@ const HTML_ESCAPES: Record<string, string> = {
   ">": "&gt;",
 };
 
+/** Escapes `& " ' < >` for HTML attributes and text. */
 function escapeHtml(value: string): string {
   return value.replace(/[&"'<>]/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
@@ -329,6 +336,7 @@ export function galleryMarkdown(
       .join(", ");
     lines.push("", `⚠️ **Warnings (${warnings.length}):** ${summary}`);
   }
+  // One grid cell: linked image, short label and render numbers, with a change note when diffed.
   const renderShotCell = (f: string, prefix: string) => {
     const name = f.replace(/\.(png|jpg)$/, "");
     const s = byName.get(name);
@@ -460,6 +468,7 @@ export function parseStats(text: string): ShotStats[] {
   return out;
 }
 
+/** Parses shot-diff.py's JSON report; undefined when it is malformed (the gallery then shows every shot). */
 function parseDiff(text: string): ShotDiff | undefined {
   try {
     const v: unknown = JSON.parse(text);

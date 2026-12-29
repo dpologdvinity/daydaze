@@ -8,9 +8,14 @@
 // `walk-in` starts on the sidewalk facing Steam Ladle's door, walks in and
 // backs out: its links and max frame time show a mount or shader stall at the
 // threshold (#666).
+// Env: BASE_URL (default http://localhost:4173), SAMPLE_MS (window length, default
+// 6000), FRAME_TIMEOUT (ms to reach 10 frames), PROFILE=<path prefix> (also writes a
+// V8 .cpuprofile per window and a programs-<area>.json). Prints, per area, load
+// time, asset bytes, per-phase frame stats and shader link counts; run by profile.yml.
 import { chromium } from "@playwright/test";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:4173";
+/** Area name to the client URL query that starts in it (all pinned to a fixed hour). */
 const AREAS: Record<string, string> = {
   spawn: "room=city&time=14:00&at=45,11",
   nightlife: "room=city&time=23:00&at=120,10",
@@ -19,6 +24,7 @@ const AREAS: Record<string, string> = {
   pulse: "room=pulse",
   "walk-in": "room=city&time=14:00&at=64,106.8&yaw=-1.571",
 };
+// Areas named on the command line, else all of them; sampling window length in ms.
 const wanted = process.argv.slice(2);
 const names = wanted.length ? wanted : Object.keys(AREAS);
 const SAMPLE_MS = Number(process.env.SAMPLE_MS ?? 6000);
@@ -31,6 +37,7 @@ const browser = await chromium.launch({
 });
 /** One linked shader program, as the client's `programs` console line lists it. */
 type Program = { name: string; key: string; uses: number; defines: string };
+/** Type guard for one entry of the client's `programs` console JSON. */
 function isProgram(p: unknown): p is Program {
   return (
     typeof p === "object" &&
@@ -55,6 +62,7 @@ declare global {
     __all: { flags: string; src: string }[];
   }
 }
+// One cold browser context per area, so earlier areas never warm the caches.
 for (const name of names) {
   const query = AREAS[name];
   if (!query) continue;
@@ -183,6 +191,7 @@ for (const name of names) {
         .slice(0, 14),
     };
   });
+  // Chrome DevTools Protocol counters (script/task time, heap) as a name->value map.
   const metrics = async () =>
     Object.fromEntries(
       (await cdp.send("Performance.getMetrics")).metrics.map((x) => [
@@ -190,6 +199,7 @@ for (const name of names) {
         x.value,
       ]),
     );
+  // Count, mean, 95th percentile and max of a list of durations (ms).
   const stats = (a: number[]) => {
     const s = [...a].sort((x, y) => x - y);
     const q = (p: number) =>
@@ -201,6 +211,7 @@ for (const name of names) {
       max: s[s.length - 1] ?? 0,
     };
   };
+  // Sampling phases: arrive (just loaded), stand, walk (hold W) and back (hold S, walk-in only).
   const phases =
     name === "pulse"
       ? ["arrive", "stand"]
@@ -226,6 +237,7 @@ for (const name of names) {
       await cdp.send("Profiler.setSamplingInterval", { interval: 1000 });
       await cdp.send("Profiler.start");
     }
+    // a fixed window is the point here: it measures a span of real frames, not a state
     await page.waitForTimeout(SAMPLE_MS);
     const b = await metrics();
     if (process.env.PROFILE) {

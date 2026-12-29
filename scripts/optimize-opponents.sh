@@ -5,6 +5,7 @@
 # twin of each body (a third of the triangles), the clip file resampled, and the
 # skin JPEGs copied as they are. Simplify stays off in the first pass and
 # flatten, palette and joins too: the meshes' names and skinning must survive.
+# Run after the two Blender scripts: bash scripts/optimize-opponents.sh
 set -euo pipefail
 IN="$(dirname "$0")/../art/opponents/.cache/out"
 OUT="$(dirname "$0")/../public/models/opponents"

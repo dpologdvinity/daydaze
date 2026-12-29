@@ -1,4 +1,7 @@
-"""Tests for untrusted hair-bake input and source verification."""
+"""Tests for untrusted hair-bake input and source verification.
+
+Run: cd scripts/hair-bake && python3 -I -m unittest test_validate
+"""
 import hashlib
 from pathlib import Path
 import tempfile

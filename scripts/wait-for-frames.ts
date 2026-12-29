@@ -9,6 +9,7 @@ export type WaitClock = {
   sleep: (ms: number) => Promise<void>;
 };
 
+/** Inputs for waitForFrames; times are in milliseconds. */
 export type WaitForFramesOptions = {
   /** How many frames have arrived so far. */
   have: () => number;

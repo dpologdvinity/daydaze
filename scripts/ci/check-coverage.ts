@@ -119,6 +119,7 @@ export function checkMinimums(
   return failures;
 }
 
+/** A fresh zeroed Counts. */
 function emptyCounts(): Counts {
   return {
     lines: { hit: 0, found: 0 },
