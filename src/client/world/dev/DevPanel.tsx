@@ -1556,13 +1556,6 @@ export function DevPanel({
             {activeTab === "audio" && <AudioTab />}
             {activeTab === "net" && <NetLog />}
           </div>
-          <CommandPalette
-            open={paletteOpen}
-            onClose={() => setPaletteOpen(false)}
-            onGo={onGo}
-            onGame={onGame}
-            onScreenshot={() => captureScreenshot("viewport")}
-          />
           <div
             className="dp-resize-handle"
             role="separator"
@@ -1573,6 +1566,13 @@ export function DevPanel({
           />
         </>
       )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onGo={onGo}
+        onGame={onGame}
+        onScreenshot={() => captureScreenshot("viewport")}
+      />
     </div>
   );
 }
