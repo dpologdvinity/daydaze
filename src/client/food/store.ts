@@ -133,11 +133,16 @@ export function showToast(text: string): void {
   set({ ...state, toast: text }, true);
 }
 
+/** Enqueues a pre-validated delivery order. */
+export function queueOrder(order: Order): void {
+  set({ ...state, orders: [...state.orders, order] });
+}
+
 /** Places an order for a menu item; returns true when queued, false if unknown. */
 export function orderItem(itemId: string, now: number): boolean {
   const order = placeOrder(itemId, now);
   if (!order) return false;
-  set({ ...state, orders: [...state.orders, order] });
+  queueOrder(order);
   return true;
 }
 

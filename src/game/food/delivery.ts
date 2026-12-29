@@ -8,6 +8,15 @@ export const DELIVERY_SECONDS = 20;
 
 let nextOrderSeq = 0;
 
+function makeOrderId(itemId: string, now: number, suffix?: string): string {
+  const unique =
+    suffix ??
+    (typeof globalThis.crypto?.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : `${nextOrderSeq++}`);
+  return `${itemId}@${now}-${unique}`;
+}
+
 export type Order = {
   id: string;
   itemId: string;
@@ -20,10 +29,14 @@ export type OrderResult =
   | { ok: false; reason: "unknown" | "funds" };
 
 /** Starts an order for `itemId`, or returns undefined for an unknown item. */
-export function placeOrder(itemId: string, now: number): Order | undefined {
+export function placeOrder(
+  itemId: string,
+  now: number,
+  idSuffix?: string,
+): Order | undefined {
   if (!menuItemById(itemId)) return undefined;
   return {
-    id: `${itemId}@${now}-${nextOrderSeq++}`,
+    id: makeOrderId(itemId, now, idSuffix),
     itemId,
     placedAt: now,
     dueAt: now + DELIVERY_SECONDS * 1000,
@@ -35,6 +48,7 @@ export function orderWithWallet(
   coins: number,
   itemId: string,
   now: number,
+  idSuffix?: string,
 ): OrderResult {
   const found = menuItemById(itemId);
   if (!found) return { ok: false, reason: "unknown" };
@@ -43,7 +57,7 @@ export function orderWithWallet(
   return {
     ok: true,
     order: {
-      id: `${itemId}@${now}-${nextOrderSeq++}`,
+      id: makeOrderId(itemId, now, idSuffix),
       itemId,
       placedAt: now,
       dueAt: now + DELIVERY_SECONDS * 1000,

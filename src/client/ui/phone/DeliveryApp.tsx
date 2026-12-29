@@ -8,13 +8,14 @@ import { Dialog } from "../../../minigames/Dialog.tsx";
 import {
   DELIVERY_SECONDS,
   deliveryProgress,
+  placeOrder,
 } from "../../../game/food/delivery.ts";
 import {
   FOOD_VENUES,
   menuItemById,
   type FoodVenue,
 } from "../../../game/food/venues.ts";
-import { getFoodState, onFoodChange, orderItem } from "../../food/store.ts";
+import { getFoodState, onFoodChange, queueOrder } from "../../food/store.ts";
 import {
   playPhoneCue,
   preloadPhoneSounds,
@@ -82,14 +83,20 @@ export function DeliveryApp({
                 <button
                   type="button"
                   onClick={() => {
+                    // Build and validate the order before charging coins so a
+                    // rejected item can never debit the wallet.
+                    const order = placeOrder(item.id, Date.now());
+                    if (!order) {
+                      setNotice(`${item.name} isn't available right now.`);
+                      return;
+                    }
                     if (!onSpend(item.price)) {
                       setNotice(`Not enough coins for ${item.name}.`);
                       return;
                     }
-                    if (orderItem(item.id, Date.now())) {
-                      setNotice(null);
-                      playPhoneCue("order");
-                    }
+                    queueOrder(order);
+                    setNotice(null);
+                    playPhoneCue("order");
                   }}
                   aria-label={`Order ${item.name} from ${venue.name}`}
                 >

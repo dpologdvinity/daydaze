@@ -28,6 +28,10 @@ test("two orders in the same millisecond get unique ids", () => {
   const second = placeOrder(item, 5000);
   assert.ok(first && second);
   assert.notEqual(first.id, second.id);
+  const customA = placeOrder(item, 5000, "instance-a");
+  const customB = placeOrder(item, 5000, "instance-b");
+  assert.ok(customA && customB);
+  assert.notEqual(customA.id, customB.id);
 });
 
 test("orderWithWallet charges the menu price and refuses unknown or unaffordable dishes", () => {
