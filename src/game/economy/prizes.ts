@@ -130,7 +130,8 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
     grades: [12, 7, 3],
     format: plain("bumps"),
   },
-  // The arcade cabinets have difficulty levels; prizes grade on the medium bars.
+  // The arcade cabinets have difficulty levels; these are the medium bars, and
+  // the games hand in scores rescaled to them (`rescale`).
   "midway-whack": {
     label: "Whack-a-mole",
     room: "amusement-park",
@@ -465,6 +466,30 @@ export function gradeFor(game: PrizeGame, score: number): PayGrade {
       : reaches(grades[2])
         ? "B"
         : "C";
+}
+
+/**
+ * Maps a score read against one set of S/A/B bars onto another, piecewise
+ * linearly, so it grades the same on both (0 stays 0; above S the scale of
+ * the top segment carries on). Games with difficulty levels grade on their own
+ * level's bars but the desk keeps one table, so they hand in the score
+ * rescaled to the desk's bars; the saved best then compares across levels.
+ */
+export function rescale(
+  score: number,
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+): number {
+  if (score >= from[0]) return Math.floor((score * to[0]) / from[0]);
+  // knots from the lowest up: (0, 0), B, A, S
+  const xs = [0, from[2], from[1], from[0]];
+  const ys = [0, to[2], to[1], to[0]];
+  let i = 1;
+  while (score >= xs[i]) i++;
+  return Math.floor(
+    ys[i - 1] +
+      ((score - xs[i - 1]) * (ys[i] - ys[i - 1])) / (xs[i] - xs[i - 1]),
+  );
 }
 
 export function beats(game: PrizeGame, score: number, best?: number): boolean {
