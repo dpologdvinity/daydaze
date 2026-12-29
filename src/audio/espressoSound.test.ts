@@ -74,14 +74,15 @@ test("espresso-clink ships as mono Opus with CC0 credit and room preload", () =>
 test("espresso audio controller stops active cues on empty, serve, leave, and close", async () => {
   const stops: string[] = [];
   const calls: { id: OneShotId; gain: () => number }[] = [];
-  let resolvePending: ((p: SoundPlayback | undefined) => void) | null = null;
+  const pending: { resolve: ((p: SoundPlayback | undefined) => void) | null } =
+    { resolve: null };
 
   const controller = createEspressoAudioController((id, gain) => {
     const readGain = typeof gain === "function" ? gain : () => gain;
     calls.push({ id, gain: readGain });
     if (id === "street-pour") {
       return new Promise((resolve) => {
-        resolvePending = resolve;
+        pending.resolve = resolve;
       });
     }
     return Promise.resolve({
@@ -103,7 +104,7 @@ test("espresso audio controller stops active cues on empty, serve, leave, and cl
   controller.onAdd("caramel");
   controller.stop();
   assert.equal(calls[1]?.gain(), 0);
-  resolvePending?.({
+  pending.resolve?.({
     setGain: () => undefined,
     stop: () => stops.push("street-pour"),
   });
