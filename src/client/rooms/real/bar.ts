@@ -140,7 +140,7 @@ export function lightPool(
   const key = `${hex}|${strength}`;
   let m = pools.get(key);
   if (!m) {
-    const c = new THREE.Color(hex);
+    const c = new THREE.Color(hex).convertLinearToSRGB();
     m = new THREE.MeshBasicMaterial({
       map: canvasTex(128, 128, (ctx) => {
         const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 63);
@@ -506,7 +506,7 @@ export function banquette(
       kit.box(
         "metal",
         BRASS,
-        [xAt(0.17), y + ((z * 5) % 2 < 1 ? 0 : 0.12), z],
+        [xAt(0.17), y + ((((z * 5) % 2) + 2) % 2 < 1 ? 0 : 0.12), z],
         [0.016, 0.03, 0.03],
       );
   kit.box("metal", BRASS, [xAt(0.16), 1.2, zc], [0.02, 0.02, len]);
