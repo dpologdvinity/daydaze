@@ -34,8 +34,11 @@ export const FOREST_GATE_DOOR = {
   landing: [445, -262] as const,
 };
 
-/** The creek crosses the room east-west, wandering about z = -14. */
+/** The creek crosses the room east-west, wandering about z = -14: its
+ * centerline is z = `z` + `sway` * sin(x * `freq`), `halfWidth` wide each side
+ * (meters; `freq` in radians per meter). */
 export const CREEK = { z: -14, sway: 2.2, freq: 0.22, halfWidth: 1.8 } as const;
+/** The creek centerline's z at `x`. */
 export const creekZ = (x: number): number =>
   CREEK.z + CREEK.sway * Math.sin(x * CREEK.freq);
 
@@ -48,7 +51,7 @@ export const FOREST_FISH_SPOT: Vec2 = [-14, -11];
 /** The lookout deck at the trail's end, with a rail along its north edge. */
 export const LOOKOUT: Rect = { x0: 0, z0: -49, x1: 14, z1: -42.5 };
 
-/** The path's waypoints, trailhead to lookout; the bridge sits on the fourth. */
+/** The path's waypoints, trailhead to lookout; the bridge sits on the seventh. */
 export const PATH_POINTS: readonly Vec2[] = [
   [0, 20],
   [0, 15],
@@ -64,6 +67,7 @@ export const PATH_POINTS: readonly Vec2[] = [
   [3, -40],
   [6, -44],
 ];
+/** The dirt path's width in meters. */
 export const PATH_WIDTH = 2.4;
 
 /** The waypoints smoothed with a Catmull-Rom curve, `per` points to a span. */
@@ -90,6 +94,7 @@ export function smoothPath(points: readonly Vec2[], per = 6): Vec2[] {
   return out;
 }
 
+/** The smoothed path, a polyline the trees, plants and benches key off. */
 export const PATH: readonly Vec2[] = smoothPath(PATH_POINTS);
 
 /** How far (meters) a point is from the path's centerline. */
@@ -114,7 +119,8 @@ export function distToPath(x: number, z: number): number {
 export const distToCreek = (x: number, z: number): number =>
   Math.abs(z - creekZ(x));
 
-/** Where the creek's water is, as strips between x = -28 and 28 (for the blockers). */
+/** Width (meters) of each strip the creek's blocker is cut into, so the
+ * bridge can leave a gap. */
 const CREEK_STEP = 0.5;
 
 /** The creek is a wall except at the bridge: one blocker quad per strip. */
@@ -145,6 +151,7 @@ export const GLADES: Record<"west" | "east" | "meadow" | "burrow", Rect> = {
   burrow: { x0: -24, z0: -5, x1: -10, z1: 10 },
 };
 
+/** One wandering animal: its kind and the glade it loops round. */
 export type Wildlife = {
   kind: LandKind;
   pen: Rect;
@@ -152,11 +159,13 @@ export type Wildlife = {
   speed: number;
   /** Starting angle round the loop. */
   phase: number;
+  /** The way it circles: 1 or -1. */
   dir: 1 | -1;
   /** Only drawn on the high quality tier. */
   highOnly?: boolean;
 };
 
+/** The forest's animals, two deer, a doe, a fox and three rabbits. */
 export const WILDLIFE: readonly Wildlife[] = [
   { kind: "deer", pen: GLADES.west, speed: 0.6, phase: 0, dir: 1 },
   { kind: "deer", pen: GLADES.east, speed: 0.5, phase: 2.4, dir: -1 },
@@ -192,6 +201,7 @@ function beside(frac: number, side: 1 | -1, off: number, along = 0) {
   return { x, z, yaw: Math.atan2(-nx, -nz) };
 }
 
+/** A unit-scale `Spot` from a point and yaw. */
 const spotAt = (p: { x: number; z: number; yaw: number }): Spot => ({
   ...p,
   sx: 1,
@@ -220,6 +230,7 @@ export const HIKERS: readonly { at: Vec2; yaw: number }[] = [
   { at: [7, -44.8], yaw: Math.PI },
 ];
 
+/** The tree models available (public/models/ GLBs, see docs/assets.md). */
 export type TreeId =
   | "pine-1"
   | "pine-3"
@@ -267,10 +278,13 @@ const WOODS: readonly TreeId[] = [
   "autumn-2",
   "dead-1",
 ];
+/** The kinds that grow by the creek. */
 const BANKSIDE: readonly TreeId[] = ["willow-2", "willow-4"];
 
+/** A placed tree; `rank` is its 0..1 place in the thinning order. */
 export type Tree = Spot & { id: TreeId; rank: number };
 
+/** Whether (x, z) is inside `r` grown by `pad` meters on every side. */
 const inside = (r: Rect, x: number, z: number, pad: number) =>
   x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad;
 
@@ -354,11 +368,13 @@ export function forestTrees(): Tree[] {
   return out;
 }
 
+/** The trees, grown once at load. */
 export const TREES: readonly Tree[] = forestTrees();
 
 /** Share of the trees the low tier keeps. */
 export const LOW_TREE_SHARE = 0.5;
 
+/** The undergrowth models: grass, flowers, bushes, rocks, logs and stumps. */
 export type PlantId =
   | "bush-1"
   | "bush-berries-1"
@@ -373,7 +389,9 @@ export type PlantId =
   | "rock-moss-3"
   | "rock-5";
 
-/** A plant's height in meters at scale 1 (grass-short is a tuft, the rest as built). */
+/** The undergrowth catalog: `weight` is how common it is, `near` where it
+ * grows (along the path, on the creek banks, or anywhere) and `size` the
+ * scale at 1.0 (grass-short is a tuft, the rest as built). */
 const PLANTS: readonly {
   id: PlantId;
   weight: number;
@@ -393,10 +411,12 @@ const PLANTS: readonly {
   { id: "stump", weight: 1, near: "path", size: 1.2 },
   { id: "stump-moss", weight: 1, near: "any", size: 1.2 },
 ];
+/** Each plant repeated `weight` times, so a uniform pick is a weighted one. */
 const PLANT_BAG: readonly (typeof PLANTS)[number][] = PLANTS.flatMap((p) =>
   Array.from({ length: p.weight }, () => p),
 );
 
+/** A placed plant. */
 export type Plant = Spot & { id: PlantId };
 
 /** Undergrowth: tufts and flowers along the path's edge, rocks on the creek
@@ -441,6 +461,8 @@ export function undergrowth(count = 260): Plant[] {
   }
   return out;
 }
+
+/** The undergrowth, scattered once at load. */
 export const PLANTS_SPOTS: readonly Plant[] = undergrowth();
 
 /** Stones set along both creek banks, half in the water's edge. */

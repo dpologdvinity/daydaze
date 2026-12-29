@@ -1,7 +1,7 @@
 // Lechon and Kamayan Hall: Little Manila's sit-down Filipino restaurant.
 // A long boodle-fight table down the middle with benches both sides, the
-// lechon carving station on the west wall, and a videoke corner in the
-// east. Its door and spawn are the food interiors' (food/interiors.ts), so
+// lechon carving station on the west wall, a videoke corner in the east and
+// a cook-off kitchen with two stoves along the back wall. Its door and spawn are the food interiors' (food/interiors.ts), so
 // the street storefront lands you in the same place.
 import type { Vec2 } from "../../core/walk.ts";
 import { vec2 } from "../../core/typed.ts";
@@ -23,8 +23,8 @@ export const TABLE_SEATS: readonly { at: Vec2; facing: Vec2 }[] = [
     };
   }),
 );
-/** Bench seats the family already sit in (Lola Nena at 9), so they aren't
- * offered to the player. */
+/** Indices into TABLE_SEATS of the bench seats the family already sit in
+ * (Lola Nena at 9), so they aren't offered to the player. */
 export const DINER_SEATS: readonly number[] = [3, 5, 9, 12, 16];
 
 /** The Meshy pandan centerpiece (0.7 x 0.5 m) on the leaf, between two sawsawan bowls. */
@@ -56,11 +56,12 @@ export const PROSCENIUM = {
  */
 export const COOKOFF_TROPHY = { x: 5.4, z: -5.2, half: 0.3 } as const;
 
-/** The carving station on the west wall, the server in front of it. */
+/** The carving station on the west wall (a box, room-local meters), the
+ * server in front of it. */
 export const CARVING = { x0: -7, x1: -5.9, z0: -4.5, z1: 0.5 } as const;
 export const SERVER: Vec2 = [-5.4, -2];
-/** The videoke corner by the door: the screen on the front wall, a sofa
- * turned to face it (its back to the table). */
+/** The videoke corner by the door: the screen's spot on the front wall, and
+ * (`SOFA`) a sofa turned to face it (its back to the table). */
 export const VIDEOKE: Vec2 = [5.2, 5.5];
 export const SOFA = { x0: 4.2, x1: 6.2, z0: 2.6, z1: 3.4 } as const;
 

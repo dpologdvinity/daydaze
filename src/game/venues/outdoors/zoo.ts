@@ -1,7 +1,8 @@
 // The Daydaze Zoo, behind its gate on Park Avenue in Uptown: a loop of
-// paths past six fenced habitats: the savanna (giraffes and zebras), the
-// elephants, the big cats' rocks, the woods (a bear and an elk), the penguins' pool, the flamingo pond and the
-// petting farm (alpacas, a donkey and a cow, animated GLBs).
+// paths past seven fenced habitats: the savanna (giraffes and zebras), the
+// elephants, the big cats' rocks, the woods (a bear and an elk), the
+// penguins' pool, the flamingo pond and the petting farm (alpacas, a donkey
+// and a cow, animated GLBs).
 // One layout, shared by the room's floor and blockers (rooms.ts) and the
 // client's scene, which walks the animals round inside their habitats.
 import type { Vec2 } from "../../core/walk.ts";
@@ -28,6 +29,7 @@ export const ZOO_DOOR = {
   landing: [374, -249.5] as const,
 };
 
+/** The fenced habitats (keys of `HABITATS`). */
 export type Habitat =
   | "savanna"
   | "elephants"
@@ -36,6 +38,7 @@ export type Habitat =
   | "flamingos"
   | "farm"
   | "woods";
+/** A floor rectangle in room-local meters (x0 < x1, z0 < z1). */
 export type Rect = { x0: number; z0: number; x1: number; z1: number };
 
 /** Each habitat's fenced rectangle. */
@@ -56,7 +59,9 @@ export const FARM_ANIMALS: readonly {
   kind: "alpaca" | "donkey" | "cow";
   inset: number;
   speed: number;
+  /** Starting angle round the loop (radians). */
   phase: number;
+  /** The way it circles: 1 or -1. */
   dir: 1 | -1;
 }[] = [
   { kind: "alpaca", inset: 0, speed: 0.6, phase: 0, dir: 1 },
@@ -83,8 +88,9 @@ export function farmVoicesAt(
   });
 }
 
-/** Where an animal walking a loop round its habitat is at `t` seconds: an
- * ellipse inset from the fence, and the way it faces (yaw, walk.ts). */
+/** Where an animal walking a loop round its habitat `h` is at `t` seconds: an
+ * ellipse inset 1.6 m from the fence, walked at `speed` m/s starting `phase`
+ * radians round, and the way it faces (yaw, walk.ts). */
 export function loopAt(
   h: Rect,
   t: number,
@@ -116,10 +122,12 @@ export const PET_SHOW_DISPLAY: Vec2 = [-6, 10.2];
 
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // every fenced habitat is solid, and so is the pet-show pedestal
   ...Object.values(HABITATS).map((h) => box(h.x0, h.z0, h.x1, h.z1)),
   box(-6.5, 9.7, -5.5, 10.7),
 ];
 
+/** The animals the zoo scene places (the farm's are in FARM_ANIMALS). */
 export type Species =
   | "giraffe"
   | "zebra"
@@ -135,7 +143,9 @@ export type Species =
 export const WALKERS: readonly {
   kind: "giraffe" | "zebra" | "elephant" | "lion" | "tiger" | "bear" | "elk";
   home: Habitat;
+  /** Meters per second along the loop. */
   speed: number;
+  /** Starting angle round the loop (radians). */
   phase: number;
 }[] = [
   { kind: "giraffe", home: "savanna", speed: 0.7, phase: 0 },
@@ -153,6 +163,7 @@ export const WALKERS: readonly {
   { kind: "elk", home: "woods", speed: 0.5, phase: Math.PI },
 ];
 
+/** How many penguins and flamingos the scene shows. */
 export const PENGUINS = 6;
 export const FLAMINGOS = 6;
 
@@ -160,7 +171,8 @@ export const FLAMINGOS = 6;
 export const penguinAt = (i: number, t: number) =>
   loopAt(HABITATS.penguins, t, 0.5, (i / PENGUINS) * Math.PI * 2);
 
-/** Flamingo `i`, standing in its spot in the pond. */
+/** Flamingo `i`, standing in its spot in the pond: three to a row, rows 2.6 m
+ * apart. */
 export function flamingoAt(i: number): Vec2 {
   const h = HABITATS.flamingos;
   return [
@@ -206,7 +218,9 @@ const FENCE_K = 2.4;
 
 /** Fence panels round each of `rects`, end to end: a model `modelLength`
  * meters long along x gets an x scale that makes a whole number of panels fill
- * every side exactly, and `height` scales it up and thick. */
+ * every side exactly, and `height` scales it up and thick. `panel` is the
+ * target panel length (meters) and `overlap` multiplies the x scale to close
+ * gaps at open model ends. */
 export function rectFenceSpots(
   rects: readonly Rect[],
   modelLength: number,
@@ -248,8 +262,10 @@ export function rectFenceSpots(
 export const fenceSpots = (): Spot[] =>
   rectFenceSpots(Object.values(HABITATS), 1, FENCE_K);
 
+/** The fence panels, built once at load. */
 export const FENCE_SPOTS = fenceSpots();
 
+/** A uniform-scale `Spot` on the ground. */
 const spot = (x: number, z: number, yaw: number, k: number): Spot => ({
   x,
   z,
@@ -293,6 +309,7 @@ export const TREE_SPOTS: readonly Spot[] = [
 const dress = (rows: readonly (readonly [number, number, number])[]): Spot[] =>
   rows.map(([x, z, k], i) => spot(x, z, i * 2.1, k));
 
+/** The Woods' trees, bushes, ferns, rocks and grass. */
 export const WOODS_DRESSING = {
   trees: dress([
     [-3.8, -7.8, 0.4],
@@ -327,6 +344,7 @@ export const WOODS_DRESSING = {
   ]),
 } as const;
 
+/** The Big Cats' yard trees, bushes and grass. */
 export const BIGCATS_DRESSING = {
   trees: dress([
     [-17.5, 1.5, 0.42],

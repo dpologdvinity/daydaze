@@ -12,6 +12,7 @@ export function courtToRoom([x, z]: Vec2): Vec2 {
   return [HOOP[0] + x, HOOP[1] + z];
 }
 
+/** The court and the room's walkable extent in room-local meters. */
 export const COURT = { x0: -7.5, x1: 7.5, z0: -6.4, z1: 8.8 } as const;
 /** Courtside benches along the east sideline, facing the floor. */
 export const BENCH_X = 7.1;
@@ -33,6 +34,7 @@ export const DOME_DOOR = {
   position: [290, 240.5] as const,
   landing: [290, 243.6] as const,
 };
+/** The arena's lot on the forecourt in city coordinates (meters). */
 export const DOME_LOT = { x0: 276, x1: 304, z0: 211, z1: 239 } as const;
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */

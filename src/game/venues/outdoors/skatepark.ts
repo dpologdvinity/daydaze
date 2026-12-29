@@ -9,7 +9,7 @@ import type { Vec2 } from "../../core/walk.ts";
 export const FLOOR_BOUNDS = { x0: -14, x1: 14, z0: -9.5, z1: 9 } as const;
 /** The half-pipe's middle on the ground, and how deep it runs (z). */
 export const PIPE = { x: 0, z: -5.6, depth: 6 } as const;
-/** A point in pipe space (x across, y up) on its middle line, in the room. */
+/** The room position of pipe-space x (across the pipe) on its middle line. */
 export function pipeToRoom(x: number): Vec2 {
   return [PIPE.x + x, PIPE.z];
 }
@@ -27,10 +27,13 @@ export const DROP_IN: Vec2 = [
   PIPE.x - HALF_WIDTH - 1,
   PIPE.z + PIPE.depth / 2 + 0.8,
 ];
+/** The bowl's center and radius (meters); blocked as a 10-sided polygon. */
 export const BOWL = { x: -9, z: 3, r: 3.2 } as const;
+/** The funbox with rails (a box, room-local meters). */
 export const FUNBOX = { x0: 6, x1: 11, z0: 0.6, z1: 4.4 } as const;
 /** Bleachers along the south, facing the pipe. */
 export const BLEACHER_Z = 7.4;
+/** Five seats, 1.2 m apart. */
 export const BLEACHER_SEATS: readonly Vec2[] = [-2, -1, 0, 1, 2].map(
   (x): Vec2 => [x * 1.2, BLEACHER_Z],
 );
@@ -39,10 +42,12 @@ export const BLEACHER_SEATS: readonly Vec2[] = [-2, -1, 0, 1, 2].map(
  * on the east side, two low ledges (grind boxes) and two benches. */
 export const QUARTER = { x0: 7.4, x1: 13.4, z0: -9, z1: -7 } as const;
 export const STAIRS = { x0: 8.4, x1: 13.4, z0: -5.4, z1: -3.8 } as const;
+/** Low grind ledges (boxes, room-local meters). */
 export const LEDGES = [
   { x0: -4.2, x1: -1.6, z0: 1, z1: 1.6 },
   { x0: 1.4, x1: 4, z0: -1.2, z1: -0.6 },
 ] as const;
+/** Two benches against the side walls. */
 export const BENCHES = [
   { x0: -13.8, x1: -13.2, z0: 5.4, z1: 7 },
   { x0: 13.2, x1: 13.8, z0: 6.4, z1: 8 },

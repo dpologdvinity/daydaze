@@ -40,6 +40,8 @@ export const PLINTHS: readonly Vec2[] = [
 export const DESK = { x0: 5.4, x1: 7.4, z0: 1.9, z1: 2.6 } as const;
 /** The easel, and where on the back wall the player's painting hangs. */
 export const EASEL: Vec2 = [-2.2, -4.7];
+/** The back-wall slot for the player's painting: x center, y center above the
+ * floor, and the largest side (all meters). */
 export const OPEN_WALL = { x: 1.2, y: 2.4, size: 1.8 } as const;
 
 /**
@@ -58,7 +60,7 @@ export const DECOR = {
     height: 1.8,
   },
 } as const;
-/** Half the Viridian Fold's square foot, with a little slack. */
+/** Half the Viridian Fold's square foot, with a little slack (meters). */
 const FOLD_HALF = 0.3;
 
 /** The walkable floor polygon (room-local meters); walking clamps to it. */

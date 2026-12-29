@@ -26,18 +26,22 @@ export const DRIVE_IN_DOOR = {
   landing: [-210, -251] as const,
 };
 
-/** The screen, standing beyond the lot's back fence. */
+/** The screen, standing beyond the lot's back fence: size and base height
+ * above the ground in meters, and its z (beyond BOUNDS.z0, so not walkable). */
 export const SCREEN = { width: 16, height: 8, base: 2.4, z: -12 } as const;
-/** Parked cars: their centers, all facing the screen. */
+/** Parked cars: their centers, roster car id and paint color, all facing the
+ * screen. */
 export const CARS: readonly { at: Vec2; id: string; color: string }[] = [
   { at: [-6.5, -4.2], id: "vespera-gt", color: "#ff2f9a" },
   { at: [-2, -4.2], id: "strada-v8", color: "#3fe0d0" },
   { at: [2.6, -4.2], id: "halden-7", color: "#ffd84f" },
   { at: [7, -4.2], id: "nova-spyder", color: "#9b5cff" },
 ];
+/** A parked car's half size in meters (x across, z along); its blocker. */
 export const CAR_HALF = { x: 1, z: 2.2 } as const;
 /** The diner's walk-up window on the east side, the carhop out front. */
 export const DINER = { x0: 7.5, x1: 11, z0: 0.5, z1: 7 } as const;
+/** Where the carhop stands (room-local meters). */
 export const CARHOP: Vec2 = [6.6, 2.4];
 /** Picnic tables on the west side, a bench each side. */
 export const TABLES: readonly Vec2[] = [

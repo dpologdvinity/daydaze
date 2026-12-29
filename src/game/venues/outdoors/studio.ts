@@ -27,9 +27,11 @@ export const STUDIO_DOOR = {
   landing: [-168, -263] as const,
 };
 
+/** The four playable instruments. */
 export type Station = "piano" | "drums" | "marimba" | "floor_piano";
 
-/** Each instrument: where it stands, its footprint and where you play it. */
+/** Each instrument: where it stands, its half-size footprint (x, z), where you
+ * play it, and `walkOn` for the one you walk on (it adds no blocker). */
 export const STATIONS: Record<
   Station,
   { at: Vec2; half: Vec2; player: Vec2; walkOn?: true }
@@ -60,6 +62,7 @@ export function stationNear(p: Vec2): Station | null {
   return best;
 }
 
+/** Type guard: whether `id` is a station key. */
 export function isStation(id: string): id is Station {
   return id in STATIONS;
 }

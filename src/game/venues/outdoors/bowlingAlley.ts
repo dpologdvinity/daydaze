@@ -7,9 +7,12 @@ import type { Vec2 } from "../../core/walk.ts";
 
 /** Lane centers across the room; PLAY_LANE is the one you bowl on. */
 export const LANE_XS: readonly number[] = [-3.3, -1.1, 1.1, 3.3];
+/** Index into LANE_XS of the lane the bowling minigame uses. */
 export const PLAY_LANE = 2;
 /** The foul line, where the lanes meet the concourse. */
 export const FOUL_Z = 2;
+/** Room z of the head pin and of the end of the pit (the lanes run toward -z
+ * from the foul line; distances come from minigames/bowling.ts). */
 export const PINS_Z = FOUL_Z - HEADPIN_Z;
 export const PIT_END_Z = FOUL_Z - PIT_Z;
 
@@ -21,8 +24,8 @@ export function laneToRoom(lane: number, [x, z]: Vec2): Vec2 {
 /** The concourse you walk on: from the approaches back to the shoe counter. */
 export const FLOOR_BOUNDS = { x0: -5.8, x1: 5.8, z0: 2.4, z1: 10 } as const;
 
-/** Backless benches behind the approaches, two seats each: you step over
- * from the concourse and sit facing the lanes. */
+/** Backless benches behind the approaches, two seats each (0.9 m either side
+ * of a bench's x): you step over from the concourse and sit facing the lanes. */
 export const BENCH_Z = 5.2;
 export const BENCH_XS: readonly number[] = [-2.2, 2.2];
 export const BENCH_SEATS: readonly Vec2[] = BENCH_XS.flatMap((x) =>

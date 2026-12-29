@@ -14,7 +14,9 @@ export function goalToRoom([x, z]: Vec2): Vec2 {
   return [GOAL[0] + x, GOAL[1] + z];
 }
 
+/** The penalty spot (minigames/penalty.ts gives its distance from the line). */
 export const SPOT: Vec2 = goalToRoom([0, SPOT_Z]);
+/** The pitch and the room's walkable extent in room-local meters. */
 export const PITCH = { x0: -12, x1: 12, z0: -7.6, z1: 9 } as const;
 /** The dugout's bench along the west touchline, facing the pitch. */
 export const DUGOUT_X = -11.6;
@@ -33,6 +35,7 @@ export const STADIUM_DOOR = {
   position: [419, 240.5] as const,
   landing: [419, 243.6] as const,
 };
+/** The ground's lot on the forecourt in city coordinates (meters). */
 export const STADIUM_LOT = { x0: 404, x1: 434, z0: 211, z1: 239 } as const;
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
@@ -62,5 +65,6 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     GOAL[0] + POST_X + 0.2,
     GOAL[1] + 0.2,
   ),
+  // the dugout bench behind the touchline
   box(DUGOUT_X - 0.6, -1.6, DUGOUT_X - 0.35, 1.6),
 ];
