@@ -17,13 +17,13 @@ Blender), with a pinch of `Frizz Hair Curves` for flyaways:
 - curl: a thin bundle through `Curl Hair Curves`, a springy curl (the loose
   curls of goddess braids).
 
-Cycles renders each straight on, orthographic, lit by a grey sky and a soft
+Cycles renders each straight on, orthographic, lit by a gray sky and a soft
 light from above, so the image holds the lock's own shading: strands, a
 sheen on each lobe and the shadow where one lock crosses another. Each is
 cropped to whole periods so it tiles down its column, resampled to the
-atlas height and turned grey (its silhouette in the alpha). The JSON
+atlas height and turned gray (its silhouette in the alpha). The JSON
 records each column's u range and the aspect (height over width) it had
-before resampling: along a ribbon `w` metres wide the texture repeats every
+before resampling: along a ribbon `w` meters wide the texture repeats every
 `w * aspect`.
 """
 
@@ -94,7 +94,7 @@ def bundle(radius):
     r = np.sqrt(rng.random(HAIRS)) * radius
     a = rng.random(HAIRS) * 2 * np.pi
     roots = np.stack([np.cos(a) * r, np.sin(a) * r, np.zeros(HAIRS)], 1)
-    # the first hair is the guide the lock winds round: the bundle's centre
+    # the first hair is the guide the lock winds round: the bundle's center
     roots[0] = 0
     pos = np.repeat(roots, POINTS, 0)
     pos[:, 2] = np.tile(np.linspace(0, LENGTH, POINTS), HAIRS)
@@ -192,7 +192,7 @@ def main():
         crop = crop[rows]
         alpha = crop[:, :, 3]
         lum = crop[:, :, :3] @ np.array([0.3, 0.59, 0.11], np.float32)
-        # the grey centres on 0.85, as every hair texture's does
+        # the gray centers on 0.85, as every hair texture's does
         # (proxies.detail_texture), so the tint reads at its true color
         g = np.clip(lum * (0.85 / max(lum[alpha > 0.5].mean(), 1e-3)), 0, 1)
         atlas[:, k * WIDTH : (k + 1) * WIDTH] = np.dstack([g, g, g, alpha])

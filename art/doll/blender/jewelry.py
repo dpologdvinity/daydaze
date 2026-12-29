@@ -298,13 +298,13 @@ def signed_clearance(body, p):
 def hoop(anchors, side, R, r, at=None, face=None, minor=8):
     """A hoop through a piercing (the lobe's by default), hanging below it and
     turned off the jaw: its plane holds the up and out directions, turned
-    towards the face until it clears the skin."""
+    toward the face until it clears the skin."""
     body = anchors.body
     a = anchors.ear[side]
     at = a["hole"] if at is None else at
     m = Mesh()
     v, f = torus(R, r, 40, minor)
-    # turned towards the face (about up), then swung out at the bottom
+    # turned toward the face (about up), then swung out at the bottom
     # (about forward), as little as clears the jaw and neck by 4 mm
     best = None
     for swing in np.radians([0, 8, 16, 24]):
@@ -803,7 +803,7 @@ def rope(path, offset, r, strands=3, turn=0.9):
 
 def wrist(body, side, back=0.012):
     """The wrist's section `back` meters up the forearm from the joint (frame
-    x out of the back of the hand, z towards the fingers)."""
+    x out of the back of the hand, z toward the fingers)."""
     S = "Left" if side == "l" else "Right"
     hand = body.end(f"mixamorig:{S}Hand")
     fore = body.end(f"mixamorig:{S}ForeArm")
@@ -833,7 +833,7 @@ def watch(body, side, case_r, case_h, strap_w, strap_role="dark", shape="round",
     top = path[np.argmax((path - frame.o) @ frame.m[:, 0])]
     pin = top
     # the case: its face out of the back of the wrist, 3 o'clock (the
-    # crown) towards the fingers
+    # crown) toward the fingers
     fr = Frame(top + frame.m[:, 0] * (case_h / 2 + strap_t / 2), frame.m[:, 2], np.cross(frame.m[:, 0], frame.m[:, 2]), frame.m[:, 0])
     if shape == "round":
         v, f = cylinder(case_r, case_h, 28)

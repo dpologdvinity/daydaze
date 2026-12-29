@@ -87,7 +87,7 @@ if opts.get("all") == "1":
     # every body vertex, not just the masked ones: cloth well clear of the
     # skin can still fold away from it
     covered = np.arange(n)
-# zmin=1.15 looks only at the torso above the waist (metres, Blender space)
+# zmin=1.15 looks only at the torso above the waist (meters, Blender space)
 zmin = float(opts.get("zmin", -9))
 zmax = float(opts.get("zmax", 9))  # 1.45 leaves out the neck, which shows above a collar
 rest_z = base.reshape(-1, 3)[covered][:, 2]
@@ -200,8 +200,8 @@ def setup_render():
 def seen(height):
     """Skin pixels showing in the current pose, summed over five views of the
     legs (behind, behind each side, each side) in a 360 px orthographic frame
-    one metre across, centered `height` metres up. Only the legs' band is
-    judged (a quarter to three quarters of a metre either side of `height`), so shoes, a swinging hand and the hip do not count."""
+    one meter across, centered `height` meters up. Only the legs' band is
+    judged (a quarter to three quarters of a meter either side of `height`), so shoes, a swinging hand and the hip do not count."""
     from mathutils import Vector
 
     setup_render()

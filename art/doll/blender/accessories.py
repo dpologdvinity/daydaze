@@ -13,7 +13,7 @@ and knots, which is all a belt or scarf is. The textures are downloaded
 
 Objects are named Belt_<id> and Scarf_<id> and become belt-<id>[-m].glb and
 scarf-<id>[-m].glb. Their cloth is one material named for its feel (leather,
-silk, knit) with a grey detail map the client tints with the chosen color;
+silk, knit) with a gray detail map the client tints with the chosen color;
 buckles, rings, studs and chains are "hardware-gold" or "hardware-silver",
 which the client keeps metal.
 
@@ -53,7 +53,7 @@ SCARVES = ("knit-scarf", "infinity-scarf", "neckerchief", "skinny-scarf", "wrap-
 
 
 def cloth(name, texture, contrast):
-    """The tinted cloth: a grey detail map from a downloaded texture."""
+    """The tinted cloth: a gray detail map from a downloaded texture."""
     m = bpy.data.materials.get(name)
     if m is None:
         img = proxies.detail_texture(f"wardrobe-props/{texture}", 256, contrast=contrast)
@@ -76,7 +76,7 @@ def hardware(metal):
     return m
 
 
-# feel -> (texture under wardrobe-props/, contrast of the grey detail map).
+# feel -> (texture under wardrobe-props/, contrast of the gray detail map).
 FEELS = {
     "leather": ("leather.jpg", 0.12),
     "silk": ("silk.jpg", 0.05),
@@ -122,7 +122,7 @@ def strip(m, path, ups, height, thickness, role="fabric", closed=True, pin=None,
 
 
 def ribbon(path, ups, facing, height, thickness, closed):
-    """band()'s rounded strip, its thickness side turned towards `facing`."""
+    """band()'s rounded strip, its thickness side turned toward `facing`."""
     path = np.asarray(path, dtype=float)
     tang = np.roll(path, -1, 0) - np.roll(path, 1, 0) if closed else np.gradient(path, axis=0)
     ups = np.array([unit(u) for u in ups])
@@ -159,7 +159,7 @@ def lay_down(body, start, length, clear, step=0.01, lean=(0.0, 0.0)):
     down = unit(np.array([lean[0], lean[1], -1.0]))
     while len(pts) * step < length:
         p = body.outside(pts[-1] + down * step, clear)
-        # forward is -y: no more than 0.2 step back towards the body
+        # forward is -y: no more than 0.2 step back toward the body
         p[1] = min(p[1], pts[-1][1] + 0.2 * step)
         pts.append(p)
     return smooth_open(pts, 4)
@@ -176,7 +176,7 @@ def facing_of(body, path):
 
 def lying(frame, path, angle):
     """Across a band round the neck, tipped `angle` radians from straight up
-    towards outward, so it lies on the shoulders instead of standing."""
+    toward outward, so it lies on the shoulders instead of standing."""
     axis = frame.m[:, 2]
     rad = jewelry.radial(frame, path)
     # the band's top edge (+ups) sits in against the neck, its lower edge
@@ -272,7 +272,7 @@ def belt_band(body, lift, height, thickness, gap=0.0, extra=OVER_HIPS):
 
 
 def tongue(body, frame, path, i, height, thickness, length=0.07):
-    """The belt's free end, laid over the strap past the buckle towards her
+    """The belt's free end, laid over the strap past the buckle toward her
     left (+x), its tip rounded off."""
     m = Mesh()
     n = len(path)
@@ -427,7 +427,7 @@ def neck_loop(body, lift, extra, count=96, drop=0.0):
 
 
 def loop_strip(m, body, frame, path, height, thickness, angle=0.9):
-    """A band round the neck, lying `angle` radians over towards the
+    """A band round the neck, lying `angle` radians over toward the
     shoulders."""
     ups = lying(frame, path, angle)
     up = frame.m[:, 2]

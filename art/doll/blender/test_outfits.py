@@ -106,7 +106,7 @@ assert (np.abs(held - base).sum(axis=1) <= [0.0, 0.1 + 1e-9, 1.0]).all(), f"comb
 
 
 def ball(name, radius, keys=True):
-    """A sphere standing in for the body or a garment, centred at 1.2 m."""
+    """A sphere standing in for the body or a garment, centered at 1.2 m."""
     bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(0, 0, 1.2))
     ob = bpy.context.active_object
     bpy.ops.object.transform_apply(location=True)

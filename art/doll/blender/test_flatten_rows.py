@@ -1,4 +1,4 @@
-"""Self-check for proxies.flatten_rows: a painted highlight band is levelled.
+"""Self-check for proxies.flatten_rows: a painted highlight band is leveled.
 
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/test_flatten_rows.py
 

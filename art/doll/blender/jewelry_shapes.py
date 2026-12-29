@@ -136,7 +136,7 @@ class Frame:
 
     @staticmethod
     def of(origin, z, up):
-        """A frame whose z is `z` and whose y leans towards `up`."""
+        """A frame whose z is `z` and whose y leans toward `up`."""
         z = unit(z)
         x = unit(np.cross(up, z))
         return Frame(origin, x, np.cross(z, x), z)
@@ -256,7 +256,7 @@ def cylinder(r, h, seg=16, sx=1.0, sy=1.0):
 
 def slab(outline, thickness, bevel=None):
     """A flat shape cut from `outline` (2D, counter-clockwise) with rounded
-    edges, lying in the xy plane, its faces towards +z and -z."""
+    edges, lying in the xy plane, its faces toward +z and -z."""
     outline = np.asarray(outline, dtype=float)
     bevel = thickness * 0.35 if bevel is None else bevel
     n = len(outline)

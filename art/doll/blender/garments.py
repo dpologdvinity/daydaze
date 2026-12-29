@@ -17,14 +17,14 @@ it:
 - "texture": a texture of our own (under src/) instead of the proxy's: the
   pieces no free download has (a barong, a varsity jacket...) are a free
   proxy repainted by Meshy's retexture on the proxy's own UVs.
-- "contrast": how far the detail map's grey may spread (proxies.
+- "contrast": how far the detail map's gray may spread (proxies.
   detail_texture; 0.35 by default): more for faint white-on-white work
   such as the barong's embroidery.
 - "fit": the garment whose body tuck key this one shares: a repainted proxy
   has the very same cloth, so a second key would only repeat the first
   (garmentAsset in src/game/avatar/wardrobe.ts maps it on the client).
 
-The proxy's own texture becomes a grey detail map the chosen color tints;
+The proxy's own texture becomes a gray detail map the chosen color tints;
 the few community proxies that ship without one are plain cloth.
 doll_outfits.build does the layering (snug weights, outerwear clearance and
 the body's cover masks) the same way for these as for its own garments.
@@ -43,7 +43,7 @@ import proxies
 
 # The garment catalog (see the module docstring for its fields).
 SOURCES = Path(__file__).parent / "src" / "garments.json"
-# metres: cloth this near the skin takes the skin's bone weights
+# meters: cloth this near the skin takes the skin's bone weights
 # (proxies.snug_weights). doll_outfits.SNUG's 3 cm leaves a roomy top's
 # folds on the proxy's own weights; pressed under a jacket (layer), they then
 # swing out through its sleeves in a pose. Tops follow the skin out to 8 cm,

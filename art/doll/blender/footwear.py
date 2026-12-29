@@ -20,7 +20,7 @@ import proxies
 SOURCES = Path(__file__).parent / "src" / "footwear.json"
 # Styles that leave the foot visible: the foot is not tucked toward the axis.
 OPEN = {"flip-flops", "gladiator-sandals", "slingback-heels"}
-LOW_TOE = 0.01  # metres a toe box must sit under the toe joint to lower the foot's axis (tuck_foot)
+LOW_TOE = 0.01  # meters a toe box must sit under the toe joint to lower the foot's axis (tuck_foot)
 
 
 def closed(name):

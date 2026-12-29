@@ -1,11 +1,20 @@
 // Derive a bounded-texture GLB while retaining source geometry and material data.
 // Usage: node art/doll/hair-texture-variant.mjs input.glb output.glb 1024|2048
+//
+// Where it fits: an optional step after scripts/optimize-doll.sh. It shrinks
+// only the embedded textures of a (meshopt-compressed) hair GLB to at most
+// `limit` px, rewriting buffer-view offsets so geometry, morphs and materials
+// stay byte-for-byte. `textureVariant` is also imported by the self-check,
+// hair-texture-variant.test.mjs. It refuses anything it cannot vouch for:
+// unknown glTF extensions, linked or non-8-bit images, color-profile
+// metadata, extra chunks. The output file is created with flag "wx" so an
+// existing file is never overwritten.
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
-// These extensions use ordinary glTF references, except meshopt which carries
+// The glTF extensions this script understands. They use ordinary glTF references, except meshopt which carries
 // a byte range explicitly remapped below. Reject unknown extension layouts.
 const SUPPORTED = new Set([
   "EXT_meshopt_compression",
@@ -17,6 +26,8 @@ const SUPPORTED = new Set([
   "KHR_materials_unlit",
   "KHR_texture_transform",
 ]);
+// Throws on any extension outside SUPPORTED, or one in a location the byte
+// remapping below does not know how to move.
 function checkExtensions(node, path = "") {
   if (!node || typeof node !== "object") return;
   if (node.extensions)
@@ -39,6 +50,8 @@ function checkExtensions(node, path = "") {
   for (const [key, value] of Object.entries(node))
     if (key !== "extras") checkExtensions(value, path ? `${path}/${key}` : key);
 }
+// Throws when a PNG carries gamma, chromaticity or ICC/sRGB chunks: resizing
+// would drop them and change the color the renderer decodes.
 function checkPngColorChunks(bytes) {
   for (let at = 8; at + 12 <= bytes.length;) {
     const size = bytes.readUInt32BE(at),
@@ -52,7 +65,8 @@ function checkPngColorChunks(bytes) {
   throw new Error("Incomplete PNG");
 }
 
-// `ignoreColorMetadata`: accept PNG gamma/ICC/sRGB tags (they are dropped on
+// Returns the GLB (a Buffer) with each embedded image resized to fit within
+// `limit` px. `ignoreColorMetadata`: accept PNG gamma/ICC/sRGB tags (they are dropped on
 // resample). Safe for glTF, whose loaders decode with no color conversion
 // and fix the color space by the material slot; the batch script sets it.
 export async function textureVariant(input, limit, ignoreColorMetadata = false) {

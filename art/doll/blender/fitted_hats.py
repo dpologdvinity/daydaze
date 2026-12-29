@@ -18,7 +18,7 @@ import proxies
 ROOT = Path(proxies.ASSETS) / "wardrobe-props"
 # id -> (source file, texture files in material-slot order (empty: reuse the
 # model's own base-color image), size, clearance). size is the hat's crown width
-# as a multiple of the head's width; clearance is metres the hat sits above the
+# as a multiple of the head's width; clearance is meters the hat sits above the
 # scalp's top so it does not clip the skin.
 HATS = {
     "beret": ("beret.fbx", ["beret.png"], 0.90, 0.020),

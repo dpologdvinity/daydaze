@@ -365,7 +365,7 @@ def scale_strands(ob, ctx, double, style=None):
             spec.update(piece=piece, eye=i, size=size, rise=rise, fan=fan)
             specs.append(spec)
         strands.append((i, x_root, specs))
-    # clumps: neighbours along each lid in groups of 3 to 5 pull their tips
+    # clumps: neighbors along each lid in groups of 3 to 5 pull their tips
     # 30% toward the group's mean tip
     cluster_rng = np.random.default_rng(23)
     for i in (0, 1):

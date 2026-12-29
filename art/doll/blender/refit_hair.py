@@ -12,8 +12,8 @@ For every style in STYLES this module
     ours; otherwise the hair's own crown is, a little larger than our skull,
     so it sits like a wig. `scale`, `offset`, `turn` and `tilt` nudge the fit,
   * pushes any vertex that ended up inside the skin back out,
-  * greys each texture so the client can tint it with look.hairColor (and
-    floods the colour of opaque texels into the transparent ones, so no
+  * grays each texture so the client can tint it with look.hairColor (and
+    floods the color of opaque texels into the transparent ones, so no
     stray fringe rings the strand cards),
   * keeps the full sculpt by default; explicit budgets can make a separate
     distant model (optimize-doll.sh normally makes the -lo twin),
@@ -48,7 +48,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   src:    the download folder under DOWNLOADS (its extracted/scene.gltf)
 #   head:   name fragment of the model's own head mesh, to fit by (and drop)
 #   row:    select the mannequin under the hair from a collection of heads
-#   shift:  metres added to the fitted reference head points
+#   shift:  meters added to the fitted reference head points
 #   ref:    name fragments of kept meshes to fit by instead (a scalp cap
 #           that hugs the skull it was made on)
 #   keep:   name fragments of the meshes to keep (default: every other mesh)
@@ -67,7 +67,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #   drop:   name fragments of meshes or materials to leave out (a mannequin's
 #           eyes, a stray backdrop card)
 #   cap:    name fragments of scalp-cap meshes: a matte, opaque material
-#   scale:  multiplies the fitted size; offset: metres (x right, y back, z up)
+#   scale:  multiplies the fitted size; offset: meters (x right, y back, z up)
 #   turn:   degrees about the vertical before fitting (a model facing +y: 180)
 #   tilt:   degrees about the left-right axis (positive tips the crown back)
 #   tris:   explicit triangle budget, e.g. for a separate distant build
@@ -77,7 +77,7 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           (ribbons.py), its kept rows `widen` times as wide, a tube every
 #           `sides`-th column; runs before `thin`, which then drops whole strands
 #   swing:  offset from the head joint where a tail starts to sway (pony bone)
-#   bend:   (metres below the crown, degrees): hair hanging below that height
+#   bend:   (meters below the crown, degrees): hair hanging below that height
 #           swings back about it by up to that angle, so tails cut for a
 #           slimmer body fall behind our shoulders instead of through them
 #   grow:   for a model without a head or ref, how much wider than our crown
@@ -309,7 +309,7 @@ STYLES: dict[str, dict] = {
 # Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
 ALPHA_LEVELS = 15  # alpha steps kept per atlas (see grey_atlas)
-# the band of the crown that fits a model to our head, metres from the top
+# the band of the crown that fits a model to our head, meters from the top
 CROWN = 0.07
 
 
@@ -337,9 +337,9 @@ def head_box(ctx):
 
 def grey_atlas(px, name, solid_mask=None):
     """A strand atlas the client can tint: luminance only, brightened to a
-    steady mean, with the colour of the transparent texels flooded in from
-    the opaque ones. Filtering mixes a texel with its neighbours, so a
-    transparent neighbour's stray colour (white, usually) would otherwise
+    steady mean, with the color of the transparent texels flooded in from
+    the opaque ones. Filtering mixes a texel with its neighbors, so a
+    transparent neighbor's stray color (white, usually) would otherwise
     ring every card and glitter against dark hair."""
     rgb, a = px[..., :3], px[..., 3]
     # 16 alpha levels: webp stores alpha losslessly, and fine strand edges at
@@ -351,7 +351,7 @@ def grey_atlas(px, name, solid_mask=None):
     solid = a > 0.5
     if solid.any():
         lum = np.clip(lum * (0.8 / max(float(lum[solid].mean()), 0.05)), 0, 1)
-    # flood: repeatedly spread the colour of opaque texels into empty ones
+    # flood: repeatedly spread the color of opaque texels into empty ones
     # (np.roll wraps at the borders, which is fine for an atlas with a margin)
     filled = solid.copy()
     col = np.where(solid, lum, 0.0)
@@ -568,7 +568,7 @@ def _maps(material):
 
 def _pixels(img, size=1024):
     """An image's RGBA texels, top row last, shrunk to at most `size` square
-    (the client loads hair at 1024 px, and greying a 4K atlas takes minutes)."""
+    (the client loads hair at 1024 px, and graying a 4K atlas takes minutes)."""
     if size is not None and max(img.size) > size:
         w, h = img.size
         img.scale(max(1, w * size // max(w, h)), max(1, h * size // max(w, h)))
@@ -755,7 +755,7 @@ def ease_crown(ctx, co, ease):
 
 def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
     """Shortens a fringe that hangs over the eyes: hair in front of the eyes
-    from `top` metres over their middle down to `reach` under it is squeezed
+    from `top` meters over their middle down to `reach` under it is squeezed
     up into `top` .. `clear` over their middle, so the bangs stop above the
     eyes and keep their shape. It fades out past the outer eye corners (side
     locks keep their length) and below the squeezed band everything in front
@@ -775,7 +775,7 @@ def shorten_fringe(ctx, co, top, clear=0.016, reach=0.05):
 
 
 def bend(ctx, co, below, degrees):
-    """Swings hair hanging more than `below` metres under the crown back
+    """Swings hair hanging more than `below` meters under the crown back
     about that height, easing in over 6 cm so the fall stays smooth."""
     top = head_points(ctx)[:, 2].max()
     pivot_z = top - below

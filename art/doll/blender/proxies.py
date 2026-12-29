@@ -7,7 +7,7 @@ deltas, makes hair and clothes follow every body slider and pose for free.
 
 A library module for headless Blender, imported by build_doll.py and most
 other scripts here (hair, garments, footwear, eyewear). `build` is the main
-entry; `detail_texture` and `textured` make the grey tintable materials.
+entry; `detail_texture` and `textured` make the gray tintable materials.
 The .mhclo/.obj sources come from fetch_makehuman.sh and fetch_footwear.py
 into .cache/mhassets/.
 """
@@ -118,7 +118,7 @@ def snug_weights(ctx, verts, weights, reach, reference=None):
     A proxy's own weights blend three base vertices' weights, so in a pose
     the cloth slides a centimeter or two off the skin it covers (a jacket
     chest buckles over the pecs and the skin shows through). Within `reach`
-    metres of the skin a vertex takes the weights of the skin around its
+    meters of the skin a vertex takes the weights of the skin around its
     nearest point (inverse distance over three vertices), fading back to its
     own weights by `reach`, so loose hems and skirts keep theirs."""
     skin = np.array(sorted({i for f in ctx.FACES["body"] for i in f}))
@@ -145,7 +145,7 @@ def build(ctx, name, rel_path, mat, snug=0.0, ratio=1.0, fit_delta=None, skin=No
     """One proxy as a skinned, shape-keyed Blender object.
 
     ctx carries the doll's P, W, BONES, KEYS (MakeHuman space) and its
-    to_blender and new_object helpers. `snug` (metres) makes cloth within
+    to_blender and new_object helpers. `snug` (meters) makes cloth within
     that reach of the skin follow it (snug_weights); 0 keeps the proxy's own.
     `ratio` < 1 decimates a proxy denser than it needs to be.
     `fit_delta` is a MakeHuman pose target for proxies authored on bent feet.
@@ -218,7 +218,7 @@ def attach(ctx, ob, weights, keys):
 def flatten_rows(lum, solid):
     """Divides out each row's average brightness, so a highlight band painted
     across a hair texture (one light stripe all the way round) can't show on
-    the head as a pale patch once the colour tints it. Rows barely covered by
+    the head as a pale patch once the color tints it. Rows barely covered by
     strands (the ragged tips) take the nearest well covered row's average.
     `lum`, `solid`: (rows, columns) brightness and opaque-texel mask."""
     covered = solid.sum(1)
@@ -262,10 +262,10 @@ def flatten_light(lum, radius, spread=None):
 
 def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=None, flat_rows=False):
     """Loads a proxy texture, shrinks it and (unless keep_colour) turns it
-    into a light grey detail map the client tints with the chosen colour.
+    into a light gray detail map the client tints with the chosen color.
     `blank`: (u, v, radius) circles, v from the image's top, painted over
-    with the ring of colour around them (a printed logo, say).
-    `contrast`: the most the grey may spread (standard deviation of its log),
+    with the ring of color around them (a printed logo, say).
+    `contrast`: the most the gray may spread (standard deviation of its log),
     so a near-black or two-tone texture doesn't tint into patches.
     `flat_rows`: also level each row's brightness (flatten_rows)."""
     img = bpy.data.images.load(os.path.join(ASSETS, rel_path))
@@ -293,7 +293,7 @@ def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=No
             w = img.size[0]
             lum = flatten_rows(lum.reshape(-1, w), solid.reshape(-1, w)).ravel()
         mean = lum[solid].mean() if solid.any() else lum.mean()
-        # center the shading on 0.85 so the tint reads at its true colour
+        # center the shading on 0.85 so the tint reads at its true color
         g = np.clip(lum * (0.85 / max(mean, 1e-3)), 0, 1)
         if contrast is not None:
             # in log space, about the (geometric) mean: shading stays relative

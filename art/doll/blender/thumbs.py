@@ -63,7 +63,7 @@ PRESETS = {
     "face": ["oval", "round", "heart", "square", "diamond"],
 }
 FIGURES = ["classic", "curvy", "slim", "athletic", "plus"]
-# Outfit tiles: outfit id -> (garment files, shoes, linear colour); ids match OUTFITS in
+# Outfit tiles: outfit id -> (garment files, shoes, linear color); ids match OUTFITS in
 # src/game/avatar/look.ts, and the garments its OUTFIT_WEAR in src/game/avatar/wardrobe.ts
 OUTFITS = {
     "flares": (["top-sport-crop", "bottom-flares"], "sneakers", (0.02, 0.6, 0.55, 1)),
@@ -88,7 +88,7 @@ HAIR_COLOUR = (0.035, 0.014, 0.008, 1)  # linear: dark brown
 
 def reset():
     """Starts a fresh scene: Eevee, 256 px transparent PNG output, a soft
-    purple-grey world and three area lights (key, fill, rim) aimed at the head."""
+    purple-gray world and three area lights (key, fill, rim) aimed at the head."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     try:
@@ -132,7 +132,7 @@ CLOTH = (0.75, 0.2, 0.45, 1)
 
 def load(*parts):
     """Imports the parts and recolours them by object: skin, hair, cloth.
-    glTF import renames materials, so colours go on fresh ones per object."""
+    glTF import renames materials, so colors go on fresh ones per object."""
     for p in parts:
         bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, p + ".glb"))
     for ob in bpy.data.objects:
@@ -152,7 +152,7 @@ def load(*parts):
                     continue
                 tint = roots_colour if old and re.search(r"_roots_cap(?:\.\d+)?$", old.name) else HAIR_COLOUR
                 mat = paint(ob, tint, 0.75)
-                # the tile's sun turns glossy strands grey at grazing angles
+                # the tile's sun turns glossy strands gray at grazing angles
                 spec = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
                 spec.inputs["Specular IOR Level"].default_value = 0.2
                 nodes = old.node_tree.nodes if old and old.use_nodes else []

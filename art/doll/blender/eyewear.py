@@ -52,7 +52,7 @@ def texture_alpha(folder, color=False):
     w, h = image.size
     pixels = np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4)
     # These two sources paint their frames green or blue and their lenses
-    # neutral grey. Their alpha channels do not distinguish the two parts.
+    # neutral gray. Their alpha channels do not distinguish the two parts.
     alpha = (np.ptp(pixels[..., :3], axis=2) > 0.08).astype(np.float32) if color else pixels[..., 3]
     bpy.data.images.remove(image)
     return alpha

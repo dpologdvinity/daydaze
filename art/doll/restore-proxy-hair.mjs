@@ -2,10 +2,20 @@
 // The fitted positions, UVs, skin weights and morphs stay byte-for-byte intact.
 // Usage: node art/doll/restore-proxy-hair.mjs <style> <source-folder> <glb>...
 // A source geometry count mismatch requires a Blender rebuild first.
+//
+// Where it fits: a post-processing step after build_doll.py and
+// scripts/optimize-doll.sh for MakeHuman proxy and community hair (the PROXY
+// table in blender/doll_hair.py). Run from the repo root with Node (sharp is a
+// project dependency); it rewrites each GLB in place, swapping the grayed
+// material for the proxy's own diffuse, normal, occlusion and specular maps,
+// stored as WebP, plus hair_source_* extras for the client's runtime dye.
+// Sibling of restore-gltf-hair.mjs, which does the same for Sketchfab glTF hair.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import sharp from "sharp";
 
+// argv: the style id, the unpacked MakeHuman proxy folder, then the GLBs
+// (hair-<style>[-m][-lo].glb) to patch.
 const [style, folder, ...files] = process.argv.slice(2);
 if (!style || !folder || !files.length) {
   throw new Error("Expected style, MakeHuman source folder and fitted GLBs");
@@ -31,17 +41,21 @@ const objectName = /^obj_file\s+(.+)$/m.exec(proxy)?.[1]?.trim();
 if (!materialName || !objectName) throw new Error("Incomplete MakeHuman proxy");
 const material = readFileSync(join(folder, materialName), "utf8");
 const obj = readFileSync(join(folder, objectName), "utf8");
+// Triangles the proxy's .obj authors: a fitted near model must match exactly.
 const triangles = obj.split("\n").reduce((sum, line) => {
   return (
     sum + (line.startsWith("f ") ? line.trim().split(/\s+/).length - 3 : 0)
   );
 }, 0);
+// The .mhmat settings (diffuseTexture, normalmap, shininess, ...) by key.
 const properties = new Map(
   material.split("\n").flatMap((line) => {
     const match = /^(\w+)\s+(.+)$/.exec(line.trim());
     return match ? [[match[1], match[2]]] : [];
   }),
 );
+// Loads the proxy's map for `role` (diffuse, normalmap, aomap, specularmap),
+// re-encoded as WebP, or null when the material names none.
 const source = async (role) => {
   const name = properties.get(role + "Texture");
   if (!name) return null;
@@ -60,6 +74,7 @@ const source = async (role) => {
     metadata: { ...metadata, format: "webp" },
   };
 };
+// The diffuse is required; the other maps are optional.
 const base = await source("diffuse");
 if (!base) throw new Error("Missing source diffuse map");
 const normal = await source("normalmap");
@@ -100,6 +115,7 @@ const sourceColor =
     )
     .join("");
 
+// Patch each GLB in place (see the header).
 for (const file of files) {
   const input = readFileSync(file);
   if (input.readUInt32LE(0) !== 0x46546c67) throw new Error("Expected GLB");
@@ -129,6 +145,7 @@ for (const file of files) {
   }
   const pieces = [bin];
   let length = bin.length;
+  // Embeds a map (or finds the same embedded one) and returns its texture index.
   const insert = (map) => {
     // Reuse identical embedded images, including on repeat runs.
     const existing = json.textures.findIndex((texture) => {
@@ -176,6 +193,7 @@ for (const file of files) {
       }) - 1
     );
   };
+  // Distant twins keep a 128 px diffuse only.
   const diffuse = far
     ? {
         ...base,

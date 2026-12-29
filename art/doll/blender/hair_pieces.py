@@ -63,7 +63,7 @@ def jaw(width, radius, thick, n=24, arc=0.62):
     verts, faces = [], []
     for r in (radius, radius + thick):
         for x in xs:
-            # tapering towards the ends, like a claw clip's comb
+            # tapering toward the ends, like a claw clip's comb
             taper = 1 - 0.35 * (2 * abs(x) / width) ** 2
             for a in t:
                 verts.append([x, r * taper * math.sin(a), r * taper * (math.cos(a) - 1)])

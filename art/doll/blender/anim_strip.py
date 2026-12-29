@@ -73,7 +73,7 @@ sc.display.shading.color_type = "OBJECT"
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 sc.collection.objects.link(cam)
 cam.data.type = "ORTHO"
-# chest=1: close on the torso, skin tan against grey cloth, to spot skin
+# chest=1: close on the torso, skin tan against gray cloth, to spot skin
 # showing through a garment
 cam.data.ortho_scale = 0.8 if chest else 2.1
 if chest:

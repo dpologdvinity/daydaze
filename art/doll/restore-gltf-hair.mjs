@@ -3,16 +3,27 @@
 // Usage: node art/doll/restore-gltf-hair.mjs source.gltf old=source[,old=source] hair.glb ...
 // The exact source triangle count and required texture UV attributes are
 // checked on near models. Distant twins retain a 128 px diffuse.
+//
+// Where it fits: a post-processing step after build_doll.py and
+// scripts/optimize-doll.sh, run from the repo root with Node (sharp is a
+// project dependency). It rewrites each GLB in place. `old=source` pairs name
+// the fitted material (hair_<style>) and the source glTF material whose
+// textures replace it. The replacement material is renamed hair_original_<style>
+// and carries hair_source_luminance/_color extras, which the client's runtime
+// dye reads (mirroring refit_hair.set_source_luminance).
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve, basename } from "node:path";
 import sharp from "sharp";
 
+// argv: the source .gltf, the "fitted=source" material pairs, then the GLBs to patch.
 const [sourceFile, mappings, ...files] = process.argv.slice(2);
 if (!sourceFile || !mappings || !files.length)
   throw new Error(
     "Expected source glTF, fitted=source material names and GLBs",
   );
 const source = JSON.parse(readFileSync(sourceFile, "utf8"));
+// One binding per pair: the fitted material's name, the authored material and
+// its authored triangle count (compared with the fitted model's later).
 const bindings = mappings.split(",").map((pair) => {
   const [fitted, name] = pair.split("=");
   const index = source.materials.findIndex((m) => m.name === name);
@@ -23,7 +34,10 @@ const bindings = mappings.split(",").map((pair) => {
     .reduce((sum, p) => sum + source.accessors[p.indices].count / 3, 0);
   return { fitted, material: source.materials[index], triangles };
 });
+// Source images are read once and shared by every GLB patched in this run.
 const imageCache = new Map();
+// The external PNG or JPEG file behind a source texture (embedded or other
+// formats are refused: the bytes are copied into the GLB untouched).
 async function imageFor(textureIndex) {
   const texture = source.textures[textureIndex];
   if (imageCache.has(texture.source)) return imageCache.get(texture.source);
@@ -39,10 +53,13 @@ async function imageFor(textureIndex) {
   imageCache.set(texture.source, result);
   return result;
 }
+// sRGB byte -> linear value, for averaging colors in linear light.
 const linear = Array.from({ length: 256 }, (_, byte) => {
   const c = byte / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 });
+// The mean base color (alpha-weighted unless the material is OPAQUE) as a
+// linear luminance and an sRGB hex color: the extras the client dyes by.
 async function dyeMetadata(image, opaque) {
   const rgba = await sharp(image.bytes).ensureAlpha().raw().toBuffer();
   const rgb = [0, 0, 0];
@@ -78,6 +95,8 @@ for (const binding of bindings) {
     (binding.material.alphaMode ?? "OPAQUE") === "OPAQUE",
   );
 }
+// Patch each GLB: parse its JSON and binary chunks, append the original images
+// to the binary, swap the material and write the file back.
 for (const file of files) {
   const input = readFileSync(file);
   if (input.readUInt32LE(0) !== 0x46546c67) throw new Error("Expected GLB");
@@ -87,9 +106,12 @@ for (const file of files) {
     28 + jsonLength,
     28 + jsonLength + gltf.buffers[0].byteLength,
   );
+  // Distant twins (-lo) keep only a 128 px diffuse: no normal, ORM or emissive maps.
   const far = file.endsWith("-lo.glb");
   const pieces = [bin];
   let length = bin.length;
+  // Copies one source texture into this GLB (image, sampler, texture) and
+  // returns the textureInfo that points at it. Appended chunks stay 4-byte aligned.
   async function transfer(textureInfo, diffuse = false) {
     const sourceTexture = source.textures[textureInfo.index];
     const image = await imageFor(textureInfo.index);
@@ -171,11 +193,13 @@ for (const file of files) {
       owner[key] = await transfer(info, key === "baseColorTexture");
     }
     gltf.materials[index] = original;
+    // The root-to-tip vertex shading is baked light the source already has.
     for (const p of primitives) delete p.attributes.COLOR_0;
     console.log(
       `${file}: ${fitted} ${count} triangles (${triangles} authored), ${material.name}`,
     );
   }
+  // Re-pack the GLB: header, JSON chunk (space padded), binary chunk (zero padded).
   pieces.push(Buffer.alloc((4 - (length % 4)) % 4));
   const binary = Buffer.concat(pieces);
   gltf.buffers[0].byteLength = binary.length;

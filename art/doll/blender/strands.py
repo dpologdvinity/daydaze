@@ -32,7 +32,7 @@ def strand_texture(size=(256, 1024), seed=3):
     u = np.linspace(-1, 1, w)[None, :]
     # the lock's body: opaque in the middle, feathering to the sides and tip
     # a narrow solid core, so a card's outer half is separate strands and
-    # neighbouring cards read as hair, not ribbons; it thins out from mid-length
+    # neighboring cards read as hair, not ribbons; it thins out from mid-length
     core = np.clip(1 - np.abs(u) ** 1.3, 0, 1) * np.clip((0.9 - v) / 0.45, 0, 1) ** 0.8
     alpha = np.clip(core * 1.15, 0, 1)
     # ragged roots: each column starts a little further along, so card roots
@@ -104,9 +104,9 @@ def build(
 ):
     """A strand-card hairstyle.
 
-    length: metres from root to tip (before gravity), wave: amplitude of a
-    slow S-wave (metres), curl: amplitude of tight spirals, volume: how far
-    the hair lifts off the scalp, part: the parting's x offset (metres).
+    length: meters from root to tip (before gravity), wave: amplitude of a
+    slow S-wave (meters), curl: amplitude of tight spirals, volume: how far
+    the hair lifts off the scalp, part: the parting's x offset (meters).
     tie: (y, z) offset from the head joint of a ponytail's tie, or (x, y, z)
     for one off to the side (a pigtail); every strand is combed flat over
     the scalp to it, then falls `length` as one tail, out the way the tie
@@ -194,7 +194,7 @@ def build(
         for k in range(1, over + 1):
             s = k / over
             p = root + (tie_at - root) * s
-            # hugging the skull, a little proud of it towards the band
+            # hugging the skull, a little proud of it toward the band
             pts.append(on_skull(p, 0.005 + 0.004 * lift + 0.006 * s * s))
         jitter = rng.normal(0, 1, 3) * np.array([1, 0.6, 1])
         d = tail_dir.copy()
@@ -229,7 +229,7 @@ def build(
         for k in range(1, segments + 1):
             t = k / segments
             pull = min(1.0, 0.2 + t * 2.2)
-            # the same bend per metre whatever the segment count
+            # the same bend per meter whatever the segment count
             keep = (1 - pull * 0.55) ** (10 / segments)
             d = d * keep + gravity * (1 - keep)
             d /= np.linalg.norm(d)
@@ -396,7 +396,7 @@ def comb_cap(ctx, ob, tie=None):
     co = np.array([v.co[:] for v in ob.data.vertices])
     top = co[:, 2].max()
     if tie is None:
-        # the whorl sits on top of the head, a little towards the back (+y)
+        # the whorl sits on top of the head, a little toward the back (+y)
         whorl = np.array([head[0], head[1] + 0.035, top])
         d = co - whorl
         polar = np.arctan2(np.hypot(d[:, 0], d[:, 1]), -d[:, 2] + 0.06)

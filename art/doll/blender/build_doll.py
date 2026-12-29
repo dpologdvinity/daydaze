@@ -229,7 +229,7 @@ def _centre(group):
 
 
 def _falloff(points, centre, radius):
-    """1 at the centre easing to 0 at `radius` (MakeHuman decimetres)."""
+    """1 at the center easing to 0 at `radius` (MakeHuman decimetres)."""
     d = np.linalg.norm(points - centre, axis=1) / radius
     t = np.clip(1 - d, 0, 1)
     return t * t * (3 - 2 * t)
@@ -592,10 +592,10 @@ def foot_pose(path):
         delta[select] = delta[select] @ TURN[f"mixamorig:{side}Foot"].T
     return delta
 
-# MakeHuman is Y-up in decimetres; Blender is Z-up in metres, front at -Y.
+# MakeHuman is Y-up in decimetres; Blender is Z-up in meters, front at -Y.
 _body_y = P[sorted({i for f in FACES["body"] for i in f})][:, 1]
 GROUND = _body_y.min()
-# metres, barefoot; heels add about 7 cm
+# meters, barefoot; heels add about 7 cm
 # (the doll is shaped barefoot at this height before shoes add theirs)
 HEIGHT = 1.78 if SEX == "male" else 1.66
 SCALE = HEIGHT / (_body_y.max() - GROUND)
@@ -650,7 +650,7 @@ def new_object(name, verts, faces, mat_slots=()):
     return ob
 
 
-# Distinct colours keep glTF optimisers from merging the materials into one;
+# Distinct colors keep glTF optimizers from merging the materials into one;
 # the client swaps every material by name anyway.
 COLOURS = {
     "skin": (0.8, 0.6, 0.5, 1),
@@ -661,7 +661,7 @@ COLOURS = {
 
 
 def material(name):
-    """The material called `name`, created on first use (COLOURS gives some a
+    """The material called `name`, created on first use (COLORS gives some a
     base color)."""
     m = bpy.data.materials.get(name)
     if m is None:
@@ -863,7 +863,7 @@ def to_canvas(p, rect):
 
 
 def raster(ob, values):
-    """Rasterises per-vertex values over the front-of-face UVs."""
+    """Rasterizes per-vertex values over the front-of-face UVs."""
     img = np.zeros((MASK_RES, MASK_RES))
     me = ob.data
     uvl = me.uv_layers.active.data
@@ -1131,7 +1131,7 @@ def export(rig, objects, name):
         export_extras=True,
         export_animations=False,
         export_materials="EXPORT",
-        # hair carries root-to-tip shading as vertex colours
+        # hair carries root-to-tip shading as vertex colors
         export_vertex_color="ACTIVE",
     )
 
@@ -1243,7 +1243,7 @@ def main():
         for key in ("deleted", "src", "layer_shade"):
             if key in ob:
                 del ob[key]
-    # on the body, not the rig: optimisers flatten the rig node away
+    # on the body, not the rig: optimizers flatten the rig node away
     body["doll"] = json.dumps(meta)
     os.makedirs(OUT_DIR, exist_ok=True)
     if not hair_only and not detail_only:

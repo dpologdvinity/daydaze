@@ -6,7 +6,7 @@
 Each name is a hair part build_doll.py wrote to .cache/out (hair-<name>.glb,
 hair-<name>-m.glb for the man). For each one this writes <out dir>/<name>.png:
 one row per head and skin tone, the columns front, side, back and a
-three-quarter close-up, the hair tinted like the client tints it (the grey
+three-quarter close-up, the hair tinted like the client tints it (the gray
 atlas times the root-to-tip vertex shading times look.hairColor).
 
 Keys: sexes=f,m (which heads), skins=light,medium,deep, views=front,side,back,close
@@ -122,7 +122,7 @@ def paint_skin(color):
 
 
 def tint(objects):
-    """Multiplies each hair material's colour (its atlas and root-to-tip
+    """Multiplies each hair material's color (its atlas and root-to-tip
     vertex shading, as imported) by the hair color, as the client does."""
     for ob in objects:
         if ob.type != "MESH":
