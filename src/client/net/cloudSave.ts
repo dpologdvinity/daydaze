@@ -231,7 +231,9 @@ export function useCloudSave(
           const samePlayer = sameSaveIdentity(current, loaded);
           const localPantry =
             samePlayer &&
-            (missingCookingRuns(current.cooking, loaded.cooking) ||
+            ((current.garden.arrangedBouquet &&
+              !loaded.garden.arrangedBouquet) ||
+              missingCookingRuns(current.cooking, loaded.cooking) ||
               missingCraftRuns(current.crafts, loaded.crafts))
               ? mergeHobbyUpload(loaded, current, false)
               : null;
@@ -282,7 +284,9 @@ export function useCloudSave(
       const current = latestSaveRef.current;
       const needsPantry =
         !!confirmed.current &&
-        (missingCookingRuns(current.cooking, confirmed.current.cooking) ||
+        ((current.garden.arrangedBouquet &&
+          !confirmed.current.garden.arrangedBouquet) ||
+          missingCookingRuns(current.cooking, confirmed.current.cooking) ||
           missingCraftRuns(current.crafts, confirmed.current.crafts));
       // Retry the complete project and its furniture grant with the ordinary save.
       const synced = confirmed.current;
