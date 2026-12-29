@@ -22,6 +22,7 @@ import {
   STREET_LOOP_IDS,
   PET_SOUND_IDS,
   VEHICLE_IMPACT_IDS,
+  VENDING_SOUND_IDS,
 } from "../src/audio/soundIds.ts";
 import { dockAction } from "./dock.ts";
 import {
@@ -825,6 +826,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,
     ...PET_SOUND_IDS,
+    ...VENDING_SOUND_IDS,
   ];
   await expect
     .poll(() => citySounds.every((id) => requests.includes(id)), {

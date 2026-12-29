@@ -244,3 +244,23 @@ test("hospital treatment preloads only for hospital visits", () => {
   assert.ok(soundsFor("hospital").includes("hospital-treatment"));
   assert.ok(!soundsFor("city").includes("hospital-treatment"));
 });
+
+test("vending cues preload in rooms with vending machines", () => {
+  for (const room of [
+    "city",
+    "market",
+    "arcade-bar",
+    "boardwalk-arcade",
+  ] as const) {
+    const sounds = soundsFor(room);
+    for (const id of [
+      "vending-button",
+      "vending-payment",
+      "vending-dispense",
+      "vending-error",
+    ] as const) {
+      assert.ok(sounds.includes(id), `${room} missing ${id}`);
+    }
+  }
+  assert.ok(!soundsFor("hospital").includes("vending-dispense"));
+});
