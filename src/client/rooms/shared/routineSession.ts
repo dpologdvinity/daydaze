@@ -78,20 +78,36 @@ export function createRoutineSession(
     if (s.phase !== "routine") return;
     const t = routineTime(now);
     const routine = closeOut(s.routine, t, program);
-    const missed: number[] = [];
-    routine.marks.forEach((m, i) => {
-      if (m !== s.routine.marks[i] && m === "miss") missed.push(i);
-    });
-    if (t >= seconds) {
-      const judges = judgesScore(routine, program);
+    // Find the first newly timed-out mark without allocating a temp array per tick.
+    let firstMissed = -1;
+    for (let i = 0; i < routine.marks.length; i++) {
+      if (
+        routine.marks[i] !== s.routine.marks[i] &&
+        routine.marks[i] === "miss"
+      ) {
+        firstMissed = i;
+        break;
+      }
+    }
+    const over = t >= seconds;
+    const judges = over ? judgesScore(routine, program) : 0;
+    if (over) {
       award(game, judges);
       store.set({ routine, phase: "over" });
-      for (const i of missed) hooks.onMark?.("miss", i, "timeout");
-      hooks.onOver?.(judges, s.startAt);
-    } else if (missed.length > 0) {
+    } else if (firstMissed >= 0) {
       store.set({ routine });
-      for (const i of missed) hooks.onMark?.("miss", i, "timeout");
     }
+    if (firstMissed >= 0 && hooks.onMark) {
+      for (let i = firstMissed; i < routine.marks.length; i++) {
+        if (
+          routine.marks[i] !== s.routine.marks[i] &&
+          routine.marks[i] === "miss"
+        ) {
+          hooks.onMark("miss", i, "timeout");
+        }
+      }
+    }
+    if (over) hooks.onOver?.(judges, s.startAt);
   };
   return { store, program, routineTime, start, leave, press, tick };
 }
