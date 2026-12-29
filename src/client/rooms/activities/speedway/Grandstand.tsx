@@ -1,4 +1,10 @@
-// The Speedway grandstand and its crowd, facing the pit apron from behind it.
+// The Speedway grandstand and its crowd, part of `activities/speedway`
+// (placed by `../Speedway.tsx`): six tiers of seats with box fans, steel and
+// neon rails, a canopy with a lit fascia, a scoreboard and hung banners, the
+// baked-doll `Crowd` among them, and the four floodlight towers
+// (`Floodlights.tsx`). It sits in the room's coordinates (meters, +z south),
+// its tiers rising toward -z (north), so the fans face south toward the pit
+// apron; the race tracks lie behind it, farther north.
 import { useMemo } from "react";
 import * as THREE from "three";
 import type { Vec2 } from "../../../../game/core/walk.ts";
@@ -10,24 +16,28 @@ import { NEON } from "./neon.ts";
 import { bannerPaint, scoreboardPaint } from "./speedwayArt.ts";
 import type { Box } from "./strips.ts";
 
-/** The stand faces the pit apron from behind it, between the pit and the track. */
+/** Where the stand's local origin (front tier, centered) sits in the room: x 0, z -23. */
 export const GRANDSTAND_ORIGIN: Vec2 = [0, -23];
 
+/** Palette for the solid pieces (colors multiply into the white instance base). */
 const SHADOW = new THREE.Color("#241d40");
 const STEEL = new THREE.Color("#3b3560");
 const DARK = new THREE.Color("#15122b");
 const DEEP = new THREE.Color("#0d0a1c");
 const SKIN = new THREE.Color("#e6b48e");
+/** Tiers (each 0.9 m higher and 1.1 m farther back), seats per tier, and the
+ * center-to-center seat spacing in meters. */
 const ROWS = 6;
 const SEATS = 12;
 const SEAT_GAP = 3.8;
+/** Shirt colors the box fans cycle through. */
 const FANS = [
   new THREE.Color("#ff4fb3"),
   new THREE.Color("#4fe3ff"),
   new THREE.Color("#ffd84f"),
   new THREE.Color("#b06bff"),
 ];
-// hung from the canopy edge, in front of the top rows
+/** Banners hung from the canopy edge, in front of the top rows (x across, local meters). */
 const BANNERS: readonly { label: string; color: string; x: number }[] = [
   { label: "NEON OVAL", color: "#ff4fb3", x: -14 },
   { label: "PIT LANE", color: "#4fe3ff", x: 0 },
@@ -39,7 +49,7 @@ function tint(boxes: readonly Box[], color: THREE.Color): Box[] {
   return boxes.map((b) => ({ ...b, color: b.color ?? color }));
 }
 
-/** One banner, hung from the canopy edge on its own texture. */
+/** One banner, hung from the canopy edge on its own texture (unlit, facing south). */
 function Banner({ x, label, color }: (typeof BANNERS)[number]) {
   const texture = useCanvasTexture(
     `banner:${label}:${color}`,
@@ -55,12 +65,20 @@ function Banner({ x, label, color }: (typeof BANNERS)[number]) {
   );
 }
 
-/** A tiered grandstand with a packed crowd, steel rails, neon, banners and a scoreboard. */
+/**
+ * A tiered grandstand with a crowd, steel rails, neon, banners and a
+ * scoreboard, plus the floodlight towers. All the solid pieces (seats, fans,
+ * rails, roof and posts) are boxes sharing one instanced draw, the neon
+ * another. Positions are the stand's local frame: x across, y up, z with the
+ * front tier at 0 and each higher tier farther toward -z.
+ */
 export function Grandstand() {
   const scoreboard = useCanvasTexture("scoreboard", 512, 128, scoreboardPaint);
   const parts = useMemo(() => {
     const seats: Box[] = [];
     const bodies: Box[] = [];
+    // NOTE: the head boxes are built below but never drawn (only `solid` and
+    // `glow` are rendered); the baked `Crowd` supplies the visible people.
     const heads: Box[] = [];
     const rails: Box[] = [];
     for (let row = 0; row < ROWS; row++) {
@@ -196,7 +214,8 @@ export function Grandstand() {
       height: 5.6,
       depth: 0.5,
     }));
-    // the scoreboard hangs off the canopy, facing the pit
+    // the scoreboard slab stands on the canopy's front fascia, facing the pit
+    // (its painted face is the plane in the JSX)
     const board: Box[] = [
       {
         x: 0,

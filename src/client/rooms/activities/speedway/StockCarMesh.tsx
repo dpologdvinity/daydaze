@@ -1,6 +1,10 @@
-// A stock car from Quaternius Realistic Car Pack: glTF model repainted with
-// canvas livery texture (numbers, racing stripes, sponsor logos). Nose points
-// down +z to match physics.
+// A stock car from the Quaternius Realistic Car Pack, part of
+// `activities/speedway`: the glTF model repainted with a canvas livery texture
+// (numbers, racing stripes, sponsor logos from `stockCarArt.ts`). The car is
+// drawn facing +z (yaw 0), which is the physics' heading. The livery assumes
+// the model's UVs follow the atlas layout of `stockCarPaint` (hood and roof
+// in the top half, doors in the bottom). The racing scene (`../Speedway.tsx`)
+// owns the group through `ref` and shows it with `visible`.
 
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type Ref } from "react";
@@ -12,6 +16,7 @@ import {
   type StockLivery,
 } from "./stockCarArt.ts";
 
+/** The four stock-car bodies; liveries are cycled over them by `index`. */
 const CAR_MODELS = [
   "/models/speedway/stock-car-1.glb",
   "/models/speedway/stock-car-2.glb",
@@ -24,6 +29,14 @@ for (const url of CAR_MODELS) {
   useGLTF.preload(url);
 }
 
+/**
+ * A stock car body painted in a livery. `index` picks the body (modulo 4) and,
+ * unless `livery` is given, the livery (modulo 6). Hidden unless `visible`.
+ * The repaint material is built once per livery and disposed on unmount. The
+ * texture key names the livery's number, primary color and sponsor but not its
+ * `secondary` or `numberColor`, so two liveries differing only in those would
+ * share a texture for the same `index`.
+ */
 export function StockCarMesh({
   index,
   livery,
@@ -57,7 +70,9 @@ export function StockCarMesh({
 
   useEffect(() => () => material.dispose(), [material]);
 
-  // Clone geometry once per model
+  // One mesh per source mesh, sharing the cached glTF's geometry (not cloned)
+  // under the livery material. Node transforms inside the file are not
+  // carried over, so the meshes are expected to sit at the model origin.
   const carObject = useMemo(() => {
     const root = new THREE.Group();
     scene.traverse((child) => {
