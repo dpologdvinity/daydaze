@@ -35,6 +35,7 @@ import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { VenueChats } from "../shared/VenueChats.tsx";
 import { VenueFolk } from "../shared/VenueFolk.tsx";
+import { createSurfAudioController } from "../../../audio/surfAudio.ts";
 import { surfing, tick } from "./surf/session.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
@@ -200,13 +201,15 @@ function Break({ player }: { player: Player }) {
   const pocket = useRef<THREE.Mesh>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
-  useEffect(
-    () => () => {
+  const audio = useMemo(() => createSurfAudioController(), []);
+  useEffect(() => {
+    audio.preload();
+    return () => {
+      audio.dispose();
       player.seat = null;
       if (cameraHold.by === "surf-shack") cameraHold.by = null;
-    },
-    [player],
-  );
+    };
+  }, [audio, player]);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
     if (waveRef.current && !calm)
@@ -214,6 +217,8 @@ function Break({ player }: { player: Player }) {
     tick(dt);
     const s = surfing.get();
     const riding = s.on;
+    const pocketed = riding && inPocket(s.surf);
+    audio.update(riding, s.surf.state, s.surf.v, pocketed);
     cameraHold.by = riding ? "surf-shack" : null;
     if (board.current) board.current.visible = riding;
     if (pocket.current)

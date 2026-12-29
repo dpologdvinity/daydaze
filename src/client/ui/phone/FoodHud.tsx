@@ -2,8 +2,9 @@
 // courier toast. It also runs the delivery clock every 250 ms, so orders land
 // while the phone is closed.
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import "./phone.css";
+import { isNewToast, playPhoneCue } from "../../../audio/phoneSounds.ts";
 import { needLabel } from "../../../game/food/needs.ts";
 import { staminaHudView } from "../../../game/dance/stamina.ts";
 import { getStaminaSnapshot, onStaminaChange } from "../../world/stamina.ts";
@@ -51,7 +52,16 @@ export function FoodHud() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Track the highest seen toast id from initial mount so remounting never
+  // replays an already-displayed notification.
+  const lastToastId = useRef(food.toastId);
   useEffect(() => {
+    if (isNewToast(food.toast, food.toastId, lastToastId.current)) {
+      playPhoneCue("notification");
+    }
+    if (food.toastId > lastToastId.current) {
+      lastToastId.current = food.toastId;
+    }
     if (food.toast === null) return;
     const id = window.setTimeout(clearToast, TOAST_MS);
     return () => window.clearTimeout(id);

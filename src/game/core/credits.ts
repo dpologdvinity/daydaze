@@ -317,6 +317,63 @@ export const CREDITS: readonly {
         usedFor: "Speedway background music.",
       },
       {
+        title: "Ambient Lofi Melody Loop 75 BPM",
+        author: "holizna",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/holizna/sounds/629149/",
+        usedFor: "Boba & Matcha background music.",
+      },
+      {
+        title: "Relaxing Lofi Beat",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/678894/",
+        usedFor: "Steam Ladle Ramen background music.",
+      },
+      {
+        title: "Lofi Guitar Drum Loop",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/679004/",
+        usedFor: "Thrift Temple background music.",
+      },
+      {
+        title: "Fuzzy Lofi Synth Song",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/680134/",
+        usedFor: "Apartment background music.",
+      },
+      {
+        title: "Vanilla Lofi Beat",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/691510/",
+        usedFor: "Hospital background music.",
+      },
+      {
+        title: "Lofi Beat Loop Schmoop",
+        author: "Seth_Makes_Sounds",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Seth_Makes_Sounds/sounds/722425/",
+        usedFor: "Espresso Lab background music.",
+      },
+      {
+        title:
+          "Soft Ambient Background with Shimmering Guitar Reverberations in F major",
+        author: "bassimat",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/bassimat/sounds/878124/",
+        usedFor: "Museum background music.",
+      },
+      {
+        title: "Quiet Ruins – Calm Mysterious Ambient Game Music (Loop)",
+        author: "caboodle.tools",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/caboodle.tools/sounds/883531/",
+        usedFor: "Haunted House background music.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",
@@ -500,6 +557,38 @@ export const CREDITS: readonly {
         usedFor: "Splash when a hooked fish is landed.",
       },
       {
+        title: "Message Pop",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879790/",
+        usedFor:
+          "Plate Rush phone order confirmation. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Received Chime",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879791/",
+        usedFor:
+          "Incoming foreground chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Message Sent Swoosh",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879792/",
+        usedFor:
+          "Sending a chat message. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "Notification Ding",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/879783/",
+        usedFor:
+          "New foreground phone or delivery toast. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
         title: "Summer Rain on Quiet City Street",
         author: "tarasyoung",
         license: "CC0 1.0",
@@ -546,6 +635,22 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/felix.blume/sounds/434978/",
         usedFor: "Diving pool entry. Trimmed and encoded to mono Opus.",
+      },
+      {
+        title: "Big Water Splash",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/442773/",
+        usedFor:
+          "Open Water deep entry splash. Trimmed, level-adjusted, and encoded to mono Opus.",
+      },
+      {
+        title: "bubbles",
+        author: "locontrario23",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/locontrario23/sounds/395914/",
+        usedFor:
+          "Open Water surface swim stroke. Trimmed, faded, and encoded to mono Opus.",
       },
       {
         title: "WaterSplash",

@@ -4,6 +4,7 @@ import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { EXHIBITS } from "../../../../game/venues/outdoors/museum.ts";
 import { useEndOnUnmount } from "../../shared/useNow.ts";
+import { playMuseumCue, preloadMuseumSounds } from "./museumAudio.ts";
 import { look, tour } from "./tour.ts";
 
 const endTour = () => look(null);
@@ -11,12 +12,16 @@ const endTour = () => look(null);
 /** The museum guide: pick an exhibit to go and read its plaque. */
 export function ExhibitsPanel(): JSX.Element {
   const { focus } = tour.use();
-  // leaving the museum closes the panel, which ends the tour
+  // leaving the museum closes the panel, which ends the tour quietly
   useEndOnUnmount(endTour);
+  useEffect(() => preloadMuseumSounds(), []);
   useEffect(() => {
     if (focus === null) return;
     const key = (e: KeyboardEvent) => {
-      if (e.code === "Escape") look(null);
+      if (e.code === "Escape") {
+        playMuseumCue("close");
+        look(null);
+      }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -39,15 +44,19 @@ export function ExhibitsPanel(): JSX.Element {
           <div className="museum-nav">
             <button
               type="button"
-              onClick={() =>
-                look((focus + EXHIBITS.length - 1) % EXHIBITS.length)
-              }
+              onClick={() => {
+                playMuseumCue("step");
+                look((focus + EXHIBITS.length - 1) % EXHIBITS.length);
+              }}
             >
               Previous
             </button>
             <button
               type="button"
-              onClick={() => look((focus + 1) % EXHIBITS.length)}
+              onClick={() => {
+                playMuseumCue("step");
+                look((focus + 1) % EXHIBITS.length);
+              }}
             >
               Next
             </button>
@@ -55,7 +64,10 @@ export function ExhibitsPanel(): JSX.Element {
           <button
             type="button"
             className="game-leave"
-            onClick={() => look(null)}
+            onClick={() => {
+              playMuseumCue("close");
+              look(null);
+            }}
           >
             Back to the hall
           </button>
@@ -68,7 +80,13 @@ export function ExhibitsPanel(): JSX.Element {
           <ul className="museum-list">
             {EXHIBITS.map((e, i) => (
               <li key={e.kind}>
-                <button type="button" onClick={() => look(i)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playMuseumCue("plaque");
+                    look(i);
+                  }}
+                >
                   {e.title}
                 </button>
               </li>

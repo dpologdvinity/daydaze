@@ -3,10 +3,15 @@
 // instanced draw each; flames hold still under reduced motion.
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import {
+  BonfireCrackleLoop,
+  bonfireMixLevel,
+} from "../../../audio/bonfireAudio.ts";
 import { BONFIRES, VOLLEYBALL } from "../../../game/city/layout.ts";
 import { useReducedMotion } from "../../motion.ts";
+import type { Player } from "../../world/PlayerController.tsx";
 
 const FLAMES = 3;
 const LOGS = 4;
@@ -15,9 +20,10 @@ const LOGS = 4;
  * Life on the sand: bonfires (flickering flame cones over stacked wood, log
  * seats round them) and a volleyball net. Each part is one instanced draw.
  */
-export function BeachLife() {
+export function BeachLife({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const flames = useRef<THREE.InstancedMesh>(null);
+  const crackle = useRef<BonfireCrackleLoop | null>(null);
   const flame = useMemo(() => new THREE.ConeGeometry(0.35, 1.1, 7), []);
   const wood = useMemo(() => {
     const m = new THREE.InstancedMesh(
@@ -50,7 +56,19 @@ export function BeachLife() {
     m.instanceMatrix.needsUpdate = true;
     return m;
   }, []);
-  useFrame(({ clock }) => {
+  useEffect(() => {
+    const loop = new BonfireCrackleLoop();
+    crackle.current = loop;
+    return () => {
+      loop.stop();
+      crackle.current = null;
+    };
+  }, []);
+  useFrame(({ clock }, delta) => {
+    const loop = crackle.current;
+    if (loop) {
+      loop.update(bonfireMixLevel(player.pos.x, player.pos.z, BONFIRES), delta);
+    }
     const f = flames.current;
     if (!f) return;
     const t = clock.elapsedTime;
