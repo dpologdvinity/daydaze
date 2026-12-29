@@ -19,6 +19,8 @@ export const ACID_ECHO_SECONDS = 0.13;
 /** How long a level change takes to settle, seconds (time constant). */
 const EASE = 0.4;
 
+/** Node settings for one meter level: shelf gain in dB, echo wet gain and
+ * echo feedback gain (both linear 0..1). */
 export type AcidParams = {
   shelfDb: number;
   echoMix: number;
@@ -35,6 +37,8 @@ export function acidParams(level: number): AcidParams {
   };
 }
 
+/** A filter stage to splice into the master chain: feed `input`, read
+ * `output`. */
 export type AcidFilter = {
   input: AudioNode;
   output: AudioNode;
@@ -52,10 +56,12 @@ export function createAcidFilter(ctx: AudioContext): AcidFilter {
   shelf.type = "highshelf";
   shelf.frequency.value = ACID_SHELF_HZ;
   shelf.gain.value = 0;
+  // max delay 1 s is far above ACID_ECHO_SECONDS; the cap just sizes the buffer
   const delay = ctx.createDelay(1);
   delay.delayTime.value = ACID_ECHO_SECONDS;
   const wet = ctx.createGain();
   wet.gain.value = 0;
+  // feedback < 1 at every level, so the loop below always decays
   const feedback = ctx.createGain();
   feedback.gain.value = 0;
   input.connect(shelf);

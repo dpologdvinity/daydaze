@@ -105,12 +105,18 @@ export function shouldReportRoom({
   now: number;
   retryAfterMs?: number;
 }): boolean {
+  // Unlisted copies (never reported, or not yet joined) have nothing to update.
   if (!isListed) return false;
   const targetRevision = inFlightVenueRevision ?? reportedVenueRevision;
+  // A report is already on the wire: only send another if the headcount moved
+  // or the venue state has moved past what that report carries.
   if (inFlightVenueRevision !== null) {
     return occupancyChanged || venueAfter !== targetRevision;
   }
+  // This message itself changed something the Directory shows.
   if (occupancyChanged || venueAfter !== venueBefore) return true;
+  // A previous report failed: retry, but at most once per `retryAfterMs`.
   if (reportFailedAt !== null) return now - reportFailedAt > retryAfterMs;
+  // Otherwise report only if the last confirmed revision is stale.
   return venueAfter !== targetRevision;
 }

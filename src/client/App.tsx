@@ -1596,7 +1596,13 @@ export function App() {
   useEffect(() => {
     if (!pending) return;
     const now = Date.now();
-    const result = scorePrize(latest.current, pending.game, pending.score, now);
+    const result = scorePrize(
+      latest.current,
+      pending.game,
+      pending.score,
+      now,
+      pending.coinMultiplier,
+    );
     if (!result) {
       clearPending();
       return;

@@ -3,35 +3,52 @@
  * three or more of a kind; matches clear, gems fall and new ones drop in, and
  * cascades score more. Four in a line leaves a sparkle gem that clears its
  * row and column when matched; five leaves a disco gem that clears every gem
- * of the color it is swapped with. Pure and seeded, so every rule is tested.
+ * of the color it is swapped with. Pure and seeded, so every rule is tested
+ * (`engine.test.ts`). The `Game` is mutated in place; the view (`GemGlam.tsx`)
+ * re-renders from a counter. No React, DOM or audio.
  */
 import type { PayGrade } from "../../game/economy/wallet.ts";
 
+/** The board is SIZE x SIZE cells. */
 export const SIZE = 8;
+/** Number of gem colors (0 to COLORS - 1); the view has a shape and name for each. */
 export const COLORS = 6;
 
+/** What a gem does when cleared: a sparkle clears its row and column, a disco
+ * gem (only when swapped) clears one color; null is a plain gem. */
 export type Special = "sparkle" | "disco" | null;
+/** One gem; `id` is unique per game and stable as it falls, so the view can
+ * keep its element. */
 export type Gem = { color: number; special: Special; id: number };
+/** The grid; null cells exist only mid-clear (a settled board is full). */
 export type Board = (Gem | null)[][]; // [row][col], row 0 at the top
 
+/** Difficulty: fewer moves and a higher target as it rises. */
 export type Level = "easy" | "medium" | "hard";
+/** Levels in menu order, with their labels. */
 export const LEVELS: readonly { id: Level; label: string }[] = [
   { id: "easy", label: "Easy" },
   { id: "medium", label: "Medium" },
   { id: "hard", label: "Hard" },
 ];
+/** Swaps allowed per game, by level. */
 export const MOVES: Record<Level, number> = { easy: 24, medium: 20, hard: 16 };
+/** Score that earns an A on each level (see `grade`). */
 export const TARGET: Record<Level, number> = {
   easy: 1500,
   medium: 2200,
   hard: 3000,
 };
 
+/** A game in progress. */
 export type Game = {
   board: Board;
   score: number;
+  /** Swaps left; only a swap that clears something spends one. */
   moves: number;
+  /** The seeded generator that picks every new gem's color. */
   rand: () => number;
+  /** The id the next created gem gets. */
   nextId: number;
 };
 
@@ -47,6 +64,7 @@ function seeded(seed: number): () => number {
   };
 }
 
+/** Creates a gem with the game's next id. */
 function gem(g: Game, color: number, special: Special = null): Gem {
   return { color, special, id: g.nextId++ };
 }
@@ -82,12 +100,16 @@ export function newGame(level: Level, seed: number): Game {
   return g;
 }
 
+/** A board position as [row, column]. */
 export type Cell = [number, number];
 
+/** True when two cells share an edge (not diagonal, not the same cell). */
 const adjacent = (a: Cell, b: Cell) =>
   Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
 
-/** Runs of three or more in rows and columns, as lists of cells. */
+/** Runs of three or more same-color gems in rows and columns, as lists of
+ * cells. Rows come first, then columns, so a cell in both a row run and a
+ * column run appears in two lists. */
 export function findRuns(board: Board): Cell[][] {
   const runs: Cell[][] = [];
   for (const horizontal of [true, false]) {
@@ -108,6 +130,7 @@ export function findRuns(board: Board): Cell[][] {
   return runs;
 }
 
+/** Exchanges two cells in place. */
 function swap(board: Board, a: Cell, b: Cell) {
   const t = board[a[0]][a[1]];
   board[a[0]][a[1]] = board[b[0]][b[1]];
@@ -134,11 +157,16 @@ export function hasMove(board: Board): boolean {
   return false;
 }
 
+/** One clear in a play: the cells removed (specials' victims included) and
+ * the points it scored. A play yields one Step per cascade round. */
 export type Step = { cleared: Cell[]; points: number };
 
 /**
  * Clears `cells` (firing any specials among them), scores, drops gems and
  * refills. `make` lists specials to leave behind where a long run was made.
+ * Only sparkle gems chain; a disco gem caught in a clear is just removed.
+ * `chain` is the cascade round (1 for the first clear) and multiplies the
+ * score: 20 points per gem cleared times `chain`.
  */
 function clearAndDrop(
   g: Game,
@@ -186,7 +214,10 @@ function clearAndDrop(
 
 /**
  * Swaps two neighboring gems. Returns the clear steps (cascades included),
- * or null when the swap is illegal and the board is unchanged.
+ * or null when the swap is illegal (no moves left, not adjacent, or no match
+ * and no disco gem) and the board is unchanged. A disco swap does not move
+ * the gems. Spends one move. If the board is left with no legal move it is
+ * reshuffled before returning. Cells must be on the board (not checked).
  */
 export function play(g: Game, a: Cell, b: Cell): Step[] | null {
   if (g.moves <= 0 || !adjacent(a, b)) return null;
@@ -232,7 +263,9 @@ export function play(g: Game, a: Cell, b: Cell): Step[] | null {
   return steps;
 }
 
-/** Reshuffles colors in place until a move exists (specials are kept). */
+/** Re-rolls the color of every plain gem (not a permutation, so color counts
+ * change) until the board has no ready matches and a move exists. Specials
+ * keep their color. Used when a play leaves a dead board. */
 export function shuffle(g: Game) {
   do {
     for (const row of g.board)
@@ -241,11 +274,13 @@ export function shuffle(g: Game) {
   } while (findRuns(g.board).length || !hasMove(g.board));
 }
 
+/** True when no swaps are left. */
 export function over(g: Game): boolean {
   return g.moves <= 0;
 }
 
-/** S for beating the target by half again, down to C. */
+/** Grade for a final score on a level: S at 1.5x the target, A at the target,
+ * B at 0.6x, otherwise C. (The prize desk grades by `prizes.ts` instead.) */
 export function grade(level: Level, score: number): PayGrade {
   const t = TARGET[level];
   return score >= t * 1.5

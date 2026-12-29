@@ -1,5 +1,6 @@
 // The 3D world: picks the current room's scene (each lazy-loaded), warms its
 // shaders, and mounts the player, camera and effects.
+import { DEFAULT_EXPOSURE } from "./exposure.ts";
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -989,7 +990,7 @@ export function World({
         powerPreference: "high-performance",
         // AgX: filmic without the saturated ACES look, so scanned materials read as photographed
         toneMapping: THREE.AgXToneMapping,
-        toneMappingExposure: 1.25,
+        toneMappingExposure: DEFAULT_EXPOSURE,
       }}
       camera={{ position: [6.4, 5.4, 10], fov: 38, near: 0.05, far: 600 }}
       onCreated={({ gl }) => {

@@ -1,4 +1,9 @@
-// Shared helpers for the split Playwright client E2E specs.
+// Shared helpers for the split Playwright client specs (adult, apartment-civic,
+// avatar, budgets, city, hud-a11y, real-city, venues): URL presets, the page
+// error collector, typed access to the localStorage save, menu and onboarding
+// helpers, and dev-build (`__dd`) probes that place the player or tap a
+// world object. Specs wait on `data-*` attributes of the 3D canvas (see
+// canvasOf), never on fixed timeouts.
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 import {
   GAS_STATIONS,
@@ -8,13 +13,21 @@ import {
 // Every test forces the low tier: headless WebGL is SwiftShader on the CPU.
 // Most also use still=1 so the scene renders a few frames and then idles.
 // prizehold keeps prize cards up: a slow runner polls less often than they last
+/** The city URL on the low tier, with the game still running (animated). */
 export const LOW = "/?quality=low&prizehold=1";
 
+/** Low tier with `still=1`: render a few frames, then stop (stable shots and asserts). */
 export const STILL = "/?quality=low&still=1&prizehold=1";
 
 // the tests that began in the old first room still start there
+/** STILL, starting in the Velvet Room (a small interior that loads fast). */
 export const VELVET = `${STILL}&room=velvet-room`;
 
+/**
+ * Starts recording page errors and console errors; returns the live array so a
+ * test can assert it is empty at the end. Ignores the browser's complaint
+ * about a missing audio device (headless machines have no sound card).
+ */
 export function collectErrors(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
@@ -26,6 +39,7 @@ export function collectErrors(page: Page) {
   return errors;
 }
 
+/** The localStorage key of the game save (matches the app). */
 export const SAVE = "daydaze-save-v1";
 
 /** The fields of the save that the tests read back; every one is optional. */
@@ -152,9 +166,15 @@ export async function fromMenu(
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
+/** The room's name heading (the page's only level-1 heading). */
 export const roomTitle = (page: Page) =>
   page.getByRole("heading", { level: 1 });
 
+/**
+ * The 3D canvas, found by its accessible name. It carries the `data-*`
+ * attributes tests wait on (`data-frames`, `data-player-x`, ...; see
+ * src/client/world/dataset.ts).
+ */
 export const canvasOf = (page: Page) =>
   page.getByRole("img", { name: "3D room view" });
 
@@ -267,7 +287,7 @@ export async function placeInCity(
     .toBeCloseTo(x, 0);
 }
 
-/** Puts her at the first gas station's counter. */
+/** Puts her at the first gas station's counter; returns the station's name. */
 export async function walkToGasCounter(page: Page) {
   const station = GAS_STATIONS[0];
   if (!station) throw new Error("no gas station");
@@ -350,8 +370,12 @@ export async function milestoneOverCalendar(page: Page) {
   return { calendar, close, card };
 }
 
-// Shared frames must keep their title and dismissal reachable while a tall
-// station scrolls, and preserve dialog names across the phone breakpoint.
+/**
+ * Opens the room whose `?debug=1` jump button is named `buttonName` (the shared
+ * panel-frame tests use it for tall stations, to check the title and dismissal
+ * stay reachable while the panel scrolls, and that dialog names survive the
+ * phone breakpoint). The test's own viewport is restored afterward.
+ */
 export async function openPanelRoom(page: Page, buttonName: string) {
   // On a narrow phone the canvas covers the debug room buttons, so click
   // them at desktop width and then restore the test's viewport.

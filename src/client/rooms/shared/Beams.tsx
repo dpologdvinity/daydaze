@@ -1,7 +1,7 @@
 // Club light beams: additive shader cones that fake volumetric light, since
 // real lights are the main per-pixel cost in forward shading.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useReducedMotion } from "../../motion.ts";
 import { hdr } from "./materials.ts";
@@ -63,20 +63,29 @@ export function Beams({
 }) {
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   const mats = useMemo(() => beams.map((b) => beamMat(b.color)), [beams]);
+  useEffect(
+    () => () => {
+      for (const m of mats) m.dispose();
+    },
+    [mats],
+  );
   const target = useMemo(() => new THREE.Vector3(), []);
   const calm = useReducedMotion();
   useFrame(({ clock }) => {
     const t = calm ? 0 : clock.elapsedTime;
-    refs.current.forEach((m, i) => {
-      if (!m) return;
-      const ph = beams[i].phase;
+    const list = refs.current;
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      const beam = beams[i];
+      if (!m || !beam) continue;
+      const ph = beam.phase;
       target.set(
         aim[0] + Math.sin(t * 0.5 + ph) * spread[0],
         aimY,
         aim[1] + Math.cos(t * 0.37 + ph) * spread[1],
       );
       m.lookAt(target);
-    });
+    }
   });
   return (
     <>

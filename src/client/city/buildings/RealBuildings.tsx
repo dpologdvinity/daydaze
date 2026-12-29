@@ -629,6 +629,7 @@ export function RealBuildings() {
       for (const mesh of built.values()) mesh.geometry.dispose();
       built.clear();
       group.clear();
+      facadeProps.set({ ac: [], escape: [] });
     };
   }, [built, group, scene]);
 

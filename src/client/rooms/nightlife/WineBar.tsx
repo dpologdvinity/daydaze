@@ -21,7 +21,6 @@ import {
   STOOL_Z,
 } from "../../../game/venues/nightlife/wineBar.ts";
 import { WINES } from "../../../game/minigames/winePour.ts";
-import { useReducedMotion } from "../../motion.ts";
 import { Kit } from "../shops/food/real/kit.ts";
 import { hexTileMap } from "../real/bar.ts";
 import { Bottles } from "../shared/Bottles.tsx";
@@ -98,7 +97,6 @@ const RACK_ROWS = RACK_YS.map((y) => ({
 
 /** The glass on the bar for the flight, filling as she pours. */
 function PouringGlass() {
-  const calm = useReducedMotion();
   const wine = useRef<THREE.Mesh>(null);
   const mat = useMemo(
     () => new THREE.MeshStandardMaterial({ roughness: 0.2 }),
@@ -115,7 +113,7 @@ function PouringGlass() {
       s.pouring !== null
         ? levelNow(performance.now())
         : (s.flight.pours[glass - 1]?.level ?? 0);
-    const shown = calm ? level : Math.min(1, level);
+    const shown = Math.min(1, level);
     // the wine rises from the bottom of the bowl
     m.scale.set(1, Math.max(0.001, shown), 1);
     m.position.y = 0.12 * shown;

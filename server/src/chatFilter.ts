@@ -1,3 +1,7 @@
+// Word filters for chat and usernames: a slur list always masked, and a
+// profanity list masked only for players with the strict filter. Matching is
+// whole-token and leetspeak-aware. Used by roomCore.ts and the Worker.
+
 // Clear slurs only: the audience is adults, so general swearing stays allowed.
 const SLURS = [
   "beaner",
@@ -88,6 +92,7 @@ export function filterChat(text: string, opts: { strict: boolean }): string {
   );
 }
 
+/** False when a username is, or (for long slurs) contains, a slur. */
 export function isAllowedUsername(name: string): boolean {
   const tokens = name.match(TOKEN) ?? [];
   if (tokens.some((token) => SLUR_WORD.test(normalize(token)))) return false;

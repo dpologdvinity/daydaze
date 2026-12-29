@@ -5,6 +5,7 @@
 import { playControlledSoundFile, type SoundPlayback } from "./soundFiles.ts";
 import type { OneShotId } from "./soundIds.ts";
 
+/** A recorded clip and its gain (0..1). */
 export type EspressoCue = {
   readonly id: OneShotId;
   readonly gain: number;
@@ -34,7 +35,9 @@ export function espressoIngredientCue(
   }
 }
 
-/** Cue played when handing over an order at the espresso counter. */
+/** Cue played when handing over an order at the espresso counter: `over`
+ * (this serve ended the shift) is the checkout ding, `right` a ceramic clink, else a
+ * dull wrong-order clink. */
 export function espressoServeCue(result: {
   right: boolean;
   over: boolean;
@@ -51,6 +54,8 @@ export const ESPRESSO_START_CUE: EspressoCue = {
   gain: 0.45,
 };
 
+/** Plays a clip with a gain read live (so a stale one can be silenced mid-
+ * decode) and resolves to a stoppable handle, or undefined if it cannot play. */
 type ControlledPlayer = (
   id: OneShotId,
   gain: number | (() => number),
@@ -79,6 +84,7 @@ export function createEspressoAudioController(
     stop();
     if (!cue) return;
     const mine = generation;
+    // gain reads 0 once superseded, covering the gap before decode finishes
     void play(cue.id, () => (mine === generation ? cue.gain : 0)).then(
       (playback) => {
         if (!playback) return;

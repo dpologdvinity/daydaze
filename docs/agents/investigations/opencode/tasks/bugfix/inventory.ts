@@ -1,3 +1,4 @@
+// Benchmark fixture: inventory.test.ts fails on purpose; the model must find why (see ../../run.sh).
 /** A stack-limited inventory: add() merges into existing stacks up to MAX per stack, then opens new stacks. Returns how many items did not fit. */
 export const MAX = 10;
 export type Stack = { id: string; count: number };

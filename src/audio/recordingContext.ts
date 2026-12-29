@@ -3,6 +3,8 @@
 import { resetSharedAudioBusForTests } from "./audioBus.ts";
 import { toAudioContext } from "./fakeAudioContext.ts";
 
+/** What the fake context saw: start()/stop() call counts, the kind of each
+ * node created in order ("gain", "osc", ...), and the nodes themselves. */
 export type Rec = {
   started: number;
   stopped: number;
@@ -82,6 +84,9 @@ export function makeRecordingContext(rec: Rec): AudioContext {
   });
 }
 
+/** Runs `fn` with `globalThis.AudioContext` swapped for the recording fake and
+ * the shared bus reset before and after, so tests neither leak state nor need
+ * a real browser. Restores the previous constructor even if `fn` throws. */
 export function withRunningAudio(fn: (rec: Rec) => void): void {
   const prev = Reflect.get(globalThis, "AudioContext");
   const rec = newRec();

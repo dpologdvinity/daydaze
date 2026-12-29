@@ -28,9 +28,13 @@ export type TennisCue = {
 /** Input snapshot passed once per frame to {@link stepTennisAudio}. */
 export type TennisAudioSnapshot = {
   phase: TennisPhase;
+  /** Start time (ms, same clock as `now`) of the current ball flight. */
   since: number;
+  /** Time (ms) an incoming ball reaches the player. */
   arrives: number;
+  /** The session clock (ms). */
   now: number;
+  /** Returns so far in this point; 0 means the next incoming ball is a serve. */
   rally: number;
   lastSwing: Swing | null;
   lastOutcome: Outcome | null;
@@ -38,8 +42,12 @@ export type TennisAudioSnapshot = {
 
 /** Mutable state owned by the caller so `useFrame` allocates nothing. */
 export type TennisAudioState = {
+  /** Phase seen last frame, to detect transitions. */
   prevPhase: TennisPhase;
+  /** `since` seen last frame; a change means a new flight began. */
   lastSince: number;
+  /** `since` of the flight whose bounce already played (-1 none), so each
+   * flight bounces once. */
   bouncedSince: number;
   /** Pre-allocated cue buffer; read entries `0 .. cueCount - 1`. */
   cues: TennisCue[];
@@ -47,9 +55,12 @@ export type TennisAudioState = {
   cueCount: number;
 };
 
+/** Clamps to 0..1; NaN and infinities count as 0. */
 const clamp01 = (value: number): number =>
   Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
 
+/** Appends a cue (gain clamped to 0..1) to the reusable buffer, recycling an
+ * existing slot so steady play allocates nothing. */
 function pushCue(
   state: TennisAudioState,
   kind: TennisCueKind,
@@ -160,6 +171,8 @@ export function stepTennisAudio(
 // sample arrays on every contact cue.
 const noiseBuffers = new WeakMap<AudioContext, AudioBuffer>();
 
+/** The cached 0.25 s noise buffer for `ctx`, built once from a fixed-seed
+ * linear congruential generator. */
 function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   const existing = noiseBuffers.get(ctx);
   if (existing) return existing;
@@ -176,6 +189,8 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** Band-shaped noise burst at audio time `now`: filter `filterType` at
+ * `frequency` Hz and resonance `q`, decaying from `peak` over `duration` s. */
 function playNoiseBurst(
   ctx: AudioContext,
   dest: AudioNode,
@@ -200,6 +215,8 @@ function playNoiseBurst(
   src.stop(now + duration + 0.01);
 }
 
+/** An oscillator sweep `startFreq` to `endFreq` Hz decaying from `peak` over
+ * `duration` seconds, starting at audio time `now`. */
 function playTone(
   ctx: AudioContext,
   dest: AudioNode,

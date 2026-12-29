@@ -3,6 +3,11 @@
 // saves, friends, blocks, reports and admin bans. Room sockets are forwarded to
 // the room copy's Durable Object with an identity header only this gateway
 // sets. Every response gets the security headers; error bodies are fixed codes.
+// Bindings (see wrangler.jsonc): DB (D1), ROOMS (RoomInstance), DIRECTORY,
+// RATE_LIMITER. Trust boundaries: cookies, bodies and query strings are
+// untrusted and pass through ../validation.ts; progress is graded server-side
+// by ../progressCore.ts. Pure parts of this logic live in the sibling modules
+// so they can be Node-tested; this file is the thin runtime glue.
 
 import { dayOf } from "../../../src/game/economy/challenges.ts";
 import type { RoomId } from "../../../src/game/rooms.ts";
@@ -12,12 +17,7 @@ import {
   loadSave,
   serializeSave,
 } from "../../../src/game/save.ts";
-import {
-  clearSessionCookie,
-  readSessionToken,
-  SESSION_MAX_AGE_SECONDS,
-  sessionCookie,
-} from "../cookies.ts";
+import { clearSessionCookie, readSessionToken } from "../cookies.ts";
 import type { AuthAction, LimitScope } from "../authLimits.ts";
 import { checkLogin, hashPassword } from "../passwords.ts";
 import {
@@ -37,18 +37,14 @@ import {
   type ObservedCourierMilestones,
   type ProgressState,
 } from "../progressCore.ts";
+import { startSession } from "../sessionStore.ts";
 import { matchRoute, needsOriginCheck, type Route } from "../routes.ts";
 import {
   applySecurityHeaders,
   isAllowedOrigin,
   parseAllowedOrigins,
 } from "../security.ts";
-import {
-  hashToken,
-  newPlayerId,
-  newSessionToken,
-  randomUnit,
-} from "../sessions.ts";
+import { hashToken, newPlayerId, randomUnit } from "../sessions.ts";
 import {
   MAX_SAVE_BYTES,
   parseBan,
@@ -70,6 +66,7 @@ import {
   type RoomCopy,
 } from "../validation.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
+import { readCappedText } from "../bodyLimit.ts";
 import {
   DIRECTORY_NAME,
   IDENTITY_HEADER,
@@ -94,14 +91,18 @@ import {
   updateProgress,
 } from "../progressStore.ts";
 
+// Durable Object classes must be exported from the entry module for wrangler.
 export { Directory } from "./directory.ts";
 export { RateLimiter } from "./rateLimiter.ts";
 export { RoomInstance } from "./roomInstance.ts";
 
+/** Largest JSON request body accepted (saves have their own, larger limit). */
 const MAX_JSON_BYTES = 4096;
 
+/** A signed-in or guest player, plus the digest of their session token. */
 type Session = Identity & { tokenHash: string };
 
+/** A JSON response with an optional status and extra headers. */
 function json(body: unknown, status = 200, headers?: HeadersInit): Response {
   return Response.json(body, { status, ...(headers && { headers }) });
 }
@@ -121,6 +122,7 @@ async function rateLimited(
   key = "",
   playerId?: string,
 ): Promise<Response | null> {
+  // Always counted per address; also per player when the caller is signed in.
   const scopes: [string, LimitScope][] = [
     [clientIp(request) ?? "unknown", "address"],
   ];
@@ -137,26 +139,19 @@ async function rateLimited(
   return null;
 }
 
+/** The RoomInstance Durable Object for one room copy. */
 function roomStub(env: Env, roomId: RoomId, copy: number) {
   return env.ROOMS.getByName(roomObjectName(roomId, copy));
 }
 
+/** The caller's address as Cloudflare saw it; null outside Cloudflare (local dev). */
 function clientIp(request: Request): string | null {
   return request.headers.get("CF-Connecting-IP");
 }
 
-/** Reads a body up to `limit` UTF-8 bytes; null when larger. */
-async function readText(
-  request: Request,
-  limit: number,
-): Promise<string | null> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
-  const text = await request.text();
-  return new TextEncoder().encode(text).length <= limit ? text : null;
-}
-
+/** A small JSON body, or null when oversized, missing or malformed. */
 async function readJson(request: Request): Promise<unknown> {
-  const text = await readText(request, MAX_JSON_BYTES);
+  const text = await readCappedText(request, MAX_JSON_BYTES);
   try {
     return JSON.parse(text ?? "null");
   } catch {
@@ -164,6 +159,10 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+/**
+ * The session behind the request's cookie, or null when absent, expired or
+ * unreadable. Only the token's SHA-256 digest is looked up in D1.
+ */
 async function currentSession(
   request: Request,
   env: Env,
@@ -188,6 +187,7 @@ async function currentSession(
   return identity && { ...identity, tokenHash };
 }
 
+/** Whether a player id or an address is on the ban list. */
 async function isBanned(
   env: Env,
   playerId: string | null,
@@ -199,33 +199,6 @@ async function isBanned(
     .bind(playerId, ip)
     .first();
   return row !== null;
-}
-
-/** Stores a new session and returns its Set-Cookie header. */
-async function startSession(
-  env: Env,
-  request: Request,
-  playerId: string,
-  account: { userId: string } | { guestName: string },
-): Promise<string> {
-  const token = newSessionToken();
-  const now = Date.now();
-  await env.DB.prepare(
-    `INSERT INTO sessions
-       (token_hash, player_id, user_id, guest_name, ip, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      await hashToken(token),
-      playerId,
-      "userId" in account ? account.userId : null,
-      "guestName" in account ? account.guestName : null,
-      clientIp(request),
-      now,
-      now + SESSION_MAX_AGE_SECONDS * 1000,
-    )
-    .run();
-  return sessionCookie(token);
 }
 
 /** Ends a friendship, or turns down or takes back a request. */
@@ -263,6 +236,10 @@ async function areFriends(env: Env, a: string, b: string): Promise<boolean> {
   return row?.asks === 2 && row?.blocks === 0;
 }
 
+/**
+ * A player's sent and received friend requests with names, plus where mutual
+ * friends are (from the Directory). Requests are rows; a friendship is two.
+ */
 async function friendsOf(env: Env, id: string) {
   const ids = async (sql: string) =>
     (await env.DB.prepare(sql).bind(id).all()).results.flatMap((row) =>
@@ -316,10 +293,16 @@ function progressBody(state: ProgressState, now: number, rev: number) {
   };
 }
 
+/** Just the fields safe to show a client (drops the session token digest). */
 function publicIdentity({ id, name, isGuest, isAdmin }: Identity): Identity {
   return { id, name, isGuest, isAdmin };
 }
 
+/**
+ * Runs one matched route. The first switch holds routes that work without a
+ * session; everything after it requires one (401 `no-session`). Handlers
+ * validate input, apply rate limits, then act; errors are fixed codes.
+ */
 async function handle(
   route: Route,
   request: Request,
@@ -329,6 +312,7 @@ async function handle(
   const session = await currentSession(request, env);
   switch (route.kind) {
     case "guest": {
+      // An existing guest session is reused, so reloads keep the same identity.
       if (session?.isGuest) return json(publicIdentity(session));
       const limited = await rateLimited(env, request, "guest");
       if (limited) return limited;
@@ -340,12 +324,18 @@ async function handle(
         isGuest: true,
         isAdmin: false,
       };
-      const cookie = await startSession(env, request, identity.id, {
-        guestName: identity.name,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          guestName: identity.name,
+        },
+      );
       return json(identity, 201, { "Set-Cookie": cookie });
     }
     case "signup": {
+      // Validate before spending a rate-limit token on garbage.
       const credentials = parseCredentials(await readJson(request));
       if (!credentials) return error(400, "invalid-credentials");
       const limited = await rateLimited(env, request, "signup");
@@ -381,6 +371,7 @@ async function handle(
           )
           .run();
       } catch (err) {
+        // A concurrent signup won the race for the same name (username_key is unique).
         if (err instanceof Error && /UNIQUE/i.test(err.message))
           return error(409, "username-taken");
         throw err;
@@ -390,13 +381,19 @@ async function handle(
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
           .bind(session.tokenHash)
           .run();
-      const cookie = await startSession(env, request, identity.id, {
-        userId: identity.id,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          userId: identity.id,
+        },
+      );
       return json(identity, 201, { "Set-Cookie": cookie });
     }
     case "login": {
       const credentials = parseCredentials(await readJson(request));
+      // Malformed credentials answer like wrong ones, revealing nothing.
       if (!credentials) return error(401, "wrong-credentials");
       const limited = await rateLimited(
         env,
@@ -427,9 +424,14 @@ async function handle(
         return error(401, "wrong-credentials");
       if (await isBanned(env, identity.id, clientIp(request)))
         return error(403, "banned");
-      const cookie = await startSession(env, request, identity.id, {
-        userId: identity.id,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          userId: identity.id,
+        },
+      );
       return json(identity, 200, { "Set-Cookie": cookie });
     }
     case "logout":
@@ -441,6 +443,7 @@ async function handle(
         status: 204,
         headers: { "Set-Cookie": clearSessionCookie() },
       });
+    // Public: the lobby lists copies before anyone signs in.
     case "rooms":
       return json(
         await env.DIRECTORY.getByName(DIRECTORY_NAME).list(route.roomId),
@@ -462,7 +465,8 @@ async function handle(
       const stored = data
         ? loadSave(data, session.name)
         : createDefaultSave(session.name);
-      // XP and the title are the server's; the stored copy only carries them
+      // XP and the title are the server's; the stored copy only carries them.
+      // The revision header lets the client detect progress changed meanwhile.
       const { state, rev } = await loadProgress(
         env.DB,
         session.id,
@@ -482,10 +486,15 @@ async function handle(
     }
     case "save-put": {
       if (session.isGuest) return error(403, "guest-saves-are-local");
-      const raw = await readText(request, MAX_SAVE_BYTES);
+      // before the body is read and parsed: those are the expensive part
+      const limited = await rateLimited(env, request, "save", "", session.id);
+      if (limited) return limited;
+      const raw = await readCappedText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
+      // A save is accepted only unrepaired (parseSave) and under this account's name.
       if (!save || save.name !== session.name)
         return error(400, "invalid-save");
+      // ?hobbies=1: a lightweight upload that may only add hobby records.
       const hobbiesOnly =
         new URL(request.url).searchParams.get("hobbies") === "1";
       const owned = await persistAccountSaveWithRev(
@@ -526,6 +535,8 @@ async function handle(
         );
         return json(progressBody(state, now, rev));
       }
+      // Exactly one parser matches the route; the rest read `false`. Anything
+      // that parses to nothing is refused before spending a rate-limit token.
       const body = await readJson(request);
       const score =
         route.kind === "progress-score" && parseScoreSubmission(body);
@@ -561,6 +572,8 @@ async function handle(
         session.id,
       );
       if (limited) return limited;
+      // Starting a courier run: the server must have seen the player at the
+      // pickup (position from their room copy), so it is not client-claimed.
       if (courierStart) {
         const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
           session.id,
@@ -601,6 +614,8 @@ async function handle(
         }
         return json(claim, 201);
       }
+      // Settling: for a delivery, ask the room copy for the milestones it
+      // observed (best effort; settlement merges what D1 already has).
       if (courierSettle) {
         let observed: Partial<ObservedCourierMilestones> | undefined;
         if (courierSettle.outcome === "delivered") {
@@ -639,6 +654,8 @@ async function handle(
           ...progressBody(settled.state, now, settled.rev),
         });
       }
+      // Shifts with a settlement id are idempotent (receipts); ones without
+      // fall through to the older updateProgress path below.
       if (shift && shift.settlementId !== undefined) {
         const settled = await settleShiftResult(
           env.DB,
@@ -673,7 +690,8 @@ async function handle(
           return error(409, "not-in-venue");
       }
       if (cityEvent) {
-        // the server pays only a player it has seen near the action (#950)
+        // the server pays only a player it has seen near the action (#950);
+        // position is null when the player is not in a city copy
         const [at] = await env.DIRECTORY.getByName(DIRECTORY_NAME).where([
           session.id,
         ]);
@@ -701,6 +719,9 @@ async function handle(
         )
           return error(409, "not-at-event");
       }
+      // The remaining claims share one optimistic read-decide-write loop: each
+      // branch below returns the next state, its weekly-board effects and the
+      // result body, or null to refuse (422).
       const outcome = await updateProgress(
         env.DB,
         session.id,
@@ -708,6 +729,8 @@ async function handle(
         now,
         (state) => {
           if (score) {
+            // These games are graded elsewhere (hobby journals, saves), so a bare
+            // score from the client never pays here.
             if (
               score.game === "pet-show" ||
               score.game === "home-cooking" ||
@@ -781,6 +804,7 @@ async function handle(
               }
             );
           }
+          // Last remaining kind: a title choice (null when not earned).
           const next = title ? applyTitle(state, title.title) : null;
           return next && { state: next, effects: {}, result: {} };
         },
@@ -792,6 +816,7 @@ async function handle(
         ...progressBody(outcome.state, now, outcome.rev),
       });
     }
+    // Boards show usernames only and hide banned and blocked players.
     case "board-score":
       return json(await scoreBoard(env.DB, route.game, session.id, Date.now()));
     case "board-ladder":
@@ -803,6 +828,7 @@ async function handle(
       if (!report) return error(400, "invalid-report");
       const limited = await rateLimited(env, request, "report", "", session.id);
       if (limited) return limited;
+      // Attach the room copy's recent (unfiltered) chat as evidence.
       const chat = await stubFor(env, report).recentChat();
       await env.DB.prepare(
         `INSERT INTO reports
@@ -821,6 +847,7 @@ async function handle(
         .run();
       return new Response(null, { status: 201 });
     }
+    // Admin routes check the flag from the session row, never from the client.
     case "admin-reports": {
       if (!session.isAdmin) return error(403, "forbidden");
       const { results } = await env.DB.prepare(
@@ -870,6 +897,7 @@ async function handle(
       )
         .bind(session.id, block.targetId, Date.now())
         .run();
+      // Blocking also ends any friendship or pending request, both ways.
       await unfriend(env, session.id, block.targetId);
       if (block.room)
         await stubFor(env, block.room).block(session.id, block.targetId);
@@ -934,11 +962,14 @@ async function handle(
   }
 }
 
+/** Worker entry point: every /api and /ws request lands in `fetch`. */
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
     const route = matchRoute(request.method, url.pathname);
     let response: Response;
+    // Order matters: unknown paths 404, then the Origin check (CSRF and
+    // cross-site WebSocket defense) runs before any handler sees the request.
     if (!route) response = error(404, "not-found");
     else if (
       needsOriginCheck(request.method, route) &&
@@ -957,6 +988,7 @@ export default {
         console.error(cause);
         response = error(500, "server-error");
       }
+    // A 101 upgrade carries the socket and must be returned untouched.
     if (response.webSocket) return response;
     // Copy first: responses passed through from a Durable Object are immutable.
     const secured = new Response(response.body, response);

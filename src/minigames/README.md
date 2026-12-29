@@ -16,13 +16,13 @@ The 2D minigames that open over the 3D world in a modal dialog. Each game is a f
 
 ## Files
 
-| File                       | What it does                                                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Dialog.tsx`, `Dialog.css` | The modal frame every minigame opens in, on the native `<dialog>`: focus is trapped, the page behind is inert and Escape closes it. The CSS holds the shared theme. |
-| `fixture.tsx`              | A standalone test bench that opens Bassline and Last Call without the 3D world; reads `?adult=1` and `?muted`.                                                      |
+| File                       | What it does                                                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Dialog.tsx`, `Dialog.css` | The modal frame every minigame opens in, on the native `<dialog>`: focus is trapped, the page behind is inert and Escape closes it. The CSS holds the shared theme.                        |
+| `fixture.tsx`              | A standalone test bench (served from `minigames.html` at the repo root) that opens Bassline and Last Call without the 3D world; reads `?adult=1` (via `src/client/adult.ts`) and `?muted`. |
 
 ## Notes
 
 - Every game folder holds `<Game>.tsx` and `<Game>.css` (the view) and `engine.ts` (+ `engine.test.ts`); the engines are pure, with no DOM or audio.
-- Last Call picks its content by age tier (`src/game/age.ts`); keep adult content behind `ADULT_OK`.
+- Last Call picks its content by age tier (`src/game/core/age.ts`); keep adult content behind `ADULT_OK`.
 - Payouts: `src/game/economy/wallet.ts` maps a grade to its base coins. For Gem Glam and the other prize-desk games, `src/game/economy/prizes.ts` turns the score into that grade (`gradeFor`) and adds the personal-best bonus.

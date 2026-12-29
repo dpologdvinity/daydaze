@@ -46,12 +46,8 @@ export function CarMeetPanel({
   const meet = schedule[0];
   if (!meet || driving.session || driving.passenger) return null;
   const checked = meet.attended;
-  const near = canAttendMeet(
-    meet,
-    car,
-    [playerSpot.x, playerSpot.z],
-    !!driving.session || !!driving.passenger,
-  );
+  // The early return above guarantees the player is neither driving nor a passenger.
+  const near = canAttendMeet(meet, car, [playerSpot.x, playerSpot.z], false);
   const distance = Math.round(
     Math.hypot(playerSpot.x - meet.at[0], playerSpot.z - meet.at[1]),
   );
