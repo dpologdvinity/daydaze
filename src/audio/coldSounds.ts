@@ -11,6 +11,8 @@ import {
 } from "./soundFiles.ts";
 import { burst, sfx } from "./worldSounds.ts";
 
+// Recorded clip ids grouped by voice (male/female) and severity; the combined
+// lists feed preloading, the per-voice lists feed playback selection.
 const SNEEZE_MALE_IDS = ["sneeze-a", "sneeze-b", "sneeze-c"] as const;
 const SNEEZE_FEMALE_IDS = ["sneeze-f", "sneeze-f-b"] as const;
 const SNEEZE_IDS = [...SNEEZE_MALE_IDS, ...SNEEZE_FEMALE_IDS] as const;
@@ -67,11 +69,15 @@ function playRecorded(
   return false;
 }
 
+/** Gain multiplier for a listener `distance` meters away: 1 at 0, then
+ * 1 / (1 + 0.4 d), a gentle falloff so a cough across a room is still heard. */
 function distanceScale(distance: number): number {
   if (!Number.isFinite(distance) || distance <= 0) return 1;
   return Math.max(0, 1 / (1 + distance * 0.4));
 }
 
+/** The synthesized fallback: a triangle-wave breath sweeping `startHz` to
+ * `endHz` (floored at 60 Hz) over `seconds`, decaying from `level`. */
 function voicedPuff(
   ctx: AudioContext,
   dest: AudioNode,

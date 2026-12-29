@@ -12,6 +12,7 @@ export const WEED_SOUND_IDS = [
   "strain-wrapper",
 ] as const;
 
+/** Courier contract cues (see courierSounds.ts). */
 export const COURIER_SOUND_IDS = [
   "courier-phone",
   "courier-handoff",
@@ -25,10 +26,12 @@ export const COURIER_SOUND_IDS = [
   "courier-seized",
 ] as const;
 
+/** Interior room door open/close. */
 export const ROOM_DOOR_SOUND_IDS = [
   "room-door-open",
   "room-door-close",
 ] as const;
+/** Car door open/close. */
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
 /** Subtle UI cues for the in-game phone, delivery notifications, and chat. */
@@ -65,6 +68,7 @@ export const TRANSIT_SOUND_IDS = [
   "transit-door-close",
   "transit-air-brake",
 ] as const;
+/** Looping city-bus recordings (streetAudio.ts sets their levels). */
 export const STREET_LOOP_IDS = [
   "bus-idle-recording",
   "bus-moving-recording",
@@ -99,6 +103,7 @@ export const SKATE_SOUND_IDS = [
 
 /** City weather storm recordings: rain loop and thunder one-shots. */
 export const STORM_LOOP_ID = "city-rain" as const;
+/** The two thunder clips. */
 export const STORM_SOUND_IDS = ["storm-thunder-a", "storm-thunder-b"] as const;
 
 /** One-shot files (public/audio/<id>.ogg), played once per call. */
@@ -210,6 +215,9 @@ const ORIGINAL_FORMATS = new Map<string, string>([
   ["strain-wrapper", "wav"],
 ]);
 
+/** Container formats to try for `id`, preferred first: the original upload
+ * where one is kept, else Ogg, with the other as the fallback for browsers
+ * that cannot decode the first. */
 export function soundFileFormats(id: string): readonly [string, string] {
   const preferred = ORIGINAL_FORMATS.get(id) ?? "ogg";
   return [preferred, preferred === "ogg" ? "mp3" : "ogg"];

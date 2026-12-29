@@ -10,10 +10,15 @@ import { playCachedSound } from "./soundFiles.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 import { rainAudioLevels } from "../game/city/weather/storm.ts";
 
+/** Synthesized looping beds (the recorded-file beds are AmbienceId in
+ * ambience.ts). */
 export type Ambience = "city" | "beach" | "aquarium" | "rink" | "haunted";
 import type { Surface } from "../game/core/surface.ts";
 export type { Surface } from "../game/core/surface.ts";
 
+/** The context and SFX destination to synthesize into, or null when audio is
+ * missing, suspended (not yet unlocked by a user gesture) or errors. Every
+ * synth here starts with this check, so none of them throws. */
 export function sfx(): { ctx: AudioContext; dest: AudioNode } | null {
   try {
     const bus = getSharedAudioBus();
@@ -26,6 +31,7 @@ export function sfx(): { ctx: AudioContext; dest: AudioNode } | null {
   }
 }
 
+/** Cache of the shared noise buffer, per context. */
 const noiseBuffers = new WeakMap<AudioContext, AudioBuffer>();
 
 /** Two seconds of white noise per context, made once and looped or sliced. */
@@ -41,6 +47,8 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** Routes `source` through a gain that starts at `level` and decays
+ * exponentially to silence over `sec` seconds from `now`. */
 function rampDown(
   source: AudioNode,
   ctx: AudioContext,
@@ -55,6 +63,10 @@ function rampDown(
   source.connect(gain).connect(dest);
 }
 
+/** A filtered noise burst: looped white noise (random start offset so
+ * repeats differ) through a `type` biquad at `frequency` Hz and resonance
+ * `q`, decaying from `level` over `seconds`, starting `offset` seconds out.
+ * The basic building block of footsteps, whooshes and hisses. */
 export function burst(
   ctx: AudioContext,
   dest: AudioNode,
@@ -79,6 +91,7 @@ export function burst(
   source.stop(now + seconds + 0.02);
 }
 
+/** A decaying oscillator, sweeping `f0` to `f1` Hz when they differ. */
 function tone(
   ctx: AudioContext,
   dest: AudioNode,
@@ -97,7 +110,10 @@ function tone(
   osc.stop(now + sec + 0.02);
 }
 
+/** Filter types by index, which the compact STEP_BURSTS rows refer to. */
 const TYPES: readonly BiquadFilterType[] = ["bandpass", "lowpass", "highpass"];
+/** One noise layer of a footstep: [filter type index into TYPES, Hz, level,
+ * seconds, start offset seconds, Q]. Offset and Q are optional. */
 type StepBurst = readonly [
   type: number,
   freq: number,
@@ -107,6 +123,8 @@ type StepBurst = readonly [
   q?: number,
 ];
 
+/** Synthesized footstep recipe per surface: layered bursts (gravel has three
+ * staggered grains, puddle adds a splash hiss). */
 const STEP_BURSTS: Record<string, readonly StepBurst[]> = {
   wood: [[0, 1500, 0.06, 0.035, 0, 1.8]],
   tile: [

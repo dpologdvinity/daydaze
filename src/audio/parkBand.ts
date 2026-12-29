@@ -36,8 +36,12 @@ export function dueEvents(
   return { due, cursor: i };
 }
 
+/** MIDI note number to Hz (equal temperament, A4 = 69 = 440 Hz). */
 const freq = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
+/** One sustained note at audio time `at`: an oscillator per entry of `type`
+ * (detuned -6 / +6 cents so a pair chorus), low-passed at `cutoff` Hz, with a
+ * 30 ms attack and an 80 ms release inside `length` seconds. */
 function tone(
   ctx: AudioContext,
   dest: AudioNode,
@@ -69,6 +73,8 @@ function tone(
   });
 }
 
+/** A kick (sine falling 130 to 42 Hz) or a snare (100 ms of high-passed noise)
+ * at audio time `at`. */
 function drum(ctx: AudioContext, dest: AudioNode, at: number, kick: boolean) {
   const gain = ctx.createGain();
   gain.connect(dest);

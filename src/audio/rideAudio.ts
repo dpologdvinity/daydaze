@@ -5,6 +5,7 @@
 import type { RideId, RideState } from "../game/venues/water/amusementPark.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
 
+/** The ride state machine's phases (e.g. waiting, riding). */
 type RidePhase = RideState["phase"];
 
 /** Maximum hearing distance (meters) for the boardwalk Ferris wheel motor. */
@@ -16,6 +17,7 @@ export const COASTER_RANGE = 32;
 
 /** Peak linear gain for each mechanical loop before bus volume. */
 export const FERRIS_PEAK_GAIN = 0.09;
+/** Coaster is louder than a Ferris wheel: it is a rumbling track, not a motor. */
 export const COASTER_PEAK_GAIN = 0.24;
 
 /** Smooth quadratic distance falloff clamped to `[0, peakGain]`. */

@@ -46,6 +46,7 @@ const SWIM_STROKE_CUE_PRIMARY: ShorelineCue = {
   rate: 0.95,
 };
 
+/** Same clip at a higher rate (1.05 vs 0.95) so strokes alternate in pitch. */
 const SWIM_STROKE_CUE_ALTERNATE: ShorelineCue = {
   id: "shoreline-bubbles",
   gain: 0.42,
@@ -93,6 +94,8 @@ export function shorelineSurface(
   return "sand";
 }
 
+/** Frame-by-frame shoreline audio state machine (water-state transitions and
+ * swim strokes), created per player. */
 export type ShorelineTracker = {
   /**
    * Advances tracker for one frame. Returns at most one pre-allocated

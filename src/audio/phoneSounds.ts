@@ -11,6 +11,8 @@ export { PHONE_SOUND_IDS };
 export type PhoneCue =
   "order" | "message-sent" | "message-received" | "notification";
 
+/** Per-cue tuning: the clip, its gain (0..1), the minimum ms between plays,
+ * and whether it announces something from someone else (`incoming`). */
 type CueConfig = {
   id: OneShotId;
   gain: number;
@@ -60,12 +62,15 @@ export type PhoneCueOptions = {
   isHidden?: () => boolean;
 };
 
+/** `playCue` returns true if the cue played; `preload` warms the clips;
+ * `reset` forgets cooldown and dedup history (tests, sign-out). */
 export type PhoneAudioController = {
   playCue: (cue: PhoneCue, options?: PhoneCueOptions) => boolean;
   preload: (preloadFn?: typeof preloadSounds) => void;
   reset: () => void;
 };
 
+/** True when the tab is in the background; false in Node (no document). */
 const defaultIsHidden = (): boolean =>
   typeof document !== "undefined" && document.hidden;
 
@@ -115,6 +120,7 @@ export function createPhoneAudioController(): PhoneAudioController {
   };
 }
 
+/** The page-wide controller behind the exported helpers below. */
 const sharedController = createPhoneAudioController();
 
 /** Plays a phone or message cue through the shared SFX bus with cooldown/dedup/foreground guards. */

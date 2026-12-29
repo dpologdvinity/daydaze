@@ -10,6 +10,9 @@ import { getAudioContextClass } from "./audioContextClass.ts";
 import { createAcidFilter, type AcidFilter } from "./acidFilter.ts";
 import { createHighFilter, type HighFilter } from "./highFilter.ts";
 
+/** The routing graph: music and SFX gains feed a master gain, then the acid
+ * filter, then the speakers. Every method is safe on a bus with no context
+ * (Node, blocked audio): getters return null and setters do nothing. */
 export interface AudioBus {
   /** Underlying AudioContext, or null if Web Audio is unavailable. */
   getContext(): AudioContext | null;
@@ -24,8 +27,10 @@ export interface AudioBus {
   /** Lifts music with a subtle reverb bloom and low-pass filter at the high meter's level; 0 is clean. */
   setHighLevel(level: number): void;
 
+  /** Master volume, 0..1 (out-of-range clamps; NaN is ignored). */
   setMasterVolume(vol: number): void;
   getMasterVolume(): number;
+  /** Mutes everything; independent of the music and SFX mutes. */
   setMasterMuted(muted: boolean): void;
   isMasterMuted(): boolean;
 
@@ -39,13 +44,18 @@ export interface AudioBus {
   /** Effective linear gain currently applied to the SFX bus (for tests/inspection). */
   getSfxGainValue(): number;
 
+  /** Disconnects the graph. Afterward every destination getter returns null. */
   dispose(): void;
 }
 
+/** Clamps to 0..1; a non-finite `value` returns `fallback`. */
 function clampUnit(value: number, fallback: number): number {
   return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 }
 
+/** The only AudioBus implementation. Each node is null when the context is
+ * missing or graph construction failed, and each filter is optional so the
+ * bus degrades to a plain gain chain rather than throwing. */
 class AudioBusImpl implements AudioBus {
   private ctx: AudioContext | null;
   private master: GainNode | null = null;
@@ -168,6 +178,8 @@ class AudioBusImpl implements AudioBus {
     return this.sfxGain?.gain.value ?? 0;
   }
 
+  /** Pushes mute/volume state to the gain nodes. Mutes are 0/1 switches; only
+   * master carries the volume. */
   private applyGains(): void {
     try {
       if (this.master) {
@@ -204,6 +216,8 @@ class AudioBusImpl implements AudioBus {
   }
 }
 
+/** `undefined` makes a real context if the platform has one, an explicit
+ * context is used as given, and `null` means "no audio" (for tests). */
 function resolveAudioContext(ctx?: AudioContext | null): AudioContext | null {
   if (ctx) return ctx;
   if (ctx === null) return null;
@@ -221,6 +235,7 @@ export function createAudioBus(ctx?: AudioContext | null): AudioBus {
   return new AudioBusImpl(resolveAudioContext(ctx));
 }
 
+/** The page-wide bus; null until first requested. */
 let sharedBus: AudioBus | null = null;
 
 /** Lazily creates the single AudioBus shared by every audio-producing feature. */

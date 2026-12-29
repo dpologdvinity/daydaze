@@ -53,6 +53,7 @@ export const AMBIENCE_IDS = [
   "music-ramen-shop",
   "music-thrift-temple",
 ] as const;
+/** Every looped ambience or music-bed id (files in public/audio). */
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
 /** Ids that are music beds: played on the music bus, instead of a jukebox track. */
@@ -60,8 +61,11 @@ export function isMusicBed(id: AmbienceId): boolean {
   return id.startsWith("music-");
 }
 
+/** Gain (0..1) of a room's music bed or interior hum under foreground sound. */
 const BED = 0.2;
+/** Rooms that share the boardwalk's surf-and-crowd bed. */
 const BOARDWALK_ROOMS: readonly RoomId[] = ["surf-shack", "tiki-bar"];
+/** Lounges that share the low lounge bed. */
 const LOUNGE_ROOMS: readonly RoomId[] = [
   "velvet-room",
   "violet-hour",
@@ -136,6 +140,9 @@ export function ambienceFor(
   return levels;
 }
 
+/** The room's own bed before overlays: outdoors follows the district and
+ * daylight (day and night city beds crossfade on the neon level), interiors
+ * use their venue bed. */
 function ambienceBase(
   room: RoomId,
   district: Neighborhood,

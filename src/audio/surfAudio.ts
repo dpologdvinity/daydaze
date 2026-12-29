@@ -15,14 +15,17 @@ import type { OneShotId } from "./soundIds.ts";
 /** High-level audio phase derived from the surf session store. */
 export type SurfPhase = "idle" | "riding" | "wiped" | "done";
 
+/** Which one-shot a phase change triggers. */
 export type SurfAudioCueKind = "takeoff" | "wipeout" | "dismount";
 
+/** A one-shot to play: its kind, clip and gain. */
 export type SurfAudioCue = {
   kind: SurfAudioCueKind;
   id: OneShotId;
   gain: number;
 };
 
+/** Board hiss loop target, mutated in place each frame. */
 export type SurfHissMix = {
   /** Linear gain for the procedural board-on-water hiss loop (0 stops it). */
   level: number;
@@ -30,6 +33,7 @@ export type SurfHissMix = {
   freq: number;
 };
 
+/** Per-ride state carried by stepSurfAudio. */
 export type SurfAudioState = {
   phase: SurfPhase;
   /** Reusable hiss output mutated in place so `useFrame` never allocates. */
@@ -42,6 +46,7 @@ export type SurfAudioState = {
 
 /** Terminal speed is ACCEL / DRAG (~4.09) in `src/game/minigames/surf.ts`. */
 const MAX_REF_SPEED = 4;
+/** Hiss band center (Hz) at rest, before speed raises it. */
 const IDLE_FREQ = 800;
 
 /** Clips reused for surf ride transitions (already archived on main). */
@@ -50,6 +55,7 @@ export const SURF_SOUND_IDS = [
   "splash",
 ] as const satisfies readonly OneShotId[];
 
+/** One-shot gains (0..1): the wipeout splash is loudest, the dismount softest. */
 export const SURF_TAKEOFF_GAIN = 0.55;
 export const SURF_WIPEOUT_GAIN = 0.85;
 export const SURF_DISMOUNT_GAIN = 0.42;
@@ -239,11 +245,13 @@ export class SurfHissLoop implements SurfHissPlayer {
   }
 }
 
+/** Plays a clip with live-adjustable gain; resolves to a stop handle. */
 type ControlledPlayer = (
   id: OneShotId,
   gain: number | (() => number),
 ) => Promise<SoundPlayback | undefined>;
 
+/** Injection seams for tests; each defaults to the real implementation. */
 export type SurfAudioDeps = {
   play?: ControlledPlayer;
   hiss?: SurfHissPlayer;

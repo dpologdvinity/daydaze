@@ -10,8 +10,10 @@ import { burst, sfx } from "./worldSounds.ts";
 /** Minimum ball speed (m/s) before the soft green roll loop is audible. */
 export const MIN_ROLL_SPEED = 0.04;
 
+/** Two seconds of white noise per context, built once and shared by cues. */
 const noiseBuffers = new WeakMap<AudioContext, AudioBuffer>();
 
+/** The cached noise buffer for `ctx`, built on first use. */
 function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   let buffer = noiseBuffers.get(ctx);
   if (!buffer) {
@@ -24,11 +26,14 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
   return buffer;
 }
 
+/** Clamps to lo..hi; NaN and infinities fall to `lo`. */
 function clamp(v: number, lo: number, hi: number): number {
   if (!Number.isFinite(v)) return lo;
   return Math.min(hi, Math.max(lo, v));
 }
 
+/** A pitch sweep f0 to f1 Hz (exponential, fixed when equal) with a decaying
+ * envelope from `level`, starting `offset` seconds from now. */
 function toneAt(
   ctx: AudioContext,
   dest: AudioNode,
@@ -116,6 +121,7 @@ export function playCupDrop(): boolean {
   return true;
 }
 
+/** Handle for the live ball-roll loop; see createGolfRollLoop. */
 export interface GolfRollLoop {
   /** Updates rolling noise gain/tone for the current ball speed (m/s). */
   setSpeed(speed: number): void;
