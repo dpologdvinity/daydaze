@@ -21,7 +21,7 @@ Out of scope for now: anything that only hurts the cheater (client-owned coins),
 
 - The session cookie is `dd_session`: 256 random bits, `HttpOnly; Secure; SameSite=Lax; Path=/`, with a 30-day lifetime.
 - D1 stores only the token's SHA-256, so a leaked table can't be replayed as cookies.
-- Logout deletes the row, and signing up as a guest ends the guest session. Starting a session purges expired rows, including their stored addresses.
+- Logout deletes the row, and signing up as a guest ends the guest session. Starting a session purges up to 500 expired rows at a time, oldest first, including their stored addresses.
 
 **Passwords**
 

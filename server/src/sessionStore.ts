@@ -10,7 +10,10 @@ type SessionDb = {
   };
 };
 
-/** Purges expired sessions, stores a new session, and returns its Set-Cookie header. */
+/** Bounds each request's share of a backlog of expired sessions. */
+const SESSION_PRUNE_BATCH = 500;
+
+/** Purges a batch of expired sessions, stores a new session, and returns its Set-Cookie header. */
 export async function startSession(
   db: SessionDb,
   ip: string | null,
@@ -20,8 +23,13 @@ export async function startSession(
 ): Promise<string> {
   // A session expiring at now is already invalid for cookie lookup.
   await db
-    .prepare("DELETE FROM sessions WHERE expires_at <= ?")
-    .bind(now)
+    .prepare(
+      `DELETE FROM sessions WHERE token_hash IN (
+        SELECT token_hash FROM sessions WHERE expires_at <= ?
+        ORDER BY expires_at LIMIT ?
+      )`,
+    )
+    .bind(now, SESSION_PRUNE_BATCH)
     .run();
   const token = newSessionToken();
   await db
