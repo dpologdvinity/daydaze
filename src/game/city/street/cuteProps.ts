@@ -32,7 +32,7 @@ export type CuteRow = {
   lawn?: boolean;
   /** Stand beside the building's door (needs one; buildings without it get none). */
   atDoor?: boolean;
-  /** Turn its face to the street (forward is -z in the GLB) instead of a random yaw. */
+  /** Turn its face to the street (forward is +z in the GLB) instead of a random yaw. */
   faceStreet?: boolean;
   /** Meters out from the wall (default 0.8 to 1.8, off the shop base and well inside the 4 m sidewalk); lawn ornaments go deeper. */
   depth?: readonly [number, number];
@@ -77,7 +77,7 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     odds: 0.8,
     tag: "findable",
   },
-  // clay pots by the front steps of a house, or beside a shop door in Uptown
+  // clay pots by the front wall of a house (Uptown stoops leave no clear spot)
   {
     file: "planter_pot_clay",
     dir: "/models/shops",
@@ -86,16 +86,6 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     only: /^suburb-/,
     lawn: true,
     odds: 0.5,
-    tag: "ambient",
-  },
-  {
-    file: "planter_pot_clay",
-    dir: "/models/shops",
-    height: 0.22,
-    hoods: ["uptown"],
-    only: /^(florist|patisserie|bookshop)$/,
-    atDoor: true,
-    odds: 1,
     tag: "ambient",
   },
   // wine barrel by the Uptown wine bar and the late-night bars
@@ -171,7 +161,7 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     height: 0.62,
     hoods: ["beachside", "fairground"],
     only: /^(beach-|carnival-gate)/,
-    odds: 0.15,
+    odds: 0.4,
     tag: "findable",
   },
   {
