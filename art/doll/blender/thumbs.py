@@ -33,10 +33,7 @@ from thumbnail_hair import original, root_colour  # noqa: E402
 OUT = os.environ.get("DOLL_OUT", os.path.join(HERE, ".cache", "out"))
 DEST = os.path.join(HERE, "..", "..", "..", "public", "closet")
 
-# NOTE (stale): look.ts moved to src/game/avatar/look.ts, so hair_styles() fails
-# on this path until it is updated; `-- garments` and the other item modes never
-# read it.
-LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "look.ts"
+LOOK_TS = Path(HERE).parents[2] / "src" / "game" / "avatar" / "look.ts"
 
 
 def hair_styles():
