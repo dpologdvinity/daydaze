@@ -141,7 +141,10 @@ export function createGolfRollLoop(): GolfRollLoop {
   };
 
   const detachVisibility = (): void => {
-    if (typeof document !== "undefined") {
+    if (
+      typeof document !== "undefined" &&
+      typeof document.removeEventListener === "function"
+    ) {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     }
   };
@@ -207,7 +210,10 @@ export function createGolfRollLoop(): GolfRollLoop {
           source.connect(filter).connect(gain).connect(dest);
           source.start(ctx.currentTime, Math.random() * 1.2);
           active = { ctx, source, filter, gain };
-          if (typeof document !== "undefined") {
+          if (
+            typeof document !== "undefined" &&
+            typeof document.addEventListener === "function"
+          ) {
             document.addEventListener("visibilitychange", onVisibilityChange);
           }
         } catch {
