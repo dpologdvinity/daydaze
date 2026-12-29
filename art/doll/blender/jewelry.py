@@ -51,9 +51,11 @@ from jewelry_shapes import (  # noqa: E402
     along, band, box, open_tube, role_material, rounded_rect, slab, sphere, star_outline, torus, tube, unit,
 )
 
-# keys that move a piece less than this (meters) are left off it
+# Shape keys that move a piece less than this (meters) at full strength are
+# left off it, which keeps the GLBs small.
 STILL = 2e-4
 RAISED = 0.006  # meters below the lobe's outer face that still count as ear
+# MakeHuman ear targets (lobe and scale, both sides) that locate each ear.
 EARS = [f"ears/{s}-ear-{t}-incr.target" for s in "lr" for t in ("lobe", "scale")]
 
 # ------------------------------------------------------------------ the body
@@ -282,6 +284,7 @@ class Anchors:
 
 
 def ear_frame(anchors, side, p):
+    """A frame at p on the ear: z out of the ear, y up, x forward."""
     a = anchors.ear[side]
     return Frame.of(p, a["out"], a["up"])
 
@@ -343,6 +346,7 @@ def stud_at(fr, size, stone=True, shape=None, pin=None, lift=0.0):
 
 
 def stud(anchors, side, size, stone=True, shape=None):
+    """A stud through the lobe's piercing (see stud_at)."""
     a = anchors.ear[side]
     return stud_at(ear_frame(anchors, side, a["hole"]), size, stone, shape)
 
@@ -362,6 +366,7 @@ def dangle(anchors, side, length, end):
 
 
 def teardrop_stone(fr, size):
+    """A pear-shaped stone in a metal rim, hanging below the frame's origin."""
     m = Mesh()
     v, f = gem(size * 0.5, 10)
     v = v * [1, 1.45, 1]
@@ -372,6 +377,7 @@ def teardrop_stone(fr, size):
 
 
 def pearl_at(fr, r, role="pearl"):
+    """A bead hanging just below the frame's origin."""
     m = Mesh()
     v, f = sphere(r, 14, 8)
     m.add(fr.place(v - [0, r, 0]), f, role, pin=fr.o)
@@ -397,6 +403,8 @@ def chandelier(fr):
 
 
 def threader(anchors, side):
+    """A threader earring: a fine chain through the piercing, a short strand
+    in front, a shorter one behind and a bar at the foot of the front one."""
     a = anchors.ear[side]
     fr = ear_frame(anchors, side, a["hole"])
     m = Mesh()
@@ -449,6 +457,7 @@ def cuff(anchors, side, deg, width=0.0035):
 
 
 def conch_hoop(anchors, side):
+    """A hoop through the conch, spanning from the conch's hollow to the rim."""
     a = anchors.ear[side]
     rim = anchors.rim(side, 200, 0.0)
     conch = a["conch"]
@@ -463,6 +472,7 @@ def conch_hoop(anchors, side):
 
 
 def industrial(anchors, side):
+    """An industrial bar across the upper ear, with a ball at each end."""
     a = anchors.ear[side]
     front, back = anchors.rim(side, 70, 0.004), anchors.rim(side, 150, 0.004)
     lift = a["out"] * 0.0025
@@ -476,6 +486,7 @@ def industrial(anchors, side):
 
 
 def star_cluster(anchors, side):
+    """Three star studs of different sizes on the upper rim, each with a gem."""
     m = Mesh()
     for deg, size in ((110, 0.0042), (130, 0.0032), (95, 0.0028)):
         p = anchors.rim(side, deg, 0.004)
@@ -486,11 +497,13 @@ def star_cluster(anchors, side):
 
 
 def upper_stud(anchors, side, deg, size, shape=None):
+    """A stud on the helix at `deg` round the ear (0 forward, 90 up, 180 back)."""
     p = anchors.rim(side, deg, 0.0035)
     return stud_at(ear_frame(anchors, side, p), size, shape=shape)
 
 
 def helix_trio(anchors, side):
+    """Three graduated studs up the helix."""
     m = Mesh()
     for deg, size in ((105, 0.0026), (125, 0.0023), (145, 0.002)):
         m.merge(upper_stud(anchors, side, deg, size))
@@ -509,11 +522,13 @@ def neck_section(body, lift):
 
 
 def neck_ring(body, lift, extra, count=64):
+    """(frame, loop of `count` points) round the neck `extra` m off the skin."""
     frame, radii = neck_section(body, lift)
     return frame, ring_around(frame, radii, extra, count)
 
 
 def chain(path, r, sides=6, role="metal"):
+    """A plain tube of radius r along a path (a smooth chain, wire or band)."""
     m = Mesh()
     v, f, uv = tube(path, r, sides)
     m.add(v, f, role, uvs=uv)
@@ -566,6 +581,7 @@ def out_of(frame):
 
 
 def choker_band(body, lift, height, thickness, role="velvet"):
+    """A flat band round the neck; returns (mesh, frame, loop)."""
     frame, path = neck_ring(body, lift, thickness / 2 + 0.0006)
     ups = np.repeat(frame.m[:, 2][None], len(path), 0)
     m = Mesh()
@@ -588,6 +604,7 @@ def neck_charm(frame, at, build, hang=0.0):
 
 
 def collar(body, piece):
+    """The neck-hugging pieces (KINDS["collar"]); None for an unknown id."""
     if piece == "velvet-choker":
         m, frame, path = choker_band(body, 0.4, 0.013, 0.0012)
         at = front_of(frame, path) + frame.m[:, 0] * 0.0012
@@ -626,12 +643,14 @@ def collar(body, piece):
 
 
 def smooth_loop(pts, rounds=2):
+    """Relaxes a closed loop: each point moves toward its neighbors' mean."""
     for _ in range(rounds):
         pts = (np.roll(pts, 1, 0) + 2 * pts + np.roll(pts, -1, 0)) / 4
     return pts
 
 
 def loop_length(pts):
+    """Perimeter of a closed loop of points."""
     return np.linalg.norm(np.diff(np.vstack([pts, pts[:1]]), axis=0), axis=1).sum()
 
 
@@ -706,6 +725,7 @@ def pendant(body, length, build, r=0.0006, hang=0.008, chain_mesh=None):
 
 
 def plate(fr, outline, thickness, role="metal"):
+    """A flat plate of the 2D outline, hanging below the frame's origin."""
     m = Mesh()
     v, f = slab(outline, thickness)
     m.add(fr.place(v - [0, np.max(outline[:, 1]), 0]), f, role, pin=fr.o)
@@ -713,12 +733,14 @@ def plate(fr, outline, thickness, role="metal"):
 
 
 def with_stone(fr, part, size, y):
+    """Adds a stone to a pendant part at height `y` in its frame; returns part."""
     v, f = gem(size)
     part.add(fr.place(v + [0, y, 0.0012]), f, "stone", flat=True, pin=fr.o)
     return part
 
 
 def necklace(body, piece):
+    """The chains and pendants (KINDS["necklace"]); None for an unknown id."""
     if piece == "box-chain":
         return chain(drape(body, 0.46, 0.0008)[0], 0.0008, sides=4)
     if piece == "rope-chain":
@@ -850,11 +872,13 @@ def watch(body, side, case_r, case_h, strap_w, strap_role="dark", shape="round",
 
 
 def bangle(body, side, back, r, extra):
+    """A round bangle of wire radius r, `extra` m off the skin."""
     frame, radii = wrist(body, side, back)
     return chain(ring_around(frame, radii, extra + r, 48), r, 8)
 
 
 def wrists(body, side, piece):
+    """Watches and bracelets (KINDS["wrist"]); None for an unknown id."""
     if piece == "watch-classic":
         return watch(body, side, 0.0145, 0.0055, 0.016)
     if piece == "watch-dress":
@@ -959,6 +983,7 @@ def set_stone(m, frame, top, size, halo=0, oval=1.0, prongs=True):
 
 
 def hands(body, side, piece):
+    """Rings (KINDS["hand"]); None for an unknown id."""
     if piece == "band":
         return finger_ring(body, side, "Ring", width=0.0024)[0]
     if piece == "engagement":
@@ -1024,6 +1049,7 @@ def rest_on(body, loop, clear, rounds=3):
 
 
 def ankles(body, side, piece):
+    """Anklets (KINDS["ankle"]); None for an unknown id."""
     frame, radii = ankle(body, side)
 
     def sag(extra, droop, r):
@@ -1070,6 +1096,7 @@ def ankles(body, side, piece):
 
 
 def ears(anchors, side, piece):
+    """Earrings, lobe and upper ear (KINDS["lobe"], KINDS["upper"]); None if unknown."""
     if piece == "stud":
         return stud(anchors, side, 0.0045)
     if piece == "stud-heart":
@@ -1117,6 +1144,8 @@ def ears(anchors, side, piece):
     return None
 
 
+# Piece ids by body area. Each id is a branch of its area's function above;
+# the ids match JEWELRY in src/game/avatar/jewelry.ts.
 KINDS = {
     "lobe": ("stud", "stud-heart", "stud-star", "huggie", "hoop-small", "hoop-medium", "hoop-large", "hoop-huge",
              "drop", "pearl-drop", "chandelier", "threader", "climber"),
@@ -1134,6 +1163,7 @@ KINDS = {
               "tennis-anklet", "cuban-anklet"),
 }
 PIECES = {piece: kind for kind, pieces in KINDS.items() for piece in pieces}
+# Areas built once per side (l and r); the neck's are single.
 SIDED = {"lobe", "upper", "wrist", "hand", "ankle"}
 
 

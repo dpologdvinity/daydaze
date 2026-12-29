@@ -3,6 +3,9 @@ combed away from a parting, falling under gravity with a wave or curl, and
 kept clear of the head and shoulders. Each card carries a generated strand
 texture with soft alpha, so the hair reads as many fine strands rather than
 a few wide ribbons. The style parameters cover hair types and lengths.
+
+Built by doll_hair.py (STRAND_STYLES, the ponytail) through `build`; needs
+headless Blender (bpy). hair_roots.py adds the scalp cap under the cards.
 """
 
 import bpy
@@ -12,6 +15,7 @@ from mathutils.kdtree import KDTree
 
 import proxies
 
+# Cache: the strand atlas is generated once per Blender session and shared.
 STRAND_TEX = None
 
 
@@ -249,6 +253,9 @@ def build(
         return pts
 
     def card(pts, width, twist, dark, root):
+        """Appends one tapered card along `pts` (2 vertices per point, a quad
+        per segment) with its strand UVs and shade; `root` is the scalp point
+        it rides for bone weights."""
         base = len(verts)
         for k, p in enumerate(pts):
             t = k / segments
@@ -370,6 +377,8 @@ def build(
 
 
 def material(name):
+    """A named hair material on the shared strand atlas (alpha-cut, tinted by
+    the client)."""
     return proxies.textured(name, strand_texture(), alpha=True)
 
 

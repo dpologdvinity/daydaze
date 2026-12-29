@@ -1,5 +1,12 @@
-"""Hair styles, all built here: strand cards over a scalp cap, plus sculpted
-buns, afro and braids.
+"""Hair style registry and builders for the doll: the one place build_doll.py
+asks for hair (`build(ctx)`).
+
+It builds the styles made here (MakeHuman proxy and community hair, strand
+cards over a scalp cap, sculpted afro, plaits and head wrap, Quaternius
+close-crops) and dispatches the rest to hair_built.py, refit_hair.py and
+pack_hair.py. Every near model then gets its scalp roots (hair_roots.py) and
+root-to-tip shading. HAIR_ONLY=id,id (or "packs") builds just those styles.
+Headless Blender only; imported, not run on its own.
 
 Each style is one object named Hair_<id> (ids match HAIR_STYLES in
 src/game/avatar/look.ts). Textures become grey strand maps the client tints.
@@ -194,6 +201,8 @@ def scalp_hair(ctx, name, mat, extra, rise=0.0):
     return ob
 
 
+# Quaternius CC0 Universal Base Characters pack, unzipped by hand (README step 2);
+# when absent, the close-crop styles are republished from the shipped GLBs.
 UBC = "/tmp/ubc/Universal Base Characters[Standard]/Hairstyles/Rigged to Head Bone/glTF (Godot -Unreal)/"
 
 
@@ -256,6 +265,7 @@ def ubc_hair(ctx, name, gltf, mat, grow=0.012, keep=None, lift=None):
 
 
 def _top(bm):
+    """Height of the highest vertex in the bmesh (the crown of the scalp shell)."""
     return max(v.co.z for v in bm.verts)
 
 
@@ -693,6 +703,8 @@ def _ubc_buzz(ctx, solid):
 
 
 def _top_volume(z, t):
+    """Lift (m) of a cut's crown over the head: 0 below 7.5 cm under the top
+    `t`, easing (smoothstep) to 1.8 cm at 2.5 cm under it."""
     k = np.clip((z - (t - 0.075)) / 0.05, 0, 1)
     return 0.018 * k * k * (3 - 2 * k)
 
@@ -738,6 +750,7 @@ STRAND_STYLES = {
 }
 
 
+# The shipped (optimized) models, the source of last resort in republished().
 PUBLISHED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "public", "models", "doll")
 
 
@@ -843,6 +856,8 @@ def _finish(ctx, parts, scalp):
 
 
 def build(ctx):
+    """Builds every hair style (or the HAIR_ONLY subset) and returns the
+    finished objects, near models and "@lo" far twins, ready to bind."""
     only = [n for n in os.environ.get("HAIR_ONLY", "").split(",") if n]
     scalp = hair_built.Scalp(ctx)
     mats = {

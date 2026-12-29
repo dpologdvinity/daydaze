@@ -31,7 +31,9 @@ from mathutils.kdtree import KDTree
 
 import proxies
 
+# Folder holding the unzipped packs (README step 2), one folder per pack.
 PACK_DIR = os.environ.get("HAIR_PACKS", "/tmp/hair")
+# pack key -> GLB path under PACK_DIR
 PACKS = {
     "p1": "hair-pack-part-1/source/HairPackPT1.glb",
     "p2": "hair-pack-part-2/source/HairPackPT2.glb",
@@ -62,6 +64,8 @@ ACCESSORIES = ("HairTie", "HairBand", "Hairband", "HairBeads")
 # Full detail by default; an explicit budget can generate a distant twin.
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else float("inf")
 
+# Alpha is quantized to this many steps: fine strand edges at full depth are
+# most of a hair file's size, and the cut-out look is unchanged.
 ALPHA_LEVELS = int(os.environ.get("HAIR_ALPHA_LEVELS", "15"))
 
 # the hair sits a little outside the skull it was made for
@@ -80,12 +84,14 @@ def _image_of(mesh_ob):
 
 
 def _pixels(img):
+    """An image's pixels as an (h, w, 4) float32 array, bottom row first."""
     w, h = img.size
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
     return px.reshape(h, w, 4)
 
 
+# pack key -> parsed parts; a pack is imported once per Blender run.
 _cache = {}
 
 
@@ -297,6 +303,9 @@ def lift_cap(ctx, ob, clearance=0.003, rounds=30):
 
 
 def build_style(ctx, sid, pack, num, opts, mat_cache):
+    """One style (armature `num` of `pack`) as Hair_<sid>: greyed atlas, cards
+    plus cap fitted to our head, decimated only on request, bound to the head
+    skin. `mat_cache` is unused (kept for the callers' signature)."""
     parts = _load_pack(pack)[num]
     pieces = parts["hair"] + parts["scalp"]
     scalp = np.concatenate([p[0] for p in parts["scalp"]])

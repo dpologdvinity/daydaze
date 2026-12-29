@@ -116,6 +116,7 @@ ROOTS = {
 
 
 def _smooth(x):
+    """Smoothstep of x clipped to 0..1."""
     x = np.clip(x, 0, 1)
     return x * x * (3 - 2 * x)
 
@@ -130,6 +131,7 @@ def _texel_coords(size):
 
 
 def _uv(t, phi):
+    """Cap texture UV of scalp-map coordinates (t, phi), inside the padded disk."""
     u, v = 0.5 + 0.48 * t * np.sin(phi), 0.5 - 0.48 * t * np.cos(phi)
     return UV_OFFSET + u * UV_SCALE, UV_OFFSET + v * UV_SCALE
 
@@ -300,6 +302,7 @@ def tone(ob):
 def cap(ctx, scalp, style_id, opts):
     """The root cap for one style: a grid over the scalp from the crown to
     just past the hairline, skinned to the head like the skin under it."""
+    # keep-filters for the partial covers (see ROOTS "cover")
     def top(t, phi):
         return t < 0.7
 

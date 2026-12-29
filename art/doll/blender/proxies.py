@@ -4,6 +4,12 @@ A proxy vertex is three base-mesh vertices mixed by barycentric weights, plus
 an offset scaled by the body's own size. Fitting it to the shaped, re-posed
 base mesh, and mixing the same three vertices' bone weights and shape-key
 deltas, makes hair and clothes follow every body slider and pose for free.
+
+A library module for headless Blender, imported by build_doll.py and most
+other scripts here (hair, garments, footwear, eyewear). `build` is the main
+entry; `detail_texture` and `textured` make the grey tintable materials.
+The .mhclo/.obj sources come from fetch_makehuman.sh and fetch_footwear.py
+into .cache/mhassets/.
 """
 
 import os
@@ -13,10 +19,16 @@ import numpy as np
 from mathutils.kdtree import KDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Where the fetch scripts unpack MakeHuman's assets (git-ignored).
 ASSETS = os.path.join(HERE, ".cache", "mhassets")
 
 
 def read_mhclo(path):
+    """Parses a .mhclo proxy definition into a dict: `refs` (3 base-mesh
+    vertex ids per proxy vertex), `w` (their barycentric weights), `d` (the
+    offset in the base's own scale), `scales` (axis -> (vertex a, vertex b,
+    reference distance) for the size ratio), `deleted` (base vertices the
+    garment hides), the .obj name and its folder."""
     refs, weights, offsets, scales, deleted = [], [], [], {}, set()
     obj_file = None
     mode = None
@@ -281,7 +293,7 @@ def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=No
             w = img.size[0]
             lum = flatten_rows(lum.reshape(-1, w), solid.reshape(-1, w)).ravel()
         mean = lum[solid].mean() if solid.any() else lum.mean()
-        # centre the shading on 0.85 so the tint reads at its true colour
+        # center the shading on 0.85 so the tint reads at its true colour
         g = np.clip(lum * (0.85 / max(mean, 1e-3)), 0, 1)
         if contrast is not None:
             # in log space, about the (geometric) mean: shading stays relative
@@ -297,6 +309,8 @@ def detail_texture(rel_path, size=1024, keep_colour=False, blank=(), contrast=No
 
 
 def textured(name, img, alpha=False):
+    """A Principled material showing `img` as base color (and, with `alpha`,
+    as alpha). Wired so the glTF exporter writes a base color texture."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree

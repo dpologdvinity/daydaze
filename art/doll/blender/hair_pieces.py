@@ -49,6 +49,8 @@ def turn(v, ax, ay, az):
 
 
 def add(m, shape, role, at=(0, 0, 0), rot=(0, 0, 0), scale=1.0, flat=False):
+    """Adds a (verts, faces) primitive to Mesh `m`: scaled, rotated by `rot`
+    (see turn), then moved to `at`."""
     v, f = shape[0], shape[1]
     m.add(turn(np.asarray(v) * scale, *rot) + at, f, role, flat=flat)
     return m
@@ -109,6 +111,8 @@ def teeth(width, radius, thick, count, length, arc=0.62):
 
 
 def claw(scale):
+    """A claw clip: two opposed jaws with teeth, and a hinge bar; `scale`
+    sizes the whole clip (1.0 is about 6 cm wide)."""
     m = Mesh()
     w = 0.06 * scale
     for y, z, r, width, rot in ((0.004, 0.006, 0.014, w, (0.35, 0, 0)), (-0.004, 0.005, 0.012, w * 0.92, (-0.35, 0, math.pi))):
@@ -119,6 +123,8 @@ def claw(scale):
 
 
 def bow(size, tails=0.05, knot_role="fabric"):
+    """A bow: two loops, a knot and (when `tails` > 0, its length in m) two
+    tails. `size` scales loops and knot."""
     m = Mesh()
     wing = slab(ellipse_outline(0.05 * size, 0.034 * size, 24), 0.009 * size, 0.004 * size)
     for side in (-1, 1):
@@ -151,6 +157,7 @@ def scrunchie(radius=0.022, tube=0.0075, folds=14):
 
 
 def bar(length, width, stones=0):
+    """A metal barrette bar with `stones` gems set along it."""
     m = Mesh()
     add(m, slab(rounded_rect(length, width, width * 0.45), width * 0.4), "metal", at=(0, 0, width * 0.22))
     for i in range(stones):
@@ -160,6 +167,7 @@ def bar(length, width, stones=0):
 
 
 def butterfly(size, at, rot):
+    """A butterfly clip: four wings and a body, placed at `at` turned by `rot`."""
     m = Mesh()
     wing = slab(ellipse_outline(0.012 * size, 0.009 * size, 16), 0.0016, 0.0006)
     low = slab(ellipse_outline(0.008 * size, 0.006 * size, 14), 0.0016, 0.0006)
@@ -172,6 +180,7 @@ def butterfly(size, at, rot):
 
 
 def flower(size, petals=5, petal_role="fabric", heart_role="pearl"):
+    """A flower: `petals` petals round a bead heart, lying flat on the hair."""
     m = Mesh()
     petal = slab(ellipse_outline(0.009 * size, 0.014 * size, 16), 0.0025 * size, 0.001 * size)
     for k in range(petals):
@@ -182,6 +191,7 @@ def flower(size, petals=5, petal_role="fabric", heart_role="pearl"):
 
 
 def star_clip(size, at, rot):
+    """A flat metal star hair clip."""
     m = Mesh()
     add(m, slab(star_outline(0.016 * size), 0.0025, 0.0009), "metal", at=(0, 0, 0.002))
     m.v = [turn(v, *rot) + at for v in m.v]
@@ -189,6 +199,7 @@ def star_clip(size, at, rot):
 
 
 def pin_cross():
+    """Two bobby pins crossed in an X."""
     m = Mesh()
     for a in (0.6, -0.6):
         path = turn([[0, -0.028, 0.0012], [0, 0.026, 0.0012], [0, 0.028, 0.0006]], 0, 0, a)
@@ -198,6 +209,7 @@ def pin_cross():
 
 
 def snap_clip(at, rot):
+    """A snap clip: a flat fabric-covered tab."""
     m = Mesh()
     outline = np.array([[0.0, 0.026], [0.0055, 0.02], [0.006, -0.004], [0.0035, -0.022], [0.0, -0.026],
                         [-0.0035, -0.022], [-0.006, -0.004], [-0.0055, 0.02]])
@@ -232,6 +244,7 @@ def tiara_front():
 
 
 def knot():
+    """The knot of a headband tie: a fat center and two side lobes."""
     m = Mesh()
     add(m, sphere(0.016, 16, 9, 0.6), "fabric", at=(0, 0, 0.006))
     for side in (-1, 1):
@@ -240,6 +253,7 @@ def knot():
 
 
 def build():
+    """Builds every piece into the scene and exports them as one GLB at OUT."""
     pieces = {
         "claw-clip": claw(1.0),
         "big-claw": claw(1.45),
@@ -288,6 +302,8 @@ def build():
         return ob
 
     ctx = SimpleNamespace(new_object=new_object)
+    # Mesh.obj expects a skinned mesh: give these rigid pieces no pins and no
+    # groups, and put them in glTF orientation (see BLENDER)
     for name, mesh in pieces.items():
         mesh.v = [BLENDER.place(v) for v in mesh.v]
         mesh.pins = []

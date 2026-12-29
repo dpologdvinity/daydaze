@@ -68,6 +68,7 @@ HAIRLINE = (
 
 
 def _vertex_normals(verts, faces):
+    """Area-weighted smooth normals per vertex of a tri/quad mesh (unit length)."""
     nrm = np.zeros_like(verts)
     for f in faces:
         p = verts[f]
@@ -79,10 +80,13 @@ def _vertex_normals(verts, faces):
 
 
 def _triangles(faces):
+    """Splits quads into two triangles; triangles pass through unchanged."""
     return [t for f in faces for t in ([f] if len(f) == 3 else [(f[0], f[1], f[2]), (f[0], f[2], f[3])])]
 
 
 def _barycentric(p, a, b, c):
+    """Barycentric weights of p in triangle abc, clipped to [0, 1] so a point
+    just off the triangle still takes valid (if unnormalized) weights."""
     v0, v1, v2 = b - a, c - a, p - a
     d00, d01, d11 = v0 @ v0, v0 @ v1, v1 @ v1
     d20, d21 = v2 @ v0, v2 @ v1
@@ -98,12 +102,15 @@ class Skin:
     barycentric weights) whose bone weights and shape keys it takes."""
 
     def __init__(self, ctx, faces):
+        # faces: base-mesh face index lists (the whole body or just the head)
         self.ctx = ctx
         self.tris = np.array(_triangles(faces))
         self.normals = _vertex_normals(ctx.PB, faces)
         self.bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], [tuple(t) for t in self.tris])
 
     def _at(self, loc, index):
+        """(point, unit smooth normal, base-mesh triangle, barycentric weights)
+        for a BVH hit at `loc` on triangle `index`."""
         tri = self.tris[index]
         loc = np.array(loc)
         bary = _barycentric(loc, *self.ctx.PB[tri])
@@ -111,10 +118,12 @@ class Skin:
         return loc, nrm / np.linalg.norm(nrm), tri, bary
 
     def nearest(self, p):
+        """The skin record nearest point p (see _at)."""
         loc, _, index, _ = self.bvh.find_nearest(Vector(p))
         return self._at(loc, index)
 
     def ray(self, origin, direction):
+        """The skin record where a ray first hits, or None when it misses."""
         loc, _, index, _ = self.bvh.ray_cast(Vector(origin), Vector(direction))
         return None if loc is None else self._at(loc, index)
 
@@ -146,6 +155,8 @@ class Scalp:
         return np.radians(np.interp(deg, a, e))
 
     def direction(self, t, phi):
+        """Unit ray direction from the head center for map coordinates (t, phi):
+        elevation runs from straight up (t=0) to the hairline (t=1)."""
         e = np.pi / 2 - t * (np.pi / 2 - self.hairline(phi))
         return np.array([np.cos(e) * np.sin(phi), np.cos(e) * np.cos(phi), np.sin(e)])
 
@@ -444,6 +455,8 @@ class Drape:
         return np.array([x, y, z])
 
     def __call__(self, p, margin, hug=False):
+        """Moves p clear of the face and at least `margin` off the skin (exactly
+        that when `hug`); returns (point, (triangle, weights, normal))."""
         # keep the face clear: below the brow and in front of the cheeks,
         # a braid moves out to the side of it
         half = 0.082 + margin
@@ -841,7 +854,8 @@ def braid_style(ctx, v, rows=8, seed=11):
     return [near, lo]
 
 
-# triangles a near hair model may have (the far ones about a fifth)
+# Triangles a near hair model may have (the far ones about a fifth); braid_style
+# simplifies its ribbons step by step until the model fits, else raises.
 BUDGET = 16000
 
 
@@ -1002,6 +1016,7 @@ class Fade:
     and length over the scalp map, and the lined-up front edge."""
 
     def __init__(self, scalp, v):
+        # v: one FADES row; line_at(phi) interpolates its fade-height line
         self.scalp, self.v = scalp, v
         self.kind = FADE_KINDS[v["fade"]]
         self.top = TOPS[v["top"]]

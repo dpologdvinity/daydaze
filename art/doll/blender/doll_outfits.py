@@ -8,6 +8,10 @@ the base mesh's tights and skirt helpers, so all of them follow the body
 sliders. Each garment also adds a "tuck_<name>" shape key to the body that
 pulls the skin under it inwards, so skin never pokes through cloth, in a
 pose or not, and every top fits under every jacket (layer).
+
+A headless-Blender module imported by build_doll.py (`build` is the entry
+point); the self-check is test_outfits.py. Most constants below are meters on
+the doll's own scale (a 1.66 m woman); each says what it tunes and why.
 """
 
 import math
@@ -41,7 +45,9 @@ WAISTBAND = 0.008  # metres off the skin a skirt's waistband hugs it: clear of t
 RIM = 0.001  # metres off the skin a dress's skirt is pressed to under its bodice
 INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it, whole
 OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
+# Body shape keys a shoe must clear in (the figures that widen the legs).
 SHOE_SHAPES = ("plus", "curvy", "athletic")
+# Boots the straight jeans tuck into at every figure (see into_shoes).
 STRAIGHT_JEAN_BOOTS = ("boots", "knee-high-boots")
 # Broad flared knee/calf boots: non-skirt trousers tuck into the cuff instead
 # of ballooning over it (and sparse trouser meshes keep their edges inside).
@@ -51,6 +57,8 @@ INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enoug
 
 
 def heights(ctx):
+    """Landmark heights (Blender z, meters) the garment cuts are placed by:
+    knee, ankle, hip joint, shoulder joint and the base of the head."""
     J = ctx.JB
     return {
         "knee": J["lShin"][2],
@@ -373,6 +381,8 @@ def sync_keys(ob, basis):
         k.data.foreach_set("co", (c.reshape(-1, 3) - old + basis).ravel())
 
 
+# GROUPS entries (build_doll.py) whose bones carry the arms: their weight
+# marks sleeve cloth, which skirts and hip drapes must leave alone.
 ARMS = ("lArm", "rArm", "lFore", "rFore")
 
 
@@ -1911,6 +1921,7 @@ def platforms(ctx, name, top, mat):
 
 
 def join(a, b):
+    """Joins object b into a (Blender's join operator) and returns a."""
     bpy.ops.object.select_all(action="DESELECT")
     a.select_set(True)
     b.select_set(True)
