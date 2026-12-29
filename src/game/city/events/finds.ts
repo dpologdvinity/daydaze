@@ -1,5 +1,7 @@
-// Permanent city finds. Stable district/index IDs are saved, with names and
-// locations supplied by the fixed catalog and all interaction checked in reach.
+// Permanent city finds: collectibles lying on sidewalks, found once and kept
+// forever. Stable district/index IDs are saved, with names and locations
+// supplied by the fixed catalog (findLocations.ts) and all interaction checked
+// in reach. Pure; the client draws the items and the collection panel.
 import type { Neighborhood } from "../buildings/buildingTypes.ts";
 import type { Vec2 } from "../../core/walk.ts";
 import { typedKeys } from "../../core/typed.ts";
@@ -45,7 +47,8 @@ export type CityFind = {
   district: Neighborhood;
   position: Vec2;
 };
-// Every (set, name) pair in catalog order; location index picks the variant.
+// Every (set, name) pair in catalog order (24 in all, matching the 24
+// locations per district); location index picks the variant.
 const variants = typedKeys(FIND_SETS).flatMap((set) =>
   FIND_SETS[set].map((name) => ({ set, name })),
 );
@@ -70,6 +73,7 @@ export const CITY_FINDS: readonly CityFind[] = typedKeys(
   }),
 );
 
+/** Lookup table behind `findById` and the saved-id validators. */
 const byId = new Map(CITY_FINDS.map((item) => [item.id, item]));
 /** Looks up a find by its saved id. */
 export function findById(id: string): CityFind | undefined {
@@ -82,6 +86,7 @@ export const FIND_GROUND_Y = 0.145;
 export const FIND_REACH = 2.2;
 /** Fame XP for a first-time pickup. */
 export const FIND_XP = 10;
+/** Straight-line meters between two [x, z] points. */
 const distance = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Validates saved ids: keeps known, unique strings only. */
@@ -140,7 +145,9 @@ export function collectFind(
   return [...found, id];
 }
 
-/** A district-relative compass clue, in the city map's north-up orientation. */
+/** A district-relative compass clue, in the city map's north-up orientation:
+ * which quarter of the district's find spread the item sits in, e.g.
+ * "Northwest sidewalks". Smaller z is north (+z is south), smaller x west. */
 export function findClue(item: CityFind): string {
   const points = FIND_LOCATIONS[item.district];
   const xs = points.map((p) => p[0]);

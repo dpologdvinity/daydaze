@@ -32,8 +32,8 @@ export const CITY_EVENT_XP: Record<CityEventKind, number> = {
 };
 
 /** The ladder each kind pays into (a literal union, not progression.ts's
- * Ladder, which would make an import cycle): crime, chaos, storms and blackouts pay Street, a crowd you
- * join for the fun of it pays Fame. */
+ * Ladder, which would make an import cycle): crime, chaos, storms and
+ * blackouts pay Street, a crowd you join for the fun of it pays Fame. */
 export const CITY_EVENT_LADDER: Record<CityEventKind, "street" | "fame"> = {
   heist: "street",
   chase: "street",

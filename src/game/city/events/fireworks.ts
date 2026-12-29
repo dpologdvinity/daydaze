@@ -4,14 +4,17 @@
 
 /** Seconds from one show's start to the next. */
 export const SHOW_EVERY = 3600;
+/** Seconds a show lasts, from the first launch to the last. */
 export const SHOW_LENGTH = 70;
 /** The last seconds of a show, when shells go up in threes. */
 export const FINALE = 12;
+/** Seconds between launches (three shells at once during the finale). */
 export const SHELL_EVERY = 1.3;
 /** Seconds a shell climbs, then seconds its stars burn. */
 export const RISE = 1.4;
 export const BURN = 2.6;
 
+/** Burst colors as CSS hex; `Shell.color` indexes this list. */
 export const SHELL_COLORS = [
   "#ff2f9a",
   "#ffb02e",
@@ -21,32 +24,40 @@ export const SHELL_COLORS = [
   "#fff1a8",
 ] as const;
 
+/** The burst shape. */
 export type ShellKind = "peony" | "ring" | "willow";
+/** Pick list for a shell's kind; peony appears twice so it is twice as common. */
 const KINDS: readonly ShellKind[] = ["peony", "peony", "ring", "willow"];
 
+/** One shell in the air or burning; the objects are reused between frames. */
 export type Shell = {
-  /** Unique across all shows, for the client to track bursts. */
+  /** Unique across all shows (show number * 1000 + launch slot), for the client to track bursts. */
   id: number;
+  /** World x and z (meters) it launches from and bursts above. */
   x: number;
   z: number;
-  /** Where it bursts. */
+  /** Meters above the ground where it bursts (18..32). */
   height: number;
-  /** Seconds since launch. */
+  /** Seconds since launch: it climbs for RISE, then its stars burn for BURN. */
   age: number;
+  /** Index into SHELL_COLORS, not a color value. */
   color: number;
   kind: ShellKind;
   /** Burst radius, meters. */
   size: number;
 };
 
-/** Where shells go up: over the sea, off the length of the beach. */
+/** Where shells go up (world meters): over the sea, which lies south (+z) of
+ * the beach, off the length of the beach. */
 const SPAN = { x0: -140, x1: 140, z0: 420, z1: 450 };
 
+/** A stateless pseudo-random number in [0, 1) from `n` (the classic sine hash). */
 function rand(n: number): number {
   const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return v - Math.floor(v);
 }
 
+/** Whether a show is under way at clock time `t` seconds. */
 export function showOn(t: number): boolean {
   return ((t % SHOW_EVERY) + SHOW_EVERY) % SHOW_EVERY < SHOW_LENGTH;
 }
@@ -55,8 +66,10 @@ export function showOn(t: number): boolean {
  * reusing its objects, so a frame loop allocates nothing once warm. */
 export function shellsAt(t: number, out: Shell[] = []): Shell[] {
   const show = Math.floor(t / SHOW_EVERY);
-  const into = t - show * SHOW_EVERY;
+  const into = t - show * SHOW_EVERY; // seconds since this show's start
   const life = RISE + BURN;
+  // Launch k fires at k * SHELL_EVERY; only launches in the last `life` seconds
+  // can still be visible, so scan just that window.
   const first = Math.max(0, Math.floor((into - life) / SHELL_EVERY));
   const last = Math.floor(Math.min(into, SHOW_LENGTH) / SHELL_EVERY);
   let n = 0;
@@ -84,6 +97,7 @@ export function shellsAt(t: number, out: Shell[] = []): Shell[] {
   return out;
 }
 
+/** Template copied into `out` slots the first time a frame needs them. */
 const BLANK: Shell = {
   id: 0,
   x: 0,

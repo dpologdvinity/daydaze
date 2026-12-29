@@ -3,8 +3,9 @@
 // power comes back; lending a hand at the substation pays Street XP. At most
 // one a night in about one night in five, in the small hours (the slot is one
 // UTC day, and the blackout starts between 3 and 8 hours into it, which is
-// 22:00 to 04:00 New York time all year). Pure and deterministic on the
-// shared clock, so every player has the same outage.
+// 22:00 to 04:00 New York time depending on daylight saving). Pure and
+// deterministic on the shared clock, so every player has the same outage.
+// Clock times are seconds on the shared game clock (src/game/core/clock.ts).
 import type { Vec2 } from "../../core/walk.ts";
 import { secondsSince } from "../../core/clock.ts";
 import { hash, hash2 } from "../hash.ts";
@@ -19,7 +20,7 @@ export const BLACKOUT_CHANCE = 0.2;
 export const BLACKOUT_RAMP = 8;
 /** The lowest the power falls: the city is dark, not invisible. */
 export const BLACKOUT_FLOOR = 0.06;
-/** Where the crews work: the substation by Downtown Plaza's east edge. */
+/** Where the crews work: the substation by Downtown Plaza's east edge, [x, z] meters. */
 export const SUBSTATION: Vec2 = [44, 14];
 /** Seconds into the slot the earliest blackout may start (3 h) and the span
  * its start is spread over (5 h). */
