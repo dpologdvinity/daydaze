@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { footstepsFor } from "./footstepIds.ts";
 import { ambienceFor, filesCover, soundsFor } from "./ambience.ts";
-import { ROOM_DOOR_SOUND_IDS, soundFileFormats } from "./soundIds.ts";
+import {
+  APARTMENT_SOUND_IDS,
+  ROOM_DOOR_SOUND_IDS,
+  soundFileFormats,
+} from "./soundIds.ts";
 
 test("city ambience follows daylight and beachside", () => {
   assert.deepEqual(ambienceFor("city", "downtown", 12), {
@@ -80,6 +84,7 @@ test("rooms preload only the one-shots they use", () => {
   assert.deepEqual(soundsFor("apartment"), [
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
+    ...APARTMENT_SOUND_IDS,
   ]);
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
@@ -133,6 +138,7 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
   assert.deepEqual(soundsFor("apartment", "teen"), [
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
+    ...APARTMENT_SOUND_IDS,
   ]);
   assert.deepEqual(soundsFor("apartment", "adult"), [
     ...footstepsFor("apartment"),
@@ -143,6 +149,7 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "strain-light",
     "strain-puff",
     "strain-wrapper",
+    ...APARTMENT_SOUND_IDS,
     "farm-plant",
     "farm-water",
     "farm-harvest",

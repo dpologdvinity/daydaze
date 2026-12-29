@@ -132,6 +132,46 @@ export const CREDITS: readonly {
         usedFor: "Fight bystanders cheer.",
       },
       {
+        title: "587048_antoineromo_living-room-chair",
+        author: "AntoineRomo",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/587048/",
+        usedFor:
+          "Placing, hanging, rotating, or setting down apartment furniture. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "587035_antoineromo_kitchen-drawers",
+        author: "AntoineRomo",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/587035/",
+        usedFor:
+          "Moving, picking up, or removing apartment furniture. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "797950_dauik_lightswitch-click-01",
+        author: "DaUik",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/797950/",
+        usedFor:
+          "Apartment light switches, door lock, guest toggle, look change, and cancel cues. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "587047_antoineromo_fridge",
+        author: "AntoineRomo",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/587047/",
+        usedFor:
+          "Taking a snack from the apartment fridge. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
+        title: "797946_dauik_close-oven",
+        author: "DaUik",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/797946/",
+        usedFor:
+          "Taking a meal from the apartment oven. Trimmed and level-adjusted to mono Opus.",
+      },
+      {
         title: "Bowlingball_Rolling.wav",
         author: "drewsimko",
         license: "CC0 1.0",

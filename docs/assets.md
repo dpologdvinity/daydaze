@@ -1333,6 +1333,18 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Pouring water fast into a glass.wav         | PlayPauseAndRewind | CC0 1.0   | https://freesound.org/people/PlayPauseAndRewind/sounds/120527/ | Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.    |
 | cash register.wav                           | cognito perceptu   | CC0 1.0   | https://freesound.org/people/cognito%20perceptu/sounds/83915/  | Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.  |
 
+### Apartment recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/apartment).
+
+| Title                                | Author      | License | URL                             | Used for                                                                                                                  |
+| ------------------------------------ | ----------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 587048_antoineromo_living-room-chair | AntoineRomo | CC0 1.0 | https://freesound.org/s/587048/ | Placing, hanging, rotating, or setting down apartment furniture. Trimmed and level-adjusted to mono Opus.                 |
+| 587035_antoineromo_kitchen-drawers   | AntoineRomo | CC0 1.0 | https://freesound.org/s/587035/ | Moving, picking up, or removing apartment furniture. Trimmed and level-adjusted to mono Opus.                             |
+| 797950_dauik_lightswitch-click-01    | DaUik       | CC0 1.0 | https://freesound.org/s/797950/ | Apartment light switches, door lock, guest toggle, look change, and cancel cues. Trimmed and level-adjusted to mono Opus. |
+| 587047_antoineromo_fridge            | AntoineRomo | CC0 1.0 | https://freesound.org/s/587047/ | Taking a snack from the apartment fridge. Trimmed and level-adjusted to mono Opus.                                        |
+| 797946_dauik_close-oven              | DaUik       | CC0 1.0 | https://freesound.org/s/797946/ | Taking a meal from the apartment oven. Trimmed and level-adjusted to mono Opus.                                           |
+
 ### Bowling recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/bowling).
