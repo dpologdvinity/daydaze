@@ -1,4 +1,7 @@
-// Thrift projects are bought in the shop and finished at the player's apartment.
+// Thrift restoration projects (a table, and other flea market finds) are bought
+// in the Thrift Temple and finished at the player's apartment workbench. The
+// stages and finishes are in `src/game/hobbies/restoration.ts`; `onAction`
+// reports the player's choice (buy, clean, sand or a finish) to the caller.
 import { useState } from "react";
 import {
   serviceIsOpen,
@@ -15,10 +18,13 @@ import {
   type RestorationProjects,
 } from "../../../game/hobbies/restoration.ts";
 
-// `atShop` shows every project (buy/start); elsewhere only projects the
-// player already owns. `selected` falls back to the first available project
-// when the chosen one is not listed. Returns null with nothing to show, and
-// shows a closed notice while the Thrift Temple is shut.
+/**
+ * `atShop` shows every project (buy/start); elsewhere only projects the
+ * player already owns. `selected` falls back to the first available project
+ * when the chosen one is not listed. Returns null with nothing to show. While
+ * the Thrift Temple is shut the Buy button is disabled (no notice is drawn).
+ * `projects` holds the owned project per kind, `coins` gates the price.
+ */
 export function RestorationPanel({
   projects,
   coins,
@@ -30,12 +36,16 @@ export function RestorationPanel({
   atShop: boolean;
   onAction: (project: RestorationProjectId, action: RestorationAction) => void;
 }) {
+  // The player collapsed the panel to a chip (shared by both modes).
   const [hidden, setHidden] = useState(false);
+  // The project tab chosen; `active` below is the one actually shown.
   const [selected, setSelected] = useState<RestorationProjectId>("table");
+  // The projects to list: all at the shop, else only those already owned.
   const available = atShop
     ? RESTORATION_IDS
     : RESTORATION_IDS.filter((id) => projects[RESTORATION_PROJECTS[id].key]);
   const active = available.includes(selected) ? selected : available[0];
+  // The closed-sign message (null while open). Must stay above the early return: hooks run every render.
   const closed = useServiceStatus("thrift-temple");
   if (!active) return null;
   const config = RESTORATION_PROJECTS[active];
@@ -43,6 +53,7 @@ export function RestorationPanel({
   const act = (action: RestorationAction) => onAction(active, action);
   const provenance = project ? formatProvenance(project) : "";
   const stageLabel = project ? formatRestorationStage(project) : "";
+  // A project switcher, only when there is more than one to choose from.
   const picker = available.length > 1 && (
     <div className="game-row" role="group" aria-label="Restoration projects">
       {available.map((id) => (
@@ -57,6 +68,7 @@ export function RestorationPanel({
       ))}
     </div>
   );
+  // Shop mode: buy a worn project; once owned, a progress summary.
   if (atShop) {
     if (hidden) {
       return (
@@ -108,6 +120,7 @@ export function RestorationPanel({
       </Panel>
     );
   }
+  // Workbench mode (the apartment): nothing to show until a project is owned.
   if (!project) return null;
   if (hidden) {
     return (
@@ -139,6 +152,7 @@ export function RestorationPanel({
         {stageLabel}
       </Chip>
       <p aria-label="Provenance">{provenance || "Origin not recorded"}</p>
+      {/* One action per stage: clean (worn) -> sand (cleaned) -> choose a finish (sanded) -> finished */}
       {project.stage === "worn" && (
         <button type="button" onClick={() => act("clean")}>
           Clean the {config.noun}

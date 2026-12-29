@@ -1,7 +1,8 @@
 // The photo album's snapshots: a small thumbnail of each "Take a photo",
 // newest first, with space reserved for framed photos on this device.
 // Images are too big for the save (and its 64 KB cloud copy), so they stay
-// here; the album's places visited are in the save (collections.ts).
+// here (localStorage), shared with other open tabs; the album's places visited
+// are in the save (collections.ts). Everything read back is validated.
 
 import { createStore } from "./rooms/shared/store.ts";
 
@@ -9,16 +10,22 @@ import { createStore } from "./rooms/shared/store.ts";
 export type Snap = {
   src: string;
   place: string;
+  /** Capture time in ms since the epoch; orders the album, newest first. */
   at: number;
+  /** Photo-booth shot id: de-duplicates a shot filed twice. Absent on legacy snaps. */
   id?: string;
+  /** On the wall of framed photos. Undefined until the player first picks any. */
   framed?: boolean;
 };
 
-/** How many snapshots the album keeps. */
+/** How many snapshots the album keeps in all (framed ones included). */
 export const SNAP_LIMIT = 12;
+/** How many of those can hang framed on the wall at once. */
 export const FRAME_LIMIT = 6;
+/** localStorage key; bump the suffix if the stored shape changes. */
 const KEY = "daydaze-album-v1";
 
+/** Accepts only data-URL JPEG/PNG images with a safe id: what this module wrote. */
 const isSnap = (v: unknown): v is Snap =>
   typeof v === "object" &&
   v !== null &&
@@ -45,17 +52,23 @@ export function parseSnaps(raw: string | null): Snap[] {
   }
 }
 
-/** The album with `snap` added first, trimmed to SNAP_LIMIT. */
+/** The album with `snap` added first, trimmed to SNAP_LIMIT; a repeat of a known `id` leaves it as is. */
 export const addSnap = (album: readonly Snap[], snap: Snap): Snap[] =>
   snap.id && album.some((s) => s.id === snap.id)
     ? [...album]
     : trimSnaps([snap, ...album]);
 
+/** Identity of a snap for merging: its booth id, else a fingerprint of its fields. */
 const snapKey = (snap: Snap): string =>
   snap.id
     ? `booth:${snap.id}`
     : `legacy:${snap.at}:${snap.place.length}:${snap.place}:${snap.src}`;
 
+/**
+ * Keeps at most SNAP_LIMIT snaps in order: up to FRAME_LIMIT framed ones first
+ * claim places, the newest others fill the rest, and a framed snap that lost
+ * its place is un-framed. `album` must be newest first.
+ */
 function trimSnaps(album: readonly Snap[]): Snap[] {
   const selected = new Set(
     album.filter((snap) => snap.framed).slice(0, FRAME_LIMIT),
@@ -74,12 +87,13 @@ function trimSnaps(album: readonly Snap[]): Snap[] {
     });
 }
 
-/** With no selections, the wall still shows the latest photos. */
+/** The photos for the wall: the framed ones, or the whole album until the player has picked any (`framed` unset on every snap). */
 export function framedSnaps(album: readonly Snap[]): readonly Snap[] {
   const framed = album.filter((snap) => snap.framed);
   return album.some((snap) => snap.framed !== undefined) ? framed : album;
 }
 
+/** Frames or un-frames `target` (matched by snapKey); returns `album` itself when nothing changes, including a frame past FRAME_LIMIT. */
 export function setSnapFramed(
   album: Snap[],
   target: Snap,
@@ -114,6 +128,7 @@ export function mergeSnaps(
   );
 }
 
+/** The stored album, or empty when storage is missing or unreadable. */
 function read(): Snap[] {
   try {
     return parseSnaps(localStorage.getItem(KEY));
@@ -128,6 +143,7 @@ export const snaps = createStore<{ list: Snap[]; loaded: boolean }>({
   loaded: false,
 });
 
+/** Saves the album; false when storage is full or blocked. */
 function write(list: Snap[]): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
@@ -138,7 +154,9 @@ function write(list: Snap[]): boolean {
   }
 }
 
+/** Whether the cross-tab `storage` listener is installed (once per page). */
 let listening = false;
+/** Reconciles this tab with a change another tab made to the stored album. */
 function syncSnaps(event: StorageEvent): void {
   if (event.key !== KEY && event.key !== null) return;
   let raw: string | null;
@@ -172,7 +190,7 @@ export function loadSnaps(): void {
   if (!snaps.get().loaded) snaps.set({ list: read(), loaded: true });
 }
 
-/** Files a new snapshot in the album (and on this device). */
+/** Files a new snapshot in the album and on this device; false when the write failed (it stays for this visit). */
 export function keepSnap(snap: Snap): boolean {
   loadSnaps();
   const list = addSnap(mergeSnaps(read(), snaps.get().list), snap);
@@ -180,7 +198,7 @@ export function keepSnap(snap: Snap): boolean {
   return write(list);
 }
 
-/** Keeps the latest album from another tab before changing a wall selection. */
+/** Frames or un-frames a snap, starting from the latest album (other tabs' photos merged in) and saving the result. */
 export function frameSnap(snap: Snap, framed: boolean): void {
   loadSnaps();
   const current = mergeSnaps(read(), snaps.get().list);

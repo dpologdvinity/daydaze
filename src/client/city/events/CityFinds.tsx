@@ -1,5 +1,8 @@
-// Instanced groups of small city keepsakes. Collection uses the live
-// walk position so leaving the item, sitting or riding cancels the action.
+// The city's permanent collectibles ("finds": pins, postcards, charms ...):
+// draws the uncollected ones near the camera as instanced prop sets and
+// drives the pickup prompt through `cityFindDesk`. Collection re-reads the live
+// walk position, so leaving the item, sitting, riding or driving cancels it.
+// Placements and rules are in game/city/events/finds.ts.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -24,6 +27,7 @@ import { driving } from "../../world/driving.ts";
 import { useWalkInVenue } from "../here.ts";
 import { cityFindDesk } from "./cityFindDesk.ts";
 
+/** Fallback box color per find set while its model is loading or failed. */
 const COLORS: Record<FindSet, string> = {
   pins: "#f2b939",
   postcards: "#e5c18e",
@@ -35,7 +39,9 @@ const COLORS: Record<FindSet, string> = {
   stamps: "#5d9c86",
 };
 
+/** One instance: x, y, z (m) and yaw (radians). */
 type Placement = readonly [number, number, number, number];
+/** Every detail tier, so each batch exists per tier even when empty. */
 const DETAILS: readonly StaticAssetDetail[] = ["low", "medium", "high"];
 
 /** The mounted variant records its detail after its model has loaded. */
@@ -60,6 +66,7 @@ function LoadedFindBatch({
   return <HobbyPropSet model={FIND_MODELS[name]} detail={detail} at={at} />;
 }
 
+/** One instanced batch; renders nothing when empty. */
 function FindBatch({
   set,
   name,
@@ -86,6 +93,12 @@ function FindBatch({
   );
 }
 
+/**
+ * Chooses which uncollected finds to draw. The camera is snapped to a 2 m
+ * cell and the batches are rebuilt only when it changes cells. Finds beyond
+ * 34 m (squared distance compared) are skipped; detail comes from the
+ * squared distance and the model-distance tier.
+ */
 function FindModels({ found }: { found: readonly string[] }) {
   const quality = useModelDistanceTier();
   const [cell, setCell] = useState<readonly [number, number, number] | null>(
@@ -125,7 +138,7 @@ function FindModels({ found }: { found: readonly string[] }) {
         item.position[0],
         FIND_GROUND_Y,
         item.position[1],
-        item.position[0] * 0.73,
+        item.position[0] * 0.73, // deterministic pseudo-random yaw
       ]);
     }
     return [...groups].flatMap(([name, { set, at }]) =>
@@ -147,6 +160,7 @@ function FindModels({ found }: { found: readonly string[] }) {
   );
 }
 
+/** Pickup is allowed on foot outside any walk-in venue, not seated or riding. */
 function canCollect(player: Player, venue: RoomId | null): boolean {
   return (
     !venue &&
@@ -157,6 +171,7 @@ function canCollect(player: Player, venue: RoomId | null): boolean {
   );
 }
 
+/** Draws the finds and keeps `cityFindDesk.near`/`take` current for the HUD. */
 export function CityFinds({ player }: { player: Player }) {
   const { found } = cityFindDesk.use();
   const venue = useWalkInVenue();

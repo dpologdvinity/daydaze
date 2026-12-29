@@ -1,7 +1,10 @@
 // The police car chase through downtown: squad cars pursuing a fleeing sports
 // car with wailing sirens, flashing light bars, crash impact boom, and smoke
 // billowing from the wrecked hood. Cars are drawn through Traffic.tsx; this
-// handles roof light bars, crash smoke and spatial sound.
+// handles roof light bars, crash smoke and spatial sound. The chase itself
+// (who chases whom, when it crashes) is the pure schedule in
+// game/city/traffic/chase.ts, read on the shared chase clock; the local
+// responding unit's light bar (PlayerPursuit's `pursuer`) is drawn here too.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -17,25 +20,34 @@ import { useReducedMotion } from "../../motion.ts";
 import { pursuer } from "./PlayerPursuit.tsx";
 import { chaseClock } from "../events/eventClocks.ts";
 
-/** Distance meters audio can be heard from cars. */
+/** Meters from a squad car at which its siren can still be heard. */
 const SIREN_RANGE = 420;
+/** Meters from the wreck at which the crash boom can still be heard. */
 const CRASH_RANGE = 360;
 
 /** Light bar on squad car roof (car nose faces +z in local frame). */
+/** Light bar height above the road and half-spacing between its two lamps (meters). */
 const BAR_Y = 1.62;
 const BAR_SIDE = 0.32;
+/** Seconds each red/blue phase lasts. */
 const FLASH = 0.18;
+/** Left (red) and right (blue) lamp sides. */
 const BAR_SIDES = [-1, 1];
 
+// Bright (past 1, so it glows) and dim colors for the two alternating lamps.
 const RED = new THREE.Color("#ff2236").multiplyScalar(3);
 const BLUE = new THREE.Color("#2a5bff").multiplyScalar(3);
 const DIM_RED = new THREE.Color("#ff2236").multiplyScalar(0.25);
 const DIM_BLUE = new THREE.Color("#2a5bff").multiplyScalar(0.25);
 const SMOKE_COLOR = new THREE.Color("#9da3af");
+// Turn from the chase's yaw convention (0 faces +x) to the bar's local frame
+// (nose along +z).
 const NOSE = Math.PI / 2;
 
+// Smoke puffs rising from the wrecked car's hood.
 const SMOKE_PUFFS = 4;
 
+/** Renders nothing itself but the instanced bars and smoke; also owns the siren loop and crash boom. */
 export function Chase() {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);

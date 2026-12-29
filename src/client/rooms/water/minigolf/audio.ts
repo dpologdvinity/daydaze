@@ -1,6 +1,8 @@
 // Tracks mini-golf putt playback against the current frame index and triggers
 // club strike, rail/bumper impacts, soft green rolling loop and cup drop
-// without allocating inside `useFrame`.
+// without allocating inside `useFrame`. `../MiniGolf.tsx` calls `update` every
+// frame with the putt being replayed and the frame index it has reached
+// (`SAMPLE_RATE` frames per second); the synthesis is `src/audio/minigolfAudio.ts`.
 
 import {
   createGolfRollLoop,
@@ -16,6 +18,8 @@ import {
   type PuttResult,
 } from "../../../../game/minigames/minigolf.ts";
 
+/** Where the tracker sends its sounds (swappable, so tests can record them).
+ * Each play method returns whether a sound actually started. */
 export interface GolfAudioSink {
   playStrike(strength: number): boolean;
   playImpact(kind: PuttHit["kind"], speed: number): boolean;
@@ -23,6 +27,7 @@ export interface GolfAudioSink {
   createRollLoop(): GolfRollLoop;
 }
 
+/** The real Web Audio sink. */
 const DEFAULT_SINK: GolfAudioSink = {
   playStrike: playPuttStrike,
   playImpact: playGolfImpact,
@@ -30,6 +35,7 @@ const DEFAULT_SINK: GolfAudioSink = {
   createRollLoop: createGolfRollLoop,
 };
 
+/** Drives putt sounds from playback progress. */
 export interface GolfAudioTracker {
   /** Advances sound playback to `frameIndex` of `putt` (or stops if null). */
   update(putt: PuttResult | null, frameIndex: number): void;
@@ -37,6 +43,8 @@ export interface GolfAudioTracker {
   reset(): void;
 }
 
+/** The club strike's loudness 0.1..1 from the ball's first-frame speed, mapped
+ * across the rules' `PUTT_SPEED` range (0.5 if there is no motion to measure). */
 function initialStrength(putt: PuttResult): number {
   if (putt.frames.length < 2) return 0.5;
   const a = putt.frames[0];
@@ -48,7 +56,10 @@ function initialStrength(putt: PuttResult): number {
 
 /**
  * Creates a zero-allocation per-frame tracker that drives mini-golf contact
- * sounds from a `PuttResult` playback stream.
+ * sounds from a `PuttResult` playback stream: one strike when a new putt
+ * appears, an impact per recorded hit as the frame index passes it, a roll
+ * loop whose pitch follows the ball's speed, and a cup drop once if the putt
+ * is holed. Passing a null putt resets it.
  */
 export function createGolfAudioTracker(
   sink: GolfAudioSink = DEFAULT_SINK,

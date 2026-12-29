@@ -1,6 +1,9 @@
 // Beach (and pool) volleyball's match session: the pure rally engine
-// (volleyball.ts) on a clock, plus the ball's current flight, so the court
-// scene (VolleyCourt.tsx) can draw every touch while the panel keeps score.
+// (src/game/minigames/volleyball.ts) on a clock, plus the ball's current
+// flight, so the court scene (VolleyCourt.tsx) can draw every touch while the
+// panel (VolleyStop.tsx) keeps score. All times are performance.now()
+// milliseconds unless a name says seconds. Contact sounds go through
+// `playVolleyContact` (swappable in tests with `setVolleyAudio`).
 import {
   ballSeconds,
   matchOver,
@@ -19,8 +22,10 @@ import {
 } from "../../../audio/volleyballAudio.ts";
 import { createStore } from "../../rooms/shared/store.ts";
 
+/** Receives each contact sound: what touched and how loud (0..1). */
 export type VolleyCueListener = (kind: VolleyContact, level: number) => void;
 
+/** The active contact-sound callback. */
 let cueListener: VolleyCueListener = playVolleyContact;
 /** Flight number whose net-impact cue has already fired. */
 let netCued = -1;
@@ -34,8 +39,10 @@ function cue(kind: VolleyContact, level: number) {
   cueListener(kind, level);
 }
 
-/** Beach volleyball at the city net (volleyball.ts): the ball comes over,
- * you dig it as it reaches you, then spike the set at its top. */
+/** Where a match is: `off` (no match), `incoming` (a ball is coming to you to
+ * dig or spike), `away` (your spike was dug back, the ball is returning),
+ * `between` (a point just ended) or `over` (match finished). One rally: the
+ * ball comes over, you dig it as it reaches you, then spike the set at its top. */
 export type Phase = "off" | "incoming" | "away" | "between" | "over";
 
 /** Seconds your spike takes to land or be dug, and the pause between points. */
@@ -68,6 +75,7 @@ type VolleyState = {
   prize: PrizeGame;
 };
 
+/** The idle state; also the reset value. */
 const OFF: VolleyState = {
   phase: "off",
   match: NEW_RALLY,
@@ -78,13 +86,16 @@ const OFF: VolleyState = {
   prize: "volleyball",
 };
 
+/** The one live match (or `OFF`), shared by the panel and the court scene. */
 export const volley = createStore<VolleyState>(OFF);
 
+/** Starts a new ball flight (bumping `n`). */
 function fly(shot: Shot, now: number, seconds: number, lane: number) {
   const n = (volley.get().flight?.n ?? 0) + 1;
   volley.set({ flight: { shot, lane, at: now, seconds, n } });
 }
 
+/** Serves or returns the ball to you: `incoming` for the next touch of `match`; `isServe` plays the serve cue. */
 function feed(now: number, match: Rally, isServe = false) {
   const seconds = ballSeconds(match);
   volley.set({
@@ -105,17 +116,20 @@ function feed(now: number, match: Rally, isServe = false) {
   else if (match.touch === "dig") cue("hit", 0.75);
 }
 
+/** Starts a fresh match on the given court (`prize` picks beach or pool) with a serve. */
 export function start(now: number, prize: PrizeGame = volley.get().prize) {
   netCued = -1;
   volley.set({ ...OFF, prize });
   feed(now, NEW_RALLY, true);
 }
 
+/** Ends the match and returns to `off`. No prize is awarded. */
 export const leave = () => {
   netCued = -1;
   volley.set(OFF);
 };
 
+/** Resolves your swing (`s`, graded for timing) against the rally and schedules the ball's next flight. */
 function hit(now: number, s: Swing) {
   const before = volley.get();
   const { match, outcome } = play(before.match, s);
@@ -154,7 +168,7 @@ export function press(now: number, seen?: Phase) {
   else if (s.phase === "over") start(now);
 }
 
-/** Called every frame while playing: a ball nobody touched drops, a dug
+/** Called with each clock reading while playing (the panel's `useNow`): a ball nobody touched drops, a dug
  * spike comes back, and the next point is served. */
 export function tick(now: number) {
   const s = volley.get();

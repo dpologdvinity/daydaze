@@ -1,5 +1,13 @@
 // The 3D human doll: loads the skinned glTF body, then drives its clips, face
 // makeup, shoes, piercings and prosthetics from a `Look` and the current mood.
+// Mounted by `../Doll.tsx` (which shows the toon doll while this suspends) for
+// the player, NPCs, peers and the closet preview. Layout of this file: the
+// overlay of constants and per-doll scratch, `partsFor` (which files a look
+// wears), `useBody` (the shared body with its skin, eye and lash materials),
+// the hair, cloth and part builders (`hairShine`, `hairMaterial`, `Part`,
+// `Garments`, `buildPart`), then the `HumanDoll` component whose frame loop
+// plays clips, built poses, gaze, expressions and shape keys. Related files in
+// this folder: `anims.ts` (clips), `faceCanvas.ts` (painted face), accessories.
 import savedAppearance from "../appearance.json?raw";
 import { AppearanceEdits, type AppearancePart } from "../appearanceEdits.ts";
 import {
@@ -187,7 +195,7 @@ import { cloneSourceHairMaterial } from "./sourceHairDye.ts";
 import { ATLAS, atlasCols, atlasRect, mergeGarments } from "./mergeGarments.ts";
 import { RefCache } from "./refCache.ts";
 
-/**
+/*
  * The 3D doll: a skinned, shape-keyed body built in Blender from MakeHuman's
  * CC0 base (art/doll/blender/), with hair and clothes as separate models on
  * the same Mixamo skeleton, loaded only when worn. She moves by Mixamo clips
@@ -198,7 +206,10 @@ import { RefCache } from "./refCache.ts";
  * over the clips.
  */
 
+/** Where the doll's model files are served from (public/models/doll). */
 const MODELS = "/models/doll";
+// The "blink" morph's value at rest: the upper lid a little lowered, not
+// staring (1 is a closed eye).
 const REST_LID = 0.04;
 // Full effect opens the remaining upper lid; cocaine is 70% as wide.
 const WIDE_LID = REST_LID;
@@ -228,6 +239,7 @@ const FADE = 0.3;
 // first, none, keeps the built hip-pop pose (or the seat's own loop)
 const POSE_HOLDS = [undefined, ...stillClipsOf("pose").map((c) => c.id)];
 const SIT_HOLDS = [undefined, ...stillClipsOf("sit").map((c) => c.id)];
+// per-frame scratch: the doll's world position for the LOD check
 const worldPos = new THREE.Vector3();
 // per-frame scratch for the ponytail and the drunk sway
 const sway = new THREE.Euler();
@@ -240,6 +252,7 @@ const front = new THREE.Vector3();
 const headQ = new THREE.Quaternion();
 const parentQ = new THREE.Quaternion();
 const gazeQ = new THREE.Quaternion();
+// scratch for `readDanceClock`; shared by every doll, read at once so safe
 const danceClockBuf: DanceClock = { now: 0, tempo: null };
 const danceTempoBuf: Tempo = { bpm: 0, startedAt: 0 };
 
@@ -247,6 +260,7 @@ const danceTempoBuf: Tempo = { bpm: 0, startedAt: 0 };
  * built pose is faded in over it (0..1). */
 type Anim = {
   mixer: THREE.AnimationMixer;
+  /** The action now playing, and the id of its clip ("" before the first). */
   action: THREE.AnimationAction | null;
   playing: string;
   built: number;
@@ -277,6 +291,7 @@ type Anim = {
   beatBpm: number;
   beatStart: number;
 };
+/** The 13 old pose groups (see `pose.ts`), for the proxy rig `BuiltPose` reads. */
 const JOINTS = [
   "body",
   "head",
@@ -311,11 +326,14 @@ export type WalkState = {
   react?: { id: string; n: number };
 };
 
+// The committed art settings (`../appearance.json`), parsed once; a bad file falls back to no edits.
 const SAVED_APPEARANCE = parseAppearance(savedAppearance) ?? EMPTY_APPEARANCE;
 
+/** Props of `HumanDoll` (also the rest of `DollProps` in `../Doll.tsx`, plus extra group props). */
 type Props = {
   /** Lab overrides replace the committed art settings for this preview. */
   appearance?: AppearanceSettings;
+  /** Called with the editable parts whenever they change (the Character Lab's list); its presence also turns on the lab's edit mode. */
   onAppearanceParts?: ((parts: AppearancePart[]) => void) | undefined;
   /** Closet body sliders, 0 to 100 each. */
   body?: BodyShape | undefined;
@@ -354,7 +372,10 @@ type Props = {
   bare?: boolean | undefined;
 } & Omit<ThreeElements["group"], "children">;
 
-/** The part files a look wears, by kind. */
+/** The part files a look wears, by kind: `hair` (a URL or null), `garments`
+ * (each with its slot `key`, URL, dye, fabric, cover-mask name and finish),
+ * `shoes` (URL or null) and `tucks` (every cover-mask name the worn things
+ * carry). `swim` replaces the outfit; `bare` strips garments and shoes. */
 // salon styles wear the closest 3D hair until they get models of their own
 export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   // a man wears the parts fitted to the man's body
@@ -410,6 +431,7 @@ export function partsFor(look: Look, swim: SwimLook | null, bare = false) {
   };
 }
 
+/** Every mesh under `root` that has morph targets (the ones the shape keys must reach). */
 const morphMeshes = (root: THREE.Object3D) => {
   const out: THREE.Mesh[] = [];
   root.traverse((o) => {
@@ -463,6 +485,7 @@ function Wheelchair({ walk }: { walk?: { current: WalkState } | undefined }) {
   return <primitive object={chair} />;
 }
 
+/** Sets the named morph target to `value` on every mesh that has it. */
 function setMorph(meshes: THREE.Mesh[], name: string, value: number) {
   for (const m of meshes) {
     const i = m.morphTargetDictionary?.[name];
@@ -475,6 +498,7 @@ function setMorph(meshes: THREE.Mesh[], name: string, value: number) {
 const DEFAULT_EYE = "#6b3f22";
 
 /** Shared source data follows glTF UVs and is never interpreted as color. */
+/** Texture setup for the skin's relief and shine map: data, not color, glTF-oriented, filtered. */
 function prepareSkinSurface(surface: THREE.Texture) {
   surface.colorSpace = THREE.NoColorSpace;
   surface.flipY = false;
@@ -482,6 +506,16 @@ function prepareSkinSurface(surface: THREE.Texture) {
   surface.needsUpdate = true;
 }
 
+/**
+ * The doll's body, built once per body model and shared state: a clone of the
+ * skinned scene with this doll's own skin, eye, lash and cornea materials, the
+ * far low-poly body, the cover-mask texture, the bone map and rest inverses,
+ * the built-pose driver and hand grips. Then effects keep it in step with the
+ * look: the painted face (acquired from the shared cache), the irises, iris
+ * size, limbal ring and lashes. `eyeColor*`, `irisSize`, `limbalRing` and
+ * `irisPattern` come from the look's face. Everything it owns is disposed when
+ * the body changes or the doll unmounts.
+ */
 function useBody(
   look: Look,
   eyeColor: Face["eyeColor"],
@@ -684,12 +718,10 @@ function useBody(
             "float pupilFrom = pupilR < pupilTo",
             `  ? pupilR * ${PUPIL_R.toFixed(4)} / pupilTo`,
             `  : mix(${PUPIL_R.toFixed(4)}, ${IRIS_R.toFixed(4)}, clamp((pupilR - pupilTo) / (${IRIS_R.toFixed(4)} - pupilTo), 0.0, 1.0));`,
-            // the sclera and the back of the ball keep their own texels
-            // the sclera keeps its own texels: past the (scaled) iris edge the
-            // sample must land outside the painted iris, so a shrunken iris
-            // reads the texture at the larger of the two radii
-            // sampling is pushed outward no further than just past the painted
-            // iris edge (white there), so a shrunken iris never reads texels
+            // the sclera and the back of the ball keep their own texels: past
+            // the (scaled) iris edge, sampling is at the larger of the real
+            // radius and the iris edge, capped just past the painted iris
+            // edge (white there), so a shrunken iris never reads texels
             // beyond the texture's own sclera or outside [0, 1]
             `if (pupilR >= ${IRIS_R.toFixed(4)}) pupilFrom = max(eyeR, min(pupilR, ${(IRIS_R * 1.08).toFixed(4)}));`,
             "vec2 irisUv = 0.5 + pupilD * (pupilFrom / max(eyeR, 1e-5));",
@@ -1691,6 +1723,7 @@ function buildPart(
   }
 }
 
+/** Applies the art settings' per-bone scales (the original scale times the edit) to the doll's bones. */
 function applyArtBoneScales(
   edits: readonly {
     bone: THREE.Bone;
@@ -1781,6 +1814,20 @@ function NoseDrip({
   return null;
 }
 
+/**
+ * The 3D doll. `look` is her appearance; `body` the closet's shape sliders;
+ * `swim` swimwear that replaces the outfit; `mood`, `dance`, `couple`,
+ * `partnerFace`, `hold` choose her clip or pose; `walk` is the mover's shared
+ * state; `seed` varies strangers (face, makeup, jewelry, idle timing);
+ * `own` marks the player's doll (full-rate animation, gaze into the camera,
+ * her live drink/dose/cold effects); `boxing` adds gloves; `buzzed` makes her
+ * sway with the local buzz; `under` is a peer's felt substance; `masked` a face
+ * mask; `still`/`frozen` hold her calm or fully still; `bare` removes clothes;
+ * `capture` makes her deterministic with readiness flags for the lab's
+ * screenshots; `appearance`/`onAppearanceParts` are the lab's art overrides.
+ * She stays hidden until her outfit, hair, shoes and jewelry have loaded.
+ * Extra props go to the root group.
+ */
 export function HumanDoll({
   look: selectedLook,
   swim = null,
@@ -1977,6 +2024,7 @@ export function HumanDoll({
   const garmentUrls = opaqueGarments.map((g) => g.url).join(",");
   const tucks = useMemo(() => tuckKey.split(","), [tuckKey]);
   const calm = useReducedMotion();
+  // the built walk stride's phase (radians) and the clock time of the next blink
   const phase = useRef(0);
   const blinkAt = useRef(2 + seed);
   // in a kiss (no look into the camera), and its eyes-closed moment: set with
@@ -2085,6 +2133,10 @@ export function HumanDoll({
     [boneEdits],
   );
 
+  // each worn part's morph meshes by key (hair, shoes, garment slots,
+  // glasses, lashes, jewelry), and the flat list (body meshes first) the
+  // shape keys and expressions are written to; a part's mount or unmount
+  // replaces the list, which is how the frame loop notices a change
   const worn = useRef(new Map<string, THREE.Mesh[]>());
   const wornList = useRef<THREE.Mesh[]>([]);
   // every face and body key with its value (dollShapeKeys)
@@ -2104,15 +2156,20 @@ export function HumanDoll({
     ],
     [face, shape, shod, hasLegwear, hasOuter],
   );
+  // the mesh list and shape-key list last written to the morphs (see updateShapeAndBlink)
   const shapedFor = useRef<THREE.Mesh[] | null>(null);
   const shapedWith = useRef<typeof shapeKeys | null>(null);
+  // how far the shoes' soles raise the whole doll (meters)
   const lift = useRef(0);
   // read by each worn part, to swap in its low-poly twin
   // start far, so nobody fetches full parts before their first LOD check
   const farParts = useRef(true);
+  // whether the far body is showing (kept separately because the lab's edit mode forces re-evaluation)
   const farBody = useRef(false);
   // her head's pose before she looked into the camera, put back each frame
   const gaze = useMemo(() => ({ kept: new THREE.Quaternion(), on: false }), []);
+  // last value written to each expression morph (blink, smile, gurn) and the
+  // mesh list it was written to: the morphs are rewritten only on a change
   const lidShown = useRef(-1);
   const lidMeshes = useRef<THREE.Mesh[] | null>(null);
   const smileShown = useRef(-1);
@@ -2177,6 +2234,7 @@ export function HumanDoll({
     invalidate();
   }, [body, bodyMeshes, tucks, invalidate]);
 
+  /** Hides the doll until every worn part has loaded; sets the lab's capture flag and the player's `data-avatar`. */
   function updateVisibility(state: RootState) {
     // never show the body before its outfit (or swimsuit), hair, shoes and
     // jewelry have loaded: a doll stays hidden while they're still downloading
@@ -2208,6 +2266,7 @@ export function HumanDoll({
       );
   }
 
+  /** Swaps between the full body and the far low-poly body by distance (with hysteresis), and sets which cover-mask texel range the skin reads. */
   function updateLod(state: RootState) {
     // far dolls swap to the low-poly body; the gap is hysteresis
     if (root.current && body.far) {
@@ -2228,6 +2287,7 @@ export function HumanDoll({
     }
   }
 
+  /** The doll's posture this frame; on a change starts the joining clip (sitting down, standing up) if its pack is loaded, else asks for the pack. */
   function updatePosture(
     a: Anim,
     now: number,
@@ -2263,6 +2323,7 @@ export function HumanDoll({
     return posture;
   }
 
+  /** Starts a set-off, arrival or turn clip over the loop when the locomotion tracker reports one. */
   function updateLocomotion(
     a: Anim,
     state: RootState,
@@ -2300,6 +2361,7 @@ export function HumanDoll({
     }
   }
 
+  /** Starts a jump or reaction clip when the mover's counters advance; cancels a standing jump once she walks off. */
   function updateReactions(
     a: Anim,
     now: number,
@@ -2343,6 +2405,7 @@ export function HumanDoll({
     if (a.run?.stay && moving) a.run = null;
   }
 
+  /** Plays `clip` as asked by `want`: starts it on a change (crossfading from the last, in step with the shared beat for dances) and sets its rate. */
   function playClip(
     a: Anim,
     want: Play,
@@ -2395,6 +2458,7 @@ export function HumanDoll({
     if (a.action) a.action.timeScale = rate;
   }
 
+  /** Re-times a playing dance clip when the shared audio tempo changes. */
   function syncDanceBeat(
     a: Anim,
     action: THREE.AnimationAction,
@@ -2419,6 +2483,7 @@ export function HumanDoll({
     }
   }
 
+  /** Poses the proxy rig (hand-made moves, kisses, the walk before clips load) and lays it over the bones by the built pose's blend weight. */
   function applyBuiltPose(a: Anim, t: number, moving: boolean) {
     if (a.built > 0) {
       const move = mood === "dance" && !moving ? danceMove(dance) : null;
@@ -2453,6 +2518,7 @@ export function HumanDoll({
     }
   }
 
+  /** Fades the built pose in or out, undoes last frame's overlays, advances the mixer, then re-applies the built pose. */
   function updatePose(
     a: Anim,
     animDt: number,
@@ -2487,6 +2553,7 @@ export function HumanDoll({
     applyBuiltPose(a, t, moving);
   }
 
+  /** Closes the hands on a bag or gloves and sways the ponytail. */
   function updateHeldPartAndHair(a: Anim, t: number, moving: boolean) {
     // a carried bag closes her hand over the clip's (or the built) pose
     if (boxing) {
@@ -2510,6 +2577,7 @@ export function HumanDoll({
     }
   }
 
+  /** Turns the player's own head toward the camera (or levels it when `still`); saved in `gaze` to be undone next frame. */
   function updateGaze(state: RootState) {
     // her own doll, up close: she looks into the camera (cameraZoom.ts),
     // whatever way the clip has her head, except mid-kiss. A still doll (the
@@ -2553,6 +2621,7 @@ export function HumanDoll({
     }
   }
 
+  /** The drunk sway and the shoes' lift, applied to the model root. */
   function updateRootSway(t: number) {
     // the mixer writes a bone only when its value changes, so nothing is
     // added onto bones here (a held pose would drift): the drink's sway
@@ -2566,6 +2635,7 @@ export function HumanDoll({
     body.scene.position.set(wobble * 0.02 * Math.sin(t * 1.1), lift.current, 0);
   }
 
+  /** Chooses and plays this frame's clip (jump, reaction, transition or the picker's), then poses, grips, gazes and sways. */
   function updateAnimation(
     a: Anim,
     state: RootState,
@@ -2723,6 +2793,7 @@ export function HumanDoll({
     }
   }
 
+  /** Writes the face and body shape keys when they or the worn meshes change, and schedules the next blink. */
   function updateShapeAndBlink(tm: number) {
     // face and body shape change rarely: set them only when they, or the
     // worn meshes (parts mount later), change, never every frame

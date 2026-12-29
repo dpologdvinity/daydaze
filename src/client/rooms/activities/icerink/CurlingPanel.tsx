@@ -1,6 +1,7 @@
 // The Ice Rink's curling panel: set the aim, then the weight, then sweep while
 // the stone slides; six stones an end. State lives in ./curling.ts; this reads
-// it and forwards presses.
+// it and forwards presses. Part of `activities/icerink`, mounted over the
+// canvas by the room panels; the 3D side is `./CurlingSheet.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -16,6 +17,7 @@ import {
   type Phase,
 } from "./curling.ts";
 
+/** The main button's label per phase (the button is hidden when off or over). */
 const ACTION: Record<Phase, string> = {
   off: "",
   aim: "Set aim",
@@ -24,7 +26,12 @@ const ACTION: Record<Phase, string> = {
   over: "",
 };
 
-/** Curling: aim, weight, sweep it home; six stones an end. */
+/**
+ * The curling overlay: a start button while idle; then the end's points and
+ * stone count, a status line, the aim and weight meters (which sweep live in
+ * their phase and freeze at the locked value after), and one action button
+ * plus Stop / Done. Space or Enter press the action, Escape leaves.
+ */
 export function CurlingPanel(): JSX.Element {
   const s = curling.use();
   const playing = s.phase !== "off";

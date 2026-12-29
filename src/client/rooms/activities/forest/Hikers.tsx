@@ -1,6 +1,7 @@
 // The Forest Trail's tappable hikers: three walkers resting by the trailhead
 // bench, on the bridge and at the lookout. A tap shows a line from the hiker
-// bank (game/dialogue/hiker.ts) in a bubble for 4.5 s.
+// bank (game/dialogue/hiker.ts, handwritten, no generated lines) in a bubble
+// for 4.5 s. Spots (`HIKERS`) come from src/game/venues/outdoors/forest.ts.
 
 import { Html } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -49,9 +50,12 @@ const LOOKS: readonly Look[] = [
   },
 ];
 
+/** How long a line stays up, in ms. */
 const BUBBLE_MS = 4500;
+/** Swallows a failed dialogue load: the hiker just stays quiet. */
 const ignore = () => {};
 
+/** One hiker at `HIKERS[i]`: tap to hear a line in a bubble (clears after BUBBLE_MS, and a tap that was really a drag, more than 6 px, is ignored). Renders nothing for an unknown spot. */
 function Hiker({ i }: { i: number }) {
   const spot = HIKERS[i];
   const [line, setLine] = useState<string | null>(null);
@@ -62,6 +66,7 @@ function Hiker({ i }: { i: number }) {
     const id = window.setTimeout(() => setLine(null), BUBBLE_MS);
     return () => window.clearTimeout(id);
   }, [line]);
+  // looks repeat if there are more hikers than looks
   const look = LOOKS[i % LOOKS.length];
   if (!spot || !look) return null;
   const talk = (e: ThreeEvent<MouseEvent>) => {

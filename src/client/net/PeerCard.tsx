@@ -1,6 +1,10 @@
-// The card for another player tapped in the world: add or remove friend, invite
-// to a party, a ride or a race (friends only), a karaoke duet, cards, a dance or a cook-off, mute, block,
-// report and (for admins) ban.
+// The card for another player tapped in the world: add or remove friend;
+// invite to a party, a ride (city only) or a race (Speedway only), all
+// friends only; a karaoke duet (Karaoke Loft), Crazy Eights, a cook-off, a
+// boxing-gym fight, or a paired emote (anyone); mute, block, report and (for
+// admins) ban. The invites go through the stores in this folder, which put
+// them on the room's game relay. The open card is `peerCard.open` in
+// `peerCard.ts`.
 
 import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
@@ -19,6 +23,7 @@ import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";
 import { mute, peerCard } from "./peerCard.ts";
 
+/** The report and ban reasons offered, sent to the server as plain text. */
 const REASONS = [
   "Harassment",
   "Hate speech",
@@ -28,7 +33,10 @@ const REASONS = [
   "Something else",
 ] as const;
 
-/** Another player's card: mute their chat, block them, or report them. */
+/** Another player's card: mute their chat, block them, or report them, plus
+ * the invites above. Opening a different player resets every sub-menu and
+ * note and refreshes the friends list. Server calls report failure as a
+ * note rather than throwing (`run`). Renders nothing while no card is open. */
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
@@ -299,6 +307,10 @@ export function PeerCard(): JSX.Element | null {
   );
 }
 
+/** The friend button for the card: its label and action follow how the
+ * player stands with you (`friendship`). Accepting and adding are the same
+ * call (a request both ways makes a friendship); unfriending also takes back
+ * a sent request or declines an incoming one. */
 function FriendButton({
   status,
   onFriend,

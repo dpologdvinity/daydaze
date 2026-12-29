@@ -1,6 +1,7 @@
 // Ramen Rush's panel: the shared OrderPanel over a ramen order session, drawn
 // as a bowl. The session is created once at module load, so a round in progress
-// survives the panel unmounting.
+// survives the panel unmounting. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is at
+// the counter in ./RamenShop.tsx.
 
 import type { JSX } from "react";
 import { RAMEN } from "../../../../game/minigames/ramen.ts";

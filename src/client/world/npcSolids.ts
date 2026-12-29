@@ -1,5 +1,10 @@
 // World-only NPC collision registry. Full dolls use their world transform,
 // and baked crowds use the very same instance transforms as their renderer.
+// Each frame PlayerController calls collectNpcBodies before the player's fixed
+// steps: it gathers every visible NPC's circle body (dolls, instanced crowds),
+// moves scripted dolls around obstacles and people, and keeps a snapshot that
+// gameplay actors use (stepNpcActor, stepSceneNpcActor) to share the same
+// clearance. Lengths are meters; y is the floor height of the body's base.
 import { createContext, useLayoutEffect, type RefObject } from "react";
 import * as THREE from "three";
 import { isBlocked, stepInArea, type WalkArea } from "../../game/area.ts";
@@ -18,13 +23,20 @@ import {
 import { stepTowards, type Vec2 } from "../../game/core/walk.ts";
 import type { WalkState } from "../avatar/human/HumanDoll.tsx";
 
+/** True inside World's scene subtree: dolls there register as solid NPCs (Doll.tsx reads it). */
 export const NpcSolidScope = createContext(false);
 
+/** A scripted doll's walk state: `source` is what its animation wants, `shown` what is drawn once collisions have limited it. */
 type Motion = {
   source: { current: WalkState };
   shown: { current: WalkState };
 };
 
+/**
+ * One registered full doll. `active` means its body is in the collision set
+ * this frame; `ready` means its destination was read this pass; `pace` is its
+ * last natural speed in m/s; `from`, `to` and `desired` are scratch for moveNpc.
+ */
 type Entry = {
   node: THREE.Object3D;
   body: NpcBody;
@@ -38,12 +50,14 @@ type Entry = {
   desired: THREE.Vector3;
 };
 
+/** An instanced crowd: one body per instance, kept in step with its matrices. */
 type Instances = {
   mesh: THREE.InstancedMesh;
   bodies: NpcBody[];
   height: number;
 };
 
+// Registries, and scratch objects reused every frame so collecting allocates nothing.
 const dolls = new Set<Entry>();
 const batches = new Set<Instances>();
 const world = new THREE.Vector3();
@@ -54,20 +68,30 @@ const mtv = { x: 0, z: 0, depth: 0 };
 const nearby: SolidVolume[] = [];
 const empty: readonly SolidVolume[] = [];
 const noBodies: readonly NpcBody[] = [];
+// the player's own body (1.8 m tall), so moving NPCs avoid her
 const playerBody = createNpcBody("local-player", 0, 0, 0);
 const playerOnly = [playerBody];
 let playerPresent = false;
+/** Counter for unique body ids. */
 let nextId = 0;
+/** Every active NPC body this pass (the player's is added only while dolls move, then removed). */
 const actorBodies: NpcBody[] = [];
+// the area, statics and dynamics of the latest collection, for stepSceneNpcActor
 let lastArea: WalkArea | null = null;
 let lastStatics: readonly SolidVolume[] = [];
 let lastDynamics: readonly SolidVolume[] = empty;
 
-/** Latest world body snapshot for authoritative movement outside the collector. */
+/** Latest world body snapshot for authoritative movement outside the collector. Excludes the player; the array is reused, so copy it to keep it past the next frame. */
 export function currentNpcBodies(): readonly NpcBody[] {
   return actorBodies;
 }
 
+/**
+ * Registers a full doll as a solid NPC. `node` is her group, `height` and
+ * `radius` size her body (meters), `motion` (scripted dolls) lets the collector
+ * move her visible position around obstacles, and `group` prefixes her body id.
+ * Returns the unregister function.
+ */
 export function registerNpc(
   node: THREE.Object3D,
   height: number,
@@ -93,6 +117,11 @@ export function registerNpc(
   };
 }
 
+/**
+ * Registers an instanced crowd: each instance (matrix) gets a body, or the
+ * given `physical` bodies are used. Instances scaled to ~0 are skipped as absent.
+ * Returns the unregister function.
+ */
 export function registerNpcInstances(
   mesh: THREE.InstancedMesh,
   height = 1.8,
@@ -114,6 +143,7 @@ export function registerNpcInstances(
   };
 }
 
+/** Registers `ref`'s instanced mesh while mounted; re-registers it whenever `ready` changes (e.g. once instances exist). */
 export function useNpcInstances(
   ref: RefObject<THREE.InstancedMesh | null>,
   ready: unknown,
@@ -126,12 +156,14 @@ export function useNpcInstances(
   }, [ref, ready, height, group]);
 }
 
+/** Whether the node and all its ancestors are visible. */
 function visible(node: THREE.Object3D): boolean {
   for (let n: THREE.Object3D | null = node; n; n = n.parent)
     if (!n.visible) return false;
   return true;
 }
 
+/** Moves a body to `pos` (its feet) with a given height. */
 function place(body: NpcBody, pos: THREE.Vector3, height: number): void {
   body.shape.cx = pos.x;
   body.shape.cz = pos.z;
@@ -184,6 +216,7 @@ function moveNpc(
       : 0;
 }
 
+/** Whether a body at (x, y, z) would overlap a solid it cannot step over (0.03 m step-up). */
 function blockedBySolid(
   statics: readonly SolidVolume[],
   x: number,
@@ -203,7 +236,7 @@ function blockedBySolid(
   return false;
 }
 
-/** An authoritative actor can only appear on clear ground. */
+/** Whether `at` (x, z) at height `y` is clear ground for a gameplay actor to appear: walkable, and free of NPCs, the player and solids. */
 export function npcSpawnClear(
   area: WalkArea,
   statics: readonly SolidVolume[],
@@ -218,6 +251,7 @@ export function npcSpawnClear(
   );
 }
 
+/** The body of the active registered doll that `owner` is (or is inside), if any. */
 function actorBody(owner: THREE.Object3D | null): NpcBody | undefined {
   if (!owner) return undefined;
   for (const entry of dolls) {
@@ -234,7 +268,7 @@ function actorBody(owner: THREE.Object3D | null): NpcBody | undefined {
 }
 
 /** Move a gameplay actor at its authoritative position, using the same
- * clearance as the visible crowd. */
+ * clearance as the visible crowd. Returns the new position, or `from` when blocked. */
 export function stepNpcActor(
   owner: THREE.Object3D | null,
   area: WalkArea,
@@ -247,7 +281,7 @@ export function stepNpcActor(
   return stepNpcBody(actorBody(owner), area, statics, from, to, y, step);
 }
 
-/** Instanced actors and full dolls share the same authoritative clearance. */
+/** Instanced actors and full dolls share the same authoritative clearance. `own` is her body (updated on success), `additional` are extra bodies to avoid; returns `from` when blocked. */
 export function stepNpcBody(
   own: NpcBody | undefined,
   area: WalkArea,
@@ -293,7 +327,9 @@ export function stepSceneNpcActor(
 }
 
 /** Collect before the player's fixed steps. Hidden or unmounted NPCs have
- * no collider. The player is temporarily part of moving NPC avoidance. */
+ * no collider. The player is temporarily part of moving NPC avoidance.
+ * `out` receives the bodies the player's walk should collide with (instanced
+ * crowd members only within 16 m of her); `dt` is the frame time in seconds. */
 export function collectNpcBodies(
   out: NpcBody[],
   area: WalkArea,

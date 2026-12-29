@@ -1,5 +1,7 @@
 // The Cellar 214 overlay: hold to pour each wine to its line and score the
-// flight. Wording differs by age tier.
+// flight. Wording differs by age tier: byTier / flightIntro / WINES (from
+// src/game/minigames/winePour.ts) turn wines into juices below the 18+ tier.
+// State lives in ./session.ts; the glass on the bar is drawn by ../WineBar.tsx.
 import { Panel } from "../../../ui/kit/index.ts";
 import { byTier } from "../../../../game/core/age.ts";
 import { useEffect, type JSX } from "react";
@@ -15,10 +17,18 @@ import { typing, useNow } from "../../shared/useNow.ts";
 import { claimSpace } from "../../../world/jump.ts";
 import { cellar, hold, leave, levelNow, release, start } from "./session.ts";
 
-/** Pour a flight: hold to pour, let go on the line. */
+/**
+ * Pour a flight: hold to pour, let go on the line. Space (while no button
+ * has focus) or the "Hold to pour" button starts a pour and releasing ends it;
+ * Escape leaves. Space is claimed from the player controller (claimSpace) for
+ * as long as a flight is running, so the avatar does not jump. The meter
+ * (`now` ticks each animation frame only while pouring) reads the live level
+ * from the session.
+ */
 export function PourPanel(): JSX.Element {
   const s = cellar.use();
   const pouring = s.pouring !== null;
+  // animation-frame clock, only running while a hold is in progress
   const now = useNow(pouring);
   const over = flightOver(s.flight);
   useEffect(() => {
@@ -70,6 +80,9 @@ export function PourPanel(): JSX.Element {
           Glass {Math.min(glass + (over ? 0 : 1), GLASSES)}/{GLASSES}
         </span>
       </p>
+      {/* status line: final score, the pour in progress, the last pour's
+          score (0 with a level over 1 means it went over the rim) or the
+          first wine to pour */}
       <p className="game-call" role="status">
         {over
           ? `Flight poured: ${flightScore(s.flight)} points`

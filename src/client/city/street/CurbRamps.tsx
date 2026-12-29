@@ -1,17 +1,19 @@
-// Curb ramps: the yellow tactile warning pad at every corner of every
-// crossing, as on any American sidewalk since the ADA. One instanced slab
-// placed from the road graph, built once.
+// Curb ramps: the yellow tactile warning pad at the four corners of every road
+// node (crossing), as on any American sidewalk since the ADA. One instanced
+// slab placed from the road graph (`ROAD_NODES`), built once.
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ROAD_NODES } from "../../../game/city/layout.ts";
 
+/** Side of a pad (m). */
 const SIZE = 1.2;
 /** Just above the sidewalk's top (0.14 m). */
 const Y = 0.146;
 /** From the crossing's center to a corner's pad, along each axis. */
 const CORNER = 7.6;
 
+/** Adds the pads to the scene on mount and removes them on unmount; renders nothing itself. */
 export function CurbRamps() {
   const scene = useThree((s) => s.scene);
   const mesh = useMemo(() => {

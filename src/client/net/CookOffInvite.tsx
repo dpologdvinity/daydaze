@@ -6,7 +6,10 @@ import type { JSX } from "react";
 import { answerCook, cookOff, endCookOff } from "./cookOff.ts";
 
 /** A cook-off invite, wherever you are; the match itself is cooked at
- * Kamayan Hall (rooms/food/CookOffPanel.tsx). */
+ * Kamayan Hall (`rooms/shops/food/CookOffPanel.tsx`). Shows, in order: an
+ * incoming challenge (Cook is disabled while the hall is closed), the wait
+ * for the friend you challenged, or the last status note with a way out of a
+ * running match. Nothing renders when the store is idle. */
 export function CookOffInvite(): JSX.Element | null {
   const s = cookOff.use();
   const closed = useServiceStatus(s.invite ? "kamayan-hall" : null);

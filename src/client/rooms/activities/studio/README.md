@@ -4,7 +4,7 @@ Loft Studios. A recording studio with playable instrument stations. Rules and da
 
 ## Files
 
-| File              | What it does                          |
-| ----------------- | ------------------------------------- |
-| `StudioPanel.tsx` | Pick a station and play its notes     |
-| `session.ts`      | Picked instrument and recording state |
+| File              | What it does                                                     |
+| ----------------- | ---------------------------------------------------------------- |
+| `StudioPanel.tsx` | Pick a station and play its notes                                |
+| `session.ts`      | Picked instrument and the last note played (the scene lights it) |

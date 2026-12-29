@@ -1,5 +1,9 @@
-// The Speedway's car, built from the roster's body, wheels and mods, with
-// materials shared between cars that wear the same mod.
+// The Speedway's car, part of `activities/speedway`, built from the roster's
+// body, wheels and mods, with materials shared between cars that wear the
+// same mod. Road cars wear a downloaded body (`BodyCar`); karts, bumper cars
+// and the like use a procedural shell from `carModels.ts` (`ProceduralCar`).
+// Used by the race scene, the paddock lineup and the garage preview. Cars face
+// +z (yaw 0), matching the physics heading.
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, type Ref } from "react";
 import {
@@ -34,7 +38,8 @@ import { CarWheels } from "./CarWheels.tsx";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import { carParts, GLASS, LIGHT, RIM, TRIM, TYRE } from "./carModels.ts";
 
-// Shared by every car wearing the same mod, made on first use.
+// Materials shared by every car wearing the same mod, made on first use and
+// kept for the life of the page (never disposed), keyed by mod.
 const made = new Map<string, Material>();
 function shared(key: string, make: () => Material): Material {
   let m = made.get(key);
@@ -42,6 +47,7 @@ function shared(key: string, make: () => Material): Material {
   return m;
 }
 
+/** The shared radial-falloff texture for underglow, made on first use. */
 let glowMap: Texture | null = null;
 /** A soft round falloff, so the glow pools rather than shows a rectangle. */
 function getGlowMap(): Texture {
@@ -56,6 +62,7 @@ function getGlowMap(): Texture {
   return glowMap;
 }
 
+/** The rim material for a rim-style id: the default rim for none or the first style, else a shared tinted clone. */
 function rimMaterial(id: string | undefined) {
   const rim = RIMS.find((r) => r.id === id);
   if (!rim || rim === RIMS[0]) return RIM;
@@ -66,6 +73,7 @@ function rimMaterial(id: string | undefined) {
   });
 }
 
+/** The window glass for a tint id: the stock glass at shade 0 or none, else a shared darker one. */
 function glassMaterial(id: string | undefined) {
   const tint = TINTS.find((t) => t.id === id);
   if (!tint || tint.shade === 0) return GLASS;
@@ -80,8 +88,11 @@ function glassMaterial(id: string | undefined) {
   );
 }
 
-// How much of the wrap color shows at a body point (car space, meters):
-// stripes down the middle, a checker, or the lower body in the second tone.
+// GLSL expressions for how much of the wrap color shows at a body point `p`
+// (the mesh's own object-space position, in the body model's units before the
+// car is scaled to its spec length): twin stripes either side of the center
+// line, a checker on a quarter-unit grid, or the lower body (below 0.6) in the
+// second tone. Wraps with no entry here are left unpainted.
 const WRAP_MASK: Record<string, string> = {
   stripes: "step(0.07, abs(p.x)) * step(abs(p.x), 0.2)",
   "black-stripes": "step(0.07, abs(p.x)) * step(abs(p.x), 0.2)",
@@ -89,7 +100,12 @@ const WRAP_MASK: Record<string, string> = {
   "two-tone": "step(p.y, 0.6)",
 };
 
-/** Paints a vinyl wrap over the lacquer by pattern, so it needs no UVs. */
+/**
+ * Paints a vinyl wrap over the lacquer by pattern, so it needs no UVs: patches
+ * the material's shader to mix the wrap color in by `WRAP_MASK`. Does nothing
+ * for no wrap, a wrap without a color, or one with no mask. The program cache
+ * key names the wrap so each pattern compiles once.
+ */
 function wrapPaint(m: MeshPhysicalMaterial, id: string | undefined) {
   const wrap = WRAPS.find((w) => w.id === id);
   const mask = wrap && WRAP_MASK[wrap.id];
@@ -116,7 +132,7 @@ function wrapPaint(m: MeshPhysicalMaterial, id: string | undefined) {
   };
 }
 
-/** A soft glowing pool under the car: additive, so no real light needed. */
+/** A soft glowing pool under the car (a shared additive material), or null for no underglow. */
 function glowMaterial(id: string | undefined) {
   const glow = UNDERGLOWS.find((g) => g.id === id);
   if (!glow?.color) return null;
@@ -135,7 +151,8 @@ function glowMaterial(id: string | undefined) {
   );
 }
 
-// Headlight beams: a soft additive cone from each lamp, no real light.
+// Headlight beams: a soft additive cone from each lamp, no real light. One
+// shared 8 m long cone and material for every car, made on first use.
 let beamMade: { geometry: ConeGeometry; material: MeshBasicMaterial } | null =
   null;
 function beam() {
@@ -154,13 +171,14 @@ function beam() {
   return beamMade;
 }
 
-/** Bumpers, grille and mirrors of a downloaded body: their colors are in the mesh. */
+/** Bumpers, grille and mirrors of a downloaded body: their colors are in the mesh (vertex colors). */
 const ROAD_TRIM = new MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.55,
   metalness: 0.2,
 });
 
+/** What every car body takes: its roster spec, paint color, mods and lights. */
 type CarProps = {
   spec: CarSpec;
   color: string;
@@ -191,7 +209,12 @@ function usePaint(color: string, mods: CarMods | undefined, shaded: boolean) {
   return paint;
 }
 
-/** Underglow pool and headlight beams, the same on every body. */
+/**
+ * Underglow pool and headlight beams, the same on every body: a pool plane
+ * 2.2 x 1.4 of the car's width and length just above the road, and (when
+ * `beams`) a cone from each lamp, 0.3 of the width either side of center, 4 m
+ * ahead of the nose.
+ */
 function Extras({
   spec,
   mods,
@@ -266,9 +289,10 @@ function BodyCar({
 }
 
 /**
- * A car: road cars wear a downloaded body; karts, bumper cars and the stock
- * car keep their procedural low-poly shells. Nose points down +z, so yaw
- * matches the physics. Starts hidden.
+ * A car: road cars wear a downloaded body; karts and bumper cars keep their
+ * procedural low-poly shells (`carModels.ts`). The Neon Oval's stock car is
+ * not drawn here but by `StockCarMesh`. Nose points down +z, so yaw matches
+ * the physics. Starts hidden: the owner shows it through `ref`.
  */
 export function CarMesh(props: CarProps) {
   const body = bodyOfCar(props.spec.id);

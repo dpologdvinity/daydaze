@@ -1,9 +1,12 @@
-// The closet's mix-and-match pickers: one row per wardrobe slot (top,
-// bottom, one-piece, outerwear, legwear, hats, belts, scarves, bags) with the garments the wardrobe may
-// wear, and a color for the one worn. The layering rules are wardrobe.ts's.
-// Above the rows, a search box, a style filter and favorites narrow a long
-// closet; unowned garments appear dimmed with shop prices and shop links;
-// below them, whole outfits are saved and worn again (closet.ts).
+// The closet's mix-and-match pickers: one row per wardrobe slot (top, bottom,
+// one-piece, outerwear, legwear, hats, belts, scarves, gloves, bags) with the
+// garments the wardrobe may wear, and a color and fabric for the one worn. The
+// layering rules are `src/game/avatar/wardrobe.ts`'s. Above the rows, a search
+// box, a style filter and favorites narrow a long closet; unowned garments
+// appear in a dimmed "buyable" strip under each row with shop prices and links
+// to the shop; below them, whole outfits are saved and worn again
+// (`src/game/avatar/closet.ts`). Shown in the Mirror's outfit tab
+// (`MirrorPanel.tsx`).
 import { useState } from "react";
 import {
   MAX_NAME,
@@ -45,7 +48,8 @@ const FABRIC_OPTIONS = [
   ...FABRICS.map(({ id, label }) => ({ id, label })),
 ];
 
-/** The slots in closet order, with their names. */
+/** The slots in closet order, with their names. `optional` slots can be left
+ * empty (they get a "None" tile); top, bottom and one-piece cannot. */
 const ROWS: readonly { slot: Slot; label: string; optional: boolean }[] = [
   { slot: "top", label: "Top", optional: false },
   { slot: "bottom", label: "Bottom", optional: false },
@@ -59,6 +63,11 @@ const ROWS: readonly { slot: Slot; label: string; optional: boolean }[] = [
   { slot: "bag", label: "Bag", optional: true },
 ];
 
+/**
+ * `wardrobe` lists the owned garment ids; `closet` holds favorites and saved
+ * outfits (changes go out through `setCloset`); `look` and `setLook` carry
+ * what is worn, as the encoded `look.wear` string.
+ */
 export function WardrobePicker({
   look,
   setLook,
@@ -72,12 +81,16 @@ export function WardrobePicker({
   closet: ClosetSave;
   setCloset: (closet: ClosetSave) => void;
 }) {
+  // The filters over the garment list: search text, style, favorites only.
   const [query, setQuery] = useState("");
   const [style, setStyle] = useState<Style | "all">("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  // The outfit-name field and its status line.
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
+  // What is worn per slot, decoded from `look.wear`.
   const wear = wearOf(look);
+  // Garments passing the filters; the courier outfit is hidden until owned.
   const shown = filterGarments(
     GARMENTS.filter(
       (g) => g.from !== COURIER_OUTFIT || ownsGarment(g, wardrobe),
@@ -89,7 +102,9 @@ export function WardrobePicker({
     },
     closet.favorites,
   );
+  // The current outfit's encoded form: saved outfits compare against it.
   const code = encodeWear(wear);
+  // Writes a changed wear map back into the look.
   const wearIt = (next: typeof wear) =>
     setLook({ ...look, wear: encodeWear(next) });
   return (
@@ -129,12 +144,14 @@ export function WardrobePicker({
         )}
       </section>
       {ROWS.map(({ slot, label, optional }) => {
+        // This row's worn piece (id, color, fabric) and its garment record.
         const worn = wear[slot];
         const wornGarment = worn && garment(worn.id);
         const inRow = shown.filter((g) => g.slot === slot);
         const ownedInRow = inRow.filter((g) => ownsGarment(g, wardrobe));
         const unownedInRow = inRow.filter((g) => !ownsGarment(g, wardrobe));
         // the worn garment stays listed, so the radio group always has a value
+        // Tiles for owned garments; unowned ones are listed below the row in the buyable strip.
         const options = [
           ...(optional
             ? [{ id: "none", label: "None", thumbnail: false } as const]
@@ -191,6 +208,7 @@ export function WardrobePicker({
                 role="group"
                 aria-label={`Buyable ${label.toLowerCase()}`}
               >
+                {/* Unowned garments: each opens the selling shop's counter. */}
                 {unownedInRow.map((g) => {
                   const price = garmentPrice(g);
                   const priceTag =

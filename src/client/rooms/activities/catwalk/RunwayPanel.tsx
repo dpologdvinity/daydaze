@@ -10,7 +10,12 @@ import { ownLook } from "../../../ui/state/ownLook.ts";
 import { RoutineCard } from "../gym/RoutinePanel.tsx";
 import { runway, walk } from "./session.ts";
 
-/** Runway Walk's panel: the gym's routine card, on the runway. */
+/**
+ * Runway Walk's panel: the gym's routine card (`RoutineCard`, which is also
+ * used for the floor routine), on the runway. Before a walk the banner reads
+ * the live outfit against this week's theme; once one has started it shows the
+ * theme fixed at the start.
+ */
 export function RunwayPanel(): JSX.Element {
   const { look } = ownLook.use();
   const { theme, result } = walk.use();

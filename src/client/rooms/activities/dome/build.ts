@@ -13,20 +13,30 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 import type { Bank } from "../../shared/Stands.tsx";
 import { standsTrim } from "../../real/stands.ts";
 
-/** The three banks: west and east sidelines, and behind the far baseline. */
+/**
+ * The three banks (see `Bank` in `shared/Stands.tsx`): west and east
+ * sidelines 0.6 m outside the court, and behind the north baseline (the
+ * hoop's end; -z is north). Shared with Dome.tsx, which seats the fans.
+ */
 export const BANKS: readonly Bank[] = [
   { at: [COURT.x0 - 0.6, 1.2], yaw: Math.PI / 2, length: 15, rows: 6 },
   { at: [COURT.x1 + 0.6, 1.2], yaw: -Math.PI / 2, length: 15, rows: 6 },
   { at: [0, COURT.z0 - 0.8], yaw: 0, length: 15, rows: 7 },
 ];
 
-/** The roof's dimensions: a hemisphere this wide and tall. */
+/** The roof, a hemisphere scaled to a radius `r` and a height `h`, in meters. */
 export const ROOF = { r: 20, h: 15 } as const;
+/** Metal-halide lamp color, a warm white pushed past 1 so bloom picks it up. */
 const MH = hdr("#fff3e0", 2.6);
+/** The pennant colors, cycled along each string. */
 const PENNANTS = ["#ff8a3d", "#f6f3ea", "#2e7dff", "#ffd84f"];
 
-/** The lamella lattice, drawn twice: the gray panels with their steel ribs,
- * and a map of which panels glow (skylights). */
+/**
+ * The lamella lattice, drawn twice on 512 px canvases of 32 px diamond cells:
+ * `map` has the gray panels with their steel ribs, `glow` is the emissive map
+ * (black except the skylight panels, every fifth cell on a diagonal pattern).
+ * Both repeat 6 by 3 over the roof. The caller owns and must dispose them.
+ */
 export function roofTextures(): {
   map: THREE.CanvasTexture;
   glow: THREE.CanvasTexture;
@@ -76,7 +86,7 @@ export function roofTextures(): {
   };
 }
 
-/** Everything the arena adds. */
+/** Everything the arena adds, as one merged group in room coordinates (meters; +x east, +z south). */
 export function buildDome(): THREE.Group {
   const kit = new Kit();
 
@@ -89,9 +99,10 @@ export function buildDome(): THREE.Group {
     ),
   );
 
-  // the ring truss at 9.5 m and twelve banks of metal-halide lamps on it
+  // the ring truss at 9.5 m (24 straight segments round a circle of radius R) and twelve banks of metal-halide lamps on it
   const R = 11;
   for (let i = 0; i < 24; i++) {
+    // `a` is the segment's start angle, measured from +z toward +x
     const a = (i / 24) * Math.PI * 2;
     const len = 2 * R * Math.sin(Math.PI / 24) + 0.05;
     kit.box(
@@ -99,7 +110,7 @@ export function buildDome(): THREE.Group {
       "#4a4f58",
       [Math.sin(a + Math.PI / 24) * R, 9.5, Math.cos(a + Math.PI / 24) * R],
       [0.18, 0.3, len],
-      [0, a + Math.PI / 24 + Math.PI / 2 - Math.PI / 2, 0],
+      [0, a + Math.PI / 24 + Math.PI / 2, 0],
     );
   }
   for (let i = 0; i < 12; i++) {

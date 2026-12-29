@@ -1,3 +1,5 @@
+// Used for the painted face textures (`faceCanvas.ts`), iris textures and the
+// garment atlases (`HumanDoll.tsx`).
 /**
  * A reference-counted cache with a small keep-alive list, for things that are
  * costly to make and to upload (a painted face texture is a 1024 px canvas
@@ -10,6 +12,7 @@
  * without a browser.
  */
 export class RefCache<V, A = undefined> {
+  /** Keys someone holds, with their value and how many holders. */
   private readonly live = new Map<string, { value: V; refs: number }>();
   /** Idle keys, oldest first (a Map keeps insertion order). */
   private readonly idle = new Map<string, V>();
@@ -18,6 +21,7 @@ export class RefCache<V, A = undefined> {
   private readonly dispose: (value: V) => void;
   private readonly keep: number;
 
+  /** `create(key, arg)` makes a value, `dispose` frees one, and `keep` is how many idle values to retain. */
   constructor(
     create: (key: string, arg: A) => V,
     dispose: (value: V) => void,

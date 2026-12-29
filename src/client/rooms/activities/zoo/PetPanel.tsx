@@ -1,7 +1,9 @@
-// The Zoo's pet-adoption corner: pick a husky, Shiba Inu, Labrador, cat or rabbit, name
-// it and take it home. It then follows you everywhere (PetFollower) and
-// sleeps at your apartment. The panel feeds and renames it too. The rules are
-// in src/game/venues/outdoors/pet.ts; the saved pet reaches here through petDesk.
+// The Zoo's pet-adoption corner: pick a husky, Shiba Inu, Labrador, cat or
+// rabbit, name it and take it home. It then follows you everywhere
+// (PetFollower) and sleeps at your apartment. The panel feeds, renames and
+// trains it too. The rules are in `src/game/venues/outdoors/pet.ts` and
+// `src/game/hobbies/petTraining.ts`; the saved pet reaches here through
+// `./petDesk.ts`, and every change goes through its `act` handler.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
@@ -27,13 +29,15 @@ import { playPetSound } from "../../../../audio/petSounds.ts";
 import { PetTrainingRecord } from "../../../ui/panels/PetTrainingRecord.tsx";
 import { cuePet, petDesk } from "./petDesk.ts";
 
-/** Adopt a pet, then look after it. */
+/** Adopt a pet, then look after it. Shows the adoption form while there is no
+ * saved pet and the care panel (treat, tricks, rename) once there is. */
 export function PetPanel(): JSX.Element {
   const { pet, act } = petDesk.use();
   const [kind, setKind] = useState<PetKind>("shibainu");
   const [name, setName] = useState("");
   const [rename, setRename] = useState("");
-  // hunger shows by the second
+  // wall-clock ms (the pet's timestamps are Date.now epochs); ticks every
+  // second so hunger and mood read live
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -89,6 +93,8 @@ export function PetPanel(): JSX.Element {
         </p>
       </Panel>
     );
+  // Practices a trick if the cooldown allows, queues the pet's on-screen cue
+  // and refreshes `now` so the button state updates at once.
   const practice = (trick: Trick) => {
     const at = Date.now();
     if (!act || !canPractice(pet.training, at)) return;

@@ -8,6 +8,7 @@ import { toggled } from "../../../game/home/uses.ts";
 import { useGameClip } from "../shared/game3d/gameClip.ts";
 import { createStore } from "../shared/store.ts";
 
+/** The apartment's in-memory use state, shared by the 3D scene and the HUD. */
 export const homeUse = createStore<{
   /** Keys (`pieceKey`) of the lights and screens switched off. */
   off: readonly string[];
@@ -46,7 +47,8 @@ export function resetHome(): void {
   carrying.set({ key: null });
 }
 
-/** The next count for a use, counting from zero. */
+/** The next count for a use, counting from zero: returns how many times it
+ * has run before this call, and records this one. */
 export function nextCount(kind: "snack" | "meal" | "wash"): number {
   const counts = homeUse.get().counts;
   homeUse.set({ counts: { ...counts, [kind]: counts[kind] + 1 } });

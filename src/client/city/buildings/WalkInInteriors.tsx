@@ -1,7 +1,7 @@
 // The walk-in venues' real rooms inside their city storefronts (#669): the
 // nearest one or two pilot rooms near the player are drawn as children of
 // their placement (game/city/buildings/walkIns.ts), so they show through the glass and
-// she walks in among their tables, NPCs and seats. Each is the same room
+// the player walks in among their tables, NPCs and seats. Each is the same room
 // component its standalone scene uses (World passes `renderRoom`, so the
 // city never imports SCENES), drawn under EmbeddedRoom so it leaves the
 // sky, environment, mirror floor and exit pads to the city; any real light
@@ -9,8 +9,9 @@
 // its light rig and its four-light cap, and its materials take the
 // interior fill (rooms/shared/interiorFill.ts), which lights it by the
 // city's hour instead. Which rooms mount is the camera's view
-// (game/city/buildings/interiorStream.ts): the room she is in, her doorway, then the
-// storefronts whose glass it faces, nearest first within a cap. The low tier
+// (game/city/buildings/interiorStream.ts): the room the player is in, the
+// doorway, then the storefronts whose glass it faces, nearest first within a
+// cap (`ROOM_CAP`). The shells themselves are WalkInShells.tsx. The low tier
 // also hides a mounted room while the camera cannot see through an opening.
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -73,7 +74,7 @@ const NO_INTERIORS =
  * tier uses STREAM_MOUNT. */
 const HIGH_REACH = 40;
 
-/** Frames between picks: a walk covers well under a meter between them. */
+/** Frames between picks (which rooms to mount): a walk covers well under a meter between them. */
 const PICK_EVERY = 12;
 
 /** A turn of more than about 10 degrees since the last pick picks at once. */
@@ -86,7 +87,7 @@ const TURN_COS = Math.cos((10 * Math.PI) / 180);
  */
 const INSET: readonly [number, number, number] = [0.996, 1, 0.996];
 
-// Type guard for material-or-array values on a mesh.
+/** Type guard: whether a value is a material (a mesh's `material` may also be an array). */
 function isMaterial(m: unknown): m is THREE.Material {
   return m instanceof THREE.Material;
 }
@@ -132,7 +133,7 @@ function filler(fill: THREE.IUniform<THREE.Color>) {
   };
 }
 
-// Material fillers: room fill for the interior, player fill for avatars.
+/** Material fillers: room fill for the interior, player fill for avatars. */
 const fillRoom = filler(INTERIOR_FILL);
 const fillPlayer = filler(PLAYER_FILL);
 
@@ -231,8 +232,11 @@ function Interior({
   );
 }
 
-/** The walk-in rooms the camera can plausibly see: one on the low tier, two
- * otherwise. */
+/**
+ * The walk-in rooms the camera can plausibly see (at most `ROOM_CAP`: fewer on
+ * the low tier). `renderRoom` supplies each venue's room component. Sets canvas
+ * `data-interiors` to the mounted venue ids for tests.
+ */
 export function WalkInInteriors({
   player,
   renderRoom,
@@ -315,7 +319,7 @@ export function WalkInInteriors({
     [canvas],
   );
   useFrame((state) => {
-    // inside a walk-in venue she takes its fill too, so she is no
+    // inside a walk-in venue the player takes its fill too, so the doll is no
     // silhouette against a lit room; on the street, none
     const inside =
       walkInVenueAt(player.pos.x, player.pos.z) !== null && !NO_INTERIORS;

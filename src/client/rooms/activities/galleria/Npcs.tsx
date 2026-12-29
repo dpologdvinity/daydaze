@@ -31,11 +31,13 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 import { VenueChats } from "../../shared/VenueChats.tsx";
 
+/** Dialogue context: the venue key picks the galleria lines. */
 const CONTEXT: DialogueContext = {
   venue: "galleria",
   neighborhood: "beachside",
 };
 
+/** The dialogue role for each store's clerk by store id (others fall back to cashier). */
 const CLERK_ROLES: Record<string, DialogueRole> = {
   glitterbox: "cashier",
   "gloss-glow": "nail-tech",
@@ -44,6 +46,7 @@ const CLERK_ROLES: Record<string, DialogueRole> = {
   "track-99": "dj",
 };
 
+/** The mall's looks, cycled across clerks, stall staff, strollers and the balcony shopper. */
 const LOOKS: readonly Look[] = [
   {
     skin: "#f3d4c4",
@@ -107,10 +110,16 @@ const LOOKS: readonly Look[] = [
   },
 ];
 
-/** A shopper slows down to browse the shops on each lap of the hall. */
+/**
+ * A shopper strolling an ellipse round the hall (`shopperAt` in the venue file
+ * gives the pose by time and `index`, slowing at the shops). With reduced
+ * motion she stands at her starting pose. Writes into reused refs, so nothing
+ * is allocated per frame.
+ */
 function Stroller({ look, index }: { look: Look; index: number }) {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
+  // the latest pose from shopperAt, and the walk speed the Doll animates by
   const pose = useRef({ x: 0, z: 0, yaw: 0, speed: 0 });
   const walk = useRef({ speed: 0 });
   useFrame(({ clock }, dt) => {
@@ -122,7 +131,7 @@ function Stroller({ look, index }: { look: Look; index: number }) {
     g.position.set(x, 0, z);
     g.rotation.y =
       g.visible && !calm ? turnToward(g.rotation.y, yaw, dt * 5) : yaw;
-    g.visible = true;
+    g.visible = true; // hidden until the first pose so she never flashes at the origin
   });
   return (
     <group ref={ref} visible={false}>
@@ -131,9 +140,7 @@ function Stroller({ look, index }: { look: Look; index: number }) {
   );
 }
 
-/** The clerks at the store doors (tap one at a selling store to shop), the
- * food court's staff, shoppers strolling the hall and more on the balcony. */
-/** Shoppers taking a break at the food court tables. */
+/** Shoppers taking a break at the food court tables (two seats, `DINER_SEATS`). */
 const DINER_LOOKS: readonly Look[] = [
   {
     skin: "#94603f",
@@ -158,7 +165,8 @@ const DINER_LOOKS: readonly Look[] = [
 ];
 
 /**
- * Every NPC in the mall. Stores without a shop get no clerk; a food stall whose
+ * Every NPC in the mall, or none while the mall is closed (`useServiceStatus`).
+ * Clerks stand at the doors of the stores that sell (a tap opens the shop). Stores without a shop get no clerk; a food stall whose
  * venue is missing from FOOD_VENUES is skipped. Each stall cycles through its
  * menu, one item per tap, for as long as this stays mounted.
  */
@@ -219,7 +227,7 @@ export function GalleriaNpcs(): JSX.Element {
           index={index}
         />
       ))}
-      {/* shoppers leaning on the balcony rail over the stores */}
+      {/* a shopper on the balcony over the stores (balcony top 4.2 m, so she stands at y 4.35) */}
       {[-2].map((x, i) => (
         <group key={x} position={[x, 4.35, -8.2]} rotation-y={0}>
           <CrowdFigure look={LOOKS[(i + 2) % LOOKS.length]} seed={195 + i} />

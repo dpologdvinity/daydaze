@@ -1,6 +1,7 @@
 // La Noche's people: Inés on the door, Yara behind the bar (her tap calls
-// `onDrink`), Celia singing, a two-piece band on stage and dancers on the
-// floor.
+// `onDrink`), Celia dancing at the front of the stage (the singer), a
+// two-piece band on stage and dancers on the floor. Positions come from
+// src/game/venues/nightlife/laNoche.ts; mounted by ../LaNoche.tsx.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -13,11 +14,13 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "la-noche",
   neighborhood: "nightlife-row",
 };
 
+// Looks for Inés (door), Yara (bar) and Celia (the singer).
 const BOUNCER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "ponytail",
@@ -51,7 +54,11 @@ const SINGER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
-/** The band behind the singer: congas stage left, keys stage right. */
+/**
+ * The band behind the singer: congas stage left (west, as the audience sees
+ * it), keys stage right (east). `at` is [x, z] in meters; the musicians face
+ * a little toward the middle of the stage.
+ */
 const BAND: readonly { look: Look; at: [number, number] }[] = [
   {
     look: {
@@ -81,7 +88,8 @@ const BAND: readonly { look: Look; at: [number, number] }[] = [
   },
 ];
 
-/** Couples and dancers on the floor. */
+/** Dancers on the floor around DANCE: [x, z] in meters and yaw `rot` in
+ * radians (0 faces south, +z). The first two face each other as a pair. */
 const DANCERS: readonly { look: Look; at: [number, number]; rot: number }[] = [
   {
     look: {
@@ -127,8 +135,11 @@ const DANCERS: readonly { look: Look; at: [number, number]; rot: number }[] = [
   },
 ];
 
-/** La Noche's door, bar, band, singer and the dancers on its floor.
- * `onDrink` is what the bartender's tap pours; see LaNoche. */
+/**
+ * La Noche's door, bar, band, singer and the dancers on its floor. `onDrink`
+ * is what the bartender's tap pours (see ../LaNoche.tsx; age-gated by drink()).
+ * Yara stands in the aisle behind the bar, facing west into the room.
+ */
 export function LaNocheNpcs({
   onDrink,
 }: {

@@ -25,7 +25,9 @@ import { CopyButton, Section, SliderRow } from "./widgets.tsx";
 /**
  * Captures the canvas as a PNG, optionally resizing the renderer temporarily
  * to a preset resolution and restoring size, pixel ratio, and camera aspect
- * immediately after reading back the frame.
+ * immediately after reading back the frame. The frame is a direct scene render,
+ * so it has none of the post effects (bloom, tone mapping, occlusion) the live
+ * view shows.
  */
 export function captureScreenshot(preset: ShotResPresetId): void {
   const { scene, gl } = canvas;
@@ -70,6 +72,7 @@ export function captureScreenshot(preset: ShotResPresetId): void {
   a.click();
 }
 
+/** The View tab's extra sections: capture, camera presets and turntable, debug overlays. */
 export function ViewExtras() {
   const {
     camera,

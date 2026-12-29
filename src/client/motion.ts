@@ -3,8 +3,10 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 
+/** The OS-level setting this module mirrors. */
 const QUERY = "(prefers-reduced-motion: reduce)";
 
+/** Subscribes `onChange` to media query changes; returns the unsubscribe. */
 function subscribe(onChange: () => void) {
   const list = window.matchMedia(QUERY);
   list.addEventListener("change", onChange);

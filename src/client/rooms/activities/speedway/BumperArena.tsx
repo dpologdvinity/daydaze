@@ -1,6 +1,10 @@
-// The Speedway's bumper-car arena: a glowing floor with a neon grid,
+// The Speedway's bumper-car arena, part of `activities/speedway` (placed by
+// `../Speedway.tsx` at `ARENA_ORIGIN`): a glowing floor with a neon grid,
 // neon-topped walls, a dark beam-and-pole ceiling and falling sparks. Solid and
-// glowing boxes are one draw call each; the sparks are one instanced mesh.
+// glowing boxes are one draw call each; the sparks are one instanced mesh. The
+// floor size and the four wall slabs come from `src/game/speedway/bumper.ts`,
+// the same ones the cars collide with, so what you see is what you bump.
+// Arena-local frame: meters, centered on the floor, +z south.
 
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -12,14 +16,23 @@ import { seeded } from "./canvasTextures.ts";
 import { NEON, neonCycle } from "./neon.ts";
 import { quadBoxes, type Box } from "./strips.ts";
 
+/** Ceiling beam height, meters; the poles at the walls reach it. */
 const CEILING = 8.5;
+/** Ceiling, pole and wall colors (the solid boxes carry their own color). */
 const DARK = new THREE.Color("#15122b");
 const WALL = new THREE.Color("#1a1530");
+/** Thickness of the ceiling beams and poles, meters. */
 const BEAM = 0.14;
+/** How many sparks fall, and the colors they cycle through. */
 const SPARKS = 48;
 const SPARK_COLORS = [NEON.gold, NEON.pink, NEON.cyan];
 
-/** A glowing floor with neon grid lines, neon-topped walls and a pole grid ceiling with sparks. */
+/**
+ * The arena: a glowing violet floor with a neon grid (cyan lines along z, pink
+ * along x, 4 m apart), 1 m wall slabs with a pink-and-cyan neon cap, and a
+ * dark beam grid ceiling held by poles round the edge, plus the sparks.
+ * Everything is static and built once.
+ */
 export function BumperArena() {
   const parts = useMemo(() => {
     const [w, d] = ARENA.size;
@@ -48,7 +61,8 @@ export function BumperArena() {
         color: NEON.pink,
       });
     }
-    // the ceiling: beams one way and the other, and poles up the walls
+    // the ceiling: beams one way and the other, and poles up the walls (four
+    // runs round the edge about 4 m apart; the corners are doubled)
     const ceiling: Box[] = [];
     for (let x = -w / 2; x <= w / 2; x += 4) {
       ceiling.push({
@@ -120,8 +134,11 @@ export function BumperArena() {
 }
 
 /**
- * Falling sparks from the ceiling beams. The matrices are rewritten each frame
- * in preallocated buffers; nothing is created inside the frame loop.
+ * Falling sparks from the ceiling beams: 48 small octahedra at fixed seeded
+ * spots, each dropping from the ceiling to just above the floor on its own
+ * 1.7 to 4 s loop (0.25 to 0.6 loops a second) and flickering in size.
+ * The matrices are rewritten each frame in preallocated buffers; nothing is
+ * created inside the frame loop.
  */
 function Sparks() {
   const mesh = useRef<THREE.InstancedMesh>(null);

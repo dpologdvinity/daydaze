@@ -1,16 +1,21 @@
-// Rotating city headlines from real weekly boards; unavailable offline.
+// A dismissible HUD ticker of city headlines built from the weekly score
+// boards (speedway, bowling, runway) of the online session. Without an online
+// session (single-player or offline) it renders nothing. Refreshes every five
+// minutes and rotates the headline every ten seconds.
 import { useEffect, useState } from "react";
 import { boardHeadline } from "../../../game/city/events/news.ts";
 import { onlineSession } from "../../net/online.ts";
 import { startSession } from "../../net/session.ts";
 import { CloseIcon } from "../../ui/icons.tsx";
 
+/** Score boards polled for headlines: server game id plus the label shown. */
 const BOARDS = [
   { game: "speedway", label: "Speedway" },
   { game: "bowling", label: "Bowling" },
   { game: "runway", label: "Runway" },
 ] as const;
 
+/** The headline ticker; null while empty, dismissed or offline. */
 export function CityNews() {
   const [headlines, setHeadlines] = useState<string[]>([]);
   const [index, setIndex] = useState(0);

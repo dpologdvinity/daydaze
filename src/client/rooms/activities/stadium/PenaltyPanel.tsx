@@ -1,6 +1,8 @@
-// Seaside Stadium's penalty shootout panel: five kicks, each a sweeping
-// direction locked by a press, then a power meter where too hard goes over the
-// bar. Rules live in game/minigames/penalty.ts and the state in ./session.ts.
+// Seaside Stadium's penalty shootout panel, part of `activities/stadium`: five
+// kicks, each a sweeping direction locked by a press, then a power meter
+// where too hard goes over the bar. It renders the overlay for the state in
+// `./session.ts` (rules: src/game/minigames/penalty.ts) and is mounted over
+// the canvas by `../Stadium.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -19,6 +21,7 @@ import {
   start,
 } from "./session.ts";
 
+/** The main button's label per phase (idle shows its own start button). */
 const ACTION: Record<string, string> = {
   aim: "Pick your spot",
   power: "Strike!",
@@ -26,6 +29,7 @@ const ACTION: Record<string, string> = {
   over: "Go again",
 };
 
+/** The commentator's call for the last kick's outcome. */
 const CALL: Record<Outcome, string> = {
   goal: "GOAL!",
   saved: "Saved!",
@@ -34,6 +38,7 @@ const CALL: Record<Outcome, string> = {
   post: "Off the woodwork",
 };
 
+/** The scoreboard glyph per outcome: a filled dot for a goal, a cross otherwise. */
 const MARK: Record<Outcome, string> = {
   goal: "●",
   saved: "✕",
@@ -43,9 +48,12 @@ const MARK: Record<Outcome, string> = {
 };
 
 /**
- * The penalty shootout: five kicks. One button: start the direction
- * sweeping across the goal, lock it, then strike at the power shown; hit it
- * too hard and it rises over the bar.
+ * The penalty shootout overlay: a start button while idle; then five kick
+ * marks (open, goal or miss), the last kick's call, the two meters, one
+ * action button and a leave button. One input does everything: lock the
+ * sweeping direction, then strike at the power shown (too hard, roughly past
+ * 0.94 on the meter, rises over the bar). Space or Enter press it and Escape
+ * leaves. The meters redraw every animation frame only while sweeping.
  */
 export function PenaltyPanel(): JSX.Element {
   const s = penalties.use();

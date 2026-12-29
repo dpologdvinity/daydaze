@@ -88,6 +88,8 @@ const SLIDE_SECONDS = 0.35;
 /** Seconds a shout stays over the spot. */
 const BUBBLE_SECONDS = 4;
 
+// A speech bubble over (x, z): shown from `showAt` to `expireAt` on the street
+// events clock (streetSeconds).
 type Bubble = {
   id: number;
   x: number;
@@ -97,6 +99,12 @@ type Bubble = {
   expireAt: number;
 };
 
+/**
+ * Renders the speech bubbles and, each frame, runs every car-and-walker
+ * interaction: hits on the player, her car's hits on walkers, event cars
+ * (heist, chase) scaring walkers, and the hit-and-run check. State is shared
+ * with Traffic and Pedestrians through `streetHits`.
+ */
 export function CarHits({ player }: { player: Player }) {
   const canvas = useThree((s) => s.gl.domElement);
   const [bubbles, setBubbles] = useState<readonly Bubble[]>([]);
@@ -135,7 +143,7 @@ export function CarHits({ player }: { player: Player }) {
   }, []);
 
   // online, the other players on the street hear of every hit (src/game/city/
-  // streetSync.ts): a walker one of them knocks down goes down here too
+  // traffic/streetSync.ts): a walker one of them knocks down goes down here too
   useEffect(() => {
     const session = onlineSession();
     if (!session) return;

@@ -7,6 +7,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { isMesh } from "./guards.ts";
 
+/** Scales the color down so its brightest channel is 1 (leaves colors at or below 1 alone). */
 function clamp(color: THREE.Color) {
   const max = Math.max(color.r, color.g, color.b);
   if (max > 1) color.multiplyScalar(1 / max);

@@ -4,6 +4,6 @@ Loft Studios fit-out. The studio's static scene. Rules and data live in `src/gam
 
 ## Files
 
-| File       | What it does                             |
-| ---------- | ---------------------------------------- |
-| `build.ts` | Builds the recording studio into one kit |
+| File       | What it does                                                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `build.ts` | Builds the recording studio into one kit: the live room (brick, acoustic panels, sound-lock door, gobos, mic stands, amps) and the control room behind the window (console, DAW, monitors, rack) |

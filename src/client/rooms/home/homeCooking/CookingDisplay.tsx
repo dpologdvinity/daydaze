@@ -1,5 +1,7 @@
-// A cutting board and a scanned heirloom tomato on the player's table or
-// kitchen counter while they use the portable cooking station.
+// A cutting board, a pot, a cup and (for recipes that use one) a scanned
+// heirloom tomato on the player's table or kitchen counter while they use the
+// portable cooking station, and the plated dish once a run is accepted. State
+// comes from `./display.ts`; nothing shows until the panel selects a recipe.
 import type { JSX } from "react";
 import { recipeIngredients } from "../../../../game/hobbies/cooking.ts";
 import type { StaticAssetDetail } from "../../../../game/graphics.ts";
@@ -15,12 +17,14 @@ import { useStaticAssetDetail } from "../../shared/useStaticAssetDetail.ts";
 import { cookingDisplay } from "./display.ts";
 import { RecipeDish } from "./RecipeDish.tsx";
 
+/** The tomato model per detail level (files in `public/models/food/`). */
 const TOMATO: Record<StaticAssetDetail, string> = {
   low: "cooking-tomato",
   medium: "cooking-tomato-medium",
   high: "cooking-tomato-high",
 };
 
+/** The tomato on the board: low model first, better ones as the camera nears. */
 function Tomato(): JSX.Element {
   const { group, detail } = useStaticAssetDetail();
   const model = (name: string) => (
@@ -46,6 +50,7 @@ function Tomato(): JSX.Element {
   );
 }
 
+/** A plain red ellipsoid while the tomato model loads. */
 function TomatoFallback() {
   return (
     <mesh position={[0, 0.045, 0]} scale={[1, 0.8, 0.85]}>
@@ -55,6 +60,12 @@ function TomatoFallback() {
   );
 }
 
+/**
+ * Puts the cooking props on the first kitchen counter, else the first table,
+ * in `furniture` (at its center, at the piece's top height); nothing when she
+ * has neither or no recipe is selected. The props sit at fixed offsets in
+ * world axes, whatever the piece's rotation.
+ */
 export function CookingDisplay({
   furniture,
 }: {

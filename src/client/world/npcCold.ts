@@ -19,7 +19,7 @@ import {
 import { coldDesk, healedNpcs, infectedNpcs, isNpcInfected } from "./cold.ts";
 import { playerSpot } from "./playerSpot.ts";
 
-/** How often a mounted NPC re-checks her cold, in seconds. */
+/** How often a mounted NPC re-checks her cold, in seconds of the frame clock. */
 const CHECK_EVERY = 0.5;
 
 /**
@@ -33,6 +33,7 @@ export function npcSneezeOrCough(
   y: number,
   z: number,
   yaw: number,
+  /** Distance to the player in meters (sound within 10 m). */
   dist: number,
   forced: boolean,
   female: boolean,
@@ -61,13 +62,17 @@ export function npcSneezeOrCough(
 
 /** One NPC's cold cadence: when she may sneeze next and when to look again. */
 export type NpcColdTimer = {
+  /** Frame-clock time (s) before which she will not sneeze again. */
   readyAt: number;
+  /** Frame-clock time (s) of her next cold check. */
   nextCheck: number;
+  /** The last `forceNearestNpcSickAt` she has noticed. */
   heardForce: number;
   /** Whether she was sick at her last check (read between checks). */
   sick: boolean;
 };
 
+/** A fresh timer: ready now, checking at once, already up to date on forced sneezes. */
 export function newNpcColdTimer(): NpcColdTimer {
   return {
     readyAt: 0,
@@ -81,7 +86,9 @@ export function newNpcColdTimer(): NpcColdTimer {
  * One NPC's cold step at her live world position: a dev-forced sneeze comes
  * half a second after "infect nearest" picks her; every half second a healthy
  * NPC may catch a cold from a lingering germ cloud, and a sick one sneezes or
- * coughs when due. Allocates nothing. Returns whether she is sick.
+ * coughs when due. Between checks (and for a healthy NPC) it allocates
+ * nothing; a sneeze or cough builds one event for App. `seed` spreads her
+ * cooldowns, `t` is the frame clock in seconds. Returns whether she is sick.
  */
 export function stepNpcCold(
   id: string,

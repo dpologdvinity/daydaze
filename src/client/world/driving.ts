@@ -18,6 +18,7 @@ export type DriveRequest =
   /** A race against a friend, as `driving.friendRace` says (net/raceFriend.ts). */
   | "race-friend";
 
+/** The four held driving controls. */
 export type Control = "throttle" | "brake" | "left" | "right";
 
 /**
@@ -26,9 +27,13 @@ export type Control = "throttle" | "brake" | "left" | "right";
  * fields, so the frame loop reads them without allocating.
  */
 export const driving: {
+  /** The race or ride in progress, if any. */
   session: Session | null;
+  /** A pending request, taken by the scene on its next frame. */
   request: DriveRequest | null;
+  /** The car's pedals and steering, from setControl (steer: left positive). */
   input: CarInput;
+  /** The speedway chase camera shows the car from the side (ChaseCamera). */
   sideView: boolean;
   /** Riding in another player's car (their id): no walking, out of sight;
    * src/client/net/ride.ts keeps the player in the passenger seat. */
@@ -50,6 +55,7 @@ export const driving: {
   focus: null,
 };
 
+/** Controls currently held; `driving.input` is recomputed from it. */
 const held = new Set<Control>();
 
 /** Keyboard and pedals both feed the car through here. Left steers positive. */
@@ -62,6 +68,7 @@ export function setControl(control: Control, on: boolean): void {
     (held.has("left") ? 1 : 0) - (held.has("right") ? 1 : 0);
 }
 
+/** Lets go of every control (leaving the car, an arrest). */
 export function releaseControls(): void {
   held.clear();
   setControl("throttle", false);

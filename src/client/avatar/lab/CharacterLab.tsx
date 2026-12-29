@@ -1,4 +1,13 @@
 // Development appearance workbench: edit the actual doll and save art settings.
+// The whole lab screen, mounted by `main.tsx` (page: `index.html`). Layout: a
+// header with undo and redo, category tabs, the 3D studio (`LabStage.tsx`) with
+// its toolbars, an inspector for the chosen category and the selected piece
+// (`LabControls.tsx`), and a footer for presets, export/import and "Save to
+// code". All edits live in one `LabSession` (`session.ts`) with an undo
+// history of up to 80 steps; the draft is autosaved to localStorage. "Save to
+// code" posts the settings to the dev server's `/__character-lab/appearance`
+// middleware (`scripts/appearance/appearance-lab-plugin.ts`), which rewrites
+// `../appearance.json`. Full guide: `docs/guides/character-lab.md`.
 import { useCallback, useEffect, useRef, useState } from "react";
 import savedAppearance from "../appearance.json?raw";
 import {
@@ -71,11 +80,14 @@ import { LabStage, type GizmoMode, type View } from "./LabStage.tsx";
 import { isViewMode, VIEW_MODES, type ViewMode } from "./viewTools.ts";
 import "./lab.css";
 
+// The committed baseline every "reset" returns to.
 const INITIAL = newSession(
   parseAppearance(savedAppearance) ?? EMPTY_APPEARANCE,
 );
+/** localStorage keys: saved presets (at most 30 sessions by name) and the autosaved draft. */
 const PRESETS_KEY = "daydaze:character-lab:presets:v1";
 const DRAFT_KEY = "daydaze:character-lab:draft:v1";
+/** The "Extra body proportions" sliders: each scales its Mixamo bones (names without the `mixamorig` prefix) together. */
 const BONE_GROUPS = [
   { label: "Head size", bones: ["Head"] },
   { label: "Neck size", bones: ["Neck"] },
@@ -89,6 +101,7 @@ const BONE_GROUPS = [
   { label: "Feet", bones: ["LeftFoot", "RightFoot"] },
 ];
 
+/** The edit-key prefix each category's pieces start with (anything else is the body). */
 const CATEGORY_PREFIX: Readonly<Record<string, string>> = {
   Hair: "hair:",
   Clothes: "clothes:",
@@ -99,6 +112,7 @@ function categoryPrefix(category: string): string {
   return CATEGORY_PREFIX[category] ?? "body:";
 }
 
+/** A readable name for an edit key such as "hair:bob", "jewelry:lobeL:hoop" or "clothes:top-x.glb". */
 function pieceLabel(key: string): string {
   const [kind, id, piece] = key.split(":");
   if (kind === "hair")
@@ -109,6 +123,7 @@ function pieceLabel(key: string): string {
   return `${kind === "clothes" ? "Clothing" : kind === "shoes" ? "Shoes" : "Imported"}: ${(id ?? key).replace(/\.glb$/, "").replaceAll("-", " ")}`;
 }
 
+/** Saves `data` as a downloaded JSON file called `name`. */
 function download(name: string, data: string) {
   const url = URL.createObjectURL(
     new Blob([data], { type: "application/json" }),
@@ -119,6 +134,7 @@ function download(name: string, data: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+/** The autosaved draft if it validates, else the committed baseline. */
 function readDraft(): LabSession {
   try {
     const raw = localStorage.getItem(DRAFT_KEY);
@@ -127,6 +143,7 @@ function readDraft(): LabSession {
     return INITIAL;
   }
 }
+/** The saved presets, each validated (bad entries and prototype-key names are dropped); empty on any storage or parse error. */
 function readPresets(): Record<string, LabSession> {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(PRESETS_KEY) ?? "{}");
@@ -143,11 +160,16 @@ function readPresets(): Record<string, LabSession> {
   }
 }
 
+/** Talks to the dev server's source writer: reads `appearance.json` as last
+ * saved (`source`), derives the settings a save would write (`gameSettings`)
+ * and posts them with the revision they were based on (so a concurrent change
+ * is refused). Reports problems through `setNote`. */
 function useAppearanceSource(
   session: LabSession,
   setNote: (message: string) => void,
 ) {
   const [source, setSource] = useState<string | null>(null);
+  // counts reads and writes so an older read cannot overwrite a newer source
   const sourceRequest = useRef(0);
   const [saving, setSaving] = useState(false);
 
@@ -206,6 +228,8 @@ function useAppearanceSource(
   return { source, gameSettings, reloadSource, saveCode, saving };
 }
 
+/** The save row: "Save to code" (needs the dev server's writer), a preview of
+ * the generated JSON, a reload, and the reset to committed defaults. */
 function AppearanceSourceActions({
   gameSettings,
   sourceAvailable,
@@ -256,7 +280,9 @@ function AppearanceSourceActions({
   );
 }
 
+/** The lab screen. */
 export function CharacterLab() {
+  // undo history: `present` is the session on screen (the lab keeps the last 80 `past` steps)
   const [history, setHistory] = useState<{
     past: LabSession[];
     present: LabSession;
@@ -269,6 +295,8 @@ export function CharacterLab() {
   const [bones, setBones] = useState<string[]>([]);
   const [bone, setBone] = useState("mixamorigHead");
   const [imported, setImported] = useState<ImportedGlb | null>(null);
+  // the imported model for cleanup on unmount, and a counter so a slow or
+  // superseded import (or one cancelled by removal) is thrown away
   const importedRef = useRef<ImportedGlb | null>(null);
   const generation = useRef(0);
   const [loading, setLoading] = useState(false);
@@ -302,6 +330,7 @@ export function CharacterLab() {
   const stage = useRef<HTMLDivElement>(null);
   const [help, setHelp] = useState(false);
 
+  /** Makes `next` the session (pushing the old one on the undo stack); ignored when nothing changed. */
   const change = useCallback(
     (next: LabSession) =>
       setHistory((h) =>
@@ -337,6 +366,7 @@ export function CharacterLab() {
           }
         : h;
     });
+  /** Edits the look; an edit that fails validation is ignored. */
   const setLook = (patch: Partial<LabSession["look"]>) => {
     const look = { ...session.look, ...patch };
     if (validateLook(look)) change({ ...session, look });
@@ -352,6 +382,7 @@ export function CharacterLab() {
         },
       });
   };
+  // Merges the doll's reported parts with the imported model's (each reports its own) and keeps the old array if nothing changed.
   const onParts = useCallback(
     (next: AppearancePart[]) =>
       setParts((old) => {
@@ -385,6 +416,7 @@ export function CharacterLab() {
     },
     [],
   );
+  /** Loads a dropped or chosen GLB, replacing any earlier import; stale loads are disposed. */
   const importFile = async (file: File) => {
     const request = ++generation.current;
     setLoading(true);
@@ -412,6 +444,7 @@ export function CharacterLab() {
       if (request === generation.current) setLoading(false);
     }
   };
+  /** Swaps the imported model (null removes it) and clears its parts; the old scene is freed on the next tick. */
   function replaceImport(asset: ImportedGlb | null) {
     const old = importedRef.current;
     importedRef.current = asset;
@@ -431,11 +464,13 @@ export function CharacterLab() {
       "Imported model removed. Its settings remain in your draft/export.",
     );
   };
+  /** Switches category and selects its first piece, if any. */
   const chooseCategory = (value: string) => {
     setCategory(value);
     const prefix = categoryPrefix(value);
     setSelected(parts.find((p) => p.key.startsWith(prefix))?.key ?? "");
   };
+  /** Selects a piece (from the list or a click in the studio) and shows its category. */
   function selectPart(key: string) {
     setSelected(key);
     setCategory(
@@ -450,6 +485,7 @@ export function CharacterLab() {
               : "Character",
     );
   }
+  /** Stores the current session as a named preset (30 at most; GLB files are not stored). */
   const savePreset = () => {
     const name = presetName.trim();
     if (!name || ["__proto__", "constructor", "prototype"].includes(name)) {
@@ -476,6 +512,7 @@ export function CharacterLab() {
     (p) => p.key === selected || p.meshes.some((m) => m.key === selected),
   );
   const selectedMesh = selectedPart?.meshes.find((m) => m.key === selected);
+  /** Asks to split a mesh into pieces (or merges it back with null). */
   const setSplit = (meshKey: string, mode: SplitMode | null) => {
     const splits = { ...session.appearance.splits };
     if (mode) splits[meshKey] = mode;

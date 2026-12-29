@@ -1,6 +1,9 @@
 // The water-gun battle's session: the pure battle (waterGuns.ts) on a clock,
 // plus where the player is aiming on the pool and the tank's squirts, so the
-// scene (WaterGuns.tsx) can draw the stream and the soaked floatie.
+// scene (WaterGuns.tsx) can draw the stream and the soaked floatie. A
+// module-level store; times are `performance.now()` milliseconds and positions
+// meters in room coordinates (the player aims north, -z, from the south deck).
+// The panel is `./WaterGunPanel.tsx`.
 
 import { lobIn, type Flight, type Vec3 } from "../../../../game/motion/ball.ts";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
@@ -15,21 +18,27 @@ import {
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
+/** No battle, a battle on, or finished (the result shows). */
 export type Phase = "off" | "playing" | "over";
 
 /** The aim keeps a little inside the coping. */
 const EDGE = 0.4;
 
+// The pool's center [x, z], the aim's starting point.
 const CENTER: [number, number] = [
   (POOL.x0 + POOL.x1) / 2,
   (POOL.z0 + POOL.z1) / 2,
 ];
-/** Feet on the deck and muzzle offset in front of the avatar, in meters. */
+/** Where she stands: feet on the deck just south of the pool's edge. */
 export const STAND: Vec3 = [CENTER[0], 0, POOL.z1 + 0.9];
+/** The muzzle's height above the deck and how far in front of her feet. */
 export const MUZZLE_UP = 1.32;
 export const MUZZLE_OUT = 0.62;
+/** How long a squirt's jet is in flight, s. */
 export const JET = 0.45;
 
+/** One squirt: where it was aimed, when it was fired, the floatie it soaked
+ * (if any) and its flight arc from the muzzle to the water. */
 type Shot = {
   at: [number, number];
   when: number;
@@ -54,11 +63,13 @@ const OFF: {
   shots: [],
 };
 
+/** The live store; `use()` in React, `get()` in frame loops. */
 export const waterGuns = createStore(OFF);
 
 /** Seconds into the battle at `now`. */
 export const battleTime = (now: number) => (now - waterGuns.get().since) / 1000;
 
+/** Starts a battle with a random seed (it sets the floaties' rows). */
 export function start(now: number) {
   waterGuns.set({
     ...OFF,
@@ -68,6 +79,7 @@ export function start(now: number) {
   });
 }
 
+/** Puts the gun down at once (no award). */
 export const leave = () => waterGuns.set(OFF);
 
 /** Aims at a point on the pool, kept inside it. */
@@ -88,7 +100,8 @@ export function nudge(dx: number, dz: number) {
   aimAt(x + dx, z + dz);
 }
 
-/** Squirts at the aim. */
+/** Squirts at the aim: spends a squirt, records the shot and its arc, and
+ * ends the battle if that emptied the tank. */
 export function fire(now: number) {
   const s = waterGuns.get();
   if (s.phase !== "playing") return;
@@ -111,7 +124,8 @@ export function fire(now: number) {
   tick(now);
 }
 
-/** Ends the battle when the tank's dry or the time's up. */
+/** Ends the battle when the tank's dry or the time's up, paying the score
+ * once. */
 export function tick(now: number) {
   const s = waterGuns.get();
   if (s.phase !== "playing" || !battleOver(s.battle, battleTime(now))) return;

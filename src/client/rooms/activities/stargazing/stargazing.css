@@ -1,3 +1,6 @@
+/* Styles for the rooftop telescope's sky journal (SkyPanel.tsx): the dialog
+   card, the round eyepiece with its star and moon dots, and the two-column
+   target grid. */
 .star-observer {
   width: min(330px, 86vw);
   max-height: 75vh;
@@ -31,6 +34,7 @@
   opacity: 0.5;
   cursor: default;
 }
+/* The round eyepiece: dots are positioned by percent inside this 136 px circle. */
 .star-eyepiece {
   position: relative;
   width: 136px;
@@ -51,6 +55,7 @@
   box-shadow: 0 0 6px #fff0be;
   transform: translate(-50%, -50%);
 }
+/* The Moon is one large shaded disc rather than a point of light. */
 .moon-dot {
   width: 45px;
   height: 45px;

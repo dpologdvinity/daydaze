@@ -1,8 +1,11 @@
 // Daydaze Precinct: a small station house. A front desk with the desk
-// sergeant beside it, a bench, a notice board, a flag, a clock and a filing
-// cabinet. Primitive room; the desk
+// sergeant beside it, a bench, a notice board, a flag, a clock, a filing
+// cabinet, a plant and a door-side rug. A primitive room: plain boxes and
+// cylinders inline, not a merged Kit like the hospital and jail. The desk
 // blocker is in src/game/rooms.ts and the patrol shift runs in the HUD panel
-// (./precinct/PatrolPanel.tsx).
+// (./precinct/PatrolPanel.tsx; the session is ./precinct/patrolSession.ts).
+// The floor spans x -6 to 6 and z -4 (the back wall) to 4; lights: a
+// hemisphere fill and one point light.
 
 import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
@@ -10,6 +13,7 @@ import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
+/** The desk sergeant's fixed look. */
 const SERGEANT: Look = {
   skin: "#c48d68",
   hairStyle: "bob",
@@ -21,7 +25,8 @@ const SERGEANT: Look = {
   shadow: "#2e7dff",
 };
 
-/** The precinct front room, with the desk sergeant and a bench. */
+/** The precinct front room, with the desk sergeant and a bench. `onPick`
+ * receives a click on the floor (a walk order). */
 export function Precinct({ onPick }: { onPick: PickHandler }) {
   return (
     <>

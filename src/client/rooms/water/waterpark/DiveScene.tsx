@@ -3,7 +3,12 @@
 // the edge and a gauge by the board shows where it stands; on the press she
 // launches, turning through her trick (diveTurn in cliffDive.ts) with its
 // clip, hits the water with a splash sized by the entry, and a judge on the
-// deck holds up her score. The session (divingSession.ts) keeps the game.
+// deck holds up her score. The session (divingSession.ts) keeps the game; the
+// panel is `./DivePanel.tsx`. Positions use `POOL` and `TOWER` from
+// `src/game/venues/water/waterPark.ts` (meters; the tower stands on the east
+// side of the pool and the diver flies west, toward -x, into it).
+// While a set runs the player is seated (`player.seat`) so the walk code leaves
+// her alone, and `useGameShot` takes the camera.
 
 import { claimSeat, releaseSeat } from "../../shared/game3d/seatClaim.ts";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -31,23 +36,27 @@ import { useGameShot } from "../../shared/game3d/useGameShot.ts";
 import { canvasTex } from "../../shared/materials.ts";
 import { diving, entryNow, onBoard } from "./divingSession.ts";
 
-/** The diving board: out from the deck toward the pool, its tip, and the
- * foot of the ladder up the tower. */
+/** The diving board: x of its root (`x0`, at the tower) and its tip (`x1`,
+ * out toward the pool) and its height `y`. */
 const BOARD = { x0: TOWER.x - 1.3, x1: TOWER.x - 2.7, y: TOWER.top + 0.05 };
+/** Where she stands at the board's tip, just inside it. */
 const EDGE: Vec3 = [BOARD.x1 + 0.25, BOARD.y + 0.03, TOWER.z];
+/** The foot of the ladder up the tower, and its top (level with the board). */
 const LADDER: Vec3 = [TOWER.x - 1.8, 0, TOWER.z + 0.7];
 const LADDER_TOP: Vec3 = [LADDER[0], EDGE[1], LADDER[2]];
 /** Where she enters the water (open water, west of the slides' run-outs),
  * and how long she's in the air, s. */
 const LAND: Vec3 = [-1.2, POOL.water - 1.0, -5.4];
-export const FLY = 1.35;
+export const FLY = 1.35; // keep in step with SPLASH in ./divingSession.ts
 /** Treading water after: head and shoulders out. */
 const SURFACE_Y = POOL.water - 1.12;
+/** Walking and ladder-climbing speeds, m/s. */
 const WALK = 1.6;
 const CLIMB = 2.6;
 /** Facing where she'll land. */
 const TO_POOL = Math.atan2(LAND[0] - EDGE[0], LAND[2] - EDGE[2]);
 
+/** The animation clip played in the air for each trick. */
 const CLIP: Record<TrickId, GameClipId> = {
   pencil: "dive-pencil",
   swan: "dive-swan",
@@ -55,8 +64,11 @@ const CLIP: Record<TrickId, GameClipId> = {
   twist: "dive-twist",
 };
 
+/** The flight arc from the board's tip to the landing spot over `FLY` s. */
 const FLIGHT = lobIn(EDGE, LAND, FLY);
 
+/** The judge who holds up the score card by the pool (look and swimsuit),
+ * and her spot on the deck. */
 const JUDGE: { look: Look; swim: SwimLook } = {
   look: {
     skin: "#e6b48e",
@@ -108,7 +120,9 @@ function Board() {
   );
 }
 
-/** The dial by the board's tip and its needle, while the meter runs. */
+/** The dial by the board's tip and its needle, while the meter runs. The
+ * needle swings from -90 degrees (0) through upright (0.5) to +90 (1). It is
+ * a bar centered on the dial's pivot, so half of it sticks out below. */
 function Gauge() {
   const group = useRef<THREE.Group>(null);
   const needle = useRef<THREE.Mesh>(null);
@@ -142,6 +156,7 @@ function Gauge() {
   );
 }
 
+// Scratch for the flight arc's position each frame (no per-frame allocation).
 const at: Vec3 = [0, 0, 0];
 
 /** Moves `pos` toward `p` by `step`, turning `seat` to face the way it
@@ -170,7 +185,8 @@ function stepToward(
 /**
  * The diver: up the ladder and out on the board when a set starts; sways
  * with the meter at the edge; flies her trick on the press; treads water
- * after the splash until the next dive puts her back on the board.
+ * after the splash until the next dive puts her back on the board. Takes the
+ * player's seat while a set runs and gives it back when the set ends.
  */
 function useDiver(player: Player, splash: RefObject<BurstHandle | null>) {
   const calm = useReducedMotion();
@@ -276,7 +292,9 @@ function useDiver(player: Player, splash: RefObject<BurstHandle | null>) {
   });
 }
 
-/** The cliff dive in the world: board, gauge, diver, splash, judge, camera. */
+/** The cliff dive in the world: board, gauge, diver, splash, judge, camera.
+ * Mirrors the phase and the last entry quality on the canvas's `data-dive-*`
+ * attributes for tests. */
 export function DiveScene({ player }: { player: Player }) {
   const s = diving.use();
   const splash = useRef<BurstHandle>(null);
@@ -284,7 +302,8 @@ export function DiveScene({ player }: { player: Player }) {
   const last = s.dives[s.dives.length - 1];
   const flying = s.phase === "splash" && last ? CLIP[last.trick] : null;
   useGameClip("cliff-dive", flying);
-  // across the pool from the southwest, clear of the slides and the bucket
+  // across the pool from the northwest (-z is north), clear of the slides
+  // and the bucket
   const eye = useMemo<Vec3>(() => [-6, 6, -16], []);
   const target = useMemo<Vec3>(() => [2.8, 2.6, TOWER.z], []);
   useGameShot("cliff-dive", s.phase !== "off", eye, target);

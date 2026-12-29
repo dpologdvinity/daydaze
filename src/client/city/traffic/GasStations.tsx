@@ -29,7 +29,7 @@ import { useDaylight } from "../weather/daylight.ts";
 import { surface } from "../worldTexture.ts";
 import { isMesh } from "../../world/guards.ts";
 
-/** Stations past this distance aren't drawn. */
+/** Stations past this distance (meters) aren't drawn. */
 const DRAW_DISTANCE = 180;
 
 /** The fuel dispenser (AspectStudios, CC-BY: docs/assets.md). */
@@ -40,19 +40,19 @@ const PUMP_URL = "/models/meshy/street/gas-pump.glb";
 const PUMP_HEIGHT = 1.45;
 const PUMP_WIDTH = 0.8;
 const PUMP_DEPTH = 0.88;
-/** Top of an island's curb, where the dispensers and columns stand. */
+/** Top of an island's curb (meters), where the dispensers and columns stand. */
 const ISLAND_TOP = 0.22;
-/** The canopy's underside and the fascia's height. */
+/** The canopy's underside height and the fascia's height (meters). */
 const CANOPY_LOW = 4.9;
 const FASCIA = 1.0;
-/** The mart's wall height and the dark name fascia above its glass. */
+/** The mart's wall height and the height where its glass front ends under the dark name fascia (meters). */
 const MART_H = 4.2;
 const GLASS_TOP = 3.0;
 
 const CONCRETE = surface("garage_floor", { scale: 0.25, color: "#c4c2c8" });
 const ISLAND = surface("concrete_pavement", { scale: 0.5, color: "#d0cfd2" });
 const MART_WALL = surface("beige_wall_001", { scale: 0.5, color: "#e2dccf" });
-/** Every flat color (white fascia, dark frames, grey bollards, tanks) rides in
+/** Every flat color (white fascia, dark frames, gray bollards, tanks) rides in
  * the geometry's `color` attribute, so one material and one draw call. */
 const PAINT = new THREE.MeshStandardMaterial({
   vertexColors: true,
@@ -74,7 +74,7 @@ const STEEL = "#8d9299";
 const DARK = "#22242a";
 const FASCIA_DARK = "#2b2d33";
 
-/** Today's prices per station (regular, plus, diesel), in GAS_STATIONS order. */
+/** Dollars per gallon at each station (regular, plus, diesel), in GAS_STATIONS order. */
 const PRICES: readonly (readonly [number, number, number])[] = [
   [3.49, 3.79, 4.19],
   [3.59, 3.89, 4.29],
@@ -87,7 +87,7 @@ const MART_NAMES: Readonly<Record<string, string>> = {
   "lucky-pump": "CORNER MARKET",
 };
 
-/** A copy of `g` with every vertex painted `hex` (read by PAINT). */
+/** Paints every vertex of `g` (in place, and returns it) with `hex` in its `color` attribute, which PAINT reads. */
 function painted(g: THREE.BufferGeometry, hex: string): THREE.BufferGeometry {
   const c = new THREE.Color(hex);
   const n = g.getAttribute("position").count;
@@ -263,7 +263,11 @@ function poolTex() {
   });
 }
 
-/** One station's static pieces, merged per material. */
+/**
+ * One station's static pieces, merged per material into a group (`Batch`),
+ * plus the materials and textures this station made, to dispose on unmount.
+ * `index` picks its price row; `shared` holds the textures every station uses.
+ */
 function build(
   s: GasStation,
   index: number,
@@ -310,7 +314,7 @@ function build(
     rotation: [-Math.PI / 2, 0, 0],
   });
 
-  // pump islands: a concrete curb, grey bollards, a trash can and squeegee
+  // pump islands: a concrete curb, gray bollards, a trash can and squeegee
   // bucket between the dispensers, and a clad column at each end
   const stripe = new THREE.MeshStandardMaterial({
     color: s.color,
@@ -368,7 +372,7 @@ function build(
   }
 
   // the canopy: clad columns with a colored base band, a white fascia with one
-  // stripe and the name, a grey soffit and recessed light cans
+  // stripe and the name, a gray soffit and recessed light cans
   const colH = CANOPY_LOW - ISLAND_TOP;
   for (const cz of columns) {
     box(0.55, colH, 0.55, WHITE, lotX, ISLAND_TOP + colH / 2, cz);
@@ -534,7 +538,8 @@ function build(
 }
 
 /** The model's meshes, normalized to a dispenser's height standing on the
- * ground at the origin, instanced for one station's `pairs` faces. */
+ * ground at the origin, instanced for every dispenser face at station `s`
+ * (two back-to-back faces per dispenser, two dispensers per island). */
 function dispensers(
   model: THREE.Object3D,
   s: GasStation,
@@ -616,7 +621,11 @@ function Dispensers({
   return null;
 }
 
-/** The city's gas stations, each drawn only when you're near it. */
+/**
+ * The city's gas stations, each drawn only within DRAW_DISTANCE of the player.
+ * Night lifts the paint's glow and lights the forecourt pool; the fuel prompt
+ * itself is FuelStop.tsx.
+ */
 export function GasStations({ player }: { player: Player }) {
   const built = useMemo(() => {
     const poolMap = poolTex();

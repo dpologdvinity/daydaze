@@ -23,10 +23,13 @@ import { useReducedMotion } from "../../../motion.ts";
 
 /** Fires a burst at a point in the room. */
 export type BurstHandle = {
-  /** Starts a burst at `x, y, z`, scaled by `size` (1 normal). */
+  /** Starts a burst at `x, y, z` (room meters), scaled by `size` (1 normal;
+   * scales the spread and each particle). */
   fire(x: number, y: number, z: number, size?: number): void;
 };
 
+// Scratch shared by every burst, so the frame loop allocates nothing: `p` takes
+// each particle's offset from the burst point, then the matrix pieces.
 const p: Vec3 = [0, 0, 0];
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
@@ -35,8 +38,13 @@ const s = new THREE.Vector3();
 
 /**
  * A pool of `count` particles that `fire()` sends out from a point. A new
- * burst restarts the pool. Under reduced motion the particles don't fly,
- * they just glow in place and fade.
+ * burst restarts the pool (one burst is live at a time). Under reduced motion
+ * the particles don't fly, they just glow in place and fade. `spec` is how
+ * they fly (speed in m/s, lifetime in s). There is one material per burst, so
+ * the fade is the brightest particle's alpha for all; each particle also
+ * shrinks as it fades. Four seeded variants are cycled so repeated bursts
+ * differ. Rebuilds them when `count` or `spec` changes, so pass a stable
+ * `spec`.
  */
 export function ParticleBurst({
   ref,
@@ -145,9 +153,11 @@ export function ParticleBurst({
   );
 }
 
+/** The light burst: fast (3.2 m/s), short (0.7 s), a little upward, light gravity. */
 const LIGHT: BurstSpec = { speed: 3.2, lifetime: 0.7, up: 0.4, gravity: 1.5 };
 
-/** A glowing burst of light (a hit, a perfect note). */
+/** A glowing burst of light (a hit, a perfect note): 24 additive particles in
+ * `color`, bright enough to bloom on the high tier. */
 export function Burst({
   ref,
   color = "#7ff6ff",

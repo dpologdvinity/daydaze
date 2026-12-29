@@ -1,15 +1,24 @@
 // A game ball (volleyball, beach ball): a lit sphere with seams that rolls
 // as it flies. The game supplies `track`, which writes where the ball is
 // this frame and says whether it's in play, so nothing allocates per frame.
+// The trajectory itself comes from `src/game/motion/ball.ts` (`lob`, `bounce`,
+// `ballAt`); the beach and court rooms use this to draw it.
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import type { Vec3 } from "../../../../game/motion/ball.ts";
 
+/** Scratch the track callback writes into each frame (shared by every ball,
+ * which is safe because balls update one after another). */
 const at: Vec3 = [0, 0, 0];
 
-/** A ball that follows `track`; hidden while `track` returns false. */
+/**
+ * A ball that follows `track`; hidden while `track` returns false. `radius` is
+ * in meters, `color` the panels' color and `stripe` the two seam rings'. It
+ * rolls as if on the ground: forward travel in z turns it about x, travel in x
+ * about z (height changes do not turn it).
+ */
 export function Ball({
   track,
   radius = 0.11,
@@ -23,6 +32,7 @@ export function Ball({
   stripe?: string;
 }) {
   const group = useRef<THREE.Group>(null);
+  // where the ball was last frame, to get the travel for the roll
   const last = useRef<Vec3>([0, 0, 0]);
   useFrame(() => {
     const g = group.current;

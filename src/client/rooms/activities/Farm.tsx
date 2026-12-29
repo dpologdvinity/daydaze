@@ -3,6 +3,11 @@
 // red timber barn, grain silo, tractor, scarecrow, farm market stand,
 // pasture pens with wandering animated farm animals (cow, horse, alpaca, donkey),
 // and perimeter trees and split-rail fencing.
+// Farm rules and layout are `src/game/venues/outdoors/farm.ts`; the player's
+// plots and coins come from `./farm/farmSession.ts` (which also ticks this
+// scene once a second so growth stages advance). Frame: the farm is
+// 48 x 40 m (x -24..24, z -20..20, +z south); the sign and gate are at the
+// south edge, the barn and silo in the north-west yard, the pond in the east.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -53,10 +58,12 @@ import { HdriLight } from "../shared/HdriLight.tsx";
 import { RealTrees } from "../shared/RealTrees.tsx";
 import { surface } from "../../city/worldTexture.ts";
 
+/** Farm bounds in meters, and the floor's width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Tess the farmhand's look. */
 const FARMHAND_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "low-pony",
@@ -68,7 +75,9 @@ const FARMHAND_LOOK: Look = {
   shadow: "#d23cff",
 };
 
-/** One cloned static GLTF model with transform. */
+/** One static GLB model at `path`, cloned per use (geometry and materials
+ * stay shared with the cached drei scene) and set to cast and receive
+ * shadows. `scale` is uniform (number) or per axis. Suspends while loading. */
 function ModelInstance({
   path,
   position = [0, 0, 0],
@@ -105,13 +114,16 @@ function ModelInstance({
   );
 }
 
+/** Harvest basket model per detail tier (files in `public/models/farm/`). */
 const BASKET_MODELS: Record<StaticAssetDetail, string> = {
   low: "/models/farm/harvest-basket.glb",
   medium: "/models/farm/harvest-basket-medium.glb",
   high: "/models/farm/harvest-basket-high.glb",
 };
 
-/** Report the actual mounted detail variant for the model review captures. */
+/** One harvest-basket variant; it marks the canvas with
+ * `data-harvest-basket-detail` so the model-review captures know which
+ * variant actually mounted. */
 function HarvestBasketVariant({ detail }: { detail: StaticAssetDetail }) {
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
@@ -125,7 +137,9 @@ function HarvestBasketVariant({ detail }: { detail: StaticAssetDetail }) {
 }
 
 /** The harvest basket swaps to a more detailed source as the camera
- * approaches. The low model remains visible while a detailed one loads. */
+ * approaches (`staticAssetDetail`, by squared distance). The low model
+ * remains visible while a detailed one loads, and a plain bucket shows if the
+ * model fails to load. */
 function HarvestBasket() {
   const quality = useModelDistanceTier();
   const invalidate = useThree((state) => state.invalidate);
@@ -170,7 +184,10 @@ function HarvestBasket() {
   );
 }
 
-/** The 3D crop growing on a plot based on its growth stage. */
+/** The 3D crop growing on a plot based on its growth stage: nothing while
+ * empty or unwatered (stage 0), a fixed model for stages 1 to 3 and the
+ * `MatureCrop` (harvestable) at stage 4, with the stage model as its
+ * fallback. */
 function CropModel({
   crop,
   stage,
@@ -187,7 +204,8 @@ function CropModel({
   const stageNum = Math.min(4, Math.max(1, stage));
   const modelPath = `/models/farm/${crop}-${stageNum}.glb`;
 
-  // Scale crops to read clearly on the ground
+  // Scale crops to read clearly on the ground (per-crop, from the models'
+  // native sizes)
   const scale =
     crop === "corn"
       ? 1.1
@@ -210,7 +228,9 @@ function CropModel({
   );
 }
 
-/** Six farm soil plots with crop models and soil bedding. */
+/** The six farm soil plots (`PLOTS`) with crop models and soil bedding. `plots`
+ * is the saved plot state, indexed like `PLOTS`; growth is read from the
+ * wall clock on each render. */
 function CropField({ plots }: { plots: PlotState[] }) {
   const now = Date.now();
 
@@ -242,8 +262,9 @@ function CropField({ plots }: { plots: PlotState[] }) {
   );
 }
 
-/** Tilled furrows across every plot: dark ridges in one instanced draw. */
+/** Furrow ridges per plot (0.42 m apart, across the plot's z). */
 const FURROWS_PER_PLOT = 5;
+/** Tilled furrows across every plot: dark ridges in one instanced draw. */
 function Furrows() {
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(
@@ -279,7 +300,9 @@ function PastureFences() {
   return <Scatter url="/models/farm/fence.glb" spots={PASTURE_FENCE_SPOTS} />;
 }
 
-/** Perimeter trees round the farm fields: the city's photoreal trees. */
+/** Perimeter trees round the farm fields: the city's photoreal trees, as
+ * [x, z, scale] triples turned into the placement objects `RealTrees`
+ * takes. */
 const TREES: readonly { x: number; z: number; scale: number }[] = [
   [-22, -18, 0.95],
   [-15, -18, 0.85],
@@ -326,7 +349,7 @@ function GravelYards(): JSX.Element {
   );
 }
 
-/** Dark green-brown pond water with a mud bank rising to a low crest. */
+/** Dark green-brown pond water (translucent) and its sandy mud bank. */
 const POND_WATER = new THREE.MeshPhysicalMaterial({
   color: "#1f3328",
   roughness: 0.06,
@@ -339,6 +362,8 @@ const POND_BANK = surface("park_sand", {
   color: "#74603f",
   roughness: 1,
 });
+/** The pond at `FARM_POND`: a lathed bank from the grass in to the water
+ * (crest 0.13 m high at the rim) and a water disc just inside it. */
 function Pond(): JSX.Element {
   const bank = useMemo(() => {
     const r = FARM_POND.r;
@@ -374,7 +399,9 @@ function Pond(): JSX.Element {
 
 /**
  * The Sunny Acres Farm room scene: farm loop, animated wanderers,
- * rustic architecture, crop field, and country atmosphere.
+ * rustic architecture, crop field, and country atmosphere. `onPick` is the
+ * floor-click handler; `player` goes to the fishing spot and the wandering
+ * animals (which keep clear of her).
  */
 export function Farm({
   onPick,
@@ -514,7 +541,7 @@ export function Farm({
         {/* Fences for pastures */}
         <PastureFences />
 
-        {/* Farm pond and fishing pier */}
+        {/* Farm pond and fishing pier (a small deck on the pond's south shore) */}
         <Pond />
         <GravelYards />
         <mesh position={[FARM_POND.x, 0.05, 7.5]}>

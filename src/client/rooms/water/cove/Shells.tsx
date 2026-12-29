@@ -1,8 +1,10 @@
 // The four singing shells at Mermaid Cove's waterline, Siren Song's notes:
-// a downloaded scallop, conch, clam and spiral (art/cove/build_shells.py,
-// credited in docs/assets.md), each tinted its note's color, glowing with a
-// pool of light on the sand when its note plays. Reduced motion keeps them
-// still but still lights them.
+// a scallop, conch, clam and spiral (built by art/cove/build_shells.py from
+// downloaded shells, credited in docs/assets.md), each tinted its note's color,
+// glowing with a pool of light on the sand when its note plays. Reduced motion
+// keeps them still but still lights them. Placed at `SHELL_SPOTS` from
+// `src/game/venues/water/mermaidCove.ts` and lit from the Siren Song session
+// (`./session.ts`); used by `../MermaidCove.tsx`.
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -12,11 +14,13 @@ import { useReducedMotion } from "../../../motion.ts";
 import { SHELL_COLORS, siren } from "./session.ts";
 import { isMesh } from "../../../world/guards.ts";
 
+// Path of the shells GLB (one node per kind, named as in `KINDS`).
 const URL = "/models/cove/shells.glb";
 /** The shell for each note, pink to violet, left to right. */
 const KINDS = ["scallop", "conch", "clam", "spiral"] as const;
 /** A little turn each, so the row looks washed up rather than set out. */
 const TURNS = [0.25, -0.35, 0.1, -0.2];
+// Emissive intensity of a shell at rest and at full glow.
 const IDLE_GLOW = 0.35;
 const LIT_GLOW = 2.6;
 
@@ -35,6 +39,9 @@ function haloTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+/** The four note shells in a row at the waterline. Materials and the halo
+ * texture are made per mount and disposed on unmount; the geometry belongs to
+ * the cached GLB and is left alone. A missing mesh node skips that shell. */
 export function Shells() {
   const calm = useReducedMotion();
   const { nodes } = useGLTF(URL);

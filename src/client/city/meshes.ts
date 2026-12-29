@@ -76,7 +76,7 @@ type Shared = Exclude<Kind, "label">;
 // keep the city's triangle budget.
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 // walls, trim and signs never show their undersides: BoxGeometry's faces run
-// +x, -x, +y, -y, +z, -z (six indices each), so drop the -y face (ten triangles)
+// +x, -x, +y, -y, +z, -z (six indices each), so drop the -y face (two triangles)
 const BOX5 = (() => {
   const g = new THREE.BoxGeometry(1, 1, 1);
   const index = g.getIndex();
@@ -101,7 +101,7 @@ const PUFF = new THREE.SphereGeometry(0.5, 6, 4);
 const CANOPY = new THREE.SphereGeometry(0.5, 8, 6);
 
 /**
- * A window: a dark frame round two panes, a mullion and a transom, with blinds
+ * A window texture: a dark frame around two panes, a mullion and a transom, with blinds
  * across the top pane. Instance colors multiply through it, so the frame stays
  * dark on every lit window and the glass takes the window's color.
  */
@@ -222,8 +222,8 @@ const isFacade = (kind: Kind): kind is FacadeKind => FACADES.has(kind);
 
 // building walls come from facades.ts, built on first mount
 const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
-  // wet asphalt: low roughness catches the neon as a soft sheen
-  // wet asphalt (Poly Haven CC0), mapped by world position
+  // asphalt (Poly Haven CC0), mapped by world position; wetSurface adds the
+  // rain sheen and the neon streaks
   road: wetSurface(
     worldMapped(
       new THREE.MeshStandardMaterial({
@@ -531,7 +531,8 @@ export function disposeKindMeshes(meshes: KindMeshes) {
   [meshes.label.material].flat().forEach((m) => m.dispose());
 }
 
-// Scratch objects for `writeKind`, reused so a reload allocates nothing.
+// Scratch objects for `writeKind`, reused so writing instances creates no new
+// math objects.
 const euler = new THREE.Euler();
 const quaternion = new THREE.Quaternion();
 const position = new THREE.Vector3();
@@ -552,6 +553,7 @@ export function writeKind(
       items.length,
       (i, m, c) => place(items[i], kind, m, c),
     );
+    // the one identity instance draws the whole merged geometry (see `make`)
     mesh.count = items.length > 0 ? 1 : 0;
     mesh.computeBoundingSphere();
     return;
@@ -578,6 +580,7 @@ function place(
   m: THREE.Matrix4,
   c: THREE.Color,
 ): boolean {
+  // rotation in radians about x, y, z, applied in yaw-pitch-roll (YXZ) order
   const [rx = 0, ry = 0, rz = 0] = item.rot ?? [];
   euler.set(rx, ry, rz, "YXZ");
   quaternion.setFromEuler(euler);
