@@ -1573,3 +1573,156 @@ test("same-venue L-path corner turn succeeds around an outdoor blocker and respe
   clock.t += CITY_RECONNECT_GRACE_MS + 1;
   room.leave("other");
 });
+
+const walkMsg = (on: boolean) => encodeClientMessage({ type: "walk", on });
+const voteMsg = (id: string, walk: number, mark: "slay" | "cute") =>
+  encodeClientMessage({ type: "vote", id, walk, mark });
+
+test("fashion show walk opens to visible occupants, tallies eligible votes, protects sole-voter privacy, and closes cleanly", () => {
+  const { room, clock, join } = setup(undefined, "catwalk");
+  const walker = join("w");
+  const b = join("b");
+  const c = join("c");
+  const blocked = join("x");
+  room.block("w", "x");
+
+  // Open walk: b and c are eligible (voters = 2); blocked player x is not.
+  room.handle("w", walkMsg(true));
+  // Duplicate open is ignored.
+  room.handle("w", walkMsg(true));
+  assert.deepEqual(ofType(b.received, "walk"), [
+    { type: "walk", roomId: "catwalk", id: "w", on: true, walk: 1 },
+  ]);
+  assert.deepEqual(ofType(c.received, "walk"), [
+    { type: "walk", roomId: "catwalk", id: "w", on: true, walk: 1 },
+  ]);
+  assert.deepEqual(ofType(blocked.received, "walk"), []);
+
+  // Late joiner is not eligible and cannot vote.
+  const late = join("late");
+  assert.deepEqual(ofType(late.received, "walk"), []);
+  room.handle("late", voteMsg("w", 1, "slay"));
+
+  // Self-vote, wrong walk number, and blocked voter are dropped silently.
+  room.handle("w", voteMsg("w", 1, "slay"));
+  room.handle("b", voteMsg("w", 99, "slay"));
+  room.handle("x", voteMsg("w", 1, "slay"));
+
+  // Valid votes from b and c; duplicate from b is dropped silently.
+  room.handle("b", voteMsg("w", 1, "slay"));
+  room.handle("b", voteMsg("w", 1, "cute"));
+  room.handle("c", voteMsg("w", 1, "cute"));
+
+  assert.deepEqual(ofType(walker.received, "tally"), [
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "w",
+      walk: 1,
+      voters: 2,
+      slay: 1,
+      cute: 0,
+    },
+    {
+      type: "tally",
+      roomId: "catwalk",
+      id: "w",
+      walk: 1,
+      voters: 2,
+      slay: 1,
+      cute: 1,
+    },
+  ]);
+
+  // Mid-walk block stops verdict delivery across the blocked pair.
+  room.block("w", "c");
+  c.received.length = 0;
+
+  room.handle("w", walkMsg(false));
+  assert.deepEqual(ofType(walker.received, "verdict"), [
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "w",
+      walk: 1,
+      slay: 1,
+      cute: 1,
+      voters: 2,
+    },
+  ]);
+  assert.deepEqual(ofType(b.received, "verdict"), [
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "w",
+      walk: 1,
+      slay: 1,
+      cute: 1,
+      voters: 2,
+    },
+  ]);
+  assert.deepEqual(ofType(c.received, "verdict"), []);
+  assert.deepEqual(ofType(b.received, "walk").at(-1), {
+    type: "walk",
+    roomId: "catwalk",
+    id: "w",
+    on: false,
+    walk: 1,
+  });
+
+  // Vote on closed walk is dropped silently.
+  room.handle("b", voteMsg("w", 1, "slay"));
+  assert.equal(ofType(walker.received, "tally").length, 2);
+
+  // Malformed vote counts as a refusal (10 close the socket).
+  for (let i = 0; i < MAX_INVALID_MESSAGES; i++) {
+    room.handle(
+      "b",
+      JSON.stringify({ type: "vote", id: "w", walk: 1, mark: "bad" }),
+    );
+  }
+  assert.deepEqual(b.closed, ["invalid-messages"]);
+  clock.t = 1;
+});
+
+test("sole eligible voter tally omits live counts; walk expires lazily after 30 s and closes on leave", () => {
+  const { room, clock, join } = setup(undefined, "catwalk");
+  const w = join("w");
+  const b = join("b");
+
+  // Sole eligible voter (voters === 1): tally omits slay/cute until verdict.
+  room.handle("w", walkMsg(true));
+  room.handle("b", voteMsg("w", 1, "slay"));
+  assert.deepEqual(ofType(w.received, "tally"), [
+    { type: "tally", roomId: "catwalk", id: "w", walk: 1, voters: 1 },
+  ]);
+
+  // Lazy expiry after 30 s triggers on the next message.
+  clock.t = 30_000;
+  room.handle("b", emote("wave"));
+  assert.deepEqual(ofType(w.received, "verdict"), [
+    {
+      type: "verdict",
+      roomId: "catwalk",
+      id: "w",
+      walk: 1,
+      slay: 1,
+      cute: 0,
+      voters: 1,
+    },
+  ]);
+
+  // Open a second walk (allowed within burst 2) and leave: broadcasts walk off, no verdict.
+  w.received.length = 0;
+  b.received.length = 0;
+  room.handle("w", walkMsg(true));
+  room.leave("w");
+  assert.deepEqual(ofType(b.received, "walk").at(-1), {
+    type: "walk",
+    roomId: "catwalk",
+    id: "w",
+    on: false,
+    walk: 2,
+  });
+  assert.deepEqual(ofType(w.received, "verdict"), []);
+});

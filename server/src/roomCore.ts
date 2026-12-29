@@ -47,6 +47,8 @@ import {
   GAME_LIMIT,
   STREET_LIMIT,
   USE_LIMIT,
+  VOTE_LIMIT,
+  WALK_LIMIT,
   GUEST_CHAT_LIMIT,
   MOVEMENT_LIMIT,
 } from "./rateLimit.ts";
@@ -80,6 +82,8 @@ export const MAX_CITY_STEP = 100;
  * position stays trusted for reconnecting inside a walk-in.
  */
 export const CITY_RECONNECT_GRACE_MS = 60_000;
+/** How long (ms) an open runway walk stays open before expiring lazily. */
+export const WALK_TTL_MS = 30_000;
 
 /**
  * Who is joining, as the gateway vouched for them; `look` is validated on join.
@@ -119,6 +123,15 @@ export type RoomCoreOptions = {
    * locking up or leaving sends them out.
    */
   owner?: string;
+};
+
+type OpenWalk = {
+  walk: number;
+  openedAt: number;
+  eligible: Set<string>;
+  voted: Set<string>;
+  slay: number;
+  cute: number;
 };
 
 type Occupant = {
@@ -169,6 +182,10 @@ export class RoomCore {
   private readonly games = createRateLimiter(GAME_LIMIT);
   private readonly streets = createRateLimiter(STREET_LIMIT);
   private readonly uses = createRateLimiter(USE_LIMIT);
+  private readonly walks = createRateLimiter(WALK_LIMIT);
+  private readonly votes = createRateLimiter(VOTE_LIMIT);
+  private nextWalk = 1;
+  private readonly openWalks = new Map<string, OpenWalk>();
   private readonly owner: string | null;
   /** The owner's home layout, while they're home. */
   private home: HomeSave | null = null;
@@ -299,7 +316,9 @@ export class RoomCore {
     const occupant = this.occupants.get(id);
     if (!occupant) return;
     const now = this.now();
+    this.pruneWalks(now);
     this.pruneTrustedCity(now);
+    if (this.openWalks.has(id)) this.closeWalk(id, false);
     if (this.roomId === "city" && occupant.entity && !this.banned.has(id)) {
       this.lastTrustedCity.set(id, {
         pos: [occupant.entity.x, occupant.entity.z],
@@ -321,6 +340,8 @@ export class RoomCore {
       this.games,
       this.streets,
       this.uses,
+      this.walks,
+      this.votes,
     ])
       limiter.forget(id);
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
@@ -337,6 +358,7 @@ export class RoomCore {
       return;
     }
     const now = this.now();
+    this.pruneWalks(now);
     switch (message.type) {
       case "join":
       case "update": {
@@ -454,6 +476,85 @@ export class RoomCore {
         });
         return;
       }
+      case "walk": {
+        if (!message.on) {
+          if (this.openWalks.has(id)) this.closeWalk(id, true);
+          return;
+        }
+        if (this.openWalks.has(id) || !this.walks.take(id, now)) return;
+        const eligible = new Set<string>();
+        const walk = this.nextWalk++;
+        for (const other of this.occupants.values()) {
+          if (other !== occupant && this.visible(other, occupant))
+            eligible.add(other.id);
+        }
+        this.openWalks.set(id, {
+          walk,
+          openedAt: now,
+          eligible,
+          voted: new Set(),
+          slay: 0,
+          cute: 0,
+        });
+        const notice: ServerMessage = {
+          type: "walk",
+          roomId: this.roomId,
+          id,
+          on: true,
+          walk,
+        };
+        const raw = encodeServerMessage(notice);
+        for (const eid of eligible) {
+          const viewer = this.occupants.get(eid);
+          if (viewer) this.deliver(viewer, raw);
+        }
+        return;
+      }
+      case "vote": {
+        if (message.id === id) return;
+        const entry = this.openWalks.get(message.id);
+        if (
+          !entry ||
+          entry.walk !== message.walk ||
+          entry.voted.has(id) ||
+          !entry.eligible.has(id)
+        )
+          return;
+        const walker = this.occupants.get(message.id);
+        if (!walker || !this.visible(occupant, walker)) return;
+        if (!this.votes.take(id, now)) return;
+        entry.voted.add(id);
+        if (message.mark === "slay") entry.slay++;
+        else entry.cute++;
+        const voters = entry.eligible.size;
+        // Omit live counts when fewer than two eligible voters exist so a sole
+        // voter's choice stays private until the final verdict.
+        const tally: ServerMessage =
+          voters < 2
+            ? {
+                type: "tally",
+                roomId: this.roomId,
+                id: message.id,
+                walk: entry.walk,
+                voters,
+              }
+            : {
+                type: "tally",
+                roomId: this.roomId,
+                id: message.id,
+                walk: entry.walk,
+                voters,
+                slay: entry.slay,
+                cute: entry.cute,
+              };
+        const raw = encodeServerMessage(tally);
+        this.deliver(walker, raw);
+        for (const eid of entry.eligible) {
+          const viewer = this.occupants.get(eid);
+          if (viewer && this.visible(viewer, walker)) this.deliver(viewer, raw);
+        }
+        return;
+      }
       case "home": {
         // only the owner, in their own apartment, and only a real layout
         if (id !== this.owner) return;
@@ -485,6 +586,48 @@ export class RoomCore {
       }
       case "leave":
         this.disconnect(occupant, "left");
+    }
+  }
+
+  /** Closes any open runway walk that has exceeded WALK_TTL_MS. */
+  private pruneWalks(now: number): void {
+    for (const [walkerId, entry] of [...this.openWalks.entries()]) {
+      if (now - entry.openedAt >= WALK_TTL_MS) this.closeWalk(walkerId, true);
+    }
+  }
+
+  /** Closes an open walk, broadcasting `walk off` and optionally `verdict`. */
+  private closeWalk(walkerId: string, sendVerdict: boolean): void {
+    const entry = this.openWalks.get(walkerId);
+    if (!entry) return;
+    this.openWalks.delete(walkerId);
+    const walker = this.occupants.get(walkerId);
+    const offRaw = encodeServerMessage({
+      type: "walk",
+      roomId: this.roomId,
+      id: walkerId,
+      on: false,
+      walk: entry.walk,
+    });
+    for (const other of this.occupants.values()) {
+      if (other.id === walkerId) continue;
+      if (walker ? this.visible(other, walker) : other.seen.has(walkerId))
+        this.deliver(other, offRaw);
+    }
+    if (!sendVerdict || !walker) return;
+    const verdictRaw = encodeServerMessage({
+      type: "verdict",
+      roomId: this.roomId,
+      id: walkerId,
+      walk: entry.walk,
+      slay: entry.slay,
+      cute: entry.cute,
+      voters: entry.eligible.size,
+    });
+    this.deliver(walker, verdictRaw);
+    for (const other of this.occupants.values()) {
+      if (other !== walker && this.visible(other, walker))
+        this.deliver(other, verdictRaw);
     }
   }
 
