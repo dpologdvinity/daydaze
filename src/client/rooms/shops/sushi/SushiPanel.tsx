@@ -1,6 +1,8 @@
 // Sushi Catch's panel: shows the ticket, the plate in reach and the score, and
 // grabs on a press. The round's clock is ticked by SushiBelt in the scene, not
-// by this panel.
+// by this panel. Shown by the room UI while the player is at the belt seat in
+// ./SushiBar.tsx; state is in ./session.ts and the rules in
+// src/game/minigames/sushiCatch.ts.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -13,9 +15,14 @@ import {
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { leave, press, secondsIn, start, sushi } from "./session.ts";
 
+/** The display name of a plate kind (falls back to its id). */
 const label = (id: string) => PLATES.find((p) => p.id === id)?.label ?? id;
 
-/** Sushi Catch: grab the plates your ticket wants as the belt brings them. */
+/**
+ * Sushi Catch: grab the plates your ticket wants as the belt brings them.
+ * Space or Enter grabs, Escape leaves (`usePressKeys`); `useNow` re-renders
+ * each frame during a round so the clock and "in front of you" stay current.
+ */
 export function SushiPanel(): JSX.Element {
   const s = sushi.use();
   const now = useNow(s.on && !s.over);

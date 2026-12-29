@@ -2,7 +2,9 @@
 // the round's clock. Each plate is in its price tier's color, some wear a clear
 // dome cover, and each carries its piece of sushi in the kind's own color. The
 // belt's ends slide under the covers SushiBar builds, so plates emerge and
-// vanish out of sight like a real loop.
+// vanish out of sight like a real loop. Positions and kinds come from
+// src/game/minigames/sushiCatch.ts; the belt's y and z from ./plates.ts. This
+// component also ticks the round's clock each frame (./session.ts `tick`).
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
 import { useFitted } from "../../shared/Prop.tsx";
@@ -19,11 +21,14 @@ import {
 import { secondsIn, sushi, tick } from "./session.ts";
 import { BELT_Y, BELT_Z, PLATE_D, plateColor } from "./plates.ts";
 
-/** The belt runs the counter's length (6 m) at this scale. */
+/** World meters per game unit: the belt's game length `BELT` maps to the counter's 6 m. */
 const K = 6 / BELT;
+/** Instances per mesh: every plate that can be on the belt at once, plus two spare. */
 const MAX = Math.ceil(BELT / 0.8) + 2;
+/** Per-kind colors for the piece of sushi and for the plate (its price tier), indexed like PLATES. */
 const COLORS = PLATES.map((p) => new THREE.Color(p.color));
 const PLATE_COLORS = PLATES.map((p) => new THREE.Color(plateColor(p.id)));
+/** Scratch matrices reused every frame (no allocation in useFrame); `hidden` collapses an unused instance. */
 const m = new THREE.Matrix4();
 const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -40,6 +45,12 @@ export function SushiBelt(): JSX.Element {
   );
 }
 
+/**
+ * The instanced plates, sushi pieces and domes. Each frame it ticks the round,
+ * picks the round's time (or a 20 s idle loop outside a round), and rewrites
+ * the matrices of the plates currently on the belt; taken plates are hidden.
+ * The dome and cover are created here and not disposed on unmount.
+ */
 function Belt(): JSX.Element {
   const plates = useRef<THREE.InstancedMesh>(null);
   const pieces = useRef<THREE.InstancedMesh>(null);
