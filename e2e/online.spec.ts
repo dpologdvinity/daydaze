@@ -1,4 +1,5 @@
 // Playwright end-to-end tests for multiplayer rooms against a local Worker.
+import { placeInCity } from "./client-helpers.ts";
 import { dockAction } from "./dock.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -454,39 +455,6 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
     },
   );
 });
-
-/** Puts her at a point in the city (dev build: `__dd`), as the dev teleport
- * does; the server then sees her walk in from the sidewalk without a
- * reconnect. */
-async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
-  await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
-  await page.evaluate(
-    ([px, pz]) => {
-      const get = (o: unknown, k: string): unknown =>
-        typeof o === "object" && o !== null ? Reflect.get(o, k) : undefined;
-      const player = get(Reflect.get(window, "__dd"), "player");
-      const walk = get(player, "walk");
-      const before = get(player, "before");
-      const pos = get(player, "pos");
-      const set = get(pos, "set");
-      if (
-        typeof player !== "object" ||
-        player === null ||
-        typeof walk !== "object" ||
-        walk === null ||
-        typeof before !== "object" ||
-        before === null ||
-        typeof set !== "function"
-      )
-        throw new Error("no dev player");
-      Reflect.set(walk, "pos", [px, pz]);
-      Reflect.set(before, "pos", [px, pz]);
-      Reflect.apply(set, pos, [px, 0, pz]);
-      Reflect.set(player, "acc", 0);
-    },
-    [x, z] as const,
-  );
-}
 
 // Keep this above the invite-link test: that one leaves Plaza copy 2 open,
 // and the least-full join would then split this pair across two copies.

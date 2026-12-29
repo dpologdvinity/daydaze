@@ -150,14 +150,16 @@ test("Loft Studios: pick an instrument and play notes from the panel and keys", 
     "true",
   );
   await panel.getByRole("button", { name: "Snare" }).click();
-  await panel.getByRole("button", { name: "Marimba" }).click();
+  await expect(panel).toHaveAttribute("data-last-note", "drums:1");
+  const marimba = panel.getByRole("button", { name: "Marimba" });
+  await marimba.click();
+  await expect(marimba).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("3");
+  await expect(panel).toHaveAttribute("data-last-note", "marimba:2");
   expect(errors).toEqual([]);
 });
 
-test("the zoo's gate on Park Avenue leads in, and its animals walk", async ({
-  page,
-}) => {
+test("Daydaze Zoo loads and renders", async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(`${LOW}&room=zoo`);
   await expect(roomTitle(page)).toHaveText("Daydaze Zoo", { timeout: 150_000 });
@@ -236,7 +238,7 @@ test("zoo pet show: practice a trick, perform five cues and earn a ribbon", asyn
   expect(errors).toEqual([]);
 });
 
-test("the farm gate leads in, and crops can be planted, watered, grown, harvested and sold", async ({
+test("Sunny Acres Farm: plant, water, grow, harvest and sell a crop", async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -1780,26 +1782,22 @@ test("Starlight yacht: board at the marina, cruise, dance and return", async ({
     timeout: 60_000,
   });
 
-  // Pick another dance move from the dock picker
-  const moveBtn = page
-    .getByRole("button", { name: /Voguing|Shimmy|House|Body roll|Two-step/i })
-    .first();
-  if ((await moveBtn.count()) > 0) {
-    await moveBtn.click();
-    await expect(view).toHaveAttribute(
-      "data-dance",
-      /voguing|shimmy|house|body-roll|two-step/i,
-      { timeout: 60_000 },
-    );
-  }
+  const bodyRoll = page
+    .getByRole("radiogroup", { name: "Dance move" })
+    .getByRole("radio", { name: "Body roll", exact: true });
+  await expect(bodyRoll).toBeVisible();
+  await bodyRoll.click();
+  await expect(view).toHaveAttribute("data-dance", "body-roll");
 
-  // Grab a mocktail from the mocktail bar
-  const mocktailBtn = page.getByRole("button", {
-    name: /Have a mocktail|Have a drink/i,
+  const mocktail = page.getByRole("button", {
+    name: "Have a mocktail",
+    exact: true,
   });
-  if ((await mocktailBtn.count()) > 0) {
-    await mocktailBtn.click();
-  }
+  await expect(mocktail).toBeVisible();
+  await mocktail.click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "You sip a Starlight Fizz." }),
+  ).toBeVisible();
 
   // Walk back aft to the stern gangway portal to return to the marina
   await page.keyboard.down("KeyS");
@@ -2208,14 +2206,12 @@ test("Star Siege: the fleet marches, a shot flies, and the game closes", async (
   expect(errors).toEqual([]);
 });
 
-test("Orbit 9: the window shows the planet, the cabinet plays Star Siege, and the door leads home", async ({
+test("Orbit 9: open Star Siege and walk out to Gallery Row", async ({
   page,
 }) => {
   const errors = collectErrors(page);
-  await page.goto(`${VELVET}&debug=1`);
-  await page.getByRole("button", { name: "Go to Orbit 9" }).click();
+  await page.goto(`${LOW}&room=orbit`);
   await expect(roomTitle(page)).toHaveText("Orbit 9");
-  // the planet and star sphere outside the window have loaded and drawn
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
@@ -2227,6 +2223,16 @@ test("Orbit 9: the window shows the planet, the cabinet plays Star Siege, and th
   await dialog.getByRole("button", { name: "Close Star Siege" }).click();
   await expect(dialog).toBeHidden();
   await expect(roomTitle(page)).toHaveText("Orbit 9");
+
+  // The door is behind the room's spawn, toward positive Z.
+  await page.keyboard.down("KeyS");
+  try {
+    await expect(roomTitle(page)).toHaveText("Downtown and Nightlife Row", {
+      timeout: 120_000,
+    });
+  } finally {
+    await page.keyboard.up("KeyS");
+  }
   expect(errors).toEqual([]);
 });
 

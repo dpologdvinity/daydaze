@@ -5,14 +5,23 @@ import { expect, test } from "@playwright/test";
 
 const ROOM = "/?quality=low&still=1&room=velvet-room";
 
+/** A browser without the service worker API is never controlled. */
+function hasController(
+  source: Partial<Pick<Navigator, "serviceWorker">> = navigator,
+) {
+  return Boolean(source.serviceWorker?.controller);
+}
+
+test("the controller wait rejects an unavailable service worker API", () => {
+  expect(hasController({})).toBe(false);
+});
+
 test("a second visit loads the game's files from the service worker", async ({
   page,
 }) => {
   await page.goto(ROOM);
   // the first visit installs the worker, which takes over the page
-  await page.waitForFunction(
-    () => navigator.serviceWorker?.controller !== null,
-  );
+  await page.waitForFunction(hasController);
   await expect(page.locator(".loading-veil")).toHaveCount(0);
   const files: { url: string; fromWorker: boolean }[] = [];
   page.on("response", (r) => {
@@ -57,23 +66,56 @@ test("a page from another build never gets this worker's cached art", async ({
   page,
 }) => {
   await page.goto(ROOM);
-  await page.waitForFunction(
-    () => navigator.serviceWorker?.controller !== null,
-  );
-  // the page says it runs a different build than the worker's cache holds
-  const cached = await page.evaluate(async () => {
-    navigator.serviceWorker.controller?.postMessage({
-      type: "hello",
-      build: "some-other-build",
-    });
-    await new Promise((r) => setTimeout(r, 200));
-    const url = "/models/doll/hair-afro-lo.glb";
-    await fetch(url);
-    for (const name of await caches.keys())
-      if (await (await caches.open(name)).match(url)) return true;
-    return false;
+  await page.waitForFunction(hasController);
+  const controller = await page.evaluate(() => {
+    const script = navigator.serviceWorker.controller?.scriptURL;
+    if (!script) throw new Error("Missing controlling worker");
+    return new URL(script).searchParams.get("v") ?? "dev";
   });
-  expect(cached).toBe(false);
+  const mismatchedBuild = `${controller}-different`;
+  const asset = "/models/doll/hair-afro-lo.glb";
+  // Unique URLs keep startup's warm message or normal art requests out of
+  // both probes. Send each build and wait for its persisted handshake.
+  async function tellWorker(build: string) {
+    await page.evaluate((buildId) => {
+      navigator.serviceWorker.controller?.postMessage({
+        type: "hello",
+        build: buildId,
+      });
+    }, build);
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const cache = await caches.open("daydaze-builds");
+          const keys = await cache.keys();
+          return Promise.all(
+            keys.map(async (key) => (await cache.match(key))?.text()),
+          );
+        }),
+      )
+      .toContain(build);
+  }
+  async function fetchArt(url: string) {
+    expect(
+      await page.evaluate(async (path) => (await fetch(path)).status, url),
+    ).toBe(200);
+  }
+  async function stored(url: string) {
+    return page.evaluate(
+      async (path) => Boolean(await caches.match(path)),
+      url,
+    );
+  }
+
+  await tellWorker(mismatchedBuild);
+  const mismatchUrl = `${asset}?sw-test=mismatch`;
+  await fetchArt(mismatchUrl);
+
+  await tellWorker(controller);
+  const controlUrl = `${asset}?sw-test=control`;
+  await fetchArt(controlUrl);
+  await expect.poll(() => stored(controlUrl)).toBe(true);
+  expect(await stored(mismatchUrl)).toBe(false);
 });
 
 test("production build mounts and renders with no console or page errors", async ({
