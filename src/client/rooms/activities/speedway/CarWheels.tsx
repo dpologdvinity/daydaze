@@ -1,5 +1,5 @@
 // The four wheels of a downloaded car body (CarMesh): the body GLB's lone wheel
-// (tyre and hub meshes, public/models/cars/) instanced at each axle by
+// (tire and hub meshes, public/models/cars/) instanced at each axle by
 // BODY_WHEELS, two draws for the lot. They turn by the road the car has
 // rolled and the front pair steers, both read from how the car's own
 // transform moved since the last frame, so the same wheels serve your car, a

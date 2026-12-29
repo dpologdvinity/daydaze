@@ -3,6 +3,7 @@
 // tracks feel lush and enveloping in music rooms (vinyl vault, karaoke, DJ venues).
 // Pure parameter mapping (`highFilterParams`); nodes built once and eased via setLevel.
 
+/** Clamps to 0..1; NaN and infinities count as sober (0). */
 const clamp01 = (x: number) =>
   Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
@@ -23,6 +24,8 @@ export const HIGH_LOWPASS_Q = 1.8;
 /** How long a level change takes to settle, seconds (time constant). */
 const EASE = 0.5;
 
+/** Node settings for one level: dry/wet crossfade gains (sum to 1), echo wet
+ * and feedback gains (linear), low-pass cutoff in Hz and its Q. */
 export type HighFilterParams = {
   dryMix: number;
   wetMix: number;
@@ -46,6 +49,7 @@ export function highFilterParams(level: number): HighFilterParams {
   };
 }
 
+/** A stage to splice into the music chain: feed `input`, read `output`. */
 export type HighFilter = {
   input: AudioNode;
   output: AudioNode;

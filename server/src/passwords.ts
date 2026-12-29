@@ -1,9 +1,14 @@
+// Password hashing for accounts: salted PBKDF2-SHA-256 through Web Crypto, with
+// a constant-time check and a login path whose timing hides unknown usernames.
+// Used by the Worker (worker/index.ts); the hash string is stored in D1.
+
 // 100k is the Cloudflare Workers PBKDF2 ceiling; higher counts throw there.
 const ITERATIONS = 100_000;
 const SCHEME = "pbkdf2-sha256";
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
 
+/** Length rule only (8-128 chars); the upper bound keeps hashing time bounded. */
 export function isValidPassword(password: string): boolean {
   return password.length >= 8 && password.length <= 128;
 }
@@ -51,6 +56,8 @@ export async function hashPassword(
   return [SCHEME, ITERATIONS, toBase64(salt), toBase64(hash)].join("$");
 }
 
+/** True when `password` matches a `hashPassword` string; false on any malformed
+ * stored value. Compares in constant time. */
 export async function verifyPassword(
   password: string,
   stored: string,

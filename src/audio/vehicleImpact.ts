@@ -3,6 +3,12 @@
 import { playCachedSound, playSoundFile } from "./soundFiles.ts";
 import type { OneShotId } from "./soundIds.ts";
 
+/** Picks the recording and gain for an impact, or null when inaudible.
+ * `energy` is contact energy (joule-like units from the vehicle physics):
+ * <= 500 is ignored (even a scrape), >= 4500 is a crash, else a bump; once
+ * audible, `scrape` picks the scrape clip instead of crash or bump.
+ * Strength is sqrt(energy / 45000) capped at 1, then squared-falloff over
+ * `distance` out to `range` meters. `alternate` selects the "-alt" clip. */
 export function vehicleImpactCue(
   energy: number,
   scrape: boolean,
@@ -21,6 +27,8 @@ export function vehicleImpactCue(
 // Alternate the recordings and pitch for successive audible impacts.
 let alternateImpact = false;
 
+/** Plays the impact cue if audible: the cached decoded buffer when ready,
+ * else the lazy file load. Alternating rate (0.95/1.05) varies the pitch. */
 export function playVehicleImpact(
   energy: number,
   scrape: boolean,

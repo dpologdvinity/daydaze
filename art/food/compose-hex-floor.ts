@@ -11,7 +11,8 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 
-const ROOT = join(import.meta.dirname, "..", "public", "textures");
+// Two levels up: this script lives in art/food/, the textures in the repo root.
+const ROOT = join(import.meta.dirname, "..", "..", "public", "textures");
 const SIZE = 512;
 /** Rosette lattice: rows `STEP` apart, odd rows shifted half a step. */
 const STEP = 128;

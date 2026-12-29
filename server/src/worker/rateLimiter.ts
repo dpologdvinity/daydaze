@@ -1,5 +1,9 @@
 // The RateLimiter Durable Object: token buckets from `authLimits.ts` kept in
-// SQLite storage, with the pruning of idle buckets scheduled by alarm.
+// SQLite storage, with the pruning of idle buckets scheduled by alarm. The
+// Worker (index.ts) calls `take` before login, signup, guest, report, block,
+// friend and progress requests; the limiting rules are pure and live in
+// ../authLimits.ts, so this file only persists buckets.
+
 import { DurableObject } from "cloudflare:workers";
 import {
   BUCKET_PRUNE_AFTER_MS,
@@ -14,12 +18,16 @@ import {
  * storage, so eviction does not hand out fresh budgets.
  */
 export class RateLimiter extends DurableObject<Env> {
+  /** The pure limiter, backed by the `buckets` table below. */
   private readonly limiter: ReturnType<typeof createAuthLimiter>;
+  /** True once this instance has checked that a prune alarm exists. */
   private pruneScheduled = false;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
+    // One row per bucket key (action-prefixed by authLimits); `at` is the ms
+    // time `tokens` was last counted. Created on first wake; no migration needed.
     sql.exec(
       `CREATE TABLE IF NOT EXISTS buckets (
         key TEXT PRIMARY KEY,
@@ -58,6 +66,7 @@ export class RateLimiter extends DurableObject<Env> {
     scope: LimitScope,
   ): Promise<number> {
     const retryAfter = this.limiter.take(action, key, Date.now(), scope);
+    // Schedule at most one alarm; an alarm left by a previous wake counts.
     if (!this.pruneScheduled) {
       this.pruneScheduled = true;
       if ((await this.ctx.storage.getAlarm()) === null)
@@ -66,7 +75,10 @@ export class RateLimiter extends DurableObject<Env> {
     return retryAfter;
   }
 
-  /** Drops buckets that are full again; reschedules while any remain. */
+  /**
+   * Drops buckets idle for BUCKET_PRUNE_AFTER_MS (they would be full again);
+   * reschedules while any remain so storage cannot grow without bound.
+   */
   override async alarm(): Promise<void> {
     const sql = this.ctx.storage.sql;
     sql.exec(

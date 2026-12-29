@@ -92,6 +92,7 @@ function curtain(): THREE.MeshStandardMaterial {
 /** Lazily built, so the canvas texture waits for a document. */
 let made: Record<FacadeKind, THREE.MeshStandardMaterial> | null = null;
 
+// One shared material per facade family, built on first call and cached.
 export function facadeMaterials(): Record<
   FacadeKind,
   THREE.MeshStandardMaterial

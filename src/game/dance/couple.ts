@@ -75,18 +75,16 @@ export function couplePoseAt(
     out.joints[a] = out.joints[b];
     out.joints[b] = left;
   }
-  // mirror the rest of the pose: the follow leans and twists the other way, so
-  // the pair reads as a mirror (see negateYZ for the root caveat)
-  negateYZ(out.root);
+  // The follow leans the other way, so the pair reads as a mirror. Joints are
+  // rotations, so mirroring left to right negates their Y and Z. The root is a
+  // translation: only its sideways X flips, while rise and travel stay.
+  out.root[0] = -out.root[0];
   negateYZ(out.joints.body);
   negateYZ(out.joints.head);
   return out;
 }
 
-// Flips a vector's Y and Z, leaving X. For a joint's rotation that is a left-
-// right mirror: pitch (X) stays, twist and roll flip. It is applied to `root`
-// too, which is an offset in meters, not a rotation, so a true mirror would
-// flip its X instead; the shipped look is kept as is.
+/** Mirrors a rotation vector across the body's left-right plane. */
 function negateYZ(v: Vec3) {
   v[1] = -v[1];
   v[2] = -v[2];

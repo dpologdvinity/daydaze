@@ -8,6 +8,7 @@ import {
   LABEL_ROWS,
 } from "../../game/city/street/dressing.ts";
 
+// One label's cell in the atlas, in texels.
 const CELL_W = 512;
 const CELL_H = 128;
 
@@ -24,7 +25,8 @@ export function createLabelAtlas(): THREE.CanvasTexture {
   LABELS.forEach((text, i) => {
     const x = (i % LABEL_COLUMNS) * CELL_W + CELL_W / 2;
     const y = Math.floor(i / LABEL_COLUMNS) * CELL_H + CELL_H / 2;
-    // shrink a long name until it fits its cell
+    // shrink a long name (96 px down to 24 px, in 4 px steps) until it fits
+    // within 92% of the cell width
     let size = 96;
     ctx.font = `900 ${size}px "Arial Black", system-ui, sans-serif`;
     while (ctx.measureText(text).width > CELL_W * 0.92 && size > 24) {
@@ -34,6 +36,7 @@ export function createLabelAtlas(): THREE.CanvasTexture {
     ctx.fillText(text, x, y);
   });
   const texture = new THREE.CanvasTexture(canvas);
+  // 4x keeps signs readable at a slant without much sampling cost
   texture.anisotropy = 4;
   return texture;
 }

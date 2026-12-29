@@ -45,9 +45,12 @@ export const facadeProps = createStore<{
  * tier's smaller radius is explained at FACADE_RADIUS; past it the far
  * stand-in draws each building's massing). */
 const RADIUS = FACADE_RADIUS;
+// Wall array layer sizes in px: color layers are sharper than the detail
+// (normal, roughness, AO) layers, which are tiled and viewed close up.
 const DIFF_SIZE = 1024;
 const DETAIL_SIZE = 512;
 
+// Every building grouped by chunkKey (64 m cells), built once at load.
 const CHUNKS = (() => {
   const map = new Map<string, Building[]>();
   for (const b of BUILDINGS) {
@@ -102,12 +105,14 @@ async function loadArray(
   return texture;
 }
 
+// The wall texture arrays, one layer per WALL_SETS entry.
 type Arrays = {
   diff: THREE.DataArrayTexture;
   nor: THREE.DataArrayTexture;
   rough: THREE.DataArrayTexture;
 };
 
+// Memoized: the arrays load once and every chunk shares them.
 let arraysPromise: Promise<Arrays> | null = null;
 function wallArrays(): Promise<Arrays> {
   arraysPromise ??= Promise.all([
@@ -118,18 +123,21 @@ function wallArrays(): Promise<Arrays> {
   return arraysPromise;
 }
 
+// Memoized like arraysPromise; AO loads separately (realistic tier only).
 let aoPromise: Promise<THREE.DataArrayTexture> | null = null;
 function wallAoArray(): Promise<THREE.DataArrayTexture> {
   aoPromise ??= loadArray("ao", DETAIL_SIZE, false);
   return aoPromise;
 }
 
+// A 1x1 texture of one RGBA pixel, drawn until the real array arrives.
 function standIn(pixel: readonly number[]) {
   const t = new THREE.DataTexture(new Uint8Array(pixel), 1, 1);
   t.needsUpdate = true;
   return t;
 }
 
+// White (no occlusion) one-layer array used until the AO array loads.
 const aoStandIn = (() => {
   const t = new THREE.DataArrayTexture(
     new Uint8Array([255, 255, 255, 255]),
@@ -141,6 +149,7 @@ const aoStandIn = (() => {
   return t;
 })();
 
+// Shared AO uniforms: the texture array and 0/1 for whether it applies.
 const aoUniforms = {
   uAo: { value: aoStandIn },
   uAoActive: { value: 0 },
@@ -321,6 +330,7 @@ const FLYERS: readonly (readonly [string, string])[] = [
   ["GUITAR", "LESSONS"],
   ["MOVING", "SALE SUNDAY"],
 ];
+// Spray-tag words, one per tag cell in the decal atlas.
 const TAG_WORDS = ["ZEK", "RUDE", "NOVA", "KIRA", "SOAP", "DUSK", "WREN", "OZ"];
 
 /** The decal atlas: eight 256x384 posters across the top, eight 512x320 spray
@@ -412,6 +422,8 @@ const shopPhotos = new THREE.TextureLoader().load(
 shopPhotos.colorSpace = THREE.SRGBColorSpace;
 shopPhotos.anisotropy = 8;
 
+// Window glass: vertex colors carry lit/blinds/interior-cell (see paneTint
+// in realFacade.ts); `night` (0 day, 1 night) drives the lit windows.
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -485,6 +497,8 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
+// Streams the real city's merged building chunks in and out around the
+// player, plus decals, glass, attachments and the low-tier far stand-in.
 export function RealBuildings() {
   const scene = useThree((s) => s.scene);
   const canvas = useThree((s) => s.gl.domElement);

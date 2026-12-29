@@ -21,6 +21,8 @@ type CoupleProps = {
 } & Omit<ThreeElements["group"], "children">;
 
 /** Two dolls dancing a move together, facing each other with an offset pose. */
+// Seeds 1 and 2 give the partners different idle variation; the lead and
+// follow roles pick each doll's half of the shared move.
 export function Couple({
   a,
   b,

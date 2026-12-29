@@ -53,6 +53,7 @@ export const prizeDesk = createStore<{
   hobbyReceiptId: null,
 });
 
+/** Hand in a finished game's score; queued if another is still being paid. */
 export function award(game: PrizeGame, score: number) {
   const { pending, queue } = prizeDesk.get();
   if (pending) prizeDesk.set({ queue: [...queue, { game, score }] });

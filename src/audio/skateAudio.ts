@@ -4,6 +4,7 @@
 
 import { AIR, PASS, type Grade } from "../game/minigames/skate.ts";
 
+/** Roll-loop output, mutated in place each frame so stepping allocates nothing. */
 export type SkateRollMix = {
   /** Target gain for the looped `skate-roll` recording (0 stops it). */
   level: number;
@@ -11,9 +12,12 @@ export type SkateRollMix = {
   rate: number;
 };
 
+/** A one-shot to play: landing thud or wheel-spin at a launch lip, with gain. */
 export type SkateAudioCue =
   { kind: "land"; gain: number } | { kind: "wheels"; gain: number };
 
+/** Per-run state carried between frames; every field is reused, not
+ * reallocated (see `cues`/`cueCount`). */
 export type SkateAudioState = {
   /** Whether the rider was in the air on the previous sampled frame. */
   airborne: boolean;
@@ -35,11 +39,15 @@ export type SkateAudioState = {
   cueCount: number;
 };
 
+/** Roll-loop playback rate at a standstill (low, slow rumble). */
 const IDLE_RATE = 0.78;
 
+/** Clamps to 0..1; NaN and infinities count as 0. */
 const clamp01 = (x: number) =>
   Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
+/** Appends a cue to the reusable buffer, recycling an old slot when one
+ * exists so a steady state allocates nothing. */
 function pushCue(
   state: SkateAudioState,
   kind: SkateAudioCue["kind"],
@@ -84,7 +92,8 @@ export function pipeSpeedAt(t: number): number {
   return Math.sin((into / PASS) * Math.PI);
 }
 
-/** Writes the `skate-roll` loop mix for normalized speed (0..1) into `out`. */
+/** Writes the `skate-roll` loop mix for normalized speed (0..1) into `out`:
+ * silent at or below 0.02, else level 0.08..0.42 and rate 0.78..1.22. */
 export function writeSkateRollMix(
   speed: number,
   out: SkateRollMix,

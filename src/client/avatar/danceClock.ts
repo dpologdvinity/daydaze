@@ -4,6 +4,7 @@
 import { peekSharedJukeboxController } from "../../audio/sharedJukebox.ts";
 import type { Tempo } from "../../game/dance/sync.ts";
 
+/** `now` in seconds (audio time or wall time); `tempo` null off the beat clock. */
 export type DanceClock = { now: number; tempo: Tempo | null };
 
 /** Zero-allocation read of the shared dance clock into caller-owned buffers. */

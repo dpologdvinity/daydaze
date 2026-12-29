@@ -92,6 +92,10 @@ function sunsetTex() {
   });
 }
 
+/**
+ * Back-bar shelf rows: heights in meters, each holding `count` bottles between
+ * the bar's ends (inset 0.3 m).
+ */
 const SHELF_ROWS = [1.3, 1.75].map((y) => ({
   x0: BAR.x0 + 0.3,
   x1: BAR.x1 - 0.3,

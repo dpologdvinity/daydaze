@@ -11,14 +11,19 @@ import {
   type SoundPlayback,
 } from "./soundFiles.ts";
 
+/** Kind of concession noise a vendor makes; picks the pulse clips below. */
 type VendorSound = "grill" | "steam" | "popcorn" | "drinks" | "pani" | "paper";
+/** A fixed vendor in the world (x/z meters). `service` is set for food carts
+ * that keep opening hours; props and stalls are always audible. */
 type SoundEmitter = {
   x: number;
   z: number;
   kind: VendorSound;
   service?: Exclude<FoodKind, "ice-cream">;
 };
+/** Meters within which a vendor is audible; level fades linearly to 0. */
 const SOUND_RANGE = 8;
+/** Street-prop model file to the sound its vendor makes. */
 const VENDOR_SOUNDS: Readonly<Record<string, VendorSound>> = {
   "avika-grill": "grill",
   "sketchfab-food-truck": "grill",
@@ -28,6 +33,7 @@ const VENDOR_SOUNDS: Readonly<Record<string, VendorSound>> = {
   "popcorn-vendor": "popcorn",
   "vietnam-drinks-cart": "drinks",
 };
+/** Food-cart kind to its sound. */
 const CART_SOUNDS: Readonly<
   Record<Exclude<FoodKind, "ice-cream">, VendorSound>
 > = {
@@ -36,6 +42,7 @@ const CART_SOUNDS: Readonly<
   pretzel: "paper",
   churro: "paper",
 };
+/** Night-market stall food to its sound. */
 const MARKET_SOUNDS: Readonly<Record<MarketFood, VendorSound>> = {
   DUMPLINGS: "steam",
   TTEOKBOKKI: "steam",
@@ -46,6 +53,8 @@ const MARKET_SOUNDS: Readonly<Record<MarketFood, VendorSound>> = {
   HOTTEOK: "grill",
   "FISH BALLS": "steam",
 };
+/** Clips cycled through, one per pulse, for each sound; null is a deliberate
+ * silent beat so the loop does not feel mechanical. */
 const VENDOR_PULSES: Readonly<
   Record<VendorSound, readonly (OneShotId | null)[]>
 > = {
@@ -57,6 +66,7 @@ const VENDOR_PULSES: Readonly<
   paper: ["street-bag", null],
 };
 
+/** Every street vendor: street props that make noise plus the food carts. */
 const emitters: readonly SoundEmitter[] = [
   ...STREET_PROPS.flatMap((prop) => {
     const kind = VENDOR_SOUNDS[prop.file];
@@ -69,6 +79,7 @@ const emitters: readonly SoundEmitter[] = [
     service: kind,
   })),
 ];
+/** Night-market stalls (only audible while the market is open). */
 const marketEmitters: readonly SoundEmitter[] = STALLS.map(
   ({ at: [x, z], food }) => ({
     x,
@@ -77,6 +88,8 @@ const marketEmitters: readonly SoundEmitter[] = STALLS.map(
   }),
 );
 
+/** The closest in-range emitter as a kind and level (max 0.35). Carts that
+ * are closed at `hour` are skipped; `hour` undefined skips that check. */
 function nearestSound(
   sources: readonly SoundEmitter[],
   at: Vec2,
@@ -117,6 +130,10 @@ export function marketPrepSoundAt(
   return open ? nearestSound(marketEmitters, at) : null;
 }
 
+/** Shared engine for both players: while a vendor kind is nearby, plays one
+ * clip every 6 s (`nextPulse`, in the caller's clock). `generation` bumps on
+ * every change so a clip still decoding when the player moves on is stopped
+ * instead of started late. Level follows distance live via the gain callback. */
 function createPulsePlayer(
   play: typeof playControlledSoundFile,
   onUpdate?: (sound: { kind: VendorSound; level: number } | null) => void,

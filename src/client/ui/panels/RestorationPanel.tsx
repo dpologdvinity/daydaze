@@ -15,6 +15,10 @@ import {
   type RestorationProjects,
 } from "../../../game/hobbies/restoration.ts";
 
+// `atShop` shows every project (buy/start); elsewhere only projects the
+// player already owns. `selected` falls back to the first available project
+// when the chosen one is not listed. Returns null with nothing to show, and
+// shows a closed notice while the Thrift Temple is shut.
 export function RestorationPanel({
   projects,
   coins,

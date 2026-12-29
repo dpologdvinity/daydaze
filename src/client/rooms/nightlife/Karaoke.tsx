@@ -1,8 +1,7 @@
 // The Karaoke Loft scene, built like a Koreatown singing room: acoustic fabric
 // and mirrored walls (one merged Kit, ./karaoke/build.ts), plum banquettes with
 // low tables, a stage with mic and footlights, a mirror ball and the lyric
-// screen with its bouncing ball. The
-// screen shows notes, never lyrics. Tapping the bartender (./karaoke/Npcs.tsx)
+// screen with its bouncing ball. The screen shows notes, never lyrics. Tapping the bartender (./karaoke/Npcs.tsx)
 // pours a cocktail into the buzz system.
 
 import { useFrame } from "@react-three/fiber";
@@ -28,6 +27,10 @@ import { AssetSlot } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 
+/**
+ * Side walls at x = ±WALL_X and the back wall at z = BACK_Z, in meters; VIOLET
+ * and PINK are the neon accents (sRGB hex).
+ */
 const WALL_X = 5.8;
 const BACK_Z = -6;
 const VIOLET = "#b06bff";

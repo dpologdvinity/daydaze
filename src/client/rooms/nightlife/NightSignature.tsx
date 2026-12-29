@@ -1,4 +1,5 @@
-// The one strong visual each weekly night carries (src/game/venues/nightlife/nightLook.ts):
+// The one strong visual each weekly night carries
+// (src/game/venues/nightlife/nightLook.ts):
 // - NightGrade darkens the room's own lights and sky, and (blacklight) makes
 //   saturated colors and whites fluoresce, so the room reads as that night.
 // - Lasers: a canopy of colored beams sweeping the hall from the ceiling.
@@ -181,6 +182,7 @@ export function NightGrade({ look }: { look: NightLook }) {
   return null;
 }
 
+/** One laser color per beam in a fixture's fan (sRGB hex). */
 const BEAM_COLORS = [
   "#3dff8a",
   "#ff3df0",
@@ -189,6 +191,10 @@ const BEAM_COLORS = [
   "#8a5cff",
   "#ff5a4f",
 ];
+/**
+ * Laser fixtures along the ceiling; each fans out PER_FIXTURE beams, one per
+ * color.
+ */
 const FIXTURES = 3;
 const PER_FIXTURE = BEAM_COLORS.length;
 
@@ -290,8 +296,11 @@ function nearFade(m: THREE.PointsMaterial, maxPx: number) {
   m.customProgramCacheKey = () => `near-fade-${maxPx}`;
 }
 
+/** Confetti cannons, one per corner. */
 const CANNONS = 4;
+/** Confetti scraps per cannon burst; halved on the low quality tier. */
 const SCRAPS = 56;
+/** Confetti palette (sRGB hex). */
 const CONFETTI = [
   "#ff4fd8",
   "#4fe3ff",

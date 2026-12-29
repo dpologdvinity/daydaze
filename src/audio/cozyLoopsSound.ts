@@ -21,6 +21,8 @@ export function playDerbyHorn(): boolean {
     filter.frequency.setValueAtTime(650, start);
     filter.Q.setValueAtTime(1.5, start);
 
+    // 40 ms attack, hold, then an 80 ms release; 0.0001 is the "silent" floor
+    // because exponential ramps cannot reach 0
     const env = ctx.createGain();
     env.gain.setValueAtTime(0.0001, start);
     env.gain.linearRampToValueAtTime(0.11, start + 0.04);
@@ -28,6 +30,7 @@ export function playDerbyHorn(): boolean {
     env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
 
     filter.connect(env).connect(dest);
+    // D3 and a ~14-cent-sharp D3: the slow beating between them is the "brass"
     for (const freq of [146.83, 148.0]) {
       const osc = ctx.createOscillator();
       osc.type = "sawtooth";
@@ -47,6 +50,7 @@ export function playSaleChime(): boolean {
   if (!out) return false;
   const { ctx, dest } = out;
   const now = ctx.currentTime;
+  // A5 then E6 (a rising fifth); the triangle partial doubles each pitch
   const notes = [880, 1318.51];
   for (let i = 0; i < notes.length; i++) {
     const at = now + i * 0.09;

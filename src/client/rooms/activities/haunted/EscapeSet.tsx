@@ -150,7 +150,7 @@ const MODELS: Partial<Record<Prop, { model: string; yaw?: number }>> = {
   horse: { model: "stool" },
   crates: { model: "nightstand-2" },
 };
-/** Everything wears the same dust: warm grey, dim, so the colors read as old. */
+/** Everything wears the same dust: warm gray, dim, so the colors read as old. */
 const DUST = "#8c8076";
 /** Each set's curtain tint: its drape color, lifted so the model's cloth reads. */
 const DRAPES = Object.fromEntries(

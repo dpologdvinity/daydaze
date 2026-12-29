@@ -19,6 +19,7 @@ import { useDaylight } from "../weather/daylight.ts";
 
 /** The atlas: 4 tiles across, 2 down, 256 px each. */
 const TILE = 256;
+// Tile index (column-major in the 4x2 atlas) of each kind of wear mark.
 const TILES: Record<WearKind, number> = {
   track: 0,
   oil: 1,
@@ -36,6 +37,8 @@ function rng(seed: number): () => number {
   };
 }
 
+// Paints the wear atlas once on a canvas (seeded rng, so every client draws
+// the same marks); throws if the browser has no 2D context.
 function drawAtlas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = TILE * 4;
@@ -166,6 +169,8 @@ function drawShade(): HTMLCanvasElement {
   return canvas;
 }
 
+// Draws every tire track, oil stain, patch, drain and manhole cover as one
+// instanced quad each, lit by the day/night state; mounted by the city scene.
 export function AvenueWear(): JSX.Element {
   const day = useDaylight();
   const wear = useMemo(() => {

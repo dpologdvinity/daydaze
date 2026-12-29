@@ -20,11 +20,13 @@ const JOG_SPEED = 2.4;
 /** A jump in position bigger than this speed is a portal or a respawn, not a walk. */
 const TELEPORT_SPEED = 12;
 
+// `?trip=<meters>`: walk this far before the first trip (null when absent).
 function tripAfter(): number | null {
   const m = Number(new URLSearchParams(location.search).get("trip"));
   return Number.isFinite(m) && m > 0 ? m : null;
 }
 
+/** Renders nothing; each frame it counts sidewalk meters and fires trips. */
 export function SidewalkTrips({ player }: { player: Player }) {
   // a different walk each visit
   const trips = useRef({
@@ -32,6 +34,7 @@ export function SidewalkTrips({ player }: { player: Player }) {
     // ?trip=<meters> brings the first trip forward, for tests and screenshots
     ...(tripAfter() !== null ? { nextAt: tripAfter() ?? 0 } : {}),
   });
+  // last frame's position, to get distance and speed
   const last = useRef<[number, number] | null>(null);
   useFrame((state, dt) => {
     const x = player.pos.x;

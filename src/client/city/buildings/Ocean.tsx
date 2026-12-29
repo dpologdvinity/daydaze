@@ -10,6 +10,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { HORIZON_GLSL } from "../weather/CitySky.tsx";
 import { SKY_UNIFORMS } from "../weather/daylight.ts";
 
+// Shared shader clock in seconds; held at 0 when the sea is calm.
 const time = { value: 0 };
 
 /**

@@ -33,6 +33,10 @@ import {
 } from "../../real/bar.ts";
 import { hdr } from "../../shared/materials.ts";
 
+/**
+ * Deck bounds in meters: glass rails at x = ±RAIL_X and z = RAIL_Z, the lobby
+ * door wall at z = LOBBY_Z, and the street far below at y = STREET_Y.
+ */
 export const RAIL_X = 8.2;
 export const RAIL_Z = -6;
 export const LOBBY_Z = 7.1;

@@ -168,6 +168,9 @@ import { seatSolidsOf } from "../../game/seatSolids.ts";
 import { stepWalker3D } from "../../game/walker3d.ts";
 import { setCityStaticData, type CityStaticData } from "./cityStaticStore.ts";
 
+// What the city publishes to the static store (cityStaticStore.ts) so the
+// player controller and seats can collide and sit without importing city data.
+// Built once at module load: solids never change, parked cars are read live.
 const CITY_STATIC_DATA: CityStaticData = {
   statics: [
     ...CITY_SOLIDS.map((s) => (s.role === "seat" ? seatBackingSolidOf(s) : s)),
@@ -182,13 +185,17 @@ const CITY_STATIC_DATA: CityStaticData = {
   step3D: stepWalker3D,
 };
 
+// Lazy so the HDRI loaders and the material-detail pass load only when used.
 const CityHdri = lazy(() => import("./weather/CityHdri.tsx"));
 const CityMaterialDetail = lazy(
   () => import("./buildings/CityMaterialDetail.tsx"),
 );
 
+// Switch Three's fog to height fog before any city material compiles.
 installHeightFog();
 
+// The sun disc: a sphere whose alpha is a soft rim glow (strongest where the
+// surface faces the camera), the emitter the GodRays pass samples.
 const SUN_DISC_VERT = /* glsl */ `
   varying vec3 vNormalView;
   varying vec3 vViewPos;
@@ -212,6 +219,11 @@ const SUN_DISC_FRAG = /* glsl */ `
   }
 `;
 
+/**
+ * An invisible-to-picking sun disc 390 m from the camera along the sun
+ * direction, shown only when `sunShaftsLook` says shafts are active. It also
+ * mirrors the daylight props into `sunShaftsLive` for the post-processing pass.
+ */
 function SunShaftEmitter({
   sun,
   golden,
@@ -302,6 +314,8 @@ const NO_BAYS = new URLSearchParams(location.search).get("bays") === "0";
 
 // Enough for the busiest view of the whole city, so meshes never reallocate.
 const WHOLE_CITY = planCity(ALL_CELLS, 0, [0, 0]);
+// Per-kind instance capacity: the whole city's count, floored at 1 (a zero
+// capacity InstancedMesh is invalid).
 const capacity = (kind: Kind): number =>
   Math.max(1, WHOLE_CITY.instances[kind].length);
 
@@ -751,6 +765,8 @@ export function CityScene({
         color="#fff2dc"
         intensity={0}
         castShadow={tier !== "low"}
+        // the shadow box is 180 m square around the light target (meters);
+        // the bias values trade acne against peter-panning on thin walls
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-90}
         shadow-camera-right={90}
@@ -805,7 +821,9 @@ export function CityScene({
         />
       )}
       <StormAudio rain={kind === "snow" ? 0 : rain} storm={stormAmt} />
+      {/* sky and ground fill; its intensity is set from the daylight each tick */}
       <hemisphereLight ref={hemi} args={["#8fa6ff", "#2a1038", 1.6]} />
+      {/* the city's real point lights, moved to the nearest signs on reload */}
       {Array.from({ length: lightCount }, (_, i) => (
         <pointLight
           key={i}
@@ -840,6 +858,7 @@ export function CityScene({
       <Ocean />
       <Fishing player={player} spot="boardwalk" />
       {/* the horizon's ships, far twins, riding the swell past the surf */}
+      {/* indoorLow: inside a walk-in on the low tier, far detail is hidden */}
       <group visible={!indoorLow}>
         <Suspense fallback={null}>
           <Fleet
@@ -863,6 +882,7 @@ export function CityScene({
       <CourierMarkers />
       <SquareLife player={player} />
       <Parols />
+      {/* the plan's instanced and baked kinds; a click walks the player there */}
       {KINDS.map((kind) => (
         <primitive key={kind} object={meshes[kind]} onClick={click} />
       ))}

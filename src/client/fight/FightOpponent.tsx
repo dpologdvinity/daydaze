@@ -10,7 +10,12 @@ import type { Vec2 } from "../../game/core/walk.ts";
 import { Doll, type WalkState } from "../avatar/Doll.tsx";
 import { fighting } from "./state.ts";
 import { npcFightReaction } from "./npcPose.ts";
+/** Fixed dark outfit so every trainer reads as the same sparring partner. */
 const LOOK = { ...DEFAULT_LOOK, outfitColor: "#2d3044" };
+/**
+ * Doll at `at` (room-local x, z) that faces the player during its bout and
+ * mirrors the engine's reaction clips; idles otherwise.
+ */
 export function FightOpponent({
   index,
   at,
