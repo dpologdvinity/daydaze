@@ -1,13 +1,20 @@
-// Loads one day or night panorama for the city lighting and reflective glass.
+// Loads one day or night panorama (HDRI from public/hdri/) for the city: it
+// lights the scene as the environment map, backs the sky in full daylight and
+// gives the glass kinds something to reflect. A default export in its own file
+// so CityScene can lazy-load it and the HDR loaders stay out of the main bundle.
+// High and ultra tiers only; CityScene remounts it (keyed) when day turns to night.
 import { Environment, useEnvironment } from "@react-three/drei";
 import { useMemo, useEffect, useLayoutEffect } from "react";
 import * as THREE from "three";
 import { hdriDayIntensity } from "../../../game/city/weather/daylight.ts";
 import type { KindMeshes } from "../meshes.ts";
 
-/** Turns the panorama so its sun sits where the day cycle puts the shadows. */
+/** Yaw in radians that turns the panorama so its sun sits where the day cycle puts the shadows. */
 const SKY_YAW = 2.4;
 
+// Swaps the curtain-wall and glass kinds' materials for reflective ones that
+// use `envMap`, restoring the originals on cleanup (night reflects the street
+// lamps harder, by day the sky only a little).
 function Glass({
   meshes,
   envMap,
@@ -51,6 +58,12 @@ function Glass({
   return null;
 }
 
+/**
+ * Mounts the panorama as the scene environment. Calls `onReady(true)` once it
+ * is loaded and lighting the scene (CityScene then dims its flat hemisphere
+ * light) and `onReady(false)` on unmount; `glass` (realistic tier with
+ * reflections) opts the glass meshes into reflecting it.
+ */
 export default function CityHdri({
   night,
   sun,

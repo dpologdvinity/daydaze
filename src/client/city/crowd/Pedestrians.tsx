@@ -1,6 +1,10 @@
 // The city's pedestrians and pets: every walker follows its scripted path (or
 // where a car has put her: knocked down, dodging, staring; streetHits.ts),
-// and only the ones nearest the player are full dolls or creatures.
+// and only the ones nearest the player are full dolls or creatures. Past them,
+// a farther ring is drawn as cheap baked figures (CrowdFigures) and cyclists.
+// One simulation step per frame (the `-1` priority useFrame in `Pedestrians`)
+// moves every walker's collision body, so dolls, figures and cars agree on
+// where each one is. Sick walkers also sneeze and cough here (the cold sim).
 import { useFrame } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -94,7 +98,7 @@ import {
   walkerState,
 } from "../traffic/streetHits.ts";
 
-/** Walker `i` at `time`: on her path, or where a car has put her. */
+/** Walker `i` at `time` (street seconds): on her path, or where a car has put her. Writes into `out`. */
 function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
   const s = streetHits.walkers.get(i);
   if (s) return streetPose(PEDESTRIANS[i], s, time, out);
@@ -104,6 +108,7 @@ function walkerAt(i: number, time: number, out: StreetPose): StreetPose {
   return out;
 }
 
+/** A fresh pose at the origin, standing still, for a ref to hold. */
 const standing = (): StreetPose => ({
   x: 0,
   z: 0,
@@ -112,17 +117,18 @@ const standing = (): StreetPose => ({
   reaction: null,
 });
 
-/** Seconds between re-picking who is nearest. */
-/** The sidewalk height walkers stand at (and their germ clouds hang over). */
+/** The sidewalk height (meters) walkers stand at (and their germ clouds hang over). */
 const WALK_Y = 0.14;
+/** Seconds between re-picking who is nearest. */
 const REPICK = 0.75;
-/** How often a sick pedestrian sneezes (seconds). */
+/** How often a sick pedestrian sneezes (seconds): the minimum gap, plus up to the span more. */
 const NPC_SNEEZE_MIN_S = 22;
 const NPC_SNEEZE_SPAN_S = 20;
 /** Seconds of "ah... ah..." before a built-up sneeze. */
 const BUILD_UP_S = 0.9;
 const SNEEZE_CLIP_S = reactionSeconds("sneeze");
 
+/** Whether the player is on foot, at the same height and within 2.8 m of (x, z). */
 function playerNearby(
   player: Player,
   x: number,
@@ -137,6 +143,12 @@ function playerNearby(
   );
 }
 
+/**
+ * One full doll walking pedestrian `index`: follows `walkerAt`, greets a
+ * passing player, reacts to cars and fights, and (if sick) sneezes or coughs
+ * and exposes the player. Every frame it reads and writes the shared cold
+ * desk and street-hit state, so the cold-sim logic lives in the `useFrame`.
+ */
 function Walker({
   index,
   player,
@@ -494,13 +506,16 @@ function Walker({
   );
 }
 
-/** Per look and pose: each has its own instanced mesh. */
-// the stands' four looks walk the street too
+// the stands' four looks walk the street too: the far crowd is drawn from them,
+// one instanced mesh per look and pose
 const LOOKS = FAN_LOOKS;
+// poses of the far crowd: two stride frames and an idle (art/crowd/)
 const STRIDES = ["walk-a", "walk-b", "idle"] as const;
 const skinColors = LOOKS.map(
   (look) => new THREE.Color(CROWD_PEOPLE[look].look.skin),
 );
+// For each pedestrian, the far-crowd look whose skin color is nearest among the
+// looks of her build, and her height scale, so the far figures match the dolls.
 const standIns = PEDESTRIANS.map(({ look, height }) => {
   const skin = new THREE.Color(look.skin);
   const build = bodyOf(look);
@@ -523,6 +538,7 @@ const standIns = PEDESTRIANS.map(({ look, height }) => {
     height: bodyScales({ ...DEFAULT_BODY, height: height ?? 50 }).height,
   };
 });
+// URL of the baked far-tier model for a look and stride.
 const walkerUrl = (
   look: (typeof LOOKS)[number],
   stride: (typeof STRIDES)[number],
@@ -627,7 +643,8 @@ function Cyclist({
  * The crowd past the nearest dolls: doll people baked in two strides and an idle
  * (art/crowd/, the far tier), instanced per look and pose.
  * Each walker swaps between the two poses as she goes, so the far deck reads
- * as people walking. Allocates nothing per frame.
+ * as people walking. The per-frame loop allocates nothing (the 0.75 s re-pick
+ * of who is near does).
  */
 function CrowdFigures({
   player,
@@ -726,7 +743,7 @@ function CrowdFigures({
 
 /**
  * People walking the sidewalks: the nearest few to the player, re-picked
- * every moment as everyone moves. Their paths are pure functions of time
+ * every REPICK (0.75) seconds as everyone moves. Their paths are pure functions of time
  * (src/game/city/crowd/pedestrians.ts), so a walker carries on where she was when
  * she comes back into range.
  */

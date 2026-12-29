@@ -27,6 +27,12 @@ import {
 import { stormClock } from "../events/eventClocks.ts";
 import { useVenue } from "../here.ts";
 
+/**
+ * Renders nothing. `rain` and `storm` (0..1) set the rain bed's level; the
+ * loop and the thunder are softened while she is inside a walk-in venue
+ * (`sheltered`). The rain loop starts on the first pointer or key press if the
+ * browser kept the AudioContext suspended.
+ */
 export function StormAudio({ rain, storm }: { rain: number; storm: number }) {
   const venue = useVenue("city");
   const sheltered = venue !== "city";
