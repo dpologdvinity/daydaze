@@ -1,6 +1,9 @@
 // Reusable fishing panel for all spots: five casts, each set on a power meter
-// and then struck when the bobber dips. Rules live in game/minigames/fishing.ts and state
-// in ./session.ts; this only reads and presses.
+// and then struck when the bobber dips. Rules live in
+// src/game/minigames/fishing.ts and state in ./session.ts; this only reads and
+// presses. Space or Enter press the main button and Escape leaves
+// (`usePressKeys`). The per-spot wrappers at the bottom are the panels the
+// rooms register; the 3D bobber is `../../shared/Fishing.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useState, type JSX } from "react";
@@ -18,6 +21,8 @@ import { driving } from "../../../world/driving.ts";
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { fishing, leave, powerAt, press, start } from "./session.ts";
 
+// Main button label per phase ("…" while nothing can be pressed; the button is
+// also disabled then).
 const ACTION: Record<string, string> = {
   power: "Cast",
   flying: "…",
@@ -27,6 +32,7 @@ const ACTION: Record<string, string> = {
   over: "Fish again",
 };
 
+/** The status line for a finished cast. */
 function call(c: Catch): string {
   if (c.outcome === "early") return "Too soon: you spooked it.";
   if (c.outcome === "lost") return `A ${c.species} got away!`;
@@ -34,7 +40,10 @@ function call(c: Catch): string {
 }
 
 /** Five casts off the spot: set the power, then strike the moment the
- * bobber dips. */
+ * bobber dips. `spot` picks the species table and cast range. Starting a trip
+ * at the boardwalk is refused while driving (a notice and, if the player is the
+ * driver, a "Leave the car" button appear). The score line counts the cast in
+ * progress, so it reads one ahead during the result display. */
 export function FishingPanel({
   spot = "marina",
 }: {

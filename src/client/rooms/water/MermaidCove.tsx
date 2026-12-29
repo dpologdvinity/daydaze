@@ -109,7 +109,7 @@ import { useEndOnUnmount } from "../shared/useNow.ts";
 const PINK = "#ff4fb3";
 /** The moon, low over the sea cave. */
 const MOON = [8, 13, -45] as const;
-/** The lounging mermaids' tails' tints, indexed by the rock's position in
+/** The lounging mermaids' tints (multiplied into their whole model), indexed by the rock's position in
  * `COVE_ROCKS` (so the two lounge rocks must stay first); other indices fall
  * back to white. */
 const LOUNGE_TINTS = ["#ffd8e8", "#c2daff"];

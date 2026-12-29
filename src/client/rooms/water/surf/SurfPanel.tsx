@@ -1,5 +1,7 @@
-// The surf panel: paddle out, then lean with buttons or arrow keys to stay in
-// the wave's pocket.
+// The surf panel (HTML overlay for `../SurfShack.tsx`): paddle out, then lean
+// with buttons or arrow keys (or A/D) to stay in the wave's pocket, and press
+// Space or Trick when charged. Reads and drives `./session.ts`; the ride rules
+// are `src/game/minigames/surf.ts`.
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
 import { RIDE, surfScore } from "../../../../game/minigames/surf.ts";
@@ -7,7 +9,10 @@ import { typing } from "../../shared/useNow.ts";
 import { claimSpace } from "../../../world/jump.ts";
 import { leave, setLean, start, surfing, tryTrick } from "./session.ts";
 
-/** Paddle out, then lean to stay in the wave's pocket. */
+/** Paddle out, then lean to stay in the wave's pocket. While riding it owns
+ * the keyboard: arrows or A/D lean, Space throws a trick (and claims Space from
+ * the jump key), Escape leaves; all released on cleanup. The on-screen lean
+ * buttons hold while pressed and release on pointer up or leave. */
 export function SurfPanel(): JSX.Element {
   const s = surfing.use();
   const riding = s.on && s.surf.state === "riding";
