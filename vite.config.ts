@@ -1,3 +1,7 @@
+// Vite config for the client (`npm run dev`, `build`, `preview`). Two HTML entry
+// points (the game and the minigames page), the dev-only appearance lab plugin,
+// and a dev proxy to the local Worker so online play (`?online=1`) is same-origin.
+// See AGENTS.md "Online" for how the Worker is started.
 import { appearanceLabPlugin } from "./scripts/appearance/appearance-lab-plugin.ts";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
@@ -8,6 +12,7 @@ import { defineConfig } from "vite";
 // would silently stop.
 const worktrees = fileURLToPath(new URL("./.worktrees/", import.meta.url));
 
+// Port of the local Worker (`npm run dev:server`); override when 8787 is taken.
 const workerPort = process.env.WORKER_PORT ?? "8787";
 
 // `npm run dev -- --port <n>` overrides the default port.
@@ -16,7 +21,8 @@ export default defineConfig({
   // worktrees share node_modules (a symlink), so two dev servers fight over
   // its .vite dependency cache: `VITE_CACHE_DIR=/tmp/vite-<port>` gives one its own
   cacheDir: process.env.VITE_CACHE_DIR ?? "node_modules/.vite",
-  // names the service worker's cache: each build gets its own (public/sw.js)
+  // build stamp (base-36 time) that names the service worker's cache so each
+  // build gets its own; replaced at compile time in src/client/serviceWorker.ts
   define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   server: {
     port: 5173,
@@ -27,7 +33,8 @@ export default defineConfig({
       "/api": `http://127.0.0.1:${workerPort}`,
       "/ws": { target: `ws://127.0.0.1:${workerPort}`, ws: true },
     },
-    // Agents edit files in .worktrees/; watching them reloads the open game.
+    // Do not watch .worktrees/ (agents edit there; it would reload the open
+    // game), test output, or docs (not part of the app).
     watch: {
       ignored: [
         (path: string) => path.startsWith(worktrees),
@@ -40,8 +47,10 @@ export default defineConfig({
   optimizeDeps: { entries: ["index.html", "minigames.html"] },
   build: {
     // shortcut: three.js, R3F and drei ship as one ~1.4 MB chunk; code-split
-    // when the client grows a second entry point or lazy minigames.
+    // when the client gets lazy-loaded minigames (the second HTML entry below
+    // is a separate page, not a lazy chunk).
     chunkSizeWarningLimit: 1600,
+    // Rolldown-backed Vite: one bundle per HTML page.
     rolldownOptions: {
       input: { index: "index.html", minigames: "minigames.html" },
     },

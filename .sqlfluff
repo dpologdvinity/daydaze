@@ -1,2 +1,3 @@
+# SQLFluff: lints server/ D1 migrations, which are SQLite.
 [sqlfluff]
 dialect = sqlite

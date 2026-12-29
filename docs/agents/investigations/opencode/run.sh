@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Runs every free opencode model on four small tasks; scores code/bugfix by node --test.
+# Runs every listed opencode model on four small tasks (code, bugfix, review,
+# vision); scores code and bugfix PASS/FAIL by node --test (and by the test file
+# being unmodified), leaves review and vision for a human to read.
+# Not self-contained: run it from a scratch copy at /tmp/oc-bench that holds this
+# tasks/ directory (the script cds there), and it writes runs/<model>/<task>/out.txt
+# and results.txt into that copy.
+# Needs the opencode CLI. Each run is capped at 600 s. See README.md here.
 cd /tmp/oc-bench
 MODELS="glm-5.3-flash-free deepseek-v4.1-flash-free mimo-v2.6-flash-free flint-40b-free beam-free nemotron-3.5-lightning-free nemotron-3.5-super-vl-free nemotron-3-ultra-free big-pickle"
 P_CODE="Implement formatDuration in duration.ts so that duration.test.ts passes. Run: node --experimental-strip-types --test duration.test.ts . Only edit duration.ts. Reply with one line: DONE or FAILED."

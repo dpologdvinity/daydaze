@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+"""rename-session.sh <title|Issue #N|PR #N>: rename the current Antigravity session.
+
+A Python script despite the .sh name (AGENTS.md and land.sh call it by this
+path). Normalizes "issue 12", "#12" and "pr12" to "Issue #12" / "PR #12", then
+POSTs the title to Antigravity's local ConversationService (UpdateConversation).
+Env, set by Antigravity: ANTIGRAVITY_LS_ADDRESS, ANTIGRAVITY_CSRF_TOKEN,
+ANTIGRAVITY_CONVERSATION_ID. Outside Antigravity (any is unset) it exits 0
+silently, so callers need no guard. Exit 1 on a missing argument or a failed
+request.
+"""
 import json
 import os
 import re
@@ -7,6 +17,7 @@ import urllib.error
 import urllib.request
 
 def parse_title(args):
+    """Return the session title for the CLI words: Issue/PR numbers get canonical form, other text is kept."""
     text = " ".join(args).strip()
     m_issue = re.match(r"^(?:issue\s*#?|#)(\d+)$", text, re.I)
     if m_issue:
@@ -17,6 +28,7 @@ def parse_title(args):
     return text
 
 def main():
+    """Entry point: validate args and environment, then send the rename request."""
     if len(sys.argv) < 2:
         print("Usage: rename-session.sh <title|Issue #XXX|PR #XXX>", file=sys.stderr)
         sys.exit(1)
