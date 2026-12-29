@@ -119,6 +119,18 @@ test("coasterLoopParams reflects riding state, proximity and calm mode", () => {
   assert.equal(coasterLoopParams(10, 10, "starlight", false).rate, 1.18);
   assert.equal(coasterLoopParams(10, 10, "starlight", true).rate, 0.85);
   assert.equal(coasterLoopParams(10, 10, "coaster", true).rate, 0.8);
+  const reusedCoaster = { level: 99, rate: 99 };
+  assert.equal(
+    coasterLoopParams(
+      COASTER_RANGE,
+      COASTER_RANGE + 5,
+      null,
+      false,
+      reusedCoaster,
+    ),
+    reusedCoaster,
+  );
+  assert.deepEqual(reusedCoaster, { level: 0, rate: 1 });
 });
 
 test("ferrisMotorParams silences when stopped or out of range", () => {
@@ -148,6 +160,19 @@ test("ferrisMotorParams silences when stopped or out of range", () => {
     1,
   );
   assert.equal(riding.level, FERRIS_PEAK_GAIN * 1.2);
+  const reusedFerris = { level: 99, freq: 99 };
+  assert.equal(
+    ferrisMotorParams(
+      BOARDWALK_FERRIS_RANGE,
+      BOARDWALK_FERRIS_RANGE,
+      false,
+      true,
+      1,
+      reusedFerris,
+    ),
+    reusedFerris,
+  );
+  assert.equal(reusedFerris.level, 0);
 });
 
 test("FerrisMotorLoop and playRideCue route through shared SFX bus and tear down cleanly", () => {

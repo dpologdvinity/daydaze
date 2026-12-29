@@ -5,6 +5,7 @@
 
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useRef, type JSX } from "react";
+import { getSharedAudioBus } from "../../../audio/audioBus.ts";
 import {
   BOARDWALK_FERRIS_RANGE,
   FerrisMotorLoop,
@@ -55,14 +56,24 @@ export function BoardwalkFerris(): JSX.Element | null {
 
   useEffect(() => {
     const loop = (motor.current ??= new FerrisMotorLoop());
-    const { level, freq } = ferrisMotorParams(
-      distance,
-      BOARDWALK_FERRIS_RANGE,
-      false,
-      near && !reduced,
-      SPEED,
-    );
-    loop.update(level, freq);
+    const apply = () => {
+      const { level, freq } = ferrisMotorParams(
+        distance,
+        BOARDWALK_FERRIS_RANGE,
+        false,
+        near && !reduced,
+        SPEED,
+      );
+      loop.update(level, freq);
+    };
+    apply();
+    const ctx = getSharedAudioBus().getContext();
+    if (!ctx) return;
+    // Retry once the shared AudioContext resumes even if the player stays still.
+    ctx.addEventListener("statechange", apply);
+    return () => {
+      ctx.removeEventListener("statechange", apply);
+    };
   }, [distance, near, reduced]);
 
   useEffect(() => {
