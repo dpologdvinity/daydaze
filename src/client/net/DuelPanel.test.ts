@@ -26,7 +26,6 @@ function makeTable(turn: "you" | "guard" = "you"): Table {
 describe("DuelPanel", () => {
   let restoreDom: () => void;
   let render: typeof import("@testing-library/react").render;
-  let screen: typeof import("@testing-library/react").screen;
   let fireEvent: typeof import("@testing-library/react").fireEvent;
   let act: typeof import("@testing-library/react").act;
   let cleanup: typeof import("@testing-library/react").cleanup;
@@ -37,7 +36,6 @@ describe("DuelPanel", () => {
     restoreDom = installDom();
     const rtl = await import("@testing-library/react");
     render = rtl.render;
-    screen = rtl.screen;
     fireEvent = rtl.fireEvent;
     act = rtl.act;
     cleanup = rtl.cleanup;
@@ -63,12 +61,14 @@ describe("DuelPanel", () => {
         table: makeTable("you"),
       },
     });
-    render(createElement(DuelPanel));
+    // Query the render result, not `rtl.screen`: under `--test-isolation=none`,
+    // `screen` stays bound to the first test file's jsdom document.body.
+    const view = render(createElement(DuelPanel));
 
     // Open the suit picker by clicking the 8 card.
-    const eightBtn = screen.getByRole("button", { name: /8/ });
+    const eightBtn = view.getByRole("button", { name: /8/ });
     fireEvent.click(eightBtn);
-    assert.ok(screen.getByRole("group", { name: "Call a suit" }));
+    assert.ok(view.getByRole("group", { name: "Call a suit" }));
 
     // End the game and start a new one while DuelPanel remains mounted.
     await act(async () => {
@@ -86,8 +86,8 @@ describe("DuelPanel", () => {
       });
     });
 
-    assert.equal(screen.queryByRole("group", { name: "Call a suit" }), null);
-    assert.ok(screen.getByRole("group", { name: "Your hand" }));
+    assert.equal(view.queryByRole("group", { name: "Call a suit" }), null);
+    assert.ok(view.getByRole("group", { name: "Your hand" }));
     cleanup();
   });
 
@@ -104,10 +104,12 @@ describe("DuelPanel", () => {
         table: makeTable("you"),
       },
     });
-    render(createElement(DuelPanel));
+    // Query the render result, not `rtl.screen`: under `--test-isolation=none`,
+    // `screen` stays bound to the first test file's jsdom document.body.
+    const view = render(createElement(DuelPanel));
 
-    fireEvent.click(screen.getByRole("button", { name: /8/ }));
-    assert.ok(screen.getByRole("group", { name: "Call a suit" }));
+    fireEvent.click(view.getByRole("button", { name: /8/ }));
+    assert.ok(view.getByRole("group", { name: "Call a suit" }));
 
     // Replace game directly with a fresh deal against the same opponent.
     await act(async () => {
@@ -122,8 +124,8 @@ describe("DuelPanel", () => {
       });
     });
 
-    assert.equal(screen.queryByRole("group", { name: "Call a suit" }), null);
-    assert.ok(screen.getByRole("group", { name: "Your hand" }));
+    assert.equal(view.queryByRole("group", { name: "Call a suit" }), null);
+    assert.ok(view.getByRole("group", { name: "Your hand" }));
     cleanup();
   });
 });
