@@ -99,7 +99,7 @@ export function buildDome(): THREE.Group {
       "#4a4f58",
       [Math.sin(a + Math.PI / 24) * R, 9.5, Math.cos(a + Math.PI / 24) * R],
       [0.18, 0.3, len],
-      [0, a + Math.PI / 24 + Math.PI / 2 - Math.PI / 2, 0],
+      [0, a + Math.PI / 24 + Math.PI / 2, 0],
     );
   }
   for (let i = 0; i < 12; i++) {
