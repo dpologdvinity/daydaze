@@ -1,5 +1,8 @@
 // Bleachers and stands with their crowds, shared by the arenas: concrete
-// steps, rows of fans and the fan models they wear.
+// steps, rows of fans and the fan models they wear. Used by the Stadium,
+// Gridiron, Dome, Courtside and Gym rooms in `../activities/`; the skatepark only
+// borrows `crowd.cheer`.
+// Trim for the stands lives in `../real/stands.ts`.
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -17,7 +20,9 @@ const STEPS = surface("brushed_concrete", {
 });
 
 /** A bank of stands: `rows` steps rising away from the field, `length`
- * meters long, centered on `at` and facing the way `yaw` turns +z. */
+ * meters long, centered on `at` ([x, z]) and facing the way `yaw` (radians
+ * about +y) turns +z, i.e. the direction (sin yaw, cos yaw): yaw 0 faces +z
+ * (south), so its steps rise toward -z (north). */
 export type Bank = {
   at: readonly [number, number];
   yaw: number;
@@ -26,24 +31,31 @@ export type Bank = {
 };
 
 /** How excited the crowd is, 0..1: set it when something happens, it
- * settles back on its own. */
+ * settles back on its own (about 0.35 per second). A module singleton shared by
+ * every `Stands`, which decays it in its frame loop: with two `Stands` mounted
+ * it falls twice as fast. */
 export const crowd = { cheer: 0 };
 
-/** Seconds between Mexican waves, and how long one takes to go round. */
+/** Seconds between Mexican waves, and how long the front takes to sweep the
+ * stands once it starts. */
 const WAVE_EVERY = 45;
 const WAVE_SECONDS = 7;
 
 /** Depth (horizontal) and rise (vertical) of each poured step, in meters. */
 const STEP_DEPTH = 0.9;
 const STEP_RISE = 0.5;
-/** A seat each, a meter apart (a baked fan costs up to 880 triangles). */
+/** A seat each, a meter apart along a step (a baked fan costs up to 880
+ * triangles). */
 const SEAT_GAP = 1;
-/** Share of `fill` that really sit down, to stay inside the render budget. */
+/** Share of `fill` that really sit down, to stay inside the render budget. So
+ * the share of seats taken is `fill * CROWD_THIN`, not `fill`. */
 const CROWD_THIN = 0.75;
+/** One seated fan: where she sits (meters, y is her seat height) and how she moves. */
 type Fan = {
   x: number;
   y: number;
   z: number;
+  /** Radians offset into her bob, so the crowd does not bob in step. */
   phase: number;
   /** Where round the ground she sits, 0..1. */
   turn: number;
@@ -55,6 +67,7 @@ type Fan = {
   size: number;
 };
 
+/** Reused math objects for the frame loop and the step placement (no per-frame allocation). */
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -92,7 +105,11 @@ function FanMesh({
 /**
  * Stands and the fans in them: the steps in one draw call, the fans' bodies
  * and heads in two more, bobbing in their seats and jumping up when the
- * crowd cheers. Fill is the share of seats taken.
+ * crowd cheers. `fill` (0..1) scales how many seats are taken, thinned by a
+ * further `CROWD_THIN`; `seed` fixes who sits where and which look they wear.
+ * Rows are one 0.9 m deep, 0.5 m high step each. A Mexican wave sweeps round
+ * every 45 s (not under reduced motion). Fans suspend while their baked
+ * models load, each pose in its own Suspense so the steps show at once.
  */
 export function Stands({
   banks,
@@ -122,7 +139,8 @@ export function Stands({
     for (const bank of banks) {
       const cos = Math.cos(bank.yaw);
       const sin = Math.sin(bank.yaw);
-      // local (along, back) to world: back is away from the field (-facing)
+      // local (along, back) to world [x, z]: `along` runs down the bank (the
+      // local +x turned by yaw), `back` is away from the field (-facing)
       const place = (along: number, back: number) => [
         bank.at[0] + along * cos - back * sin,
         bank.at[1] - along * sin - back * cos,
@@ -166,7 +184,8 @@ export function Stands({
     return { steps, fans };
   }, [banks, fill, seed]);
 
-  // how many fans of each pose there are, and each fan's slot in its pose's mesh
+  // how many fans of each pose there are (the instance capacity of its mesh),
+  // and each fan's slot in its pose's mesh
   const { perPose, slots } = useMemo(() => {
     const perPose = new Array<number>(FAN_MODELS.length).fill(0);
     const slots = fans.map((f) => perPose[f.model]++);
@@ -179,6 +198,8 @@ export function Stands({
     const { m, q, p, s, up } = scratch;
     const jump = calm ? 0 : crowd.cheer;
     // a Mexican wave goes round every so often
+    // `front` runs from -0.15 to past 1.2 in 7.2 s, then rests (no wave) until
+    // the next one; fans' `turn` is compared to it, scaled to a tight bump
     const front = ((t % WAVE_EVERY) / WAVE_SECONDS) * 1.3 - 0.15;
     for (let i = 0; i < fans.length; i++) {
       const f = fans[i];

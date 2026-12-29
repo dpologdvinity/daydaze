@@ -1,6 +1,8 @@
 // Adaptive eye exposure for the Realistic tier: averages scene luminance
 // on the GPU, eases a 1x1 adapted luminance over time, and scales linear color
-// before Neutral tone mapping.
+// before Neutral tone mapping. Mounted by Effects.tsx when the natural look is
+// on, ahead of the ToneMapping pass. Luminance goes 64x64 -> 16 -> 4 -> 1 in
+// half-float render targets, so the per-frame cost is a few tiny passes.
 import { Effect } from "postprocessing";
 import { useEffect, useState } from "react";
 import {
@@ -16,6 +18,7 @@ import {
 import { FullScreenQuad } from "three-stdlib";
 import { EXPOSURE_DEFAULTS } from "../../game/core/exposure.ts";
 
+/** Shared vertex shader for the full-screen luminance passes. */
 const VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -78,6 +81,10 @@ const DOWNSAMPLE_MATERIAL = (texelSize: Uniform<Vector2>) =>
     depthWrite: false,
   });
 
+// Adaptation pass: moves the 1x1 adapted luminance toward the scene's current
+// average by `1 - exp(-speed * dt)` (speeds in 1/s, faster brightening than
+// darkening or the reverse per EXPOSURE_DEFAULTS); `snap` jumps straight to the
+// current value on the first frame. A NaN or out-of-range reading is ignored.
 const ADAPT_MATERIAL = () =>
   new ShaderMaterial({
     uniforms: {
@@ -109,6 +116,8 @@ const ADAPT_MATERIAL = () =>
     depthWrite: false,
   });
 
+// The effect itself: scales linear color by key / adapted luminance, clamped
+// to [minExp, maxExp] so a black or blown-out frame cannot run away.
 const EXPOSURE_SHADER = /* glsl */ `
 uniform sampler2D adaptedLum;
 uniform float keyValue;
@@ -123,6 +132,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** A small `size` x `size` half-float target with no depth, mipmaps or MSAA. */
 function makeTarget(size: number): WebGLRenderTarget {
   return new WebGLRenderTarget(size, size, {
     type: HalfFloatType,
@@ -134,6 +144,11 @@ function makeTarget(size: number): WebGLRenderTarget {
   });
 }
 
+/**
+ * The postprocessing Effect. `adapted` holds two 1x1 targets used ping-pong:
+ * each update reads last frame's value and writes the next, then swaps.
+ * `stale` is true until the first update, so the first frame snaps.
+ */
 class AutoExposureEffect extends Effect {
   private readonly lum64 = makeTarget(64);
   private readonly lum16 = makeTarget(16);
@@ -172,6 +187,7 @@ class AutoExposureEffect extends Effect {
     this.adaptedLumUniform = uniforms.adaptedLum;
   }
 
+  /** Runs before the effect draws each frame: measures, downsamples and adapts. */
   override update(
     renderer: WebGLRenderer,
     inputBuffer: WebGLRenderTarget,
@@ -210,6 +226,7 @@ class AutoExposureEffect extends Effect {
     this.adaptedLumUniform.value = write.texture;
   }
 
+  /** Reduces `src` (srcSize squared) into `dst` with one 4-tap pass. */
   private downsample(
     renderer: WebGLRenderer,
     src: WebGLRenderTarget,
@@ -239,7 +256,10 @@ class AutoExposureEffect extends Effect {
   }
 }
 
-/** Adaptive exposure pass for the Realistic tier, placed before ToneMapping. */
+/**
+ * Adaptive exposure pass for the natural look, placed before ToneMapping. The
+ * effect is created after mount (it needs GPU targets) and disposed on unmount.
+ */
 export function AutoExposure() {
   const [effect, setEffect] = useState<AutoExposureEffect | null>(null);
   useEffect(() => {

@@ -46,6 +46,7 @@ import {
 export type ShopId =
   "boutique" | "beauty" | "salon" | "piercing" | "thrift" | "shoes";
 
+/** Each store's display name. */
 export const SHOP_NAMES: Record<ShopId, string> = {
   boutique: "Glitterbox",
   beauty: "Gloss & Glow",
@@ -79,6 +80,7 @@ export type ShopSlot =
  * price in coins.
  */
 export type ShopItem = {
+  /** The catalog option id; also the wardrobe entry once bought. */
   id: string;
   slot: ShopSlot;
   store: ShopId;
@@ -95,10 +97,12 @@ export function jewelId(part: JewelryPart, id: string): string {
 
 // Silver and black steel, the plain stones and every other piece are free in
 // the closet; these are the precious ones, priced in coins.
+/** Coin price of each precious metal. */
 const PRECIOUS_METALS: Partial<Record<Metal, number>> = {
   gold: 45,
   "rose-gold": 45,
 };
+/** Coin price of each precious stone. */
 const PRECIOUS_STONES: Partial<Record<Stone, number>> = {
   diamond: 75,
   emerald: 60,
@@ -107,6 +111,7 @@ const PRECIOUS_STONES: Partial<Record<Stone, number>> = {
   opal: 45,
 };
 // the watches, the tennis (diamond line) pieces and the statement pieces
+/** Coin price of each fine piece. */
 const FINE_PIECES: Partial<Record<JewelryPiece, number>> = {
   "watch-classic": 50,
   "watch-dress": 80,
@@ -148,7 +153,7 @@ function jewelryItems(
   );
 }
 
-// Original names only. Each id is a catalog option in look.ts (the jewelry
+// The full catalog, at regular prices. Original names only. Each id is a catalog option in look.ts (the jewelry
 // ones, jewelId of a jewelry.ts option).
 export const SHOP_ITEMS: readonly ShopItem[] = [
   // Platform Palace: shoes (sneakers are everyone's)
@@ -162,7 +167,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     store: "shoes",
     price: 45,
   })),
-  // Pixel Mall Boutique: outfits and glam wear
+  // Glitterbox: outfits and glam wear
   { id: "tracksuit-y2k", slot: "outfit", store: "boutique", price: 60 },
   { id: "baby-tee-mini", slot: "outfit", store: "boutique", price: 45 },
   { id: "sequin-slip", slot: "outfit", store: "boutique", price: 120 },
@@ -171,7 +176,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "cargo-crop", slot: "outfit", store: "boutique", price: 55 },
   { id: "sundress", slot: "outfit", store: "boutique", price: 50 },
   { id: "hoodie-bikers", slot: "outfit", store: "boutique", price: 65 },
-  // Glowstick Beauty Supply: lip and eye testers
+  // Gloss & Glow: lip and eye testers
   { id: "lips-chrome-berry", slot: "lips", store: "beauty", price: 20 },
   {
     id: "lips-blue-raspberry-gloss",
@@ -181,7 +186,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   },
   { id: "#ffd1f0", slot: "shadow", store: "beauty", price: 15 },
   { id: "#2e7dff", slot: "shadow", store: "beauty", price: 15 },
-  // Curl and Chrome Salon: paid styles and color
+  // Curl & Chrome: paid styles and color
   { id: "sleek-bob", slot: "hairStyle", store: "salon", price: 80 },
   { id: "curl-cloud", slot: "hairStyle", store: "salon", price: 90 },
   { id: "#7ee8a2", slot: "hairColor", store: "salon", price: 30 },
@@ -189,12 +194,12 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   { id: "#ff8a3d", slot: "hairColor", store: "salon", price: 35 },
   { id: "#3a6bff", slot: "hairColor", store: "salon", price: 35 },
   { id: "#ffb3d9", slot: "hairColor", store: "salon", price: 35 },
-  // Ink and Needle: fine jewelry for any piercing spot
+  // Ink & Needle: fine jewelry for any piercing spot
   { id: "rose-gold-stud", slot: "piercing", store: "piercing", price: 25 },
   { id: "rose-gold-ring", slot: "piercing", store: "piercing", price: 30 },
   { id: "diamond-stud", slot: "piercing", store: "piercing", price: 45 },
   { id: "opal-stud", slot: "piercing", store: "piercing", price: 40 },
-  // Ink and Needle's glass case: precious metals, stones and statement pieces
+  // Ink & Needle's glass case: precious metals, stones and statement pieces
   ...jewelryItems("metal", PRECIOUS_METALS),
   ...jewelryItems("stone", PRECIOUS_STONES),
   ...jewelryItems("piece", FINE_PIECES),
@@ -223,6 +228,7 @@ export function itemsIn(store: ShopId, day = 0): ShopItem[] {
   return store === "thrift" ? [thriftFind(day), ...stock] : stock;
 }
 
+/** The catalog each slot's item ids come from, to look up labels. */
 const CATALOGUES: Record<ShopSlot, readonly { id: string; label: string }[]> = {
   outfit: OUTFITS,
   outfitColor: OUTFIT_COLORS,
@@ -242,7 +248,8 @@ export function itemLabel(item: ShopItem): string {
   return CATALOGUES[item.slot].find((o) => o.id === item.id)?.label ?? item.id;
 }
 
-/** The look with the item put on, when it's a real option for its slot. */
+/** The look with the item put on, when it's a real option for its slot.
+ * Jewelry parts are worn through the jewelry counter, so they change nothing here. */
 export function wearItem(look: Look, item: ShopItem): Look {
   switch (item.slot) {
     case "outfit": {
@@ -273,6 +280,7 @@ export function wearItem(look: Look, item: ShopItem): Look {
       return o ? { ...look, shadow: o.id } : look;
     }
     case "piercing":
+      // a shop piercing is worn at the nose; the closet places it elsewhere
       return pierce(look, "nose", item.id);
     case "shoes":
       return isShoe(item.id) ? { ...look, shoes: item.id } : look;
@@ -328,6 +336,7 @@ export function buyItem(
   return { ok: true, state: { coins, wardrobe: [...state.wardrobe, id] } };
 }
 
+/** Dev-only override set by `unlockAllShoes`. */
 let anyShoe = false;
 
 /** Dev builds only (client/main.tsx): counts every shoe as owned, so any pair

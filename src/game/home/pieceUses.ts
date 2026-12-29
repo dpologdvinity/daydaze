@@ -9,8 +9,10 @@ import type { HomeSave } from "./home.ts";
 /** What using a piece does: flip a light or screen, take a snack, cook, wash up. */
 export type UseKind = "switch" | "snack" | "meal" | "wash";
 
+/** The use a piece has when tapped. */
 export type PieceUse = { kind: UseKind };
 
+/** Shared by every light or screen. */
 const SWITCH: PieceUse = { kind: "switch" };
 
 /** The pieces that do something when tapped, by catalog id. */
@@ -34,14 +36,18 @@ export function pieceKey(item: Furniture): string {
   return `${item.id}@${item.cell[0]},${item.cell[1]}`;
 }
 
-/** The pieces switched off after flipping `key`: off becomes on and the other
- * way round. Everything starts on. */
+/**
+ * The pieces switched off after flipping `key`: off becomes on and the other
+ * way round. Everything starts on. Returns a new array.
+ */
 export function toggled(off: readonly string[], key: string): string[] {
   return off.includes(key) ? off.filter((k) => k !== key) : [...off, key];
 }
 
-/** Whether someone may use things in this home: its owner always, a guest
- * only when the owner's setting lets them. */
+/**
+ * Whether someone may use things in this home: its owner always, a guest only
+ * when the owner's setting (`home.guests`) is "use".
+ */
 export function mayUse(home: HomeSave, isOwner: boolean): boolean {
   return isOwner || home.guests === "use";
 }

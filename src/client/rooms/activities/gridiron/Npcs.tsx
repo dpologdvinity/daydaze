@@ -9,11 +9,13 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: the venue key picks the gridiron lines. */
 const CONTEXT: DialogueContext = {
   venue: "gridiron",
   neighborhood: "fairground",
 };
 
+/** Dez, the snack seller. */
 const VENDOR_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "top-knot",
@@ -42,6 +44,7 @@ const SQUAD: readonly { look: Look; z: number }[] = (
     outfitColor: "#ff2f9a",
     shadow: "#ff2f9a",
   },
+  // spaced 1.6 m apart down the sideline, starting at z = -4 (north)
   z: -4 + i * 1.6,
 }));
 
@@ -61,11 +64,11 @@ const TEAM: readonly Look[] = (
   shadow: "#ffb02e",
 }));
 
-// the squad works the crowd: a routine, a cheer and a clap in turn
+// the squad works (the cycle repeats if there are more dancers than moves) the crowd: a routine, a cheer and a clap in turn
 const SQUAD_MOVES = ["raise-the-roof", "cheer", "clap", "kick-step"] as const;
 
-/** The sideline: the cheer squad dancing, the team by the bench and a snack
- * seller at the gate. */
+/** The sideline: the cheer squad on the west sideline facing the field, the team
+ * by the east bench facing back across it, and a snack seller on the west side. */
 export function GridironNpcs(): JSX.Element {
   return (
     <>

@@ -27,7 +27,7 @@ export const PLAZA_CENTER: Vec2 = [
   (LITTLE_MANILA_PLAZA.z0 + LITTLE_MANILA_PLAZA.z1) / 2,
 ];
 
-/** Center of the performance nook under the mango-leaf bandstand. */
+/** Center (x, z) and radius `r` (all meters) of the performance nook under the mango-leaf bandstand. */
 export const PLAZA_NOOK = { x: -204, z: 29, r: 3.1 } as const;
 
 /** Position of the capiz luminaire beside the gathering forecourt. */
@@ -113,7 +113,8 @@ export const PLAZA_POLE_BLOCKERS: readonly (readonly Vec2[])[] =
     [x - PLAZA_POLE_HALF, z + PLAZA_POLE_HALF],
   ]);
 
-/** One overhead festival string connecting two corner poles. */
+/** One overhead festival string connecting two corner poles. `y` is the
+ * height of both ends in meters; `sag` is how far (m) it dips at the middle. */
 export type PlazaString = {
   from: Vec2;
   to: Vec2;
@@ -121,6 +122,7 @@ export type PlazaString = {
   sag: number;
 };
 
+/** String height (m, below the 4.6 m pole tops) and mid-span dip (m). */
 const STRING_Y = PLAZA_Y + 4.35;
 const STRING_SAG = 0.65;
 
@@ -132,7 +134,8 @@ export const PLAZA_STRINGS: readonly PlazaString[] = [
   { from: PLAZA_POLES[2], to: PLAZA_POLES[3], y: STRING_Y, sag: STRING_SAG },
 ];
 
-/** One hanging capiz lantern along a perimeter string. */
+/** One hanging capiz lantern along a perimeter string: world position in
+ * meters and a sway phase offset in radians. */
 export type PlazaLantern = {
   x: number;
   y: number;
@@ -140,9 +143,11 @@ export type PlazaLantern = {
   phase: number;
 };
 
+/** Target meters between lanterns along a string. */
 const LANTERN_GAP = 2.2;
 
-/** Deterministically spaced capiz lanterns hanging along the perimeter strings. */
+/** Deterministically spaced capiz lanterns hanging along the perimeter
+ * strings (none on the poles themselves); each hangs lower where the string sags. */
 export const PLAZA_LANTERNS: readonly PlazaLantern[] = PLAZA_STRINGS.flatMap(
   (s, si) => {
     const length = Math.hypot(s.to[0] - s.from[0], s.to[1] - s.from[1]);
@@ -162,7 +167,9 @@ export const PLAZA_LANTERNS: readonly PlazaLantern[] = PLAZA_STRINGS.flatMap(
 /** Acoustic stage prop parked neatly along the back arc of the bandstand nook. */
 export type StageProp = {
   kind: "drum" | "stand";
+  /** World [x, z] in meters. */
   at: Vec2;
+  /** Radians; 0 faces +z (south), PI faces north (same convention as `yawToward`). */
   yaw: number;
   scale: number;
 };

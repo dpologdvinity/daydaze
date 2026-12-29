@@ -77,8 +77,10 @@ export const STONES = [
 
 /**
  * Every piece. `stone` marks pieces whose look changes with the stone
- * choice; the rest ignore it. Order within a kind is the code order (append
- * only).
+ * choice (true), pieces whose fabric takes the stone choice as its color
+ * ("color"), and pieces that ignore it (false). `thumbnail` marks imported
+ * models that have a rendered picker tile. Order within a kind is the code
+ * order (append only), since a code stores the piece's place in its kind.
  */
 export const JEWELRY = [
   // earlobes
@@ -360,7 +362,7 @@ export type Worn = {
   metal: string;
   stone: string;
 };
-/** Every slot's piece, or null when it's empty. */
+/** Every slot's piece, or null when it's empty. A custom RGB `#rrggbb` stands in for a metal or stone id. */
 export type Jewelry = Record<JewelrySlot, Worn | null>;
 
 /** Every slot empty. */
@@ -389,6 +391,7 @@ export function piecesFor(kind: JewelryKind): (typeof JEWELRY)[number][] {
   return JEWELRY.filter((p) => p.kind === kind);
 }
 
+/** One base-36 digit of the jewelry code. */
 const digit = (i: number): string => i.toString(36);
 
 /** Packs jewelry into its code (empty when nothing is worn). */
@@ -540,6 +543,7 @@ export const JEWELRY_SIDES = [
   { id: "left", label: "Left" },
   { id: "right", label: "Right" },
 ] as const;
+/** One of JEWELRY_SIDES' ids. */
 export type JewelrySide = (typeof JEWELRY_SIDES)[number]["id"];
 
 /** The slots of a group a pick goes to (a single slot ignores the side). */
@@ -561,8 +565,9 @@ export function wearIn(
   return slots.reduce((acc, slot) => wearPiece(acc, slot, worn), j);
 }
 
-// What strangers can wear, indexed by a roll: a few studs and hoops, a chain
+// The tables below are what strangers can wear, indexed by a roll: a few studs and hoops, a chain
 // and a watch; null rolls leave the spot bare so most strangers wear little.
+/** Ear pieces strangers may wear; a null roll leaves the lobes bare. */
 const SEEDED_EARS: readonly (JewelryPiece | null)[] = [
   null,
   null,

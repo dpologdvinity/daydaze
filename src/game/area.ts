@@ -35,6 +35,7 @@ export function areaOf(room: RoomDefinition): WalkArea {
   return room.id === "city" ? CITY_AREA : roomArea(room);
 }
 
+/** Squared distance, so nearest-point searches skip the square root. */
 function distanceSq(a: Vec2, b: Vec2): number {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 }
@@ -58,13 +59,17 @@ export function clampToArea(area: WalkArea, p: Vec2): Vec2 {
 // Blockers are bucketed on an 8 m grid, so a point only tests the few
 // footprints near it instead of every footprint in the city.
 const BUCKET = 8;
+/** Bucket key (see `bucketKey`) to the indices of blockers touching it. */
 type BlockerIndex = Map<number, number[]>;
+/** One index per blocker list; weak keys let a discarded room's index go. */
 const indexes = new WeakMap<readonly (readonly Vec2[])[], BlockerIndex>();
 
+/** Packs a grid cell into one number; the large prime keeps cells distinct. */
 function bucketKey(ix: number, iz: number): number {
   return ix * 1_000_003 + iz;
 }
 
+/** The bucket index for a blocker list, built once and then cached. */
 function indexOf(blockers: readonly (readonly Vec2[])[]): BlockerIndex {
   const cached = indexes.get(blockers);
   if (cached) return cached;

@@ -1,12 +1,22 @@
-// Handwritten lines for bar regulars, the barflies who know your name; venue-
-// tagged entries are mostly the Violet Hour. Read through `pickLine`, never
-// directly.
+// Handwritten lines for bar regulars, the barflies who know your name. Venue-
+// tagged entries cover the Violet Hour, Velvet Room, Skylark rooftop bar, the
+// speakeasy back room, the video store, the Green Haze lounge, Orbit 9 (from
+// orbit.ts) and the fairground neighborhood. Registered as the `regular` role
+// in index.ts. Read through `pickLine`, never directly.
+//
+// Age gating: lines tagged `tier: "adult"` (alcohol, smoking and weed talk, all
+// of Green Haze) show only on 18+ servers; `tier: "teen"` lines are the
+// mocktail versions for 13+. Untagged lines show on both.
 
 import type { RoleBank } from "./types.ts";
 import { orbitRegular } from "./orbit.ts";
 import { regularNightLines } from "./eventNights.ts";
 import { regularNightLines2 } from "./eventNights2.ts";
 
+// Bank for the regular role. The weekly-night lines are spread first (the
+// `event-y2k-night`, `event-latin-night`, `event-chiptune-night` and
+// `event-pride-night` keys below are separate from them). Heavily weighted
+// lines (6, or 8 for Green Haze) make the venue's own talk dominate there.
 export const regularBank: RoleBank = {
   ...regularNightLines,
   ...regularNightLines2,

@@ -22,7 +22,11 @@ export function spare(
   return ownedCount(stash, id) - placed.filter((f) => f.id === id).length;
 }
 
-/** `placeFurniture`, but only for a piece that is spare in the stash. */
+/**
+ * `placeFurniture`, but only for a piece that is spare in the stash. Returns
+ * the new layout, or null when none is spare or the cell, rotation or variant
+ * is rejected by `placeFurniture`.
+ */
 export function placeOwned(
   stash: Stash,
   placed: readonly Furniture[],

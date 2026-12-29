@@ -1,4 +1,6 @@
 // The city's New York date, with an optional preview date, refreshed while playing.
+// The date picks the seasonal dressings (game/city/weather/season.ts); this file
+// supplies the client clock, the `?date=YYYY-MM-DD` flag and a dev-panel override.
 import { useEffect, useState } from "react";
 import {
   dressings,

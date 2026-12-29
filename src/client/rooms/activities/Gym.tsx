@@ -1,5 +1,8 @@
 // The Gym room: vault, bars, beam and trampoline with judges and a crowd,
-// scored by `game/minigames/gymnastics.ts`.
+// scored by `src/game/minigames/gymnastics.ts`. Layout (floor bounds, beam,
+// bars, vault, trampoline, judges) is `src/game/venues/outdoors/gym.ts`; the
+// session is `./gym/session.ts`. Frame: x east, z south; the judges and the
+// scoreboard are at the north (-z) wall, the benches by the door in the south.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -31,7 +34,8 @@ import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, plant, poster } from "../shared/details.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
-// a felt spring floor, suede beam, vinyl pads, rubber mats, painted block
+// a felt spring floor, suede beam, vinyl pads, rubber mats, painted block;
+// shared materials (never disposed). The felt's normal map repeats 8 x 8.
 const FELT_PILE = groundMaps("carpet").normalMap;
 FELT_PILE.repeat.set(8, 8);
 const SPRING_FELT = new THREE.MeshStandardMaterial({
@@ -55,10 +59,12 @@ const BLOCK = surface("painted_brick", {
   color: "#fff8ee",
   roughness: 0.9,
 });
+/** The judges' table. */
 const DESK = surface("wood_veneer", { scale: 1.5, color: "#8a5a4a" });
 
-/** Rubber landing mats under the apparatus, chalk bowls, crash pads,
- * banners and plants. */
+/** Rubber landing mats under the beam, bars and vault, folded crash pads,
+ * chalk bowls, the judges' table, banners and plants, batched into one
+ * group. */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -107,11 +113,15 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Sparkles } from "../shared/Sparkles.tsx";
 import { crowd, Stands, type Bank } from "../shared/Stands.tsx";
 
+/** The gym's hot pink: sign, pads, vinyl and the scoreboard accent. */
 const PINK = "#ff4fb3";
+/** Floor width (x), depth (z) and center z, in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
+/** Wall height in meters. */
 const HEIGHT = 8;
+/** One stand bank of four rows down each side, facing the floor. */
 const BANKS: readonly Bank[] = [
   { at: [-10.6, 0.4], yaw: Math.PI / 2, length: 12, rows: 4 },
   { at: [10.6, 0.4], yaw: -Math.PI / 2, length: 12, rows: 4 },
@@ -124,6 +134,7 @@ const PATH: readonly [number, number][] = [
   [SPRING.x - 3, SPRING.z - 3],
 ];
 
+/** The trampolinist's look. */
 const JUMPER: Look = {
   skin: "#94603f",
   hairStyle: "top-knot",
@@ -134,6 +145,7 @@ const JUMPER: Look = {
   outfitColor: "#9b5cff",
   shadow: "#7b4dff",
 };
+/** The three judges share this look (seeds make them differ). */
 const JUDGE: Look = {
   skin: "#e6b48e",
   hairStyle: "bob",
@@ -145,7 +157,8 @@ const JUDGE: Look = {
   shadow: "#8a5a3c",
 };
 
-/** A gymnast bouncing on the trampoline, a full twist at every top. */
+/** A gymnast bouncing on the trampoline, a full twist at every top: a bounce
+ * every 1.1 s rising 2.2 m, still under reduced motion. */
 function Trampolinist() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
@@ -174,7 +187,8 @@ function Trampolinist() {
   );
 }
 
-/** The apparatus: balance beam, uneven bars and the vault table. */
+/** The apparatus: balance beam (at 1.25 m), uneven bars (rails at 1.7 and
+ * 2.5 m) and the vault table. */
 function Apparatus() {
   const chrome = (
     <meshStandardMaterial color="#e8e8f0" metalness={0.9} roughness={0.25} />
@@ -224,7 +238,8 @@ function Apparatus() {
   );
 }
 
-/** The judges at their table, the score shown on the board over them. */
+/** The judges at their table, the score shown on the board over them (the
+ * best score while idle, then the routine's judged score to three places). */
 function Judges() {
   const s = gym.use();
   const best = prizeDesk.use().bests.gymnastics;
@@ -254,12 +269,15 @@ function Judges() {
 }
 
 /** Your routine: you run the floor's diagonals and flip at every element
- * you stick (a stumble when you miss), the camera wheeling round. */
+ * you stick (a stumble when you miss), the camera wheeling round. Drives
+ * the session clock, takes the player's seat for the animation and releases
+ * it all on unmount. Renders nothing itself. */
 function Routine({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
+  // the last element whose stuck-landing cheer already played
   const cheered = useRef(-1);
 
   useEffect(
@@ -290,7 +308,8 @@ function Routine({ player }: { player: Player }) {
     const [bx, bz] = PATH[(i + 1) % PATH.length];
     const x = ax + (bx - ax) * leg;
     const z = az + (bz - az) * leg;
-    // the last 0.7 s of each leg is the element itself: a flip if stuck
+    // the last 35% of each leg is the element itself: a flip if stuck, a
+    // stumble (no flip) otherwise
     const mark = s.routine.marks[i];
     const air = Math.max(0, (leg - 0.65) / 0.35);
     const flips = s.phase === "routine" && mark && mark !== "miss" && !calm;
@@ -323,6 +342,8 @@ function Routine({ player }: { player: Player }) {
  * trampoline (with a gymnast twisting at every top) down the other, the
  * judges at their table under the scoreboard, and fans in the stands.
  * Perform the floor routine: tumble the diagonals and stick each element.
+ * `onPick` is the floor-click handler; `player` is moved along the routine
+ * while it runs.
  */
 export function Gym({
   onPick,
@@ -335,6 +356,7 @@ export function Gym({
   const dressing = useMemo(buildDressing, []);
   const fitout = useMemo(buildGym, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
+  // six crates in two stacked layers around the CRATES zone's center
   const crates = useMemo(() => {
     const cx = (CRATES.x0 + CRATES.x1) / 2;
     const cz = (CRATES.z0 + CRATES.z1) / 2;
@@ -399,6 +421,7 @@ export function Gym({
         />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
+      {/* the north wall and the two side walls, beyond the stands */}
       {[
         [0, HEIGHT / 2, FLOOR_BOUNDS.z0 - 2.6, W + 10, HEIGHT, 0.2],
         [FLOOR_BOUNDS.x0 - 5, HEIGHT / 2, CZ, 0.2, HEIGHT, D],

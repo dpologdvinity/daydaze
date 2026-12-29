@@ -32,10 +32,13 @@ export const SEATED_HOLDS = [
   "sit-elbows",
 ] as const;
 
+/** What every placement has. */
 type Placed = {
+  /** Room-local x, z in meters. */
   at: Vec2;
   /** Yaw in radians: 0 faces +z (south, toward the camera), PI faces north. */
   rot: number;
+  /** Picks her face and body; also offsets her idle shifts (folkHoldAt). */
   seed: number;
   /** A curated outfit for poses where garment fit matters. */
   look?: Look;
@@ -55,12 +58,16 @@ export type SeatedFolk = Placed & {
   seat: number;
 };
 
+/** One placed background person: standing or seated. */
 export type Folk = StandingFolk | SeatedFolk;
 
+/** Seat heights (m) for the placements below: a bar stool, a bench or sofa. */
 const STOOL = 0.8;
 const BENCH = 0.45;
 
-/** One pair on the plaza's north side. The other benches remain available. */
+// The two looks for the pair on the plaza bench; index i matches SQUARE_FOLK[i].
+// (They sit on the bench on the plaza's north side, toward -z; the other
+// benches stay free.)
 // Fitted wardrobe presets keep the seated knees and shoes clear in the close
 // plaza view. These two neighbors have distinct everyday colors and silhouettes.
 const squareLooks: readonly Look[] = [
@@ -93,6 +100,8 @@ const squareLooks: readonly Look[] = [
   },
 ];
 const squareBench = SQUARE_BENCHES[2];
+/** Two friends on the north-side plaza bench, one half a meter either side of
+ * its center along the bench, each turned a little toward the other. */
 export const SQUARE_FOLK: readonly Folk[] = [-0.5, 0.5].map(
   (along, i): Folk => ({
     at: [
@@ -107,6 +116,7 @@ export const SQUARE_FOLK: readonly Folk[] = [-0.5, 0.5].map(
   }),
 );
 
+/** Whether (x, z) is within 24 m of the bench pair (so they are worth drawing). */
 export function squareFolkNear(x: number, z: number): boolean {
   return Math.hypot(x - squareBench.at[0], z - squareBench.at[1]) <= 24;
 }
@@ -129,6 +139,8 @@ export function folkHoldAt(f: Folk, time: number): string | undefined {
     : undefined;
 }
 
+/** Venue folk per room (`at` is room-local x, z in meters). The city room
+ * holds the plaza pair; the rest sit or stand inside their venues. */
 export const VENUE_FOLK: Partial<Record<RoomId, readonly Folk[]>> = {
   city: SQUARE_FOLK,
   "back-room": [

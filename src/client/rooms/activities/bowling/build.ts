@@ -3,7 +3,8 @@
 // ceiling with blacklight tubes, lane-number plates over the pin decks, a
 // shoe-rental sign and a till on the counter, a league board, an exit and
 // floor wear. The patterned concourse carpet is `bowlCarpet`. The south side
-// stays open for the camera.
+// has no wall, so the camera can see in. Added to the caller's Kit (room
+// meters; +x east, +z south; the pins are north, at -z).
 
 import * as THREE from "three";
 import {
@@ -24,14 +25,24 @@ import {
 import { boardSign, exitSign, WALL_YAW } from "../../real/bar.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
+/** Half the room's width: the side walls stand at x = +/-6. */
 export const X = 6;
+/** The room's south edge (z), where the open front is; Bowling.tsx builds the walls and floor to it. */
 export const FRONT = 10.4;
+/** Ceiling height in meters. */
 export const CEILING_Y = 4.2;
+/** The north end of the ceiling: 1.2 m behind the pit end. */
 const BACK = PIT_END_Z - 1.2;
+/** The ceiling's middle z. */
 const ZC = (FRONT + BACK) / 2;
+/** Blacklight tube color: violet pushed past 1 so it blooms. */
 const UV = hdr("#a88aff", 1.9);
 
-/** The concourse carpet for `Floor`'s `map`: dark, with confetti shapes. */
+/**
+ * The concourse carpet for `Floor`'s `map`: a 256 px dark tile of 40 confetti
+ * shapes (circles, triangles, bars) from a fixed-seed generator, tiled once
+ * per 2.4 m over `width` by `depth` meters. The caller owns the texture.
+ */
 export function bowlCarpet(width: number, depth: number) {
   const t = canvasTex(256, 256, (ctx) => {
     ctx.fillStyle = "#14102a";
@@ -71,7 +82,7 @@ export function bowlCarpet(width: number, depth: number) {
   return t;
 }
 
-/** Adds the dressing to `kit`. */
+/** Adds the dressing to `kit` (the caller builds it). */
 export function buildBowl(kit: Kit) {
   kit.piece(
     "matte",
@@ -80,6 +91,7 @@ export function buildBowl(kit: Kit) {
     [0, CEILING_Y, ZC],
     [2 * X, 1, FRONT - BACK],
   );
+  // (the tubes run the room's length, along z)
   // blacklight tubes down the room, flat to the ceiling, and a duct
   for (const x of [-4.4, -2.2, 0, 2.2, 4.4])
     kit.piece(

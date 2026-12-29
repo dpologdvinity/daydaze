@@ -1,6 +1,7 @@
-// Merges the street pieces in view (src/game/city/street/streetPieces.ts) into one
-// geometry per material, so the whole street dressing is two draw calls
-// however many crosswalks, manholes and corners are loaded. Each piece's
+// Merges the street pieces in view (src/game/city/street/streetPieces.ts) into
+// one geometry per material (paint decals, solids), so the whole street
+// dressing is two draw calls however many crosswalks, manholes and corners are
+// loaded. `StreetPieces.tsx` is the caller; it loads the kit model. Each piece's
 // vertices are copied out of the kit model, turned, stretched and moved to its
 // spot; CityScene hands over a new list every time the player has walked far
 // enough to reload the plan, which is when this runs (never per frame).
@@ -38,10 +39,15 @@ export const PIECE_HEIGHT: Readonly<Record<StreetKind, number>> = {
   bollard: 0.14,
 };
 
+/** Type guard: whether a kit mesh name is a known street piece kind. */
 const isKind = (name: string): name is StreetKind =>
   STREET_KINDS.some((kind) => kind === name);
 
-/** The kit's pieces by name, read from the loaded scene. */
+/**
+ * The kit's pieces by name, read from the loaded scene: a mesh named for a
+ * `StreetKind` is kept; others, and meshes without normals or an index, are
+ * skipped.
+ */
 export function pieceModels(
   scene: THREE.Object3D,
 ): Map<StreetKind, PieceModel> {
@@ -74,6 +80,7 @@ export function pieceModels(
   return models;
 }
 
+// scratch objects: this runs on a plan reload (not per frame) but reuses them anyway
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
@@ -85,7 +92,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 /**
  * The pieces of the listed kinds as one geometry (positions, normals and,
  * for paint, atlas coordinates; for solids, vertex colors), or null when
- * there are none.
+ * there are none. Each piece is turned by its `yaw` about Y, stretched `sx`
+ * by `sz` (Y stays 1) and moved to (x, `PIECE_HEIGHT`, z).
  */
 export function mergePieces(
   pieces: readonly StreetPiece[],

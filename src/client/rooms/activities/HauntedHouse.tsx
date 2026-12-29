@@ -3,7 +3,10 @@
 // drifting ghosts and the escape-room set. The walls, floor paint, signs and
 // light pools are one merged Kit (./hauntedhouse/build.ts); the gothic bed,
 // cabinet, commode, statue, dead tree, rocking chair and lantern are Poly
-// Haven models. Positions come from src/game/rooms.ts, so the route is as it was.
+// Haven models. Positions come from `src/game/rooms.ts` (`HAUNTED_WALLS`), so
+// the route is as it was. The escape-room puzzle is `./haunted/EscapeSet.tsx`.
+// Frame: the house is 14 x 12 m (x +-7, z +-6, +z south); the route winds
+// between the inner walls.
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -21,8 +24,11 @@ import { buildHaunt } from "./hauntedhouse/build.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { hdr } from "../shared/materials.ts";
 
+/** Number of sheet ghosts (one instanced mesh). */
 const GHOSTS = 7;
+/** The up axis, for turning each ghost. */
 const Y = new THREE.Vector3(0, 1, 0);
+/** Portrait frames with glowing red eyes, hung on the outer walls. */
 const PORTRAITS: readonly [number, number, number, number][] = [
   // x, y, z, yaw: frames on the outer walls, eyes that glow
   [-6.9, 1.9, -4.5, Math.PI / 2],
@@ -31,6 +37,7 @@ const PORTRAITS: readonly [number, number, number, number][] = [
   [2, 1.9, -5.9, 0],
 ];
 
+// Scratch objects reused every frame so `useFrame` allocates nothing.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -38,7 +45,8 @@ const scratch = {
   s: new THREE.Vector3(1, 1, 1),
 };
 
-/** A sheet ghost: a rounded dome over a ragged skirt, one geometry. */
+/** A sheet ghost: a rounded dome over a smooth flared skirt, one lathed
+ * geometry about 1.2 m tall and 0.84 m across at the hem. */
 function ghostGeometry() {
   const pts: THREE.Vector2[] = [];
   for (let i = 0; i <= 12; i++) {
@@ -52,7 +60,8 @@ function ghostGeometry() {
 /**
  * The Haunted House: dark rooms joined by gaps in the walls, sheet ghosts
  * drifting through them, portraits whose eyes glow, candles that gutter and
- * a cold blue glow at the back. Spooky, never gory: no zombies.
+ * a cold blue glow at the back. Spooky, never gory: no zombies. `onPick` is
+ * the floor-click handler; `player` goes to the escape-room set.
  */
 export function HauntedHouse({
   onPick,
@@ -63,10 +72,13 @@ export function HauntedHouse({
 }) {
   const calm = useReducedMotion();
   const ghosts = useRef<THREE.InstancedMesh>(null);
+  // lights whose intensity is animated in place each frame
   const candle = useRef<THREE.PointLight>(null);
   const strobe = useRef<THREE.PointLight>(null);
   const ghost = useMemo(ghostGeometry, []);
-  // the outer walls and the inner ones that make the route wind
+  // the outer walls and the inner ones that make the route wind: each
+  // `HAUNTED_WALLS` polygon is reduced to its bounding box (center and size)
+  // and everything is built as one merged Kit. Not disposed on unmount.
   const room = useMemo(() => {
     const inner = HAUNTED_WALLS.map((w) => {
       const xs = w.map(([x]) => x);
@@ -119,6 +131,7 @@ export function HauntedHouse({
   });
   return (
     <>
+      {/* the escape-room puzzle set (its own lights and props) */}
       <EscapeSet player={player} />
       <color attach="background" args={["#050208"]} />
       <fog attach="fog" args={["#0a0414", 6, 24]} />
@@ -245,6 +258,8 @@ export function HauntedHouse({
           position={[3.5, 0, -4.9]}
         />
       </Suspense>
+      {/* three candle stubs on the commode (the warm point light at the same
+          spot makes them gutter) */}
       {[-0.3, 0, 0.3].map((dx) => (
         <mesh key={dx} position={[-4.5 + dx, 0.95, 3.6]}>
           <cylinderGeometry args={[0.04, 0.04, 0.3 - Math.abs(dx) * 0.3, 8]} />

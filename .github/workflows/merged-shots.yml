@@ -7,11 +7,20 @@ name: merged-shots
 # no screenshot run is logged and skipped. Run it by hand with a PR number to
 # backfill or redo one: it replaces that PR's folder.
 # Merges made by auto-merge (GITHUB_TOKEN) start no pull_request_target run,
-# which is how most PRs land, so a sweep (every 10 minutes when GitHub keeps
-# its schedule, and after every `ci` run) publishes the PRs merged in the last
+# which is how most PRs land, so a sweep (hourly when GitHub keeps its schedule,
+# and after every `ci` run) publishes the PRs merged in the last
 # 3 hours that have no folder yet (like main-runs.yml).
 # pull_request_target gives the job the secret on merge; it checks out only
 # scripts/ from main and never runs the PR's code, only downloads its images.
+#
+# Required check: no (it runs after the merge).
+# Secrets: ARTIFACTS_TOKEN (a PAT with write access to daydaze-artifacts, the only
+#   place the job can push). GITHUB_TOKEN is read-only except `pull-requests: write`
+#   for the gallery comment on the merged PR. Fork PRs are skipped everywhere
+#   (`head.repo.full_name` check below, `isCrossRepository` in the sweep).
+# Concurrency: one publish at a time so pushes to the artifacts repo never race.
+# Related: pr-screenshots.yml and screenshots.yml produce the shots,
+#   archive-sweep.yml keeps the raw artifacts, docs/agents/README.md.
 on:
   pull_request_target:
     branches: [main]
@@ -39,6 +48,8 @@ concurrency:
 permissions: {}
 jobs:
   publish:
+    # a closed-but-unmerged PR and fork PRs skip; every other trigger (sweep,
+    # ci finishing, manual) always runs
     if: >-
       github.event_name != 'pull_request_target' ||
       (github.event.pull_request.merged &&
@@ -67,6 +78,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ inputs.pr || github.event.pull_request.number }}
         run: |
+          # sweep: any same-repo PR merged in the last 3 hours (10800 s) that has no
+          # folder yet; a merge or manual event publishes just the one PR
           if [[ "$EVENT" == schedule || "$EVENT" == workflow_run ]]; then
             export SKIP_PUBLISHED=true
             prs=$(gh pr list --state merged --base main --limit 40 --json number,mergedAt,isCrossRepository \
@@ -74,6 +87,7 @@ jobs:
           else
             prs=$PR
           fi
+          # keep going after one PR fails, but make the run red at the end
           status=0
           for pr in $prs; do
             bash scripts/shots/merged-shots.sh "$pr" || status=1

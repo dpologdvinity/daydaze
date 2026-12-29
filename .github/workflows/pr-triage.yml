@@ -4,6 +4,18 @@
 # - Updates mergeable PRs whose `PR screenshots` `pick` job was cancelled
 #   (leaving `screenshot-review` failed), capped at 3 per run to avoid
 #   flooding the runner queue.
+#
+# Required check: no. Trigger: hourly at :23 and manual; the job runs only on main
+#   (`if:` below), so dispatching it from a branch does nothing.
+# Concurrency: one triage at a time, never cancelled.
+# Secrets: LANDER_TOKEN (the owner's lander account PAT). The branch update and the
+#   workflow rerun must be made by a person-like token, because pushes and reruns by
+#   GITHUB_TOKEN start no new workflow runs. Every other call uses GITHUB_TOKEN.
+# Permissions: see the block below. No PR code is checked out or run; the PR data
+#   (branch names, comment text) is only read through the API and written back as
+#   JSON, never interpolated into a shell command.
+# Related: automerge.yml (arms the merge), pr-screenshots.yml (the `pick` job whose
+#   cancellation this repairs), docs/agents/README.md ("First ten minutes of a PR").
 name: PR triage
 on:
   schedule:
@@ -14,6 +26,10 @@ concurrency:
   group: pr-triage
   cancel-in-progress: false
 
+# pull-requests: write posts and deletes the conflict comment; checks: read lets
+# the GraphQL status rollup show check runs. (contents: write and actions: write are
+# broader than the GITHUB_TOKEN calls need, because the update-branch and rerun
+# calls use LANDER_TOKEN; see the issue filed for it.)
 permissions:
   contents: write
   pull-requests: write
@@ -32,12 +48,16 @@ jobs:
           LANDER_TOKEN: ${{ secrets.LANDER_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
+          # the whole script is plain Node (no dependencies) reading from `gh`; the
+          # quoted heredoc stops the shell from touching the ${...} template strings
           node - <<'EOF'
           "use strict";
 
           const { execFileSync } = require("node:child_process");
 
+          // Hidden first line of the conflict comment: how a later run finds it.
           const MARKER = "<!-- pr-triage-conflict -->";
+          // Branch updates (and reruns) per run; each one starts a full CI run.
           const MAX_UPDATES = 3;
           const repo = process.env.GH_REPO || "";
           const [owner, name] = repo.split("/");
@@ -45,6 +65,9 @@ jobs:
             throw new Error(`Invalid GH_REPO: ${repo}`);
           }
 
+          // One page of open PRs against main: mergeable state, the last 100 comments
+          // (to find the marker comment) and the head commit's check runs, with the
+          // workflow each belongs to.
           const QUERY = `query($owner: String!, $name: String!, $after: String) {
             repository(owner: $owner, name: $name) {
               pullRequests(states: OPEN, baseRefName: "main", first: 30, after: $after) {
@@ -98,6 +121,8 @@ jobs:
             }
           }`;
 
+          // Runs `gh` and returns stdout. Read-only API calls (no --method) retry twice
+          // with a growing pause; writes are tried once so they cannot double-apply.
           function gh(args, { input, env } = {}) {
             const attempts = args[0] === "api" && !args.includes("--method") ? 3 : 1;
             for (let attempt = 1; ; attempt++) {
@@ -120,6 +145,7 @@ jobs:
             }
           }
 
+          // The head commit's check runs beyond the first 100 (a PR with many shards).
           function allContexts(pr, connection) {
             const contexts = [...(connection?.nodes || [])];
             let page = connection?.pageInfo;
@@ -172,6 +198,7 @@ jobs:
             return contexts;
           }
 
+          // Pages through every open PR against main, 30 at a time.
           function fetchOpenPrs() {
             const prs = [];
             let after = null;
@@ -197,6 +224,8 @@ jobs:
             return prs;
           }
 
+          // Conflict comments this workflow posted. Falls back to the REST list when
+          // the PR has more than 100 comments, so a marker is never missed.
           function findMarkerComments(pr) {
             let comments;
             if (pr.comments?.pageInfo?.hasPreviousPage) {
@@ -225,6 +254,7 @@ jobs:
             );
           }
 
+          // Newest matching check run (highest id), since a rerun adds a new run.
           function latestCheckRun(contexts, predicate) {
             const matches = contexts
               .filter((c) => c?.__typename === "CheckRun" && predicate(c))
@@ -232,15 +262,19 @@ jobs:
             return matches[0] || null;
           }
 
+          // drafts are skipped: the conflict nag and the repair are for ready PRs only
           const prs = fetchOpenPrs().filter((pr) => pr && !pr.isDraft);
           console.log(`Found ${prs.length} open non-draft PR(s).`);
 
+          // updated counts update attempts against MAX_UPDATES; one PR's error is logged
+          // and the loop continues, then the run fails at the end if any occurred
           let updated = 0;
           let failures = 0;
           for (const pr of prs) {
             try {
               const markerComments = findMarkerComments(pr);
 
+              // Conflicts: keep exactly one up-to-date marker comment, drop duplicates.
               if (pr.mergeable === "CONFLICTING") {
                 const body = [
                   MARKER,
@@ -293,11 +327,13 @@ jobs:
                 continue;
               }
 
+              // GitHub reports UNKNOWN while it computes mergeability; retry next hour
               if (pr.mergeable !== "MERGEABLE") {
                 console.log(`#${pr.number}: mergeable=${pr.mergeable}; skipping.`);
                 continue;
               }
 
+              // Mergeable again: remove the stale conflict comment(s)
               for (const comment of markerComments) {
                 gh([
                   "api",
@@ -310,10 +346,13 @@ jobs:
                 );
               }
 
+              // Only trust the check data if it belongs to the head the PR has now
               const headCommit = pr.commits?.nodes?.[0]?.commit;
               if (!headCommit || headCommit.oid !== pr.headRefOid) continue;
               const contexts = allContexts(pr, headCommit.statusCheckRollup?.contexts);
 
+              // The failure pattern to repair: `pick` was cancelled (superseded by a
+              // newer run) so `screenshot-review` was left failed with no run to fix it.
               const pickRun = latestCheckRun(
                 contexts,
                 (c) =>
@@ -341,6 +380,7 @@ jobs:
                   );
                   continue;
                 }
+                // expected_head_sha makes GitHub refuse if the PR moved since we read it
                 const updateToken = process.env.LANDER_TOKEN;
                 if (!updateToken)
                   throw new Error(
@@ -367,6 +407,8 @@ jobs:
                   );
                 } catch (err) {
                   const msg = err instanceof Error ? err.message : String(err);
+                  // Already up to date with main: an update would be a no-op, so rerun the
+                  // cancelled workflow instead. Any other error is real.
                   if (!/no new commits|already up.to.date|not behind/i.test(msg))
                     throw err;
                   const current = gh([

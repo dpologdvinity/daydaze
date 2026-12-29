@@ -5,7 +5,8 @@
 // cabinets in the north-east corner, a snack bar along the east wall under
 // warm 2700 K pendants, and steel legs under the benches. The maple oval,
 // padded rail, LED floor, mirror ball, DJ booth and rental counter are
-// RollerRink.tsx's. Built once in `useMemo`.
+// RollerRink.tsx's. Built once in `useMemo`. Room meters; +x east, +z south
+// (the DJ, rules board and arcade are north; the benches and exit south).
 
 import * as THREE from "three";
 import {
@@ -27,16 +28,19 @@ import {
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
-/** Floor to ceiling. */
+/** Floor to ceiling in meters (exported for RollerRink.tsx). */
 export const H = 6;
+/** The rink's neon palette, shared by the carpet, signs and lights. */
 const PINK = "#ff4fb3";
 const CYAN = "#4fe3ff";
 const YELLOW = "#ffd84f";
 const PURPLE = "#b06bff";
+/** The snack-bar pendants' warm light, pushed past 1 so it glows. */
 const WARM = hdr("#ffcf94", 2.2);
 
 /** The carpet: a navy ground with teal, magenta, yellow and violet triangles
- * and squiggles, the way every rink's carpet is, repeating `rx` by `ry`. */
+ * and squiggles, the way every rink's carpet is, repeating `rx` by `ry` times
+ * over the surface (a new texture each call; the caller owns and disposes it). */
 export function carpetTexture(rx: number, ry: number): THREE.CanvasTexture {
   return canvasTex(
     128,
@@ -83,7 +87,7 @@ export function carpetTexture(rx: number, ry: number): THREE.CanvasTexture {
   );
 }
 
-/** The rules board: numbered, in a marker hand. */
+/** The rules board: six numbered rules, in a marker hand. */
 function rules() {
   return sign("roller-rules", 320, 400, (ctx, w, h) => {
     ctx.fillStyle = "#14123a";
@@ -109,7 +113,7 @@ function rules() {
   });
 }
 
-/** The skate-size chart and hours. */
+/** The skate-size chart (kids, women, men) and the opening hours. */
 function sizes() {
   return sign("roller-sizes", 320, 400, (ctx, w, h) => {
     ctx.fillStyle = "#14123a";
@@ -178,7 +182,7 @@ function menu() {
   );
 }
 
-/** One arcade cabinet's lit screen. */
+/** One arcade cabinet's lit screen, a gradient of `colors` (top, bottom) with nine white blocks, cached under `key`. */
 function screen(key: string, colors: readonly [string, string]) {
   return sign(
     key,
@@ -198,14 +202,14 @@ function screen(key: string, colors: readonly [string, string]) {
   );
 }
 
-/** A par can: a dark body hung under a truss, a colored lens facing down. */
+/** A par can at (x, y, z): a dark body hung under a truss, a lens in `color` (pushed past 1 so it glows) facing down. */
 function par(kit: Kit, x: number, y: number, z: number, color: string) {
   kit.cyl("matte", "#101014", [x, y, z], 0.22, 0.26);
   kit.box("matte", "#101014", [x, y + 0.22, z], [0.03, 0.3, 0.03]);
   kit.piece("glow", DOWN, hdr(color, 2.4), [x, y - 0.14, z], [0.18, 1, 0.18]);
 }
 
-/** Everything the hall adds. */
+/** Everything the hall adds, as one merged group in room coordinates (meters). */
 export function buildRollerRink(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(4041);
@@ -225,7 +229,8 @@ export function buildRollerRink(): THREE.Group {
     for (const z of [-6, -2, 2, 6])
       par(kit, x, H - 0.55, z, colors[k++ % colors.length] ?? PINK);
 
-  // the carpet dado, 1 m high, round the three walls
+  // the carpet dado, 1 m high, round the three walls (north, west and east);
+  // the carpet maps are tiled once per meter of wall
   const dadoMat = new THREE.MeshStandardMaterial({
     map: carpetTexture(w, 1),
     roughness: 0.95,
@@ -285,6 +290,7 @@ export function buildRollerRink(): THREE.Group {
   }
 
   // four arcade cabinets facing west in the north-east corner
+  // each cabinet's [marquee glow color, screen bottom color]
   const shots: readonly (readonly [string, string])[] = [
     [PINK, "#2a0a4a"],
     [CYAN, "#0a2a4a"],

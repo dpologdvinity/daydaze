@@ -3,15 +3,22 @@
 // lifebuoys on the stern rail, a gilt name on the transom, ice buckets, a
 // bolster pillow on each sofa, bar glasses (mocktails only), deck speakers and
 // courtesy lights. The hull, rails, bar, hot tub and string lights stay in
-// ../Yacht.tsx.
+// ../Yacht.tsx, which also owns the deck-local coordinate frame used here
+// (bow north at -z, stern south at +z, starboard +x, meters).
 
 import { FACE, Kit, sign } from "../../shops/food/real/kit.ts";
 import { tumbler } from "../../real/bar.ts";
 import { hdr } from "../../shared/materials.ts";
 
+// Emissive warm amber for the LED tape and courtesy lights.
 const LED = hdr("#ffb860", 1.5);
 
-/** Adds the yacht's extras to `kit`. */
+/**
+ * Adds the yacht's extras to `kit` (the caller builds the kit into a group and
+ * hangs it on the bobbing deck). Positions must match the furniture placed in
+ * `../Yacht.tsx` (the sofas, coffee table and bar counter): the ice bucket and
+ * glasses sit at the bar counter's top (y 1.18) and the bolsters at the sofas.
+ */
 export function buildYachtExtras(kit: Kit) {
   // warm LED tape along the foot of both rails, and a courtesy light at the stern steps
   for (const x of [-7.46, 7.46])
@@ -58,7 +65,9 @@ export function buildYachtExtras(kit: Kit) {
   ] as const)
     tumbler(kit, [x, 1.18, 2.5], c);
 
-  // bolsters on the sofas (cream cylinders with brass-colored caps)
+  // a bolster on each sofa: a cream cylinder lying across the seat with a
+  // small blue-gray cushion beside it; the offset flips by which side of the
+  // deck the sofa is on so it leans against the sofa's back
   for (const [x, z] of [
     [-6.5, -5.8],
     [-6.5, -3.0],
@@ -79,7 +88,8 @@ export function buildYachtExtras(kit: Kit) {
       [0.4, 0.4, 0.12],
     );
   }
-  // a pair of deck speakers either side of the dance floor
+  // a pair of deck speakers either side of the dance floor: a black cabinet
+  // with a woofer (low disc) and a tweeter (high disc) facing +z
   for (const x of [-4.6, 4.6]) {
     kit.box("matte", "#1a1c20", [x, 0.6, -4.3], [0.4, 1.2, 0.35]);
     kit.cyl("matte", "#2a2c32", [x, 0.4, -4.12], 0.28, 0.02, [

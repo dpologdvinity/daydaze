@@ -1,13 +1,16 @@
 // Local frames for Batch: author a wall or prop's pieces around its own origin,
 // then bake them into room space by the frame's position, yaw and uniform
-// scale.
+// scale. Used by the set dressing in `details.ts`.
 
 import * as THREE from "three";
 import { Batch, type Pose } from "./batch.ts";
 
+/** The yaw axis. */
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Where a wall or prop sits in the room. Pieces are authored in its local space. */
+/** Where a wall or prop sits in the room: position `x`, `y`, `z` in meters (each
+ * default 0), yaw `ry` in radians about +y (default 0, facing +z) and a uniform
+ * scale `s` (default 1). Pieces are authored in its local space. */
 export type Frame = {
   x?: number;
   y?: number;
@@ -16,7 +19,11 @@ export type Frame = {
   s?: number;
 };
 
-/** Adds pieces authored in a frame's local space, baked to room space. */
+/**
+ * Returns an `add(geometry, material, pose)` that bakes each piece, posed in
+ * the frame's local space, into room space and adds it to `batch` (chainable).
+ * Geometries are copied, so the inputs can be shared.
+ */
 export function inFrame(batch: Batch, frame: Frame) {
   const base = new THREE.Matrix4().compose(
     new THREE.Vector3(frame.x ?? 0, frame.y ?? 0, frame.z ?? 0),
@@ -38,6 +45,8 @@ export function inFrame(batch: Batch, frame: Frame) {
   };
 }
 
+/** A `Pose`'s local matrix (position, Euler XYZ rotation, scale), with its
+ * defaults filled in. */
 function local({
   position = [0, 0, 0],
   rotation = [0, 0, 0],

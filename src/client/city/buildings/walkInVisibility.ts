@@ -1,14 +1,19 @@
 // On the low tier a walk-in's contents can draw through an opening or from
 // inside its shell. Test the camera against those bounds before drawing it.
+// Used by WalkInInteriors.tsx; the walk-in data is in
+// game/city/buildings/walkIns.ts.
 import * as THREE from "three";
 import type { WalkIn } from "../../../game/city/buildings/walkIns.ts";
 
 /** Allow for the camera's near plane when it crosses an opening. */
 const EDGE_PAD = 0.15;
 
-// Returns a camera test for one walk-in: true when the camera is inside the
-// padded shell, or when its frustum sees through one of the openings (doors,
-// windows), so contents draw only when they can be seen.
+/**
+ * Returns a camera test for one walk-in: true when the camera is inside the
+ * padded shell, or when its frustum sees through one of the openings (doors,
+ * windows), so contents draw only when they can be seen. The returned test
+ * reuses scratch objects, so it allocates nothing per call.
+ */
 export function walkInVisibility(
   walkIn: WalkIn,
 ): (camera: THREE.Camera) => boolean {

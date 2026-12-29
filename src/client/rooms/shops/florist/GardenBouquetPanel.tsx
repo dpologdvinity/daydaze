@@ -1,6 +1,8 @@
 // Arrange harvested flowers in the player's own apartment. The home-garden
 // counterpart of BouquetPanel.tsx (the shop's builder): same bouquet rules from
 // `src/game/`, but stems come from the harvest, not the shop's buckets.
+// Lazy-loaded by App.tsx and shown in the apartment; the draft is local state until `onArrange`
+// commits it.
 import { useState } from "react";
 import { Panel } from "../../../ui/kit/index.ts";
 import {
@@ -21,10 +23,18 @@ import {
 } from "../../../../game/hobbies/gardenBouquets.ts";
 import type { GardenSave } from "../../../../game/venues/outdoors/garden.ts";
 
+/** Stems the garden can grow (a type-guarded key list of GARDEN_STEMS). */
 const stems = Object.keys(GARDEN_STEMS).filter((stem): stem is GardenStem =>
   Object.hasOwn(GARDEN_STEMS, stem),
 );
 
+/**
+ * Props: `garden` (the save whose produce limits each stem), `sharing` and
+ * `hasBouquet` (whether a bouquet is shown to visitors / exists), `onShare`
+ * (toggle visitor display) and `onArrange` (commit a draft; resolves with
+ * "saved", "temporary" when storage failed, or "rejected" when the harvest no
+ * longer covers the draft). Collapsed to one button panel until opened.
+ */
 export function GardenBouquetPanel({
   garden,
   sharing,

@@ -2,10 +2,13 @@
 // three lanes (low, mid, high) on the beat of the backing track; sing each
 // on its lane as it reaches the line. Timing grades like tennis (tennis.ts).
 // Pure and seeded: the client keeps the clock (the audio clock, so the notes
-// and the music never drift apart).
+// and the music never drift apart). The client's karaoke room draws the lanes
+// and feeds sung notes in; karaokeSongs.ts supplies charts for real songs.
 import type { Swing } from "../minigames/tennis.ts";
 
+/** Notes in a seeded chart. */
 export const NOTES = 16;
+/** Lanes a note can fall in: 0 low, 1 mid, 2 high. */
 export const LANES = 3;
 /** Beats of count-in before the first note. */
 export const LEAD_IN = 4;
@@ -17,8 +20,10 @@ export type Note = { at: number; lane: number; beat: number; pitch?: number };
 
 /**
  * The melody for a seed, on the beat of a track at `bpm` that started at
- * clock time `startAt`: one note a beat, sometimes skipping one, the first
- * `LEAD_IN` beats after `from` (now, when you join mid-track).
+ * clock time `startAt`: NOTES notes, one a beat, sometimes skipping one (about
+ * a quarter of gaps are two beats). The first falls LEAD_IN beats after the
+ * next beat at or after `from` (now, when you join mid-track). The same seed
+ * always gives the same lanes and gaps.
  */
 export function chart(
   seed: number,
@@ -26,6 +31,7 @@ export function chart(
   startAt: number,
   from = startAt,
 ): Note[] {
+  // Small seeded hash PRNG (never 0-state): rand() is uniform in [0, 1).
   let h = seed >>> 0 || 1;
   const rand = () => {
     h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
@@ -61,6 +67,10 @@ export const POINTS: Record<Swing, number> = {
  * seeded chart's NOTES). */
 export const songOver = (s: Song, total = NOTES) => s.length >= total;
 
+/**
+ * The song with one more note sung, or the same song once all `total` notes
+ * are in. `rightLane` is whether the player was on the note's lane.
+ */
 export function sing(
   s: Song,
   swing: Swing,
@@ -70,6 +80,7 @@ export function sing(
   return songOver(s, total) ? s : [...s, { swing, lane: rightLane }];
 }
 
+/** Total points: only notes sung on their lane score. */
 export const songScore = (s: Song) =>
   s.reduce((t, n) => t + (n.lane ? POINTS[n.swing] : 0), 0);
 

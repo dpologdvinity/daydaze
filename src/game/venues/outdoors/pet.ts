@@ -13,6 +13,7 @@ import {
 import type { Vec2 } from "../../core/walk.ts";
 import { isOneOf, isRecord } from "../../core/typed.ts";
 
+/** The animals offered at the adoption corner (creature models, creatures.ts). */
 export const PET_KINDS = [
   "husky",
   "shibainu",
@@ -20,8 +21,10 @@ export const PET_KINDS = [
   "cat",
   "rabbit",
 ] as const;
+/** One of `PET_KINDS`. */
 export type PetKind = (typeof PET_KINDS)[number];
 
+/** Display names for the adoption menu. */
 export const PET_LABEL: Record<PetKind, string> = {
   husky: "Husky",
   shibainu: "Shiba Inu",
@@ -40,6 +43,7 @@ export type PetSave = {
   training: PetTraining;
 };
 
+/** Type guard for a known pet kind. */
 const isKind = (v: unknown): v is PetKind => isOneOf(PET_KINDS, v);
 
 /** The same ASCII-only rule as display names (save.ts), 2-16 characters. */
@@ -48,10 +52,12 @@ export const isValidPetName = (name: unknown): name is string =>
   /^[A-Za-z0-9 _-]{2,16}$/.test(name) &&
   name.trim() === name;
 
+/** A usable timestamp: a finite, non-negative number (epoch ms). */
 const isTime = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0;
 
-/** A pet from stored or network JSON, or null (no pet) when it isn't one. */
+/** A pet from stored or network JSON, or null (no pet) when it isn't one.
+ * A missing or bad `fedAt` falls back to `adoptedAt`; training is cleaned. */
 export function validatePet(value: unknown): PetSave | null {
   if (!isRecord(value)) return null;
   const { kind, name, adoptedAt, fedAt, training } = value;
@@ -65,7 +71,8 @@ export function validatePet(value: unknown): PetSave | null {
   };
 }
 
-/** A new pet, or null when the name isn't allowed. */
+/** A new pet (fed, untrained) named `name` (trimmed) at `now`, or null when the
+ * name isn't allowed. */
 export function adopt(
   kind: PetKind,
   name: string,
@@ -83,15 +90,17 @@ export function adopt(
     : null;
 }
 
-/** Hunger: a full pet is 100 and loses a point every 6 minutes, to 10. A
- * feeding time ahead of now (another device's clock) counts as just fed. */
+/** Milliseconds of hunger that cost one happiness point. */
 const MS_PER_POINT = 6 * 60_000;
+/** Hunger: a full pet is 100 and loses a point every 6 minutes, to a floor of
+ * 10. A feeding time ahead of now (another device's clock) counts as just fed. */
 export const happiness = (pet: PetSave, now: number): number =>
   Math.min(
     100,
     Math.max(10, Math.round(100 - (now - pet.fedAt) / MS_PER_POINT)),
   );
 
+/** Happiness bands: above 66 happy, above 33 fine, else hungry. */
 export type PetMood = "happy" | "fine" | "hungry";
 export const moodOf = (pet: PetSave, now: number): PetMood => {
   const h = happiness(pet, now);
@@ -100,9 +109,11 @@ export const moodOf = (pet: PetSave, now: number): PetMood => {
 
 /** A treat only helps when it is hungry enough to want one; one fed "in the
  * future" can always be fed, which brings its clock back to now. */
+/** Milliseconds since the last meal before a treat is accepted. */
 export const FEED_AFTER = 60_000;
 export const canFeed = (pet: PetSave, now: number): boolean =>
   now < pet.fedAt || now - pet.fedAt >= FEED_AFTER;
+/** Feeds the pet if it wants a treat (bonding with it), else returns it as is. */
 export const feed = (pet: PetSave, now: number): PetSave =>
   canFeed(pet, now)
     ? { ...pet, fedAt: now, training: bondWithPet(pet.training) }
@@ -110,6 +121,7 @@ export const feed = (pet: PetSave, now: number): PetSave =>
 
 // --- following ---------------------------------------------------------
 
+/** The animation clips the follower uses (creatures.ts Clip). */
 export type PetClip = "idle" | "walk" | "run" | "sit" | "sleep";
 
 /** Where the pet is, and what it is doing. */
@@ -122,10 +134,13 @@ export const RUN_FROM = 6;
 export const TELEPORT_FROM = 16;
 /** Never closer than this to you: it steps aside rather than through you. */
 export const PERSONAL_SPACE = 0.9;
+/** Walking and running speeds in meters per second, and how fast it turns
+ * (radians per second). */
 const WALK_SPEED = 1.5;
 const RUN_SPEED = 4.2;
 const TURN = 7;
 
+/** `cur` turned toward `goal` by at most `step` radians, the short way. */
 const angleTo = (cur: number, goal: number, step: number) => {
   const d = Math.atan2(Math.sin(goal - cur), Math.cos(goal - cur));
   return Math.abs(d) <= step ? goal : cur + Math.sign(d) * step;
@@ -197,6 +212,7 @@ export function followStep(
 /** The spot followStep asks `blocked` about (reused, never kept). */
 const probe: [number, number] = [0, 0];
 
+/** Writes a pose into `out` and returns it (keeps the frame loop allocation-free). */
 const set = (
   out: Follower,
   x: number,
@@ -226,9 +242,11 @@ export function placeBeside(
   );
 }
 
-/** Where the pet sleeps in your apartment, and how near you can come before
- * it wakes and sits up. */
+/** How near (meters) you can come to the sleeping pet before it wakes and
+ * sits up. */
 export const WAKE_RANGE = 2.5;
+/** The pet at its apartment bed `rest`: asleep, or sitting up facing you once
+ * you are within WAKE_RANGE. Writes into `out` when given. */
 export const sleeping = (
   pet: Follower,
   you: { x: number; z: number },

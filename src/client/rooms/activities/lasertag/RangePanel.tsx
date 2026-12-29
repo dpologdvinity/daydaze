@@ -2,6 +2,8 @@
 // points, shots left and clock, an aim pad and Fire. The drill itself runs
 // on the arena's north wall (Range.tsx): aim with the mouse over the wall,
 // a tap, the arrow keys or the pad; fire with a click, tap, Space or Fire.
+// Part of `activities/lasertag`, mounted over the canvas by
+// `../../../ui/panels/RoomPanels.tsx`; the state is `./rangeSession.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -22,6 +24,7 @@ import {
   tick,
 } from "./rangeSession.ts";
 
+/** The two drills offered, by gun. */
 const DRILLS: readonly { id: Gun; label: string; blurb: string }[] = [
   { id: "pistol", label: "Pistol drill", blurb: "More shots, wider beam." },
   {
@@ -30,7 +33,9 @@ const DRILLS: readonly { id: Gun; label: string; blurb: string }[] = [
     blurb: "Fewer shots, a tight beam, faster targets.",
   },
 ];
+/** One aim nudge, meters on the wall. */
 const STEP = 0.4;
+/** Arrow keys to an aim nudge [dx, dy]; up is +y (higher on the wall). */
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-STEP, 0],
   ArrowRight: [STEP, 0],
@@ -38,7 +43,13 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, -STEP],
 };
 
-/** Photon Zone's light-gun range: timed drills on the north wall. */
+/**
+ * Photon Zone's light-gun range panel: a drill picker (with the last result
+ * once `over`) while idle; while playing, the score, shots and seconds left,
+ * the last shot's result, an aim pad, Fire and a holster button. Ending or
+ * unmounting ends the drill (`useEndOnUnmount`); the drill clock is ticked
+ * every animation frame from here (`tick`), which is what ends it on time.
+ */
 export function RangePanel(): JSX.Element {
   // switching to another game (or leaving the room) ends this one
   useEndOnUnmount(leave);

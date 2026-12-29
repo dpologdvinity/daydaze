@@ -1,6 +1,8 @@
 // The Violet Hour's cast: Robin the bouncer at the door, Sam the bartender who
 // serves drinks on tap, and three regulars at the corner table and bar. All
-// lines come from the dialogue banks with the violet-hour venue context.
+// lines come from the handwritten dialogue banks (src/game/dialogue/) with the
+// violet-hour venue context. Positions are room-local meters, yaw in radians
+// (0 faces south, +z); mounted by ../VioletHour.tsx.
 
 import type { JSX } from "react";
 import type { Look, Mood } from "../../../../game/avatar/look.ts";
@@ -8,6 +10,7 @@ import type { DialogueContext } from "../../../../game/dialogue/types.ts";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 import { BAR_CENTER_X, BAR_Z, CORNER_TABLE } from "./layout.ts";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "violet-hour",
   neighborhood: "nightlife-row",
@@ -35,6 +38,7 @@ const BARTENDER_LOOK: Look = {
   shadow: "#ff2f9a",
 };
 
+/** Three regulars (cheap crowd figures): two at the corner table, one at the bar. `at` is [x, y, z] meters; `mood` the pose. */
 const REGULARS: readonly {
   name: string;
   look: Look;
@@ -92,7 +96,11 @@ const REGULARS: readonly {
   },
 ];
 
-/** The Violet Hour's door, bar and regulars. `onDrink` is the hook the bartender's tap calls; see VioletHour. */
+/**
+ * The Violet Hour's door, bar and regulars. `onDrink` is the hook the
+ * bartender's tap calls (see ../VioletHour.tsx; age-gated by drink()). Sam
+ * works behind the bar, facing south.
+ */
 export function VioletNpcs({ onDrink }: { onDrink?: () => void }): JSX.Element {
   return (
     <>

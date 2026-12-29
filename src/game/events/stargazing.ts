@@ -1,4 +1,12 @@
-// A stylized, rotating city sky for rooftop observing sessions.
+// Rooftop stargazing: the sky targets a player can find on a rooftop night, the
+// weather and hour rules for when each is visible, and the sky journal that
+// records what she has observed. A stylized, rotating city sky. Pure; the
+// journal is persisted by the save, which validates it with cleanSkyJournal.
+
+/** The things to spot. `points` are the pattern's stars as [x, y] percents of
+ * the sky view (0 to 100, y down); `window` says when it can be seen:
+ * `early` evening (from 19:00), `late` night (until 06:00), `any` night hour,
+ * or `meteor` (every third day, 22:00 to 02:00). */
 export const SKY_TARGETS = [
   {
     id: "orion",
@@ -90,19 +98,27 @@ export const SKY_TARGETS = [
   },
 ] as const;
 
+/** The id of one sky target. */
 export type SkyTarget = (typeof SKY_TARGETS)[number]["id"];
+/** The sky right now: `hour` 0 to 24, `rain` 0 to 1, `day` the day count. */
 export type SkyMoment = { hour: number; rain: number; day: number };
 
+// Type guard for a journal entry read from the save.
 function isSkyTarget(value: unknown): value is SkyTarget {
   return (
     typeof value === "string" && SKY_TARGETS.some(({ id }) => id === value)
   );
 }
 
+/** Validates a stored journal: drops unknown ids and duplicates, and gives an
+ * empty journal for anything that is not an array. */
 export function cleanSkyJournal(value: unknown): SkyTarget[] {
   return Array.isArray(value) ? [...new Set(value.filter(isSkyTarget))] : [];
 }
 
+/** The targets visible at `moment`: none unless it is night (19:00 to 06:00)
+ * and nearly dry (rain under 0.3), then those whose window is open. A
+ * non-finite hour or rain counts as none. */
 export function skyAvailable({ hour, rain, day }: SkyMoment): SkyTarget[] {
   if (
     !(rain >= 0 && rain < 0.3) ||
@@ -118,6 +134,8 @@ export function skyAvailable({ hour, rain, day }: SkyMoment): SkyTarget[] {
   }).map(({ id }) => id);
 }
 
+/** The journal with `target` added when it is visible at `moment` and not
+ * already in it; otherwise the same journal. */
 export function observeSky(
   journal: SkyTarget[],
   target: SkyTarget,
@@ -128,6 +146,7 @@ export function observeSky(
     : [...journal, target];
 }
 
+/** Whether every target has been observed. */
 export function skyComplete(journal: readonly SkyTarget[]): boolean {
   return SKY_TARGETS.every(({ id }) => journal.includes(id));
 }

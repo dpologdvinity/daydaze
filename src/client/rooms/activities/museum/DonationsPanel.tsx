@@ -1,4 +1,8 @@
-// The visitor donation counter: eligible city finds and rare certificates.
+// The visitor donation counter panel: lists the player's eligible city finds
+// and rare catch/harvest certificates and lets her donate each once. Opened
+// from the museum room (`../Museum.tsx`); the save and the `donate` handler
+// come from the App-owned `donationDesk` store, which `useMuseumDonations`
+// keeps current.
 import { useEffect } from "react";
 import {
   DONATION_XP,
@@ -10,9 +14,11 @@ import { preloadSounds } from "../../../../audio/soundFiles.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { donationDesk } from "./donationDesk.ts";
 
+/** The donation counter. Buttons are disabled until the App binds `donate`. */
 export function DonationsPanel() {
   const { save, donate } = donationDesk.use();
   useEffect(() => preloadSounds(["museum-donation"]), []);
+  // Eligible (discovered) but not yet donated items.
   const owned = save
     ? eligibleMuseumItems(save).filter(
         (item) => !save.donations.includes(item.id),

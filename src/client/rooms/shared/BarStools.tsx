@@ -1,5 +1,7 @@
-// Bar stools in one batch per part (seat, piping, post, ring), placed from a
-// list of positions so a long bar costs a few draw calls.
+// Bar stools in two instanced draws (the velvet seat, and one merged chrome
+// geometry of piping, pan, pole, foot ring and base), placed from a list of
+// positions so a long bar costs two draw calls. Used by the Warehouse, Orbit,
+// Hotel Rooftop and Sugar Rush.
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -8,7 +10,8 @@ import { canvasTex } from "./materials.ts";
 /** Seat height, meters: the top of the cushion. */
 const SEAT = 0.8;
 
-// each part's geometry is built in place, so every part shares one matrix
+// Each part's geometry is built in place at the stool's origin (y = 0 is the
+// floor, SEAT is the cushion top), so every part shares one instance matrix.
 const parts = (() => {
   const seat = new THREE.CylinderGeometry(0.2, 0.21, 0.09, 28).translate(
     0,
@@ -41,10 +44,12 @@ const parts = (() => {
   return { seat, chrome };
 })();
 
+// The chrome parts merged into one geometry, so the chrome is one draw call.
 const chromeGeometry = mergeGeometries(
   parts.chrome.map((g) => g.toNonIndexed()),
 );
 
+/** Shared by every stool, so it is never disposed. */
 const CHROME = new THREE.MeshStandardMaterial({
   color: "#e4e4ee",
   metalness: 0.95,
@@ -80,8 +85,10 @@ function tufting() {
 
 /**
  * Bar stools in two draw calls: a tufted velvet seat in `color` with chrome
- * piping, pan, pole, foot ring and base. `at` is [x, y, z, yaw] per stool.
- * The seat glows faintly, so it still reads in a dark club.
+ * piping, pan, pole, foot ring and base. `at` is [x, y, z, yaw] per stool
+ * (meters; yaw in radians about +y; y is the floor under the stool). The seat
+ * glows faintly (emissive 0.18), so it still reads in a dark club. Keep `at`
+ * stable between renders: the instance matrices are rewritten when it changes.
  */
 export function BarStools({
   at,

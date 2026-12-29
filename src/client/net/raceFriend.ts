@@ -2,7 +2,9 @@
 // and the shared start in src/game/speedway/friendRace.ts): ask from their
 // card, they say yes, and the asker sends `race-go` with a start a few
 // seconds ahead; both drive the same track and see each other's kart. Each
-// sends their total time on finishing; the store shows who won.
+// sends their total time on finishing; the store shows who won. The times are
+// self-reported over the relay, so a result is for fun, not a ranked score.
+// The panel is `RacePanel.tsx`; the Speedway reads `driving.friendRace`.
 
 import {
   encodeRace,
@@ -17,8 +19,10 @@ import { driving } from "../world/driving.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** The other racer (network id and display name). */
 type Who = { id: string; name: string };
 
+/** The friend-race state; times are total race milliseconds. */
 export const raceFriend = createStore<{
   ask: (Who & { track: FriendTrack }) | null;
   asked: Who | null;
@@ -44,13 +48,16 @@ let asking: FriendTrack | null = null;
 /** Who you said yes to, until their `race-go` arrives. */
 let accepted: string | null = null;
 
+/** Sends a race message to one player; false when it could not be sent. */
 const send = (to: string, m: RaceMessage) =>
   onlineSession()?.sendGame(to, encodeRace(m)) ?? false;
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
-/** Puts both of you on the grid: the Speedway starts it on its next frame. */
+/** Puts both of you on the grid: the Speedway starts it on its next frame, and
+ * the light goes green at `startAt` (epoch ms, from the asker's clock). */
 function begin(rival: Who, track: FriendTrack, startAt: number) {
   driving.friendRace = { track, startAt };
   driving.request = "race-friend";
@@ -104,8 +111,24 @@ export function listenForRaces(): () => void {
     }),
     session.on("leave", (id) => {
       const s = raceFriend.get();
-      if (s.ask?.id === id) raceFriend.set({ ask: null });
-      if (s.asked?.id === id) raceFriend.set({ asked: null });
+      const next: Partial<ReturnType<typeof raceFriend.get>> = {};
+      if (s.ask?.id === id) next.ask = null;
+      if (s.asked?.id === id) {
+        next.asked = null;
+        asking = null;
+      }
+      if (accepted === id) {
+        accepted = null;
+        if (!s.rival) next.note = "";
+      }
+      if (s.rival?.id === id) {
+        driving.friendRace = null;
+        next.rival = null;
+        next.mine = null;
+        next.theirs = null;
+        next.note = `${s.rival.name} left the race.`;
+      }
+      if (Object.keys(next).length > 0) raceFriend.set(next);
     }),
   ];
   return () => offs.forEach((off) => off());
@@ -138,7 +161,8 @@ export function answerRace(yes: boolean): void {
   }
 }
 
-/** Called by the Speedway when you cross the line in a friend race. */
+/** Called by the Speedway when you cross the line in a friend race, with your
+ * total time in ms; also sent to the rival. */
 export function finishedFriendRace(ms: number): void {
   const s = raceFriend.get();
   driving.friendRace = null;
@@ -146,7 +170,8 @@ export function finishedFriendRace(ms: number): void {
   if (s.rival) send(s.rival.id, { k: "race-done", ms });
 }
 
-/** The result line once both of you have finished, else null. */
+/** The result line once both of you have finished, else null. `s` is the
+ * store state (passed in so the panel can call it during render). */
 export function raceResult(
   s: ReturnType<typeof raceFriend.get>,
 ): string | null {

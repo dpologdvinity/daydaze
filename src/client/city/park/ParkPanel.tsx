@@ -1,8 +1,9 @@
-// The park's two new places in the overlay: at an open farmers market stall,
+// The park's two places in the overlay: at an open farmers market stall,
 // the vendor's greeting (src/game/dialogue/produce-vendor.ts), a Chat button
 // and, where the stall sells a crop, a Buy button that takes coins and adds a
 // bunch to the farm's groceries; and in the dog yard, the button that lets
-// your pet off the leash (or leashes it up). The scene writes `parkDesk`.
+// your pet off the leash (or leashes it up). The scene (FarmersMarket.tsx,
+// DogPark.tsx) writes `parkDesk`; this only reads it.
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import { CROPS } from "../../../game/venues/outdoors/farm.ts";
@@ -19,7 +20,7 @@ import {
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
 import { farmDesk } from "../../rooms/activities/farm/farmSession.ts";
 import { playPetSound } from "../../../audio/petSounds.ts";
-import { cityHour } from "../weather/daylight.ts";
+import { cityHour, cityTimeOfDay } from "../weather/daylight.ts";
 import { parkDesk } from "./parkDesk.ts";
 
 /** Stalls visited this session: the second visit is a regular's. */
@@ -33,6 +34,7 @@ function chatSituation(): DialogueSituation {
   return options[Math.floor(Math.random() * options.length)];
 }
 
+/** The market stall card and the dog-yard leash button; each shows only while its place is in reach. */
 export function ParkPanel(): JSX.Element | null {
   const desk = parkDesk.use();
   const { farm, coins } = farmDesk.use();
@@ -46,7 +48,11 @@ export function ParkPanel(): JSX.Element | null {
         const picked = pickLine({
           role: "produce-vendor",
           situation,
-          context: { neighborhood: "uptown", venue: "farmers-market" },
+          context: {
+            neighborhood: "uptown",
+            venue: "farmers-market",
+            time: cityTimeOfDay(),
+          },
           rng: Math.random,
           recent: recent.current,
         });

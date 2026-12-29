@@ -4,6 +4,15 @@ name: Crowd bake
 # uploads its look's compressed GLBs; gather them all with
 #   gh run download <id> -p 'crowd-*' -D /tmp/crowd && cp /tmp/crowd/*/*.glb public/models/crowd/
 # then commit them. Runs by hand, and on a push that changes the bake.
+#
+# Required check: no. The push trigger has no branch filter, so it runs on any
+#   branch that edits the bake inputs listed under `paths:`; it never blocks a merge.
+# Concurrency: one run per ref; a newer push or dispatch cancels the older one.
+# Permissions: contents read; no secrets. It commits nothing: the artifacts are
+#   downloaded and committed by hand (command above).
+# Flow: `plan` turns the `looks` input (or CROWD_LOOKS in src/game/social/crowd.ts)
+#   into a JSON matrix, then `bake` runs art/crowd/build-crowd.sh once per look under
+#   headless Blender. Related workflow: hair-bake.yml. See docs/agents/README.md.
 on:
   workflow_dispatch:
     inputs:
@@ -26,6 +35,8 @@ concurrency:
 permissions:
   contents: read
 env:
+  # Blender release downloaded in `bake`; keep in step with the version in
+  # docs/agents/TOOLS.md and the art/ scripts.
   BLENDER: "5.3.0"
 jobs:
   plan:
@@ -38,6 +49,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # an explicit `looks` input wins; otherwise bake every look the game declares
       - id: plan
         run: |
           if [ -n "$LOOKS" ]; then
@@ -48,12 +60,15 @@ jobs:
           fi
           echo "looks=$looks" >> "$GITHUB_OUTPUT"
         env:
+          # via env, never interpolated into the script (the input is free text)
           LOOKS: ${{ inputs.looks }}
+  # One job per look so a full rebake runs in parallel (the matrix comes from `plan`).
   bake:
     needs: plan
     timeout-minutes: 60
     runs-on: ubuntu-24.04
     strategy:
+      # one failing look must not cancel the others; rerun just the red ones
       fail-fast: false
       matrix:
         look: ${{ fromJSON(needs.plan.outputs.looks) }}
@@ -69,6 +84,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends \
             libxi6 libxkbcommon0 libxrender1 libxxf86vm1 libxfixes3 libgl1 libsm6 libegl1
+          # shared libraries Blender needs to start headless
           # nine jobs at once can trip blender.org's rate limit: retry, then a mirror
           file="blender-${BLENDER}-linux-x64.tar.xz"
           for base in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release; do

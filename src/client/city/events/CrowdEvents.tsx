@@ -6,8 +6,11 @@
 // draw calls (a doll per person would blow the low tier's budget; the
 // city's pedestrians only get dolls when near, and the queues bake theirs);
 // the star herself is a real Doll so she reads as the one person who matters.
-// Nothing is allocated per frame and no real light is added (the glow is
-// emissive). Schedules: game/city/events/flashMob.ts and celebrity.ts.
+// The frame loops reuse module-level scratch objects, but the collision step
+// (`stepNpcBody`/`stepNpcActor`) returns a new [x, z] pair per figure per
+// frame, so this is allocation-light, not allocation-free. No real light is
+// added (the glow is unlit). Schedules: game/city/events/flashMob.ts and
+// celebrity.ts; clocks: eventClocks.ts.
 
 import { useFrame } from "@react-three/fiber";
 import {
@@ -69,8 +72,9 @@ const SHIRTS = [
 ] as const;
 const SKINS = ["#f3d4c4", "#d9a88a", "#94603f", "#633c29"] as const;
 
-/** The star's place this frame (reused: nothing is allocated per frame). */
+/** The star's scripted place this frame (reused, written by `celebrityWhere`). */
 const starAt: [number, number] = [0, 0];
+/** Where her stroll ends, used only to work out her heading. */
 const routeEnd: [number, number] = [0, 0];
 const scratch = {
   o: new THREE.Object3D(),
@@ -82,9 +86,10 @@ const scratch = {
 };
 scratch.pivot.add(scratch.arm);
 
-/** Arm angle hanging at the side, and raised up and out, radians. */
+/** Scratch [x, z] pairs for one figure's collision step (current and goal). */
 const eventFrom: [number, number] = [0, 0];
 const eventGoal: [number, number] = [0, 0];
+/** Arm angle (radians from straight down) hanging at the side, and raised up and out. */
 const ARM_DOWN = 0.15;
 const ARM_UP = 2.5;
 
@@ -94,8 +99,14 @@ const ramp = (k: number): number => {
   return x * x * (3 - 2 * x);
 };
 
-/** A crowd of `count` figures: bodies and heads as two instanced meshes that
- * share one transform per figure (the head's geometry sits at head height). */
+/**
+ * A crowd of `count` figures: bodies and heads as two instanced meshes that
+ * share one transform per figure (the head's geometry sits at head height),
+ * plus two arm instances per figure. `physical` holds each figure's collision
+ * body, `active` marks which are in the world (spawned clear of obstacles),
+ * `yaw` their live facing, and `people` the active bodies (for mutual
+ * blocking). Registers the bodies with the NPC solids for the player to bump.
+ */
 function useCrowd(count: number, kind: "flashmob" | "celebrity") {
   const crowd = useMemo(() => {
     const body = new THREE.CapsuleGeometry(0.22, 0.7, 4, 8);
@@ -158,8 +169,14 @@ function useCrowd(count: number, kind: "flashmob" | "celebrity") {
   return crowd;
 }
 
-/** Puts figure `i` at (x, y, z), turned `yaw`, leaning `roll`, `size` big,
- * its left and right arms raised `left` and `right` of the way (0 to 1). */
+/**
+ * Puts figure `i` at (x, y, z), turned `yaw`, leaning `roll`, `size` big (0
+ * hides it and frees its body), its two arms (the one at local -x, then the
+ * one at +x) raised `left` and `right` of the way (0 to 1). (x, z) is the goal:
+ * the figure walks there under collision at up to 3.5 m/s, capped at 0.25 m
+ * a frame (`dt` seconds), so the drawn spot can lag it. A figure that cannot
+ * spawn clear is skipped (size 0) and retried next frame.
+ */
 function place(
   crowd: ReturnType<typeof useCrowd>,
   i: number,
@@ -230,6 +247,7 @@ function place(
   }
 }
 
+/** Shows or hides the crowd; hiding also releases every body. Uploads matrices when shown. */
 function commit(crowd: ReturnType<typeof useCrowd>, on: boolean): void {
   crowd.bodies.visible = on;
   crowd.heads.visible = on;
@@ -278,13 +296,13 @@ function CrowdCold({
   );
 }
 
-/** Event figures alternate female and male sneeze recordings. */
+/** Event figures alternate female and male sneeze recordings (even index: female). */
 const eventFemale = (i: number): boolean => i % 2 === 0;
 
 /** Seconds the mob takes to run in, and to scatter at the end. */
 const GATHER = 12;
 const SCATTER = 10;
-/** Dance floor grid: columns and the spacing between dancers, meters. */
+/** Dance floor grid: columns, and the spacing between dancers in meters. */
 const COLS = 4;
 const GAP = 1.5;
 /** How far out the mob's members start and end, meters. */
@@ -292,7 +310,7 @@ const EDGE = 13;
 /** Beats per second (120 bpm). */
 const BEAT = 2;
 
-/** The flash mob: sixteen dancers in a 4x4 block on a glowing floor. */
+/** The flash mob: `FLASHMOB_DANCERS` (16) dancers in a 4x4 block on a glowing floor. */
 function FlashMob() {
   const calm = useReducedMotion();
   const crowd = useCrowd(FLASHMOB_DANCERS, "flashmob");
@@ -347,7 +365,7 @@ function FlashMob() {
         sx + ex + (fx - ex) * form,
         dancing ? beat * 0.25 : 0,
         sz + ez + (fz - ez) * form,
-        // dancers face the avenue (south, -z) once formed, their way in before
+        // dancers face -z (north) once formed, their way in before
         dancing ? Math.PI : Math.atan2(-ex, -ez),
         dancing && !calm ? Math.sin(phase) * 0.22 : 0,
         Math.min(1, 0.4 + form * 2),
@@ -384,13 +402,14 @@ function FlashMob() {
   );
 }
 
-/** Seconds between one fan arriving and the next, and each fan's run-in. */
+/** Seconds between one fan setting off and the next. */
 const FAN_EVERY = 3.5;
+/** Seconds each fan takes to run in. */
 const FAN_RUN = 6;
 /** Fans leave over the last seconds. */
 const FAN_LEAVE = 10;
 
-/** The star: a gold-sequined doll, unmistakable among the capsule fans. */
+/** The star's look: a gold-sequined doll, unmistakable among the capsule fans. */
 const STAR_LOOK: Look = {
   skin: "#c49b72",
   hairStyle: "waves",
@@ -403,7 +422,7 @@ const STAR_LOOK: Look = {
   shadow: "#8a5a3c",
 };
 
-/** The celebrity: a doll in a gold gown under a beam of light, fans arriving
+/** The celebrity sighting: a doll in a gold gown under a beam of light, fans arriving
  * one by one to ring her, arms up with their phones. The doll mounts only
  * while the sighting is on, so the city carries no extra doll the rest of
  * the time. */

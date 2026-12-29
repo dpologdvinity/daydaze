@@ -1,5 +1,10 @@
 // The Driving Range room: tee bays, a target field and ringed greens, with
-// the shots handled in `range/session.ts`.
+// the shots handled in `range/session.ts`. Mounted by the room switch in
+// `src/client/rooms/`; rules are in `src/game/minigames/drivingRange.ts` and
+// `src/game/venues/outdoors/golfRange.ts`. Frame: the deck and tee bays are in
+// the room's x -8.5..8.5, z -1.2..6 box (+z south, toward the player's back);
+// the range stretches north (-z) from the tee at z -2. "Range space" in the
+// game code is x across, z downrange; `rangeToRoom` maps it to room space.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -27,6 +32,7 @@ import { GLOSS, painted, plant, poster } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
 // turf mats, painted steel bays, teak benches (the mown range is in build.ts)
+// shared materials; the textures are not disposed on unmount
 const TURF = surface("leafy_grass", { scale: 3, color: "#7ad87a" });
 const STEEL = surface("painted_metal_shutter", {
   scale: 1,
@@ -36,7 +42,7 @@ const STEEL = surface("painted_metal_shutter", {
 });
 const TEAK = surface("wood_veneer", { scale: 1.5, color: "#b07a4a" });
 
-/** A bucket of balls at every bay, a bag stand, club racks and posters. */
+/** Static dressing batched into one group: a bucket of balls at every bay, a bag stand, club racks and posters. */
 function buildDressing() {
   const b = new Batch();
   const bucket = new THREE.CylinderGeometry(0.16, 0.12, 0.26, 12);
@@ -44,6 +50,7 @@ function buildDressing() {
   const club = new THREE.CylinderGeometry(0.008, 0.008, 1, 5);
   const head = new THREE.BoxGeometry(0.07, 0.05, 0.03);
   BAY_XS.forEach((x, i) => {
+    // the bucket stands just right of the bay center and behind the tee
     const bx = x + 0.55;
     const bz = TEE[1] + 0.9;
     b.add(painted(bucket, i % 2 ? "#ff4fb3" : LIME), GLOSS, {
@@ -85,13 +92,16 @@ import { hdr } from "../shared/materials.ts";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 
+/** The range's neon lime: sign, roof edge, portal pads and a bucket color. */
 const LIME = "#7dff6b";
+/** Deck width (x), depth (z) and its center z, in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
 
-/** The target greens out on the range, each ringed in its own neon, with a
- * flag; distance boards every fifty meters. */
+/** The four target greens out on the range, each ringed in its own neon
+ * (one ring per scoring band in `RINGS`) with a flagpole and pennant. The
+ * distance boards are part of the fit-out (`./range/build.ts`). */
 function Targets() {
   return (
     <>
@@ -128,11 +138,14 @@ function Targets() {
   );
 }
 
-/** The ball's flight, and the camera behind it as it goes. */
+/** The ball's flight and the camera behind it as it goes. Drives the shot
+ * session clock each frame (`tick`), claims the camera while a bucket is
+ * running and leaves the session on unmount. */
 function Shot() {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
   const ball = useRef<THREE.Mesh>(null);
+  // the shot whose strike sound already played, so it plays once per shot
   const heard = useRef<unknown>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -155,6 +168,7 @@ function Shot() {
         heard.current = s.shot;
         playClick();
       }
+      // the flight is stored at 30 frames a second
       const i = Math.min(
         s.shot.frames.length - 1,
         Math.floor(((now - s.since) / 1000) * 30),
@@ -163,10 +177,11 @@ function Shot() {
       const rx = TEE[0] + x;
       const rz = TEE[1] - z;
       b.position.set(rx, 0.05 + y, rz);
-      // ride behind the ball, high, to watch it land
+      // ride behind the ball (22 m south of it), high, to watch it land
       eye.set(rx * 0.6, 6 + y * 0.4, rz + 22);
       look.set(rx, y * 0.5, rz - 10);
     } else {
+      // idle: the ball waits on the tee; the camera looks down the range
       b.position.set(TEE[0], 0.05, TEE[1]);
       eye.set(TEE[0] + 1.2, 2.2, TEE[1] + 4.2);
       look.set(TEE[0], 1, TEE[1] - 40);
@@ -187,10 +202,12 @@ function Shot() {
  * Skyline Driving Range on Gallery Row: a deck of tee bays under a neon
  * sign, looking out over a floodlit range of target greens ringed in neon,
  * distance boards out to two hundred meters, and the city's towers lit up
- * beyond. Hit a bucket of ten at the greens.
+ * beyond. Hit a bucket of ten at the greens. `onPick` is the floor-click
+ * handler.
  */
 export function DrivingRange({ onPick }: { onPick: PickHandler }) {
   const dressing = useMemo(buildDressing, []);
+  // the deck fit-out: roof, rails, distance boards, bunkers (freed on unmount)
   const fitout = useMemo(buildRange, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   const fairway = useMemo(fairwayTexture, []);
@@ -238,7 +255,8 @@ export function DrivingRange({ onPick }: { onPick: PickHandler }) {
       </mesh>
       <primitive object={dressing} />
       <PortalPads room={ROOMS["driving-range"]} color={LIME} />
-      {/* the tee mats and the dividers between the bays */}
+      {/* the tee mats, one per bay, and the steel dividers between the bays
+          (at the mid-points of the 3 m bay spacing) */}
       {BAY_XS.map((x) => (
         <mesh
           key={x}
@@ -254,7 +272,8 @@ export function DrivingRange({ onPick }: { onPick: PickHandler }) {
           <boxGeometry args={[0.15, 2, 1.8]} />
         </mesh>
       ))}
-      {/* the roof over the bays is flat deck in ./range/build.ts, edged in neon */}
+      {/* the front edge of the roof over the bays (the roof itself is in
+          ./range/build.ts), a neon strip at z0 */}
       <mesh position={[0, 3.05, FLOOR_BOUNDS.z0 - 0.4]}>
         <boxGeometry args={[W + 1, 0.06, 0.06]} />
         <meshBasicMaterial color={hdr(LIME, 2.4)} toneMapped={false} />

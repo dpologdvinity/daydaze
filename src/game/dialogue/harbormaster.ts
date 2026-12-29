@@ -3,8 +3,11 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Condition shared by every harbormaster line: marina room only.
 const MARINA = { venue: "marina" } as const;
 
+// Bank for the harbormaster role. `contest-*` lines react to the marina fishing
+// derby result and `event-marina-derby` to a derby window opening.
 export const harbormasterBank: RoleBank = {
   "greeting-first": [
     {

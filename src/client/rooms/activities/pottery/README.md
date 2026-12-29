@@ -11,4 +11,5 @@ Clay Day. A Brooklyn pottery studio with a throwing wheel. Rules and data live i
 | `PotMesh.tsx`      | The lathed pot, rebuilt only after edits   |
 | `PotteryPanel.tsx` | Pointer and keyboard profile shaping       |
 | `session.ts`       | Shared wheel state                         |
+| `pottery.css`      | Styles for the panel and glaze chips       |
 | `seat.ts`          | World placement of the player's wheel seat |

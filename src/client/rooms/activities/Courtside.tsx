@@ -1,6 +1,10 @@
 // The Courtside Club tennis room: the clay court texture, member stands and
 // the animated rally against the club pro, with the camera following the point.
-// Scoring and court sides come from game/minigames/tennis.ts.
+// Scoring and court sides come from `src/game/minigames/tennis.ts`; the court
+// layout is `src/game/venues/outdoors/courtside.ts`, the session
+// `./courtside/session.ts` and the sounds `src/audio/tennisAudio.ts`. Frame:
+// the net runs along x at z 0, you stand at the south baseline (z +12.5) and
+// the pro at the north (z -12.5); sidelines run along z.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -38,14 +42,16 @@ import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, plant } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+/** Teak for the umpire's chair and the benches. */
 const TEAK = surface("wood_veneer", { scale: 1.5, color: "#c89a6a" });
 
-/** The umpire's chair at the net, a ball hopper, towels and water by the
- * bench, and planters at the corners. */
+/** The umpire's chair at the net (east side), a ball hopper, towels and water
+ * by the bench, and planters at the corners, batched into one group. */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
   const leg = new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6);
+  // the chair stands 1.3 m outside the doubles sideline, at the net
   const ux = COURT.doubles + 1.3;
   for (const dx of [-0.25, 0.25])
     for (const dz of [-0.25, 0.25])
@@ -109,15 +115,20 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Stands, type Bank } from "../shared/Stands.tsx";
 
+/** Tennis-ball lime: ball, sign, balls in the hopper, portal pads. */
 const LIME = "#c6ff4f";
+/** Floor width (x), depth (z) and center z, in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
 
+/** The member stand: one bank of six rows, 22 m long, down the west side
+ * (yaw a quarter turn, so it faces east, onto the court). */
 const BANKS: readonly Bank[] = [
   { at: [FLOOR_BOUNDS.x0 - 0.5, 0], yaw: Math.PI / 2, length: 22, rows: 6 },
 ];
 
+/** The club pro's look. */
 const PRO_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "top-knot",
@@ -129,7 +140,10 @@ const PRO_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The clay court: red inside the lines, a darker apron round it, white lines. */
+/** The clay court texture (24 px per meter): lighter red inside the doubles
+ * lines and baselines, a darker apron round it, drag-brush stripes, and the
+ * white lines (singles and doubles sidelines, baselines, service lines at
+ * +-6.4 m from the net and the center service line). */
 function courtTexture() {
   const px = 24;
   return canvasTex(W * px, D * px, (ctx) => {
@@ -180,8 +194,10 @@ function courtTexture() {
   });
 }
 
-/** Where the ball is `f` (0..1) of the way between two players: up over
- * the net, a bounce at `BOUNCE_FRACTION`, then up to the hitter's racket. */
+/** Where the ball is `f` (0..1) of the way from `from` to `to` (the two
+ * players' feet): up over the net, a bounce at `BOUNCE_FRACTION`, then up to
+ * the hitter's racket. `f` above 1 keeps falling past the receiver. Writes
+ * into and returns `out` (no allocation). */
 function arc(
   from: THREE.Vector3,
   to: THREE.Vector3,
@@ -203,7 +219,9 @@ function arc(
 }
 
 /** The rally: the ball, the pro chasing it along her baseline, you at
- * yours, and the camera over your shoulder. */
+ * yours, and the camera over your shoulder. Also drives the session clock
+ * and the tennis sound cues each frame, seats the player while a match runs
+ * and releases everything on unmount. */
 function Rally({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
@@ -218,6 +236,8 @@ function Rally({ player }: { player: Player }) {
     }),
     [],
   );
+  // the sound cue state machine and the snapshot it reads each frame (both
+  // reused, so the frame loop allocates nothing)
   const audio = useRef(newTennisAudioState());
   const snap = useRef<TennisAudioSnapshot>({
     phase: "off",
@@ -259,6 +279,7 @@ function Rally({ player }: { player: Player }) {
     const p = pro.current;
     if (!b || !p) return;
     const point = s.match.points.length;
+    // which side of the court the next ball goes to (-1 or 1)
     const side = sideOf(point, s.match.rally);
     // the pro shuffles across to where she'll hit from
     const proX = s.phase === "outgoing" ? side * 2.2 : 0;
@@ -277,6 +298,8 @@ function Rally({ player }: { player: Player }) {
     player.seat.yaw = Math.PI;
     player.seat.sit = false;
     b.visible = s.phase === "incoming" || s.phase === "outgoing";
+    // the pro's feet (0.6 m in from her baseline) and where you stand,
+    // shifted to the ball's side
     v.a.set(p.position.x, 0, PRO[1] + 0.6);
     v.b.set(YOU[0] + side * 0.9, 0, YOU[1] - 0.6);
     if (s.phase === "incoming") {
@@ -308,8 +331,10 @@ function Rally({ player }: { player: Player }) {
 
 /**
  * The Courtside Club on Park Avenue: one red clay court inside a dark-green
- * windscreen and wire fence, a clubhouse porch beyond it, under the open sky, a stand of members down the west side and
- * benches on the east. Play seven points against the club pro.
+ * windscreen and wire fence, a clubhouse porch beyond it, under the open
+ * sky, a stand of members down the west side and benches on the east. Play
+ * seven points against the club pro. `onPick` is the floor-click handler;
+ * `player` is seated at the baseline while a match runs.
  */
 export function Courtside({
   onPick,
@@ -376,7 +401,8 @@ export function Courtside({
           <meshStandardMaterial color="#d8d8e0" metalness={0.5} />
         </mesh>
       ))}
-      {/* the floodlights on their poles (the fence is in ./courtside/build.ts) */}
+      {/* four floodlights on 8 m poles beyond the baselines (the fence is in
+          ./courtside/build.ts) */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <group key={`${sx}${sz}`} position={[sx * 8.6, 0, sz * 13]}>

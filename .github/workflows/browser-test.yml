@@ -3,6 +3,13 @@ name: Browser test
 #   gh workflow run browser-test.yml --ref feat/x -f grep="taxi:"
 # Agents use this instead of the local browser lock, so several branches can
 # test at once on GitHub's runners (the repo is public: minutes are free).
+#
+# Required check: no (manual only). Runs the plain client Playwright config
+#   (e2e/config/playwright.config.ts); the PR gate itself is
+#   playwright.yml. See docs/agents/README.md for when to use which.
+# Concurrency: one run per ref and pattern; re-dispatching the same pattern on the
+#   same branch cancels the older run, different patterns run side by side.
+# Permissions: contents read; no secrets.
 on:
   workflow_dispatch:
     inputs:
@@ -30,6 +37,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
+          # the browser build is tied to the Playwright version, which the lockfile pins
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
         timeout-minutes: 5

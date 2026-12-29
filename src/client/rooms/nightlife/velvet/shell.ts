@@ -3,7 +3,8 @@
 // inlay for the dancers, brass sconces, framed pictures, the street door with
 // its bright transom, the restroom door and the exit sign. Everything is added
 // to one Kit, so the whole shell is a handful of draw calls. The south side
-// (z = +ROOM) stays open for the camera.
+// (z = +ROOM) stays open for the camera. Called by ../VelvetRoom.tsx together
+// with buildBar (./Bar.tsx) and buildFurniture (./furnish.ts) into one Kit.
 
 import { surface } from "../../../city/worldTexture.ts";
 import {
@@ -30,6 +31,9 @@ import {
 import { BOOTH, DANCE, HEIGHT, ROOM } from "./layout.ts";
 
 const frame = wallFrame(ROOM, -ROOM);
+/** Wall placement helpers for the room ("N" back wall at z = -ROOM, "W"/"E"
+ * side walls at x = -/+ROOM; see wallFrame in real/bar.ts); also used by
+ * ./furnish.ts and ./Bar.tsx. */
 export const { onWall, sized } = frame;
 const YAW = WALL_YAW;
 
@@ -64,7 +68,12 @@ const BORDER = surface("dark_wooden_planks", {
   roughness: 0.5,
 });
 
-/** Builds the Velvet Room shell into `kit`. */
+/**
+ * Builds the Velvet Room shell into `kit`: ceiling and beams, three walls
+ * (plaster, paneling, rail, baseboard, crown), the dance inlay and floor wear,
+ * light pools, sconces, framed pictures, the street door on the west wall at
+ * z = -1.5, the house card and the restroom door on the north wall.
+ */
 export function buildShell(kit: Kit) {
   const L = ROOM * 2;
   // ceiling: dark plaster, seen only from inside; three walnut beams
@@ -223,7 +232,7 @@ export function buildShell(kit: Kit) {
   );
 
   // the street door, west wall at z = -1.5: double leaves, brass push plates,
-  // and a bright transom (the street at dusk) with the name in reversed gilt
+  // and a bright transom (the street at dusk) with the name in gilt
   const door = (
     a: number,
     y: number,

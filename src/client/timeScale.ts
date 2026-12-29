@@ -16,10 +16,15 @@ export const TIME_SCALE = parseTimeScale(
   typeof location === "undefined" ? "" : location.search,
 );
 
+// Dev panel override (null = use the URL flag) and its change listeners.
 let devScale: number | null = null;
 const scaleListeners = new Set<() => void>();
 
-/** Active time scale: dev override in development, else URL flag (1 default). */
+/**
+ * Active time scale: dev override in development, else URL flag (1 default).
+ * Only the dev panel reads this; game code reads the constant TIME_SCALE, so
+ * the dev override does not yet reach the player, dolls or traffic.
+ */
 export function getTimeScale(): number {
   return import.meta.env?.DEV && devScale !== null ? devScale : TIME_SCALE;
 }

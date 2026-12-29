@@ -4,9 +4,14 @@
 // sealer and ready cups, a prep counter behind it with a tapioca pot, tea
 // brewers and a blender, three lit photo menus, a neon sign, a tall window
 // bar with metal stools, round tables on pastel chairs and pendants over the
-// seats. The plan is the standard food shell (game/city/buildings/walkInShells.ts) and
-// the three table spots of the shared seats. Throws on render if the
-// "jade-whisk-matcha" venue is missing from FOOD_VENUES.
+// seats. The plan is the standard food shell
+// (src/game/city/buildings/walkInShells.ts) and the three table spots of the
+// shared seats (src/game/seats.ts). Throws on render if the
+// "jade-whisk-matcha" venue is missing from FOOD_VENUES. The shell, staff and
+// lights come from ./real/RealFoodRoom.tsx; the shift overlay is
+// ./BobaPanel.tsx. Part of the shops rooms (see ../README.md). Axes: +x east,
+// +z south (the door), -z north (the counters and menus); the window bar is on
+// the west wall.
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -32,10 +37,14 @@ import {
 } from "./real/kit.ts";
 import { RealFoodRoom, type ShellSpec } from "./real/RealFoodRoom.tsx";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "jade-whisk-matcha");
+/** Floor to ceiling, in meters. */
 const H = 2.8;
+/** The mint accent used for the back wall splash and counter front. */
 const MINT = "#9fd5b6";
 
+/** Settings for the shared `RealFoodRoom` shell: pine floor, white walls, a warm LED point light, a matcha-green spill light and a neon sign. */
 const SHELL: ShellSpec = {
   room: "boba-matcha",
   height: H,
@@ -67,6 +76,7 @@ const SHELL: ShellSpec = {
   neon: { color: "#7dff9b", position: [-3.15, 2.46, -2.03], width: 1.55 },
 };
 
+/** Drink colors shared by the menu boards, the cups and the photo prints. */
 const MATCHA = "#7fae5a";
 const FOAM = "#f1ecd6";
 const TARO = "#b9a2d8";
@@ -76,6 +86,7 @@ const STRAW = "#e8708a";
 const MANGO = "#f4b23a";
 const LYCHEE = "#f3e4d0";
 
+/** Menu rows for the three boards: name, price (display text) and the cup's layered bands, top to bottom. */
 const MATCHA_DRINKS: readonly Drink[] = [
   { name: "Iced Matcha Latte", price: "$5.75", bands: [MILK, MATCHA, FOAM] },
   { name: "Strawberry Matcha", price: "$6.75", bands: [STRAW, MILK, MATCHA] },
@@ -121,6 +132,7 @@ const FRUIT_DRINKS: readonly Drink[] = [
   },
 ];
 
+/** The three lit photo-menu painters, one per drink family. */
 const drawMatchaBoard = (c: CanvasRenderingContext2D, w: number, h: number) =>
   drawDrinkBoard(
     c,
@@ -201,6 +213,7 @@ function drawPhoto(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("jade whisk", w / 2, h * 0.95);
 }
 
+/** The hours card by the door. */
 function drawHours(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#2a2e2c";
   ctx.fillRect(0, 0, w, h);
@@ -239,10 +252,18 @@ function drawKiosk(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /** The window bar's tall stools, tucked under its edge. */
+// (x, y, z, yaw) rows, three stools along the window bar's length
 const STOOLS = [0.5, 1.25, 2.0].map((z) => [-3.2, 0, z, 0] as const);
 
+/** A tapered unit cup (wider at the rim), scaled per use. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.36, 1, 16);
 
+/**
+ * The cafe's static fit-out, merged per material: the mint accent wall,
+ * order counter and kiosks, sealer, ready cups, prep counter with brewers,
+ * shelves, lit menus, LED coves, window bar, rewards and hours cards and the
+ * tables. Nothing in it takes clicks. The caller disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(142);
@@ -313,7 +334,7 @@ function buildKit(): THREE.Group {
   );
   kit.cyl("matte", "#2a2e2c", [0.25, 1.125, -0.65], 0.115, 0.02);
   napkinBox(kit, [0.6, 0.96, -0.7]);
-  // ready cups at the pickup end, four flavors, lidded with straws
+  // ready cups at the pickup end, five flavors, lidded with straws
   const flavors = [MATCHA, TARO, TEA, STRAW, MANGO];
   for (let i = 0; i < 9; i++) {
     const x = 1.15 + (i % 5) * 0.34;
@@ -509,6 +530,11 @@ function buildKit(): THREE.Group {
   return group;
 }
 
+/**
+ * Everything the cafe adds to the shared shell: the merged kit, instanced
+ * chairs (table 1 has no third chair), window-bar stools, ceiling lamps and
+ * potted plants.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

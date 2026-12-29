@@ -253,14 +253,17 @@ A Vite port other than 5173 must be in `ALLOWED_ORIGINS`
   - `ci.yml` and `playwright.yml` run on pushes and pull requests to `main`;
     `deploy.yml` runs only by hand. A PR that touches only docs or editor/lint
     config skips the browser steps (`scripts/ci/docs-only.ts`) and reports green.
-    Other PRs run only the browser tests their changes reach: main's full
+    Other PRs run the browser suites only when they carry the `run-browser`
+    label or touch test infrastructure (`scripts/ci/browser-infra.ts`); main
+    runs them after every merge and they are not required checks. Then only
+    the browser tests their changes reach run: main's full
     runs record which files each test loads (`e2e/test-map.ts`), and
     `scripts/select-tests.ts` picks the tests from that map, falling back to
     the full suite for anything it can't vouch for. main always runs the full
     suite. A new spec file must call `recordTestMap(test)` like the others.
 - Merge gate: nobody pushes to `main`. GitHub merges a PR only when it has no
-  conflicts with `main` and every required check passes (the browser suites
-  included).
+  conflicts with `main` and every required check passes (`lint`, `test`,
+  `build`, `screenshot-review`; the browser suites run on main after the merge).
   The one exception is the bypass-merge above: a PR that meets all of its
   conditions may merge without waiting for the checks again. The
   `automerge` workflow turns auto-merge on for every PR that is not a

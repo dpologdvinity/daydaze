@@ -1,5 +1,10 @@
 // The Skatepark room: a bowl, funbox and half-pipe with bleachers, with runs
-// and bails tracked in `skatepark/session.ts`.
+// and bails tracked in `skatepark/session.ts`. The trick rules and the rider's
+// pose over time are `src/game/minigames/skate.ts`; layout is
+// `src/game/venues/outdoors/skatepark.ts`. Frame: x east, z south; the
+// half-pipe stands at the back (z -5.6) with its long axis along z and you
+// ride across it along x, the bleachers and spawn are in the south, the
+// graffiti wall on the north edge.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -50,7 +55,8 @@ import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { GLOSS, painted, plant } from "../shared/details.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
-// smooth-troweled concrete ramps, a darker dish, aluminum bleachers
+// smooth-troweled concrete ramps, a darker dish, aluminum bleachers (shared,
+// never disposed)
 const RAMP = surface("brushed_concrete", {
   scale: 0.5,
   color: "#c8c4d0",
@@ -67,11 +73,13 @@ const PLANKS = surface("metal_plate", {
   metalness: 0.6,
   roughness: 0.5,
 });
-// the graffiti on a real block wall
+// the graffiti on a real block wall; the 10 x 1.2 repeat is set on the map
+// `groundMaps` returns, so it applies to every user of that cached texture
 const WALL_RELIEF = groundMaps("concrete_wall_008").normalMap;
 WALL_RELIEF.repeat.set(10, 1.2);
 
-/** Traffic cones, a trash can, spare boards and planters round the park. */
+/** Traffic cones, two bins, spare decks leaning on the bleachers and planters
+ * round the park, batched into one group. */
 function buildDressing() {
   const b = new Batch();
   const cone = new THREE.ConeGeometry(0.14, 0.45, 10);
@@ -109,12 +117,15 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { Palm } from "../shared/Palm.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 
+/** The park's neon lime: the sign, strips, trophy pad and portal pads. */
 const LIME = "#7dff6b";
+/** Floor width (x), depth (z) and center z, in meters. */
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
 
-// sprayed tags along the back wall
+// sprayed tags along the back wall: six words, each tilted a little (a 512 x
+// 128 canvas repeated twice across the wall)
 const GRAFFITI = canvasTex(
   512,
   128,
@@ -147,8 +158,9 @@ const GRAFFITI = canvasTex(
   [2, 1],
 );
 
-/** The half-pipe's concrete: its cross-section (decks, walls, flat)
- * extruded along its depth. */
+/** The half-pipe's concrete: its cross-section (decks, 90-degree quarter
+ * circles of radius `RADIUS`, the flat bottom) extruded along its depth and
+ * centered on z. Pipe space: x across, y up, lips at +-`HALF_WIDTH`. */
 function pipeGeometry() {
   const shape = new THREE.Shape();
   const deck = HALF_WIDTH + 1.2;
@@ -181,6 +193,8 @@ function pipeGeometry() {
   return g;
 }
 
+/** The half-pipe: its concrete, steel coping along each lip and a neon strip
+ * down each deck edge on the south face. */
 function HalfPipe() {
   const geo = useMemo(pipeGeometry, []);
   return (
@@ -263,7 +277,8 @@ function Board({ color }: { color: string }) {
   );
 }
 
-/** Locals up in the bleachers watching the pipe: row, x, look. */
+/** Locals up in the bleachers watching the pipe: bleacher row (1 or 2), x
+ * and look. Built from compact tuples of skin, hair and outfit. */
 const SPECTATORS: readonly { row: 1 | 2; x: number; look: Look }[] = (
   [
     [1, -2.4, "#f3d4c4", "shag", "#ff4fb3", "jeans", "#141018"],
@@ -288,6 +303,8 @@ const SPECTATORS: readonly { row: 1 | 2; x: number; look: Look }[] = (
   },
 }));
 
+/** The two skaters' looks: [0] carves the bowl, [1] ollies the funbox (and
+ * also stands in the bleachers). */
 const LOCALS: readonly Look[] = [
   {
     skin: "#633c29",
@@ -311,7 +328,9 @@ const LOCALS: readonly Look[] = [
   },
 ];
 
-/** A local carving laps of the bowl, rising up its sides. */
+/** A local carving laps of the bowl, rising up its sides: around a circle
+ * 0.9 m inside the bowl's rim, bobbing twice a lap (held still under reduced
+ * motion). */
 function BowlSkater() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
@@ -339,7 +358,9 @@ function BowlSkater() {
   );
 }
 
-/** A local ollieing the funbox, up and over and round again. */
+/** A local ollieing the funbox, up and over and round again: she rolls west
+ * to east across it (1 m past each end), hops over its middle and flips the
+ * board on the way. */
 function FunboxSkater() {
   const calm = useReducedMotion();
   const ref = useRef<THREE.Group>(null);
@@ -371,11 +392,13 @@ function FunboxSkater() {
 }
 
 /** Your run: your doll on a board, carried by the run's pose, and the
- * camera side-on to the pipe. */
+ * camera side-on to the pipe. Drives the session clock, the rolling and
+ * landing sounds, takes the player's seat and releases it all on unmount. */
 function Ride({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((s) => s.camera);
   const board = useRef<THREE.Group>(null);
+  // the last trick result seen, to react once to a new bail
   const lastTrick = useRef<unknown>(null);
   const audioState = useRef(newSkateAudioState());
   const eye = useMemo(() => new THREE.Vector3(), []);
@@ -404,6 +427,8 @@ function Ride({ player }: { player: Player }) {
     }
     setCameraHold("skatepark", s.phase !== "off");
     const b = board.current;
+    // not riding (idle, dropping in, or run over): silence the roll, hide
+    // the board and, between runs, hold the camera in front of the pipe
     if (!riding) {
       const off = stepSkateAudio(
         audioState.current,
@@ -482,6 +507,7 @@ function Ride({ player }: { player: Player }) {
  * stars with steel coping and neon edges, a bowl where a local carves laps,
  * a funbox another ollies over and over, graffiti down the back wall,
  * bleachers to sit on and palms beyond. Drop in for a half-pipe trick run.
+ * `onPick` is the floor-click handler; `player` rides the pipe during a run.
  */
 export function Skatepark({
   onPick,
@@ -555,7 +581,8 @@ export function Skatepark({
         <Trophy />
       </AssetSlot>
       <HalfPipe />
-      {/* the bowl: a ring of coping round a sunken concrete dish */}
+      {/* the bowl: a ring of coping round a flat concrete dish disc (it is
+          not actually sunk below the floor) */}
       <group position={[BOWL.x, 0, BOWL.z]}>
         <mesh position-y={0.01} rotation-x={-Math.PI / 2} material={DISH}>
           <circleGeometry args={[BOWL.r, 40]} />

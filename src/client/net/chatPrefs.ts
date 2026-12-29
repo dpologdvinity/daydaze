@@ -3,7 +3,9 @@
 import { filterChat } from "../../../server/src/chatFilter.ts";
 import { createStore } from "../rooms/shared/store.ts";
 
-/** Chat settings, mirrored from the save by App. */
+/** Chat settings, mirrored from the save by App. `strict` is the player's
+ * strict-filter choice. The filter is the server's own `chatFilter.ts`, shared
+ * so both sides agree on what a mask looks like. */
 export const chatPrefs = createStore({ strict: false });
 
 /** Others' chat as you see it: the server already masks slurs; the strict

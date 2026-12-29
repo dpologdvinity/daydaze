@@ -1,6 +1,10 @@
 // The Gridiron football field: field texture, goalposts, scoreboard and the
 // field-goal kick animation with its follow camera. Goal and field coordinates
-// come from game/minigames/gridiron.ts.
+// come from `src/game/minigames/gridiron.ts`; kick physics and scoring are
+// `src/game/minigames/fieldGoal.ts` and the session `./gridiron/session.ts`.
+// Frame: the end zone and goalposts are at the north (-z); the goal line is at
+// z -9 (`GOAL`), and field space has its origin on the goal line's middle with
+// kicks measured out toward +z.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -27,10 +31,11 @@ import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, poster } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+/** Pink plastic for the sideline bench. */
 const BENCH = surface("plastic", { scale: 1, color: "#c2185b" });
 
-/** A Gatorade-style cooler table, footballs and helmets by the bench, and
- * ad boards along the sideline. */
+/** A sports-drink cooler table, footballs and helmets by the bench (east
+ * sideline), and ad boards along the west sideline, batched into one group. */
 function buildDressing() {
   const b = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -78,17 +83,24 @@ function buildDressing() {
   }
   return b.build();
 }
+/** x (west) of the ad-board wall, in meters. */
 const FIELD_EDGE = 11;
 import { Jumbotron } from "../shared/Jumbotron.tsx";
 import { canvasTex, hdr } from "../shared/materials.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Stands } from "../shared/Stands.tsx";
 
+/** Goalpost and sign yellow. */
 const GOLD = "#ffd84f";
+/** The painted pitch's width (x) and depth (z) in meters. The painted
+ * sidelines are 48.8 m apart, wider than the 20 m walkable `FIELD`. */
 const PITCH_W = 60;
 const PITCH_D = 70;
 
-/** The field: stripes every five yards, numbers and the end zone. */
+/** The field texture (12 px per meter): the pink DAYDAZE end zone across the
+ * top (10 m deep), sidelines, a hash mark per yard either side of the middle,
+ * a line every five yards and numbers every ten. Yard lines are measured from
+ * the goal line (0.9144 m per yard). */
 function fieldTexture() {
   const px = 12;
   return canvasTex(PITCH_W * px, PITCH_D * px, (ctx) => {
@@ -184,6 +196,8 @@ function Goalposts() {
   );
 }
 
+/** The hanging scoreboard: made kicks and the current kick distance in yards
+ * (the game works in meters). */
 function Board() {
   const s = fieldGoals.use();
   const { distance } = current();
@@ -207,11 +221,14 @@ function Board() {
   );
 }
 
-/** The ball on its tee, its flight, and the camera behind the kick. */
+/** The ball on its tee, its flight, and the camera behind the kick. Drives
+ * the session clock (`tick`), claims the camera while a series runs and
+ * leaves on unmount. */
 function Kick() {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
   const ball = useRef<THREE.Mesh>(null);
+  // the kick whose boot sound already played (one click per kick)
   const heard = useRef<unknown>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -229,6 +246,7 @@ function Kick() {
     setCameraHold("gridiron", s.phase !== "off");
     const b = ball.current;
     const { distance } = current();
+    // the tee for the current kick, `distance` meters out from the goal line
     const tz = GOAL[1] + distance;
     if (b) {
       if (s.phase === "flying" && s.kick) {
@@ -236,6 +254,7 @@ function Kick() {
           heard.current = s.kick;
           playClick();
         }
+        // the flight is stored at 30 frames a second
         const i = Math.min(
           s.kick.frames.length - 1,
           Math.floor(((now - s.since) / 1000) * 30),
@@ -249,6 +268,7 @@ function Kick() {
       }
     }
     if (s.phase === "off") return;
+    // the camera sits 7 m behind the ball (or the tee) on the center line
     const follow = s.phase === "flying" && b ? b.position.z + 7 : tz + 7;
     eye.set(0, 2.6, follow);
     look.set(0, 2.2, GOAL[1] - 2);
@@ -267,7 +287,8 @@ function Kick() {
  * The Gridiron on the Fairground forecourt: a floodlit American football
  * field under the stars, its pink end zone painted DAYDAZE, yellow
  * goalposts, packed stands and a scoreboard. Kick five field goals, each
- * from further out with a crosswind to aim into.
+ * from further out with a crosswind to aim into. `onPick` is the
+ * floor-click handler.
  */
 export function Gridiron({ onPick }: { onPick: PickHandler }) {
   const turf = useMemo(fieldTexture, []);

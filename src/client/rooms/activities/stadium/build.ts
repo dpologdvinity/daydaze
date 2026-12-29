@@ -1,10 +1,14 @@
-// Seaside Stadium's fit-out beyond the pitch, goal and fans: a blue bowl in
+// Seaside Stadium's fit-out beyond the pitch, goal and fans, part of the
+// `activities/stadium` folder (composed by `../Stadium.tsx`): a blue bowl in
 // the Bronx mold (a padded barrier with section numbers, a back wall topped
 // with a frieze of arches, hanging tier banners and a canopy over the upper
-// rows), four floodlight towers at 4500 K, flags on the stand tops, the
-// scoreboard's posts and the players' tunnel mouth at the south end. Built
-// once in `useMemo`; the pitch, goal, dugout, ad boards, fans and scoreboard
-// are Stadium.tsx's.
+// rows, all from `../../real/stands.ts`), four warm-white floodlight towers,
+// flags on the stand tops, the scoreboard's posts and the players' tunnel
+// mouth at the south end. Built once in `useMemo` into one merged group; the
+// pitch, goal, dugout, ad boards, fans and scoreboard are Stadium.tsx's.
+//
+// Room space: +z is south, +x east. The goal sits at the north end
+// (`GOAL`, z = -8) and the tunnel at the south end beyond `PITCH.z1`.
 
 import * as THREE from "three";
 import { GOAL, PITCH } from "../../../../game/venues/outdoors/stadium.ts";
@@ -15,7 +19,12 @@ import { place, standsTrim, tower } from "../../real/stands.ts";
 
 const GOAL_BANK: Bank = { at: [0, GOAL[1] - 4.2], yaw: 0, length: 26, rows: 9 };
 
-/** The three banks: west and east touchlines, and behind the goal. */
+/**
+ * The three banks: west and east touchlines, and behind the (north) goal. A
+ * bank's `yaw` turns its facing, which is toward the pitch (yaw 0 faces
+ * south, so the goal bank's steps rise northward). Exported so Stadium.tsx
+ * seats its fans on the same banks the trim is measured against.
+ */
 export const BANKS: readonly Bank[] = [
   { at: [PITCH.x0 - 0.8, 0.8], yaw: Math.PI / 2, length: 17, rows: 8 },
   { at: [PITCH.x1 + 0.8, 0.8], yaw: -Math.PI / 2, length: 17, rows: 8 },
@@ -26,10 +35,10 @@ export const BANKS: readonly Bank[] = [
 export const SCOREBOARD_Z = place(GOAL_BANK, 0, GOAL_BANK.rows * 0.9 + 1)[1];
 export const SCOREBOARD_Y = 11;
 
-/** 4500 K floods. */
+/** Warm-white floodlight lens color (about 4500 K); 2.6 pushes it past 1 to bloom. */
 const FLOOD = hdr("#fff6ea", 2.6);
 
-/** The tunnel's sign. */
+/** The tunnel's sign: cream lettering on navy, hung over the arch. */
 function tunnelSign() {
   return sign("stadium-tunnel", 256, 64, (ctx, w, h) => {
     ctx.fillStyle = "#14234a";
@@ -41,7 +50,7 @@ function tunnelSign() {
   });
 }
 
-/** Everything the ground adds. */
+/** Everything the ground adds, merged into one group in room space. */
 export function buildStadium(): THREE.Group {
   const kit = new Kit();
 
@@ -52,7 +61,8 @@ export function buildStadium(): THREE.Group {
       { panel: "#1c3a8a", trim: "#efe6d0", first: i * 8, canopyRows: 3 },
       `stadium-sections-${i}`,
     );
-    // a flagpole at each end of the stand's top, a blue pennant on each
+    // a flagpole at each end of the stand's top (set into the back wall,
+    // which stands 1.8 m over the top row), a blue pennant on each
     for (const along of [-bank.length / 2 + 0.6, bank.length / 2 - 0.6]) {
       const [fx, fz] = place(bank, along, bank.rows * 0.9 + 0.2);
       kit.piece(
@@ -71,7 +81,8 @@ export function buildStadium(): THREE.Group {
     }
   });
 
-  // four floodlight towers at the corners, aimed at the pitch
+  // four 20 m floodlight towers at the corners, aimed at the pitch's center
+  // (the origin): two behind the goal stand's sides, two past the south end line
   for (const [tx, tz] of [
     [PITCH.x0 - 6, GOAL[1] - 7],
     [PITCH.x1 + 6, GOAL[1] - 7],
@@ -80,7 +91,8 @@ export function buildStadium(): THREE.Group {
   ] as const)
     tower(kit, tx, tz, 20, 0, 0, FLOOD);
 
-  // the scoreboard's two posts behind the goal stand
+  // the scoreboard's two 9.5 m posts at x = +-2.6, 10.2 m behind the goal
+  // line (the board itself is Stadium.tsx's)
   for (const sx of [-2.6, 2.6])
     kit.piece(
       "metal",
@@ -90,7 +102,8 @@ export function buildStadium(): THREE.Group {
       [0.3, SCOREBOARD_Y, 0.3],
     );
 
-  // the players' tunnel mouth: a dark arch in a white frame, a sign over it
+  // the players' tunnel mouth: a dark arch in a white frame, a sign over it,
+  // 1.1 m south of the pitch's south edge; the sign faces +z (south)
   const tz = PITCH.z1 + 1.1;
   kit.box("matte", "#e8e4d8", [0, 1.5, tz], [3.6, 3, 0.5]);
   kit.box("matte", "#0a0a12", [0, 1.2, tz + 0.1], [2.6, 2.4, 0.5]);

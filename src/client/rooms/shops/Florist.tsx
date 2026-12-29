@@ -3,7 +3,10 @@
 // the back corners, a butcher-block wrapping counter with ribbon and kraft
 // paper, dried bunches overhead, and the bouquet you are building standing on
 // the counter. The static fit-out is one merged group (florist/build.ts); the
-// stems and the downloaded props are drawn instanced.
+// stems and the downloaded props are drawn instanced. Part of the shops rooms
+// (see ./README.md); layout comes from
+// src/game/venues/dining/floristShop.ts and the counter draft from
+// ./florist/session.ts. Axes: +z is south (the door), the counter is at -z.
 
 import { Suspense, useEffect, useMemo, type JSX } from "react";
 import { useThree } from "@react-three/fiber";
@@ -35,12 +38,15 @@ import { disposeGroup, DOWN } from "./food/real/kit.ts";
 import { ShopSet } from "../real/ShopSet.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters; the room is centered on the origin. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** The shelf and counter heights the props stand on. */
+/** Height in meters of the high back-wall shelf the vases stand on. */
 const SHELF_HIGH = 2;
+/** The z where the back-wall shelf boards start, just in front of the wall. */
 const BACK = z0 + 0.13;
 
+/** Willa, the florist behind the counter. */
 const WILLA: Look = {
   skin: "#c48d68",
   hairStyle: "buns",
@@ -52,7 +58,11 @@ const WILLA: Look = {
   shadow: "#ffd1f0",
 };
 
-/** A few stems standing in each bucket: fixed, so the shop looks the same every visit. */
+/**
+ * Offsets and tilts for the five stems in each bucket, on a golden-angle-ish
+ * spiral (2.4 rad per step) so they fan out; computed once, so the shop looks
+ * the same every visit. dx/dz are meters from the bucket center, tilts radians.
+ */
 const BUCKET_POSES = [0, 1, 2, 3, 4].map((i) => ({
   dx: Math.cos(i * 2.4) * 0.09 * Math.sqrt(i + 1),
   dz: Math.sin(i * 2.4) * 0.09 * Math.sqrt(i + 1),
@@ -86,7 +96,7 @@ function useRoom() {
   return built.group;
 }
 
-/** One bucket's worth of a stem, standing in its bucket at (x, z). */
+/** One bucket's worth of a stem (five), standing in its bucket at (x, z); `y` 0.3 m lifts them to the bucket's rim. */
 function bucketPlacements(x: number, z: number): Placement[] {
   return BUCKET_POSES.map((p, i) => ({
     x: x + p.dx,
@@ -97,7 +107,11 @@ function bucketPlacements(x: number, z: number): Placement[] {
   }));
 }
 
-/** The bouquet on the counter, and a data flag the browser tests wait on. */
+/**
+ * The bouquet on the counter (renders nothing while the draft is empty), and
+ * a `data-bouquet-stems` flag on the canvas, the draft's stem count, which
+ * the browser tests wait on. Re-renders with the draft store.
+ */
 function CounterBouquet() {
   const { draft } = counter.use();
   const { gl, invalidate } = useThree();
@@ -119,8 +133,11 @@ function CounterBouquet() {
   );
 }
 
-/** The downloaded props: vases on the back shelves, a till, buckets and
- * stools on the floor, big plants by the door. */
+/**
+ * The downloaded props, each an instanced set: vases on the high back shelf,
+ * a till on the counter (turned to face the florist, north), floor buckets,
+ * and a stool with a bucket on it. Rows are [x, y, z, yaw].
+ */
 function Props() {
   const vaseA = useMemo(
     () =>
@@ -187,6 +204,12 @@ function Props() {
   );
 }
 
+/**
+ * Petal & Stem on Park Avenue: the room scene registered for `ROOMS.florist`.
+ * Fixed lighting (one neutral and one warm point light), the merged shop,
+ * eight stem buckets, the counter bouquet and Willa at the till. `onPick`
+ * receives floor taps for walking.
+ */
 export function Florist({ onPick }: { onPick: PickHandler }): JSX.Element {
   const room = useRoom();
   return (

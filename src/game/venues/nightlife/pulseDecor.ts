@@ -32,10 +32,13 @@ const FOOT: readonly Vec2[] = [
   [0.7, -0.2],
 ];
 
+// The portal's center and scale, unpacked for the footing math below.
 const [px, pz] = PULSE_DECOR.portal.at;
 const k = PULSE_DECOR.portal.scale;
 
-/** The portal's footings. The arch between them (1.1 m of floor) stays open. */
+/** The portal's footings. The arch between them (1.1 m of floor) stays open.
+ * The left footing is the right one mirrored in x, with its vertex order
+ * reversed so both polygons keep the same winding. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   FOOT.map(([x, z]): Vec2 => [px + x * k, pz + z * k]),
   FOOT.map(([x, z]): Vec2 => [px - x * k, pz + z * k]).reverse(),

@@ -30,12 +30,16 @@ import {
   SQUARE_BUS_STOP,
 } from "../layout.ts";
 
+/** One sidewalk walker's whole routine: a reserved straight route she paces
+ * to and fro at a steady speed, with an optional pause. */
 export type Pedestrian = {
-  /** The strip she paces: from `a` to `b` along its middle, offset by `lane`. */
+  /** The route she paces: from `a` to `b` (city meters), in a lane picked to
+   * clear furniture, queues, chat groups and other walkers' routes. */
   a: Vec2;
   b: Vec2;
   /** Bounds of the walkable strip: min/max x, then min/max z. */
   bounds: readonly [number, number, number, number];
+  /** Walking speed in meters per second (cyclists are faster). */
   speed: number;
   /** Seconds into her walk at time 0. */
   start: number;
@@ -49,10 +53,15 @@ export type Pedestrian = {
   bike?: true;
   /** A pause on the outward leg of the route, at a real place when possible. */
   stop?: PedestrianStop;
+  /** Body height on the avatar's 0..100 slider (12 to 88 here). */
   height?: number;
 };
 
+/** What a paused walker is doing: on the phone, browsing a shop, at the
+ * fountain or waiting for transit. */
 type Activity = "phone" | "shop" | "fountain" | "transit";
+/** A pause `distance` meters along the route from `a`, lasting `seconds`,
+ * facing `target` when it is a real place. */
 type PedestrianStop = {
   kind: Activity;
   distance: number;
@@ -60,12 +69,14 @@ type PedestrianStop = {
   target?: Vec2;
 };
 
+/** Where a walker is and which way she faces (yaw 0 faces +z, south); `activity` is set while she is paused. */
 export type PedestrianPose = {
   x: number;
   z: number;
   yaw: number;
   activity?: Activity | undefined;
 };
+/** Which hours-of-day pattern (pedestrianOut) a walker follows. */
 function scheduleFor(
   i: number,
   recreation: boolean,
@@ -90,10 +101,14 @@ function pick<T>(list: readonly T[], r: number): T {
 /** A reserved straight route. Each person owns their entire corridor, so a
  * clock correction, a pause or a different gait cannot make two routes merge. */
 type Route = Pick<Pedestrian, "a" | "b">;
+/** Meters kept between one walker's corridor and anything else on it. */
 const CLEARANCE = 0.76;
+/** Meters between the samples checked along a candidate route and between candidate lanes. */
 const ROUTE_STEP = 0.25;
+/** The shortest route (m) worth a walker. */
 const MIN_ROUTE = 20;
 
+/** The gap between intervals [a, b] and [c, d] (0 when they overlap), after the bounds are sorted. */
 function axisGap(a: number, b: number, c: number, d: number): number {
   return Math.max(a - d, c - b, 0);
 }
@@ -125,6 +140,10 @@ export function solidOnRoute(
   );
 }
 
+/** Finds the longest unblocked straight run on the strip `bounds`, trying lanes
+ * nearest `desired` first, and returns it (or null when none reaches
+ * MIN_ROUTE). Blocked means a wall, solid, queue spot, chat group or another
+ * reserved route in `others`. */
 function reserveRoute(
   bounds: Pedestrian["bounds"],
   along: boolean,
@@ -191,6 +210,7 @@ function reserveRoute(
   return best;
 }
 
+/** Places a walker may stop at: the fountain, bus stops and boardwalk shops, with how near (m) her route must pass. */
 const destinations: readonly { kind: Activity; target: Vec2; reach: number }[] =
   [
     { kind: "fountain", target: [PARK_FOUNTAIN.x, PARK_FOUNTAIN.z], reach: 10 },
@@ -210,6 +230,7 @@ const destinations: readonly { kind: Activity; target: Vec2; reach: number }[] =
     })),
   ];
 
+/** The pause for a route: at the nearest destination it passes, else now and then a phone call. */
 function stopFor(route: Route, i: number): PedestrianStop | undefined {
   const { a, b } = route;
   const dx = b[0] - a[0];
@@ -240,6 +261,7 @@ function stopFor(route: Route, i: number): PedestrianStop | undefined {
     : undefined;
 }
 
+/** Gives a route its walker: gait, speed, schedule, stop and look, all from the seed. */
 function dressPedestrian(
   route: Route,
   bounds: Pedestrian["bounds"],
@@ -286,6 +308,7 @@ function dressPedestrian(
   };
 }
 
+/** Routes reserved so far; each new walker checks them. */
 const routes: Route[] = [];
 
 /** About one pedestrian per 40 m of sidewalk, on every long strip. */
@@ -396,6 +419,7 @@ export function pedestrianOut(p: Pedestrian, hour: number): boolean {
   return p.night >= 0.75 * neon + 0.18 * quiet;
 }
 
+/** Reused pose so selecting nearby walkers allocates nothing. */
 const scratch: PedestrianPose = { x: 0, z: 0, yaw: 0 };
 
 /** The indices of the `count` pedestrians nearest `at` at `time`, within

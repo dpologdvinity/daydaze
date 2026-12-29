@@ -5,7 +5,12 @@ import { connectionNote } from "../../net/client/connectionNote.ts";
 import { CloseIcon } from "../ui/icons.tsx";
 import { onlineSession } from "./online.ts";
 
-/** A HUD line while the connection is down, refused or offline. */
+/** A HUD line while the connection is down, refused or offline; renders
+ * nothing when online play is healthy. The player can dismiss a note; the
+ * dismissal is remembered per message text and cleared once the connection
+ * recovers (note back to null), so the next outage shows again. The close
+ * code is kept in a local variable because the session reports it in a
+ * separate event from the status change. */
 export function ConnectionNote(): JSX.Element | null {
   const session = onlineSession();
   const [note, setNote] = useState<string | null>(null);

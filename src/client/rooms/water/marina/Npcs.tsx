@@ -1,6 +1,9 @@
 // Starboard Marina's people: Coral at the yacht club bar (a tap pours a
-// cocktail through the drunk effect), Nalu on the dock, a party dancing on the
-// Golden Hour's deck and a regular on the benches.
+// cocktail through `drink()`, which is age-gated: below the 18+ tier it is a
+// soft drink and no drunk effect applies), Nalu on the dock, a party dancing
+// on the Golden Hour's deck and a regular on the benches. Placed in the
+// Marina's coordinates from `src/game/venues/water/marina.ts`; used by
+// `../Marina.tsx`.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -16,11 +19,13 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 import { VenueChats } from "../../shared/VenueChats.tsx";
 
+// Dialogue context for every NPC here (lines are in `src/game/dialogue/`).
 const CONTEXT: DialogueContext = {
   venue: "marina",
   neighborhood: "beachside",
 };
 
+// Looks for Coral the bartender and Nalu the dockhand.
 const BARTENDER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "sleek-bob",
@@ -43,7 +48,9 @@ const DOCKHAND_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** The party on the Golden Hour's deck. */
+/** The two partiers on the Golden Hour's deck (the second also stands in as
+ * the regular on the benches): built from [skin, hair style, hair color,
+ * outfit, outfit color] rows. */
 const PARTY: readonly Look[] = (
   [
     ["#f3d4c4", "mermaid", "#f1d78f", "sequin-slip", "#ffb02e"],

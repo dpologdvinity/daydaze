@@ -1,8 +1,12 @@
 // Handwritten lines for the Amusement Park cotton candy vendor, keyed by
-// situation. Read through `pickLine`, never directly.
+// situation. Registered as the `cotton-candy-vendor` role in index.ts. Read
+// through `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the cotton-candy-vendor role. Seven `tapped` lines are tagged to the
+// fairground neighborhood: they join the untagged lines there and are skipped
+// elsewhere. {name}, {item} and {drink} are placeholders.
 export const cottonCandyVendorBank: RoleBank = {
   "greeting-first": [
     "Hi! Cotton candy? It's basically a cloud that tastes like a good decision.",

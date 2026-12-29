@@ -8,6 +8,7 @@ import * as THREE from "three";
 
 /** How white a texel must be (its dimmest channel, linear) to count as body. */
 const BODY_FROM = 0.93;
+/** Fully body-colored from here up; between the two the paint fades in. */
 const BODY_TO = 0.98;
 
 /**
@@ -18,6 +19,7 @@ export function paintVending(
   material: THREE.MeshStandardMaterial,
   tint: THREE.Color | null,
 ): void {
+  // for a uniform tint, the caller keeps `tint` and can mutate it to repaint
   const uniform = { value: tint ?? new THREE.Color(1, 1, 1) };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPaint = uniform;
@@ -39,6 +41,6 @@ export function paintVending(
         diffuseColor.rgb *= mix(vec3(1.0), paint, body);`,
       );
   };
-  // instanced and uniform builds are different programs
+  // instanced and uniform builds compile different shaders, so they must not share a cached program
   material.customProgramCacheKey = () => (tint ? "vending-uniform" : "vending");
 }

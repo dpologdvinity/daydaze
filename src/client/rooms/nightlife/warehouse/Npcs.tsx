@@ -1,6 +1,8 @@
 // Bassline's cast: Ash on the door, Ren behind the bar (taps pour a drink), DJ
 // Static at the container decks, two regulars, and three non-talking dancers on
-// the floor. Positions come from the warehouse layout in src/game/venues/nightlife/warehouse.ts.
+// the floor. Positions come from the warehouse layout in
+// src/game/venues/nightlife/warehouse.ts (room-local meters, yaw in radians, 0
+// faces south, +z); mounted by ../Warehouse.tsx.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -14,6 +16,7 @@ import {
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "warehouse",
   neighborhood: "nightlife-row",
@@ -52,6 +55,7 @@ const DJ_LOOK: Look = {
   shadow: "#2e7dff",
 };
 
+/** Two leaning regulars (cheap crowd figures): Wren by the crate benches, Sasha at the bar's end. */
 const REGULARS: readonly {
   name: string;
   look: Look;
@@ -136,8 +140,11 @@ const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   },
 ];
 
-/** Bassline's door, bar, decks, its regulars and the crowd on the floor.
- * `onDrink` is what the bartender's tap pours; see Warehouse. */
+/**
+ * Bassline's door, bar, decks, its regulars and the crowd on the floor.
+ * `onDrink` is what the bartender's tap pours (see ../Warehouse.tsx; age-gated
+ * by drink()).
+ */
 export function WarehouseNpcs({
   onDrink,
 }: {

@@ -18,15 +18,20 @@ import { friendTrip } from "../../net/friends.ts";
 import { joinCopy, onlineSession } from "./online.ts";
 import { visitFriend } from "./home.ts";
 
+/** Milliseconds between friend-list refreshes while the panel is open. */
 const REFRESH_MS = 20_000;
 
-/** Your friends and where they are, with a way to go to them, and the
- * requests waiting on you or on them. */
-/** A friend's venue, except an 18+ one this player's tier can't enter. */
+/** Where to show a friend: their walk-in venue, except an 18+ one this
+ * player's tier can't enter, which falls back to the city room it sits in. */
 function shownVenue({ roomId, venue }: { roomId: RoomId; venue?: RoomId }) {
   return venue && mayEnter(venue, ADULT_OK) ? venue : roomId;
 }
 
+/** Your friends and where they are, with a way to go to them, and the
+ * requests waiting on you or on them. `onGo` travels to a room (App's
+ * travel); `strictChat`/`onStrictChat` are the chat filter setting; `save`
+ * and `onSave` go on to the account form. Open state lives in the `friends`
+ * store, so other buttons can open it. */
 export function FriendsPanel({
   onGo,
   strictChat,

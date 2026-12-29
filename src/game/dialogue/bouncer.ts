@@ -1,10 +1,14 @@
 // Handwritten lines for door bouncers at the clubs and bars, keyed by
-// situation. Venue-tagged entries cover the Violet Hour, Pulse and the Velvet
-// Room. Read through `pickLine`, never directly.
+// situation. Venue-tagged entries cover the Violet Hour, Pulse, the Velvet
+// Room and Orbit 9 (spread in from orbit.ts); untagged lines work at any door.
+// Registered as the `bouncer` role in index.ts. Read through `pickLine`, never
+// directly.
 
 import type { RoleBank } from "./types.ts";
 import { orbitBouncer } from "./orbit.ts";
 
+// Bank for the bouncer role. `action-leaving-without-paying` is the walk-out
+// warning (the tab is still open); venue sections are marked inline.
 export const bouncerBank: RoleBank = {
   "greeting-first": [
     // The Violet Hour: the sapphic bar on Nightlife Row

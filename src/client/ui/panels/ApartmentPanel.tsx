@@ -1,7 +1,11 @@
 // The apartment's decorating panel: lock the door, practice at the shelf, and
 // place, select, rotate, move or remove furniture on the home grid. Every
-// change goes through the pure helpers in src/game/home/decor.ts, which return
-// null when a piece does not fit.
+// change goes through the pure helpers in src/game/home/decor.ts and
+// placement.ts, which return null when a piece does not fit or none is left.
+// It also launches the home cooking panel and (18+ only) the grow garden, each
+// of which replaces this panel while open. The grids are plain buttons, so the
+// panel works by touch and keyboard. Styles: `.home-*` in `../styles/panels.css`.
+// Lazy-loaded and mounted by `App.tsx` while the player is in the apartment.
 
 import { Panel } from "../kit/index.ts";
 import { CookingPanel } from "../../rooms/home/homeCooking/CookingPanel.tsx";
@@ -40,11 +44,17 @@ import {
   type ApartmentCue,
 } from "../../rooms/home/apartmentAudio.ts";
 
+/** Applies a furniture list from a pure helper (null = it did not fit) and plays a sound cue. */
 type Change = (items: Furniture[] | null, cue: ApartmentCue) => void;
 
-// Decorating panel for the apartment. Pick a piece, then tap a grid cell to
-// place it; tap a placed piece to select it, then rotate, move or remove it.
-// Only pieces in the stash can be placed; buy more at the Thrift Temple.
+/**
+ * Decorating panel for the apartment. Pick a piece, then tap a grid cell to
+ * place it; tap a placed piece to select it, then rotate, move or remove it.
+ * Only pieces in the stash can be placed; buy more at the Thrift Temple.
+ * `onChange` receives every new `HomeSave`; `onShelf` starts the pocketing
+ * practice; `children` render between the buttons and the furniture list;
+ * `save` and `onCook` feed the cooking panel.
+ */
 export function ApartmentPanel({
   home,
   stash,
@@ -62,14 +72,22 @@ export function ApartmentPanel({
   save: SaveV1;
   onCook: (run: CookingRun) => void;
 }) {
+  // Sub-panels that take over the whole panel while open.
   const [cooking, setCooking] = useState(false);
   const [growing, setGrowing] = useState(false);
+  // The stash piece chosen to place next (null: none).
   const [choice, setChoice] = useState<FurnitureId | null>(null);
+  // Index in `home.furniture` of the selected placed piece (null: none).
   const [picked, setPicked] = useState<number | null>(null);
+  // The next grid tap moves the selected piece there instead of selecting.
   const [moving, setMoving] = useState(false);
+  // The look (variant index) the chosen piece will be placed with.
   const [variant, setVariant_] = useState(0);
+  // The status line at the bottom, announced politely.
   const [note, setNote] = useState("");
 
+  // Commits a helper's result: null means it did not fit (note only), else
+  // saves the new furniture, plays `cue` and shows `done`.
   const apply = (next: Furniture[] | null, done: string, cue: ApartmentCue) => {
     if (next === null) {
       setNote("No room there, or none left.");
@@ -80,11 +98,13 @@ export function ApartmentPanel({
     setNote(done);
   };
 
+  // The selected piece, if any, and whether it hangs on the back wall.
   const selectedPiece = picked !== null ? home.furniture[picked] : undefined;
   const wallSelected =
     selectedPiece !== undefined && FURNITURE_CATALOG[selectedPiece.id].wall;
 
-  // the back-wall strip: wall pieces are placed, selected and moved here
+  // the back-wall strip: wall pieces are placed, selected and moved here.
+  // Order of checks: move the selected wall piece, place the chosen piece, else select.
   const onWall = (column: number) => {
     if (moving && picked !== null && wallSelected) {
       apply(
@@ -113,6 +133,8 @@ export function ApartmentPanel({
     setNote(index >= 0 ? "Selected. Move or remove it." : "");
   };
 
+  // A floor-grid tap. Wall pieces cannot be placed or moved here (the note
+  // points to the wall strip); otherwise the same order: move, place, select.
   const onCell = (column: number, row: number) => {
     if (moving && picked !== null && wallSelected) {
       setNote("Tap the back wall strip to move it.");
@@ -150,10 +172,12 @@ export function ApartmentPanel({
   const lookId = choice ?? selected?.id ?? null;
   const looks = lookId === null ? [] : FURNITURE_CATALOG[lookId].variants;
   const shownLook = choice !== null ? variant : (selected?.variant ?? 0);
+  // for the selected-piece buttons, which only need a generic "Done." note
   const change: Change = (items, cue) => apply(items, "Done.", cue);
   // a group with nothing in the stash is left off the list
   const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
+  // The cooking and grow panels replace this one while open.
   if (cooking)
     return (
       <CookingPanel
@@ -225,6 +249,7 @@ export function ApartmentPanel({
                   type="button"
                   aria-pressed={choice === id}
                   onClick={() => {
+                    // Tapping the chosen piece again cancels the choice.
                     const canceling = choice === id;
                     setChoice(canceling ? null : id);
                     setVariant_(defaultVariant(id));
@@ -247,6 +272,7 @@ export function ApartmentPanel({
           </details>
         ))}
       </fieldset>
+      {/* The back wall: one strip of columns; window columns cannot hold a piece. */}
       <div
         className="home-grid"
         aria-label="Back wall"
@@ -275,6 +301,7 @@ export function ApartmentPanel({
           );
         })}
       </div>
+      {/* The floor grid, row by row; "■" marks a cell holding a piece. */}
       <div
         className="home-grid"
         style={{ gridTemplateColumns: `repeat(${HOME_GRID.columns}, 1fr)` }}
@@ -311,6 +338,7 @@ export function ApartmentPanel({
                 type="button"
                 aria-pressed={shownLook === i}
                 onClick={() => {
+                  // Before placing (or with nothing selected) this only picks the look; otherwise it restyles the selected piece.
                   if (choice !== null || picked === null) {
                     setVariant_(i);
                     return;
@@ -340,6 +368,7 @@ export function ApartmentPanel({
           })}
         </fieldset>
       )}
+      {/* Actions on the selected piece; Rotate does not apply to wall pieces. */}
       <fieldset disabled={selected === undefined}>
         <legend>Selected piece</legend>
         <button

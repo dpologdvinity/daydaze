@@ -1,6 +1,8 @@
-// The crowd's people (src/game/social/crowd.ts): doll looks baked by art/crowd/ into
-// one textured, posed mesh each (public/models/crowd/), at real size, so a
-// crowd of them is a few InstancedMeshes.
+// The crowd's people, part of `activities/speedway`: doll looks
+// (`src/game/social/crowd.ts`) baked by `art/crowd/` into one textured, posed
+// mesh each (`public/models/crowd/`), at real size, so a crowd of them is a
+// few InstancedMeshes. Used by `Crowd.tsx` (fans) and `Locals.tsx` (the crew).
+// Importing this module starts loading every model (the `preload` loop below).
 
 import { bakedGeometry } from "../../../world/bakedGeometry.ts";
 import { useGLTF } from "@react-three/drei";
@@ -18,11 +20,15 @@ export const FAN_MODELS = FAN_LOOKS.flatMap((look) => [
   crowdUrl(look, "idle", "far"),
   crowdUrl(look, "cheer", "far"),
 ]);
-/** The pit crew, kneeling at the wheels. */
+/** The pit crew's one baked model, crouched at the wheels. */
 export const CREW_MODEL = crowdUrl(CREW_LOOK, "crouch", "far");
 for (const url of [...FAN_MODELS, CREW_MODEL]) useGLTF.preload(url);
 
-/** The mesh and material of the baked person in the glTF at `path`. */
+/**
+ * The first mesh and material of the baked person in the glTF at `path`
+ * (suspends while it loads), or null if the file has no single-material mesh.
+ * The geometry is a copy with the node's transform baked in.
+ */
 export function usePersonAt(path: string): {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;

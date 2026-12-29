@@ -64,8 +64,12 @@ export type FrontOpening = {
   top: number;
 };
 
+/** One placed walk-in venue: its shell and floor mapped onto a lot, and the
+ * walls, floor and openings derived from that single placement. All city
+ * coordinates are (x east, z south) meters. */
 export type WalkIn = {
   venue: RoomId;
+  /** The id of the building (layout.ts) whose lot it stands on. */
   building: string;
   shell: ShellSpec;
   floor: FloorPlacement;
@@ -203,6 +207,7 @@ export const CLUB_LOTS: readonly (Omit<Lot, "fill"> & { venue: RoomId })[] = [
 /** Rounded to the millimeter, so cardinal turns give exact corners. */
 const mm = (v: number) => Math.round(v * 1000) / 1000;
 
+/** The four corners of an axis-aligned rectangle, clockwise from (x0, z0). */
 function rect(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -568,10 +573,12 @@ export function cameraClearance(
   ey: number,
   ez: number,
 ): number {
+  // meters the camera keeps from a wall, so its near plane never cuts one
   const PAD = 0.12;
   let nearest = 1;
   for (const w of WALK_INS) {
     if (
+      // only shells within 18 m of the boom's start can be in the way
       Math.abs(x - w.aperture.center[0]) > 18 ||
       Math.abs(z - w.aperture.center[1]) > 18
     )

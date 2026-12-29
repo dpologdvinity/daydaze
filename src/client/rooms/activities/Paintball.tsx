@@ -2,7 +2,9 @@
 // 5 m safety net, with the staging area beside it (./paintball/build.ts) and
 // vinyl bunkers (./paintball/bunkers.ts). Gameplay reuses the laser tag Rivals
 // and Beams with the paintball session; the room ticks it each frame and
-// leaves the game on unmount.
+// leaves the game on unmount. Session and rules: `./lasertag/session.ts`
+// and `src/game/minigames/paintball.ts`; arena bounds are `PAINT_ARENA`
+// (x0..x1 by z0..z1, +z south, the sign on the north wall).
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, type JSX } from "react";
@@ -21,6 +23,7 @@ import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 
+/** The playing field's bounds in meters, and its width (x) and depth (z). */
 const { x0, x1, z0, z1 } = PAINT_ARENA;
 const W = x1 - x0;
 const D = z1 - z0;
@@ -29,7 +32,8 @@ const D = z1 - z0;
  * Splat City, indoor speedball in the old pawn shop on the avenue: a field
  * of inflatable vinyl snakes, cans and temples under flood lights, corrugated walls
  * and old paint everywhere. Gear up from the panel; five rivals lean out of
- * their bunkers to shoot.
+ * their bunkers to shoot. `onPick` is the floor-click handler; `player`
+ * supplies the position the session aims rivals at.
  */
 export function Paintball({
   onPick,
@@ -38,8 +42,10 @@ export function Paintball({
   onPick: PickHandler;
   player: Player;
 }): JSX.Element {
+  // the inflatable bunkers (built once, freed on unmount)
   const shell = useMemo(buildBunkers, []);
   useEffect(() => () => disposeGroup(shell), [shell]);
+  // the staging area, nets and fit-out
   const fitout = useMemo(buildPaintball, []);
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   const skyline = useMemo(
@@ -47,8 +53,10 @@ export function Paintball({
     [],
   );
   useEffect(() => () => skyline.dispose(), [skyline]);
+  // leaving the room ends any running game
   useEffect(() => () => paintball.leave(), []);
   useFrame((_, dt) => {
+    // in place: no array per frame
     paintball.you.at[0] = player.pos.x;
     paintball.you.at[1] = player.pos.z;
     paintball.tick(Math.min(dt, 0.5));
@@ -74,6 +82,7 @@ export function Paintball({
         onPick={onPick}
       />
       <primitive object={fitout} />
+      {/* staging area props, east of the field (x1 + 2.4 and beyond) */}
       <ShopSet
         model="plastic_crate_02"
         width={0.5}

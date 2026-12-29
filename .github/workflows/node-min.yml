@@ -1,7 +1,12 @@
 name: Node minimum
 # package.json says Node >=22.19, but ci.yml only runs the version in .nvmrc
-# (24). This runs the unit tests on the minimum, so the "engines" claim stays
+# (26). This runs the unit tests on the minimum, so the "engines" claim stays
 # true. Nothing here is a required check.
+#
+# Triggers: push to main, Mondays 06:41 UTC, manual; deliberately not on PRs.
+# Concurrency: one run per ref; a newer push cancels the older run.
+# Permissions: contents read; no secrets.
+# Keep `node-version` below equal to the lower bound of `engines.node`.
 on:
   push:
     branches: [main]

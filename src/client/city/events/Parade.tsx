@@ -1,7 +1,9 @@
 // The Pride parade on the Beachside boardwalk: four floats with rainbow arches,
-// neon signs and two dancers each (the lead one towing a Meshy celestial float), placed every frame by floatX from the shared
-// parade clock. Floats outside the route and dancers beyond 140 m are hidden;
-// reduced motion freezes them.
+// neon signs and two dancers each (one float tows a Meshy celestial float),
+// placed every frame by `floatX` from the shared parade clock
+// (`paradeClock`, eventClocks.ts). Floats outside the route and dancers
+// beyond 140 m are hidden; reduced motion freezes them. Schedule and route
+// are in game/city/events/parade.ts.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -23,6 +25,7 @@ import { MARQUEE, NeonText } from "../../rooms/shared/Neon.tsx";
 import { Prop } from "../../rooms/shared/Prop.tsx";
 import { paradeClock } from "./eventClocks.ts";
 
+/** Pride flag colors, outermost arch first; also neon sign colors. */
 const RAINBOW = [
   "#ff2f4f",
   "#ff8a2f",
@@ -31,10 +34,12 @@ const RAINBOW = [
   "#2e7dff",
   "#9b5cff",
 ];
+/** Neon sign text, one per float (cycled by float index). */
 const SIGNS = ["PRIDE", "LOVE WINS", "SAPPHIC SUMMER", "DAYDAZE"];
 /** Dancers stay hidden past this distance from the camera. */
 const DANCER_RANGE = 140;
 
+/** Dancer looks, as [skin, hairStyle, hairColor, outfit, outfitColor]. */
 const DANCERS: readonly Look[] = (
   [
     ["#f3d4c4", "pigtails", "#ff4fb3", "baby-tee-mini", "#ff2f9a"],
@@ -57,6 +62,7 @@ const DANCERS: readonly Look[] = (
   shadow: "#ffd1f0",
 }));
 
+/** The shared truck model; each float clones it. */
 const TRUCK_URL = "/models/beach/parade-truck.glb";
 useGLTF.preload(TRUCK_URL);
 
@@ -122,6 +128,7 @@ export function Parade() {
   const camera = useThree((s) => s.camera);
   const floats = useRef<(THREE.Group | null)[]>([]);
   const crews = useRef<(THREE.Group | null)[]>([]);
+  // parade time held while reduced motion is on; null while running
   const frozen = useRef<number | null>(null);
   useFrame(() => {
     const live = paradeClock();

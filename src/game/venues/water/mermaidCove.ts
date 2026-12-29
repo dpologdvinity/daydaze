@@ -5,6 +5,8 @@
 // seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** The walkable crescent of sand (room-local meters); the lagoon is beyond it
+ * toward -z. */
 export const SAND = { x0: -10, x1: 10, z0: 2, z1: 9 } as const;
 /** The lagoon's surface, just under the sand. */
 export const WATER_Y = -0.05;
@@ -16,14 +18,19 @@ export const SHELL_SPOTS: readonly Vec2[] = [-4.5, -1.5, 1.5, 4.5].map(
 export const LOG_SEATS: readonly Vec2[] = [-7.6, -6.8, 6.8, 7.6].map(
   (x): Vec2 => [x, 6.2],
 );
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.7];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const COVE_DOOR = {
   position: [172, 244.4] as const,
   landing: [172, 247.6] as const,
 };
 
-// The gate has a separate blocker for each foot so the exit stays walkable.
+/** The Meshy decor: where each model stands (`at` x, z; `yaw` and uniform
+ * `scale`). The gate has a separate blocker for each foot so the exit stays
+ * walkable. */
 export const COVE_DECOR = {
   gate: { at: [0, 8.5], yaw: Math.PI, scale: 0.78 },
   throne: { at: [-4.8, 5.1], yaw: 0.35, scale: 0.85 },
@@ -34,6 +41,7 @@ export const COVE_DECOR = {
   ],
 } as const;
 
+/** A rectangle polygon round `at` of the given half sizes (meters). */
 function footprint(
   [x, z]: Vec2,
   halfWidth: number,
@@ -47,6 +55,7 @@ function footprint(
   ];
 }
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS = [
   footprint(COVE_DECOR.throne.at, 0.9, 0.72),
   footprint(COVE_DECOR.fountain.at, 1.04, 1.04),
@@ -56,6 +65,7 @@ export const BLOCKERS = [
   ...COVE_DECOR.lamps.map(({ at }) => footprint(at, 0.15, 0.11)),
 ];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = [
   [SAND.x0, SAND.z0],
   [SAND.x1, SAND.z0],

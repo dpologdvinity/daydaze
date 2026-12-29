@@ -1,5 +1,8 @@
 // Permanent pet bond, trick mastery and solo show judging. None of the
 // records decay while a player is away. All animals share the same rules.
+// Everything saved is capped (bond 100, skills 10, show scores 100) and cleaned
+// by cleanPetTraining; merging two saves of the same pet never loses progress
+// or counts the same practice or show twice (practice and show ids). Pure.
 import {
   MAX_MERGED_HISTORY,
   trimHistory,
@@ -10,25 +13,36 @@ import {
 } from "../progression/hobbyHistory.ts";
 import { isRecord } from "../core/typed.ts";
 
+/** The three tricks every pet can learn. */
 export const TRICKS = ["sit", "stay", "come"] as const;
 export type Trick = (typeof TRICKS)[number];
+/** Display names of the tricks. */
 export const TRICK_LABEL: Record<Trick, string> = {
   sit: "Sit",
   stay: "Stay",
   come: "Come",
 };
 
+/** A pet's permanent training record. */
 export type PetTraining = {
+  /** 0..100; rises with treats, practice and shows. */
   bond: number;
+  /** Each trick's level, 0..10. */
   skills: Record<Trick, number>;
+  /** Epoch ms of the last practice (the cooldown starts here). */
   lastPractice: number;
+  /** Highest show score, 0..100. */
   bestShow: number;
+  /** Shows completed (capped at 10,000). */
   shows: number;
+  /** The practice timestamps (last 10 per trick) used to merge without double counting. */
   practiceIds?: Partial<Record<Trick, number[]>>;
+  /** Recent shows with their score (receipts for the merge). */
   showHistory?: (HobbyReceipt & { score: number })[];
   lastShow?: { id: string; score: number };
 };
 
+/** A pet with no training. Shared; never mutate it. */
 export const EMPTY_TRAINING: PetTraining = {
   bond: 0,
   skills: { sit: 0, stay: 0, come: 0 },
@@ -37,6 +51,7 @@ export const EMPTY_TRAINING: PetTraining = {
   shows: 0,
 };
 
+/** A whole number within 0..max, else 0. */
 function count(value: unknown, max: number): number {
   return typeof value === "number" &&
     Number.isSafeInteger(value) &&
@@ -46,8 +61,10 @@ function count(value: unknown, max: number): number {
     : 0;
 }
 
+/** A show id: 1-64 letters, digits or dashes. */
 const validId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-zA-Z0-9-]{1,64}$/.test(value);
+/** Practice ids per trick: whole numbers, unique, the last 10; undefined when none. */
 function cleanPracticeIds(value: unknown): PetTraining["practiceIds"] {
   if (!isRecord(value)) return undefined;
   const records: NonNullable<PetTraining["practiceIds"]> = {};
@@ -68,6 +85,11 @@ function cleanPracticeIds(value: unknown): PetTraining["practiceIds"] {
   return Object.keys(records).length ? records : undefined;
 }
 
+/**
+ * A training record from untrusted data: every number bounded, show history
+ * limited to MAX_MERGED_HISTORY valid entries (unique ids, sequence within the
+ * show count, score 0..100), and `lastShow` only if it names a kept entry.
+ */
 export function cleanPetTraining(value: unknown): PetTraining {
   if (!isRecord(value)) return EMPTY_TRAINING;
   const skills = isRecord(value.skills) ? value.skills : {};
@@ -127,13 +149,20 @@ export function bondWithPet(training: PetTraining): PetTraining {
     : { ...training, bond: training.bond + 1 };
 }
 
+/** Cooldown between practices, ms. */
 export const PRACTICE_AFTER = 3000;
+/** Whether the cooldown has passed (also true if the clock moved backwards). */
 export function canPractice(training: PetTraining, now: number): boolean {
   return (
     now < training.lastPractice || now - training.lastPractice >= PRACTICE_AFTER
   );
 }
 
+/**
+ * One practice of `trick` at `now` (epoch ms): +1 skill (max 10) and +1 bond,
+ * remembering the timestamp while the skill is still growing. Unchanged during
+ * the cooldown.
+ */
 export function practiceTrick(
   training: PetTraining,
   trick: Trick,
@@ -159,16 +188,23 @@ export function practiceTrick(
   };
 }
 
+/** A solo show in progress: the cue order, the pet's skills at the start, and the score so far. */
 export type PetShow = {
   id: string;
+  /** Set when the show was run before the account confirmed it. */
   accountPending?: true;
   cues: readonly Trick[];
   skills: Readonly<Record<Trick, number>>;
+  /** Index of the next cue to answer. */
   step: number;
+  /** Points so far, 0..100 for the five cues. */
   score: number;
 };
 
-/** Every show includes each trick once plus two seeded extra cues. */
+/**
+ * Every show includes each trick once plus two seeded extra cues (five in
+ * all), shuffled by the seed, so a show can be replayed from `seed` alone.
+ */
 export function beginPetShow(
   training: PetTraining,
   seed: number,
@@ -193,7 +229,11 @@ export function beginPetShow(
   return { id, cues, skills: { ...training.skills }, step: 0, score: 0 };
 }
 
-/** Correct cues earn up to twenty points each; training adds up to eight. */
+/**
+ * Correct cues earn up to twenty points each (12 plus 0.8 per skill level,
+ * rounded down, so skill 10 adds 8); a wrong answer earns none. Does nothing
+ * once every cue is answered.
+ */
 export function answerShowCue(show: PetShow, command: Trick): PetShow {
   const cue = show.cues[show.step];
   if (!cue) return show;
@@ -201,6 +241,7 @@ export function answerShowCue(show: PetShow, command: Trick): PetShow {
   return { ...show, step: show.step + 1, score: show.score + points };
 }
 
+/** The ribbon a score earns: Gold 95+, Silver 80+, Bronze 60+, else Participation. */
 export function petRibbon(score: number): string {
   if (score >= 95) return "Gold";
   if (score >= 80) return "Silver";
@@ -208,6 +249,11 @@ export function petRibbon(score: number): string {
   return "Participation";
 }
 
+/**
+ * Books a finished show: +1 bond, best score, show count and a history receipt
+ * (so an id counts once). Unchanged if the show is unfinished, was already
+ * recorded, or the show cap is reached.
+ */
 export function recordPetShow(
   training: PetTraining,
   show: PetShow,
@@ -235,6 +281,14 @@ export function recordPetShow(
   };
 }
 
+/**
+ * Combines two records of one pet without losing or double counting progress:
+ * skills from the union of practice ids (plus any unattributed levels), shows
+ * from new receipts (`known` can reject ids the account already saw, otherwise
+ * receipts older than the base's history checkpoint are skipped), bond raised
+ * by the extra progress the merge discovered, and the best of the rest.
+ * Returns `base` itself when nothing changed.
+ */
 export function mergePetTraining(
   base: PetTraining,
   incoming: PetTraining,

@@ -1,9 +1,17 @@
 // The shared crop journal: harvest milestones and rare varieties from the
-// actual farm/garden saves, shown at the venues and in Collections.
+// actual farm/garden saves, shown at the venues and on the Collections "Crops"
+// page. Milestones and the rare chance come from
+// `src/game/progression/hobbyMilestones.ts` and `src/game/hobbies/cropMastery.ts`.
 import type { CropMastery } from "../../../game/hobbies/cropMastery.ts";
 import { CROP_MILESTONES } from "../../../game/progression/hobbyMilestones.ts";
 import type { JSX } from "react";
 
+/**
+ * `ids` lists the crops in display order; `crops` names each crop and its rare
+ * variety; `mastery` holds the saved harvest and rare counts per crop. The
+ * intro line restates the milestone XP and 10% rare chance, and each row counts
+ * milestones met out of 4 (harvests 1, 5, 15, and a first rare variety).
+ */
 export function CropMasteryList<T extends string>({
   ids,
   crops,

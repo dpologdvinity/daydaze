@@ -1,4 +1,6 @@
-// The source ledger in a scrollable menu sheet; the native dialog owns keyboard focus.
+// The source ledger in a scrollable modal dialog; the native <dialog> owns
+// keyboard focus. Lazy-loaded by `GameMenu.tsx` from its Credits tile; the data
+// comes from `src/game/core/credits.ts` (kept in step with `docs/assets.md`).
 import { useEffect, useRef, type JSX } from "react";
 import { activeTier } from "../../../game/core/age.ts";
 import { creditsFor } from "../../../game/core/credits.ts";
@@ -39,6 +41,7 @@ export function CreditsPanel({
         </button>
       </div>
       <div className="credits-list">
+        {/* Fixed lines for sources that are not listed assets: generated audio and Mixamo animations. */}
         <p>Made possible by these artists and open-source communities.</p>
         <p>Procedural music and generated sound effects</p>
         <p>Mixamo animations (Adobe), used under Mixamo&apos;s terms</p>

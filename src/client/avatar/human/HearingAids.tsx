@@ -1,5 +1,6 @@
-// Behind-the-ear hearing aids for the 3D doll, built at the nose anchor like
-// the glasses and parented to the head bone. Shell materials are shared
+// Behind-the-ear hearing aids for the 3D doll, built procedurally (capsule pod
+// and torus hook) from the model's nose anchor and parented to the head bone.
+// Unlike the glasses, they are not a fitted model. Mounted by `HumanDoll.tsx`. Shell materials are shared
 // module-wide and never disposed; geometry is disposed on unmount.
 
 import { useEffect, useMemo } from "react";
@@ -9,13 +10,16 @@ import type { Makeup } from "../../../game/avatar/look.ts";
 import type { Anchors } from "./Jewelry.tsx";
 import { isMesh } from "../../world/guards.ts";
 
+/** A hearing aid shell color (any but "none"). */
 type Shell = Exclude<Makeup["hearing"], "none">;
 
+// Shared, never disposed: the shell colors.
 const SHELL: Record<Shell, THREE.MeshStandardMaterial> = {
   beige: new THREE.MeshStandardMaterial({ color: "#d8b89a", roughness: 0.4 }),
   pink: new THREE.MeshStandardMaterial({ color: "#ff4fb3", roughness: 0.3 }),
   teal: new THREE.MeshStandardMaterial({ color: "#2fc8b8", roughness: 0.3 }),
 };
+// Shared clear tube material.
 const TUBE = new THREE.MeshStandardMaterial({
   color: "#e8e4e0",
   transparent: true,
@@ -23,8 +27,8 @@ const TUBE = new THREE.MeshStandardMaterial({
   roughness: 0.2,
 });
 
-/** Where the ear sits from the nostril anchor: out to the side, up a little,
- * back to the ear (the glasses' temples end here too). */
+/** Where the ear sits from the nostril anchor, in meters: out to the side, up a
+ * little, back to the ear. */
 const SIDE = 0.077;
 const UP = 0.022;
 const BACK = 0.088;
@@ -48,7 +52,9 @@ function aid(shell: Shell, side: -1 | 1): THREE.Mesh[] {
   return [pod, hook];
 }
 
-/** A pair of hearing aids. Nothing shows without the nose anchor. */
+/** A pair of hearing aids in `shell` color ("none" shows nothing). Nothing
+ * shows without the nose anchor. `anchors` come from the model (`readAnchors`),
+ * `bones` and `restInverse` are her skeleton by bone name. Renders nothing itself. */
 export function HearingAids({
   shell,
   anchors,

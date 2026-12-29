@@ -1,7 +1,8 @@
 // Trivia night's quiz host: on the night, each club that runs it (events.ts)
 // puts a host on the floor with a glowing pad in front of them that opens a
 // hosted round of Throwback Trivia (src/minigames/trivia/). Off the night
-// there is neither. One layout, shared by the hotspots and the client scenes.
+// there is neither. One layout, shared by the hotspots (hotspots.ts) and the
+// client scenes.
 import { nightsAt } from "./events.ts";
 import type { RoomId } from "../rooms.ts";
 import type { Vec2 } from "../core/walk.ts";

@@ -4,6 +4,7 @@
 
 import { MAX_COINS, earn, spend } from "./wallet.ts";
 
+/** Milliseconds in an hour. */
 const HOUR_MS = 3_600_000;
 
 /** Everything that can be bought. Properties first, then businesses. */
@@ -35,6 +36,7 @@ export interface HoldingDef {
   maxStaff: number;
 }
 
+/** Every holding's numbers: price (coins), income rate, storage and staff cap. */
 export const HOLDINGS: Readonly<Record<HoldingId, HoldingDef>> = {
   apartment: {
     kind: "property",
@@ -105,13 +107,15 @@ export const HOLDING_XP = {
   collectPer100: 1,
 } as const;
 
-/** Price of upgrading from `level` to `level + 1`, or null at the max. */
+/** Price of upgrading from `level` to `level + 1` (half the base price times
+ * the level), or null at the max. */
 export function upgradePrice(id: HoldingId, level: number): number | null {
   if (level >= MAX_LEVEL) return null;
   return Math.round(HOLDINGS[id].price * 0.5 * level);
 }
 
-/** Price of hiring the next staff member given the current count. */
+/** Price of hiring the next staff member given the current count (a tenth of
+ * the base price per member already hired plus one). */
 export function hirePrice(id: HoldingId, staff: number): number {
   return Math.round(HOLDINGS[id].price * 0.1 * (staff + 1));
 }
@@ -142,7 +146,8 @@ export function incomeRate(
   );
 }
 
-/** Most coins a holding's till can hold. */
+/** Most coins a holding's till can hold: the hours of storage at the full-staff
+ * income rate, so hiring never makes the till overflow its cap. */
 export function storageCap(id: HoldingId, level: number): number {
   const hours = HOLDINGS[id].baseCapHours + LEVEL_CAP_HOURS * (level - 1);
   return Math.min(
@@ -204,6 +209,7 @@ export interface HoldingResult {
   failure: HoldingFailure | null;
 }
 
+/** A no-op result: the state and balance unchanged, with the reason. */
 function fail(
   state: HoldingsState,
   coins: number,
@@ -212,6 +218,7 @@ function fail(
   return { state, coins, xp: 0, collected: 0, failure };
 }
 
+/** Collects one holding's whole coins, limited by room left in the wallet. */
 function collectOne(
   id: HoldingId,
   owned: OwnedHolding,
@@ -227,7 +234,11 @@ function collectOne(
   };
 }
 
-/** Apply an action at time `now`. Never mutates; failures change nothing. */
+/**
+ * Apply an action at time `now`. Never mutates; failures change nothing (a
+ * collect that finds nothing still keeps the accrual it computed). Upgrades
+ * and hires first bank income at the old rate. XP comes from `HOLDING_XP`.
+ */
 export function applyHoldingAction(
   state: HoldingsState,
   coins: number,

@@ -1,4 +1,9 @@
-// Instanced mature crop rows with distance-based source model detail.
+// A mature crop in one farm plot: a few ripe-crop models instanced in a row
+// (PropSet), with the model detail picked by the camera's distance and the
+// quality setting. Farm.tsx renders one per ripe plot, with `fallback` shown
+// while the models load or if they fail. LoadedCrop also stamps a
+// `data-farm-crop-<plot>-<crop>-<detail>` attribute on the canvas so tests can
+// tell which detail loaded.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
@@ -11,8 +16,14 @@ import { useModelDistanceTier } from "../../../world/quality.ts";
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { PropSet } from "../../shared/Prop.tsx";
 
+/** One crop model's place in a plot: [x, y, z, yaw], in meters from the plot's center and radians. */
 type Placement = readonly [number, number, number, number];
 
+/**
+ * How each crop fills a plot: the model's `height` and `width` (also its
+ * depth) in meters, and where its copies stand. Carrot roots are sunk 0.34 m
+ * so only the leafy crown shows.
+ */
 const ROWS: Record<
   CropId,
   { height: number; width: number; at: readonly Placement[] }
@@ -72,6 +83,7 @@ const ROWS: Record<
   },
 };
 
+/** The loaded crop models at one detail level, tagged on the canvas for tests. */
 function LoadedCrop({
   crop,
   plot,
@@ -101,6 +113,11 @@ function LoadedCrop({
   );
 }
 
+/**
+ * A ripe crop at `position` in plot number `plot`. Each frame it checks the
+ * camera distance and swaps to the model detail for it (re-requesting a frame
+ * on change, for the on-demand render loop); `fallback` shows while loading.
+ */
 export function MatureCrop({
   crop,
   plot,
@@ -113,10 +130,12 @@ export function MatureCrop({
   fallback: ReactNode;
 }) {
   const group = useRef<THREE.Group>(null);
+  // scratch for the plot's world position, so useFrame allocates nothing
   const center = useMemo(() => new THREE.Vector3(), []);
   const quality = useModelDistanceTier();
   const invalidate = useThree((state) => state.invalidate);
   const [detail, setDetail] = useState<StaticAssetDetail>("low");
+  // the detail last applied, so a frame that changes nothing skips setState
   const current = useRef<StaticAssetDetail>("low");
   useEffect(() => invalidate(), [detail, invalidate, quality]);
   useFrame(({ camera }) => {

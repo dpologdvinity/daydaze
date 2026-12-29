@@ -1,5 +1,7 @@
-// The race HUD: speed, lap and lap clock, read ten times a second and shown
-// only while the player is driving.
+// The race HUD and walk-up menu, part of `activities/speedway` (mounted by
+// `SpeedwayPanels.tsx`): while driving, the lap, place, lap clock, best lap
+// and status (it does not show speed), read ten times a second; on foot, the
+// Speedway menu with the night pink-slip race and the drive and race spots.
 import { useEffect, useState, type JSX } from "react";
 import { hudOf, type Hud } from "../../../../game/speedway/session.ts";
 import { SPEEDWAY_SPOTS } from "../../../../game/speedway/spots.ts";
@@ -18,7 +20,10 @@ export function formatLap(ms: number): string {
   return `${m}:${String(s).padStart(2, "0")}.${String(hundredths % 100).padStart(2, "0")}`;
 }
 
-/** The drive's HUD numbers, read ten times a second; null when on foot. */
+/**
+ * The drive's HUD numbers, polled every 100 ms from the shared drive session
+ * (each caller runs its own timer); null when on foot.
+ */
 export function useHud(): Hud | null {
   const [hud, setHud] = useState<Hud | null>(null);
   useEffect(() => {
@@ -31,12 +36,18 @@ export function useHud(): Hud | null {
   return hud;
 }
 
+/** Status line text for race phases that name one; otherwise pit or draft info. */
 const STATUS: Partial<Record<string, string>> = {
   countdown: "Get ready",
   finished: "Finished",
 };
 
-/** The race or bumper car readout, in the top corner while driving. */
+/**
+ * The race or bumper car readout, in the top corner while driving: lap of
+ * laps, place of field, lap clock and best, the pink-slip message and retry
+ * button when a wager is on, and a status (get ready, finished, pit box, or
+ * drafting over 15%). Bumper cars show the hit count instead.
+ */
 export function RaceHud(): JSX.Element | null {
   const hud = useHud();
   const { message, entry, retryWin, finish } = pinkSlipDesk.use();
@@ -78,7 +89,13 @@ export function RaceHud(): JSX.Element | null {
   );
 }
 
-/** Walk-up choices for the Speedway, shown while on foot. */
+/**
+ * Walk-up choices for the Speedway, shown while on foot and not mid-wager:
+ * the pink-slip race (a staked garage car against a rival's, offered only
+ * after dark and only once the scene is mounted; your starter car cannot be
+ * staked) and a button per drive or race spot. A pink-slip start re-checks
+ * the hour at click time since the button can lag the clock by a second.
+ */
 export function SpeedwayMenu(): JSX.Element | null {
   const hud = useHud();
   const desk = pinkSlipDesk.use();

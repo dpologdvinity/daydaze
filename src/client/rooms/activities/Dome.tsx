@@ -1,7 +1,11 @@
 // The Dome basketball arena: court texture, hoop, scoreboard, the arc's
 // shooting spots and the Hot Shots shot animation with its follow camera. Court
-// and hoop coordinates come from game/venues/outdoors/dome.ts and are mapped to room space with
-// courtToRoom.
+// and hoop coordinates come from `src/game/venues/outdoors/dome.ts` and are
+// mapped to room space with `courtToRoom`; shot physics and scoring are in
+// `src/game/minigames/hoops.ts`, the session in `./dome/session.ts`. Frame:
+// room x east, z south; the hoop is at HOOP (0, -4.6) with its board on the
+// north side, and "court space" has the rim at the origin with the shooting
+// spots out in front (+z).
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -41,18 +45,22 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Stands } from "../shared/Stands.tsx";
 
+/** The Dome's orange: ball, rim, signs and portal pads. */
 const ORANGE = "#ff8a3d";
+/** Court width (x), depth (z) and its center z, in meters. */
 const COURT_W = COURT.x1 - COURT.x0;
 const COURT_D = COURT.z1 - COURT.z0;
 const COURT_CZ = (COURT.z0 + COURT.z1) / 2;
 
+/** Maple-veneer for the benches and the ball cart. */
 const BENCH = surface("wood_veneer", {
   scale: 1.5,
   color: "#c08a5a",
   roughness: 0.4,
 });
 
-/** A ball cart and water by the bench, banners round the bowl. */
+/** A ball cart and water by the bench, banners round the bowl, batched into
+ * one group. */
 function buildDressing() {
   const b = new Batch();
   const ball = new THREE.SphereGeometry(0.12, 12, 8);
@@ -99,7 +107,9 @@ function buildDressing() {
   return b.build();
 }
 
-/** The court's paint: maple boards with the key, the arc and the spots. */
+/** The court's paint (40 px per meter): maple boards, the pink key, the
+ * free-throw circle, the three-point arc and the near-end center circle.
+ * Court space lines up with the room through `HOOP`. */
 function courtTexture() {
   const px = 40;
   return canvasTex(COURT_W * px, COURT_D * px, (ctx) => {
@@ -191,8 +201,8 @@ function Hoop() {
   );
 }
 
-/** Rings on the floor at each shooting spot; the money spot's in gold, and
- * the spot you're on next glows. */
+/** Rings on the floor at each shooting spot; the three-point spots are gold,
+ * and the spot you shoot from next glows. */
 function Spots() {
   const s = hoops.use();
   const next = s.phase === "off" ? -1 : s.game.shots % SPOTS.length;
@@ -217,7 +227,8 @@ function Spots() {
   );
 }
 
-/** The hanging scoreboard: score and clock while you play. */
+/** The hanging scoreboard: score and clock while you play, the best score
+ * when idle. */
 function Board() {
   const s = hoops.use();
   const best = prizeDesk.use().bests.hoops;
@@ -229,6 +240,7 @@ function Board() {
     const id = window.setInterval(() => setBeat((b) => b + 1), 250);
     return () => window.clearInterval(id);
   }, [running]);
+  // whole seconds left; the clock reads 0:SS, so a full 60 s shows as 0:60
   const seconds = Math.ceil(timeLeft(performance.now()));
   return (
     <Jumbotron
@@ -251,7 +263,8 @@ function Board() {
   );
 }
 
-/** The ball and the camera while a game is on. */
+/** The ball and the camera while a game is on. Drives the session clock
+ * (`tick`), claims the camera while a game runs and leaves on unmount. */
 function Play() {
   const calm = useReducedMotion();
   // her shot: the overhand throw plays while the ball is in the air
@@ -259,6 +272,7 @@ function Play() {
   useGameClip("hot-shots", phase === "flying" ? "throw" : null);
   const camera = useThree((st) => st.camera);
   const ball = useRef<THREE.Mesh>(null);
+  // the shot whose release sound already played (one click per shot)
   const heard = useRef<ShotResult | null>(null);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
@@ -288,6 +302,7 @@ function Play() {
           heard.current = s.shot;
           playClick();
         }
+        // the flight is stored at 30 frames a second
         const k = Math.min(
           s.shot.frames.length - 1,
           Math.floor(((now - s.since) / 1000) * 30),
@@ -323,8 +338,10 @@ function Play() {
  * painted pink in the key, one hoop under a hanging scoreboard, stands
  * packed down both sides and behind the basket, and a courtside bench.
  * Play Hot Shots: sixty seconds, shooting from spots round the arc.
+ * `onPick` is the floor-click handler.
  */
 export function Dome({ onPick }: { onPick: PickHandler }) {
+  // textures and groups built once; disposed below on unmount
   const floor = useMemo(courtTexture, []);
   const dressing = useMemo(buildDressing, []);
   const fitout = useMemo(buildDome, []);

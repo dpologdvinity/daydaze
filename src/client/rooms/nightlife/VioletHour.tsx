@@ -1,6 +1,7 @@
 // The Violet Hour room: a Manhattan-style cocktail room with a marble bar, a
 // plum banquette corner, a reading nook, a small wooden floor where two
-// women slow-dance, and NPCs. Drinks go through the buzz (18+ only).
+// women slow-dance, and NPCs. Drinks go through `drink()`, which
+// serves a mocktail below the 18+ tier (the buzz only runs on 18+ servers).
 import type { Look } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { Couple } from "../../avatar/Couple.tsx";
@@ -19,11 +20,11 @@ import {
 import { drink } from "../../effects/drunk.ts";
 import { HdriLight } from "../shared/HdriLight.tsx";
 
-// The bartender pours a free cocktail; the buzz system takes it from there.
+// Default for `onDrink`: a free cocktail through the age-gated buzz system.
 const orderCocktail = () => drink("cocktail");
 
-// The two slow-dancing women on the small floor (see ./violethour/layout.ts
-// DANCE), as a Couple, plus the SOLO regular below.
+// Looks for the two slow-dancing women (a Couple) and the solo dancer; they
+// stand on the small floor at DANCE in ./violethour/layout.ts.
 
 const COUPLE: readonly [Look, Look] = [
   {
@@ -82,6 +83,10 @@ function DanceFloorPair() {
   );
 }
 
+/**
+ * The Violet Hour scene. `onPick` is the floor click-to-walk handler; `onDrink`
+ * is called when the bartender's tap is used (defaults to a free cocktail).
+ */
 export function VioletHour({
   onPick,
   onDrink = orderCocktail,

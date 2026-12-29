@@ -28,12 +28,15 @@ export const BONE = {
 // baked on its own rig, since their bones rest on different axes). One map
 // per skeleton gathers the clips of every pack loaded so far.
 const baked = new Map<string, Map<string, THREE.AnimationClip>>();
+// "<suffix>|<pack>" -> the one load of that file (kept so each is fetched once)
 const loading = new Map<string, Promise<void>>();
+// which packs each skeleton has finished loading
 const loadedPacks = new Map<string, Set<MocapPack>>();
 
 // seconds before a failed clip file may be fetched again, doubling per miss
 const RETRY_FIRST = 15;
 const RETRY_MOST = 300;
+// the next wait (seconds) after a miss, by "<suffix>|<pack>"; cleared on success
 const retryIn = new Map<string, number>();
 
 /** A pack's file for a skeleton: anims.glb for the core, else anims-<pack>.glb,
@@ -78,6 +81,7 @@ export function loadPack(suffix: string, pack: MocapPack): Promise<void> {
 export const loadAnims = (suffix = ""): Promise<void> =>
   loadPack(suffix, "core");
 
+// the empty answer for a skeleton with nothing loaded (shared, never mutated)
 const NO_PACKS: ReadonlySet<MocapPack> = new Set();
 
 /** The packs of a skeleton loaded so far. */
@@ -95,7 +99,8 @@ export const clipsFor = (
 /** Which 13-joint pose group drives each bone (by its name without the
  * mixamorig prefix). The old rig's bones all rested at identity in model
  * space, on this same arms-down rest shape, so a group's model-space turn
- * applied over a bone's rest reproduces the built pose. */
+ * applied over a bone's rest reproduces the built pose. A bone with no entry
+ * (and no finger name) is left to the mixer. */
 const DRIVER: Record<string, keyof Rig> = {
   Hips: "body",
   Spine: "body",
@@ -133,7 +138,7 @@ function driverOf(name: string): keyof Rig | undefined {
   );
 }
 
-/** Old joints, parent first, each with its parent (the body is the root). */
+/** The 13 old joints, parent first, each with its parent (the body is the root). */
 const CHAIN: readonly (readonly [keyof Rig, keyof Rig | null])[] = [
   ["body", null],
   ["head", "body"],
@@ -154,21 +159,32 @@ const CHAIN: readonly (readonly [keyof Rig, keyof Rig | null])[] = [
  * Drives a doll's skeleton from the 13 pose groups pose.ts writes, for the
  * built moves (hand-made dances, poses for two, the hip-pop), and blends
  * that over whatever the mixer left on the bones by `weight` (0..1).
- * Allocates nothing per frame.
+ * Everything it needs is allocated up front, so `apply` and `restore` make no
+ * new objects per frame. Call `restore()` before each mixer update and
+ * `apply()` after it.
  */
 export class BuiltPose {
+  /** The driven bones, parents before children. */
   private readonly bones: THREE.Bone[] = [];
+  /** Which old pose group drives each bone (parallel to `bones`). */
   private readonly driver: (keyof Rig)[] = [];
   /** Each bone's parent's index in `bones`, or -1 for the hips. */
   private readonly parent: number[] = [];
+  /** Each bone's rest rotation in model space. */
   private readonly restModel: THREE.Quaternion[] = [];
+  /** Each bone's posed model-space rotation this frame (scratch). */
   private readonly world: THREE.Quaternion[] = [];
+  /** Each old joint's accumulated model-space turn this frame (scratch). */
   private readonly old = new Map<keyof Rig, THREE.Quaternion>();
+  /** Scratch: the local rotation about to be written to a bone. */
   private readonly target = new THREE.Quaternion();
   private readonly hips: THREE.Bone | null;
+  /** The hips' rest position in model space. */
   private readonly hipsRest = new THREE.Vector3();
+  /** Model space to the hips' parent's local frame (scratch for the hips' position). */
   private readonly hipsParentInv = new THREE.Matrix4();
   private readonly hipsAt = new THREE.Vector3();
+  /** The inverse of the model root's world rotation, to express rotations in model space. */
   private readonly rootInv = new THREE.Quaternion();
   /** The rig node's model-space rotation (the hips' parent). */
   private readonly hipsParentQ = new THREE.Quaternion();
@@ -212,8 +228,10 @@ export class BuiltPose {
     }
   }
 
+  /** What the mixer left in each bone's rotation and in the hips' position, saved by `apply` for `restore`. */
   private readonly kept: THREE.Quaternion[] = [];
   private readonly keptHips = new THREE.Vector3();
+  /** True between an `apply` that blended and the next `restore`. */
   private dirty = false;
 
   /**

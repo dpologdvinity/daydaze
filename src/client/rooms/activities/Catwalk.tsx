@@ -1,5 +1,9 @@
 // The Catwalk room: a runway show with a seated audience and judges, run on
-// the timed program in `game/events/catwalk.ts`.
+// the timed program in `src/game/events/catwalk.ts` (cues, scoring and the
+// walk keys); the session is `./catwalk/session.ts`, the backstage and lobby
+// furniture `./catwalk/Dressing.tsx`. Frame: the runway runs north-south down
+// x 0 (z -10 backstage to z 3), the judges' table is south of its end, the
+// door and coat check in the south lobby.
 import { cameraFlashSlot } from "./roomLighting.ts";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +41,8 @@ import { meshyDir } from "../../../game/city/street/meshyModels.ts";
 import { themeNow } from "../../city/events/eventClocks.ts";
 import { groundMaps, surface } from "../../city/worldTexture.ts";
 
-// velvet-draped walls, a lacquered judges' table
+// velvet-draped walls, a lacquered judges' table; shared materials, never
+// disposed
 const DRAPE = surface("velour_velvet", { scale: 1.2, color: "#b070c8" });
 const VELVET_PINK = surface("velour_velvet", { scale: 2, color: "#ff8ad0" });
 const LACQUER_TOP = surface("leather_white", {
@@ -45,11 +50,14 @@ const LACQUER_TOP = surface("leather_white", {
   color: "#2a2030",
   roughness: 0.3,
 });
+// The backstage curtain's velvet pile: the 3 x 3 repeat is set on the map
+// `groundMaps` returns, so it applies to every user of that cached texture.
 const CURTAIN_PILE = groundMaps("velour_velvet").normalMap;
 CURTAIN_PILE.repeat.set(3, 3);
 
-/** Brass stanchions and velvet rope down the runway, fashion week posters,
- * flowers at the runway's end. */
+/** Brass stanchions and velvet rope down both sides of the runway (a post
+ * every 2 m), fashion week posters on both walls, and plants at the runway's
+ * end, batched into one group. */
 function buildDressing() {
   const b = new Batch();
   const post = new THREE.CylinderGeometry(0.03, 0.03, 0.95, 8);
@@ -96,7 +104,9 @@ import { MARQUEE, NeonText } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
+/** The Catwalk's pink: LEDs, sign, plinth trim and portal pads. */
 const PINK = "#ff4fb3";
+/** The dialogue context every NPC here shares (the theme is added later). */
 const CONTEXT: DialogueContext = {
   venue: "catwalk",
   neighborhood: "arts-district",
@@ -104,12 +114,15 @@ const CONTEXT: DialogueContext = {
 const W = FLOOR_BOUNDS.x1 - FLOOR_BOUNDS.x0;
 const D = FLOOR_BOUNDS.z1 - FLOOR_BOUNDS.z0;
 const CZ = (FLOOR_BOUNDS.z0 + FLOOR_BOUNDS.z1) / 2;
+/** Hall width (x), depth (z) and center z; wall height; the runway's length
+ * and middle z, in meters. */
 const HEIGHT = 7;
 const LENGTH = RUNWAY.z1 - RUNWAY.z0;
 const MID = (RUNWAY.z0 + RUNWAY.z1) / 2;
 /** Where she stands when she steps off: beside the runway's end. */
 const OFF_SPOT: [number, number] = [2.4, 4.2];
 
+/** One look per judge, in seat order (left to right as the judges face). */
 const JUDGE_LOOKS: readonly Look[] = [
   {
     skin: "#e6b48e",
@@ -142,6 +155,7 @@ const JUDGE_LOOKS: readonly Look[] = [
     shadow: "#3fe0d0",
   },
 ];
+/** Looks cycled across the audience, the photographers and the lobby crowd. */
 const CROWD_LOOKS: readonly Look[] = [
   {
     skin: "#e6b48e",
@@ -184,6 +198,7 @@ const CROWD_LOOKS: readonly Look[] = [
     shadow: "#8a5a3c",
   },
 ];
+/** Sloane the host's look. */
 const HOST_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "bob",
@@ -213,17 +228,20 @@ const FLASHES: readonly [number, number, number][] = [
     z + 0.2,
   ]),
 ];
-/** Set by the show when a cue is stuck: every camera goes off at once. */
+/** Set by the show when a cue is stuck: every camera goes off at once until
+ * `until` (a `performance.now()` time). */
 const burst = { until: 0 };
 
 /** Faces from (x, z) towards (tx, tz); yaw 0 faces +z. */
 const facing = (x: number, z: number, tx: number, tz: number) =>
   Math.atan2(tx - x, tz - z);
 
-/** The cameras and phones going off: each flash pops on now and then,
- * with alternating groups of cameras after you stick a cue. */
+/** The cameras and phones going off: each flash pops on now and then, with
+ * alternating groups of cameras after you stick a cue. Hidden under reduced
+ * motion. */
 function Flashes() {
   const calm = useReducedMotion();
+  // one sprite per FLASHES entry, filled by the ref callbacks below
   const refs = useRef<(THREE.Sprite | null)[]>([]);
   // Keep the chosen pattern fixed until the next flash window.
   const flash = useRef({ slot: -1, burst: false });
@@ -276,12 +294,15 @@ function Flashes() {
 
 /** Your walk: down the runway, poses at its end, back to the middle and
  * down again; a stuck cue gets its flourish (a hip sway, a shoulder
- * turned to the cameras, a twirl) and the flashes go off. */
+ * turned to the cameras, a twirl) and the flashes go off. Drives the
+ * session clock, takes the player's seat and releases it all on unmount.
+ * Renders nothing. */
 function RunwayShow({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const camera = useThree((st) => st.camera);
   const eye = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
+  // how many cues were stuck last frame, to spot a new one
   const stuck = useRef(0);
   useEffect(
     () => () => {
@@ -305,11 +326,14 @@ function RunwayShow({ player }: { player: Player }) {
       return;
     }
     const t = s.phase === "over" ? PROGRAM_SECONDS : runway.routineTime(now);
+    // a new stuck cue starts the flash burst
     let hits = 0;
     for (const mark of s.routine.marks) if (mark === "stuck") hits++;
     if (hits > stuck.current) burst.until = now + 700;
     stuck.current = hits;
     const at = strutAt(t);
+    // extra yaw (radians) for a stuck cue's flourish, within 0.35 s of its
+    // time and lasting 0.7 s
     let turn = 0;
     for (let i = 0; !calm && i < PROGRAM.length; i++) {
       if (s.routine.marks[i] !== "stuck") continue;
@@ -335,13 +359,7 @@ function RunwayShow({ player }: { player: Player }) {
   return null;
 }
 
-/**
- * The Catwalk on Gallery Row: a long glossy runway edged in pink LEDs down
- * the middle of a dark hall, spotlights down its length, backstage under
- * the neon sign at the far end, and the judges' table past the near end
- * with the photographers' pit in front of it. Walk the runway for the
- * judges: strut, pose and twirl on the cues.
- */
+/** Brightness boost for the trophy's materials (HDR white, so it gleams). */
 const TROPHY_SHADE = hdr("#ffffff", 2.4);
 
 /** The Obsidian Runway trophy (Meshy, 27 cm) fitted at 3x on a lit plinth in
@@ -384,6 +402,14 @@ function useThemeLabel(): string {
   return label;
 }
 
+/**
+ * The Catwalk on Gallery Row: a long glossy runway edged in pink LEDs down
+ * the middle of a dark hall, spotlights down its length, backstage under
+ * the neon sign at the far end, and the judges' table past the near end
+ * with the photographers' pit in front of it. Walk the runway for the
+ * judges: strut, pose and twirl on the cues. `onPick` is the floor-click
+ * handler; `player` walks the runway while a show runs.
+ */
 export function Catwalk({
   onPick,
   player,

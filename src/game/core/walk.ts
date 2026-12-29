@@ -13,10 +13,12 @@ export const WALK_SPEED = 2.6;
 // Points this close to an edge count as on it, so clamped points test inside.
 const EDGE_EPSILON = 1e-9;
 
+/** Whether both coordinates are finite numbers (rejects NaN and infinity). */
 function isFiniteVec(p: Vec2): boolean {
   return Number.isFinite(p[0]) && Number.isFinite(p[1]);
 }
 
+/** The point on segment `a`-`b` nearest `p` (`a` when the segment is a point). */
 export function closestOnSegment(a: Vec2, b: Vec2, p: Vec2): Vec2 {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
@@ -27,6 +29,7 @@ export function closestOnSegment(a: Vec2, b: Vec2, p: Vec2): Vec2 {
   return [a[0] + clamped * dx, a[1] + clamped * dz];
 }
 
+/** Squared distance, so comparisons skip the square root. */
 function distanceSq(a: Vec2, b: Vec2): number {
   return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
 }

@@ -1,12 +1,19 @@
-// The Starlight yacht party: a motor yacht cruising a loop around Starboard Bay
-// under string lights and a sunset/night sky. Players board from a gangway in
-// the Marina, ride the cruise, dance on the teak deck, hit the hot tub and
-// mocktail bar, and return to the dock. The deck bobs and rolls gently via
-// deckBob / deckRoll from src/game/venues/water/yacht.ts (pure logic, tested).
+// The Starlight yacht party room (`yacht` in `src/game/rooms.ts`): a motor
+// yacht cruising a loop around Starboard Bay under string lights and a
+// sunset/night sky. Players board from a gangway in the Marina, ride the
+// cruise, dance on the teak deck, hit the hot tub and mocktail bar, and return
+// to the dock. The deck bobs and rolls gently via deckBob / deckRoll from
+// src/game/venues/water/yacht.ts (pure logic, tested), which also gives the
+// cruise state (`yachtStateAt`) shown on the canvas's data-yacht-* attributes.
+// The hull, deck and rails are built here from merged primitives; the extra
+// fit-out (`./yacht/build.ts`), sofas and DJ booth come from shared kits.
 //
-// Draw calls: yacht GLB (1) + floor (1) + bar counter (1) + hot tub (1) +
-// skyline strip (1) + string-lights batch (1) + NPCs (3) = ~9 extra on this
-// scene on top of the room portal/HUD base. Well within the 250-call budget.
+// Draw calls (rough estimate): deck batch (a few, one per material) + floor +
+// skyline strip + string-lights batch + extras + NPCs. Well within the
+// 250-call budget; not measured here.
+//
+// Axes: the bow points north (-z) and the stern south (+z); starboard is +x
+// (east), port is -x. The deck group at the origin is what bobs and rolls.
 
 import { Stars } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -41,8 +48,9 @@ import { Prop } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
 // ─── palette ────────────────────────────────────────────────────────────────
+// Materials built once at module load, shared and never disposed.
 
-/** Warm white teak decking. */
+/** Warm teak decking (tinted tan). */
 const TEAK = surface("wood_veneer", {
   scale: 1.4,
   color: "#c8a068",
@@ -89,7 +97,8 @@ const RAIL = new THREE.MeshStandardMaterial({
 
 // ─── skyline backdrop ───────────────────────────────────────────────────────
 
-/** Skyline height scale: the camera frames only the lowest ~18 m of it. */
+/** Skyline height scale (multiplies each building's height): the camera frames
+ * only the lowest ~18 m of it. */
 const SKY_SCALE = 0.55;
 
 /**
@@ -97,6 +106,7 @@ const SKY_SCALE = 0.55;
  * window grid so one lit-window texture covers every face. Merged to one mesh.
  */
 function skylineGeometry(): THREE.BufferGeometry {
+  // buildings span x -90..90, rows stepping 9 m further north (-z), 3 m deep
   const pieces: THREE.BufferGeometry[] = [];
   // deterministic pseudo-random so the skyline never changes between visits
   let seed = 7;
@@ -118,7 +128,9 @@ function skylineGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-/** A tile of dark glass with scattered warm lit windows, for the skyline. */
+/** A tile of dark glass with scattered warm lit windows, for the skyline: a
+ * 32 x 64 canvas, about 38% of its 2 px windows lit (a few icy blue), picked
+ * by a fixed LCG so it never changes. Null if no 2D context is available. */
 function windowTexture(): THREE.CanvasTexture | null {
   const canvas = document.createElement("canvas");
   canvas.width = 32;
@@ -147,7 +159,7 @@ function windowTexture(): THREE.CanvasTexture | null {
 
 /** Half beam of the hull, m. The walkable teak (16 m wide) sits inside it. */
 const HALF_BEAM = 8.4;
-/** The hull's stern edge (z) and bow tip (z, toward -z). */
+/** The hull's stern edge (z, south) and bow tip (z, toward -z, north). */
 const STERN_Z = 9;
 const BOW_Z = -27;
 /** Where the straight sides end and the bow starts to taper (z). */
@@ -222,6 +234,9 @@ const GLASS = new THREE.MeshBasicMaterial({
 
 // ─── static scene geometry (batch) ─────────────────────────────────────────
 
+/** The yacht's static hull, cabin, rails, hot tub, DJ riser, LED strips and
+ * bar counter, merged into one `Batch` group (one draw per material). All
+ * coordinates are deck-local meters; the group is never disposed. */
 function buildDeck(): THREE.Group {
   const b = new Batch();
 
@@ -252,12 +267,12 @@ function buildDeck(): THREE.Group {
   b.add(mast, RAIL, { position: [0, 3.1, -14.0] });
   const radar = new THREE.BoxGeometry(1.2, 0.1, 0.25);
   b.add(radar, RAIL, { position: [0, 4.4, -14.0] });
-  // bow anchor light (red port, green starboard)
+  // navigation lights on the flybridge wall (red port -x, green starboard +x)
   const navLight = new THREE.SphereGeometry(0.12, 8, 6);
   b.add(navLight, NAV_RED, { position: [-2.7, 2.6, -11.6] });
   b.add(navLight, NAV_GREEN, { position: [2.7, 2.6, -11.6] });
 
-  // railing posts (port + starboard, bow + midship)
+  // railing posts (port + starboard, every 2 m from z -8 forward to z 7 aft)
   const post = new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6);
   for (let z = -8; z <= 7; z += 2) {
     b.add(post, RAIL, { position: [-7.5, 0.95, z] });
@@ -303,6 +318,8 @@ function buildDeck(): THREE.Group {
 
 // ─── string-light geometry ──────────────────────────────────────────────────
 
+/** The string lights over the deck (three port-to-starboard lines and a short
+ * line aft over the bar), merged into one group. */
 function buildLights(): THREE.Group {
   const b = new Batch();
   // four lines of warm white bulbs port-to-starboard at different heights
@@ -316,6 +333,8 @@ function buildLights(): THREE.Group {
 
 // ─── NPC looks ──────────────────────────────────────────────────────────────
 
+// Looks for the captain, the bartending crew member and the DJ, then four
+// dancers (`CROWD`) reused for the hot-tub guests.
 const CAPTAIN_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "crop",
@@ -392,6 +411,7 @@ const CROWD: readonly Look[] = [
   },
 ];
 
+// Dialogue context for every NPC here (lines are in `src/game/dialogue/`).
 const YACHT_CONTEXT: DialogueContext = {
   venue: "yacht",
   neighborhood: "beachside",
@@ -399,6 +419,8 @@ const YACHT_CONTEXT: DialogueContext = {
 
 // ─── Skyline backdrop ────────────────────────────────────────────────────────
 
+/** The distant city strip, a lit-window box row at z = -95 in the group that
+ * `Yacht` slides with the cruise. Its geometry and texture are not disposed. */
 function Skyline(): JSX.Element {
   const geo = useMemo(skylineGeometry, []);
   const map = useMemo(windowTexture, []);
@@ -459,7 +481,8 @@ function Lounge(): JSX.Element {
 
 // ─── Water and wake ──────────────────────────────────────────────────────────
 
-/** The hull's foam line on the water, pulsing softly; a moon path glitters. */
+/** The hull's foam line on the water, pulsing softly; the moon and its
+ * glitter path sit far to the north-west. Opacities freeze when `calm`. */
 function Wake({ calm }: { calm: boolean }): JSX.Element {
   const foamMat = useRef<THREE.MeshBasicMaterial>(null);
   const pathMat = useRef<THREE.MeshBasicMaterial>(null);
@@ -514,11 +537,12 @@ function Wake({ calm }: { calm: boolean }): JSX.Element {
 
 // ─── Deck NPCs ───────────────────────────────────────────────────────────────
 
-/** Captain at the helm (aft), crew at the bar, DJ at the booth, dancers. */
+/** Captain at the helm (forward, starboard), crew at the bar (port, aft), DJ
+ * at the booth (forward), dancers on the floor, two guests by the hot tub. */
 function YachtNpcs(): JSX.Element {
   return (
     <>
-      {/* Captain – helm, aft starboard */}
+      {/* Captain – helm, forward starboard (z -8 is toward the bow) */}
       <TalkingNpc
         name="Captain"
         role="captain"
@@ -545,7 +569,7 @@ function YachtNpcs(): JSX.Element {
         context={YACHT_CONTEXT}
         data-testid="npc-crew"
       />
-      {/* DJ – at the booth, bow */}
+      {/* DJ – at the booth riser, forward */}
       <TalkingNpc
         name="DJ Prism"
         role="dj"
@@ -582,6 +606,8 @@ function YachtNpcs(): JSX.Element {
 
 // ─── Mocktail bar label ──────────────────────────────────────────────────────
 
+/** The "MOCKTAIL BAR" sign over the counter (a 256 x 64 canvas texture,
+ * all-ages copy). Null texture if no 2D context. The texture is not disposed. */
 function BarSign(): JSX.Element {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -617,10 +643,13 @@ function BarSign(): JSX.Element {
  * Starlight Yacht Party: a motor yacht cruising a loop around Starboard Bay.
  * The deck bobs (deckBob) and rolls (deckRoll) gently; pure route logic is in
  * src/game/venues/water/yacht.ts. Players walk the teak deck, dance, use the hot tub and
- * mocktail bar, and disembark through the gangway portal.
+ * mocktail bar, and disembark through the gangway portal. `onPick` is the
+ * floor click handler; `player` is unused here (the ride is on the clock, not
+ * on the player).
  *
- * Uses public/models/marina/yacht.glb (CC-BY 3.0, credited in docs/assets.md
- * and src/game/credits.ts).
+ * The hull is procedural; the moored boats in the Marina (`./Marina.tsx`) are
+ * the ones that use public/models/marina/yacht.glb (CC-BY 3.0, credited in
+ * docs/assets.md and src/game/core/credits.ts).
  */
 export function Yacht({
   onPick,
@@ -653,6 +682,7 @@ export function Yacht({
   );
   const deckRef = useRef<THREE.Group>(null);
   const skylineRef = useRef<THREE.Group>(null);
+  // wall-clock seconds at mount: the cruise starts at the dock on entry
   const startTime = useRef(Date.now() / 1000);
   const gl = useThree((s) => s.gl);
 
@@ -664,6 +694,7 @@ export function Yacht({
     loopProgress: 0,
     leg: 0,
   });
+  // last values written to the canvas's data attributes, so they only change on a flip
   const prevCruise = useRef("");
   const prevLeg = useRef(-1);
 

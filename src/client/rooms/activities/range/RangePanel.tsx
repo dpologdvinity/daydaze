@@ -1,6 +1,8 @@
-// Skyline Driving Range's panel: a bucket of ten balls, each set on a power
-// meter and then struck on a timing meter; balls that land on the greens score.
-// Rules live in game/venues/outdoors/golfRange.ts and the state in ./session.ts.
+// Skyline Driving Range's panel, part of `activities/range`: a bucket of ten
+// balls, each set on a power meter and then struck on a timing meter; balls
+// that land on the greens score. It renders the overlay for the state in
+// `./session.ts` (rules: src/game/venues/outdoors/golfRange.ts) and is
+// mounted over the canvas by `../DrivingRange.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -11,6 +13,7 @@ import {
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { leave, powerAt, press, range, start, strikeAt } from "./session.ts";
 
+/** The main button's label per phase (`off` shows its own start button). */
 const ACTION: Record<string, string> = {
   power: "Backswing",
   strike: "Swing!",
@@ -18,8 +21,13 @@ const ACTION: Record<string, string> = {
   over: "Another bucket",
 };
 
-/** A bucket of ten: set the power at the top of the backswing, then strike
- * as the meter crosses the middle; land on the greens to score. */
+/**
+ * The range overlay: a start button while idle; then the score, the last
+ * shot's distance in meters (range-space downrange) with its points, the
+ * power and strike meters, one action button, and a leave button. Space or
+ * Enter press the action, Escape leaves (`usePressKeys`). The meters tick
+ * every animation frame only in the two phases that sweep one.
+ */
 export function RangePanel(): JSX.Element {
   const s = range.use();
   const playing = s.phase !== "off";

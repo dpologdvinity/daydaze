@@ -1,8 +1,11 @@
 // Stable public sidewalk locations for the permanent city collection.
-// Persistent IDs follow the order here; add new locations at the end.
+// Persistent IDs follow the order here; add new locations at the end. Every
+// district lists 24 spots, one per find variant in finds.ts (a 25th would get
+// no item). Pure data, in meters.
 import type { Neighborhood } from "../buildings/buildingTypes.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Sidewalk spots (world x, z in meters) per district; index = find variant. */
 export const FIND_LOCATIONS: Readonly<Record<Neighborhood, readonly Vec2[]>> = {
   downtown: [
     [-71, -42],

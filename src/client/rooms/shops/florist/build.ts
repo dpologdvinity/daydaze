@@ -4,7 +4,10 @@
 // buckets at the back, shelves of vases and trailing plants, dried bunches
 // hung from a beam, galvanized buckets standing in water, chalk price lists
 // and kraft stem tags, wet concrete with leaf litter. Everything is built once
-// in `useMemo`; the bouquet game's stems and the models are drawn by the room.
+// in `useMemo` by ../Florist.tsx; the bouquet game's stems and the downloaded
+// models are drawn by the room. Layout (bounds, buckets, counter) comes from
+// src/game/venues/dining/floristShop.ts. The room is centered on the origin:
+// +x east, +z south (the door), -z north (the counter and coolers).
 
 import * as THREE from "three";
 import {
@@ -41,10 +44,12 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to ceiling: a Manhattan storefront shop, 3.2 m. */
+/** Floor to ceiling in meters: a Manhattan storefront shop, 3.2 m. */
 export const H = 3.2;
+/** Wall tint (the wall surface is a plaster texture tinted whitewash). */
 const BRICK_WHITE = "#f4efe4";
 const SAGE = "#7f9684";
 const TERRACOTTA = "#b5694a";
@@ -64,7 +69,7 @@ const BANKS = [
   { a: -4.85, b: -2.75 },
   { a: 2.75, b: 4.85 },
 ] as const;
-/** The coolers' front plane and how deep they stand from the back wall. */
+/** The z of the coolers' front plane: they stand 0.62 m deep from the back wall. */
 export const COOLER_FRONT = z0 + 0.62;
 
 /** The palettes of the cooler buckets: head color pairs. */
@@ -79,7 +84,7 @@ const BLOOMS: readonly (readonly [string, string])[] = [
   ["#d8553f", "#f08a5c"],
 ];
 
-/** A bucket of cut flowers standing on `y` at (x, z), the cooler's stock. */
+/** A bucket of cut flowers standing on `y` at (x, z), the cooler's stock (random body color and bloom palette). */
 function stockBucket(
   kit: Kit,
   rnd: () => number,
@@ -282,7 +287,11 @@ function potPlant(
     }
 }
 
-/** Builds the whole static shop. */
+/**
+ * Builds the whole static shop as one merged group (no ceiling; see
+ * `ceilingMaterial`). The caller owns it and disposes it (`disposeGroup`).
+ * Deterministic: a fixed seed makes every visit look the same.
+ */
 export function buildFlorist(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(8021);
@@ -297,7 +306,7 @@ export function buildFlorist(): THREE.Group {
     roughness: 0.62,
   });
 
-  // shell: whitewashed brick on three sides
+  // shell: whitewashed walls on three sides (north, west, east; south is open)
   kit.mat(wall, BOX, [0, H / 2, z0 - 0.15], [W + 0.4, H, 0.3]);
   for (const x of [x0 - 0.15, x1 + 0.15])
     kit.mat(wall, BOX, [x, H / 2, 0], [0.3, H, D]);
@@ -393,7 +402,7 @@ export function buildFlorist(): THREE.Group {
     [cw + 0.2, 0.06, COUNTER.z1 - COUNTER.z0 + 0.2],
   );
   const top = COUNTER_TOP + 0.015;
-  // ribbon spools on dowels at the left end
+  // ribbon spools on dowels at the west end
   kit.box("matte", "#8a6a48", [-1.45, top + 0.02, -3.8], [0.7, 0.04, 0.2]);
   const SPOOLS = [
     "#e8a0b8",
@@ -421,7 +430,7 @@ export function buildFlorist(): THREE.Group {
         0.07,
       );
   }
-  // kraft paper on its spindle at the right end, a tear bar and a sheet pulled out
+  // kraft paper on its spindle at the east end, a tear bar and a sheet pulled out
   for (const z of [-3.95, -3.55])
     kit.box("matte", "#8a6a48", [1.85, top + 0.17, z], [0.04, 0.34, 0.04]);
   kit.cyl("matte", "#b8946a", [1.85, top + 0.25, -3.75], 0.24, 0.4, [
@@ -471,7 +480,8 @@ export function buildFlorist(): THREE.Group {
     [0.24, 1, 0.15],
   );
 
-  // back-wall shelves above the counter: vases, rolls of kraft and ribbon boxes
+  // back-wall shelves behind the clerk (z0 side): the lower holds kraft rolls
+  // and ribbon boxes here, the upper takes the instanced vases from ../Florist.tsx
   for (const y of [1.5, 1.98]) {
     kit.box("matte", "#8a6a48", [0, y, z0 + 0.13], [4.7, 0.04, 0.26]);
     for (const x of [-2.2, 0, 2.2])
@@ -628,7 +638,7 @@ export function buildFlorist(): THREE.Group {
 
   bigPlant(kit, [-4.15, 4.1], 1.5);
   bigPlant(kit, [4.15, 4.1], 1.7, "#c9b894");
-  // the A-frame chalkboard by the door, the front of the board a drawn menu
+  // the A-frame chalkboard by the door: two leaning legs and a chalked face
   const aboard = chalkboard("florist-aframe", 384, 512, "fresh today", [
     "peonies are in",
     "tulips by the dozen",
@@ -654,7 +664,10 @@ export function buildFlorist(): THREE.Group {
   return kit.build();
 }
 
-/** The ceiling: one-sided plaster, culled when seen from above. */
+/**
+ * Plaster for the ceiling plane the room adds at height `H`; the caller pairs
+ * it with a downward-facing plane, so it is culled when seen from above.
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#d8d2c6", roughness: 0.95 });
 }

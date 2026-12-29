@@ -8,7 +8,8 @@
 // walls visible on the dark side of the street runs through the photo itself
 // (emissiveMap = the color map), so brick still shows its mortar in the
 // shade; and the normal maps load on every tier, since walls fill most of
-// the screen (about 150 KB for all four sets).
+// the screen (about 150 KB for all four sets). Used by the real buildings
+// (RealBuildings.tsx) and the instanced plan meshes (../meshes.ts).
 
 import * as THREE from "three";
 import type { FacadeKind } from "../../../game/city/plan.ts";
@@ -41,9 +42,9 @@ function scanned(
 }
 
 /**
- * A curtain wall: dark glass panes, 1.8 m wide and one 3.6 m floor tall
- * (two panes a texture), between pale mullions and a spandrel band at each
- * floor line. White glass so the instance color tints it.
+ * The curtain wall texture: dark glass panes, 1.8 m wide and one 3.6 m floor
+ * tall (two panes a texture), between pale mullions and a spandrel band at each
+ * floor line. The base is pale so the instance color tints it.
  */
 function curtainTexture(): THREE.Texture {
   const canvas = document.createElement("canvas");
@@ -71,6 +72,7 @@ function curtainTexture(): THREE.Texture {
   return texture;
 }
 
+/** The curtain-wall material: the texture box-mapped at one repeat per two panes across and one floor up. */
 function curtain(): THREE.MeshStandardMaterial {
   const map = curtainTexture();
   return boxMapped(
@@ -89,10 +91,10 @@ function curtain(): THREE.MeshStandardMaterial {
   );
 }
 
-/** Lazily built, so the canvas texture waits for a document. */
+/** The materials, built on the first `facadeMaterials()` call (the canvas texture needs a document). */
 let made: Record<FacadeKind, THREE.MeshStandardMaterial> | null = null;
 
-// One shared material per facade family, built on first call and cached.
+/** One shared material per facade family, built on first call and cached. */
 export function facadeMaterials(): Record<
   FacadeKind,
   THREE.MeshStandardMaterial

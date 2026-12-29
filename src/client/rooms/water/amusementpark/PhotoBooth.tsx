@@ -1,4 +1,10 @@
-// The midway's retro instant-photo attraction and its walk-up interaction.
+// The midway's retro instant-photo attraction and its walk-up interaction: a
+// velvet-curtained booth at the west end of the park (`BOOTH_AT` in
+// `src/game/avatar/photoBooth.ts`), turned to face east, with canvas-drawn
+// sample prints, an approach mat and pose markers, a kiosk and a camera model.
+// Walking up (or tapping the sign) opens the shared booth session in
+// `../../../net/photoBooth.ts` and `photoBoothStore.ts`; the portrait scene
+// itself is elsewhere. Used by `../AmusementPark.tsx`. Meters, room space.
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,6 +30,7 @@ import { MARQUEE, NeonText } from "../../shared/Neon.tsx";
 import { Prop } from "../../shared/Prop.tsx";
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 
+/** A plain colored box: `size` and center `at` (meters), local to the booth. */
 function Box({
   size,
   at,
@@ -48,6 +55,8 @@ function Box({
 }
 
 // Smooth pleats share one geometry and one material, including the close view.
+// Built at module load (the pleat is a cosine across x), never disposed (the
+// meshes using them pass `dispose={null}`).
 const curtain = new THREE.PlaneGeometry(2.85, 2.6, 104, 12);
 const points = curtain.getAttribute("position");
 for (let i = 0; i < points.count; i++) {
@@ -61,6 +70,8 @@ const velvet = new THREE.MeshStandardMaterial({
   roughness: 0.94,
 });
 
+/** A canvas texture drawn by `draw`, or null where there is no DOM (tests) or
+ * no 2D context. */
 function makeCanvasTexture(
   width: number,
   height: number,
@@ -79,6 +90,9 @@ function makeCanvasTexture(
   return texture;
 }
 
+/** Draws one tilted instant-photo print at (x, y) on the canvas: `w` wide,
+ * turned `angle` radians, a gradient picture with one silhouette (or two if
+ * `pair`), a hand-lettered `caption` and a small "dd" mark. */
 function drawInstantPrint(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -147,6 +161,9 @@ function drawInstantPrint(
   ctx.restore();
 }
 
+/** The booth's canvas-drawn details: a wall of sample prints, the approach
+ * mat ("STAND HERE") and the pose markers, each as a material plus the list of
+ * textures to dispose. A material is null if its canvas could not be made. */
 function createBoothDetails() {
   const printsTex = makeCanvasTexture(384, 448, (ctx) => {
     ctx.fillStyle = "#2b1628";
@@ -289,7 +306,9 @@ function createBoothDetails() {
   };
 }
 
-/** The scalloped velvet wall is also used in the isolated portrait stage. */
+/** The scalloped velvet wall (a back panel, the pleated curtain and a ledge)
+ * is also used in the isolated portrait stage. Local to the booth: the wall is
+ * at z -0.85, behind the sitter. */
 export function BoothBackdrop() {
   return (
     <group>
@@ -306,6 +325,13 @@ export function BoothBackdrop() {
   );
 }
 
+/**
+ * The photo booth on the midway. Each frame it reports whether the player is
+ * within 2 m of the approach point (`boothProximity`), and a tap on the sign (or
+ * a `visit` request from the booth store) walks her to `BOOTH_APPROACH` and
+ * opens the booth when she arrives (or at once if already near). Ticks the
+ * booth session twice a second and leaves its room on unmount.
+ */
 export function PhotoBooth({ player }: { player: Player }) {
   const pending = useRef<Vec2 | null>(null);
   const { visit } = booth.use();

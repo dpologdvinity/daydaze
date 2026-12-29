@@ -1,5 +1,7 @@
 // 3D solid volumes for placed apartment furniture, kept separate from decor.ts
 // so the initial bundle does not pull apartment collision specs into audioBus.
+// The apartment room feeds the result to the player's collision (core/solids.ts).
+// Positions are [x, z] meters in the room frame; yaw 0 faces +z.
 import type { SolidVolume } from "../core/solids.ts";
 import {
   FURNITURE_CATALOG,
@@ -8,12 +10,18 @@ import {
   type FurnitureId,
 } from "./decor.ts";
 
+/** The grid's north-west corner; a copy of HOME_ORIGIN in seats.ts, kept local to avoid that import. */
 const HOME_GRID_ORIGIN: readonly [number, number] = [-4, -3];
 
+/** How one piece becomes solids (heights are meters above the floor). */
 type FurnitureSolidSpec = {
+  /** Height of the top surface. */
   readonly topY: number;
+  /** Whether a player can step up onto the top. */
   readonly climbable: boolean;
+  /** Height of a separate, never climbable backrest slab at the back (local -z) edge. */
   readonly backTopY?: number;
+  /** Depth of that backrest slab, meters. */
   readonly backThickness?: number;
   /** Recessed local +z front face (m) so front/side auto-sit triggers fire first. */
   readonly frontZ?: number;
@@ -106,6 +114,7 @@ export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
     const size = footprint(item.id, item.rotation);
     const cx = HOME_GRID_ORIGIN[0] + item.cell[0] + size.w / 2;
     const cz = HOME_GRID_ORIGIN[1] + item.cell[1] + size.d / 2;
+    // Quarter turns: yaw 0 faces +z, matching FACINGS in seats.ts.
     const yaw = (item.rotation * Math.PI) / 2;
     // Matches the 0.92 model fit scale used in Apartment.tsx.
     const hx = catalog.width * 0.46;
@@ -115,6 +124,8 @@ export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
     let solidCz = cz;
     let solidHx = hx;
     let solidHz = hz;
+    // Chairs and stools shrink to a center post; seats trim the front face back
+    // to `frontZ` (shifting the box center) so the seat trigger is reached first.
     if (spec.pedestalHalf !== undefined) {
       solidHx = Math.min(hx, spec.pedestalHalf);
       solidHz = Math.min(hz, spec.pedestalHalf);
@@ -140,6 +151,7 @@ export function homeSolids(furniture: readonly Furniture[]): SolidVolume[] {
       role: "solid",
       climbable: spec.climbable,
     });
+    // The backrest is its own thin slab flush with the back edge.
     if (spec.backTopY !== undefined && spec.backThickness !== undefined) {
       const backHz = spec.backThickness / 2;
       const offset = hz - backHz;

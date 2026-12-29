@@ -1,13 +1,20 @@
 // A small decorative cocktail: a lathed glass, a glowing drink shaded red to
 // gold with vertex colors, a straw and a paper umbrella. Geometry is built per
-// instance and never disposed.
+// instance and never disposed. Used on the plaza's bar front
+// (`activities/plaza/Storefronts.tsx`). It is only a prop: there is no age
+// gate here, so a caller that must hide alcohol imagery from 13+ gates it.
 
 import { useMemo } from "react";
 import * as THREE from "three";
 import { lathe } from "../../avatar/dollGeometry.ts";
 import { gradientMap } from "../../avatar/toon.ts";
 
-/** One cocktail at `position`, about 0.4 m tall before `scale`. */
+/**
+ * One cocktail at `position` (its base center, in the parent's space), about
+ * 0.4 m tall before `scale`. The profiles below are [height, radius] pairs in
+ * meters: the glass is a flared bowl on a stem, the drink fills the bowl from
+ * y = 0.1 to 0.27.
+ */
 export function Cocktail(props: {
   position: [number, number, number];
   scale?: number;
@@ -43,6 +50,8 @@ export function Cocktail(props: {
       b = new THREE.Color("#ffc21f"),
       c = new THREE.Color();
     for (let i = 0; i < p.count; i++) {
+      // red at the bottom to gold at the top; x1.8 pushes it past 1 so it
+      // blooms (the material is not tone mapped)
       c.lerpColors(a, b, THREE.MathUtils.smoothstep(p.getY(i), 0.12, 0.25));
       col.set([c.r * 1.8, c.g * 1.8, c.b * 1.8], i * 3);
     }

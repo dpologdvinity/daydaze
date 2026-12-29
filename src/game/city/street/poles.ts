@@ -17,8 +17,9 @@ export type Span = {
   sag: number;
 };
 
-/** Streets this wide or narrower get poles; wider roads are avenues. */
+/** Streets this wide (meters) or narrower get poles; wider roads are avenues. */
 export const POLE_STREET_WIDTH = 10;
+/** Meters between poles along a street. */
 export const POLE_STEP = 36;
 /** The top crossarm's pins, meters above the foot (the model's arm is at 9.8). */
 export const WIRE_HEIGHT = 9.94;
@@ -28,8 +29,11 @@ const PINS = [-1.0, -0.5, 0.5, 1.0] as const;
 const CURB_SETBACK = 0.7;
 /** Corners are kept clear: no pole within this much of a node. */
 const CORNER = 18;
+/** Meters each wire drops at mid-span. */
 const SAG = 0.55;
 
+/** Walks every narrow street's right-hand sidewalk placing poles, and strings
+ * four wires between each neighboring pair. */
 function build(): { poles: Pole[]; spans: Span[] } {
   const poles: Pole[] = [];
   const spans: Span[] = [];
@@ -70,5 +74,7 @@ function build(): { poles: Pole[]; spans: Span[] } {
 }
 
 const built = build();
+/** Every utility pole in the city. */
 export const POLES: readonly Pole[] = built.poles;
+/** Every wire between neighboring poles (four per pair of poles). */
 export const WIRE_SPANS: readonly Span[] = built.spans;

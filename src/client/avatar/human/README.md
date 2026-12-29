@@ -1,6 +1,6 @@
 # src/client/avatar/human
 
-The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/avatar/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../README.md); the rest are its accessories, motion and caching.
+The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/avatar/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../Doll.tsx) (see [`../README.md`](../README.md)); the rest are its accessories, motion and caching.
 
 ## Files
 
@@ -10,8 +10,8 @@ The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by 
 | `anims.ts`                                     | The doll's motion: Mixamo clips baked onto her 52-bone skeleton (`public/models/doll/anims.glb`, `anims-m.glb`)                                                                                                                |
 | `afloat.ts`                                    | Whether the player's own doll is out of her depth; `HumanDoll` then plays swim strokes in place of a walk                                                                                                                      |
 | `faceCanvas.ts`                                | The face texture: makeup, brows and beard strokes drawn on a canvas along landmarks baked into the model                                                                                                                       |
-| `Glasses.tsx`                                  | Procedural round, cat-eye or square glasses at the nose anchor, parented to the head bone                                                                                                                                      |
-| `HearingAids.tsx`                              | Behind-the-ear hearing aids, built like the glasses                                                                                                                                                                            |
+| `Glasses.tsx`                                  | The fitted glasses frames (`glasses-<style>[-m].glb`, built in Blender), re-bound to the head bone and tinted for frame color and lens                                                                                         |
+| `HearingAids.tsx`                              | Behind-the-ear hearing aids, built procedurally at the nose anchor and parented to the head bone                                                                                                                               |
 | `Jewelry.tsx`                                  | Piercing studs and rings at the piercing anchors baked into the model                                                                                                                                                          |
 | `Prosthetics.tsx`                              | Leg prostheses: swaps a shin's skin for a pylon and ankle adapter                                                                                                                                                              |
 | `ScubaGear.tsx`                                | Rented scuba tank and mask parented to the bones                                                                                                                                                                               |
@@ -19,9 +19,19 @@ The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by 
 | `tucks.ts` (+ `tucks.test.ts`)                 | Takes the garment cover masks off the body's morph targets at load and marks the worn ones in a per-doll texture; the skin shader hides the covered skin and moves nothing, so the closet's size never grows the morph texture |
 | `refCache.ts` (+ `refCache.test.ts`)           | A reference-counted cache with a keep-alive list for costly things such as painted face textures                                                                                                                               |
 | `dollReady.ts` (+ `dollReady.test.ts`)         | Readiness check for hair, outfit and footwear, used for rendering and capture synchronization                                                                                                                                  |
+| `highDetail.ts`                                | Which garments have a source-density `-hi.glb` twin, loaded only in Realistic quality near the camera                                                                                                                          |
+| `hairTexture.ts`, `hairNormal.ts`              | The hair file for the low tier (maps capped at 1024 px) and the normal map a rebuilt hair material keeps from its source                                                                                                       |
+| `hairDye.ts`, `sourceHairDye.ts`               | The hair swatch's material color, and recoloring an authored hair material by its texture's luminance                                                                                                                          |
+| `hairPieces.ts`                                | Where headbands, clips and bows sit on a hairstyle (anchors in `public/models/doll/hair-anchors.json`) and their geometry                                                                                                      |
+| `jewelryParts.ts`, `WornJewelry.tsx`           | Which jewelry models a doll loads and how their parts are colored; the component that merges every worn piece into at most four meshes                                                                                         |
+| `fabricTextures.ts`                            | The closet's fabrics as textures (file fabrics and painted ones), tiled per garment                                                                                                                                            |
+| `skinShading.ts`                               | Shader patches for skin scatter, lash coverage and the garment cover mask                                                                                                                                                      |
+| `LashMesh.tsx`, `FaceMask.tsx`                 | Fitted mesh eyelashes, and the fitted medical face mask                                                                                                                                                                        |
+| `BoxingGloves.tsx`, `grip.ts`                  | Boxing gloves on the hand bones, and the fingers' grip on a carried bag                                                                                                                                                        |
+| `glassesUrl.ts`                                | The model URL for a glasses frame                                                                                                                                                                                              |
 | `bodyAssets.test.ts`                           | Checks that rebuilt dolls expose the editor's real controls and load neutral                                                                                                                                                   |
 
 ## Notes
 
-- Shared glasses and hearing-aid materials are module-wide and never disposed; geometry is disposed on unmount.
+- The hearing aids' materials are module-wide and never disposed (their geometry is disposed on unmount); the glasses make their own frame and lens materials and dispose them on unmount.
 - Doll count on screen drives the draw-call budget: far dolls use the merged-garment path.

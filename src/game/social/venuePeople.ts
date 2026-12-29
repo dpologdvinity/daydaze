@@ -2,15 +2,21 @@
 // laser tag, thrift temple): staff at their posts, patrons waiting, browsing
 // or chatting. Pure data, shared by the client (shared/VenuePeople.tsx draws
 // each as a tappable NPC) and the test that keeps them on the floor.
-// `at` is [x, y, z] meters; `rot` turns her about y (0 faces +z).
+// `at` is room-local [x, y, z] meters (y is 0 unless she sits on a raised
+// seat); `rot` turns her about y in radians (0 faces +z, south; PI/2 faces +x,
+// east; PI faces north). Their lines come from src/game/dialogue/ by role and
+// VENUE_CONTEXT.
 
 import type { DanceMoveId } from "../dance/moves.ts";
 import { DEFAULT_LOOK, type Look, type Mood } from "../avatar/look.ts";
 import type { DialogueContext, DialogueRole } from "../dialogue/types.ts";
 import type { RoomId } from "../rooms.ts";
 
+/** One placed venue person. */
 export type VenuePerson = {
+  /** Shown on her tap prompt. */
   name: string;
+  /** Picks which handwritten dialogue lines she speaks. */
   role: DialogueRole;
   look: Look;
   mood: Mood;
@@ -20,17 +26,20 @@ export type VenuePerson = {
   move?: DanceMoveId;
   at: readonly [number, number, number];
   rot: number;
+  /** Picks her face and offsets her idle timing. */
   seed: number;
   /** Full doll in front of the camera, cheap figure behind. */
   figure: "doll" | "crowd";
 };
 
+// The look fields a row sets; the rest come from DEFAULT_LOOK.
 type Spec = Pick<Look, "hairStyle" | "hairColor" | "outfit" | "outfitColor"> &
   Partial<Pick<Look, "skin" | "body" | "shadow">>;
 
+/** A full Look from a row's partial spec. */
 const look = (spec: Spec): Look => ({ ...DEFAULT_LOOK, ...spec });
 
-/** Where each venue's people are mapped to a context for their lines. */
+/** The dialogue context (venue and neighborhood) used for each venue's people. */
 export const VENUE_CONTEXT: Partial<Record<RoomId, DialogueContext>> = {
   hospital: { venue: "hospital", neighborhood: "downtown" },
   jail: { venue: "jail", neighborhood: "downtown" },
@@ -39,6 +48,7 @@ export const VENUE_CONTEXT: Partial<Record<RoomId, DialogueContext>> = {
   "laser-tag": { venue: "laser-tag", neighborhood: "arts-district" },
 };
 
+// shared outfit colors and row extras
 const SCRUBS = "#3aa6a0";
 const ORANGE = "#e8772e";
 const COAT = "#eef2f2";
@@ -46,7 +56,8 @@ const SIT = { mood: "sit", hold: "sit-upright" } as const;
 const CHAT = { move: "chatting" } as const;
 const FRONT = { figure: "doll" } as const;
 
-/** One person; keeps the rows below short. */
+/** One person; keeps the rows below short. Defaults: idle mood, cheap "crowd"
+ * figure; `extra` overrides mood, hold, move or figure. */
 function p(
   name: string,
   role: DialogueRole,
@@ -69,8 +80,10 @@ function p(
   };
 }
 
+/** A quarter turn: faces +x (east). -H faces -x (west). */
 const H = Math.PI / 2;
 
+/** The people in each venue, by room. */
 export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
   hospital: [
     // staff: a nurse behind the counter, a doctor reading a chart by the bed
@@ -167,7 +180,8 @@ export const VENUE_PEOPLE: Partial<Record<RoomId, readonly VenuePerson[]>> = {
     ),
   ],
   jail: [
-    // two card tables of inmates on the bolted stools, one at the phone, one shooting
+    // inmates at two card tables on the bolted stools, two more standing or
+    // chatting along the west side, and the guard by the door
     p(
       "Tay",
       "inmate",

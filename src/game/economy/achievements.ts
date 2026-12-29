@@ -13,11 +13,13 @@ import {
   type Tier,
 } from "./achievementTypes.ts";
 
+/** Every counter, by key; all non-negative integers. */
 export type Stats = Record<StatKey, number>;
 
 /** A fresh player: every counter at zero. */
 export const NO_STATS: Stats = zeroStats();
 
+/** A frozen all-zero stats record (frozen so `NO_STATS` cannot be changed by accident). */
 function zeroStats(): Stats {
   const zeros: Record<string, number> = Object.fromEntries(
     STAT_KEYS.map((k) => [k, 0]),
@@ -26,10 +28,12 @@ function zeroStats(): Stats {
   return Object.freeze(zeros);
 }
 
+/** Narrows a plain record to `Stats` once every key is present (so no cast is needed). */
 function hasEveryStat(record: Record<string, number>): record is Stats {
   return STAT_KEYS.every((k) => k in record);
 }
 
+/** Whether a value (from storage) is a known stat key. */
 export function isStatKey(value: unknown): value is StatKey {
   return typeof value === "string" && STAT_KEYS.some((k) => k === value);
 }
@@ -59,8 +63,10 @@ export function raiseTo(stats: Stats, key: StatKey, value: number): Stats {
 }
 
 /** The three progression ladders from the progression design. */
+/** The three progression ladders from the progression design (the same ids as `ContractLadder`). */
 export type Ladder = "street" | "fame" | "hustle";
 
+/** XP and the ladder it goes to. */
 export type ActionXp = { xp: number; ladder: Ladder };
 
 /** XP each unit of a counter is worth, and which ladder it feeds. */
@@ -119,6 +125,7 @@ export const TIER_XP: Record<Tier, number> = {
   platinum: 120,
 };
 
+/** Whether the stats satisfy a condition. */
 export function isMet(stats: Stats, c: Condition): boolean {
   return stats[c.stat] >= c.atLeast;
 }

@@ -1,7 +1,11 @@
-// Skyline Driving Range's life: golfers in the other bays with their balls
-// flying downrange (one instanced mesh), the ball picker circling with its
-// beacon, and Imani the attendant. Under reduced motion the balls sit on the
-// tee and the picker stays put.
+// Skyline Driving Range's life, part of `activities/range` and composed by
+// `../DrivingRange.tsx`: golfers in the other bays (standing dolls) with their
+// balls flying downrange (one instanced mesh), the ball picker circling the
+// greens with its beacon, and Imani the attendant. The golfers do not swing;
+// only their balls move. Under reduced motion the balls sit on the tee and
+// the picker stays put at its starting spot.
+//
+// Room space: downrange is -z (north); `rangeToRoom` maps range space to it.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type JSX } from "react";
@@ -19,11 +23,13 @@ import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { hdr } from "../../shared/materials.ts";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context for Imani: the handwritten `driving-range` venue lines. */
 const CONTEXT: DialogueContext = {
   venue: "driving-range",
   neighborhood: "arts-district",
 };
 
+/** Imani the attendant's look. */
 const ATTENDANT_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "low-pony",
@@ -35,7 +41,11 @@ const ATTENDANT_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** Golfers in the other bays, each driving off on her own rhythm. */
+/**
+ * The four golfers' looks, one per bay in `OTHER_BAYS` order (left to right),
+ * built from a distinct skin, hair and outfit color each. Indexing by bay
+ * means this list must stay as long as `OTHER_BAYS`.
+ */
 const GOLFERS = (
   [
     { skin: "#f3d4c4", hairStyle: "sleek-bob", hairColor: "#f1d78f" },
@@ -51,12 +61,22 @@ const GOLFERS = (
   outfitColor: (["#ff2f9a", "#e8e2ff", "#9b5cff", "#ffb02e"] as const)[i],
   shadow: "#ffd1f0",
 }));
+/** Every bay but the center one (x = 0), which is the player's. */
 const OTHER_BAYS = BAY_XS.filter((x) => x !== 0);
-/** Seconds between one golfer's drives, and each ball's flight. */
+/** Seconds between one golfer's drives. */
 const EVERY = 5.5;
+/** Seconds each ball spends in the air; the rest of `EVERY` it sits where it
+ * landed (EVERY / FLIGHT is about 1.31, so the progress `f` below tops out
+ * there). */
 const FLIGHT = 4.2;
 
-/** The other bays' balls, one each, on their arcs downrange. */
+/**
+ * The other bays' balls, one instance each, on their arcs downrange. Each bay
+ * is offset 1.7 s from the last so the drives do not sync. `f` is flight
+ * progress: 0 to 1 airborne, then above 1 the ball lies where it landed
+ * until the next drive restarts it on the tee. Each drive number picks a
+ * pseudo-random carry (70-179 m) and a sideways drift (-8 to 8 m).
+ */
 function Drives({ calm }: { calm: boolean }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const m = useMemo(() => new THREE.Matrix4(), []);
@@ -67,13 +87,16 @@ function Drives({ calm }: { calm: boolean }) {
     for (let i = 0; i < OTHER_BAYS.length; i++) {
       const x = OTHER_BAYS[i];
       const k = (t + i * 1.7) / EVERY;
+      // calm (reduced motion): frozen on the tee
       const f = calm ? 0 : ((k % 1) * EVERY) / FLIGHT;
       // each drive goes a different length, hooking a little
+      // (an integer hash of the drive number, so it needs no random state)
       const drive = Math.floor(k) * 4 + i;
       const carry = 70 + ((drive * 37) % 110);
       const side = (((drive * 13) % 9) - 4) * 2;
       const rx = TEE[0] + x + side * f;
       const rz = TEE_Z - carry * Math.min(1, f);
+      // a sine arc whose peak height is 16% of the carry
       const y = f > 1 ? 0.05 : 0.05 + Math.sin(f * Math.PI) * carry * 0.16;
       m.makeTranslation(f > 1.4 ? x : rx, y, f > 1.4 ? TEE_Z : rz);
       balls.setMatrixAt(i, m);
@@ -92,7 +115,12 @@ function Drives({ calm }: { calm: boolean }) {
   );
 }
 
-/** The ball picker out on the range, its amber beacon turning. */
+/**
+ * The ball picker out on the range, drifting round an ellipse (34 m across
+ * either side, 30 m downrange either side of 90 m out) at 0.06 rad/s, facing
+ * its direction of travel, its amber beacon blinking (a square-wave
+ * strobe, not a turn).
+ */
 function Picker({ calm }: { calm: boolean }) {
   const cart = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.MeshBasicMaterial>(null);
@@ -125,8 +153,11 @@ function Picker({ calm }: { calm: boolean }) {
   );
 }
 
-/** The range's life: golfers in the other bays and their drives, the ball
- * picker trundling round the greens, and the attendant at the back. */
+/**
+ * The range's life: golfers in the other bays and their drives, the ball
+ * picker trundling round the greens, and the attendant at the back by the
+ * east wall.
+ */
 export function RangeNpcs(): JSX.Element {
   const calm = useReducedMotion();
   return (

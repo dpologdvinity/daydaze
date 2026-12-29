@@ -11,7 +11,10 @@ import {
   type ReactionId,
 } from "../../game/social/reactions.ts";
 
-/** The play under way, if any. A plain module value, read each frame. */
+/**
+ * The play under way, if any. A plain module value, read each frame. `fight`
+ * marks a fight clip (these may replace each other; see reactForFight).
+ */
 export const reaction: { playing: Playing | null; fight: boolean } = {
   playing: null,
   fight: false,
@@ -35,7 +38,7 @@ export function tickReactionClock(dt: number): void {
 /** The clock reactions run on: seconds of rendered frames. */
 export const reactionClock = (): number => clock;
 
-/** Starts a reaction unless one is playing; says whether it began. */
+/** Starts a reaction unless a non-fight one is playing (it replaces a fight clip); says whether it began. */
 export function react(id: ReactionId, now = reactionClock()): boolean {
   const next = startReaction(reaction.fight ? null : reaction.playing, id, now);
   if (!next) return false;
@@ -72,6 +75,7 @@ export function endFightReaction(): void {
   }
 }
 
+/** True while a reaction from outside a fight (a tag, a trip) is playing. */
 export function outsideFightReaction(): boolean {
   return !reaction.fight && reactingNow() !== null;
 }

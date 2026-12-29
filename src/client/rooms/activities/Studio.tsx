@@ -4,7 +4,11 @@
 // grand piano, drum kit, marimba and floor piano stand here. Walking near an
 // instrument selects it in the studio session; each instrument's eight
 // playable parts are one instanced mesh that lights the note just played for
-// GLOW seconds.
+// GLOW seconds. Station layout and which one you stand near are
+// `src/game/venues/outdoors/studio.ts`; the session (selected station, last
+// note played) is `./studio/session.ts` and the panel that plays the notes is
+// in the HUD. Frame: x east, z south; the live room is the box `BOUNDS` and
+// the control room lies beyond its north wall (z < z0).
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -34,12 +38,14 @@ import { MARQUEE, NeonText, SCRIPT } from "../shared/Neon.tsx";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { pick, studio } from "./studio/session.ts";
 
+/** Live-room bounds in meters, and its width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 /** Seconds a played key, bar, pad or drum stays lit. */
 const GLOW = 0.35;
 
+// shared finishes (never disposed): piano lacquer, rosewood, chrome, drum shell
 const LACQUER = new THREE.MeshStandardMaterial({
   color: "#0c0a10",
   roughness: 0.15,
@@ -61,6 +67,7 @@ const DRUM_SHELL = new THREE.MeshStandardMaterial({
   roughness: 0.25,
 });
 
+/** Nell the engineer's look. */
 const ENGINEER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "bob",
@@ -72,6 +79,7 @@ const ENGINEER_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
+/** The clapping bandmate beside the drums. */
 const BANDMATE: Look = {
   skin: "#94603f",
   hairStyle: "braids",
@@ -83,7 +91,10 @@ const BANDMATE: Look = {
   shadow: "#ffb02e",
 };
 
-/** The instruments' still parts, merged per material. */
+/** The instruments' still parts, merged per material and built once: the
+ * grand piano body, lid, prop, legs and bench; the drum kit's kick, toms,
+ * stands and cymbals; the marimba's frame, resonator tubes and legs. The parts
+ * that light up are `Playable`. */
 function useShell() {
   return useMemo(() => {
     const b = new Batch();
@@ -161,20 +172,27 @@ function useShell() {
   }, []);
 }
 
+// One shared Color mutated by the color functions below and copied into the
+// instance buffer straight away (so `useFrame` allocates no colors).
 const scratch = new THREE.Color();
 const KEY_LIT = hdr("#ffd84f", 2);
 const BAR_LIT = hdr("#ffb02e", 2);
 const HEAD_LIT = hdr("#ffffff", 2);
+/** Piano key color: the lit gold, else black (every third from the second)
+ * or ivory. The color functions all return the shared `scratch`. */
 const keyColor = (i: number, on: boolean) =>
   on ? scratch.copy(KEY_LIT) : scratch.set(i % 3 === 1 ? "#1a1a1a" : "#f8f4ea");
 const barColor = (_: number, on: boolean) =>
   on ? scratch.copy(BAR_LIT) : scratch.set("#8a4a2a");
+/** Floor pad color: a rainbow hue per pad, bright and boosted when lit. */
 const padColor = (i: number, on: boolean) =>
   scratch.setHSL(i / 8, 0.9, on ? 0.7 : 0.25).multiplyScalar(on ? 2.5 : 1);
 const headColor = (_: number, on: boolean) =>
   on ? scratch.copy(HEAD_LIT) : scratch.set("#e8e4dc");
 
-/** Colors one instrument's eight parts, lighting the note just played. */
+/** Colors one instrument's eight parts, lighting the note just played when
+ * it was played on `station` within the last `GLOW` seconds (`now` and
+ * `last.at` are `performance.now()` ms). */
 function tint(
   mesh: THREE.InstancedMesh | null,
   station: string,
@@ -201,6 +219,7 @@ function Playable() {
   const bars = useRef<THREE.InstancedMesh>(null);
   const pads = useRef<THREE.InstancedMesh>(null);
   const heads = useRef<THREE.InstancedMesh>(null);
+  // one geometry and one material per instrument kind (freed on unmount)
   const geo = useMemo(
     () => ({
       key: new THREE.BoxGeometry(0.16, 0.05, 0.45),
@@ -226,7 +245,9 @@ function Playable() {
     },
     [geo, mats],
   );
-  // where each note's part sits
+  // where each note's part sits: eight matrices per instrument (piano keys
+  // 0.17 m apart, marimba bars 0.3 m apart and shortening, floor pads 0.6 m
+  // apart, and the drum heads as [x, y, z, radius] offsets from the kit)
   const parts = useMemo(() => {
     const m = new THREE.Matrix4();
     const [px, pz] = STATIONS.piano.at;
@@ -234,6 +255,8 @@ function Playable() {
     const [fx, fz] = STATIONS.floor_piano.at;
     const [dx, dz] = STATIONS.drums.at;
     const drumHeads: [number, number, number, number][] = [
+      // note the kick's head is a flat disc like the rest, not turned to face
+      // out of the drum
       [0, 0.4, -0.04, 0.38],
       [-0.5, 0.76, 0.2, 0.21],
       [0.3, 0.96, -0.25, 0.16],
@@ -299,6 +322,8 @@ function Playable() {
  * Loft Studios on Gallery Row: exposed brick and foam panels, a grand
  * piano with its lid up, a red drum kit on a rug, a marimba and a light-up
  * floor piano. Walk up to one and play it from the panel or keys 1 to 8.
+ * `onPick` is the floor-click handler; `player`'s position selects the
+ * station.
  */
 export function Studio({
   onPick,
@@ -309,6 +334,8 @@ export function Studio({
 }): JSX.Element {
   const calm = useReducedMotion();
   const shell = useShell();
+  // the walls, window, console and panels as one merged Kit (not disposed on
+  // unmount, like `shell`)
   const room = useMemo(() => {
     const kit = new Kit();
     buildStudio(kit);
@@ -324,7 +351,8 @@ export function Studio({
   const lamp = useRef<THREE.PointLight>(null);
   const at = useMemo<[number, number]>(() => [0, 0], []);
   useFrame(({ clock }) => {
-    // walk up to an instrument and it's the one you play
+    // walk up to an instrument and it's the one you play (a no-op while you
+    // stay at the same station); the ceiling lamp breathes below
     at[0] = player.pos.x;
     at[1] = player.pos.z;
     const near = stationNear(at);
