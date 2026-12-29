@@ -132,6 +132,7 @@ export function playCachedSound(id: OneShotId, gain = 1, rate = 1): boolean {
 export type LoopId =
   | "car-engine"
   | "tire-hum"
+  | "coaster-track"
   | typeof STORM_LOOP_ID
   | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<

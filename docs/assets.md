@@ -1204,6 +1204,10 @@ The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is ad
 | Title                                                                                      | Author                | License                             | URL                                                               | Used for                                                                                                    |
 | ------------------------------------------------------------------------------------------ | --------------------- | ----------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Cash Register                                                                              | sidequesting          | CC0 1.0                             | https://freesound.org/people/sidequesting/sounds/542568/          | Successful clothing and accessory purchases; trimmed and faded.                                             |
+| buttonswitch.mp3                                                                           | Autobot8299           | CC0 1.0                             | https://freesound.org/s/833766/                                   | Vending machine button press; trimmed, faded and encoded to mono Opus.                                      |
+| coin-collect.wav                                                                           | Qvantor               | CC0 1.0                             | https://freesound.org/s/878612/                                   | Vending machine payment accepted; trimmed, faded and encoded to mono Opus.                                  |
+| bag-drop-hard-surface-1.wav                                                                | BenjaminNelan         | CC0 1.0                             | https://freesound.org/people/BenjaminNelan/sounds/584440/         | Vending machine item drop clunk; trimmed, faded and encoded to mono Opus.                                   |
+| ui-click-crisp.wav                                                                         | Qvantor               | CC0 1.0                             | https://freesound.org/s/878236/                                   | Vending machine insufficient-funds error click; trimmed, faded and encoded to mono Opus.                    |
 | cash register chching                                                                      | disman                | CC0 1.0                             | https://freesound.org/people/disman/sounds/728224/                | 18+ pouch: successful purchase.                                                                             |
 | Twinkle Star Sparkle                                                                       | Qvantor               | CC0 1.0                             | https://freesound.org/people/Qvantor/sounds/880768/               | 18+ pouch: first named strain discovery.                                                                    |
 | Celesta Chime Descending                                                                   | Qvantor               | CC0 1.0                             | https://freesound.org/people/Qvantor/sounds/879801/               | 18+ pouch: friend's daily gift accepted.                                                                    |
@@ -1363,6 +1367,18 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Pouring water fast into a glass.wav         | PlayPauseAndRewind | CC0 1.0   | https://freesound.org/people/PlayPauseAndRewind/sounds/120527/ | Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.    |
 | cash register.wav                           | cognito perceptu   | CC0 1.0   | https://freesound.org/people/cognito%20perceptu/sounds/83915/  | Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.  |
 
+### Apartment recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/apartment).
+
+| Title                                | Author      | License | URL                             | Used for                                                                                                                  |
+| ------------------------------------ | ----------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 587048_antoineromo_living-room-chair | AntoineRomo | CC0 1.0 | https://freesound.org/s/587048/ | Placing, hanging, rotating, or setting down apartment furniture. Trimmed and level-adjusted to mono Opus.                 |
+| 587035_antoineromo_kitchen-drawers   | AntoineRomo | CC0 1.0 | https://freesound.org/s/587035/ | Moving, picking up, or removing apartment furniture. Trimmed and level-adjusted to mono Opus.                             |
+| 797950_dauik_lightswitch-click-01    | DaUik       | CC0 1.0 | https://freesound.org/s/797950/ | Apartment light switches, door lock, guest toggle, look change, and cancel cues. Trimmed and level-adjusted to mono Opus. |
+| 587047_antoineromo_fridge            | AntoineRomo | CC0 1.0 | https://freesound.org/s/587047/ | Taking a snack from the apartment fridge. Trimmed and level-adjusted to mono Opus.                                        |
+| 797946_dauik_close-oven              | DaUik       | CC0 1.0 | https://freesound.org/s/797946/ | Taking a meal from the apartment oven. Trimmed and level-adjusted to mono Opus.                                           |
+
 ### Bowling recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/bowling).
@@ -1383,3 +1399,9 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | CRWDReac_Crowd Gasping In Surprise, Quick 05_ShaneVincent_GSC24_BIN-AmbeoVR.wav | ShangusBurger  | CC0 1.0 | https://freesound.org/people/ShangusBurger/sounds/763988/  | Fight bystanders gasp.                |
 | Boxing Bell/Trip Gong                                                           | friendlyjoe    | CC0 1.0 | https://freesound.org/people/friendlyjoe/sounds/871008/    | Sparring start and finish bell.       |
 | Voice_Crowd_Small_Expression_Cheer_Stereo                                       | Nox_Sound      | CC0 1.0 | https://freesound.org/people/Nox_Sound/sounds/752708/      | Fight bystanders cheer.               |
+
+### Amusement park ride recordings
+
+| Title                    | Author     | License | URL                                                   | Used for                                                                                     |
+| ------------------------ | ---------- | ------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| SCB005_Rollercoaster.wav | tec_studio | CC0 1.0 | https://freesound.org/people/tec_studio/sounds/98181/ | Amusement park coaster track loop. Trimmed, normalized, crossfaded and encoded to mono Opus. |
