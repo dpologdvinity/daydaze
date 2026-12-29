@@ -262,6 +262,7 @@ function Swimmer({ life, i }: { life: Life; i: number }) {
 /** Everything that happens as she dives: the tank drains, creatures in front
  * of her are spotted, the wreck is found, and an empty tank brings her up. */
 function Diving({ player }: { player: Player }) {
+  const calm = useReducedMotion();
   const state = useRef({ air: dive.get().air, since: 0, out: 0 });
   useEffect(() => {
     startDive();
@@ -286,7 +287,7 @@ function Diving({ player }: { player: Player }) {
     mouth.current[1] = z;
     for (const life of LIFE)
       for (let i = 0; i < life.count; i++) {
-        const p = lifePose(life, i, clock(), scratch.current);
+        const p = lifePose(life, i, calm ? 0 : clock(), scratch.current);
         seen.current[0] = p.x;
         seen.current[1] = p.z;
         if (
@@ -335,7 +336,11 @@ export function ReefDive({
   );
   // jellies drift well above the floor
   const jellies = useMemo(
-    () => plan.jellies.map((j) => ({ ...j, lift: 3 + (j.at[0] % 3) })),
+    () =>
+      plan.jellies.map((j) => ({
+        ...j,
+        lift: 3 + (((j.at[0] % 3) + 3) % 3),
+      })),
     [plan],
   );
   return (
@@ -393,7 +398,11 @@ export function ReefDive({
       />
       <Single
         name="anchor"
-        position={[WRECK.at[0] + 7, 0.1, WRECK.at[1] + 3]}
+        position={[
+          WRECK.at[0] + 7,
+          terrainY(WRECK.at[0] + 7, WRECK.at[1] + 3),
+          WRECK.at[1] + 3,
+        ]}
         rotation={[0, 0.7, 0]}
         scale={1.4}
       />
