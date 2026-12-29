@@ -3,6 +3,7 @@
 // the right and tables on the left. One layout, shared by the room's floor
 // and blockers (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** The walkable floor: the stage's front at the back, the door at the front. */
 export const FLOOR_BOUNDS = { x0: -6, x1: 6, z0: -3.6, z1: 5.8 } as const;
@@ -86,3 +87,37 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...PLINTHS,
   ...TABLES.map(([x, z]) => box(x - 0.4, z - 0.4, x + 0.4, z + 0.4)),
 ];
+
+/**
+ * The drink-specials board on the east wall: cocktails and beer at the adult
+ * tier, sparkling and agua fresca drinks at 13+ (alcohol menus exist only at
+ * the adult tier, core/age.ts).
+ */
+export function specialsBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "especiales",
+      lines: [
+        "Mojito ......... 12",
+        "Passion Daiq. .. 13",
+        "Paloma .......... 12",
+        "Cuba Libre ..... 11",
+        "Cerveza ........ 7",
+      ],
+    },
+    {
+      title: "especiales",
+      lines: [
+        "Mojito Fresco .. 7",
+        "Passion Fizz ... 7",
+        "Paloma Soda ..... 6",
+        "Limonada ....... 5",
+        "Horchata ....... 5",
+      ],
+    },
+    tier,
+  );
+}
