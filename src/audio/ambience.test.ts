@@ -242,3 +242,23 @@ test("city preloads fuel pump cues and checkout receipt sound", () => {
   assert.ok(city.includes("fuel-pump-stop"));
   assert.ok(city.includes("shop-checkout"));
 });
+
+test("vending cues preload in rooms with vending machines", () => {
+  for (const room of [
+    "city",
+    "market",
+    "arcade-bar",
+    "boardwalk-arcade",
+  ] as const) {
+    const sounds = soundsFor(room);
+    for (const id of [
+      "vending-button",
+      "vending-payment",
+      "vending-dispense",
+      "vending-error",
+    ] as const) {
+      assert.ok(sounds.includes(id), `${room} missing ${id}`);
+    }
+  }
+  assert.ok(!soundsFor("hospital").includes("vending-dispense"));
+});

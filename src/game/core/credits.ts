@@ -41,6 +41,38 @@ export const CREDITS: readonly {
           "Successful clothing and accessory purchases; trimmed and faded.",
       },
       {
+        title: "buttonswitch.mp3",
+        author: "Autobot8299",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/833766/",
+        usedFor:
+          "Vending machine button press; trimmed, faded and encoded to mono Opus.",
+      },
+      {
+        title: "coin-collect.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878612/",
+        usedFor:
+          "Vending machine payment accepted; trimmed, faded and encoded to mono Opus.",
+      },
+      {
+        title: "bag-drop-hard-surface-1.wav",
+        author: "BenjaminNelan",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/BenjaminNelan/sounds/584440/",
+        usedFor:
+          "Vending machine item drop clunk; trimmed, faded and encoded to mono Opus.",
+      },
+      {
+        title: "ui-click-crisp.wav",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878236/",
+        usedFor:
+          "Vending machine insufficient-funds error click; trimmed, faded and encoded to mono Opus.",
+      },
+      {
         title: "cash register chching",
         author: "disman",
         license: "CC0 1.0",
@@ -138,6 +170,14 @@ export const CREDITS: readonly {
         license: "CC0 1.0",
         url: "https://freesound.org/people/Nox_Sound/sounds/752708/",
         usedFor: "Fight bystanders cheer.",
+      },
+      {
+        title: "SCB005_Rollercoaster.wav",
+        author: "tec_studio",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/tec_studio/sounds/98181/",
+        usedFor:
+          "Amusement park coaster track loop. Trimmed, normalized, crossfaded and encoded to mono Opus.",
       },
       {
         title: "587048_antoineromo_living-room-chair",

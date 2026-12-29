@@ -132,6 +132,7 @@ export type LoopId =
   | "car-engine"
   | "tire-hum"
   | "fuel-pump-loop"
+  | "coaster-track"
   | (typeof STREET_LOOP_IDS)[number];
 const loops = new Map<
   LoopId,
