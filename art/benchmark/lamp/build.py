@@ -34,6 +34,7 @@ import bake_pipeline  # noqa: E402
 import kitbash  # noqa: E402
 import optimize_model  # noqa: E402
 
+# Normalized lamp height in meters.
 LAMP_HEIGHT_M = 0.5
 # Triangle targets per part; the three thin arm pieces are kept as imported.
 TARGETS = {"Base": 1800, "Lamp_Head": 1400, "Bulb": 300}
@@ -41,6 +42,7 @@ THIN = ("Arm1_A", "Arm1_B", "Arm_2")
 PAINT = (0.01, 0.1, 0.42, 1.0)  # blue enamel, like the museum Type 75 reference
 STEEL = (0.78, 0.78, 0.8, 1.0)
 GLOW = (1.0, 0.8, 0.5, 1.0)  # warm LED
+# Bulb scale about its center so the emissive sphere stays inside the shade wall.
 BULB_SHRINK = 0.88
 POKE_MM = 6.0  # a ray hit closer than this means the face sits just under the outer skin
 INNER_COS = 0.35  # a face is shade interior when its normal points at the bulb within ~70 degrees

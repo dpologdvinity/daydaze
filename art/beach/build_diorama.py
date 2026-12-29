@@ -22,6 +22,7 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+# SRC holds the downloaded diorama (source/export.fbx); OUT receives one GLB per piece.
 SRC = os.environ["SRC"]
 OUT = os.environ["OUT"]
 os.makedirs(OUT, exist_ok=True)
@@ -151,6 +152,7 @@ def flat_material(name):
     return m
 
 
+# Import the diorama once; every piece is cut from these meshes.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=os.path.join(SRC, "source", "export.fbx"))
 diorama = {o.name: o for o in bpy.data.objects if o.type == "MESH"}

@@ -26,6 +26,7 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 LIB = REPO / "art" / "lib" / "blender"
+# QA budget for a hero food prop: triangles, materials, draw calls, texture px and VRAM (MB).
 QA_ARGS = ["--max-tris", "5000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48", "--long-axis", "any"]
 
 

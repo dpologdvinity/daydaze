@@ -32,12 +32,15 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 from export_pipeline import GLTF_TRANSFORM  # noqa: E402
 
+# The three shipped variants: near, far, and a darker-leaf color variant of the near mesh.
 LODS = ("lod0", "lod1", "dark_lod0")
+# Per-LOD qa_glb.mjs budgets: triangles, materials, draw calls, texture px, VRAM (MB).
 QA = {
     "lod0": ["--max-tris", "8000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "dark_lod0": ["--max-tris", "8000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "lod1": ["--max-tris", "1500", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
 }
+# Look-at point for the review cameras: about the plant's mid height (m).
 CENTER = Vector((0.0, 0.0, 0.55))
 
 

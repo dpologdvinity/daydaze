@@ -44,13 +44,18 @@ import optimize_model  # noqa: E402
 from export_pipeline import export_glb  # noqa: E402
 from recipes.ceramic_liquid import make_ceramic_material  # noqa: E402
 
+# Source-plant height (m) of the woven basket rim; all faces below it are dropped.
 CUT_Z = 0.27  # m in the source: the woven basket rim; faces below are dropped
 LEAF_K = 1.17  # source plant is 0.99 m; foliage scaled so soil top + foliage = 1.2 m
 POT_SCALE = 1.8  # Poly Haven pot is 0.168 m wide -> 0.30 m
+# Number of k-means leaf clusters, so the plant gets one card per leaf.
 N_LEAVES = 16
 GRID = (8, 4)  # quads along / across a card
+# Leaf atlas size in pixels (square).
 ATLAS = 1024
+# Alpha threshold of the MASK leaf material; also the bleed threshold.
 ALPHA_CUT = 0.5
+# Pot glaze color, hex without #.
 GLAZE = "2f6b66"
 
 
@@ -131,7 +136,7 @@ def kmeans(pts: np.ndarray, k: int, iters: int = 25) -> np.ndarray:
 
 
 def build_card(name: str, pts: np.ndarray, nu: int, nv: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """One curved grid card over the leaf points: PCA frame, 2..98 percent extents, height from the nearest scan points."""
+    """One curved grid card over the leaf points: PCA frame, 1..99 percent extents, height from the nearest scan points."""
     ctr = pts.mean(axis=0)
     _, _, vt = np.linalg.svd(pts - ctr, full_matrices=False)
     u_ax, v_ax, n_ax = vt[0], vt[1], np.cross(vt[0], vt[1])

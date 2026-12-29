@@ -46,7 +46,9 @@ import kitbash  # noqa: E402
 import optimize_model  # noqa: E402
 
 LENGTH_M = 0.65  # nose to tail tip; the body (nose to rump) is then about 0.45 m
+# Scratch root for downloads and outputs (outside the repo, never committed).
 DL = Path("/tmp/benchmark/cat")
+# Hero-asset limits: triangles, materials, texture px, VRAM in MB.
 BUDGET = {"tris": 8000, "materials": 3, "tex": 1024, "vram": 48}
 GROUPS = {  # source material name -> group
     "Sphinx_Cat_material": "body", "Eye_Sclera_Iris_GLB": "eyes", "Eye_Cornea_GLB": None,  # cornea (glass shell) is dropped

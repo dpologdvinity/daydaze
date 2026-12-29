@@ -39,15 +39,18 @@ sys.path.insert(0, str(ROOT / "art" / "lib" / "blender"))
 
 from blender.recipes import common as c  # noqa: E402
 
+# Scratch root for bakes and renders (outside the repo, never committed).
 OUT = Path("/tmp/benchmark/mug")
 WORLD_STRENGTH, STRIP_W, RING_EMIT, WIDE_W = 0.22, 45.0, 20.0, 30.0  # lookdev product world scale; key strip-box watts (tuned against the photo)
 
 # ---- dimensions (m) --------------------------------------------------------
 R = 0.0404  # outer radius at the belly (calibration: 80.8 mm body width in the s1 photo)
 H = 0.0865  # height; ratio from the side photo (IoU-tuned)
+# Ceramic wall thickness in meters.
 WALL = 0.0042
 FLOOR_Z = 0.0095  # inside floor height
 COFFEE_Z = H - 0.0125  # liquid level, 12.5 mm below the rim
+# Spin segments around the axis for the high-poly (bake source) and the game meshes.
 SEG_HIGH, SEG_LOW = 128, 96
 
 

@@ -39,7 +39,9 @@ import export_pipeline as ep  # noqa: E402
 import kitbash  # noqa: E402
 import optimize_model  # noqa: E402
 
+# Longest side of the shipped burger in meters (12 cm).
 LENGTH_M = 0.12
+# Fixed seed so the sear and char pattern is identical on every run.
 RNG_SEED = 7
 
 

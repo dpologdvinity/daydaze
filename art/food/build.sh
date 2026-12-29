@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Rebuild the food props from the owner's unpacked Quaternius packs.
+# Usage: bash art/food/build.sh [PACK_DIR]   (default /tmp/food-kit; needs Blender on PATH)
+# Pipeline: art/food/build.py (headless Blender, one GLB per prop) -> gltf-transform
+# optimize (meshopt geometry, WebP textures) -> public/models/props/. Node names,
+# materials and attributes are kept (--flatten/--palette/--prune-attributes false).
 set -euo pipefail
 root=${1:-/tmp/food-kit}
 tmp=$(mktemp -d)

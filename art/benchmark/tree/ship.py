@@ -33,11 +33,14 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 from export_pipeline import GLTF_TRANSFORM  # noqa: E402
 
+# Leaf color variants to optimize, QA and render (built by build.py).
 VARIANTS = ("summer", "turning", "autumn")
+# Per-LOD qa_glb.mjs budgets: triangles, materials, draw calls, texture px, VRAM (MB).
 QA_FLAGS = {
     "lod0": ["--max-tris", "15000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "lod1": ["--max-tris", "1500", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
 }
+# Look-at point for the review cameras: mid-crown height (m).
 CENTER = Vector((0.0, 0.0, 5.0))
 
 

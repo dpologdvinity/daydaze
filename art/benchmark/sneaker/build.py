@@ -33,7 +33,9 @@ import bpy
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+# Traced landmarks in the reference photo's pixels (original orientation, toe left): toe tip x, heel back x, floor row y.
 X_TOE_PX, X_HEEL_PX, Y_FLOOR_PX = 97.0, 1785.0, 835.0  # photo pixels (original orientation, toe left)
+# Heel-to-toe length in meters (men's US 10); this fixes the photo scale S below.
 LENGTH_M = 0.290
 S = LENGTH_M / (X_HEEL_PX - X_TOE_PX)  # meters per photo pixel
 Array = np.ndarray
@@ -52,11 +54,14 @@ def _chain(pts: list[tuple[float, float]]) -> tuple[Array, Array]:
     return w[o, 0], w[o, 1]
 
 
+# Height profiles traced from the photo, each a (x, z) chain in meters: outsole bottom, midsole top and upper top.
 BOTTOM = _chain([(100, 650), (110, 672), (140, 712), (155, 730), (190, 756), (255, 800), (400, 818), (600, 825), (900, 830), (1100, 825), (1300, 815), (1500, 798), (1550, 790), (1650, 793), (1700, 785), (1750, 770), (1785, 745)])
 MID_TOP = _chain([(100, 592), (120, 590), (150, 605), (200, 615), (300, 626), (500, 640), (650, 647), (800, 652), (950, 635), (1100, 612), (1250, 622), (1400, 640), (1600, 632), (1700, 612), (1735, 625), (1785, 650)])
 UPPER_TOP = _chain([(110, 592), (125, 560), (150, 520), (190, 495), (250, 482), (350, 482), (440, 462), (525, 450), (550, 430), (600, 400), (650, 385), (700, 360), (750, 345), (840, 285), (900, 238), (950, 208), (1000, 190), (1050, 180), (1100, 162), (1150, 143), (1190, 141), (1225, 152), (1250, 180), (1270, 215), (1300, 255), (1350, 305), (1390, 350), (1415, 367), (1450, 350), (1480, 300), (1525, 255), (1570, 222), (1600, 220), (1630, 235), (1660, 262), (1685, 300), (1693, 360), (1695, 405), (1705, 450), (1730, 480), (1735, 550), (1730, 600), (1735, 625)])
+# Foot-plan half-width table: (x/L stations, half-width in meters).
 PLAN = (np.array([0, 0.1, 0.2, 0.35, 0.5, 0.62, 0.72, 0.82, 0.9, 1.0]), np.array([33, 36, 36, 34, 38, 47, 53, 54, 50, 38]) * 1e-3)  # half-width (m) vs x/L
 
+# Extent along x (m) of the collar opening, the tongue strip and the six eyelet pairs.
 X_OPEN = (0.016, 0.093)  # collar opening along x (m)
 X_TONGUE = (0.062, 0.195)  # tongue strip
 EYELET_X = np.linspace(0.108, 0.186, 6)  # six eyelet pairs along the slanted throat

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Pack the normalized source models from import_collection_food.py.
+# Usage: bash art/street/pack-collection-food.sh <DIR>   (DIR holds the GLBs from import_collection_food.py)
+# Each model gets a near GLB (1024 px) and a -lo twin (512 px) with a per-model simplify ratio.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DEST="$ROOT/public/models/meshy/street"

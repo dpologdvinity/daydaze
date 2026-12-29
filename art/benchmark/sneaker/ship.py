@@ -31,6 +31,7 @@ def join(objs: list[bpy.types.Object], name: str) -> bpy.types.Object:
     return objs[0]
 
 
+# Part names that go into the sole atlas; everything else goes into the upper atlas.
 SOLE_PARTS = ("sole", "insole", "tread", "lugs")
 
 
