@@ -6,6 +6,7 @@ import {
   newRoutine,
   press as pressRoutine,
   type Element,
+  type Mark,
   type Routine,
 } from "../../../game/minigames/gymnastics.ts";
 import type { PrizeGame } from "../../../game/economy/prizes.ts";
@@ -19,6 +20,8 @@ export type Phase = "off" | "routine" | "over";
 export type RoutineHooks = {
   /** A routine begins (also "Go again"); `now` is its clock's zero. */
   onStart?: (now: number) => void;
+  /** An element receives a mark from a player press or a missed cue timeout. */
+  onMark?: (mark: Mark, element: number, source: "press" | "timeout") => void;
   /** The music ended: the judges' score, and when the routine started. */
   onOver?: (judges: number, startAt: number) => void;
   /** The player stepped off. */
@@ -59,20 +62,36 @@ export function createRoutineSession(
     if (s.phase === "over") return start(now);
     if (s.phase !== "routine") return;
     const routine = pressRoutine(s.routine, routineTime(now), program);
-    if (routine !== s.routine) store.set({ routine });
+    if (routine !== s.routine) {
+      store.set({ routine });
+      const i = routine.marks.findIndex(
+        (m, idx) => m !== null && s.routine.marks[idx] === null,
+      );
+      if (i >= 0) {
+        const mark = routine.marks[i];
+        if (mark) hooks.onMark?.(mark, i, "press");
+      }
+    }
   };
   const tick = (now: number) => {
     const s = store.get();
     if (s.phase !== "routine") return;
     const t = routineTime(now);
     const routine = closeOut(s.routine, t, program);
+    const missed: number[] = [];
+    routine.marks.forEach((m, i) => {
+      if (m !== s.routine.marks[i] && m === "miss") missed.push(i);
+    });
     if (t >= seconds) {
       const judges = judgesScore(routine, program);
       award(game, judges);
       store.set({ routine, phase: "over" });
+      for (const i of missed) hooks.onMark?.("miss", i, "timeout");
       hooks.onOver?.(judges, s.startAt);
-    } else if (routine.marks.some((m, i) => m !== s.routine.marks[i]))
+    } else if (missed.length > 0) {
       store.set({ routine });
+      for (const i of missed) hooks.onMark?.("miss", i, "timeout");
+    }
   };
   return { store, program, routineTime, start, leave, press, tick };
 }

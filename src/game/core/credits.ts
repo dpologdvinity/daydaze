@@ -345,6 +345,22 @@ export const CREDITS: readonly {
           "Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.",
       },
       {
+        title: "gym ambience.wav",
+        author: "waweee",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/waweee/sounds/370967/",
+        usedFor:
+          "Gym and boxing-gym ambience loop. Trimmed, crossfaded, and encoded to stereo Opus.",
+      },
+      {
+        title: "Punching bag sound effects",
+        author: "qubodup",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/qubodup/sounds/53985/",
+        usedFor:
+          "Gym routine mat landing and stumble thuds. Trimmed, level-adjusted, and encoded to mono Opus.",
+      },
+      {
         title: "Gem Sparkle",
         author: "Qvantor",
         license: "CC0 1.0",

@@ -25,6 +25,7 @@ export const AMBIENCE_IDS = [
   "fountain",
   "boardwalk",
   "underwater",
+  "gym",
   "music-boardwalk",
   "music-lounge",
 ] as const;
@@ -96,6 +97,7 @@ function ambienceBase(
   // birdsong in the trees and the creek under them
   if (room === "forest") return { park: 0.35, creek: 0.3 };
   if (room === "plaza") return { fountain: 0.3 };
+  if (room === "gym" || room === "boxing-gym") return { gym: 0.22 };
   return {};
 }
 
@@ -125,6 +127,7 @@ export function soundsFor(
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "gym") sounds.push("gym-mat-land", "gym-stumble", "fight-cheer");
   if (room === "city")
     sounds.push(
       ...CAR_DOOR_SOUND_IDS,
