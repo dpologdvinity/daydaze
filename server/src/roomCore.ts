@@ -85,6 +85,12 @@ export const MAX_CITY_STEP = 100;
  * position stays trusted for reconnecting inside a walk-in.
  */
 export const CITY_RECONNECT_GRACE_MS = 60_000;
+/**
+ * How long a departed player's rate-limit buckets are kept (ms). A reconnect
+ * inside it continues the same budgets instead of starting full ones; it
+ * outlasts the slowest refill (a walk token is 20 s, a full bucket 40 s).
+ */
+export const RATE_LIMIT_GRACE_MS = 60_000;
 /** How long (ms) an open runway walk stays open before expiring lazily. */
 export const WALK_TTL_MS = 30_000;
 
@@ -191,6 +197,19 @@ export class RoomCore {
   private readonly uses = createRateLimiter(USE_LIMIT);
   private readonly walks = createRateLimiter(WALK_LIMIT);
   private readonly votes = createRateLimiter(VOTE_LIMIT);
+  private readonly limiters = [
+    this.movement,
+    this.accountChat,
+    this.guestChat,
+    this.emotes,
+    this.games,
+    this.streets,
+    this.uses,
+    this.walks,
+    this.votes,
+  ];
+  /** Players who left and when (ms): their buckets are forgotten after the grace. */
+  private readonly departed = new Map<string, number>();
   /** Id for the next runway walk opened here. */
   private nextWalk = 1;
   /** Open walks by host player id; expire lazily after WALK_TTL_MS. */
@@ -246,6 +265,7 @@ export class RoomCore {
       return { ok: false, reason: "closed" };
 
     this.occupants.set(player.id, occupant);
+    this.departed.delete(player.id);
     // with no position yet the newcomer sees everyone; their first move trims
     const others = [...this.occupants.values()].filter(
       (other) => other !== occupant && this.visible(other, occupant),
@@ -351,18 +371,13 @@ export class RoomCore {
       this.off = [];
       this.closeVisitors();
     }
-    for (const limiter of [
-      this.movement,
-      this.accountChat,
-      this.guestChat,
-      this.emotes,
-      this.games,
-      this.streets,
-      this.uses,
-      this.walks,
-      this.votes,
-    ])
-      limiter.forget(id);
+    // keep the buckets so a quick reconnect cannot refill them; forget stale ones
+    this.departed.set(id, now);
+    for (const [gone, at] of this.departed) {
+      if (now - at <= RATE_LIMIT_GRACE_MS) continue;
+      this.departed.delete(gone);
+      for (const limiter of this.limiters) limiter.forget(gone);
+    }
     this.broadcast(occupant, { type: "entity-leave", roomId: this.roomId, id });
     for (const other of this.occupants.values()) other.seen.delete(id);
     this.broadcastOccupancy();
