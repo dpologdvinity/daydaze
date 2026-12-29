@@ -1,6 +1,8 @@
 // Generates src/game/city/buildings/realCityCosts.generated.ts from the live
 // realFacade.ts chunk builder so pure budget logic in src/game/ can price
 // real-city facade chunks without importing three.js.
+// Run after changing city buildings or realFacade.ts:
+//   node --experimental-strip-types scripts/generate-real-city-costs.ts
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";

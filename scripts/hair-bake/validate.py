@@ -1,4 +1,10 @@
-"""Validate a hair-bake request and stage checksum-verified Sketchfab sources."""
+"""Validate a hair-bake request and stage checksum-verified Sketchfab sources.
+
+Library for .github/workflows/hair-bake.yml (tests: test_validate.py). `names`
+parses the untrusted style and source lists; `stage` copies each Sketchfab source
+folder out of the checked-out `original-assets` archive only after every file
+matches hair/SHA256SUMS and the license is CC-BY 4.0 or CC0.
+"""
 
 import hashlib
 import os
@@ -7,6 +13,7 @@ import re
 import shutil
 import sys
 
+# Lowercase kebab-case IDs only: no paths, spaces or shell metacharacters.
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 
 

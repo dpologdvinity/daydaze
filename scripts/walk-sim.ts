@@ -1,4 +1,7 @@
 // Reproduce one click-to-walk with the game's fixed-step simulation.
+// Usage: node --experimental-strip-types scripts/walk-sim.ts <room> <x,z> <x,z>
+// (meters, room space; world coordinates for `city`). Exit 0 on arrival, 1 if
+// short, 2 on invalid input. See scripts/README.md "Walking".
 import { areaOf } from "../src/game/area.ts";
 import {
   isRoomId,

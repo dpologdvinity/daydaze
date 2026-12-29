@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Fetches the courier phone booths, normalizes them to 2.4 m and compresses
 # the original textures at distant, near and ultra sizes. Attribution is in docs/assets.md.
+# Run: bash scripts/imports/import-courier-phones.sh [source-dir] (default: a temp dir;
+# missing sources are fetched from Sketchfab through scripts/with-env.sh). Output: public/models/courier/.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 courier_src="${1:-$(mktemp -d)}"
