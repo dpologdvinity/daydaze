@@ -296,8 +296,11 @@ const MAX_JEWELRY_CODE = 352;
 /** Longest `face` code: 12 preset and slider digits, `~` and 20 fine letters,
  * a `^` pattern index (3), then two `|#rrggbb` iris colors is 52. */
 export const MAX_FACE_CODE = 64;
+/** Longest `wear` code accepted by `decodeWear` in `src/game/avatar/wardrobe.ts`. */
+export const MAX_WEAR_CODE = 400;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
- * and values up to 48 (makeup up to 64, jewelry up to 352). */
+ * and values up to 48 (face up to 64, makeup up to 112, jewelry up to 352,
+ * wear up to 400). */
 export function isLookShape(value: unknown): value is LookShape {
   if (!record(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
@@ -316,7 +319,9 @@ export function isLookShape(value: unknown): value is LookShape {
               ? MAX_MAKEUP_CODE
               : key === "face"
                 ? MAX_FACE_CODE
-                : 48),
+                : key === "wear"
+                  ? MAX_WEAR_CODE
+                  : 48),
     )
   );
 }

@@ -128,6 +128,14 @@ test("look shapes are plain string records with bounded keys and values", () => 
   assert.equal(isLookShape({ face: "f".repeat(49) }), true);
   assert.equal(isLookShape({ face: "f".repeat(65) }), false);
   assert.equal(isLookShape({ makeup: "m".repeat(113) }), false);
+  // multi-garment wear codes exceed 48 chars; decodeWear caps at 400
+  const longWear =
+    "kwnet-at-pantyhose01#112233+frankyaye-mini-skirt-01#112233+sport-crop#112233";
+  assert.ok(longWear.length > 48);
+  assert.equal(validateLook({ ...DEFAULT_LOOK, wear: longWear }), true);
+  assert.equal(isLookShape({ ...DEFAULT_LOOK, wear: longWear }), true);
+  assert.equal(isLookShape({ wear: "w".repeat(400) }), true);
+  assert.equal(isLookShape({ wear: "w".repeat(401) }), false);
 });
 
 test("a look with every optional field is valid and fits the wire limit (client and server share both checks)", () => {
