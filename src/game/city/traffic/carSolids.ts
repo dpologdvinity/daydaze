@@ -1,6 +1,10 @@
 // Vehicle solid volumes: OBB yaw normalization (traffic yaw 0 = +x to OBB
 // yaw 0 = +z), tiered hood/cabin/trunk colliders for climbing, and static
-// parked car solids for the city. Pure; no React or three.js.
+// parked car solids for the city. Pure; no React or three.js. Coordinates are
+// world meters, x east and z south. Two yaw conventions meet here: traffic and
+// parked cars use 0 = facing +x (heading (cos yaw, -sin yaw)), while an OBB
+// (oriented box) and walkers use 0 = facing +z (heading (sin yaw, cos yaw)),
+// so every car's yaw is turned by a quarter circle before it becomes a box.
 
 import { BODY_LENGTH, type BodyKey } from "../../driving/bodies.ts";
 import { BODY_WHEELS } from "../../driving/wheels.ts";
@@ -24,6 +28,9 @@ const MIN_TIER_LENGTH = 0.05;
 /** Traffic/parked yaw 0 faces +x; OBB yaw 0 faces +z (matching `trafficBodies.ts` NOSE). */
 const NOSE_OFFSET = Math.PI / 2;
 
+/** An oriented box on the ground plane: center (cx, cz), half-extents hx
+ * (across the body) and hz (along it), and the OBB yaw; mutable so pooled
+ * slots can be rewritten each frame. */
 type MutableObb = {
   readonly kind: "obb";
   cx: number;
@@ -33,6 +40,8 @@ type MutableObb = {
   yaw: number;
 };
 
+/** A solid volume whose fields can be rewritten in place (the pooled form of
+ * a SolidVolume with an OBB shape); `baseY` and `topY` are world heights in meters. */
 type MutableCarSolid = {
   id: string;
   readonly shape: MutableObb;
@@ -42,18 +51,24 @@ type MutableCarSolid = {
   climbable: boolean;
 };
 
+/** Reusable slot objects per output buffer: the pool's index i backs
+ * `out[i]`, so a caller that clears `out.length = 0` each frame reuses them. */
 const slotPools = new WeakMap<SolidVolume[], MutableCarSolid[]>();
 
+/** Half the body's length in meters (along its heading). */
 function carHalfLength(body: BodyKey | "jeepney"): number {
   return (body === "jeepney" ? JEEPNEY_LENGTH : BODY_LENGTH[body]) / 2;
 }
 
+/** Half the body's width in meters: the wider wheel half-track plus a fender pad. */
 function carHalfWidth(body: BodyKey | "jeepney"): number {
   if (body === "jeepney") return JEEPNEY_HALF_WIDTH;
   const wheels = BODY_WHEELS[body];
   return Math.max(wheels.frontX, wheels.rearX) + WHEEL_TO_BODY_PAD;
 }
 
+/** Writes one box into pool slot `idx` (creating it on first use) and appends
+ * it to `out`. `idx` must equal the box's position in `out`. */
 function writeObbSlot(
   out: SolidVolume[],
   pool: MutableCarSolid[],
@@ -119,6 +134,10 @@ export function carObb(
  * tall box for `ambulance`, `schoolbus`, and `jeepney`) to `out` and returns
  * the number of volumes written. Reuses per-buffer slot objects when callers
  * clear `out.length = 0` between frames (zero allocations after warmup).
+ * `yaw` is the traffic yaw, `baseY` the surface the car stands on (meters)
+ * and the tier heights come from CAR_HEIGHTS. The hood and trunk are
+ * climbable only when low enough to step onto (CLIMB_MAX_HEIGHT); the cabin
+ * is always climbable, since a walker gets onto it from the hood or trunk.
  */
 export function carTierSolids(
   id: string,
@@ -227,6 +246,7 @@ export function carTierSolids(
   return written;
 }
 
+/** Builds the tiered solids for every parked car once, at road height. */
 function buildParkedCarSolids(): readonly SolidVolume[] {
   const out: SolidVolume[] = [];
   for (let i = 0; i < PARKED_CARS.length; i++) {

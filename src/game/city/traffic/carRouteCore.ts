@@ -23,7 +23,9 @@ const EMPTY_SOLIDS: readonly SolidVolume[] = [];
 const _nearby: SolidVolume[] = [];
 const _mtv = { x: 0, z: 0, depth: 0 };
 
+/** Road node id to its [x, z] position. */
 const nodeMap = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
+/** Straight-line meters between two points. */
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Whether a walker body at `p` overlaps a solid between knee and head height. */
@@ -50,6 +52,7 @@ function hitsSolids(solids: readonly SolidVolume[], p: Vec2): boolean {
 /**
  * Checks whether a direct straight-line walk from `from` to `to` stays on
  * walkable ground, avoids blockers and solids, and crosses no venue door triggers.
+ * Samples the line every 0.5 m; `solids` are optional extra solids to avoid.
  */
 export function isDirectClearWith(
   from: Vec2,
@@ -219,7 +222,10 @@ function localDetour(
 
 /**
  * Plans a waypoint route from `from` to `to` avoiding `area` blockers,
- * `solids`, and venue doors.
+ * `solids`, and venue doors. Returns the waypoints to walk through in order,
+ * excluding the start and ending at `to`; empty when already within 0.1 m.
+ * Tries, in order: a straight line, a local A* detour (trips up to 28 m), and
+ * the road graph (long or boxed-in trips).
  */
 export function carApproachRouteWith(
   from: Vec2,
