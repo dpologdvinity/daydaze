@@ -10,6 +10,7 @@ import {
 import type { BodyShape } from "../../../game/avatar/body.ts";
 import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import { unlockedLook } from "../../../game/economy/shop.ts";
+import { playWardrobeEquip, playWardrobeSave } from "./wardrobeAudio.ts";
 
 export function SavedLooks({
   closet,
@@ -58,6 +59,7 @@ export function SavedLooks({
           setCloset(next);
           setName("");
           setNote(`Look “${name.trim()}” added to your saved looks.`);
+          playWardrobeSave();
         }}
       >
         <input
@@ -94,6 +96,7 @@ export function SavedLooks({
                   setBody({ ...saved.body });
                   setSwim({ ...saved.swim });
                   setNote(`Look “${saved.name}” loaded.`);
+                  playWardrobeEquip();
                 }}
               >
                 {saved.name}

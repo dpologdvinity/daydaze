@@ -2,6 +2,7 @@
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
+  APARTMENT_SOUND_IDS,
   COURIER_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
@@ -19,7 +20,12 @@ export const AMBIENCE_IDS = [
   "city-day",
   "city-night",
   "beach",
+  "surf",
+  "marina-harbor",
+  "marina-rigging",
   "park",
+  "park-atmosphere",
+  "forest",
   "creek",
   "stadium",
   "fountain",
@@ -55,9 +61,10 @@ export function ambienceFor(
   // under the water only the muffled loop is heard
   if (submerged) return { underwater: 0.4 };
   const levels = ambienceBase(room, district, hour);
-  // in Uptown's park: birdsong and the fountain, the traffic fading
+  // in Uptown's park: birdsong, lakefront park air, and the fountain, the traffic fading
   if (room === "city" && inPark) {
     levels.park = 0.3;
+    levels["park-atmosphere"] = 0.22;
     levels.fountain = 0.2;
     for (const k of ["city-day", "city-night"] as const)
       if (levels[k]) levels[k] = (levels[k] ?? 0) * 0.5;
@@ -83,18 +90,19 @@ function ambienceBase(
   hour: number,
 ): Partial<Record<AmbienceId, number>> {
   if (room === "city") {
-    if (district === "beachside") return { beach: 0.3 };
+    if (district === "beachside") return { surf: 0.3 };
     if (district === "suburbia") return { park: 0.3 };
     const night = daylightAt(hour).neon;
     return { "city-day": 0.3 * (1 - night), "city-night": 0.3 * night };
   }
   if (room === "stadium" || room === "gridiron" || room === "speedway")
     return { stadium: 0.3 };
-  if (room === "marina" || room === "mermaid-cove" || room === "mini-golf")
-    return { beach: 0.3 };
+  if (room === "marina")
+    return { "marina-harbor": 0.28, "marina-rigging": 0.22 };
+  if (room === "mermaid-cove" || room === "mini-golf") return { beach: 0.3 };
   if (room === "zoo") return { park: 0.3 };
-  // birdsong in the trees and the creek under them
-  if (room === "forest") return { park: 0.35, creek: 0.3 };
+  // recorded forest birdsong over the creek
+  if (room === "forest") return { forest: 0.35, creek: 0.3 };
   if (room === "plaza") return { fountain: 0.3 };
   return {};
 }
@@ -121,6 +129,7 @@ export function soundsFor(
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
+  if (room === "apartment") sounds.push(...APARTMENT_SOUND_IDS);
   if (room === "apartment" && allows(tier, "drugs"))
     sounds.push("farm-plant", "farm-water", "farm-harvest");
   if (room === "hospital") sounds.push("hospital-treatment");

@@ -1,5 +1,6 @@
 // Garden bouquets use harvested stems, with no shop cost or partial consumption.
 import assert from "node:assert/strict";
+import { payHobbyMilestones } from "../progression/hobbyRewards.ts";
 import test from "node:test";
 import { createDefaultSave, loadSave, serializeSave } from "../save.ts";
 import {
@@ -119,4 +120,21 @@ test("bouquetPairingNote names garden stem recipes and nudges partial mixes", ()
     bouquetPairingNote(draft),
     "Garden showcase: All four garden stems for peak color harmony.",
   );
+});
+
+test("only arranging harvested stems unlocks the one-time bouquet milestone", () => {
+  const save = createDefaultSave("Florist");
+  save.bouquet = draft;
+  assert.equal(payHobbyMilestones(save), save);
+  save.garden.produce.rose = 3;
+  const arranged = arrangeGardenBouquet(save, {
+    ...draft,
+    stems: ["rose", "rose", "rose"],
+  });
+  assert.ok(arranged);
+  const reloaded = loadSave(serializeSave(arranged), save.name);
+  const paid = payHobbyMilestones(reloaded);
+  assert.equal(paid.progression.xp.hustle, 20);
+  assert.deepEqual(paid.progression.hobbies, ["garden:bouquet:first"]);
+  assert.equal(payHobbyMilestones(paid), paid);
 });
