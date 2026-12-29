@@ -4,7 +4,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { installDom } from "../../../test-dom.ts";
-import { buildDome } from "./build.ts";
+import { buildDome, roofTextures } from "./build.ts";
 
 describe("buildDome ring truss", () => {
   let restore: (() => void) | undefined;
@@ -101,5 +101,12 @@ describe("buildDome ring truss", () => {
     });
 
     assert.equal(count, 24, "expected 24 ring truss segments");
+  });
+
+  it("roofTextures draws a gray map and a glow map that tile 6 by 3", () => {
+    const { map, glow } = roofTextures();
+    assert.deepEqual(map.repeat.toArray(), [6, 3]);
+    assert.deepEqual(glow.repeat.toArray(), [6, 3]);
+    assert.notEqual(map, glow);
   });
 });
