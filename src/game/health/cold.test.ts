@@ -194,6 +194,10 @@ test("mild cold resolves on its own and faster with care", () => {
 
   const hydrated = drinkForCold(sick, t0);
   assert.ok((hydrated.endsAt ?? 0) < (sick.endsAt ?? 0));
+  // Drinking repeatedly while hydrated gives no extra time off or energy.
+  const spammed = drinkForCold(hydrated, t0);
+  assert.equal(spammed.endsAt, hydrated.endsAt);
+  assert.equal(spammed.energy, hydrated.energy);
 
   const med = takeMedicine(sick, t0, MEDICINE_COST);
   assert.ok(med);

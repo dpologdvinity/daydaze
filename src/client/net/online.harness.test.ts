@@ -18,7 +18,13 @@ export function runOnlineChild(file: string): void {
     const { NODE_TEST_CONTEXT: _ctx, ...env } = process.env;
     const run = spawnSync(
       process.execPath,
-      ["--experimental-strip-types", fileURLToPath(file)],
+      [
+        "--experimental-strip-types",
+        // lets a suite import .tsx modules, as the main test run does
+        "--import",
+        new URL("../../../scripts/register-tsx.mjs", import.meta.url).href,
+        fileURLToPath(file),
+      ],
       {
         env: { ...env, DD_ONLINE_CHILD: "1" },
         encoding: "utf8",

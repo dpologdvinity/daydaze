@@ -4,12 +4,10 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Vec2 } from "../../../../game/core/walk.ts";
+import { TYRE_RADIUS } from "./pitGarageLayout.ts";
 
 /** A tire center: `at` [x, z] on the ground in meters, `y` the height of its center. */
 export type Tyre = { at: Vec2; y: number };
-
-/** Outer radius in meters; the tube is 0.16 m, so the hole is 0.26 m. */
-const TYRE_RADIUS = 0.42;
 
 /**
  * Tires lying flat, all in one draw call, as a 5 x 8 segment torus (a

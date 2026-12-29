@@ -8,12 +8,12 @@
 
 import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { activeTier } from "../../game/core/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
 import { askFight } from "../fight/session.ts";
-import { fightPosition } from "../fight/state.ts";
+import { useFightVenue } from "../fight/state.ts";
 import { askTogether } from "./together.ts";
 import { askToCook } from "./cookOff.ts";
 import { inviteToParty } from "./party.ts";
@@ -40,28 +40,38 @@ const REASONS = [
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
+  const fightVenue = useFightVenue();
   const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
   const [reporting, setReporting] = useState(false);
   const [banning, setBanning] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [note, setNote] = useState("");
+  const openGen = useRef(0);
   // a newly opened card starts with every menu closed
-  const openId = open?.id;
   useEffect(() => {
+    openGen.current += 1;
     setReporting(false);
     setBanning(false);
     setBlocking(false);
     setNote("");
-    if (openId) void refreshFriends();
-  }, [openId]);
+    if (open?.id) void refreshFriends();
+  }, [open]);
   if (!open) return null;
+  const targetId = open.id;
+  const targetName = open.name;
   const session = onlineSession();
   const close = () => peerCard.set({ open: null });
   // click handlers can't await: a rejected call shows the same note as a refused one
-  const run = (job: () => Promise<void>): void => {
-    void job().catch(() =>
-      setNote("That didn't go through. Try again in a moment."),
-    );
+  // `isCurrent` is fixed when the click starts (not at render, when the effect
+  // has not bumped openGen yet): false once the card closed, reopened or changed.
+  const run = (job: (isCurrent: () => boolean) => Promise<void>): void => {
+    const gen = openGen.current;
+    const isCurrent = () =>
+      openGen.current === gen && peerCard.get().open?.id === targetId;
+    void job(isCurrent).catch(() => {
+      if (isCurrent())
+        setNote("That didn't go through. Try again in a moment.");
+    });
   };
   const muted = mutes.includes(open.id);
   const pronouns = session?.remotePlayers.get(open.id)?.look?.pronouns;
@@ -77,15 +87,16 @@ export function PeerCard(): JSX.Element | null {
       <FriendButton
         status={friendship(list, open.id)}
         onFriend={() =>
-          run(async () => {
-            const ok = await session?.friend(open.id);
-            if (!ok) setNote("That didn't go through. Try again in a moment.");
+          run(async (isCurrent) => {
+            const ok = await session?.friend(targetId);
+            if (isCurrent() && !ok)
+              setNote("That didn't go through. Try again in a moment.");
             await refreshFriends();
           })
         }
         onUnfriend={() =>
           run(async () => {
-            await session?.unfriend(open.id);
+            await session?.unfriend(targetId);
             await refreshFriends();
           })
         }
@@ -170,7 +181,7 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
-      {fightPosition.venue === "boxing-gym" && !muted && (
+      {fightVenue === "boxing-gym" && !muted && (
         <button
           type="button"
           onClick={() => {
@@ -206,11 +217,12 @@ export function PeerCard(): JSX.Element | null {
           <button
             type="button"
             onClick={() =>
-              run(async () => {
-                const ok = await session?.block(open.id);
+              run(async (isCurrent) => {
+                const ok = await session?.block(targetId);
+                if (!isCurrent()) return;
                 setNote(
                   ok
-                    ? `You blocked ${open.name}. You won't see each other.`
+                    ? `You blocked ${targetName}. You won't see each other.`
                     : "That didn't go through. Try again in a moment.",
                 );
                 setBlocking(false);
@@ -235,8 +247,9 @@ export function PeerCard(): JSX.Element | null {
               key={r}
               type="button"
               onClick={() =>
-                run(async () => {
-                  const ok = await session?.report(open.id, r);
+                run(async (isCurrent) => {
+                  const ok = await session?.report(targetId, r);
+                  if (!isCurrent()) return;
                   setNote(
                     ok
                       ? "Thanks for telling us. A moderator will look."
@@ -263,11 +276,12 @@ export function PeerCard(): JSX.Element | null {
                 key={r}
                 type="button"
                 onClick={() =>
-                  run(async () => {
-                    const ok = await session.ban(open.id, r);
+                  run(async (isCurrent) => {
+                    const ok = await session.ban(targetId, r);
+                    if (!isCurrent()) return;
                     setNote(
                       ok
-                        ? `${open.name} is banned and signed out.`
+                        ? `${targetName} is banned and signed out.`
                         : "The ban didn't go through.",
                     );
                     setBanning(false);

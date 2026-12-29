@@ -20,7 +20,7 @@ import { BENCH_X, FIELD, GOAL } from "../../../game/minigames/gridiron.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
-import { BANKS, buildGridiron } from "./gridiron/build.ts";
+import { BANKS, buildGridiron, SCOREBOARD_Z } from "./gridiron/build.ts";
 import { GridironNpcs } from "./gridiron/Npcs.tsx";
 import { current, fieldGoals, leave, tick } from "./gridiron/session.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
@@ -216,7 +216,7 @@ function Board() {
                 : `${Math.round(distance * 1.094)} YARDS`,
             ]
       }
-      position={[0, 12, GOAL[1] - 14]}
+      position={[0, 12, SCOREBOARD_Z]}
     />
   );
 }

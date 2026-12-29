@@ -4,6 +4,7 @@
 // (`SealShow.tsx`) from `./aquarium/`. The Reef Spotter game is `ReefPanel`.
 import { SealShow } from "./aquarium/SealShow.tsx";
 import { Caustics, HallLight, LightShafts } from "./aquarium/Glow.tsx";
+import { REEF_Z, rand, reef } from "./aquarium/reef.ts";
 import { SwimmingCreature } from "../../creatures/Swimmer.tsx";
 import type { CreaturePose } from "../../creatures/Creature.tsx";
 import type { FishKind } from "../../../game/venues/outdoors/creatures.ts";
@@ -35,8 +36,11 @@ function buildDressing() {
   for (let k = 0; k < 14; k++) {
     const side = k % 2 ? 1 : -1;
     const r = 0.25 + ((k * 37) % 5) * 0.08;
+    const z = -6 + Math.floor(k / 2) * 1.9;
+    // stop right-wall rocks short of the seal pool
+    if (side === 1 && z > REEF_Z.z1) continue;
     b.add(rock, ROCK, {
-      position: [side * (7.2 - r * 0.4), r * 0.5, -6 + Math.floor(k / 2) * 1.9],
+      position: [side * (7.2 - r * 0.4), r * 0.5, z],
       rotation: [k, k * 2.3, 0],
       scale: [r * 1.3, r * 0.8, r],
     });
@@ -84,14 +88,6 @@ const scratch = {
   s: new THREE.Vector3(),
 };
 
-/** A fixed pseudo-random value in 0..1 per index, so the reef never reshuffles. */
-function rand(i: number, k: number): number {
-  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-// Kinds for the reef school, in display order; the low tier samples every
-// `LOW_STRIDE`th so it still shows variety.
 const REEF_FISH: readonly FishKind[] = [
   "cute-clownfish",
   "cute-bluetang",
@@ -186,20 +182,6 @@ function lap(pose: CreaturePose, a: number, i: number, zc: number, k = 1) {
 }
 
 /**
- * Reef fish loop in a long thin oval (0.35 m wide, 5.5 m long) along the right
- * (east, +x) wall. Lane, speed, phase and depth come from the fish index `i`,
- * so the school is fixed. Writes into `pose` in place.
- */
-function reef(pose: CreaturePose, t: number, i: number) {
-  const lane = rand(i, 10);
-  const a = t * (0.4 + rand(i, 11) * 0.5) + i * 1.7;
-  pose.x = 6.5 + lane * 0.5 + Math.cos(a) * 0.35;
-  pose.y = 0.7 + rand(i, 12) * 2.6 + Math.sin(a * 2) * 0.1;
-  pose.z = Math.sin(a) * 5.5;
-  pose.yaw = Math.atan2(-Math.sin(a) * 0.35, Math.cos(a) * 5.5);
-}
-
-/**
  * Uptown Aquarium: a dark hall lit by its tanks. Sharks circle over the glass
  * tunnel, jellyfish pulse in the left bay, fish dart across the reef wall on
  * the right, and starfish lie in the touch pool by the door. The jellyfish and
@@ -231,7 +213,11 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
     const colors = ["#ff6b8b", "#ffb02e", "#9b5cff", "#3fe0d0", "#ff8a3d"];
     for (let i = 0; i < CORAL; i++) {
       const r = 0.6 + rand(i, 3) * 1.1;
-      p.set(7.4 - rand(i, 1) * 0.6, r * 0.35, -6 + rand(i, 2) * 12);
+      p.set(
+        7.4 - rand(i, 1) * 0.6,
+        r * 0.35,
+        REEF_Z.z0 + rand(i, 2) * (REEF_Z.z1 - REEF_Z.z0),
+      );
       s.set(r, r * (0.6 + rand(i, 4)), r);
       q.identity();
       m.setMatrixAt(i, mat.compose(p, q, s));

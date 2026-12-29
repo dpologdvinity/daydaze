@@ -68,6 +68,11 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      # scripts/select-tests.ts imports scripts/ci/behavior-fingerprint.ts,
+      # which imports `typescript`; without node_modules the step below dies
+      # with "Cannot find package 'typescript'" and the PR gets no selection.
+      - name: Install dependencies for the selector
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - id: scope
         name: Which browser tests?
         env:
