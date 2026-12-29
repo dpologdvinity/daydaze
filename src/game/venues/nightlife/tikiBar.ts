@@ -4,6 +4,7 @@
 // over the water. One layout, shared by the room's floor and blockers
 // (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
@@ -54,3 +55,35 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
       : box(x - 1.1, z - 0.12, x + 1.1, z + 0.5),
   ),
 ];
+
+/**
+ * The grog list on the bamboo frame: rum cocktails at the adult tier, fruit coolers at 13+ (alcohol menus exist only at the adult tier, core/age.ts).
+ */
+export function menuBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "the grog list",
+      lines: [
+        "Mai Tai ........ 14",
+        "Zombie ......... 16",
+        "Painkiller ..... 14",
+        "Navy Grog ...... 15",
+        "Jungle Bird ..... 15",
+      ],
+    },
+    {
+      title: "the cooler list",
+      lines: [
+        "Pineapple Tai ... 8",
+        "Jungle Punch .... 8",
+        "Painkiller Pop .. 8",
+        "Ginger Grog ..... 8",
+        "Coconut Cooler .. 7",
+      ],
+    },
+    tier,
+  );
+}
