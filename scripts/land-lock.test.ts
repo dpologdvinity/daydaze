@@ -47,3 +47,29 @@ test("land.sh locks the canonical worktree path when DAYDAZE_MAIN is a symlink",
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("land.sh locks the resolved path when .worktrees itself is a symlink", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "land-lock-")));
+  try {
+    const repo = join(root, "repo");
+    const elsewhere = join(root, "elsewhere");
+    mkdirSync(repo);
+    mkdirSync(elsewhere);
+    execFileSync("git", ["-C", repo, "init", "-q", "-b", "main"]);
+    symlinkSync(elsewhere, join(repo, ".worktrees"));
+    spawnSync("bash", [script, "no-such-branch", "w", "msg"], {
+      encoding: "utf8",
+      env: { ...process.env, DAYDAZE_MAIN: repo },
+    });
+    const key = createHash("sha256")
+      .update(join(elsewhere, "w"))
+      .digest("hex")
+      .slice(0, 16);
+    const locks = readdirSync(join(repo, ".git")).filter((f) =>
+      f.startsWith("daydaze-cleanup-"),
+    );
+    assert.deepEqual(locks, [`daydaze-cleanup-${key}.lock`]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
