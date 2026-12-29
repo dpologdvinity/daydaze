@@ -2,6 +2,7 @@
 // is hit once while up, and the gallery wraps, pops targets and restocks.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { gradeFor } from "../../game/economy/prizes.ts";
 import {
   FILL_RATE,
   onTarget,
@@ -15,6 +16,8 @@ import {
   RINGS,
   WHACK_SECONDS,
   galleryTargets,
+  BOOTHS,
+  deskScore,
   grade,
   meters,
   moleSchedule,
@@ -165,4 +168,14 @@ test("the race scores how far you ran, plus 50 for winning", () => {
   assert.equal(squirtScore(0.5, false), 50);
   assert.equal(squirtScore(1.4, true), 150);
   assert.equal(squirtScore(0, false), 0);
+});
+
+test("the prize desk grades a score the same on every level", () => {
+  for (const { id: booth } of BOOTHS)
+    for (const { id: level } of LEVELS)
+      for (let score = 0; score <= 450; score += 5)
+        assert.equal(
+          gradeFor(`midway-${booth}`, deskScore(booth, level, score)),
+          grade(booth, level, score),
+        );
 });

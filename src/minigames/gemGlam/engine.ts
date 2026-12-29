@@ -5,6 +5,7 @@
  * row and column when matched; five leaves a disco gem that clears every gem
  * of the color it is swapped with. Pure and seeded, so every rule is tested.
  */
+import { PRIZE_TABLES, rescale } from "../../game/economy/prizes.ts";
 import type { PayGrade } from "../../game/economy/wallet.ts";
 
 export const SIZE = 8;
@@ -255,4 +256,13 @@ export function grade(level: Level, score: number): PayGrade {
       : score >= t * 0.6
         ? "B"
         : "C";
+}
+
+/**
+ * The score the prize desk grades, which reads one set of bars for every
+ * level: this level's score rescaled so it earns the grade `grade` gave it.
+ */
+export function deskScore(level: Level, score: number): number {
+  const t = TARGET[level];
+  return rescale(score, [t * 1.5, t, t * 0.6], PRIZE_TABLES["gem-glam"].grades);
 }

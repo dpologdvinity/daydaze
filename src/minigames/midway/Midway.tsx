@@ -35,6 +35,7 @@ import {
   WHACK_POINTS,
   WHACK_SECONDS,
   galleryTargets,
+  deskScore,
   grade,
   meters,
   moleSchedule,
@@ -48,7 +49,14 @@ import {
 } from "./engine.ts";
 import "./Midway.css";
 
-type Result = { grade: PayGrade; score: number; booth: BoothId; level: Level };
+type Result = {
+  grade: PayGrade;
+  score: number;
+  /** The score on the prize desk's bars (`deskScore`); what gets handed in. */
+  desk: number;
+  booth: BoothId;
+  level: Level;
+};
 type Props = {
   onClose: (result: Result | null) => void;
   reducedMotion?: boolean;
@@ -623,6 +631,7 @@ export function Midway({ onClose }: Props) {
         score,
         booth,
         level,
+        desk: deskScore(booth, level, score),
         grade: grade(booth, level, score),
       };
       setResult(r);

@@ -5,6 +5,7 @@
  * holding a stream on a drifting bullseye. Pure TypeScript, so
  * every rule is testable in Node; the view only reads state and reports taps.
  */
+import { PRIZE_TABLES, rescale } from "../../game/economy/prizes.ts";
 import type { PayGrade } from "../../game/economy/wallet.ts";
 
 export type BoothId = "whack" | "gallery" | "rings" | "squirt";
@@ -340,4 +341,16 @@ const BARS: Record<BoothId, Record<Level, [number, number, number]>> = {
 export function grade(booth: BoothId, level: Level, score: number): PayGrade {
   const [s, a, b] = BARS[booth][level];
   return score >= s ? "S" : score >= a ? "A" : score >= b ? "B" : "C";
+}
+
+/**
+ * The score the prize desk grades, which reads the medium bars for every
+ * level: this level's score rescaled so it earns the grade `grade` gave it.
+ */
+export function deskScore(booth: BoothId, level: Level, score: number): number {
+  return rescale(
+    score,
+    BARS[booth][level],
+    PRIZE_TABLES[`midway-${booth}`].grades,
+  );
 }
