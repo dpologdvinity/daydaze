@@ -253,21 +253,10 @@ export function createPlayer(spawn: Spawn): Player {
   };
 }
 
-/** Puts the player on a point at once, without walking there. */
-export function placePlayer(player: Player, x: number, z: number) {
-  player.walk.pos = [x, z];
-  player.walk.y = 0;
-  player.walk.vy = 0;
-  player.walk.grounded = true;
-  player.walk.supportId = null;
-  player.walk.climb = null;
-  player.before.pos = player.walk.pos;
-  player.before.yaw = player.walk.yaw;
-  player.before.y = 0;
-  player.pos.set(x, 0, z);
-  player.acc = 0;
-  player.placeSeq++;
-}
+// `placePlayer` lives in placePlayer.ts so light modules (net/ride.ts) can use
+// it without loading this file; re-exported for existing importers.
+import { placePlayer } from "./placePlayer.ts";
+export { placePlayer };
 
 /** Puts the player at the top of a slide. Ignored mid-ride or mid-portal. */
 export function startRide(player: Player, slide: Slide, t = 0) {

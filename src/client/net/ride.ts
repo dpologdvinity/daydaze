@@ -13,7 +13,8 @@ import {
   type RideMessage,
 } from "../../game/travel/passenger.ts";
 import { createStore } from "../rooms/shared/store.ts";
-import { placePlayer, type Player } from "../world/PlayerController.tsx";
+import type { Player } from "../world/PlayerController.tsx";
+import { placePlayer } from "../world/placePlayer.ts";
 import { driving } from "../world/driving.ts";
 import { friends, friendship, refreshFriends } from "./friends.ts";
 import { onlineSession } from "./online.ts";

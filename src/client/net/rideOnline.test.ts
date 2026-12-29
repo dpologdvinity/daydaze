@@ -14,6 +14,8 @@ import {
   type RideMessage,
 } from "../../game/travel/passenger.ts";
 
+import type { Player } from "../world/PlayerController.tsx";
+
 runOnlineChild(import.meta.url);
 
 if (IN_ONLINE_CHILD) {
@@ -21,7 +23,8 @@ if (IN_ONLINE_CHILD) {
   const { onlineSession } = await import("./session.ts");
   const { peerCard } = await import("./peerCard.ts");
   const { driving } = await import("../world/driving.ts");
-  const { createPlayer } = await import("../world/PlayerController.tsx");
+  const THREE = await import("three");
+  const { createWalker } = await import("../../game/walker.ts");
   const { ride, listenForRides, offerRide, answerRide, endRide, keepSeat } =
     await import("./ride.ts");
   const session = onlineSession();
@@ -96,7 +99,20 @@ if (IN_ONLINE_CHILD) {
   const hear = (from: string, m: RideMessage) =>
     fire("game", { from, data: encodeRide(m) });
   const city = () => Reflect.set(driving, "session", { kind: "city" });
-  const player = createPlayer({ position: [0, 0], yaw: 0 });
+  // a bare player: ride.ts only moves it, so the full controller stays unloaded
+  const walk = createWalker({ position: [0, 0], yaw: 0 });
+  const player: Player = {
+    pos: new THREE.Vector3(0, 0, 0),
+    yaw: 0,
+    walk,
+    before: { pos: walk.pos, yaw: 0, y: 0 },
+    acc: 0,
+    placeSeq: 0,
+    seat: null,
+    sitting: false,
+    seatMove: null,
+    ride: null,
+  };
   listenForRides();
 
   test("a friend's offer shows when nothing changed while the list loaded", async () => {
