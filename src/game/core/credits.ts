@@ -335,6 +335,14 @@ export const CREDITS: readonly {
         usedFor: "Setting down a finished ceramic keepsake.",
       },
       {
+        title: "Glass_Clink.aif",
+        author: "kbnevel",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/kbnevel/sounds/119839/",
+        usedFor:
+          "Espresso Lab cup clink when garnishing or returning a wrong order. Trimmed and encoded to mono Opus.",
+      },
+      {
         title: "Tap Water 1",
         author: "OwlStorm",
         license: "CC0 1.0",
