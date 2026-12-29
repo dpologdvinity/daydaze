@@ -1,4 +1,16 @@
-// Playwright end-to-end tests for the apartment, civic venues, shops and studio activities.
+// Playwright end-to-end tests for the apartment (pet, cooking, furniture,
+// carrying, home-use taps), civic venues (jail, shoplifting practice, hospital,
+// precinct patrol), the Speedway (race, bumper cars, phone pedals, pink-slip
+// wagers), the dealership, and the Clay Day studio (pottery and crafts).
+// Client suite spec (e2e/config/playwright.config.ts).
+//
+// Waits are on the canvas's `data-*` attributes (`data-frames`,
+// `data-race-phase`, `data-car-x`, `data-pottery`, `data-carrying`,
+// `data-home-use`, ...) and on role locators, never waitForTimeout. State
+// that would take a long time to reach (a jail sentence, an injury, a
+// furnished flat, a garage) is seeded into the save with `seedSave` or an init
+// script, and results are read back with `readSave`. Each test asserts no
+// console or page errors.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
@@ -16,7 +28,7 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -92,6 +104,7 @@ test("Speedway: a bumper collision jolts the rider and leaving frees the seat", 
 test("Speedway on a phone: on-screen pedals drive the car", async ({
   browser,
 }) => {
+  // a phone-sized touch context of its own (the shared `page` is desktop)
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -320,7 +333,9 @@ test("apartment: tapping a lamp switches it off and on, and the fridge hands you
 test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, and bail needs coins", async ({
   page,
 }) => {
-  // the sentence starts when the page loads, by the page's own clock
+  // the sentence starts when the page loads, by the page's own clock, so it
+  // cannot use seedSave (a fixed timestamp would already be running down);
+  // seed only on the first load of the tab so the reload at the end keeps it
   await page.addInitScript((key) => {
     if (sessionStorage.getItem("seeded")) return;
     sessionStorage.setItem("seeded", "1");
@@ -345,6 +360,7 @@ test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, an
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
+  // (a promise awaited after the click: it is armed here on purpose)
   const notice = expect(
     page.getByText("Finish your sentence or pay bail to leave."),
   ).toBeVisible();
@@ -352,7 +368,8 @@ test("jail: the sentence counts down, push-ups shorten it, cards deal a hand, an
   await notice;
 
   const clock = page.getByRole("timer");
-  // a slow load eats into the sentence, so compare before and after cards
+  // a slow load eats into the sentence, so compare before and after cards.
+  // Returns the minutes:seconds on the timer as seconds (NaN if unreadable).
   const left = async () => {
     const m = /(\d+):(\d\d)/.exec((await clock.textContent()) ?? "");
     return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
@@ -418,6 +435,7 @@ test("shoplifting: the suspicion meter fills and a caught player is penalized", 
 });
 
 test.describe("Clay Day studio", () => {
+  // a touchscreen, for the tap on the pot-profile editor below
   test.use({ hasTouch: true });
   test("Clay Day: throw, glaze and fire a pot", async ({ page }) => {
     test.setTimeout(360_000);
@@ -496,6 +514,8 @@ test("Speedway pink slips wait for the scene, save the stake, and forfeit on rel
     garage: ["quill-lite", "pebble"],
     car: { id: "pebble", color: "#ffffff", at: [14, 5.4], yaw: 0, fuel: 1 },
   });
+  // Hold the Speedway scene module's request until the test releases it, so
+  // the wager button can be checked while the scene is still loading.
   let releaseScene = () => {};
   const sceneHeld = new Promise<void>((resolve) => {
     releaseScene = resolve;
@@ -555,6 +575,7 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
   await page.getByRole("button", { name: "Race for pink slips" }).click();
   await expect(canvasOf(page)).toHaveAttribute("data-race-phase", "racing");
   await page.screenshot({ path: testInfo.outputPath("pink-slip-race.png") });
+  // Make writes of the save throw, to exercise the "could not save" retry path.
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Reflect.set(window, "restorePinkStorage", () => {
@@ -565,6 +586,7 @@ test("Speedway pink-slip victory keeps the stake and awards the rival car once",
       original.call(this, key, value);
     };
   });
+  // Finish the race now: mark the player's car done and the race finished.
   await page.evaluate(async () => {
     const source = "/src/client/world/driving.ts";
     const mod: unknown = await import(/* @vite-ignore */ source);
@@ -636,6 +658,7 @@ test("hospital treatment charges once and recovery survives reload", async ({
   page,
 }) => {
   test.setTimeout(330_000);
+  // Seed an injury lasting a day, once per tab so the reload keeps the treatment.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem("injury-test-seeded")) {
       localStorage.setItem(
@@ -729,6 +752,7 @@ test("boxing trainer sparring starts and ends without street heat or injury", as
   });
   const spar = page.getByRole("button", { name: "Spar with trainer" });
   await expect(spar).toBeVisible();
+  // (a fake clock is installed above so it can be paused here)
   // The trainer punches on the wall clock. On software WebGL a click can take
   // tens of seconds to land, long enough for the trainer to win the bout and
   // close it first, so hold time and step it by hand.
@@ -781,6 +805,8 @@ test("boxing gym loads detailed models and falls back when downloads fail", asyn
   page.on("response", (response) => {
     if (response.ok()) loaded.add(new URL(response.url()).pathname);
   });
+  // Waits until the scene holds the named glove object and the punching bag
+  // has child meshes, i.e. the (high or fallback) models have mounted.
   const waitForGlovesAndBags = async (glove: string) => {
     await page.waitForFunction(
       (name) => {
@@ -812,6 +838,8 @@ test("boxing gym loads detailed models and falls back when downloads fail", asyn
   await expect
     .poll(() => loaded.has("/models/boxing/punching-bag-hi.glb"))
     .toBe(true);
+  // Now fail both high-detail downloads (gloves and bag): the gym must fall
+  // back to the light models and still let her spar.
   const failed = new Set<string>();
   await page.route("**/models/boxing/*-hi.glb", async (route) => {
     failed.add(new URL(route.request().url()).pathname);

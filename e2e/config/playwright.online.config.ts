@@ -1,4 +1,9 @@
-// Playwright config for the two-player online multiplayer test suite.
+// Playwright config for the two-player online multiplayer test suite
+// (online.spec.ts). Extends the client config but runs one worker with a
+// 20 minute test timeout, since the whole suite is a long chain of two-browser
+// scenarios (about 7 minutes). Starts two servers: the Worker (built client
+// plus a throwaway local D1) and the Vite dev server that proxies to it.
+// Environment: PORT (Vite, default 5197), WORKER_PORT (default 8798).
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
@@ -12,13 +17,16 @@ const PORT = Number(process.env.PORT ?? 5197);
 const WORKER_PORT = Number(process.env.WORKER_PORT ?? 8798);
 // fixed, so worker processes that reload this file agree on it; the
 // teardown deletes it
+/** Directory holding the run's local D1 and Durable Object state. */
 export const persist = join(tmpdir(), "daydaze-online-e2e");
+/** A wrangler command pinned to the server config and the throwaway state dir. */
 const wrangler = (args: string) =>
   `npx wrangler ${args} --config server/wrangler.jsonc --persist-to ${persist}`;
 
 export default defineConfig({
   ...base,
   testMatch: "online.spec.ts",
+  // deletes `persist` after the run (e2e/online.teardown.ts)
   globalTeardown: "../online.teardown.ts",
   workers: 1,
   timeout: 1_200_000,
@@ -28,6 +36,7 @@ export default defineConfig({
       // the Worker serves dist/, so build first
       command: [
         "npx vite build --logLevel warn",
+        // CI=1 keeps wrangler non-interactive
         `CI=1 ${wrangler("d1 migrations apply DB --local")}`,
         wrangler(
           `dev --ip 127.0.0.1 --port ${WORKER_PORT} --inspector-port 0 --var ALLOWED_ORIGINS:http://localhost:${PORT}`,
