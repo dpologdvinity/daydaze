@@ -15,6 +15,7 @@ import { findPursuitSpawn } from "../src/game/wanted/pursuitSpawn.ts";
 import { FOOTSTEP_SOUND_IDS } from "../src/audio/footstepIds.ts";
 import {
   COURIER_SOUND_IDS,
+  PET_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
   TRANSIT_SOUND_IDS,
@@ -822,6 +823,7 @@ test("city audio files load only after a gesture", async ({ page }) => {
     ...TRANSIT_SOUND_IDS,
     ...COURIER_SOUND_IDS,
     ...VEHICLE_IMPACT_IDS,
+    ...PET_SOUND_IDS,
   ];
   await expect
     .poll(() => citySounds.every((id) => requests.includes(id)), {
