@@ -1,11 +1,10 @@
-// Unit tests for the Speedway pit garage layout.
+// Unit tests for the Speedway pit garage layout (pitGarageLayout.ts).
 // Ensures the tire stack does not overlap the workbench box in SHELL.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SHELL, TYRES } from "./PitGarage.tsx";
-import { TYRE_RADIUS } from "./Tyres.tsx";
+import { SHELL, TYRES, TYRE_RADIUS } from "./pitGarageLayout.ts";
 
-describe("PitGarage", () => {
+describe("pitGarageLayout", () => {
   it("keeps the tire stack clear of the workbench box", () => {
     const bench = SHELL.find(
       (b) => b.length === 4.6 && b.depth === 0.8 && b.z === -1.8,
