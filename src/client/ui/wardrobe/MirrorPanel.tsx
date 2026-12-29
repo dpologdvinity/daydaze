@@ -39,7 +39,7 @@ import {
   STONE_COLORS,
   metalColor,
 } from "../../avatar/human/jewelryParts.ts";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   FIGURES,
   PIERCING_SPOTS,
@@ -147,6 +147,7 @@ import {
 } from "../controls.tsx";
 import { IRIS_PATTERNS } from "../../../game/avatar/irisPatterns.ts";
 import { BrowPicker } from "./BrowPicker.tsx";
+import { playWardrobeEquip, preloadWardrobeSounds } from "./wardrobeAudio.ts";
 import {
   BROW_COLORS,
   BROW_TUNES,
@@ -234,6 +235,9 @@ export function Mirror({
   highAudio?: boolean;
   setHighAudio?: ((highAudio: boolean) => void) | undefined;
 }) {
+  useEffect(() => {
+    preloadWardrobeSounds();
+  }, []);
   const face = faceOf(look);
   const [makeupQuery, setMakeupQuery] = useState("");
   const [makeupStyle, setMakeupStyle] = useState<Style | "all">("all");
@@ -824,6 +828,7 @@ export function Mirror({
             )}
             value={worn?.piece ?? "none"}
             onPick={(piece) => {
+              if (piece === (worn?.piece ?? "none")) return;
               const next = JEWELRY.find((p) => p.id === piece);
               wear(
                 next
@@ -833,6 +838,7 @@ export function Mirror({
                     }
                   : null,
               );
+              playWardrobeEquip();
             }}
           />
           {worn && (
@@ -1026,9 +1032,15 @@ export function Mirror({
             })}
             value={look.outfit}
             onPick={(outfit) => {
+              if (
+                (outfit === look.outfit && !look.wear) ||
+                !ownsOutfit(outfit, wardrobe)
+              )
+                return;
               // a whole outfit goes on over any mix
               const { wear: _mixed, ...rest } = look;
               setLook({ ...rest, outfit });
+              playWardrobeEquip();
             }}
           />
           <ColorPicker
@@ -1064,8 +1076,10 @@ export function Mirror({
             ]}
             value={look.shoes ?? "outfit"}
             onPick={(pick) => {
+              if (pick === (look.shoes ?? "outfit")) return;
               const { shoes: _old, ...rest } = look;
               setLook(isShoe(pick) ? { ...rest, shoes: pick } : rest);
+              playWardrobeEquip();
             }}
           />
           {look.shoes && favBtn("shoe", look.shoes, "shoes")}
@@ -1076,7 +1090,11 @@ export function Mirror({
             tiles="swim"
             options={SWIMSUITS}
             value={swim.style}
-            onPick={(style) => setSwim({ ...swim, style })}
+            onPick={(style) => {
+              if (style === swim.style) return;
+              setSwim({ ...swim, style });
+              playWardrobeEquip();
+            }}
           />
           <ColorPicker
             label="Swimsuit color"

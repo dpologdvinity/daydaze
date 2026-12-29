@@ -23,10 +23,52 @@ test("city ambience follows daylight and beachside", () => {
   assert.equal(dusk["city-day"], 0.15);
   assert.equal(dusk["city-night"], 0.15);
   assert.deepEqual(ambienceFor("city", "beachside", 12), {
-    beach: 0.3,
+    surf: 0.3,
     "music-boardwalk": 0.2,
     boardwalk: 0.22,
   });
+});
+
+test("waterfront layers are distinct and fall away inland", () => {
+  for (const id of ["surf", "marina-harbor", "marina-rigging"] as const)
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
+  const beachside = ambienceFor("city", "beachside", 12);
+  assert.equal(beachside.surf, 0.3);
+  assert.equal(beachside["marina-harbor"], undefined);
+  assert.equal(beachside["marina-rigging"], undefined);
+  for (const inland of ["downtown", "uptown", "suburbia"] as const) {
+    const levels = ambienceFor("city", inland, 12);
+    assert.equal(levels.surf, undefined);
+    assert.equal(levels["marina-harbor"], undefined);
+    assert.equal(levels["marina-rigging"], undefined);
+  }
+  assert.deepEqual(ambienceFor("marina", "downtown", 12), {
+    "marina-harbor": 0.28,
+    "marina-rigging": 0.22,
+  });
+  assert.equal(ambienceFor("mermaid-cove", "downtown", 12).beach, 0.3);
+  assert.equal(ambienceFor("mini-golf", "downtown", 12).beach, 0.3);
+  assert.equal(
+    filesCover({ "marina-harbor": 0.28, "marina-rigging": 0.22 }, new Set()),
+    true,
+  );
+  assert.equal(
+    filesCover(
+      { "marina-harbor": 0.28, "marina-rigging": 0.22 },
+      new Set(["marina-harbor"]),
+    ),
+    true,
+  );
+  assert.equal(
+    filesCover(
+      { "marina-harbor": 0.28, "marina-rigging": 0.22 },
+      new Set(["marina-harbor", "marina-rigging"]),
+    ),
+    false,
+  );
 });
 test("rooms select only their own ambience", () => {
   assert.deepEqual(ambienceFor("stadium", "downtown", 12), { stadium: 0.3 });
@@ -44,15 +86,17 @@ test("music beds play only in their rooms", () => {
   );
 });
 
-test("in Uptown's park the city hears birds and the fountain, and less traffic", () => {
+test("in Uptown's park the city hears birds, park atmosphere and the fountain, and less traffic", () => {
   const park = ambienceFor("city", "uptown", 12, true);
   assert.equal(park.park, 0.3);
+  assert.equal(park["park-atmosphere"], 0.22);
   assert.equal(park.fountain, 0.2);
   assert.ok(
     (park["city-day"] ?? 0) <
       (ambienceFor("city", "uptown", 12)["city-day"] ?? 0),
   );
   assert.equal(ambienceFor("city", "uptown", 12).park, undefined);
+  assert.equal(ambienceFor("city", "uptown", 12)["park-atmosphere"], undefined);
 });
 
 test("the synthesized bed stays on unless a sound file that plays covers the place", () => {
@@ -119,12 +163,18 @@ test("boardwalk arcade preloads its retro minigame cues", () => {
   assert.ok(!soundsFor("city").includes("arcade-coin"));
 });
 
-test("the forest trail hears birdsong over the creek, day and night", () => {
+test("the forest trail hears recorded birdsong over the creek, day and night", () => {
   for (const hour of [12, 23]) {
     const levels = ambienceFor("forest", "downtown", hour);
-    assert.equal(levels.park, 0.35);
+    assert.equal(levels.forest, 0.35);
     assert.equal(levels.creek, 0.3);
+    assert.equal(levels.park, undefined);
   }
+  for (const id of ["forest", "park-atmosphere"] as const)
+    assert.ok(
+      existsSync(new URL(`../../public/audio/${id}.ogg`, import.meta.url)),
+      id,
+    );
 });
 
 test("Kamayan preloads the cooking and serving recordings", () => {
