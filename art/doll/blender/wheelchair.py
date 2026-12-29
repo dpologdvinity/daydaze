@@ -11,7 +11,8 @@ wheels "wheelL" and "wheelR", each with its origin on the axle so the client
 can spin them about x as the chair rolls. Feet-on-floor at y = 0, the middle of the
 seat over the origin, the footrests toward +z (the way a doll faces). Then
 `bash scripts/optimize-doll.sh` (or gltf-transform optimize) compresses it
-into public/models/doll/.
+into public/models/doll/. A flat script (no functions); the source files are
+CC-BY and credited in docs/assets.md.
 """
 
 import math

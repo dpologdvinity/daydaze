@@ -4,7 +4,8 @@ Outputs JSON on stdout:
   {
     "changed": {"shot-name": 12.34},   # % of pixels differing beyond threshold
     "unchanged": ["same-shot"],        # visually identical to baseline
-    "added": ["new-shot"]              # no matching baseline image found
+    "added": ["new-shot"],             # no matching baseline image found
+    "baselines": {"shot-name": "x.jpg"}  # the baseline file each compared shot used
   }
 
 Usage:
@@ -19,6 +20,7 @@ from PIL import Image, ImageChops
 
 # JPEG quality=85 introduces small per-channel rounding noise; ignore tiny
 # deltas so unchanged shots are reliably filtered out.
+# A shot counts as changed when at least MIN_CHANGED_PERCENT of its pixels differ.
 CHANNEL_THRESHOLD = 4
 MIN_CHANGED_PERCENT = 0.05
 
@@ -59,6 +61,7 @@ def changed_percent(after_path: pathlib.Path, before_path: pathlib.Path) -> floa
 
 
 def main() -> int:
+    """CLI entry: print the JSON report; exit 2 on bad arguments."""
     if len(sys.argv) != 3:
         print("usage: shot-diff.py <shots-dir> <baseline-dir>", file=sys.stderr)
         return 2

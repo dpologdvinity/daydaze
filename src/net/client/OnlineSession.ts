@@ -1,5 +1,8 @@
 // The browser's online session: joins a room copy, sends movement at 12 Hz,
 // interpolates remote players 100 ms in the past and reports its status.
+// Framework-free: the HUD and room code subscribe via on(). Sits on top of
+// ./api.ts (HTTP), ./WebSocketTransport.ts (socket) and ../networkProtocol.ts
+// (message schemas).
 import { syncServerClock } from "../../game/core/clock.ts";
 import { validateLook, type Look } from "../../game/avatar/look.ts";
 import { ROOMS, type RoomId } from "../../game/rooms.ts";
@@ -31,13 +34,17 @@ export const INTERPOLATION_DELAY_MS = 100;
  * lists) on an old position for good (#1426).
  */
 export const HEARTBEAT_MS = 5000;
+/** Highest room copy number the server hosts; join candidates above it are skipped. */
 const MAX_COPY = 99;
 
+/** Session state: "idle" before start(), "offline" if no identity could be had, "ready" signed in but in no room, else the transport's status. */
 export type SessionStatus = "idle" | "offline" | "ready" | TransportStatus;
+/** A NetworkTransport that also reports status and close codes (WebSocketTransport). */
 export type RoomTransport = NetworkTransport & {
   onStatus(handler: (status: TransportStatus) => void): void;
   onCloseCode(handler: (code: number) => void): void;
 };
+/** Another player in the room copy; `prev`/`next` are the two latest states used for interpolation. */
 export type RemotePlayer = {
   id: string;
   /** Null until the player's profile arrives. */
@@ -47,6 +54,7 @@ export type RemotePlayer = {
   prev: EntityDelta | null;
   next: EntityDelta | null;
 };
+/** The result of joining a room: the copy joined, or why not. */
 export type JoinOutcome =
   | { ok: true; copy: number }
   | {
@@ -61,6 +69,7 @@ export type JoinOutcome =
         | "locked"
         | "closed";
     };
+/** Event name to payload, for on(). `closeCode` carries every server close code. */
 export type SessionEvents = {
   status: SessionStatus;
   snapshot: { roomId: RoomId; copy: number };
@@ -97,6 +106,7 @@ export type SessionEvents = {
   occupancy: number;
   closeCode: number;
 };
+/** Everything injected into a session so tests need no network or clock. */
 export type OnlineSessionOptions = {
   api: Api;
   /** For example `wss://daydaze.example`, or `ws://localhost:5173` behind the Vite proxy. */
@@ -106,12 +116,16 @@ export type OnlineSessionOptions = {
   schedule?: Schedule;
 };
 
+/** The local player's last pose; `action` is the animation name. */
 type Pose = { x: number; z: number; yaw: number; action: string };
+/** One listener set per event. */
 type Listeners = {
   [K in keyof SessionEvents]: Set<(payload: SessionEvents[K]) => void>;
 };
+/** How one connection attempt ended; anything but "joined" or "full" stops the copy search. */
 type Attempt = "joined" | "full" | "banned" | "invalid" | "locked" | "closed";
 
+/** setTimeout-backed Schedule used outside tests. */
 const defaultSchedule: Schedule = (callback, delayMs) => {
   const handle = setTimeout(callback, delayMs);
   return () => clearTimeout(handle);
@@ -122,6 +136,7 @@ export class OnlineSession {
   /** Everyone else in the room copy, by player id. */
   readonly remotePlayers: ReadonlyMap<string, RemotePlayer>;
   private readonly players = new Map<string, RemotePlayer>();
+  /** Piece keys of the apartment lights and screens switched off. */
   private off: readonly string[] = [];
   private readonly api: Api;
   private readonly wsBaseUrl: string;
@@ -146,16 +161,25 @@ export class OnlineSession {
     occupancy: new Set(),
     closeCode: new Set(),
   };
+  /** Current status; changes go through setStatus so listeners hear them. */
   private state: SessionStatus = "idle";
+  /** Who we are per the server; null before start() or when offline. */
   private self: Identity | null = null;
+  /** The live room socket; null when in no room. Stale callbacks compare against it. */
   private transport: RoomTransport | null = null;
+  /** The room copy joined (or being joined). */
   private current: { roomId: RoomId; copy: number } | null = null;
   /** While in an apartment: whose. */
   private homeOwner: string | null = null;
+  /** Our look, sent with every join. */
   private look: Look | null = null;
+  /** Latest local pose; the next move or join sends it. */
   private pose: Pose = { x: 0, z: 0, yaw: 0, action: "idle" };
+  /** Local time of the last move sent, for the 12 Hz throttle. */
   private lastMoveAt = -Infinity;
+  /** Cancels the deferred move that will send the latest pose. */
   private cancelMove: (() => void) | null = null;
+  /** Cancels the pending heartbeat resend. */
   private cancelBeat: (() => void) | null = null;
 
   constructor(options: OnlineSessionOptions) {
@@ -178,12 +202,15 @@ export class OnlineSession {
     return () => listeners.delete(listener);
   }
 
+  /** The current session status. */
   status(): SessionStatus {
     return this.state;
   }
+  /** Who we are, or null when offline. */
   identity(): Identity | null {
     return this.self;
   }
+  /** The room copy we are in, or null. */
   room(): { roomId: RoomId; copy: number } | null {
     return this.current;
   }
@@ -212,8 +239,10 @@ export class OnlineSession {
     return listing.ok ? listing.value.pick : null;
   }
 
-  /** Joins the least-full copy, moving on to the next one while copies are full. */
-  /** `copy` asks for that copy first (a friend's), if it has room. */
+  /**
+   * Joins the least-full copy, moving on to the next one while copies are
+   * full. `copy` asks for that copy first (a friend's), if it has room.
+   */
   joinRoom(roomId: RoomId, look: Look, copy?: number): Promise<JoinOutcome> {
     const { position, yaw } = ROOMS[roomId].spawn;
     return this.enter(
@@ -246,6 +275,7 @@ export class OnlineSession {
     return this.api.getSave(fallbackName);
   }
 
+  /** Uploads the save; `hobbiesOnly` limits the write to hobby claims (PUT ?hobbies=1). */
   storeSave(save: SaveV1, hobbiesOnly = false): Promise<ApiResult<SaveV1>> {
     return this.api.putSave(save, hobbiesOnly);
   }
@@ -357,6 +387,11 @@ export class OnlineSession {
     return this.send({ type: "use", key });
   }
 
+  /**
+   * Leaves the current room and joins `roomId`: tries the preferred copy, the
+   * server's pick, open copies, then a new one, stopping at the first that
+   * joins or fails for a reason other than "full".
+   */
   private async enter(
     roomId: RoomId,
     look: Look,
@@ -383,6 +418,7 @@ export class OnlineSession {
     return { ok: false, reason: "full" };
   }
 
+  /** Closes the room socket and forgets remote players; stays signed in. */
   leaveRoom(): void {
     const transport = this.transport;
     this.transport = null;
@@ -414,6 +450,7 @@ export class OnlineSession {
     return true;
   }
 
+  /** Changes the look and re-sends the join so others see it; false if invalid. */
   setLook(look: unknown): boolean {
     if (!validateLook(look)) return false;
     this.look = { ...look };
@@ -421,10 +458,12 @@ export class OnlineSession {
     return true;
   }
 
+  /** Sends chat text; false when not connected or the text is invalid. */
   sendChat(text: string): boolean {
     return this.send({ type: "chat", text });
   }
 
+  /** Plays an emote for everyone who sees you. */
   sendEmote(emote: string): boolean {
     return this.send({ type: "emote", emote });
   }
@@ -466,7 +505,6 @@ export class OnlineSession {
     return r.ok;
   }
 
-  /** Moves to another copy of this room (a friend's), staying put. */
   /** The copies of the room you're in, with how many are in each. */
   async copies(): Promise<
     (RoomCopy & { copies: RoomCopies["copies"] }) | null
@@ -477,6 +515,7 @@ export class OnlineSession {
     return listing.ok ? { ...room, copies: listing.value.copies } : null;
   }
 
+  /** Moves to another copy of this room (a friend's), staying put. */
   async switchCopy(copy: number): Promise<JoinOutcome> {
     const room = this.current;
     const look = this.look;
@@ -489,7 +528,6 @@ export class OnlineSession {
   friends() {
     return this.api.friends();
   }
-  /** Asks to be friends, or accepts their request. */
   /** Admins only; the server checks. Null when it says no. */
   async reports(): Promise<Report[] | null> {
     const r = await this.api.reports();
@@ -501,6 +539,7 @@ export class OnlineSession {
     return (await this.api.ban(targetId, reason)).ok;
   }
 
+  /** Asks to be friends, or accepts their request. */
   async friend(targetId: string): Promise<boolean> {
     return (await this.api.friend(targetId)).ok;
   }
@@ -522,6 +561,11 @@ export class OnlineSession {
     );
   }
 
+  /**
+   * Opens one socket and resolves once it receives a snapshot ("joined") or
+   * closes; the close code decides the failure kind. Callbacks from a replaced
+   * transport are ignored via live().
+   */
   private connect(
     roomId: RoomId,
     copy: number,
@@ -676,6 +720,7 @@ export class OnlineSession {
     }
   }
 
+  /** The remote player record for `id`, created on first sight. */
   private player(id: string): RemotePlayer {
     let player = this.players.get(id);
     if (!player) {
@@ -685,10 +730,12 @@ export class OnlineSession {
     return player;
   }
 
+  /** Tags a received state with the local receive time (the interpolation clock). */
   private stamp(entity: EntityDelta): EntityDelta {
     return { ...entity, timestamp: this.now() };
   }
 
+  /** Builds the entity for a pose; null if it would not encode (NaN, out of range). */
   private entity(pose: Pose): EntityDelta | null {
     const id = this.self?.id ?? "offline";
     const entity = { id, ...pose, timestamp: Math.max(0, this.now()) };
@@ -700,6 +747,7 @@ export class OnlineSession {
     }
   }
 
+  /** Sends the latest pose now and restarts the heartbeat. */
   private flushMove(): void {
     this.lastMoveAt = this.now();
     this.cancelBeat?.();
@@ -708,6 +756,7 @@ export class OnlineSession {
     if (entity) this.send({ type: "update", entity });
   }
 
+  /** Sends the join message (name, look, pose); runs on every (re)connect. */
   private sendJoin(): void {
     const entity = this.entity(this.pose);
     if (!this.self || !this.current || !this.look || !entity) return;
@@ -720,6 +769,7 @@ export class OnlineSession {
     });
   }
 
+  /** Encodes and sends; false when disconnected or the message is invalid. */
   private send(message: ClientMessage): boolean {
     if (!this.transport?.isConnected()) return false;
     let raw: string;
@@ -732,6 +782,7 @@ export class OnlineSession {
     return true;
   }
 
+  /** Calls every listener of `event`. */
   private emit<K extends keyof SessionEvents>(
     event: K,
     payload: SessionEvents[K],
@@ -741,6 +792,7 @@ export class OnlineSession {
     for (const listener of listeners) listener(payload);
   }
 
+  /** Updates the status, announcing only real changes. */
   private setStatus(status: SessionStatus): void {
     if (this.state === status) return;
     this.state = status;

@@ -1,4 +1,9 @@
-"""Workbench previews (3/4, side, front) of a .blend's visible meshes: BLEND, OUT_DIR, optional HIDE=name,name, KEEP=prefix, TEXTURES=dir."""
+"""Workbench previews (3/4, side, front) of a .blend's visible meshes: BLEND, OUT_DIR, optional HIDE=name,name, KEEP=prefix, TEXTURES=dir.
+
+    BLEND=<file.blend> OUT_DIR=<dir> blender --background --factory-startup --python art/showroom/preview.py
+
+Dev helper: renders q.png, side.png and front.png into OUT_DIR so a pack can be judged before building showpieces.
+"""
 import os
 import bpy
 from mathutils import Vector

@@ -385,6 +385,7 @@ def freeze(meshes, look, name, hidden):
 
 
 def select(objects, active=None):
+    """Select exactly objects and make active (or the first) the active object."""
     bpy.ops.object.select_all(action="DESELECT")
     for ob in objects:
         ob.select_set(True)
@@ -502,6 +503,7 @@ def bake(frozen, low, size, path):
 
 
 def build(name, pose_id, tier):
+    """Build one crowd person (look name, pose id, detail tier) and export its GLB."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     look = RECIPE["looks"][name]
     rig, meshes = dress(look)
@@ -551,6 +553,7 @@ def build(name, pose_id, tier):
 
 
 def main():
+    """Bake every look in the recipe, or only those whose name starts with an argument after `--`."""
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for b in RECIPE["bakes"]:
         stem = f"{b['look']}-{b['pose']}-{b['tier']}"

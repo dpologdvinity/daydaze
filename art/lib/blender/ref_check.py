@@ -61,6 +61,7 @@ def _box(s: str, ry: float = 1.0) -> tuple[int, int, int, int]:
 
 
 def _args(argv: list[str]) -> dict[str, list[str]]:
+    """Parse `--key value ...` pairs into lists; --flip and --no-fill are value-less flags."""
     out: dict[str, list[str]] = {}
     i = 0
     while i < len(argv):
@@ -76,6 +77,7 @@ def _args(argv: list[str]) -> dict[str, list[str]]:
 
 
 def main() -> None:
+    """Entry point: build the model script, measure it against the photo and write the overlay PNG."""
     import bpy
 
     a = _args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])

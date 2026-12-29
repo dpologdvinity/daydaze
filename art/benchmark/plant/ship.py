@@ -32,20 +32,25 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 from export_pipeline import GLTF_TRANSFORM  # noqa: E402
 
+# The three shipped variants: near, far, and a darker-leaf color variant of the near mesh.
 LODS = ("lod0", "lod1", "dark_lod0")
+# Per-LOD qa_glb.mjs budgets: triangles, materials, draw calls, texture px, VRAM (MB).
 QA = {
     "lod0": ["--max-tris", "8000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "dark_lod0": ["--max-tris", "8000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
     "lod1": ["--max-tris", "1500", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48"],
 }
+# Look-at point for the review cameras: about the plant's mid height (m).
 CENTER = Vector((0.0, 0.0, 0.55))
 
 
 def _argv() -> list[str]:
+    """Arguments after `--` on the Blender command line."""
     return sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 
 
 def glb_json(path: str) -> dict[str, Any]:
+    """Parse the JSON chunk of a GLB file."""
     with open(path, "rb") as f:
         _, _, _ = struct.unpack("<4sII", f.read(12))
         n, _t = struct.unpack("<I4s", f.read(8))
@@ -53,6 +58,7 @@ def glb_json(path: str) -> dict[str, Any]:
 
 
 def optimize_and_qa(work: str) -> dict[str, Any]:
+    """Run gltf-transform optimize on each LOD GLB, then QA them; returns per-LOD stats."""
     out_dir = os.path.join(work, "shipped")
     os.makedirs(out_dir, exist_ok=True)
     data: dict[str, Any] = {}
@@ -103,6 +109,7 @@ def scene_setup() -> None:
 
 
 def camera(az: float, el: float, dist: float, target: Vector, lens: float, res: tuple[int, int]) -> None:
+    """Replace the scene camera with one orbiting target at azimuth az, elevation el degrees."""
     sc = bpy.context.scene
     for o in [o for o in bpy.data.objects if o.type == "CAMERA"]:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -117,6 +124,7 @@ def camera(az: float, el: float, dist: float, target: Vector, lens: float, res: 
 
 
 def place(raw: str, x: float = 0.0) -> list[Any]:
+    """Import a GLB and shift its root objects by x meters."""
     objs = kitbash.import_asset(raw)
     for o in objs:
         if o.parent is None:
@@ -125,11 +133,13 @@ def place(raw: str, x: float = 0.0) -> list[Any]:
 
 
 def render(png: str, tier: str) -> None:
+    """Render the current scene to png at the given fast-preview tier."""
     fast_preview.apply_fast_preview(bpy.context.scene, tier, threads=3)
     fast_preview.timed_render(bpy.context.scene, png, tier)
 
 
 def renders(work: str, out: str, tier: str) -> list[str]:
+    """Render the standard review views of the plant; returns the PNG paths."""
     os.makedirs(out, exist_ok=True)
     pngs: list[str] = []
     scene_setup()
@@ -163,6 +173,7 @@ def renders(work: str, out: str, tier: str) -> list[str]:
 
 
 def appearance_vs_photo(work: str, out: str, ref: str, tier: str) -> dict[str, Any]:
+    """Render the front view and score its appearance against the reference photo."""
     scene_setup()
     objs = place(os.path.join(work, "plant_lod0.glb"))
     sc = bpy.context.scene

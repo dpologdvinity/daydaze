@@ -10,11 +10,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { specImportClosure } from "./select-tests.ts";
 
+/** Entry points whose import closure decides whether the suite is affected. */
 const ENTRY_FILES: readonly string[] = [
   "src/minigames/fixture.tsx",
   "e2e/minigames.spec.ts",
 ];
 
+/** Config and toolchain files that affect the suite without being imported by it. */
 const CONFIG_FILES = new Set([
   "minigames.html",
   "e2e/config/playwright.minigames.config.ts",

@@ -42,11 +42,13 @@ MODELS = [
 
 
 def bounds(objs):
+    """World-space (min, max) corners of the objects' bounding boxes."""
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
     return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
 
 
 def build(name, src, size, ratio, yaw):
+    """Import one downloaded model, scale to size, decimate by ratio, turn by yaw and export it."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, src + ".glb"))
     objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]

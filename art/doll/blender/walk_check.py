@@ -9,7 +9,9 @@ Per frame, from world joint positions (so bone axes and roll don't matter):
          (+ = knee forward of the hip), relative to the pelvis' own heading
   foot   ankle height above the clip's lowest ankle, in leg lengths (scale-free)
   heel   ankle height of the back foot at its highest, same unit
-Prints min/max/mean per clip and side, source row then baked row.
+Prints min/max/mean per clip and side, source row then baked row. Dev-only; run
+after build_doll.py (needs .cache/rig.blend) and with the Mixamo library in
+mixamo/. Defaults to walk-normal, walk-relaxed and walk-brisk.
 """
 
 import math
@@ -23,11 +25,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mocap  # noqa: E402  (main() is guarded; only its helpers are used)
 
 def joints(arm, f):
+    """World positions of every bone head at frame f, keyed by short name."""
     bpy.context.scene.frame_set(f)
     return {mocap.short(pb.name): arm.matrix_world @ pb.head for pb in arm.pose.bones}
 
 
 def angle(a, b):
+    """Angle between two vectors, degrees."""
     return math.degrees(a.angle(b))
 
 
@@ -62,15 +66,18 @@ def measure(arm, f0, f1):
 
 
 def stats(v):
+    """"min max mean" of a list, formatted in fixed-width columns."""
     return f"{min(v):6.1f} {max(v):6.1f} {sum(v) / len(v):6.1f}"
 
 
 def report(tag, cid, m):
+    """Prints one line per side of a measure() result."""
     for s, (k, t, z) in m.items():
         print(f"{cid:14s} {tag:6s} {s:5s} knee[min max mean] {stats(k)} | thigh {stats(t)} | ankle(leg) {min(z):.2f} {max(z):.2f}")
 
 
 def main():
+    """Bakes each named clip with mocap.py, then prints the source and baked rows."""
     ids = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["walk-normal", "walk-relaxed", "walk-brisk"]
     # bake in memory with mocap.py's own code (the shipped GLB is this, resampled
     # at 0.003 and meshopt-packed), then measure the action on the bare rig

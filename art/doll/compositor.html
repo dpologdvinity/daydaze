@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!--
+  Standalone page that stacks the 2D doll's transparent layers (bases/, modular/,
+  traits/transparent/) on template-doll-golden.png so a look can be judged by
+  eye. Open it straight from disk or any static server; no build step, no
+  network. Not used by the game (src/ never loads it). Part of art/doll/: the
+  folder README lists where the layer images come from.
+-->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -286,6 +293,8 @@
   </div>
 
   <script>
+    // Skin tone choices: the base images under bases/ plus the golden template.
+    // hex colors the fallback mannequin shapes shown when the template is missing.
     const SKIN_TONES = [
       { id: "base-golden-2d", name: "✨ 2D Doll Golden (Verified)", hex: "#f8c584", src: "./template-doll-golden.png" },
       { id: "base-porcelain", name: "Porcelain", hex: "#f8e2d4", src: "./bases/base-porcelain.png" },
@@ -298,6 +307,9 @@
       { id: "base-midnight", name: "Midnight", hex: "#351e13", src: "./bases/base-midnight.png" }
     ];
 
+    // Trait catalog by tab. An entry is {id, name, src}; hair entries may add
+    // backSrc, drawn behind the doll. "Aligned" entries under modular/ are
+    // pre-registered full-canvas layers; the others come from traits/transparent/.
     const TRAITS_DATA = {
       hair: [
         { 
@@ -441,9 +453,11 @@
       ]
     };
 
+    // The open tab, and the chosen trait per category (one per category).
     let activeTab = "hair";
     const selectedTraits = {};
 
+    // Shows a skin tone: swaps the template image and recolors the mannequin shapes.
     function updateSkin(tone) {
       document.getElementById("layer-template-doll").src = tone.src;
       document.getElementById("base-doll").style.backgroundColor = tone.hex;
@@ -451,6 +465,8 @@
       document.getElementById("base-chest").style.backgroundColor = tone.hex;
     }
 
+    // Selects a trait in its category (or deselects it when it is already chosen);
+    // hair also drives the separate back layer.
     function toggleTrait(category, trait) {
       const layerId = "layer-" + category;
       const img = document.getElementById(layerId);
@@ -487,6 +503,7 @@
       renderTab();
     }
 
+    // Removes whatever is chosen in a category.
     function clearCategory(category) {
       delete selectedTraits[category];
       const img = document.getElementById("layer-" + category);

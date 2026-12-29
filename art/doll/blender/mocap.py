@@ -81,6 +81,7 @@ import mocap_clips  # noqa: E402
 
 CLIPS = {cid: spec for pack in mocap_clips.PACK_ORDER for cid, spec in mocap_clips.PACKS[pack].items()}
 PACK_OF = {cid: pack for pack in mocap_clips.PACK_ORDER for cid in mocap_clips.PACKS[pack]}
+# Kinds baked as one held pose (two keys of the clip's middle frame).
 HELD = ("pose", "sit", "lay")
 # never: the game has no guns outside game zones and nothing gory
 BANNED = ("weapons/", "combat/", "death", "dying", "agony", "hit", "injur", "pain")
@@ -253,6 +254,7 @@ def locals_for(rig, tgt_rest, off, world_src, fix=None):
     return basis, world
 
 
+# Bones whose height decides how far a clip sits above or below the floor.
 FEET = ("LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase")
 
 
@@ -326,6 +328,7 @@ def walk_speed(src, f0, f1, k):
     return speeds[len(speeds) // 2] if speeds else 0.0
 
 
+# Where the Universal Animation Library is unzipped (README step 3, Quaternius CC0).
 UAL_DIR = os.environ.get("UAL_DIR", "/tmp")
 UAL_FILES = {
     "ual1": "ual1/Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
@@ -449,6 +452,8 @@ def open_source(rel):
 
 
 def import_clip(path):
+    """Imports an FBX; returns its armature and every object the import made
+    (so the caller can remove them all)."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
@@ -481,6 +486,10 @@ def ease_loop(rots, pos):
 
 
 def bake(rig, tgt_rest, cid, rel, kind):
+    """Retargets clip `cid` (source `rel`, kind from mocap_clips) onto `rig`:
+    keys every bone's rotation and the hips' location in a new action, and
+    returns the catalog row (id, kind, label, source, period, pack, and for
+    walks the ground speed). A held kind keeps two keys of the middle frame."""
     src, act, cleanup = open_source(rel)
     f0, f1 = (int(round(x)) for x in act.frame_range)
     src_rest = rest_of(src)
@@ -605,11 +614,16 @@ def bake(rig, tgt_rest, cid, rel, kind):
     return meta
 
 
+# clip id -> label, for the catalog
 CLIP_LABEL = {cid: spec[2] for cid, spec in CLIPS.items()}
+# Per-pack catalog rows (meta-<pack>.json), kept so write_catalog sees every
+# pack even when a run bakes only some.
 META_DIR = os.path.join(HERE, ".cache", "out")
 
 
 def export(rig, path):
+    """Writes the rig and its baked actions as an animation-only GLB (no
+    materials; one glTF animation per action)."""
     for ob in list(bpy.data.objects):
         ob.select_set(ob is rig)
     bpy.context.view_layer.objects.active = rig

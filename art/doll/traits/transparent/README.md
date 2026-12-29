@@ -1,0 +1,3 @@
+# art/doll/traits/transparent/
+
+The transparent PNG trait layers of the layered 2D doll, one subfolder per trait: `bangs/`, `blush/`, `clothes/`, `eyebrows/`, `eyeliner/`, `eyes/`, `eyeshadow/`, `freckles/`, `hair/` (the largest set), `jewelry/`, `lips/`, `piercings/` and `shoes/`, each with its own README. A few loose files here (`hair-blonde-fulani-braids.png`, `jewelry-gold-bamboo-hoops.png`, `eyeliner-winged-doll-lashes.png`) are single layers kept at the top level. All register to `../../template-doll-golden.png` and are stacked by `../../compositor.html`; nothing under `src/` loads them. Part of the [traits folder](../README.md).

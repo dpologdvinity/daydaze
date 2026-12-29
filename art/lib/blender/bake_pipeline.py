@@ -73,6 +73,7 @@ def write_png(path: str, rgba: np.ndarray, bits: int = 16) -> None:
 # Scene / bake plumbing
 # --------------------------------------------------------------------------
 def _configure_cycles(scene: Any, samples: int) -> None:
+    """Set Cycles to CPU with the given samples and denoising off (denoising smears baked maps)."""
     scene.render.engine = "CYCLES"
     cy = scene.cycles
     cy.device = "CPU"
@@ -271,6 +272,7 @@ def _emission_override(highs: Sequence[Any], input_name: str) -> Iterator[None]:
 
 
 def _has_emission(highs: Sequence[Any]) -> bool:
+    """True when any high-poly material has a non-black emission, so the bake needs an emission pass."""
     for o in highs:
         for slot in o.material_slots:
             mat = slot.material
@@ -301,6 +303,7 @@ def _emission_strength(highs: Sequence[Any]) -> float:
 # Low-poly material
 # --------------------------------------------------------------------------
 def _load(path: str, colorspace: str) -> Any:
+    """Load an image, tag its colorspace and pack it into the .blend so export can encode it."""
     img = bpy.data.images.load(path, check_existing=False)
     img.colorspace_settings.name = colorspace
     img.pack()  # survive save/reload and let the exporter encode it

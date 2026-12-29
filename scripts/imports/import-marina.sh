@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Convert Quaternius' Ships pack and optimize the marina's downloaded props.
+# Run from anywhere: bash scripts/imports/import-marina.sh (needs blender, curl, network).
+# Blender (art/marina/build_ships.py) writes the ships to /tmp/daydaze-marina; the
+# Poly Pizza yacht, crate and barrel are fetched there too; all are optimized into
+# public/models/marina/. Credits: docs/assets.md.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 blender --background --factory-startup --python-exit-code 1 --python art/marina/build_ships.py

@@ -41,6 +41,7 @@ def _profile_mesh(name: str, pts: list[tuple[float, float]], width: float, taper
 
 
 def _boolean(target: bpy.types.Object, cutter: bpy.types.Object) -> None:
+    """Subtract cutter from target with an exact Boolean and apply it."""
     bpy.context.view_layer.objects.active = target
     m = target.modifiers.new("Cut", "BOOLEAN")
     m.operation, m.solver, m.object = "DIFFERENCE", "EXACT", cutter

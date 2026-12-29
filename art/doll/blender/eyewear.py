@@ -23,6 +23,7 @@ import numpy as np
 
 import proxies
 
+# pack -> style -> [proxy folder, optional decimate ratio, optional mode flag]
 SPEC = Path(__file__).resolve().parent / "src" / "eyewear.json"
 # a face is lens when the texture at its UV center is more see-through than
 # this (the packs' lens paint is 10-70% opaque, their frames fully)
@@ -51,14 +52,15 @@ def texture_alpha(folder, color=False):
     w, h = image.size
     pixels = np.array(image.pixels[:], dtype=np.float32).reshape(h, w, 4)
     # These two sources paint their frames green or blue and their lenses
-    # neutral grey. Their alpha channels do not distinguish the two parts.
+    # neutral gray. Their alpha channels do not distinguish the two parts.
     alpha = (np.ptp(pixels[..., :3], axis=2) > 0.08).astype(np.float32) if color else pixels[..., 3]
     bpy.data.images.remove(image)
     return alpha
 
 
 def islands(ob):
-    """Each face's connected piece of the mesh (faces sharing a vertex)."""
+    """One entry per polygon: the union-find root vertex of the connected
+    piece it belongs to (faces sharing a vertex are one piece)."""
     parent = list(range(len(ob.data.vertices)))
 
     def root(i):

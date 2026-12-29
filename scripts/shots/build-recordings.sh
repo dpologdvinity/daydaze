@@ -6,6 +6,7 @@
 set -euo pipefail
 SRC="${SRC:-/tmp/fs}"
 OUT="$(dirname "$0")/../../public/audio"
+# Path of the original recording for a Freesound ID: a .wav if fetched, else the preview .ogg.
 source_file() { # prefer the original recording when available
   if [[ -f "$SRC/$1.wav" ]]; then
     printf "%s\n" "$SRC/$1.wav"
@@ -21,6 +22,7 @@ mkf() { # id source kbps filter [ffmpeg input options...]
   local id="$1" src="$2" kbps="$3" filter="$4"; shift 4
   ffmpeg -v error -y "$@" -i "$(source_file "$src")" -map 0:a:0 -af "$filter" -ac 1 -c:a libopus -b:a "${kbps}k" "$OUT/$id.ogg"
 }
+# Footsteps, vehicles, animals, water; `mkf` entries trim or filter (ffmpeg -ss/-t, fades, gain).
 mk   step-pavement 690006 24
 mkf  step-wood     405115 24 "afade=t=out:st=0.3:d=0.15" -ss 0.22 -t 0.45
 mk   step-sand     778568 24

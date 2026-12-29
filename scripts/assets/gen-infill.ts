@@ -12,6 +12,7 @@ import {
   renderInfill,
 } from "../../src/game/city/buildings/infill.ts";
 
+// The generated file; prettier then formats it so diffs stay stable.
 const out = new URL(
   "../../src/game/city/buildings/infill.generated.ts",
   import.meta.url,

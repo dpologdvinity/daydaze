@@ -248,6 +248,7 @@ class Offline(unittest.TestCase):
 
 
 def _sf(uid: str, name: str, label: str, faces: int = 1000, tags: tuple[str, ...] = ()) -> dict:
+    """Canned Sketchfab search hit (uid, name, license label, face count, tags) for the parser tests."""
     return {"uid": uid, "name": name, "isDownloadable": True, "faceCount": faces, "viewerUrl": f"https://sketchfab.com/3d-models/{uid}",
             "license": {"label": label}, "user": {"displayName": "Ann | Co"}, "tags": [{"name": t} for t in tags],
             "thumbnails": {"images": [{"url": "https://media.sketchfab.com/a-small.jpg", "width": 64},
@@ -556,6 +557,7 @@ class Hardening(unittest.TestCase):
 
 
 def _online() -> bool:
+    """True when the Poly Haven API answers within 8 seconds."""
     try:
         urllib.request.urlopen(urllib.request.Request("https://api.polyhaven.com/", headers={"User-Agent": acquire.UA}), timeout=8)
         return True

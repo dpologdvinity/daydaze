@@ -1,4 +1,11 @@
-"""Validate selected refit styles against the actual Blender-side registry."""
+"""Validate selected refit styles against the actual Blender-side registry.
+
+Run by .github/workflows/hair-bake.yml before baking, from the repo root:
+    HAIR_STYLES=a,b HAIR_SOURCES=src-a,src-b python3 -I scripts/hair-bake/preflight.py
+It imports art/doll/blender/refit_hair.py and rejects styles that are unknown,
+reduce near geometry, drop the original maps, or whose source folders do not
+match the selected styles exactly.
+"""
 import math
 import os
 import sys
@@ -21,6 +28,7 @@ def check(styles, sources, registry, full):
 
 
 def main():
+    """Read HAIR_STYLES and HAIR_SOURCES from the environment and check them."""
     sys.path.insert(0, os.path.join(os.getcwd(), "art/doll/blender"))
     import refit_hair  # noqa: PLC0415
 

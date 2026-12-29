@@ -45,6 +45,7 @@ OPTIMIZE: dict[str, list[str]] = {
     "ctable": ["--length", "1.1", "--long-axis", "any", "--atlas", "512"],
     "shelf": ["--height", "1.9", "--atlas", "512"],
 }
+# Wikimedia Commons interior photo used for the appearance check (never committed).
 REF_TITLE = "File:Modern living room with stylish furniture and a view of the outdoors in a cozy apartment setting.jpg"
 EARLIER = {
     "chair": "/tmp/benchmark/chair/work/chair.opt.glb",

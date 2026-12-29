@@ -13,6 +13,7 @@ import struct
 import subprocess
 import sys
 
+# RAW is the folder convert_dream_landmarks.py wrote; DEST is where the compressed GLBs ship.
 ROOT = Path(__file__).resolve().parents[2]
 RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/dream-landmarks")
 DEST = ROOT / "public/models/city-dream"

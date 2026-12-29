@@ -39,7 +39,9 @@ import export_pipeline as ep  # noqa: E402
 import kitbash  # noqa: E402
 import optimize_model  # noqa: E402
 
+# Longest side of the shipped burger in meters (12 cm).
 LENGTH_M = 0.12
+# Fixed seed so the sear and char pattern is identical on every run.
 RNG_SEED = 7
 
 
@@ -78,12 +80,14 @@ def smooth_noise(shape: tuple[int, int], rng: np.random.Generator, cells: int) -
 
 
 def read(img: bpy.types.Image) -> np.ndarray:
+    """Read an image into a float32 (h, w, 4) array."""
     a = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
     img.pixels.foreach_get(a)
     return a.reshape(img.size[1], img.size[0], 4)
 
 
 def write(img: bpy.types.Image, a: np.ndarray) -> None:
+    """Write a float32 (h, w, 4) array back into an image."""
     img.pixels.foreach_set(a.astype(np.float32).ravel())
     img.update()
 
@@ -129,6 +133,7 @@ def polish(imgs: dict[str, bpy.types.Image]) -> dict[str, Any]:
 
 
 def stage_polish(dl: Path, out: Path) -> None:
+    """Polish stage: import the downloaded burger, normalize it and clean its textures."""
     kitbash.clean_scene()
     objs = kitbash.import_asset(dl / "scene.gltf")
     kitbash.normalize(objs, length_m=LENGTH_M, long_axis="any")
@@ -173,6 +178,7 @@ def stage_finish(out: Path) -> None:
 
 
 def main() -> None:
+    """Entry point: `--stage polish|finish` with --dl (download dir) and --out."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=("polish", "finish"), required=True)
     ap.add_argument("--dl")
