@@ -9841,7 +9841,12 @@ export const CREDITS: readonly {
   },
 ];
 
-/** Credits for assets available in the active content tier. */
+/**
+ * Credits for assets available at `tier`. Adult-only entries are all 18+
+ * substance or lingerie content, so the `drugs` feature is the gate: below the
+ * adult tier they are filtered out, keeping the credits screen in step with
+ * what a teen player can see.
+ */
 export function creditsFor(tier: ContentTier): typeof CREDITS {
   if (allows(tier, "drugs")) return CREDITS;
   return CREDITS.map((group) => ({
