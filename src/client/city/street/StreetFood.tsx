@@ -1,7 +1,7 @@
 // Downloaded street-food models: instanced carts, pooled truck motion,
 // nearby vendors. Timers own UI/audio; the frame callback only mutates meshes.
 import { Html, useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import {
@@ -78,6 +78,7 @@ function ImportedHotdog({
 }
 
 export function StreetFood({ player }: { player: Player }) {
+  const canvas = useThree((s) => s.gl.domElement);
   const assets = useGLTF([
     "/models/vendors/truck.glb",
     "/models/vendors/cart.glb",
@@ -129,21 +130,25 @@ export function StreetFood({ player }: { player: Player }) {
       ICE_CREAM_ROUTE.at(t, pose);
       const at: [number, number] = [player.pos.x, player.pos.z];
       const hour = cityHour();
+      const day = new Date().getDay();
       let near: FoodKind | null = canOrderFood(
         "ice-cream",
         at,
         pose,
         walkingForFood(),
-        0,
+        day,
         hour,
       )
         ? "ice-cream"
         : null;
-      const vendors = visibleFoodVendors(at, 0, hour);
+      const vendors = visibleFoodVendors(at, day, hour);
       const nearby = visibleFoodVendors(at);
       for (let i = 0; i < FOOD_CARTS.length; i++) {
         const c = FOOD_CARTS[i];
-        if (!near && canOrderFood(c.kind, at, pose, walkingForFood(), 0, hour))
+        if (
+          !near &&
+          canOrderFood(c.kind, at, pose, walkingForFood(), day, hour)
+        )
           near = c.kind;
       }
       const stop = serviceIsOpen("ice-cream") ? pose.stop : -1;
@@ -232,13 +237,10 @@ export function StreetFood({ player }: { player: Player }) {
     }
   }, [parts, scratch]);
   useEffect(() => {
-    const canvas = document.querySelector("canvas");
-    if (canvas) {
-      canvas.dataset.iceCreamStop = String(state.stop);
-      canvas.dataset.foodNear = state.near ?? "";
-      canvas.dataset.foodVendors = String(state.vendors);
-    }
-  }, [state.stop, state.near, state.vendors]);
+    canvas.dataset.iceCreamStop = String(state.stop);
+    canvas.dataset.foodNear = state.near ?? "";
+    canvas.dataset.foodVendors = String(state.vendors);
+  }, [canvas, state.stop, state.near, state.vendors]);
   return (
     <>
       <group ref={truck}>
