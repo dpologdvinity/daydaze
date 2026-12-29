@@ -16,8 +16,9 @@ export const NEED_PECKISH = 0.6;
 const SLOW_FROM = 0.6;
 /** Walk-speed multiplier at a need of 1 (10 percent slower). */
 const SLOWEST_PACE = 0.9;
-// Seconds for a need to climb from 0 to 1 on its own, and the extra seconds
-// at full weed (the weed share scales with how high she is).
+// Seconds for a need to climb from 0 to 1 on its own. The last two are how
+// long the weed effect alone would take to do it at full high; the effect's
+// rate scales with how high she is.
 const HUNGER_SECONDS = 1800;
 const THIRST_SECONDS = 1200;
 const MUNCHIES_SECONDS = 120;

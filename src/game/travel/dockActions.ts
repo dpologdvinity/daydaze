@@ -7,8 +7,8 @@
 /** One contextual action: a stable id and where it ranks (lower is first). */
 export type DockAction = { readonly id: string; readonly priority: number };
 
-/** The primary action (the lowest priority number; ties keep the order given)
- * and the others in priority order. */
+/** The primary action (the lowest priority number; ties keep the order given),
+ * or null when there are none, and the others in priority order. */
 export function splitActions<T extends DockAction>(
   actions: readonly T[],
 ): { primary: T | null; more: T[] } {
