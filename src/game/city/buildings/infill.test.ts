@@ -191,3 +191,25 @@ test("a thin largest free strip does not hide a smaller gap that still fits", ()
   assert.equal(rects.length, 1, JSON.stringify(rects));
   assert.ok(rects[0].x0 >= 28 && rects[0].x1 <= 40 && rects[0].z0 >= 38);
 });
+
+test("a thin strip does not use up the cells of a gap that touches it", () => {
+  // a 6 x 100 m strip with a 12 x 12 m pocket at its south end (x 0..12,
+  // z 38..50): taking the strip whole would leave the pocket 6 m wide
+  const box = (x0: number, z0: number, x1: number, z1: number): Vec2[] => [
+    [x0, z0],
+    [x1, z0],
+    [x1, z1],
+    [x0, z1],
+  ];
+  const rects = freeRects({
+    surfaces: [],
+    solids: [box(8, -50, 60, 37), box(13, 37, 60, 50)],
+    buildings: [],
+    bounds: { x0: 0, z0: -50, x1: 60, z1: 50 },
+    neighborhoodAt: () => "downtown",
+  });
+  assert.equal(rects.length, 1, JSON.stringify(rects));
+  const [r] = rects;
+  assert.ok(r.x1 - r.x0 >= 8 && r.z1 - r.z0 >= 8, JSON.stringify(r));
+  assert.ok(r.z0 >= 38 && r.x1 <= 12);
+});
