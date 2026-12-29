@@ -68,6 +68,7 @@ HAIRLINE = (
 
 
 def _vertex_normals(verts, faces):
+    """Area-weighted smooth normals per vertex of a tri/quad mesh (unit length)."""
     nrm = np.zeros_like(verts)
     for f in faces:
         p = verts[f]
@@ -79,10 +80,13 @@ def _vertex_normals(verts, faces):
 
 
 def _triangles(faces):
+    """Splits quads into two triangles; triangles pass through unchanged."""
     return [t for f in faces for t in ([f] if len(f) == 3 else [(f[0], f[1], f[2]), (f[0], f[2], f[3])])]
 
 
 def _barycentric(p, a, b, c):
+    """Barycentric weights of p in triangle abc, clipped to [0, 1] so a point
+    just off the triangle still takes valid (if unnormalized) weights."""
     v0, v1, v2 = b - a, c - a, p - a
     d00, d01, d11 = v0 @ v0, v0 @ v1, v1 @ v1
     d20, d21 = v2 @ v0, v2 @ v1
@@ -98,12 +102,15 @@ class Skin:
     barycentric weights) whose bone weights and shape keys it takes."""
 
     def __init__(self, ctx, faces):
+        # faces: base-mesh face index lists (the whole body or just the head)
         self.ctx = ctx
         self.tris = np.array(_triangles(faces))
         self.normals = _vertex_normals(ctx.PB, faces)
         self.bvh = BVHTree.FromPolygons([tuple(p) for p in ctx.PB], [tuple(t) for t in self.tris])
 
     def _at(self, loc, index):
+        """(point, unit smooth normal, base-mesh triangle, barycentric weights)
+        for a BVH hit at `loc` on triangle `index`."""
         tri = self.tris[index]
         loc = np.array(loc)
         bary = _barycentric(loc, *self.ctx.PB[tri])
@@ -111,10 +118,12 @@ class Skin:
         return loc, nrm / np.linalg.norm(nrm), tri, bary
 
     def nearest(self, p):
+        """The skin record nearest point p (see _at)."""
         loc, _, index, _ = self.bvh.find_nearest(Vector(p))
         return self._at(loc, index)
 
     def ray(self, origin, direction):
+        """The skin record where a ray first hits, or None when it misses."""
         loc, _, index, _ = self.bvh.ray_cast(Vector(origin), Vector(direction))
         return None if loc is None else self._at(loc, index)
 
@@ -131,7 +140,7 @@ class Scalp:
         up = pts[pts[:, 2] > eye_z]
         self.centre = np.array([0.0, (up[:, 1].max() + up[:, 1].min()) / 2, eye_z])
         # (t, phi) -> skin point and normal on a fine grid, for the metric
-        # the textures need (metres per unit t and per radian of phi)
+        # the textures need (meters per unit t and per radian of phi)
         self.T = np.linspace(0, 1, 49)
         self.PHI = np.linspace(-np.pi, np.pi, 241)
         grid = [[self.hit(t, f)[0] for f in self.PHI] for t in self.T]
@@ -146,6 +155,8 @@ class Scalp:
         return np.radians(np.interp(deg, a, e))
 
     def direction(self, t, phi):
+        """Unit ray direction from the head center for map coordinates (t, phi):
+        elevation runs from straight up (t=0) to the hairline (t=1)."""
         e = np.pi / 2 - t * (np.pi / 2 - self.hairline(phi))
         return np.array([np.cos(e) * np.sin(phi), np.cos(e) * np.cos(phi), np.sin(e)])
 
@@ -157,7 +168,7 @@ class Scalp:
         return self.skin.ray(self.centre, d) or self.skin.nearest(self.centre + d * 0.11)
 
     def metric(self, t, phi):
-        """Metres per unit t and per radian of phi near (t, phi) (arrays)."""
+        """Meters per unit t and per radian of phi near (t, phi) (arrays)."""
         i = np.clip(np.round(np.asarray(t) * (len(self.T) - 1)).astype(int), 0, len(self.T) - 1)
         j = np.clip(np.round((np.asarray(phi) + np.pi) / (2 * np.pi) * (len(self.PHI) - 1)).astype(int), 0, len(self.PHI) - 1)
         return self.dt[i, j], self.dphi[i, j]
@@ -199,7 +210,7 @@ class Scalp:
 
     def cap(self, name, rings, segments, lift, t_max=1.0, atlas=(0.0, 0.0, 1.0), keep=None):
         """A grid over the scalp from the crown to t_max, `lift(t, phi)`
-        metres off the skin; returns the object and, per vertex, its skin
+        meters off the skin; returns the object and, per vertex, its skin
         triangle and barycentric weights (for attach). `atlas` (u0, v0,
         scale) puts its UV disk in a corner of a shared texture; `keep(t,
         phi)` drops the faces whose middle it rejects."""
@@ -281,7 +292,7 @@ def _noise(shape, scale, rng):
 
 
 # How the parts are laid: (stagger of every other row, in boxes; how far a
-# box's middle wanders, in boxes; chance a box merges into a neighbour or
+# box's middle wanders, in boxes; chance a box merges into a neighbor or
 # splits; every third box left out of a row, which turns the boxes'
 # Voronoi cells into triangles)
 PART_STYLES = {
@@ -294,9 +305,9 @@ PART_STYLES = {
 class Parts:
     """Parts over the scalp, laid the way a braider lays them but by hand:
     rows following the hairline out from the crown, each cut into boxes
-    about `size` metres wide, then every box's middle nudged and (for
+    about `size` meters wide, then every box's middle nudged and (for
     brick parts) a few boxes merged and a few split. The parts are the
-    lines halfway between neighbouring middles (a Voronoi diagram), so they
+    lines halfway between neighboring middles (a Voronoi diagram), so they
     come out uneven, not a grid. `style` is a PART_STYLES key."""
 
     def __init__(self, scalp, rows, size, seed, style="brick"):
@@ -325,7 +336,7 @@ class Parts:
         for t, f in seeds:
             roll = rng.random()
             if roll < change and t > 0.1:
-                # merged into a neighbour: one bigger box
+                # merged into a neighbor: one bigger box
                 continue
             keep.append((t, f))
             if roll > 1 - change * 0.7:
@@ -345,9 +356,9 @@ class Parts:
         return self.seeds
 
     def texel_parts(self, pts):
-        """For texel points (n, 3) on the scalp: the distance (metres) to the
+        """For texel points (n, 3) on the scalp: the distance (meters) to the
         nearest part line, and the offset to its box's middle in that
-        middle's own frame (two coordinates, metres)."""
+        middle's own frame (two coordinates, meters)."""
         dist = np.empty(len(pts))
         near = np.empty(len(pts), int)
         for c in range(0, len(pts), 8192):
@@ -386,12 +397,12 @@ def braid_cap_texture(parts, size=1024, seed=4):
     fine = 0.5 + 0.5 * np.sin(ang * 70 + streak * 9)
     # in the braids' shade: darker than the braids over it
     g = 0.5 + 0.18 * fine * np.clip(r / 0.004, 0, 1)
-    # the parts: a crease about a millimetre wide, its edge broken by
+    # the parts: a crease about a millimeter wide, its edge broken by
     # stray hairs, darkest in the middle
     crease = 0.0005 + 0.0002 * (_noise((size, size), 3, rng) - 0.5)
     k = np.clip(dist / crease, 0, 1)
     g *= 0.3 + 0.7 * k * k * (3 - 2 * k)
-    # the hairline: baby hairs, a ragged fade over the last few millimetres
+    # the hairline: baby hairs, a ragged fade over the last few millimeters
     t_len = parts.scalp.metric(np.clip(t, 0, 1), phi)[0]
     to_line = (1 - t) * t_len
     ragged = 0.0015 + 0.002 * _noise((size, size), 6, rng)
@@ -402,7 +413,7 @@ def braid_cap_texture(parts, size=1024, seed=4):
 
 class Drape:
     """Moves points along a braid out of the head and body: at least
-    `margin` metres off the skin (exactly that, where the braid lies on the
+    `margin` meters off the skin (exactly that, where the braid lies on the
     head), out to the side of the face rather than over it."""
 
     def __init__(self, ctx, scalp):
@@ -433,7 +444,7 @@ class Drape:
     def past_shoulder(self, p, front, margin, spread=0.0):
         """Where a braid leaving the head at p should cross the top of the
         shoulder: a little below it, `margin` behind the back (or in front
-        of the chest) at the same side, `spread` metres further out."""
+        of the chest) at the same side, `spread` meters further out."""
         z = self.ctx.JB["lArm"][2] - 0.05
         side = np.sign(p[0]) if abs(p[0]) > 1e-4 else 1.0
         # (in front the throat stays clear; down the back they close ranks)
@@ -444,6 +455,8 @@ class Drape:
         return np.array([x, y, z])
 
     def __call__(self, p, margin, hug=False):
+        """Moves p clear of the face and at least `margin` off the skin (exactly
+        that when `hug`); returns (point, (triangle, weights, normal))."""
         # keep the face clear: below the brow and in front of the cheeks,
         # a braid moves out to the side of it
         half = 0.082 + margin
@@ -493,7 +506,7 @@ def braid_path(drape, root, normal, comb, length, layer, front, rng):
         s += step
         # over the top of the head a braid lies on it, held by its own
         # weight; past the skull's widest line it falls, bending into the
-        # fall over a few centimetres
+        # fall over a few centimeters
         on_skull = p[2] > drape.scalp.centre[2] + 0.01
         pull = 0.03 if on_skull else 0.2
         d = d * (1 - pull) + gravity * pull
@@ -516,7 +529,7 @@ def braid_path(drape, root, normal, comb, length, layer, front, rng):
                 to[2] *= 0.15
             d = d * 0.5 + to / max(np.linalg.norm(to), 1e-6) * 0.5
         d /= np.linalg.norm(d)
-        # lifts off the scalp onto its layer within the first few centimetres
+        # lifts off the scalp onto its layer within the first few centimeters
         margin = min(max(layer, 0.0045), 0.0035 + s * 0.08)
         # and eases out to its depth off the body over the shoulders
         margin = max(margin, margin_body * np.clip((shoulder_z + 0.16 - p[2]) / 0.08, 0, 1))
@@ -553,7 +566,7 @@ def braid_path(drape, root, normal, comb, length, layer, front, rng):
 def simplify(pts, tolerance, keep_first=6):
     """Indices of a polyline's points to keep: the first few (the root's
     bend, where the braid leaves the scalp) and, between each pair of those
-    kept, any whose removal would move the line more than `tolerance` metres
+    kept, any whose removal would move the line more than `tolerance` meters
     from the segment that replaces it (Douglas-Peucker)."""
     keep = {0, len(pts) - 1, *range(0, min(keep_first, len(pts)), keep_first // 2)}
 
@@ -601,11 +614,11 @@ def braid_strips():
     return img, meta
 
 
-# Braid sizes: (part size, braid width), metres
+# Braid sizes: (part size, braid width), meters
 SIZES = {"small": (0.018, 0.0105), "medium": (0.025, 0.0145), "jumbo": (0.034, 0.02)}
 
 # The braid variants: one row each. size: SIZES; length: root to tip,
-# metres; parts: PART_STYLES; worn: down, pony (a high ponytail), bun (a top
+# meters; parts: PART_STYLES; worn: down, pony (a high ponytail), bun (a top
 # bun), half (the top half up in a ponytail, the rest down); lock: the
 # atlas column (plait or twist); ends: plain, or curls (goddess braids: the
 # ends and a few loose locks through them curl).
@@ -841,14 +854,15 @@ def braid_style(ctx, v, rows=8, seed=11):
     return [near, lo]
 
 
-# triangles a near hair model may have (the far ones about a fifth)
+# Triangles a near hair model may have (the far ones about a fifth); braid_style
+# simplifies its ribbons step by step until the model fits, else raises.
 BUDGET = 16000
 
 
 def braid_ribbons(ctx, name, paths, centre, ribbon, locks, tolerance, ridged):
     """Ribbons along braid paths (dicts: pts, under, arc, v0, lock, s0 and
     s1 the stretch of the path, pony the arc length past which it swings,
-    scale its width): each simplified to `tolerance` metres, tapered at the
+    scale its width): each simplified to `tolerance` meters, tapered at the
     root (knotless) and the tip, ridged (a crest down the middle, four
     triangles a step) or flat (two), textured with its lock's atlas column.
     Returns the object, each vertex's skin triangle and barycentric weights,
@@ -956,9 +970,9 @@ def _cells(shape, cell, rng):
     return np.clip(1 - best / cell, 0, 1)
 
 
-# Fade heights: where the hair reaches full thickness, metres up the scalp
+# Fade heights: where the hair reaches full thickness, meters up the scalp
 # from the hairline, by azimuth (degrees from the back of the head), and
-# over how many metres below that it thins out; `bald` metres at the
+# over how many meters below that it thins out; `bald` meters at the
 # bottom are bare skin. A burst fades round the ear only; a drop dips
 # behind the ear toward the nape.
 FADE_KINDS = {
@@ -970,7 +984,7 @@ FADE_KINDS = {
     "burst": dict(line=((0, 0.0), (35, 0.0), (60, 0.05), (90, 0.075), (120, 0.05), (140, 0.03), (180, 0.03)), band=0.04, bald=0.006),
 }
 
-# Tops: hair length on top (metres), the coil clumps' size (texels of a
+# Tops: hair length on top (meters), the coil clumps' size (texels of a
 # 512 px layer; 0 for straight hair brushed down). waves: 360 waves, ridges
 # rippling out from the crown.
 TOPS = {
@@ -1002,6 +1016,7 @@ class Fade:
     and length over the scalp map, and the lined-up front edge."""
 
     def __init__(self, scalp, v):
+        # v: one FADES row; line_at(phi) interpolates its fade-height line
         self.scalp, self.v = scalp, v
         self.kind = FADE_KINDS[v["fade"]]
         self.top = TOPS[v["top"]]
@@ -1009,7 +1024,7 @@ class Fade:
         self.line_at = lambda phi: np.interp(np.degrees(np.abs(phi)), a, h)
 
     def height(self, t, phi):
-        """Metres up from the hairline, along the scalp."""
+        """Meters up from the hairline, along the scalp."""
         return (1 - np.asarray(t)) * self.scalp.metric(np.clip(t, 0, 1), phi)[0]
 
     def sides(self, phi):
@@ -1026,7 +1041,7 @@ class Fade:
         return 1 - self.sides(phi) * (1 - f * f * (3 - 2 * f))
 
     def length(self, t, phi):
-        """Hair length (metres): the top's, rising out of the fade; shorter
+        """Hair length (meters): the top's, rising out of the fade; shorter
         (brushed down) for the last 1.5 cm to the front edge, so the edge is
         a line on the skin, not the rim of a helmet."""
         h = self.height(t, phi)
@@ -1040,7 +1055,7 @@ class Fade:
 
     def edge(self, t, phi, rng):
         """The lined-up front edge, 0 (skin) to 1 (hair): set back a few
-        millimetres from the scalp map's hairline, straighter across the
+        millimeters from the scalp map's hairline, straighter across the
         forehead, with a sharp corner cut into each temple (a barber's
         line-up) and a slightly irregular, soft run of short hairs along it."""
         a = np.degrees(np.abs(phi))
@@ -1063,7 +1078,7 @@ class Fade:
         return 1 - front * (1 - np.clip((h - back) / 0.0012, 0, 1))
 
     def shaved(self, t, phi):
-        """Distance (metres) to the nearest shaved line, a hard part or a
+        """Distance (meters) to the nearest shaved line, a hard part or a
         design (inf without any)."""
         lines = []
         if self.v.get("part"):
@@ -1099,8 +1114,8 @@ LAYERS = (0.0, 0.7, 0.86, 1.0)
 
 
 def layer_lift(length, k):
-    """How far (metres) layer k stands off the scalp where the hair is
-    `length` long: the core and fuzz sit in the last few millimetres of
+    """How far (meters) layer k stands off the scalp where the hair is
+    `length` long: the core and fuzz sit in the last few millimeters of
     long hair (a solid block with a soft skin, never stacked slices), and
     at LAYERS' fractions of short hair."""
     if k == 0:
@@ -1144,7 +1159,7 @@ def fade_texture(fade, size=1024, seed=21):
     inside = t <= 1.0
     long = fade.length(t, phi)
     short = 1 - np.clip(long / top["length"], 0, 1)
-    # a shaved line: bare skin a millimetre and a half wide, and the hair
+    # a shaved line: bare skin a millimeter and a half wide, and the hair
     # cleared a little wider so it reads as a groove
     bare = shaved < 0.00075
     groove = shaved < 0.002

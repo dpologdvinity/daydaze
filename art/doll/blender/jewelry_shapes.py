@@ -2,7 +2,12 @@
 their material roles, frames to place them by, and the primitives jewelry is
 made of: rings, tubes, beads, faceted stones, discs and beveled outlines
 (hearts, stars, crescents, plates). Pure numpy apart from the Blender object
-and materials a finished mesh becomes."""
+and materials a finished mesh becomes.
+
+Imported by jewelry.py, accessories.py and hair_pieces.py inside headless
+Blender; not run on its own. All sizes are meters. Every primitive returns
+(vertices, faces[, uvs]) as numpy arrays and Python lists, ready for Mesh.add.
+"""
 
 import math
 
@@ -12,6 +17,8 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
+# Material roles a face can take, in material-slot order. The client swaps each
+# role's material for the player's chosen metal, stone, fabric color and so on.
 ROLES = ("metal", "stone", "pearl", "velvet", "dial", "dark", "fabric")
 # look colors for the previews and other glTF viewers; the client swaps them
 ROLE_COLORS = {
@@ -31,6 +38,9 @@ class Mesh:
     from primitives; pinned parts bind as one (Mesh.add)."""
 
     def __init__(self):
+        # parallel per-part lists: vertex arrays, per-vertex UVs and pin-group ids;
+        # per-face lists: faces, role indexes and flat-shading flags; pins holds
+        # the skin points rigid groups bind to (group -1 means no pin)
         self.v = []
         self.f = []
         self.role = []
@@ -71,9 +81,12 @@ class Mesh:
 
     @property
     def verts(self):
+        """All parts' vertices as one (n, 3) array (empty when there are none)."""
         return np.concatenate(self.v) if self.v else np.zeros((0, 3))
 
     def obj(self, ctx, name):
+        """Builds the Blender object `name` via ctx.new_object: one material slot
+        per role, per-face roles and shading, and the UVs set per loop."""
         ob = ctx.new_object(name, self.verts, self.f)
         for role in ROLES:
             ob.data.materials.append(role_material(role))
@@ -97,6 +110,8 @@ class Mesh:
 
 
 def role_material(role):
+    """The Principled material named for a role (created once, reused). Only
+    "metal" is fully metallic; roughness is a polished 0.2."""
     m = bpy.data.materials.get(role)
     if m is None:
         m = bpy.data.materials.new(role)
@@ -116,17 +131,19 @@ class Frame:
         self.m = np.stack([unit(x), unit(y), unit(z)], 1)
 
     def place(self, pts):
+        """Local points (n, 3) to Blender space."""
         return np.asarray(pts, dtype=float) @ self.m.T + self.o
 
     @staticmethod
     def of(origin, z, up):
-        """A frame whose z is `z` and whose y leans towards `up`."""
+        """A frame whose z is `z` and whose y leans toward `up`."""
         z = unit(z)
         x = unit(np.cross(up, z))
         return Frame(origin, x, np.cross(z, x), z)
 
 
 def unit(v):
+    """v scaled to length 1 (a zero vector stays near zero, not NaN)."""
     v = np.asarray(v, dtype=float)
     return v / max(np.linalg.norm(v), 1e-12)
 
@@ -190,6 +207,8 @@ def tube(path, r, sides=6, closed=True, twist=0.0):
 
 
 def sphere(r, seg=10, rings=6, sz=1.0):
+    """A UV sphere (poles on z) of `seg` segments and `rings` bands; `sz`
+    stretches it along z."""
     v = [[0, 0, -r * sz]]
     for i in range(1, rings):
         phi = math.pi * i / rings - math.pi / 2
@@ -224,6 +243,8 @@ def gem(r, facets=8, crown=0.35, pavilion=0.75):
 
 
 def cylinder(r, h, seg=16, sx=1.0, sy=1.0):
+    """A capped cylinder centered on the origin, axis along z, `h` tall;
+    sx and sy make its section an ellipse."""
     t = np.linspace(0, 2 * math.pi, seg, endpoint=False)
     ring = np.stack([r * sx * np.cos(t), r * sy * np.sin(t)], 1)
     v = np.vstack([np.c_[ring, np.full(seg, -h / 2)], np.c_[ring, np.full(seg, h / 2)], [[0, 0, -h / 2], [0, 0, h / 2]]])
@@ -235,7 +256,7 @@ def cylinder(r, h, seg=16, sx=1.0, sy=1.0):
 
 def slab(outline, thickness, bevel=None):
     """A flat shape cut from `outline` (2D, counter-clockwise) with rounded
-    edges, lying in the xy plane, its faces towards +z and -z."""
+    edges, lying in the xy plane, its faces toward +z and -z."""
     outline = np.asarray(outline, dtype=float)
     bevel = thickness * 0.35 if bevel is None else bevel
     n = len(outline)
@@ -257,6 +278,8 @@ def slab(outline, thickness, bevel=None):
 
 
 def heart_outline(size, n=28):
+    """A 2D heart (the classic parametric curve), `size` wide, point down,
+    counter-clockwise."""
     t = np.linspace(0, 2 * math.pi, n, endpoint=False)
     x = 16 * np.sin(t) ** 3
     y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
@@ -265,6 +288,8 @@ def heart_outline(size, n=28):
 
 
 def star_outline(size, points=5, inner=0.45):
+    """A 2D star, one tip up, `size` tip to tip; inner vertices sit at `inner`
+    times the outer radius."""
     t = np.linspace(0, 2 * math.pi, points * 2, endpoint=False) + math.pi / 2
     r = np.where(np.arange(points * 2) % 2 == 0, size / 2, size / 2 * inner)
     return np.stack([r * np.cos(t), r * np.sin(t)], 1)
@@ -279,6 +304,7 @@ def moon_outline(size, n=24):
 
 
 def rounded_rect(w, h, r, n=4):
+    """A 2D rectangle with corner radius r, `n` segments per corner."""
     pts = []
     for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
         for k in range(n + 1):
@@ -288,6 +314,7 @@ def rounded_rect(w, h, r, n=4):
 
 
 def ellipse_outline(w, h, n=24):
+    """A 2D ellipse of width w and height h, counter-clockwise."""
     t = np.linspace(0, 2 * math.pi, n, endpoint=False)
     return np.stack([w / 2 * np.cos(t), h / 2 * np.sin(t)], 1)
 

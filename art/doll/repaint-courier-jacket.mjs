@@ -1,3 +1,4 @@
+// Dev one-off (Node, sharp). Part of the doll asset pipeline, after the Blender build.
 // Repaint the existing fitted bomber for the exclusive courier reward.
 // Run from the repository root; the four GLBs keep their original rigs,
 // weights, morphs and texture coordinates. The Blender recipe uses the same

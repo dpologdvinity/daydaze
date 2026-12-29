@@ -14,6 +14,7 @@ import sys
 import bpy
 from mathutils import Vector
 
+# One-shot dev tool: runs at module level, no functions.
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index("--") + 1 :]
 rel, prefix = args[0], args[1]
@@ -53,9 +54,10 @@ for i in range(count):
     me.from_pydata(verts, edges, [])
     stick = bpy.data.objects.new("stick", me)
     sc.collection.objects.link(stick)
+    # a Skin modifier thickens the edge graph into visible tubes
     skin = stick.modifiers.new("skin", "SKIN")
     for v in me.skin_vertices[0].data:
         v.radius = (0.025, 0.025)
-    arm.hide_render = True
+    arm.hide_render = True  # draw the stick figure, not the FBX armature
     sc.render.filepath = f"{prefix}_{i}.png"
     bpy.ops.render.render(write_still=True)

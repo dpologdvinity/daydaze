@@ -3,6 +3,11 @@
     blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/preview.py -- face out.png
 Views: face, profile, head, headback, head3q, chest, feet, body, back, side, eye,
 eyeside, eye3q.
+
+Options after the output path (key=value): sex=m (the man), show=Hair_waves,
+Bottom_flares (parts to import), res, samples, and any shape key name to set
+it (for example blink=1). Renders with Cycles on the CPU, so a view takes a
+few seconds. A flat script; reads the raw build in .cache/out.
 """
 
 import math
@@ -29,12 +34,17 @@ for part in filter(None, keys.get("show", "").split(",")):
 for ob in bpy.data.objects:
     if ob.type == "MESH" and ob.data.shape_keys:
         for kb in ob.data.shape_keys.key_blocks:
+            # (tuck_ keys predate the cover masks of doll_outfits.py; no current
+            # garment has one, so this only matters for old exports)
             shown = {"tuck_" + n.split("_", 1)[1] for n in keys.get("show", "").split(",") if n}
             if kb.name.startswith("tuck_"):
                 kb.value = 1.0 if kb.name in shown else 0.0
             if kb.name in keys:
                 kb.value = float(keys[kb.name])
 
+# Material-name prefix -> base color override for the preview. (The camera
+# view entries that follow are leftovers that match no material, so they do
+# nothing; the real views are in VIEWS below.)
 skin = {
     "skin": (0.78, 0.55, 0.42, 1),
     "lashes": (0.02, 0.01, 0.01, 1),
