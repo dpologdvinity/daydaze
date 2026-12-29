@@ -1,6 +1,8 @@
 """Validate a hair-bake request and stage checksum-verified Sketchfab sources.
 
-Library for .github/workflows/hair-bake.yml (tests: test_validate.py). `names`
+Also a CLI for .github/workflows/hair-bake.yml (tests: test_validate.py): `main` reads
+HAIR_STYLES, HAIR_SOURCES, HAIR_SEX, SOURCE_ARCHIVE and HAIR_DOWNLOADS from the
+environment (`--inputs-only` validates without staging). `names`
 parses the untrusted style and source lists; `stage` copies each Sketchfab source
 folder out of the checked-out `original-assets` archive only after every file
 matches hair/SHA256SUMS and the license is CC-BY 4.0 or CC0.
@@ -56,6 +58,8 @@ def stage(archive, destination, folders):
 
 
 def main():
+    """Validate the workflow inputs from the environment, then stage the sources."""
+    """Validate the workflow inputs from the environment, then stage the sources."""
     names(os.environ["HAIR_STYLES"])
     folders = names(os.environ["HAIR_SOURCES"], re.compile(r"[a-z0-9][a-z0-9-]*\Z"))
     if os.environ["HAIR_SEX"] not in ("female", "male", "both"):

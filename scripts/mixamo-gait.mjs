@@ -10,15 +10,18 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 
+// Sample the first clip at 30 fps and record, per frame, the knee flex and thigh pitch.
 const buf = readFileSync(process.argv[2]);
 const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 const root = new FBXLoader().parse(ab, "");
 const clip = root.animations[0];
 const mixer = new THREE.AnimationMixer(root);
 mixer.clipAction(clip).play();
+/** A Mixamo bone by short name, with or without the colon in the prefix. */
 const bone = (n) =>
   root.getObjectByName("mixamorig" + n) ??
   root.getObjectByName("mixamorig:" + n);
+/** World position of a bone. */
 const p = (n) => bone(n).getWorldPosition(new THREE.Vector3());
 const out = [];
 const n = Math.round(clip.duration * 30);
@@ -37,6 +40,7 @@ for (let i = 0; i <= n; i += 1) {
 }
 const k = out.map((r) => r[1]),
   t = out.map((r) => r[2]);
+// Toe-off: the frame where the thigh is furthest back (smallest pitch).
 const toeOff = out.reduce((m, r) => (r[2] < m[2] ? r : m));
 console.log(
   process.argv[2].split("/").pop(),

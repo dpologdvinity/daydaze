@@ -7,6 +7,13 @@
 # on the untextured skin and eyes, which the client paints at runtime.
 # Each part first loses the shape keys that don't move it (pruneMorphs.ts):
 # optimize would otherwise store them as arrays of zeros.
+#
+# Run: bash scripts/optimize-doll.sh (after build_doll.py / mocap.py). Env:
+#   DOLL_OUT      Blender output folder to read (default art/doll/blender/.cache/out)
+#   DOLL_OPT_OUT  folder to write (default public/models/doll)
+#   ONLY          extended regex, anchored at the start, of part names to rebuild
+#   HAIR_ONLY, OUTFIT_ONLY  set by partial builds: skip the "body.glb exists" check
+#   GLTF_TRANSFORM  path of a gltf-transform 4.5.1 binary (else found or fetched)
 set -euo pipefail
 # DOLL_OUT: where build_doll.py wrote them, when not the default
 IN="${DOLL_OUT:-$(dirname "$0")/../art/doll/blender/.cache/out}"
@@ -46,7 +53,7 @@ if [[ -z "${GLTF_TRANSFORM:-}" ]]; then
 fi
 GLTF_TRANSFORM="${GLTF_TRANSFORM:-$(npx -y -p @gltf-transform/cli@4.5.1 which gltf-transform)}"
 matched=0
-# ONLY="hair-locs*" rebuilds just the parts that match (default: every part)
+# Main loop over every Blender part; ONLY (see above) filters it.
 for src in "${files[@]}"; do
   name="$(basename "$src" .glb)"
   # ONLY='hair-(buzz|edges)' rebuilds just the parts whose names match

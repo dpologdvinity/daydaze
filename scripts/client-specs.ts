@@ -15,6 +15,7 @@ export const CLIENT_SPECS = [
   "venues.spec.ts",
 ] as const;
 
+/** Repo-relative paths of CLIENT_SPECS for O(1) lookup. */
 const CLIENT_SPEC_PATHS = new Set<string>(
   CLIENT_SPECS.map((name) => `e2e/${name}`),
 );

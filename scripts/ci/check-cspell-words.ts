@@ -46,6 +46,7 @@ export function validateCspellWords(content: string): string[] {
   return errors;
 }
 
+// CLI: optional path argument (default cspell-words.txt).
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const file = process.argv[2] ?? "cspell-words.txt";
   const content = readFileSync(file, "utf8");
