@@ -66,7 +66,7 @@ export function lightSpots(): Spot[] {
           x,
           y: 0,
           z,
-          yaw: Math.atan2(uz * side, ux * side) + Math.PI,
+          yaw: Math.atan2(uz * side, -ux * side),
         });
       }
     }
