@@ -1,5 +1,9 @@
 // Apartment decorating: a starter catalog placed on a grid of 1 m cells.
 // Pure data and rules; the room renders whatever these functions return.
+// Layout frame: cell [column, row] is a 1 m square, column along +x (east) and
+// row along +z (south); row 0 is the back (north) wall and the grid's corner is
+// HOME_ORIGIN (seats.ts). Saved homes store ids, cells, rotations and variant
+// indexes, so existing entries must never be renumbered or reordered.
 
 import {
   ARTWORKS,
@@ -8,11 +12,13 @@ import {
 } from "../venues/outdoors/artworks.ts";
 import { isOneOf, typedKeys } from "../core/typed.ts";
 
+/** The floor grid: 8 columns (x) by 6 rows (z) of 1 m cells. */
 export const HOME_GRID = { columns: 8, rows: 6 } as const;
 
 /** Back-wall columns the window (and its curtains) covers: nothing hangs there. */
 export const WINDOW_COLUMNS: readonly number[] = [1, 2, 3];
 
+/** Quarter turns of a placed piece; 0 faces +z (south), 1 faces +x (east), see FACINGS in seats.ts. */
 export type Rotation = 0 | 1 | 2 | 3;
 
 /** The quarter turn after each rotation. */
@@ -27,18 +33,17 @@ export const FURNITURE_GROUPS = [
   "Plants and decor",
   "Wall",
 ] as const;
+/** One of FURNITURE_GROUPS. */
 export type FurnitureGroup = (typeof FURNITURE_GROUPS)[number];
 
-// One entry per piece: its footprint in 1 m cells, the tallest it may stand
-// (meters; the model is scaled to fit all three) and the panel group. The
-// model is public/models/home/<id>.glb (Quaternius, CC0; see docs/assets.md).
-// The first eight ids are the original catalog: saved homes keep working.
 /** Looks a fabric or wood piece can wear (variant 0 keeps the model's own). */
 export const TINT_NAMES = ["Natural", "Pink velvet", "Cream", "Teal"] as const;
+/** Looks of the neon sign. */
 const NEON_NAMES = ["Pink", "Teal", "Amber", "Violet"] as const;
 // Prints: the first six looks are drawn in code (the shared poster atlas); the
-// rest are paintings (src/game/venues/outdoors/artworks.ts). Saved homes store the index, so
-// new paintings only ever go on the end of PRINT_ARTWORKS.
+// rest are paintings (src/game/venues/outdoors/artworks.ts). Saved homes store
+// the look's index (drawn ones first, then PRINT_ARTWORKS in order), so new
+// paintings only ever go on the end of PRINT_ARTWORKS.
 const DRAWN_PRINTS = ["Sunset", "Palm", "Heart", "Stars", "Moon", "Wave"];
 const PRINT_ARTWORKS = [
   "sap-cafe",
@@ -162,6 +167,12 @@ export function printArtwork(variant: number): ArtworkId | null {
   return PRINT_ARTWORKS[variant - DRAWN_PRINTS.length] ?? null;
 }
 
+/**
+ * One catalog entry: `width` x `depth` is the footprint in 1 m cells at
+ * rotation 0 and `height` the tallest it may stand, in meters (the model is
+ * scaled to fit all three; for wall pieces it is where the piece hangs, its
+ * center).
+ */
 export type FurniturePiece = {
   name: string;
   width: number;
@@ -174,6 +185,7 @@ export type FurniturePiece = {
   variants: readonly string[];
 };
 
+/** Builds a catalog entry; wall pieces pass `wall` true after their `variants`. */
 const piece = (
   name: string,
   width: number,
@@ -187,11 +199,20 @@ const piece = (
 // helpers for the entries below
 const tinted = TINT_NAMES;
 
-/** The look a piece starts with: fabric and wood pieces come in pink velvet. */
+/**
+ * The look the decorating panel offers first when placing a piece: fabric and
+ * wood pieces (the tinted ones) start as pink velvet (variant 1), all others as
+ * variant 0. `placeFurniture` itself takes whichever variant it is given.
+ */
 export function defaultVariant(id: FurnitureId): number {
   return FURNITURE_CATALOG[id].variants === TINT_NAMES ? 1 : 0;
 }
 
+// One entry per piece: its footprint in 1 m cells, the tallest it may stand
+// (meters; the model is scaled to fit all three) and the panel group. The
+// model is public/models/home/<id>.glb (Quaternius, CC0; see docs/assets.md).
+// The first eight ids are the original catalog: saved homes keep working.
+/** Every piece of furniture the apartment can hold, by id. */
 export const FURNITURE_CATALOG = {
   sofa: piece("Velvet sofa", 3, 1, 1.0, "Living", tinted),
   bed: piece("Sunny bed", 2, 3, 1.0, "Bed and desk", tinted),
@@ -276,31 +297,46 @@ export const FURNITURE_CATALOG = {
   "wall-neon": piece("Neon sign", 2, 1, 2.1, "Wall", NEON_NAMES, true),
 } as const satisfies Record<string, FurniturePiece>;
 
+/** The id of a catalog piece. */
 export type FurnitureId = keyof typeof FURNITURE_CATALOG;
 
+/** A placed piece. */
 export type Furniture = {
   id: FurnitureId;
+  /** [column, row] of its north-west corner cell (wall pieces: [column, 0]). */
   cell: readonly [number, number];
   rotation: Rotation;
-  /** Index into the piece's `variants`; absent means the first. */
+  /** Index into the piece's `variants`; absent means 0, the first. Saved only when above 0. */
   variant?: number;
 };
 
+/** Every catalog id, in catalog order. */
 export const FURNITURE_IDS = typedKeys(FURNITURE_CATALOG);
 
+/** Type guard for an id from a save. */
 function isFurnitureId(value: unknown): value is FurnitureId {
   return isOneOf(FURNITURE_IDS, value);
 }
 
+/**
+ * A piece's footprint in cells at `rotation`: width and depth swap on the odd
+ * quarter turns. `w` runs along x, `d` along z.
+ */
 export function footprint(id: FurnitureId, rotation: Rotation) {
   const { width, depth } = FURNITURE_CATALOG[id];
   return rotation % 2 === 0 ? { w: width, d: depth } : { w: depth, d: width };
 }
 
+/** Whether a placed piece hangs on the back wall. */
 const isWall = (item: Furniture) => FURNITURE_CATALOG[item.id].wall;
 
-// Floor pieces share the grid; wall pieces share the back wall's columns and
-// never touch the floor, so the two kinds do not collide.
+/**
+ * Whether `piece` can sit in the layout, ignoring the item at index `skip`
+ * (-1 for none): inside the grid, not overlapping another floor piece. Floor
+ * pieces share the grid; wall pieces share the back wall's columns (row 0,
+ * rotation 0, off the window columns) and never touch the floor, so the two
+ * kinds do not collide.
+ */
 function fits(items: readonly Furniture[], skip: number, piece: Furniture) {
   const [c, r] = piece.cell;
   if (isWall(piece)) {
@@ -329,6 +365,10 @@ function fits(items: readonly Furniture[], skip: number, piece: Furniture) {
   });
 }
 
+/**
+ * The layout with a new piece added, or null if it does not fit, the variant is
+ * out of range, or it is a second aquarium (one per home). Returns a new array.
+ */
 export function placeFurniture(
   items: readonly Furniture[],
   id: FurnitureId,
@@ -344,7 +384,7 @@ export function placeFurniture(
   return fits(items, -1, piece) ? [...items, piece] : null;
 }
 
-// Index of the floor piece covering a grid cell, or -1 for an empty cell.
+/** Index of the floor piece covering a grid cell, or -1 for an empty cell. */
 export function pieceAt(
   items: readonly Furniture[],
   column: number,
@@ -358,7 +398,7 @@ export function pieceAt(
   });
 }
 
-// Index of the wall piece covering a back-wall column, or -1.
+/** Index of the wall piece covering a back-wall column, or -1. */
 export function wallPieceAt(
   items: readonly Furniture[],
   column: number,
@@ -371,6 +411,7 @@ export function wallPieceAt(
   );
 }
 
+/** Swaps in `next` at `index` if it fits there, else null (also for a bad index). */
 function replaceAt(
   items: readonly Furniture[],
   index: number,
@@ -381,6 +422,7 @@ function replaceAt(
   return items.map((item, i) => (i === index ? next : item));
 }
 
+/** Moves a piece's corner to `cell`; null if it does not fit or `index` is bad. */
 export function moveFurniture(
   items: readonly Furniture[],
   index: number,
@@ -391,6 +433,7 @@ export function moveFurniture(
   return replaceAt(items, index, { ...current, cell });
 }
 
+/** Turns a floor piece a quarter turn; null for wall pieces or if it no longer fits. */
 export function rotateFurniture(
   items: readonly Furniture[],
   index: number,
@@ -417,6 +460,7 @@ export function setVariant(
   return replaceAt(items, index, variant > 0 ? { ...rest, variant } : rest);
 }
 
+/** The layout without the piece at `index`; null for a bad index. */
 export function removeFurniture(
   items: readonly Furniture[],
   index: number,
@@ -425,9 +469,11 @@ export function removeFurniture(
   return items.filter((_, i) => i !== index);
 }
 
-// Saved furniture is untrusted: keep only well-formed pieces that fit the grid
-// and do not overlap an earlier piece. A variant out of range falls back to
-// the piece's first look.
+/**
+ * Saved furniture is untrusted: keep only well-formed pieces that fit the grid
+ * and do not overlap an earlier piece (later ones are dropped), with at most
+ * one aquarium. A variant out of range falls back to the piece's first look.
+ */
 export function validateFurniture(value: unknown): Furniture[] {
   if (!Array.isArray(value)) return [];
   const kept: Furniture[] = [];
