@@ -30,10 +30,10 @@ export const INITIAL_JS_BUDGET = 690 * 1024;
 /** The same-origin scripts index.html loads up front, relative to dist/. */
 export function initialScripts(html: string): string[] {
   const tags = html.match(
-    /<script[^>]*\ssrc="\/[^"]+"|<link[^>]*rel="modulepreload"[^>]*href="\/[^"]+"/g,
+    /<script[^>]*\ssrc="\.?\/[^"]+"|<link[^>]*rel="modulepreload"[^>]*href="\.?\/[^"]+"/g,
   );
   return (tags ?? []).map(
-    (tag) => (/(?:src|href)="\/([^"]+)"/.exec(tag) ?? [])[1] ?? "",
+    (tag) => (/(?:src|href)="\.?\/([^"]+)"/.exec(tag) ?? [])[1] ?? "",
   );
 }
 
@@ -77,6 +77,12 @@ if (import.meta.main) {
   const scripts = initialScripts(
     readFileSync(join(dist, "index.html"), "utf8"),
   );
+  // An empty list would sum to 0 and pass any bundle size, so treat it as a
+  // broken build (or a parser that no longer matches index.html).
+  if (!scripts.length) {
+    console.error("No initial scripts found in dist/index.html.");
+    process.exit(1);
+  }
   const initial = scripts.reduce(
     (sum, s) => sum + gzipSync(readFileSync(join(dist, s))).length,
     0,

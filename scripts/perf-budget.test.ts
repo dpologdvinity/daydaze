@@ -119,3 +119,31 @@ test("kb rounds bytes to whole kilobytes", () => {
   assert.equal(kb(1536), "2 KB");
   assert.equal(kb(0), "0 KB");
 });
+
+test("the budget script fails when index.html has no initial scripts, and parses ./ paths", () => {
+  assert.deepEqual(
+    initialScripts('<script type="module" src="./assets/i.js"></script>'),
+    ["assets/i.js"],
+  );
+  const root = mkdtempSync(join(tmpdir(), "perf-none-"));
+  try {
+    mkdirSync(join(root, "dist"));
+    // an absolute-URL script is cross-origin, so nothing counts toward the budget
+    writeFileSync(
+      join(root, "dist", "index.html"),
+      '<script type="module" src="https://x.example/i.js"></script>',
+    );
+    const run = spawnSync(
+      process.execPath,
+      [resolve("scripts/perf-budget.ts")],
+      {
+        cwd: root,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /No initial scripts/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
