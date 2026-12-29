@@ -288,7 +288,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
             32,
             1,
             true,
-            -Math.PI / 2,
+            Math.PI / 2,
             Math.PI,
           ]}
         />
