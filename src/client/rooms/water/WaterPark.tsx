@@ -16,7 +16,7 @@ import { DiveScene } from "./waterpark/DiveScene.tsx";
 import { SlideRace } from "./waterpark/SlideRace.tsx";
 import { WaterGuns } from "./waterpark/WaterGuns.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
-import { Sky } from "./waterpark/Sky.tsx";
+import { Sky, SUN_POSITION } from "./waterpark/Sky.tsx";
 import { SplashZone } from "./waterpark/SplashZone.tsx";
 import { Tower } from "./waterpark/Tower.tsx";
 import { Sparkles } from "../shared/Sparkles.tsx";
@@ -66,7 +66,7 @@ export function WaterPark({
       )}
       <ambientLight color="#ffffff" intensity={0.45} />
       <hemisphereLight args={["#d4f1ff", "#f6c58f", 1.1]} />
-      <directionalLight position={[-8, 14, 6]} color="#fff0d2" intensity={2} />
+      <directionalLight position={SUN_POSITION} color="#fff0d2" intensity={2} />
       <Sky />
       <Deck onPick={onPick} />
       <Pool />

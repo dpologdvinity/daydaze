@@ -101,6 +101,9 @@ function Clouds() {
   return <primitive object={mesh} />;
 }
 
+/** Position of the visible sun disc and the matching directional light. */
+export const SUN_POSITION = [-34, 40, -70] as const;
+
 /** Sky dome, sun, drifting clouds and jungle hills round the park. */
 export function Sky() {
   const hills = useMemo(() => {
@@ -123,7 +126,7 @@ export function Sky() {
       <mesh material={SKY} renderOrder={-1}>
         <sphereGeometry args={[95, 32, 16]} />
       </mesh>
-      <mesh position={[-34, 40, -70]}>
+      <mesh position={SUN_POSITION}>
         <circleGeometry args={[4.5, 32]} />
         <meshBasicMaterial color={hdr("#fff3c4", 2.2)} toneMapped={false} />
       </mesh>

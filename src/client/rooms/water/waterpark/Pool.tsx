@@ -130,7 +130,7 @@ function pose(
 }
 
 /** Inflatables riding the waves: two instanced meshes, rings and balls. */
-function Floats() {
+function Floats({ time }: { time: { value: number } }) {
   const calm = useReducedMotion();
   const { rings, balls, dummy } = useMemo(() => {
     const dummy = new THREE.Object3D();
@@ -151,9 +151,9 @@ function Floats() {
     pose(balls, BALL_FLOATS, 0, dummy);
     return { rings, balls, dummy };
   }, []);
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (calm) return;
-    const t = clock.elapsedTime;
+    const t = time.value;
     pose(rings, RING_FLOATS, t, dummy);
     pose(balls, BALL_FLOATS, t, dummy);
   });
@@ -213,7 +213,7 @@ export function Pool() {
         position={[POOL_CENTER[0], POOL.water, POOL_CENTER[1]]}
       />
       <mesh geometry={trim} material={PROPS} />
-      <Floats />
+      <Floats time={water.uniforms.uTime} />
     </group>
   );
 }
