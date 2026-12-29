@@ -258,6 +258,13 @@ test("gym and boxing-gym use gym ambience and gym preloads its routine cues", ()
   }
 });
 
+test("city preloads fuel pump cues and checkout receipt sound", () => {
+  const city = soundsFor("city");
+  assert.ok(city.includes("fuel-pump-start"));
+  assert.ok(city.includes("fuel-pump-stop"));
+  assert.ok(city.includes("shop-checkout"));
+});
+
 test("recorded venue music is distinct and yields to an override", () => {
   const venues = [
     "aquarium",

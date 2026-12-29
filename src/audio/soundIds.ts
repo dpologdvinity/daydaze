@@ -31,6 +31,9 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** Fuel pump one-shots for gas stations in the city. */
+export const FUEL_SOUND_IDS = ["fuel-pump-start", "fuel-pump-stop"] as const;
+
 /** Vending machine interaction recordings (public/audio/<id>.ogg). */
 export const VENDING_SOUND_IDS = [
   "vending-button",
@@ -89,6 +92,7 @@ export type OneShotId =
   | FootstepId
   | (typeof ROOM_DOOR_SOUND_IDS)[number]
   | (typeof CAR_DOOR_SOUND_IDS)[number]
+  | (typeof FUEL_SOUND_IDS)[number]
   | (typeof APARTMENT_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
