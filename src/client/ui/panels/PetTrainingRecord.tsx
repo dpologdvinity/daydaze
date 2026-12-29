@@ -1,4 +1,5 @@
-// The pet's permanent records, shared by the zoo and Collections.
+// The pet's permanent records, shared by the zoo and the Collections "Pets"
+// page. Display only.
 import type { JSX } from "react";
 import type { PetSave } from "../../../game/venues/outdoors/pet.ts";
 import {
@@ -7,8 +8,11 @@ import {
   TRICK_LABEL,
 } from "../../../game/hobbies/petTraining.ts";
 
-// Bond (0-100), per-trick skill (0-10), shows entered and the best ribbon.
-// Read-only: training itself happens in src/game/hobbies/petTraining.ts.
+/**
+ * Bond (shown out of 100), per-trick skill (out of 10), shows entered and the
+ * best ribbon. Read-only: training itself happens in
+ * src/game/hobbies/petTraining.ts.
+ */
 export function PetTrainingRecord({ pet }: { pet: PetSave }): JSX.Element {
   const { training } = pet;
   return (

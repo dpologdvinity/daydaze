@@ -1,7 +1,12 @@
 // The city map dialog: a top-down satellite render of the actual 3D city
 // (progressive high-res zoom tiles under /map/) paired with a clean vector
 // street map toggle, clickable venue pins, bus stops, zoom/pan controls, a
-// directory of places per neighborhood, and today's challenges.
+// directory of places per neighborhood, and today's challenges. All geometry
+// comes from `src/game/city/layout.ts` and `places.ts`; the SVG user units are
+// world meters shifted so the city's north-west corner is the origin, and the
+// static layers are built once at module load. Opened from the HUD's map button,
+// the Game menu, the bus stop board, or (with `fareTo`) the taxi. Styles are the
+// `.city-map*` rules in `../styles/menu.css`.
 
 import { meetAt } from "../../../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../../../game/core/clock.ts";
@@ -54,24 +59,32 @@ import {
 import { PRIZE_TABLES } from "../../../game/economy/prizes.ts";
 import { ROOMS, type Spawn } from "../../../game/rooms.ts";
 
+// Opposite corners of the city rectangle; (X0, Z0) is the SVG origin.
 const [X0, Z0] = CITY_BOUNDS[0];
 const [X1, Z1] = CITY_BOUNDS[2];
+/** City size in meters; also the SVG viewBox size at zoom 1. */
 const WIDTH = X1 - X0;
 const HEIGHT = Z1 - Z0;
 
+/** Zoom limits: 1 shows the whole city, 6 a sixth of its width. */
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 6;
 
+// The high-res satellite is cut into SAT_COLS x SAT_ROWS tiles, each covering
+// an equal share of the city, loaded only once zoomed in (see `visibleTiles`).
 const SAT_COLS = 4;
 const SAT_ROWS = 4;
 const SAT_TILE_W = WIDTH / SAT_COLS;
 const SAT_TILE_H = HEIGHT / SAT_ROWS;
 
+/** Limits `v` to the range [lo, hi]. */
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 
+// Road nodes by id, to resolve each edge's endpoints.
 const NODE_BY_ID = new Map(ROAD_NODES.map((n) => [n.id, n]));
 
+/** An SVG path for a closed polygon of world [x, z] points, in map coordinates. */
 const toPath = (poly: readonly (readonly [number, number])[]) =>
   `M${poly.map(([x, z]) => `${(x - X0).toFixed(1)},${(z - Z0).toFixed(1)}`).join("L")}Z`;
 
@@ -80,6 +93,7 @@ const SURFACE_PATHS = CITY_SURFACES.flatMap((s) =>
   s.kind === "road" ? [] : [{ kind: s.kind, d: toPath(s.polygon) }],
 );
 
+// Vector-map fill per ground surface kind (roads are drawn separately as segments).
 const SURFACE_FILL: Record<
   Exclude<(typeof CITY_SURFACES)[number]["kind"], "road">,
   string
@@ -91,7 +105,9 @@ const SURFACE_FILL: Record<
   lawn: "#4c7a48",
 };
 
-/** Road segments computed once for casings, fills, and dashed centerlines. */
+/** Road segments computed once for casings, fills, and dashed centerlines.
+ * `width` is in meters; `major` marks roads with two or more lanes. Edges whose
+ * nodes are missing are skipped. */
 const ROAD_SEGMENTS = ROAD_EDGES.flatMap((edge) => {
   const a = NODE_BY_ID.get(edge.from);
   const b = NODE_BY_ID.get(edge.to);
@@ -108,7 +124,11 @@ const ROAD_SEGMENTS = ROAD_EDGES.flatMap((edge) => {
   ];
 });
 
-/** Building footprints computed once, ordered so venues sit cleanly on top. */
+/** Building footprints computed once, ordered so venues sit cleanly on top.
+ * `isVenue` buildings have a door into a room or a walk-in interior; `shade`
+ * is the building's own color, else a fill by kind and height (venue, infill,
+ * tall >= 24 m, mid >= 14 m, low); `shadow` is the drop-shadow offset in
+ * meters, clamped to 1.2-5.5; `cx`/`cy`/`w`/`h` are the bounding box. */
 const BUILDING_PATHS = BUILDINGS.map((b) => {
   const isVenue = Boolean(b.door?.target || walkInFor(b.id)?.venue);
   const infill = isInfill(b);
@@ -172,6 +192,8 @@ const INTERSECTIONS = (() => {
   }));
 })();
 
+// Street names drawn at mid zoom, at world coordinates in meters (the same
+// frame as layout.ts; the render subtracts X0/Z0 to get map coordinates).
 const STREET_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "MAIN AVE", x: 0, y: 0 },
   { text: "GALLERY ROW", x: 0, y: GALLERY_Z },
@@ -180,6 +202,7 @@ const STREET_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "SHORE BLVD", x: -120, y: SHORE_Z },
 ];
 
+// Neighborhood names drawn on both layers, in world meters like STREET_LABELS.
 const DISTRICT_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "DOWNTOWN", x: 0, y: -96 },
   { text: "NIGHTLIFE ROW", x: 128, y: -96 },
@@ -192,7 +215,8 @@ const DISTRICT_LABELS: readonly { text: string; x: number; y: number }[] = [
   { text: "FAIRGROUND", x: 310, y: 222 },
 ];
 
-/** All 16 satellite tile descriptors (col, row, viewBox coordinates). */
+/** All satellite tile descriptors (SAT_COLS x SAT_ROWS): grid cell, viewBox
+ * rectangle and the image under /map/tiles/. */
 const SAT_TILES = Array.from({ length: SAT_ROWS * SAT_COLS }, (_, idx) => {
   const col = idx % SAT_COLS;
   const row = Math.floor(idx / SAT_COLS);
@@ -208,6 +232,7 @@ const SAT_TILES = Array.from({ length: SAT_ROWS * SAT_COLS }, (_, idx) => {
   };
 });
 
+/** Which base layer is drawn: the captured image or the vector street map. */
 type MapMode = "satellite" | "vector";
 
 /**
@@ -228,11 +253,14 @@ export function CityMap({
   /** In a taxi: the coins a ride to `spawn` costs, shown on each place. */
   fareTo?: (spawn: Spawn) => number;
 }) {
+  // An active courier run locks map travel (you must drive the cargo) and sets the drop contact.
   const { run } = courierDesk.use();
   const contacts = run ? [COURIER_DROPS[run.drop]] : COURIER_PICKUPS;
+  // Challenges reached today (the save may hold an older day's list, so compare days).
   const day = dayOf(Date.now());
   const done = challenges.day === day ? challenges.done : [];
   const panel = useRef<HTMLDivElement>(null);
+  // Pointer position and pan at the start of a drag; null when not dragging.
   const dragStart = useRef<{
     x: number;
     y: number;
@@ -240,6 +268,7 @@ export function CityMap({
     py: number;
   } | null>(null);
   const [mode, setMode] = useState<MapMode>("satellite");
+  // The current car meet, re-read every second; the state only changes when a new slot starts.
   const [meet, setMeet] = useState(() => meetAt(wallSeconds() * 1000));
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -248,10 +277,14 @@ export function CityMap({
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+  // Zoom factor (MIN_ZOOM..MAX_ZOOM) and the view center's offset from the map
+  // center in meters, kept inside the map by `clampPan`.
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Id of the pin under the pointer, for its label.
   const [hovered, setHovered] = useState<string | null>(null);
 
+  // Focus the first button on open; Escape closes (the scrim click does too, below).
   useEffect(() => {
     panel.current?.querySelector("button")?.focus();
     const key = (e: KeyboardEvent) => {
@@ -261,6 +294,8 @@ export function CityMap({
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
 
+  // The visible rectangle in map meters (x, y, w, h) and its SVG viewBox. The
+  // center is clamped so the view never leaves the city.
   const view = useMemo(() => {
     const w = WIDTH / zoom;
     const h = HEIGHT / zoom;
@@ -280,6 +315,7 @@ export function CityMap({
   }, [zoom, pan]);
 
   // Only fetch/render crisp satellite tiles that intersect the visible viewport
+  // (padded 8 m); below 1.35x the overview image alone is sharp enough.
   const visibleTiles = useMemo(() => {
     if (mode !== "satellite" || zoom < 1.35) return [];
     const pad = 8;
@@ -292,23 +328,27 @@ export function CityMap({
     );
   }, [mode, zoom, view]);
 
+  // Keeps a pan offset so the view at zoom `z` stays inside the city.
   const clampPan = (x: number, y: number, z: number) => {
     const maxX = (WIDTH - WIDTH / z) / 2;
     const maxY = (HEIGHT - HEIGHT / z) / 2;
     return { x: clamp(x, -maxX, maxX), y: clamp(y, -maxY, maxY) };
   };
 
+  // Zoom by `delta` (clamped, rounded to 2 decimals); back at 1x recenters.
   const adjustZoom = (delta: number) => {
     const next = clamp(Number((zoom + delta).toFixed(2)), MIN_ZOOM, MAX_ZOOM);
     setZoom(next);
     setPan((p) => (next === 1 ? { x: 0, y: 0 } : clampPan(p.x, p.y, next)));
   };
 
+  // One wheel notch is 0.45 zoom (up = in); the page must not scroll meanwhile.
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
     adjustZoom(e.deltaY < 0 ? 0.45 : -0.45);
   };
 
+  // Double-click zooms in 1.6x centered on the clicked point (not on buttons or pins).
   const onDoubleClick = (e: MouseEvent<HTMLDivElement>) => {
     if (
       e.target instanceof Element &&
@@ -325,6 +365,7 @@ export function CityMap({
     setPan(clampPan(worldX - WIDTH / 2, worldY - HEIGHT / 2, nextZoom));
   };
 
+  // Starts a drag-pan; only when zoomed in and not pressing a button or pin.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (
       zoom <= 1 ||
@@ -336,6 +377,7 @@ export function CityMap({
     dragStart.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
   };
 
+  // Converts pointer travel in pixels to meters and pans the opposite way.
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const start = dragStart.current;
     if (!start) return;
@@ -355,12 +397,14 @@ export function CityMap({
     dragStart.current = null;
   };
 
+  // Detail levels switch on as the player zooms in (thresholds are zoom factors).
   const showMidDetail = zoom >= 1.4;
   const showStreetDetail = zoom >= 2.0;
   const showCloseDetail = zoom >= 2.8;
   const showPinLabels = zoom >= 1.85;
 
-  // Dynamic map scale bar (meters) that stays visually balanced as zoom grows
+  // Dynamic map scale bar (meters) that stays visually balanced as zoom grows;
+  // `scalePercent` is its length as a share of the visible width.
   const scaleMeters = zoom >= 4 ? 25 : zoom >= 2.2 ? 50 : 100;
   const scalePercent = (scaleMeters / view.w) * 100;
 
@@ -438,6 +482,9 @@ export function CityMap({
                 : "Interactive street map of Daydaze"
             }
           >
+            {/* Layer 1, satellite: a deep-water backdrop, the whole-city
+                overview image, then the sharp tiles once zoomed in. Tree and
+                palm canopies are drawn over it from the world prop list. */}
             {mode === "satellite" ? (
               <>
                 <rect width={WIDTH} height={HEIGHT} fill="#0c2842" />
@@ -517,6 +564,9 @@ export function CityMap({
               </>
             ) : (
               <>
+                {/* Layer 2, vector street map: land and ocean gradients, then
+                    ground surfaces, pier, roads (casing, fill, detail), and
+                    buildings, all from the same layout data as the 3D city. */}
                 <defs>
                   <linearGradient id="dd-ocean" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#2f85a3" />
@@ -581,7 +631,7 @@ export function CityMap({
                   />
                 </g>
 
-                {/* Roads */}
+                {/* Roads: a dark casing 2.4 m wider, then the fill; major roads (two or more lanes) are lighter */}
                 <g
                   stroke="#20242b"
                   strokeLinecap="round"
@@ -611,6 +661,7 @@ export function CityMap({
                     />
                   ))}
                 </g>
+                {/* Close detail: dashed centerlines on major roads and crosswalk stripes at junctions of three or more roads */}
                 {showStreetDetail && (
                   <>
                     <g
@@ -668,7 +719,7 @@ export function CityMap({
                   </>
                 )}
 
-                {/* Building shadows & roofs */}
+                {/* Building shadows (offset by each building's height-based `shadow`), then footprints; venues get a gold outline */}
                 <g fill="#121c18" opacity="0.42">
                   {BUILDING_PATHS.map((b) => (
                     <path
@@ -691,6 +742,7 @@ export function CityMap({
                   ))}
                 </g>
 
+                {/* Close detail: a small roof block on buildings big enough to carry one */}
                 {showStreetDetail && (
                   <g fill="#3a3d42" opacity="0.55" pointerEvents="none">
                     {BUILDING_PATHS.filter((b) => b.w >= 14 && b.h >= 10).map(
@@ -708,6 +760,7 @@ export function CityMap({
                   </g>
                 )}
 
+                {/* The square's fountain and the beach volleyball court outline */}
                 <circle
                   cx={FOUNTAIN.x - X0}
                   cy={FOUNTAIN.z - Z0}
@@ -727,6 +780,7 @@ export function CityMap({
                   opacity="0.8"
                 />
 
+                {/* Mid detail (vector layer): plaza benches, bonfires, and simple tree and palm dots */}
                 {showMidDetail && (
                   <>
                     <g fill="#7c6352" opacity="0.9">
@@ -776,7 +830,8 @@ export function CityMap({
               </>
             )}
 
-            {/* Close-up street lamps & building signs (shared across both modes) */}
+            {/* Close-up street lamps & building signs (shared across both modes).
+                Neither takes pointer events, so pins and drags still work. */}
             {showCloseDetail && (
               <>
                 <g fill="#ffe8a3" opacity="0.85" pointerEvents="none">
@@ -808,7 +863,7 @@ export function CityMap({
               </>
             )}
 
-            {/* Shared overlay labels & interactive pins */}
+            {/* Shared overlay labels & interactive pins (both layers) */}
             <g
               className="city-map-district-labels"
               textAnchor="middle"
@@ -837,6 +892,7 @@ export function CityMap({
               </g>
             )}
 
+            {/* The current car meet: a pink dot at its station (the meet changes with the time slot) */}
             <g aria-label={`Car meet: ${meet.theme} at ${meet.station.name}`}>
               <title>
                 {meet.theme} · {meet.station.name}
@@ -861,7 +917,7 @@ export function CityMap({
                 {meet.station.name}
               </text>
             </g>
-            {/* Bus stop markers */}
+            {/* Bus stop markers: click to travel there (disabled while carrying courier cargo) */}
             <g>
               {BUS_STOPS.map((stop) => {
                 const cx = stop.at[0] - X0;
@@ -912,7 +968,7 @@ export function CityMap({
               })}
             </g>
 
-            {/* Venue pins */}
+            {/* Venue pins: click to travel to the venue's spawn; hover or zoom in for the label */}
             <g>
               {VENUE_PLACES.map((v) => {
                 const cx = v.spawn.position[0] - X0;
@@ -958,6 +1014,8 @@ export function CityMap({
             </g>
           </svg>
 
+          {/* Courier labels as HTML spans placed by percent of the visible area
+              (hidden when well off screen); the SVG dots above carry no text. */}
           {contacts.map((contact) => {
             const cx = contact.at[0] - X0;
             const cy = contact.at[1] - Z0;
@@ -1036,6 +1094,7 @@ export function CityMap({
             </span>
           </div>
         </div>
+        {/* Directory: every venue and outdoor spot, grouped by neighborhood; a hood with none is skipped */}
         <section className="city-places" aria-label="Places">
           <h3>Places</h3>
           {CITY_PLACES.map((hood) => {
@@ -1067,6 +1126,7 @@ export function CityMap({
           })}
         </section>
         <EventCalendar />
+        {/* Today's challenges, starred once reached (`done`); targets read "or more" or, for lower-is-better games, "or better" */}
         <section className="challenges" aria-label="Today's challenges">
           <h3>Today&apos;s challenges · {CHALLENGE_PAY} coins each</h3>
           <ul>

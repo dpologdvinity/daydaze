@@ -1,5 +1,7 @@
 // Mounts the open minigame. Each one is lazy-loaded, since they are big and
-// rarely opened.
+// rarely opened. The games themselves live in `src/minigames/`; this file only
+// routes by id, supplies the common props and routes the result: a game with a
+// prize-desk score goes to `../state/prizeDesk.ts`, the rest report a pay grade.
 import { lazy, Suspense, useState } from "react";
 import type { MinigameId } from "../../../game/hotspots.ts";
 import type { RoomId } from "../../../game/rooms.ts";
@@ -62,7 +64,12 @@ const PRIZES: Partial<Record<MinigameId, PrizeGame>> = {
   "game-show": "game-show",
 };
 
-/** The open minigame as a modal dialog over the world; closing it returns to the room. */
+/**
+ * The open minigame, drawn over the world (each game draws its own frame);
+ * closing returns to the room. Unlisted ids fall through to Last Call, the
+ * last branch. A finished round calls `onClose` with its grade, or hands its
+ * score to the prize desk and calls `onClose(null)`.
+ */
 export function GameOverlay({
   game,
   room,
@@ -80,6 +87,8 @@ export function GameOverlay({
   const [hosted] = useState(() => hostedTrivia(room, nightClock()));
   // the night's theme, fixed with it (a Tuesday keeps one through midnight UTC)
   const [theme] = useState(() => themeOfWeek(nightClock()).id);
+  // Shared close handler for every game: `result` is null when the player quit.
+  // Booth games on the midway pay per booth (`midway-<booth>` prizes).
   const done = (
     result: { grade: PayGrade; score?: number; booth?: BoothId } | null,
   ) => {

@@ -1,18 +1,22 @@
 // Which game controls each room shows, lazily imported so a room's panels load
 // with the room, not up front. Rooms with several games get a tab row
-// (`games`); a game left running in one tab keeps going in its own store.
+// (`games`); only the picked tab's panel is mounted, so a game left running
+// keeps going only if its state lives in its own store. `RoomPanel` is mounted
+// by `hud/Overlay.tsx` with the current venue. The panels themselves live next
+// to their rooms under `src/client/rooms/` and `src/client/city/`.
 
 import { Button } from "../kit/index.ts";
 import { lazy, Suspense, useState, type ComponentType } from "react";
 import type { RoomId } from "../../../game/rooms.ts";
 
+/** A lazy component for the export `name` of a dynamically imported module. */
 const panel = <K extends string>(
   load: () => Promise<Record<K, ComponentType>>,
   name: K,
 ) => lazy(() => load().then((m) => ({ default: m[name] })));
 
-/** A room with more than one game: a row of tabs picks whose controls show
- * (a game left running keeps going in its own store). */
+/** A room with more than one game: a row of tabs (first game selected) picks
+ * whose controls show. Takes `[tab label, panel]` pairs in tab order. */
 const games = (...list: [label: string, Panel: ComponentType][]) =>
   function Games() {
     const [pick, setPick] = useState(0);
@@ -36,7 +40,8 @@ const games = (...list: [label: string, Panel: ComponentType][]) =>
     );
   };
 
-/** Each game room's controls, loaded with the room rather than up front. */
+/** Each game room's controls, loaded with the room rather than up front. A
+ * room absent from the map has no panel (its games open from the dock). */
 const PANELS: Partial<Record<RoomId, ComponentType>> = {
   "water-park": games(
     [
