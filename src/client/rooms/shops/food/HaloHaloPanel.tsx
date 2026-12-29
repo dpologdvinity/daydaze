@@ -1,6 +1,6 @@
 // The halo-halo counter game's panel: the shared OrderPanel over a halo-halo
 // order session. The session is created once at module load, so a round in
-// progress survives the panel unmounting. Shown by the room UI while the
+// progress survives the panel unmounting. Lazy-loaded by ui/panels/RoomPanels.tsx while the
 // player is at the counter in ./HaloHaloCafe.tsx.
 
 import type { JSX } from "react";

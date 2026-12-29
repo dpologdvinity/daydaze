@@ -155,7 +155,7 @@ export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
         height={0.85}
         at={[[-5.55, 0, 2.9, Math.PI / 2]]}
       />
-      {/* clients in chairs 3 and 6, hair being done; the doll is lowered 0.07 m (0.55 seat height minus 0.48) so it sits in the cushion */}
+      {/* clients in chairs 3 and 6, hair being done; the doll's origin is at y 0.07 (the chair's 0.55 m seat height less the 0.48 m a seated doll's thighs sit above its origin) */}
       {(
         [
           [2, CLIENT, 351],

@@ -1,6 +1,6 @@
 // Sushi Catch's panel: shows the ticket, the plate in reach and the score, and
 // grabs on a press. The round's clock is ticked by SushiBelt in the scene, not
-// by this panel. Shown by the room UI while the player is at the belt seat in
+// by this panel. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is at the belt seat in
 // ./SushiBar.tsx; state is in ./session.ts and the rules in
 // src/game/minigames/sushiCatch.ts.
 

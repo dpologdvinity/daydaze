@@ -1,6 +1,6 @@
 // The Espresso Lab barista shift panel: the shared order panel bound to the
 // ESPRESSO menu. The order session is module-level, so a shift survives the
-// panel closing and reopening. Shown by the room UI while the player is in
+// panel closing and reopening. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is in
 // ../EspressoLab.tsx; the shift rules are in src/game/economy/orders.ts and
 // the shared panel in ../../shared/OrderPanel.tsx.
 

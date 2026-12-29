@@ -1,7 +1,7 @@
 // Arrange harvested flowers in the player's own apartment. The home-garden
 // counterpart of BouquetPanel.tsx (the shop's builder): same bouquet rules from
 // `src/game/`, but stems come from the harvest, not the shop's buckets.
-// Shown in the apartment's UI; the draft is local state until `onArrange`
+// Lazy-loaded by App.tsx and shown in the apartment; the draft is local state until `onArrange`
 // commits it.
 import { useState } from "react";
 import { Panel } from "../../../ui/kit/index.ts";

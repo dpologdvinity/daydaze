@@ -1,7 +1,7 @@
 // Kamayan Hall's cook-off panel: eight Filipino tickets on the shared order
 // panel, against Tita Baby's ghost score or another player's score over the net
 // (src/client/net/cookOff.ts). A match only counts when its seed matches the
-// running shift's seed. Shown by the room UI while the player is in Kamayan
+// running shift's seed. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is in Kamayan
 // Hall's kitchen; the session is ./cookOffSession.ts. Part of the shops rooms
 // (see ./README.md).
 

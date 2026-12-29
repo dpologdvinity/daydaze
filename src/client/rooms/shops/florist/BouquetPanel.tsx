@@ -1,6 +1,6 @@
 // Petal & Stem's bouquet builder: tap stems to add them to the counter,
 // pick a wrap and ribbon, then buy. Every control is a labeled button, so the
-// keyboard reaches all of it. Shown by the room UI while the player is in
+// keyboard reaches all of it. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is in
 // ../Florist.tsx; all state is in ./session.ts and the rules in
 // src/game/venues/dining/florist.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";

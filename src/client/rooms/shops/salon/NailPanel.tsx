@@ -1,5 +1,5 @@
 // The nail station's panel: pick a polish and finish, then paint each nail to
-// match the client's wanted set. Shown by the room UI while the player is at
+// match the client's wanted set. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is at
 // the nail station in ../Salon.tsx; state is in ./nailSession.ts and the
 // rules in src/game/avatar/nails.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";

@@ -1,5 +1,5 @@
 // The patisserie's macaron tower overlay: the intro, the press-to-drop keys
-// and the score. Shown by the room UI while the player is at the stand in
+// and the score. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is at the stand in
 // ../Patisserie.tsx; state and rules are in ./session.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
