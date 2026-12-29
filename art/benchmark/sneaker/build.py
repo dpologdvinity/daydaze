@@ -63,6 +63,7 @@ EYELET_X = np.linspace(0.108, 0.186, 6)  # six eyelet pairs along the slanted th
 
 
 def prof(chain: tuple[Array, Array], x: Any) -> Any:
+    """Interpolate a (xs, ys) profile chain at x."""
     return np.interp(x, chain[0], chain[1])
 
 
@@ -76,6 +77,7 @@ def half_width(x: Any, flare: float = 0.0) -> Any:
 
 
 def sstep(a: float, b: float, x: Any) -> Any:
+    """Smoothstep from 0 at a to 1 at b, clamped."""
     t = np.clip((np.asarray(x) - a) / (b - a), 0.0, 1.0)
     return t * t * (3 - 2 * t)
 
@@ -88,6 +90,7 @@ def spacing(n: int, lo: float, hi: float) -> Array:
 
 # ------------------------------------------------------------------ mesh helpers
 def mesh_obj(name: str, verts: Array, faces: list[tuple[int, ...]], mats: list[bpy.types.Material], mat_idx: list[int] | None = None, smooth: bool = True) -> bpy.types.Object:
+    """Create a mesh object from numpy verts and faces with materials, optional per-face slots and smooth shading."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], [tuple(int(i) for i in f) for f in faces])
     me.update()
@@ -119,6 +122,7 @@ def fix_outward(ob: bpy.types.Object, closed: bool = True) -> None:
 
 
 def loft_faces(nx: int, nv: int, closed_v: bool, skip: set[tuple[int, int]] | None = None) -> tuple[list[tuple[int, ...]], list[tuple[int, int]]]:
+    """Quad faces and (i, j) grid indices for an nx by nv grid of vertices; closed_v wraps the v direction."""
     faces, ij = [], []
     nvf = nv if closed_v else nv - 1
     for i in range(nx - 1):
@@ -132,6 +136,7 @@ def loft_faces(nx: int, nv: int, closed_v: bool, skip: set[tuple[int, int]] | No
 
 
 def sole_sections(xs: Array, n_ring: int, zb: Array, zt: Array, hw: Array, p: float = 5.0) -> Array:
+    """Superelliptic ring sections (exponent p) along x between bottom zb and top zt with half-width hw."""
     th = np.linspace(0, 2 * math.pi, n_ring, endpoint=False)
     c, s = np.cos(th), np.sin(th)
     ey = hw[:, None] * (np.sign(c) * np.abs(c) ** (2 / p))[None, :]
@@ -165,6 +170,7 @@ def tube(path: Array, a: float, b: float, sides: int = 6, up: Array | None = Non
 
 
 def merge(parts: list[tuple[Array, list[tuple[int, ...]]]]) -> tuple[Array, list[tuple[int, ...]]]:
+    """Concatenate (verts, faces) parts into one, offsetting face indices."""
     vs, fs, off = [], [], 0
     for v, f in parts:
         vs.append(v)
@@ -174,6 +180,7 @@ def merge(parts: list[tuple[Array, list[tuple[int, ...]]]]) -> tuple[Array, list
 
 
 def apply_modifiers(ob: bpy.types.Object) -> None:
+    """Bake an object's modifier stack into its mesh."""
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
     old = ob.data
@@ -184,6 +191,7 @@ def apply_modifiers(ob: bpy.types.Object) -> None:
 
 # ------------------------------------------------------------------ materials (all Principled; they bake)
 def _mat(name: str, base: tuple[float, float, float], rough: float, **kw: float) -> tuple[bpy.types.Material, Any, Any]:
+    """New Principled material; returns (material, node tree, BSDF) with extra inputs set from kw."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -196,6 +204,7 @@ def _mat(name: str, base: tuple[float, float, float], rough: float, **kw: float)
 
 
 def _node(nt: Any, kind: str, **props: Any) -> Any:
+    """Add a shader node of kind and set properties from props."""
     n = nt.nodes.new(kind)
     for k, v in props.items():
         setattr(n, k, v)
@@ -203,6 +212,7 @@ def _node(nt: Any, kind: str, **props: Any) -> Any:
 
 
 def _bumped(nt: Any, bsdf: Any, height: Any, strength: float, dist: float) -> None:
+    """Wire a Bump node from height into the BSDF normal."""
     bp = _node(nt, "ShaderNodeBump")
     bp.inputs["Strength"].default_value = strength
     bp.inputs["Distance"].default_value = dist
@@ -211,6 +221,7 @@ def _bumped(nt: Any, bsdf: Any, height: Any, strength: float, dist: float) -> No
 
 
 def _ramp(nt: Any, fac: Any, stops: list[tuple[float, tuple[float, float, float]]]) -> Any:
+    """Color ramp driven by fac; stops are (position, rgb) pairs."""
     r = _node(nt, "ShaderNodeValToRGB")
     el = r.color_ramp.elements
     el[0].position, el[0].color = stops[0][0], (*stops[0][1], 1)
@@ -223,6 +234,7 @@ def _ramp(nt: Any, fac: Any, stops: list[tuple[float, tuple[float, float, float]
 
 
 def _objcoord(nt: Any) -> Any:
+    """Object-space texture coordinate output (texture sticks to the mesh)."""
     return _node(nt, "ShaderNodeTexCoord").outputs["Object"]
 
 
@@ -367,12 +379,14 @@ def mat_lace(color: tuple[float, float, float]) -> bpy.types.Material:
 
 
 def mat_thread(color: tuple[float, float, float]) -> bpy.types.Material:
+    """Stitch thread material of the given linear color."""
     m, _, _ = _mat("stitch_thread", color, 0.6)
     return m
 
 
 # ------------------------------------------------------------------ the shoe
 class Palette:
+    """Linear RGB palette for the materials, tuned against the reference photo."""
     mesh = (0.115, 0.098, 0.086)  # linear RGB of the photo's taupe mesh (tuned with appearance.py)
     dark = (0.003, 0.0035, 0.0045)
     lining = (0.33, 0.35, 0.37)
@@ -614,6 +628,7 @@ def build(detail: str = "high") -> dict[str, list[bpy.types.Object]]:
 
 
 def clear() -> None:
+    """Remove every object, mesh and material from the scene."""
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
     for blocks in (bpy.data.meshes, bpy.data.materials):

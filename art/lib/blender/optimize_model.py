@@ -97,9 +97,11 @@ class _Watchdog:
     checked BETWEEN stages and loop passes; big operators are kept small by estimates (see ``_voxel``)."""
 
     def __init__(self) -> None:
+        """Create an idle watchdog state (no label, no deadline)."""
         self.label, self.t0, self.limit, self.stage = "", time.time(), None, "idle"
 
     def start(self, label: str, limit_s: float | None) -> None:
+        """Begin timing a stage; limit_s is the soft deadline checked by check()."""
         self.label, self.t0, self.limit, self.stage = label, time.time(), limit_s, "start"
 
     def beat(self, stage: str, detail: str = "") -> None:
@@ -110,6 +112,7 @@ class _Watchdog:
         self.check()
 
     def check(self) -> None:
+        """Raise StageTimeout when the current stage has run past its deadline."""
         el = time.time() - self.t0
         if self.limit is not None and el > self.limit:
             raise StageTimeout(f"{self.label or 'reduce'}: stage '{self.stage}' is past its {self.limit:.0f}s deadline ({el:.0f}s elapsed)")
@@ -152,10 +155,12 @@ def disarm_hard_timeout(timer: Any) -> None:
 # helpers
 # --------------------------------------------------------------------------
 def _tris(obj: Any) -> int:
+    """Triangle count of a mesh object (n-gons counted as fans)."""
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
 def _pot_floor(n: int) -> int:
+    """Largest power of two not above n (texture sizes stay power-of-two for GPUs)."""
     return 1 << (max(int(n), 1).bit_length() - 1)
 
 
@@ -316,6 +321,7 @@ def _used_materials(obj: Any) -> list[Any]:
 
 
 def _tex_nodes(mat: Any) -> list[Any]:
+    """Image texture nodes of a material that actually have an image loaded."""
     return [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image]
 
 
@@ -519,6 +525,7 @@ def _decimate(obj: Any, target: int, planar: bool = True, planar_deg: float | No
 
 
 def _apply(obj: Any, mod: Any) -> None:
+    """Apply a modifier on obj (modifier_apply needs obj active and alone selected)."""
     bpy.context.view_layer.objects.active = obj
     for o in bpy.context.view_layer.objects:
         o.select_set(o is obj)
@@ -526,6 +533,7 @@ def _apply(obj: Any, mod: Any) -> None:
 
 
 def _diag(obj: Any) -> float:
+    """World-space bounding-box diagonal of obj, in meters."""
     lo, hi = kitbash.world_bbox([obj])
     return float((hi - lo).length)
 
@@ -842,6 +850,7 @@ def uv_overlap(obj: Any, res: int = 512) -> float:
 
 
 def _vram_mb(textures: list[str]) -> float:
+    """Estimate VRAM in MB from "WxH" texture strings: 4 bytes per texel plus a one-third mip chain."""
     return 0.0 if not textures else sum(int(a) * int(b) * 4 * 4 / 3 for a, b in (t.split()[-1].split("x") for t in textures)) / 1048576
 
 
@@ -861,6 +870,7 @@ def _silhouette_iou(a: Sequence[Any], b: Sequence[Any]) -> float:
 
 def _qa(glb: str, budget: dict[str, int], max_bones: int | None = None, *, expect_nodes: str | None = None,
         max_draws: int | None = None) -> dict[str, Any]:
+    """Run qa_glb.mjs on the exported GLB against the budget and return its parsed JSON report."""
     cmd = ["node", os.path.join(HERE, "qa_glb.mjs"), glb, "--json", "--max-tris", str(budget["tris"]),
            "--max-materials", str(budget["materials"]), "--max-tex", str(budget["tex"]),
            "--max-vram-mb", str(budget["vram"]), "--no-ground", "--long-axis", "any"]  # long cars and planes are fine
@@ -887,6 +897,7 @@ _DATA_KINDS = ("objects", "meshes", "materials", "images", "node_groups", "camer
 
 
 def _snapshot() -> dict[str, set[Any]]:
+    """Snapshot the bpy.data collections so later runs can remove datablocks this run created."""
     return {k: set(getattr(bpy.data, k)) for k in _DATA_KINDS}
 
 
@@ -924,6 +935,7 @@ class _RestPose:
     """
 
     def __init__(self, arms: Sequence[Any]) -> None:
+        """Remember the armatures, their pose mode and actions, and the timeline frame to restore on exit."""
         self.arms = list(arms)
         self.saved: list[tuple[Any, str, Any]] = []
         self.fake: list[tuple[Any, bool]] = []
@@ -931,6 +943,7 @@ class _RestPose:
         self.frame = (sc.frame_current, sc.frame_subframe)  # pose_iou moves the timeline
 
     def __enter__(self) -> _RestPose:
+        """Save state, keep every action alive with a fake user, and switch the armatures to rest pose."""
         for a in self.arms:
             self.saved.append((a, a.data.pose_position, a.animation_data.action if a.animation_data else None))
         self.fake = [(act, act.use_fake_user) for act in bpy.data.actions]
@@ -940,6 +953,7 @@ class _RestPose:
         return self
 
     def rest(self) -> None:
+        """Put the armatures into rest pose with no action, refreshing the depsgraph."""
         for a in self.arms:
             a.data.pose_position = "REST"
             if a.animation_data:
@@ -947,6 +961,7 @@ class _RestPose:
         bpy.context.view_layer.update()
 
     def __exit__(self, *exc: object) -> None:
+        """Restore pose position, actions and the timeline frame saved on entry."""
         for a, pos, act in self.saved:
             a.data.pose_position = pos
             if act is not None:
@@ -1488,6 +1503,7 @@ def _optimize(objs: Sequence[Any], bud: dict[str, int], budget: str, out_dir: st
               keep_uv: bool, method: str, max_input_tris: int, measure: bool, clearcoat: tuple[float, float] | None,
               weld: bool = True, planar_deg: float | None = None, time_budget_s: float | None = None, plan: str = "auto",
               edit_maps: Callable[[dict[str, np.ndarray]], dict[str, np.ndarray] | None] | None = None) -> dict[str, Any]:
+    """Core pipeline: reduce, bake and export objs as one GLB, QA it, and return the report dict."""
     os.makedirs(out_dir, exist_ok=True)
     bpy.context.view_layer.update()  # freshly created/moved objects have stale matrix_world
     before = kitbash.report(list(objs))

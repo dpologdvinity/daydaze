@@ -95,15 +95,18 @@ class M:
     """Accumulates geometry in world meters and turns it into one object."""
 
     def __init__(self) -> None:
+        """Start an empty vertex/face accumulator."""
         self.v: list[V3] = []
         self.f: list[tuple[int, ...]] = []
 
     def add(self, verts: list[V3], faces: list[tuple[int, ...]]) -> None:
+        """Append a sub-mesh, offsetting its face indices."""
         o = len(self.v)
         self.v += verts
         self.f += [tuple(i + o for i in f) for f in faces]
 
     def box(self, c: V3, s: V3, rz: float = 0.0) -> None:
+        """Add an axis-aligned box (center c, size s) rotated by rz about Z."""
         x, y, z = c[0], c[1], c[2]
         hx, hy, hz = s[0] / 2, s[1] / 2, s[2] / 2
         cs, sn = math.cos(rz), math.sin(rz)
@@ -112,6 +115,7 @@ class M:
         self.add(v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)])
 
     def cyl(self, p0: V3, p1: V3, r0: float, r1: float | None = None, segs: int = 12, caps: bool = True) -> None:
+        """Add a (tapered) cylinder from p0 to p1 with radii r0 -> r1, optionally capped."""
         r1 = r0 if r1 is None else r1
         a = Vector(p1) - Vector(p0)
         ax = a.normalized()
@@ -195,6 +199,7 @@ def finish(m: M, name: str, mat: bpy.types.Material, bevel: float = 0.0, segs: i
 
 # ------------------------------------------------------------------ materials
 def _principled(mat: bpy.types.Material) -> bpy.types.Node:
+    """Reset a material's node tree to Principled BSDF -> Output and return the BSDF node."""
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
@@ -219,6 +224,7 @@ def noise_rough(mat: bpy.types.Material, bsdf: bpy.types.Node, lo: float, hi: fl
 
 def simple(name: str, rgb: tuple[float, float, float], rough: float, metal: float = 0.0, coat: float = 0.0,
            noise: float = 0.0, spec: float = 0.5) -> bpy.types.Material:
+    """Plain Principled material from base color rgb, roughness, metallic, optional coat and noise."""
     mat = bpy.data.materials.new(name)
     b = _principled(mat)
     b.inputs["Base Color"].default_value = (*rgb, 1)
@@ -307,6 +313,7 @@ def body_material(sdf: bpy.types.Image, bbox: tuple[float, float, float, float])
 
 
 def maple_material() -> bpy.types.Material:
+    """Maple neck material: figured grain, satin lacquer coat."""
     mat = bpy.data.materials.new("maple_neck")
     b = _principled(mat)
     grain_color(mat, b, None, (0.66, 0.42, 0.17), 0.16, (30, 400, 90))
@@ -317,6 +324,7 @@ def maple_material() -> bpy.types.Material:
 
 
 def rosewood_material() -> bpy.types.Material:
+    """Rosewood fretboard material: dark grain, slight bump, thin coat."""
     mat = bpy.data.materials.new("rosewood_board")
     b = _principled(mat)
     grain_color(mat, b, None, (0.095, 0.045, 0.028), 0.45, (40, 500, 120))
@@ -335,6 +343,7 @@ def rosewood_material() -> bpy.types.Material:
 
 
 def string_material(name: str, wound: bool) -> bpy.types.Material:
+    """Steel string material; wound strings get a helical bump along the string axis."""
     mat = simple(name, (0.62, 0.62, 0.64), 0.34, metal=1.0, noise=0.08, spec=0.6)
     if wound:  # helical winding as a bump along the string's X axis
         nt = mat.node_tree
@@ -355,6 +364,7 @@ def string_material(name: str, wound: bool) -> bpy.types.Material:
 
 
 def make_materials(sdf: bpy.types.Image, bbox: tuple[float, float, float, float]) -> dict[str, bpy.types.Material]:
+    """Build every material the guitar needs, keyed by part name."""
     return {
         "body": body_material(sdf, bbox),
         "maple": maple_material(),
@@ -448,12 +458,14 @@ def sdf_image(outline: list[tuple[float, float]]) -> tuple[bpy.types.Image, tupl
 
 # ---------------------------------------------------------------------- parts
 def build_body(mt: dict[str, bpy.types.Material], hi: bool, outline: list[tuple[float, float]]) -> bpy.types.Object:
+    """Body: extruded double-cutaway outline with bevelled edges."""
     m = M()
     m.prism(outline, -BODY_TOP, BODY_TOP)
     return finish(m, "body", mt["body"], bevel=0.0055 if hi else 0.004, segs=4 if hi else 1, hi=True)
 
 
 def build_guard(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
+    """Pickguard: three stacked laminate layers (white, black, white) just above the body top."""
     pts = catmull([(x * MM, y * MM) for x, y in GUARD_OUTLINE_MM], 120 if hi else 48)
     out = []
     for k, (key, z0) in enumerate((("guard_w", 0.0), ("guard_k", 0.001), ("guard_w", 0.002))):
@@ -464,6 +476,7 @@ def build_guard(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.O
 
 
 def build_neck(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
+    """Neck: radiused rosewood fretboard over a maple neck, measured from the reference photo."""
     d_end = fret_d(21) + 0.018  # board end measured from the photo (fret 22 + 7 mm)
     ds = [d_end * i / (14 if hi else 5) for i in range(15 if hi else 6)]
     ny = 9 if hi else 5
@@ -497,6 +510,7 @@ def build_neck(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Ob
 
 
 def build_frets(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
+    """Build the 21 fret wires with a crowned profile, spaced by the equal-temperament rule."""
     m = M()
     prof = ([(-1.2, -0.4), (-1.1, 0.6), (-0.75, 1.05), (0, 1.3), (0.75, 1.05), (1.1, 0.6), (1.2, -0.4)] if hi
             else [(-1.2, -0.3), (-0.6, 1.3), (0.6, 1.3), (1.2, -0.3)])
@@ -514,6 +528,7 @@ def build_frets(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object
 
 
 def build_inlays(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
+    """Build the dot inlays (double dot at fret 12)."""
     m = M()
     for n in (3, 5, 7, 9, 12, 15, 17, 19, 21):
         xm = X_NUT - (fret_d(n) + fret_d(n - 1)) / 2
@@ -526,6 +541,7 @@ def build_inlays(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Objec
 
 
 def build_head(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
+    """Headstock outline, plus its tuner holes and details, from photo-traced points."""
     uv = [(-2, 21), (15, 26), (60, 30), (120, 32), (165, 32), (184, 27), (192, 17), (195, 6), (193, -5), (186, -15),
           (168, -22), (120, -25), (60, -24), (25, -22), (-2, -21)]
     pts = [(X_NUT + u * MM, v * MM) for u, v in catmull([(float(u), float(v)) for u, v in uv], 96 if hi else 48)]
@@ -539,6 +555,7 @@ def build_head(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Ob
 
 
 def build_tuners(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
+    """Six tuning machines: bushings, posts and caps."""
     m = M()
     sg = 14 if hi else 6
     for i in range(6):
@@ -553,6 +570,7 @@ def build_tuners(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Objec
 
 
 def build_strings(mt: dict[str, bpy.types.Material], hi: bool, saddle_x: list[float]) -> list[bpy.types.Object]:
+    """Six strings from the nut to the saddle positions, thicker strings first."""
     rad = [0.00060, 0.00048, 0.00036, 0.00024, 0.00018, 0.00014]
     out = []
     for i in range(6):
@@ -570,6 +588,7 @@ def build_strings(mt: dict[str, bpy.types.Material], hi: bool, saddle_x: list[fl
 
 
 def build_bridge(mt: dict[str, bpy.types.Material], hi: bool) -> tuple[list[bpy.types.Object], list[float]]:
+    """Bridge plate, saddles and screws; also returns the saddle x positions the strings use."""
     cx = X_SADDLE - 0.0285  # photo: plate 46.5 x 88 mm centered 270.6 mm behind fret 17, y -3.7 mm
     plate = M()
     plate.box((cx, -0.0037, BODY_TOP + 0.0015), (0.0465, 0.088, 0.0030))
@@ -593,6 +612,7 @@ def build_bridge(mt: dict[str, bpy.types.Material], hi: bool) -> tuple[list[bpy.
 
 
 def build_pickups(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
+    """Three single-coil pickups with slightly tilted pole pieces and covers."""
     cov, pol, scr = M(), M(), M()
     heights = (0.0323, 0.0326, 0.0329, 0.0326, 0.0323, 0.0321)
     sg = 10 if hi else 6
@@ -613,6 +633,7 @@ def build_pickups(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types
 
 
 def build_controls(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.types.Object]:
+    """Knobs, switch, jack plate, strap buttons and small screws, placed from photo pixels."""
     knobs = M()
     prof = [(0.0108, 0.0), (0.0108, 0.0012), (0.0092, 0.0020), (0.0079, 0.0030), (0.0079, 0.0098), (0.0072, 0.0126),
             (0.0058, 0.0140), (0.0030, 0.0140), (0.0022, 0.0136)]
@@ -667,6 +688,7 @@ def build_controls(mt: dict[str, bpy.types.Material], hi: bool) -> list[bpy.type
 
 
 def build_string_tree(mt: dict[str, bpy.types.Material], hi: bool) -> bpy.types.Object:
+    """String tree (retainer) near the nut end of the headstock."""
     m = M()
     x = X_NUT + 0.024
     m.cyl((x, -0.0105, BOARD_BOT), (x, -0.0105, BOARD_BOT + 0.0045), 0.0020, segs=8)
@@ -689,6 +711,7 @@ def build_guitar(hi: bool) -> tuple[list[bpy.types.Object], dict[str, bpy.types.
 
 # ---------------------------------------------------------------------- render
 def setup_studio() -> None:
+    """Configure Cycles, color management, world and a three-light studio for review renders."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -730,6 +753,7 @@ def setup_studio() -> None:
     sc.collection.objects.link(tgt)
 
     def area(name: str, loc: V3, size: float, energy: float, shape: str = "RECTANGLE", sy: float | None = None) -> None:
+        """Add an area light named name at loc (energy in watts)."""
         ld = bpy.data.lights.new(name, "AREA")
         ld.energy, ld.size, ld.shape = energy, size, shape
         if sy:
@@ -747,6 +771,7 @@ def setup_studio() -> None:
 
 
 def render_view(name: str, loc: V3, target: V3, lens: float, out: Path, ortho: float = 0.0) -> None:
+    """Render one named camera view to out; ortho > 0 switches to an orthographic camera."""
     sc = bpy.context.scene
     cam = bpy.data.objects.get("cam") or bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     if cam.name not in sc.collection.objects:
@@ -787,6 +812,7 @@ WOOD_ROUGH = {"body_sunburst": 0.13, "maple_neck": 0.22, "rosewood_board": 0.5}
 
 
 def _select(objs: list[bpy.types.Object]) -> None:
+    """Select exactly objs and make the first one active (bake operators need this)."""
     for o in bpy.context.scene.objects:
         o.select_set(False)
     for o in objs:
@@ -795,6 +821,7 @@ def _select(objs: list[bpy.types.Object]) -> None:
 
 
 def _bsdf(mat: bpy.types.Material) -> bpy.types.Node:
+    """Return the Principled BSDF node of a material."""
     return next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 
 
@@ -814,6 +841,7 @@ def bake_pass(ob: bpy.types.Object, img: bpy.types.Image, kind: str, **kw: objec
 
 
 def new_img(name: str, px: int, linear: bool) -> bpy.types.Image:
+    """Create a square image; linear=True marks it Non-Color (data maps), else sRGB."""
     im = bpy.data.images.new(name, px, px, alpha=False)
     im.colorspace_settings.name = "Non-Color" if linear else "sRGB"
     return im
@@ -915,6 +943,7 @@ def build_for_ref() -> None:
 
 
 def main() -> None:
+    """CLI entry (args after `--`): build the guitar; flags --render, --preview, --export, --save, --out pick the output."""
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path("/tmp/guitar-test")
     views = argv[argv.index("--render") + 1].split(",") if "--render" in argv else []
