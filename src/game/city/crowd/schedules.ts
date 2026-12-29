@@ -6,10 +6,13 @@
 /** Days, opening hour, closing hour. A closing hour above 24 runs past
  * midnight into the next day (26 means 2 am). */
 type Window = readonly [days: readonly number[], start: number, end: number];
+/** Day sets (0 is Sunday) the hours table is written in. */
 const daily = [0, 1, 2, 3, 4, 5, 6];
 const weekday = [1, 2, 3, 4, 5];
 const weekend = [0, 6];
+/** Ordinary shop hours: every day, 10 am to 8 pm. */
 const retail: readonly Window[] = [[daily, 10, 20]];
+/** Opening windows per staffed service id. */
 const HOURS = {
   "ice-cream": [[daily, 10, 20]],
   pretzel: [[daily, 10, 21]],
