@@ -3,6 +3,10 @@
 // When SHARD (1-based index) and TOTAL_SHARDS are set, browser tests are
 // bin-packed across shards using recorded per-test durations from the test map
 // (greedy LPT), falling back to round-robin when no duration data is present.
+//
+// A library, imported by the Playwright client config (e2e/config) and its tests.
+// Titles are read statically from the spec files with the TypeScript parser, so a
+// title built from anything but string literals (or a for-of over literals) throws.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -119,6 +123,7 @@ export function extractTestTitles(filePath: string): string[] {
     );
   }
 
+  /** Walks the AST collecting titles; `scope` maps loop variables to the literal bound in this iteration. */
   function visit(
     node: ts.Node,
     scope: ReadonlyMap<string, string> = new Map(),
@@ -195,6 +200,7 @@ export function readTestDurations(dir: string): Map<string, number> {
 
 /** Assigns tests to shards using greedy LPT bin-packing when durations are
  * available, falling back to round-robin otherwise. */
+// Unknown durations take the median of the known ones, so new tests are not free.
 function selectShardTitles(
   filtered: readonly string[],
   shard: number,

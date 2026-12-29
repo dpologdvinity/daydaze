@@ -1,7 +1,7 @@
 // The merge train's pure planning: which ready PRs form a group (a maximum
 // independent set under `interacts`), what a tick does with them, how a red
 // group is bisected so exactly one checked set lands, and which earlier
-// successes a newer `main` has made stale.
+// successes a newer `main` has made stale. Used by ./tick.ts; tested in plan.test.ts.
 
 import { interacts, type Footprint } from "./interact.ts";
 
@@ -82,6 +82,8 @@ export function planTick(
   const sorted = [...candidates].sort(
     (a, b) => a.readyAt.localeCompare(b.readyAt) || a.number - b.number,
   );
+  // `apart` is true when two PRs interact (they cannot share a group); `isStale`
+  // means main moved something the PR touches since its tests ran.
   const apart = (a: Candidate, b: Candidate): boolean =>
     interacts(a.own, b.own);
   const isStale = (c: Candidate): boolean =>

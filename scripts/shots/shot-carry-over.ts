@@ -153,6 +153,7 @@ export function readApproved(
   return found.sort((a, b) => b.runId - a.runId);
 }
 
+// CLI: `runs ...` lists trusted run ids; otherwise decide on a carry-over (see the header).
 if (import.meta.main && process.argv[2] === "runs") {
   const [, , , file, repo, p1, pr] = process.argv;
   if (!file || !repo || !p1 || !pr || !/^\d+$/.test(pr))
