@@ -5,12 +5,15 @@ import * as THREE from "three";
 import type { Box } from "./strips.ts";
 import type { Tyre } from "./Tyres.tsx";
 
-/** Radius of one flat tire in meters, shared with Tyres.tsx and the layout test. */
+/** Outer radius in meters, shared with Tyres.tsx and the layout test; the tube is 0.16 m, so the hole is 0.26 m. */
 export const TYRE_RADIUS = 0.42;
 
 const TRIM = new THREE.Color("#2a2448");
 
 // Open front: the walls, roof and bench are solid, the door is rolled up.
+// Open front: the walls, roof and bench are solid, the door is rolled up.
+// A 6 x 5 m footprint (x -3..3, z -2.5..2.5), 4 m walls; a `Box` here is
+// base-center, heading and size in local meters.
 export const SHELL: Box[] = [
   // back, left and right walls, roof
   {
@@ -73,7 +76,7 @@ export const SHELL: Box[] = [
   },
 ];
 
-// flat tires stacked in the back-left corner, clear of the bench (front face z = -1.4) and left wall (x = -2.75)
+// three flat tires stacked in the back-left corner, clear of the bench (front face z = -1.4) and left wall (x = -2.75)
 export const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
   at: [-2.1, -0.9],
   y,

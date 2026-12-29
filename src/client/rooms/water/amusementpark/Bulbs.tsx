@@ -1,6 +1,8 @@
 // Strings of glowing bulbs for the amusement park's rides and booths, one
 // instanced draw call per string. Colors are HDR (hdr x3.2, not tone mapped) so
-// they bloom.
+// they bloom. Used by the midway, rides and the starfield in
+// `../AmusementPark.tsx`. The geometry and material are made per mount and not
+// disposed.
 
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
@@ -17,7 +19,7 @@ export const BULB_PALETTE = [
 ];
 
 /**
- * One instanced draw call for every bulb in `points`, each glowing in a color
+ * One instanced draw call for every bulb in `points` ([x, y, z] meters), each glowing in a color
  * from `colors`. The points and colors must be stable (module-level or memoised).
  */
 export function Bulbs({
@@ -28,6 +30,7 @@ export function Bulbs({
 }: {
   points: readonly Vec3[];
   colors?: readonly string[];
+  /** Bulb radius in meters. */
   radius?: number;
   /** Width and height segments of each bulb; far bulbs can use fewer. */
   detail?: [number, number];

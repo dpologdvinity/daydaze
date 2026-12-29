@@ -6,18 +6,24 @@ import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react";
 import { Button } from "./Button.tsx";
 import { joinClass } from "./text.ts";
 
+// A close button needs its accessible name: `onClose` and `closeLabel` come as a pair.
 type Close =
   | { onClose?: undefined; closeLabel?: undefined }
   | { onClose: () => void; closeLabel: string };
 
 export type PanelProps = Omit<HTMLAttributes<HTMLElement>, "title"> &
   Close & {
+    /** Heading text; also names the section unless `aria-label` is given. */
     title: string;
+    /** Ref to the root `<section>` (a plain prop: React 19 passes `ref` through). */
     ref?: Ref<HTMLElement>;
+    /** Ref to the `<h2>`, which has tabIndex -1 so callers can move focus to it. */
     titleRef?: Ref<HTMLHeadingElement>;
+    /** Optional content under the body, outside the scrolling area. */
     footer?: ReactNode;
   };
 
+// The close X (same path as `CloseIcon` in ../icons.tsx), kept local so the kit has no dependency on it.
 function CloseIcon() {
   return (
     <svg
@@ -36,6 +42,7 @@ function CloseIcon() {
   );
 }
 
+/** A titled section; `aria-label` in the props overrides the title as its name. */
 export function Panel(props: PanelProps) {
   const {
     title,

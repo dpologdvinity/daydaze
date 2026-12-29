@@ -41,9 +41,17 @@ import {
 } from "./transitModels.ts";
 import { setData } from "../../world/dataset.ts";
 
+// The one instanced transit model drawn here (the stop shelter loads separately).
 const KINDS: readonly TransitModel[] = ["bus"];
+// Public URL of the bus shelter model, instanced at every stop.
 const STOP_URL = "/models/street/busstop.glb";
 
+/**
+ * A waiting or alighting passenger at bus stop `stop`: a doll that walks to or
+ * from the shelter in step with the bus's arrival and appears only on the
+ * cycles `busRiderScheduled` picks for the `hour`. `origin` is the timestamp
+ * (seconds) the bus clock started at.
+ */
 function Rider({
   stop,
   leaving,
@@ -95,6 +103,13 @@ function Rider({
     </group>
   );
 }
+/**
+ * The Line 1 bus, its stops and passengers. Each frame it advances the bus
+ * along the pure timetable, handles board and leave requests from BusPanel
+ * (`busMotion.request`), carries and films her while she rides, and publishes
+ * `busRide` for the panel. The bus clock starts when this mounts (per player,
+ * not shared across the network).
+ */
 export function CityTransit({ player }: { player: Player }) {
   const low = useDetail() === "low";
   const { models, all } = useTransitModels(KINDS, 4);

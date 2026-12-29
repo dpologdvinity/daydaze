@@ -1,4 +1,9 @@
-// The museum field notebook shows the next clue and collected evidence.
+// The museum field notebook: HUD panel (not a 3D scene piece) that shows the
+// active trail's next clue and the evidence collected so far, and, inside the
+// museum, lets the player start or resume any trail. Trails are rules in
+// `src/game/hobbies/museumTrails.ts`; the journal and callbacks come from the
+// App. It stays mounted away from the museum while a trail is active, so the
+// player can collect notes at each stop's venue.
 import { useEffect, useState } from "react";
 import "./trailPanel.css";
 import { Button, Panel } from "../../../ui/kit/index.ts";
@@ -12,6 +17,14 @@ import type { RoomId } from "../../../../game/rooms.ts";
 import { ROOMS } from "../../../../game/rooms.ts";
 import { playMuseumCue, preloadMuseumSounds } from "./museumAudio.ts";
 
+/**
+ * @param venue The room the player is in now.
+ * @param journal The saved trail journal: the active trail id and how many
+ *   stops each trail has completed. Undefined before any trail is started.
+ * @param onStart Start or resume a trail by id (museum only).
+ * @param onInspect Collect the field note for the active trail's current stop;
+ *   the button is enabled only while `venue` is that stop's venue.
+ */
 export function TrailPanel({
   venue,
   journal,
@@ -23,14 +36,18 @@ export function TrailPanel({
   onStart: (id: TrailId) => void;
   onInspect: () => void;
 }) {
+  // Collapsed to a launcher button; the notebook starts open.
   const [expanded, setExpanded] = useState(true);
   const id = journal?.active;
   const trail = id ? MUSEUM_TRAILS[id] : undefined;
+  // Stops already collected on the active trail; also the index of the next stop.
   const count = id ? (journal?.steps[id] ?? 0) : 0;
+  // Undefined once the last stop is collected, which hides the clue block.
   const stop = trail?.stops[count];
   useEffect(() => {
     if (venue === "museum" || trail) preloadMuseumSounds();
   }, [venue, trail]);
+  // Outside the museum the notebook only appears while a trail is active.
   if (venue !== "museum" && !trail) return null;
   if (!expanded)
     return (

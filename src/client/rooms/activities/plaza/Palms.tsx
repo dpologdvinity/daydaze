@@ -1,5 +1,7 @@
-// The Plaza's eight palms, drawn as batched parts instead of the shared
-// Palm's separate meshes.
+// The Plaza's eight palms (six on the street, two at the water park gate),
+// drawn as batched parts instead of the shared Palm's separate meshes.
+// `addPalm` adds one palm to a caller-owned `Batch`; used by `Street.tsx` and
+// `../Plaza.tsx`.
 import * as THREE from "three";
 import { lathe, lumpy } from "../../../avatar/dollGeometry.ts";
 import { gradientMap } from "../../../avatar/toon.ts";
@@ -18,6 +20,8 @@ const FROND = ["#1f5a34", "#2a7240"].map(
     }),
 );
 
+// Lazily built geometry shared by every palm in every mount (never disposed,
+// like the materials above): one pot, one trunk, one frond blade.
 let parts:
   | {
       pot: THREE.BufferGeometry;
@@ -26,6 +30,9 @@ let parts:
     }
   | undefined;
 
+/** Builds (once) and returns the shared pot, trunk and frond geometry. The
+ * frond is a 0.34 x 1.1 m blade pinched at the base, tapering and curving
+ * back (-z) toward its tip. */
 function palmParts() {
   if (parts) return parts;
   const trunk = lumpy(
@@ -59,7 +66,9 @@ function palmParts() {
   return parts;
 }
 
-/** Adds one potted palm at (x, y, z), scaled like the shared Palm. */
+/** Adds one potted palm to `b`: a gold pot, a trunk and ten fronds fanned
+ * around the crown. (x, y, z) is the pot's base; `scale` scales everything,
+ * like the shared Palm. */
 export function addPalm(b: Batch, x: number, y: number, z: number, scale = 1) {
   const { pot, trunk, frond } = palmParts();
   const at = (dy: number): [number, number, number] => [x, y + dy * scale, z];
@@ -67,6 +76,7 @@ export function addPalm(b: Batch, x: number, y: number, z: number, scale = 1) {
     position: at(0.45),
     scale,
   });
+  // ten fronds, alternating two greens, each tilted out and turned evenly
   for (let i = 0; i < 10; i++) {
     b.add(frond, FROND[i % 2], {
       position: at(2.15),

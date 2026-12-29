@@ -1,6 +1,9 @@
 // Reusable fishing session for all spots (marina, boardwalk, farm, forest,
 // open water): cast, wait for a bite, hook it in the window, tally the trip
-// by `game/minigames/fishing.ts`.
+// by `src/game/minigames/fishing.ts`. A module-level store: `./FishingPanel.tsx`
+// reads it, and the 3D scene (`../../shared/Fishing.tsx`) calls `tick`. All
+// times are `performance.now()` milliseconds. Landed fish go to the journal
+// through `./fishJournalDesk.ts`.
 import {
   addCatch,
   biteDelay,
@@ -30,10 +33,14 @@ import { fishJournalDesk } from "./fishJournalDesk.ts";
 export type Phase =
   "off" | "power" | "flying" | "waiting" | "bite" | "result" | "over";
 
-/** Seconds the bobber flies, and the catch shows before the next cast. */
+/** Seconds the bobber flies after the cast. */
 export const FLIGHT = 1.1;
+/** Seconds a catch's result shows before the next cast starts. */
 const SHOW = 2.4;
 
+/** The session's state: the phase, the spot, the trip so far, and the numbers
+ * of the cast in progress (`power` 0..1, `distance` in game units from the
+ * spot's cast range, `seed` for the bite and fish choice). */
 interface State {
   phase: Phase;
   spot: FishingSpotId;
@@ -60,12 +67,20 @@ const OFF: State = {
   last: null,
 };
 
+/** The live session store; `use()` in React, `get()` in frame loops. */
 export const fishing = createStore(OFF);
 
+/** The sweeping cast power at `now`: 0 to 1 and back, one swing every 2.2 s
+ * (starting from 0 at `since`). */
 export function powerAt(now: number, since: number): number {
   return 0.5 - Math.cos(((now - since) / 1000) * Math.PI * 0.9) * 0.5;
 }
 
+/**
+ * Begins a trip at `spot`. Returns false (and does nothing) when the boardwalk
+ * spot is asked for while the player is driving or a passenger; otherwise
+ * preloads the fishing sounds and enters the power phase.
+ */
 export function start(now: number, spot: FishingSpotId = "marina"): boolean {
   if (spot === "boardwalk") {
     if (driving.session || driving.passenger) return false;
@@ -82,10 +97,13 @@ export function start(now: number, spot: FishingSpotId = "marina"): boolean {
   return true;
 }
 
+/** Reels in and leaves at once; no award, and the trip is discarded. */
 export function leave() {
   fishing.set(OFF);
 }
 
+/** Records a catch: journal and sounds for a landed fish (a rarer sound for
+ * species under 8% odds on a full cast), then the result phase. */
 function land(c: Catch, now: number) {
   const s = fishing.get();
   if (c.outcome === "landed") {
@@ -105,7 +123,9 @@ function land(c: Catch, now: number) {
   });
 }
 
-/** `seen` is the phase the button showed when pressed: a press made on a
+/** The one button: casts in the power phase, strikes while waiting (too soon,
+ * `-1`) or biting (reaction time in seconds), and starts a new trip when over.
+ * `seen` is the phase the button showed when pressed: a press made on a
  * label the screen hadn't caught up from yet is dropped. */
 export function press(now: number, seen?: Phase) {
   const s = fishing.get();
@@ -134,7 +154,8 @@ export function press(now: number, seen?: Phase) {
 }
 
 /** The scene calls this each frame: land the bobber, bring the bite, let a
- * missed one go, and move on after each catch. */
+ * missed one go (a strike after the hook window is a lost fish), and move on
+ * after each catch; after the last cast it awards the trip's kilograms once. */
 export function tick(now: number) {
   const s = fishing.get();
   const spotDef = FISHING_SPOTS[s.spot];

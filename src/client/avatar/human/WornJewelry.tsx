@@ -1,5 +1,6 @@
 // The jewelry a doll wears beyond piercings: earrings, necklaces, rings,
-// bracelets, watches, anklets and hair pieces (src/game/avatar/jewelry.ts). Each worn piece is a
+// bracelets, watches, anklets and hair pieces (src/game/avatar/jewelry.ts).
+// Mounted by `HumanDoll.tsx`; piercings are `Jewelry.tsx`. Each worn piece is a
 // small skinned model fitted to her body (art/doll/blender/jewelry.py), so it
 // bends with every pose and body slider. Its parts are recolored for the
 // slot's metal and stone and merged with every other piece's into one mesh
@@ -30,10 +31,13 @@ import {
 } from "./hairPieces.ts";
 import { mergeGarments, type Piece } from "./mergeGarments.ts";
 
+// Loads the jewelry models (meshopt-compressed) outside drei's cache.
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder());
 // each model is parsed once however many sets it's worn in, and each set of
 // files resolves once, so a re-render never starts a new load
+// model URL -> its parsed scene (an empty group when it failed to load)
 const models = new Map<string, Promise<THREE.Object3D>>();
+// joined URL list ("a|b|c") -> the scenes in that order
 const sets = new Map<string, Promise<THREE.Object3D[]>>();
 // a failed load stays cached as nothing for this long before it's tried
 // again: dropping it at once would have every re-render start a new load
@@ -65,7 +69,9 @@ function loadModel(url: string): Promise<THREE.Object3D> {
 // the hair pieces' shapes and every hairstyle's anchors, loaded once when a
 // doll first wears a hair piece; null if either fails (no hair pieces show)
 let hairKit: Promise<HairKit | null> | null = null;
+// resolved when there is nothing to load, so `use` below never suspends for it
 const NO_KIT: Promise<null> = Promise.resolve(null);
+/** The shared hair kit's load (started once; a failure resolves to null and is retried after `RETRY_MS`). */
 function loadHairKit(): Promise<HairKit | null> {
   hairKit ??= Promise.all([
     loadModel("/models/doll/hair-pieces.glb"),
@@ -90,7 +96,7 @@ function loadHairKit(): Promise<HairKit | null> {
   return hairKit;
 }
 
-/** Every model of a set, in order. */
+/** Every model of a set (the URLs, in order), loaded together; the same list is resolved once. */
 function loadSet(urls: readonly string[]): Promise<THREE.Object3D[]> {
   const key = urls.join("|");
   let set = sets.get(key);
@@ -148,7 +154,7 @@ function bucketMaterial(bucket: JewelryBucket, rich: boolean): THREE.Material {
   }
 }
 
-/** A model's skinned parts, re-bound to the doll's own bones. */
+/** A model's skinned parts as clones re-bound to the doll's own bones (matched by name; an unmatched bone keeps the model's own). */
 function rebound(
   scene: THREE.Object3D,
   bones: Map<string, THREE.Bone>,
@@ -169,8 +175,9 @@ function rebound(
   return out;
 }
 
-/** The merged meshes for the worn files: one per bucket in use (or one per
- * part, should a merge fail). */
+/** The merged meshes for the worn files and hair pieces: one per bucket in use
+ * (or one per part, should a merge fail). `rich` picks the richer materials
+ * for stones and pearls. Lace parts stay as their own alpha-tested meshes. */
 function buildJewelry(
   files: readonly WornFile[],
   scenes: readonly THREE.Object3D[],
@@ -242,9 +249,12 @@ function buildJewelry(
 }
 
 /**
- * A doll's jewelry. `suffix` picks her model set ("" or "-m"), `far` hides it
- * past the LOD distance, and `onMeshes` hands the meshes to the doll so its
- * body sliders reach them.
+ * A doll's jewelry. `jewelry` is what she wears, `suffix` picks her model set
+ * ("" or "-m"), `bones` is her skeleton by bone name, `far` hides it past the
+ * LOD distance, and `onMeshes` hands the meshes to the doll so its body
+ * sliders reach them (null on unmount). Suspends (React `use`) until the
+ * models, and the hair kit when hair pieces are worn, have loaded. Frees its
+ * own geometry, skeletons and materials on unmount.
  */
 export function WornJewelry({
   jewelry,
@@ -266,6 +276,7 @@ export function WornJewelry({
   far: { current: boolean };
   onMeshes: (meshes: THREE.Mesh[] | null, lift: number) => void;
 }) {
+  // above the low model-detail tier: dense twins for a few pieces, richer stone and pearl materials
   const useHighDetail = useDetail() !== "low";
   const files = useMemo(
     () => jewelryFiles(jewelry, suffix, useHighDetail),

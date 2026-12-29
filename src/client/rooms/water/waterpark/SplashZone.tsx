@@ -1,7 +1,8 @@
-// The Water Park's splash zone: a climbing frame whose giant bucket fills,
-// wobbles and tips every 20 s, with a falling water sheet, a splash ring and
-// spray jets. All animation runs off the clock in one useFrame, offset by 8 s
-// so it does not tip right at load.
+// The Water Park's splash zone: a climbing frame whose giant bucket wobbles and
+// tips every 20 s, with a falling water sheet, a splash ring and spray jets.
+// All animation runs off the clock in one useFrame, offset by 8 s so it does
+// not tip right at load. The bucket tips toward +z (south, the deck). Used by
+// `../WaterPark.tsx`.
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
@@ -9,6 +10,8 @@ import * as THREE from "three";
 import { useReducedMotion } from "../../../motion.ts";
 import { toon } from "./materials.ts";
 
+// Seconds in a cycle, the second the bucket starts to tip, and the height (m)
+// of the bucket's pivot on the frame.
 const PERIOD = 20;
 const TIP_AT = 16.5;
 const BUCKET_Y = 4.4;
@@ -19,12 +22,14 @@ const WATER = new THREE.MeshToonMaterial({
   opacity: 0.75,
 });
 
+/** Smoothstep of `x` between `a` and `b` (argument order: edges first). */
 const smooth = (a: number, b: number, x: number) =>
   THREE.MathUtils.smoothstep(x, a, b);
 
 /**
  * A climbing frame with a giant bucket on top that fills, wobbles and dumps
- * a wall of water every 20 s. Still under reduced motion.
+ * a wall of water every 20 s. Still under reduced motion. `position` is the
+ * frame's center on the deck ([x, y, z] meters).
  */
 export function SplashZone({
   position,

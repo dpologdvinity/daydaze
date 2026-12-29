@@ -1,6 +1,7 @@
 // Upgraded dev panel Network traffic section: payload search filter, pause
 // stream toggle (freezing the displayed snapshot while counting new frames),
-// clear log, and copy full log JSON. Development only.
+// clear log, and copy of the frames currently shown (filter applied) as JSON.
+// Development only.
 import { useState, useSyncExternalStore } from "react";
 import {
   clearNetLog,
@@ -12,7 +13,7 @@ import {
 } from "../../net/devNetLog.ts";
 import { CopyButton, Section } from "./widgets.tsx";
 
-/** The movement stream (12 Hz out, constant in); hidden unless requested. */
+/** Frame types of the movement stream (about 12 Hz out, constant in); hidden unless requested. */
 const NOISY = new Set(["update", "delta"]);
 
 /** Online frames (`?online=1`): counts, filter, pause, clear and copy. */
@@ -25,6 +26,7 @@ export function NetLog() {
     version: number;
   } | null>(null);
 
+  // per-type totals, and the frames to show: a frozen snapshot while paused
   const counts = [...netCounts()];
   const liveAll = netFrames();
   const paused = pausedSnap !== null;
@@ -42,6 +44,7 @@ export function NetLog() {
       f.text.toLowerCase().includes(trimmed)
     );
   });
+  // the newest 32 matching frames, newest first
   const recent = filtered.slice(-32).reverse();
 
   return (

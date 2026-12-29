@@ -1,7 +1,10 @@
-// Collections: the photo album (every place you've been, and your latest
-// snapshots), closet sets you can complete for a reward, and a sticker book
-// with your best grade in each game, and the fishing journal. Rules in src/game/economy/collections.ts; the
-// snapshots live on this device (albumSnaps.ts).
+// Collections: a tabbed book of everything the player has gathered: city finds,
+// the photo album (every place you've been, photo assignments and your latest
+// snapshots), crafts, recipes, pet training, closet sets you can complete for a
+// reward, crop mastery, the fishing journal, and a sticker book with your best
+// grade in each game. Rules in src/game/economy/collections.ts; the snapshots
+// live on this device (`../../albumSnaps.ts`). Open state and tab are in
+// `../state/collectionsBook.ts`; `App.tsx` mounts this and supplies the save slices.
 
 import { CityFindJournal } from "./CityFindJournal.tsx";
 import { Sheet } from "../kit/index.ts";
@@ -47,8 +50,14 @@ import {
 } from "../../../game/photo/photoAssignments.ts";
 import { FRAME_LIMIT, frameSnap, loadSnaps, snaps } from "../../albumSnaps.ts";
 
+/** Opens or closes the book through its shared store. */
 const setOpen = (open: boolean) => collectionsBook.set({ open });
 
+/**
+ * Every prop is a slice of the save, shown read-only; the only action is
+ * `onClaim(setId)` for a completed closet set. Renders nothing while the book
+ * is closed.
+ */
 export function Collections({
   visited,
   wardrobe,
@@ -84,7 +93,9 @@ export function Collections({
   onClaim: (setId: string) => void;
 }): JSX.Element {
   const { open, tab } = collectionsBook.use();
+  // The device-local snapshots, newest first (loaded when the book opens).
   const { list } = snaps.use();
+  // The home wall holds at most FRAME_LIMIT framed snapshots; unframed ones then cannot be framed.
   const wallFull = list.filter((snap) => snap.framed).length >= FRAME_LIMIT;
   useEffect(() => {
     if (open) loadSnaps();
@@ -97,6 +108,7 @@ export function Collections({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [open]);
+  // One sticker per game with its best grade, or none if never played.
   const book = stickers(bests);
   return (
     <>

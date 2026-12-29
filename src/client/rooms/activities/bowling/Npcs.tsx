@@ -13,8 +13,10 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: the venue key picks the bowling lines. */
 const CONTEXT: DialogueContext = { venue: "bowling", neighborhood: "suburbia" };
 
+/** Dana, the shoe-counter cashier. */
 const CASHIER_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "ponytail",
@@ -26,7 +28,7 @@ const CASHIER_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
-/** Bowlers on the other lanes, waiting their turn at the approach. */
+/** Bowlers on the other lanes, waiting their turn at the approach: `lane` indexes LANE_XS, `dx` is a sideways offset in meters, `dance` makes them dance in place. */
 const BOWLERS: readonly {
   look: Look;
   lane: number;
@@ -80,7 +82,7 @@ const BOWLERS: readonly {
   },
 ];
 
-/** The shoe counter's cashier and bowlers waiting on the other lanes. */
+/** The shoe counter's cashier (standing south of the counter, facing it) and bowlers 1.4 m behind the foul line facing the pins (north). */
 export function BowlingNpcs(): JSX.Element {
   return (
     <>

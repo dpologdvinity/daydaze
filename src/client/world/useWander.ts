@@ -32,6 +32,7 @@ const to: [number, number] = [0, 0];
 export const turnToward = (angle: number, aim: number, k: number): number =>
   angle + Math.atan2(Math.sin(aim - angle), Math.cos(aim - angle)) * k;
 
+/** What useWander hands back: attach `group` to the NPC and feed `walk` to her doll. */
 export type Wander = {
   /** The group that moves: wrap the doll (and anything that follows her) in it. */
   group: RefObject<THREE.Group | null>;
@@ -39,6 +40,12 @@ export type Wander = {
   walk: { current: WalkState };
 };
 
+/**
+ * Idle movement for one NPC. `seed` makes her goals her own, `radius` is how
+ * far (meters, in her parent's space) she strays from her spot, `on` switches
+ * it off (she then stands still), and `facePlayer` makes her turn to a player
+ * within FACE_PLAYER meters on her floor. Does nothing under reduced motion.
+ */
 export function useWander(
   seed: number,
   radius: number,
@@ -58,6 +65,7 @@ export function useWander(
     walk.current.speed = 0;
     if (!on || calm || !node?.parent || !(dt > 0)) return;
     const parent = node.parent;
+    // turn rate: a share of the remaining angle each frame (about a quarter second to settle)
     const k = Math.min(1, dt * 4);
     node.getWorldPosition(world);
     const px = playerSpot.x - world.x;
@@ -67,6 +75,7 @@ export function useWander(
       Math.hypot(px, pz) < FACE_PLAYER &&
       Math.abs(playerSpot.y - world.y) < 1.5
     ) {
+      // aim in the parent's frame: world bearing minus the parent's yaw
       parent.getWorldQuaternion(quat);
       euler.setFromQuaternion(quat);
       node.rotation.y = turnToward(

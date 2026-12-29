@@ -1,11 +1,14 @@
-// The real city's buildings: realFacade.ts geometry merged per 64 m chunk,
-// cspell:words aomap
-// drawn with four materials. Walls sample scanned brick, stone, plaster and
+// The real city's buildings: realFacade.ts geometry (this folder) merged per
+// 64 m chunk, drawn with six materials (walls, glass, metal, paint, shop signs
+// and poster/graffiti decals). Walls sample scanned brick, stone, plaster and
 // roofing from one texture array by world position (the layer and repeat ride
 // in the `aTex` attribute), so a chunk of twenty buildings in a dozen
 // materials is still one draw call. Glass reflects the city panorama and
 // lights up window by window after dark; metal and paint are plain tinted
-// standard materials. Chunks are built lazily as the player nears them.
+// standard materials. Chunks are built lazily as the player nears them and
+// stay built (hidden) once left behind; on the low tier a far stand-in draws
+// each unbuilt building's massing (crowd/farStandIn.ts).
+// cspell:words aomap
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
@@ -32,7 +35,7 @@ import {
   WALL_SETS,
 } from "./realFacade.ts";
 
-/** Updated with the player's position whenever the city plan reloads. */
+/** The player's position (x, z) as of the last city plan reload; chunks are chosen from it. */
 export const cityReal = createStore<{ at: Vec2 }>({ at: [0, 0] });
 /** Where the built chunks hang their Meshy air conditioners and fire escape
  * landings (MeshyStreet.tsx draws them); grows as chunks build. */
@@ -105,7 +108,7 @@ async function loadArray(
   return texture;
 }
 
-// The wall texture arrays, one layer per WALL_SETS entry.
+// The wall texture arrays, one layer per WALL_SETS entry (diffuse, normal, roughness).
 type Arrays = {
   diff: THREE.DataArrayTexture;
   nor: THREE.DataArrayTexture;
@@ -261,11 +264,6 @@ function wallMaterial(arrays: Arrays): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** Window glass: a dark room behind reflective glass by day, with blinds or
- * curtains in some panes, and rooms lit one by one after dark. The pane's
- * vertex color carries how lit it is (red), which dressing it has (green) and,
- * on a shop front, which photographed interior shows through (blue: the atlas
- * cell, 0-9, as a mid-bucket byte); its uvs run 0..1 across the pane. */
 /** The shop-sign atlas (layout in realFacade.ts): 512x64 cells, four to a
  * row. Trades come as dark lettering in a font picked by the cell on
  * white, so the vertex color tints the board, then as white lettering on
@@ -422,8 +420,15 @@ const shopPhotos = new THREE.TextureLoader().load(
 shopPhotos.colorSpace = THREE.SRGBColorSpace;
 shopPhotos.anisotropy = 8;
 
-// Window glass: vertex colors carry lit/blinds/interior-cell (see paneTint
-// in realFacade.ts); `night` (0 day, 1 night) drives the lit windows.
+/**
+ * Window glass: a dark room behind reflective glass by day, with blinds or
+ * curtains in some panes, and rooms lit one by one after dark (`night`: 0 day,
+ * 1 night, drives the lit windows). The pane's vertex color carries how lit it
+ * is (red), which dressing it has (green) and, on a shop front, which
+ * photographed interior shows through (blue: the atlas cell, 0-9, as a
+ * mid-bucket byte; see paneTint in realFacade.ts); its uvs run 0..1 across the
+ * pane.
+ */
 function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -497,8 +502,13 @@ function glassMaterial(night: { value: number }): THREE.MeshStandardMaterial {
   return m;
 }
 
-// Streams the real city's merged building chunks in and out around the
-// player, plus decals, glass, attachments and the low-tier far stand-in.
+/**
+ * Streams the real city's merged building chunks in and out around the
+ * player (within `FACADE_RADIUS` for the detail tier), plus decals, glass,
+ * attachments (`facadeProps`) and the low-tier far stand-in. Renders nothing
+ * itself: it adds its group to the scene. Sets canvas `data-architecture` for
+ * tests.
+ */
 export function RealBuildings() {
   const scene = useThree((s) => s.scene);
   const canvas = useThree((s) => s.gl.domElement);
@@ -641,7 +651,7 @@ export function RealBuildings() {
     [materials],
   );
 
-  // keep the static type honest: six groups, six materials
+  // keep the static type honest: one material per `GROUPS` entry (six)
   if (materials && materials.length !== GROUPS.length)
     throw new Error("real city materials");
   return null;

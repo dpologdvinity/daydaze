@@ -11,7 +11,8 @@ import { useWander } from "../../world/useWander.ts";
 import { useCrowdMove } from "./useCrowdMove.ts";
 
 /**
- * A background figure: the full 3D doll, dancing or idling. Far from the
+ * A background figure: the full 3D doll, dancing, idling or standing about.
+ * Far from the
  * camera the doll drops to its low-poly body, so a club crowd costs a few
  * draw calls each. Once a cheap stand-in for the 60-call toon doll; the props
  * stay so every crowd scene keeps working.
@@ -28,11 +29,13 @@ export function CrowdFigure({
   walk,
 }: {
   look: Look;
+  /** Dances to the style of `floor`'s venue (see `useCrowdMove`). */
   dance?: boolean | undefined;
   /** The move to loop (a dance or an emote such as "clap"); it dances when set. */
   move?: DanceMoveId | undefined;
   /** The venue whose floor she dances on: with no `move`, she follows its style. */
   floor?: RoomId | undefined;
+  /** Varies her idle, her wander path and her cold; any number. */
   seed?: number | undefined;
   /** A still mood for a figure that neither dances nor moves, such as "sit". */
   mood?: Mood | undefined;
@@ -75,5 +78,6 @@ export function CrowdFigure({
   );
 }
 
-/** How far a standing patron strays from her spot, in meters. */
+/** How far a standing patron strays from her spot, in meters (read by
+ * `CrowdFigure` at render time, so its place below the component is fine). */
 const MILL_RADIUS = 0.6;

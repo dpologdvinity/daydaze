@@ -2,7 +2,10 @@
 // buttons, plus the shoplifting flow (pocket, watchers, suspicion, walk out or
 // run) for shops that have lift rules. Shoplifting rules live in
 // src/game/crime/; this panel steps them and reports escapes and arrests to the
-// caller.
+// caller. Mounted by `ShopPanelGate` in `hud/Overlay.tsx`, which also owns the
+// Escape key; `shopRequest` (`../state/shopRequest.ts`) says which counter is
+// open and its opening-hours service. The practice shelf in the apartment is
+// the separate `ShopliftPanel.tsx`.
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import { playSoundFile } from "../../../audio/soundFiles.ts";
@@ -33,6 +36,7 @@ import {
 } from "../../city/weather/daylight.ts";
 import { closeShop, shopRequest } from "../state/shopRequest.ts";
 
+// The moves offered during a lift, in button order ("pocket" is hidden once pocketed).
 const MOVES: readonly { action: Action; label: string }[] = [
   { action: "browse", label: "Browse a moment" },
   { action: "pocket", label: "Pocket it" },
@@ -45,7 +49,10 @@ const MOVES: readonly { action: Action; label: string }[] = [
  * to put on what you own. Where there's stock on the shelves, a Pocket button
  * starts a lift: the clerk, guards and cameras turn by turns (shoplift.ts);
  * pocket while nobody faces you, then walk out. Get away and it's yours,
- * tagged stolen; get caught and the arrest plays out. Closes on Escape.
+ * tagged stolen; get caught and the arrest plays out. `onBuy` pays and
+ * records the purchase, `onSteal` records a stolen item, `onCaught` hands the
+ * arrest to the caller. Closing happens through `closeShop` (backdrop click,
+ * Close button, or Escape in the gate).
  */
 export function ShopPanel({
   coins,
@@ -66,15 +73,22 @@ export function ShopPanel({
   onSteal: (id: string, storeId: string) => void;
   onCaught: (caught: Caught) => void;
 }): JSX.Element | null {
+  // `open` is the shop id that is open (falsy when closed), `name` its title,
+  // `service` its opening-hours key (null for shops that are always open).
   const { open, name, service } = shopRequest.use();
+  // The closed-sign message (null while open).
   const closed = useServiceStatus(service);
+  // The status line under the list.
   const [note, setNote] = useState("");
+  // The lift in progress: the item and the stealth state, or null when browsing.
   const [lift, setLift] = useState<{ item: ShopItem; state: Stealth } | null>(
     null,
   );
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // On open, remember who had focus to give it back on close, reset the
+    // panel's state, and focus its first button.
     const returnFocus =
       document.activeElement instanceof HTMLElement &&
       document.activeElement !== document.body
@@ -90,10 +104,14 @@ export function ShopPanel({
   if (!open) return null;
   const now = Date.now();
   const day = dayOf(now);
+  // The shoplifting rules for this shop (null where lifting is not possible).
   const store = liftStore(open);
+  // Banned from this store today after an arrest; blocks buying and lifting.
   const banned = store !== null && isBanned(crime, store.id, now);
+  // An item you wear that this shop's clerk recognizes as stolen from them (or null).
   const known = recognized(crime, look, open, day);
 
+  // Plays one beat of the lift and reacts to how it ended.
   const step = (action: Action) => {
     if (!lift || !store) return;
     const state = stepStealth(store, lift.state, action);
@@ -110,10 +128,12 @@ export function ShopPanel({
     } else if (state.outcome === "left") setNote("You put it back.");
   };
 
+  // Put on an owned item (free).
   const wear = (item: ShopItem) => {
     setLook(wearItem(look, item));
     setNote(`Wearing ${itemLabel(item)}.`);
   };
+  // Pay for an item and wear it; an unaffordable or duplicate buy shows why.
   const buy = (item: ShopItem) => {
     if (service && !serviceIsOpen(service)) return;
     const r = onBuy(item.id, open, day);

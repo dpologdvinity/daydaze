@@ -1,7 +1,9 @@
 // The Water Park's cliff-dive panel: pick a trick, then stop the entry meter
 // near its middle, five dives a set. The game state lives in divingSession.ts;
 // this panel only renders it and forwards presses (button, or the keys from
-// usePressKeys).
+// usePressKeys: Space or Enter press the meter while it runs, Escape leaves).
+// The 3D side (board, diver, splash, judge) is `./DiveScene.tsx`; the dive
+// rules and tricks are `src/game/minigames/cliffDive.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -17,6 +19,7 @@ import {
   tick,
 } from "./divingSession.ts";
 
+// The status line for each entry quality the rules can score.
 const CALL = {
   rip: "A rip entry! Barely a ripple.",
   clean: "Clean entry.",

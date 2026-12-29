@@ -17,25 +17,43 @@ import type { ArgSide } from "../../game/health/coldArgs.ts";
 import type { Vec2 } from "../../game/core/walk.ts";
 import { playerSpot } from "./playerSpot.ts";
 
+/** A sneeze or cough aimed at the player, reported to App (coldDesk.onExpose). */
 export type ColdSneezeEvent = {
+  /** Where it came from: world x, z. */
   fromPos: Vec2;
+  /** Which way the sneezer faces, radians. */
   fromYaw: number;
   sneezerMasked: boolean;
+  /** Defaults to "mild" in App. */
   severity?: ColdSeverity;
+  /** Defaults to "sneeze". */
   kind?: "sneeze" | "cough";
+  /** What the sneezer covered with; defaults to "none". */
   coverKind?: CoverKind;
   indoor?: boolean;
   /** The sneezer's floor height, so her cloud stays on her floor. */
   fromY?: number;
 };
 
+/**
+ * The cold sim's shared desk (like world/injury.ts): the 3D scene and App meet
+ * here. Plain mutable fields, so frame loops read them without allocating.
+ * `cold` mirrors App's saved cold, and the `on*` fields are handlers App
+ * installs (null until then) that change the save; scene code and the dev
+ * panel call them. Times are ms epoch unless noted.
+ */
 export const coldDesk: {
+  /** Mirrors the saved cold (App writes it). */
   cold: ColdSave;
+  /** The player is walking or running (resting drains less when still). */
   moving: boolean;
+  /** The player's facing, radians (PlayerController writes it). */
   yaw: number;
   /** Whether the local player uses the feminine voice bank for cold SFX. */
   isFemale: boolean;
+  /** When the player last sneezed. */
   lastPlayerSneezeAt: number;
+  /** Bumped by "infect nearest" so each NPC timer notices a new dev force. */
   forceNearestNpcSickAt: number;
   /** ID of the NPC explicitly infected by the dev button (guaranteed sneeze). */
   forcedSickNpcId: string | null;
@@ -53,6 +71,7 @@ export const coldDesk: {
   pendingSneezeCovered: boolean;
   /** Expiry (ms) if a sick NPC recently sneezed near/on your food. */
   contaminatedFoodUntil: number;
+  /** How bad the cold that contaminated the food is. */
   contaminatedSeverity: ColdSeverity;
   /** Active lingering aerosol clouds left by uncovered sneezes and coughs. */
   germClouds: GermCloud[];
@@ -144,10 +163,10 @@ export function isNpcInfected(npcId: string, now = Date.now()): boolean {
 /** How many times the player has sneezed on each NPC this session. */
 export const npcSneezeCounts = new Map<string, number>();
 
-/** Live positions of mounted street walkers for dev/testing helpers. */
-/** A mounted NPC's live ground position and facing. */
+/** A mounted NPC's live ground position (world x, z) and facing (radians). */
 export type NpcSpot = { x: number; z: number; yaw?: number | undefined };
 
+/** Live positions of mounted street walkers (walker index -> position), for the cold sim and dev helpers. */
 export const mountedWalkers = new Map<number, NpcSpot>();
 
 /** Collects mounted NPCs with live positions, yaw, and sick status. */
@@ -232,9 +251,10 @@ export function healNearestNpc(): number | string | null {
   return best.key;
 }
 
+/** Most clouds kept at once; the oldest are dropped first. */
 const MAX_GERM_CLOUDS = 24;
 
-/** Spawns a lingering aerosol cloud if the sneeze/cough is uncovered and unmasked. */
+/** Adds a lingering aerosol cloud when createGermCloud makes one for these params (an uncovered, unmasked sneeze or cough), after pruning expired ones. */
 export function spawnGermCloud(
   params: Parameters<typeof createGermCloud>[0],
 ): void {

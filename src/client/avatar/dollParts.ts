@@ -1,5 +1,9 @@
 // The stylized doll's shared body parts (hand, nails, torso profile) and their
-// toon materials, built once and reused by every doll.
+// toon materials, built once and reused by every doll. `G` holds the shared
+// geometries (body, clothes, shoes, jewelry), built from the `lathe` and `lumpy`
+// helpers in `dollGeometry.ts`; the materials and the shadow texture follow.
+// Units are meters in the doll's local space (y up, feet at 0, hips near 0.65,
+// shoulders near 1.12), as `Doll.tsx` arranges them.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { makeCanvas } from "../canvas.ts";
@@ -30,7 +34,8 @@ function makeHand() {
   return merged;
 }
 
-// Glossy nail caps on the fingertips, a second mesh in its own material.
+// Glossy nail caps on the fingertips, a second mesh in its own material
+// (`NAIL`), positioned to sit on the fronts of the hand's fingertips.
 function makeNails() {
   const parts: THREE.BufferGeometry[] = [];
   for (const x of [-0.56, -0.19, 0.19, 0.56]) {
@@ -44,6 +49,8 @@ function makeNails() {
   return merged;
 }
 
+/** The torso's lathe profile as [height y, radius] pairs from the hips (y 0.655)
+ * up through waist, chest and shoulders to y 1.125. Clothes are bands of it. */
 const TORSO: [number, number][] = [
   [0.655, 0],
   [0.668, 0.075],
@@ -61,6 +68,9 @@ const TORSO: [number, number][] = [
   [1.125, 0],
 ];
 
+/** Flattens a lathe front-to-back by `zScale` (bodies are not round), widens the
+ * hip end by `flare` (skirts and dresses: up to `flare` extra at 0.2 m below
+ * y 0.8 and beyond), and pushes out the bust on the front (z > 0). Mutates and returns `g`. */
 function torsoShape(g: THREE.BufferGeometry, zScale = 0.7, flare = 0) {
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -79,11 +89,15 @@ function torsoShape(g: THREE.BufferGeometry, zScale = 0.7, flare = 0) {
   return g;
 }
 
+/** The slice of the torso profile between heights `from` and `to`, with every
+ * radius grown by `pad`, so a garment stands just off the skin. */
 const band = (from: number, to: number, pad: number) =>
   TORSO.filter(([y]) => y >= from && y <= to).map(
     ([y, r]): [number, number] => [y, r + pad],
   );
 
+/** The shared geometries by name. Arm and leg parts hang down from their joint
+ * (negative y); the hand's fingertips are at about y = -0.9 in its own unit-high space. */
 export const G = {
   torso: torsoShape(lathe(TORSO, 32)),
   neck: lathe(
@@ -279,6 +293,9 @@ export const G = {
   ),
   shadow: new THREE.CircleGeometry(0.34, 32),
 };
+// One-time fix-ups after building: recompute the jacket's normals after the
+// lumps, and lay the ring-shaped parts (torus, which start facing +z) flat and
+// into position on the body.
 G.jacket.computeVertexNormals();
 G.belt.rotateX(Math.PI / 2);
 G.belt.scale(1, 1, 0.72);
@@ -293,6 +310,7 @@ G.cuff.rotateX(Math.PI / 2);
 G.cuff.translate(0, -0.2, 0);
 G.scrunchie.rotateX(-0.9);
 
+/** The blob shadow under a doll: a soft black radial fade on a 128 px canvas. */
 export const shadowTex = (() => {
   const { canvas: c, ctx } = makeCanvas(128, 128);
   const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -304,14 +322,17 @@ export const shadowTex = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
+/** Inverted-hull outlines for the body (fixed) and for hair (follows the hair sway). */
 export const OUTLINE = makeOutline(0.0055, false);
 export const HAIR_OUTLINE = makeOutline(0.0065, true);
+/** Jewelry metal. */
 export const GOLD = new THREE.MeshStandardMaterial({
   color: "#ffcf73",
   metalness: 1,
   roughness: 0.22,
   envMapIntensity: 1.6,
 });
+/** Tinted, mostly transparent lens material for glasses and drinking glasses. */
 export const GLASS = new THREE.MeshStandardMaterial({
   color: "#ffe6f4",
   metalness: 0.2,
@@ -319,12 +340,14 @@ export const GLASS = new THREE.MeshStandardMaterial({
   transparent: true,
   opacity: 0.35,
 });
+/** Glossy pink nail polish. */
 export const NAIL = makeToon({
   color: "#ff5fae",
   rim: "#ffffff",
   rimStrength: 0.35,
   gloss: 0.85,
 });
+/** An unlit amber drink (over-bright, so it glows in the dark); not tone mapped. */
 export const DRINK_MATERIAL = new THREE.MeshBasicMaterial({
   color: new THREE.Color("#ff9a1f").multiplyScalar(1.6),
   toneMapped: false,

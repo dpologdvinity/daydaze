@@ -1,6 +1,6 @@
 # src/client/rooms/activities/speedway
 
-The Daydaze Speedway. A neon oval and bumper arena for racing. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component `../Speedway.tsx` composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
+The Daydaze Speedway. A neon oval and bumper arena for racing. Rules and data live in `src/game/`; this folder is the thin client side (3D scene pieces, panels, session state). The room component [`../Speedway.tsx`](../Speedway.tsx) composes it, and shared building blocks come from [`../../shared/`](../../shared/README.md).
 
 ## Files
 
@@ -18,7 +18,7 @@ The Daydaze Speedway. A neon oval and bumper arena for racing. Rules and data li
 | `stockCarArt.ts`     | Stock car liveries                             |
 | `ChaseCamera.tsx`    | Race follow camera                             |
 | `DriveControls.tsx`  | Touch and keyboard driving controls            |
-| `RaceHud.tsx`        | Speed, lap and lap clock                       |
+| `RaceHud.tsx`        | Lap, place, lap clock, and the walk-up menu    |
 | `SpeedwayPanels.tsx` | All overlays above the canvas                  |
 | `BumperArena.tsx`    | Bumper-car arena                               |
 | `Grandstand.tsx`     | Grandstand and crowd                           |
@@ -36,3 +36,16 @@ The Daydaze Speedway. A neon oval and bumper arena for racing. Rules and data li
 | `canvasTextures.ts`  | Canvas textures and seeded random              |
 | `neon.ts`            | Neon colors                                    |
 | `pinkSlipDesk.ts`    | Bridge to the App-owned garage                 |
+
+## Notes
+
+- The oval is built in the track's local frame (meters, +z south, cars run
+  along +x at the start line at z = -40) and offset by `TRACK_ORIGINS` from
+  [`src/game/speedway/layout.ts`](../../../../game/speedway/layout.ts); the
+  grandstand, garage and floodlights use room coordinates instead.
+- Track geometry, banking and barrier walls come from
+  [`src/game/speedway/track.ts`](../../../../game/speedway/track.ts), so the
+  picture matches the physics.
+- `pinkSlipDesk.ts` is the only state module here that App fills in (see
+  [`../pinkSlipController.ts`](../pinkSlipController.ts)); the rest of the
+  racing state is the shared `driving` store in `../../../world/driving.ts`.

@@ -1,5 +1,8 @@
-// The Speedway pit garage: an open-front shell with its bench and fittings,
-// behind the apron's left corner.
+// The Speedway pit garage, part of `activities/speedway` (mounted by
+// `../Speedway.tsx`): an open-front shell with its bench and fittings, behind
+// the apron's left corner, and the bay lines painted on the apron in front of
+// it. Room coordinates: meters, +z south; the garage's back wall is north
+// (-z) and its open front faces south toward the apron.
 import type { Vec2 } from "../../../../game/core/walk.ts";
 import { Boxes } from "./Boxes.tsx";
 import { useCanvasTexture } from "./canvasTextures.ts";
@@ -9,11 +12,13 @@ import type { Box } from "./strips.ts";
 import { SHELL, TYRES } from "./pitGarageLayout.ts";
 import { Tyres } from "./Tyres.tsx";
 
-/** The pit garage stands behind the apron's left corner. */
+/** Where the garage's local origin (its floor center) sits in the room: x -15.5, z -12. */
 export const GARAGE_ORIGIN: Vec2 = [-15.5, -12];
 
+/** Wall and bench color, and the darker trim for the door housing and bench. */
 const PAINT = "#17132e";
 
+/** Unlit neon pieces (door edges, ceiling strips, roof sign strip). */
 const GLOW: Box[] = [
   // pink door edges and the rolled door's lit bottom bar
   {
@@ -79,7 +84,11 @@ const GLOW: Box[] = [
     color: NEON.cyan,
   },
 ];
-/** A dark garage with an open front: a bench, tires and a poster inside, the door rolled up. */
+/**
+ * A dark garage with an open front: a bench, tires and a poster inside, the
+ * door rolled up; and the 12 x 6 m bay-line decal (bays 7 to 9) painted on
+ * the apron 3.5 to 9.5 m south of the garage's center.
+ */
 export function PitGarage() {
   const poster = useCanvasTexture("poster", 256, 256, posterPaint);
   const markings = useCanvasTexture("pit-markings", 768, 384, pitMarkingPaint);

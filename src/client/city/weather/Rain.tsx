@@ -1,6 +1,9 @@
 // World-space rain ribbons (camera-facing quads visible on low-tier and
 // software WebGL), snow streaks, and raindrop ground splashes, all animated in
-// shaders with zero per-frame allocations.
+// shaders: the JS side only updates uniforms each frame (the splashes also
+// re-anchor their positions when the camera moves). CityScene mounts `Rain`
+// whenever rain > 0 and motion is not reduced; each particle field wraps around
+// the camera in a box, so a few thousand particles cover the whole city.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import type { BufferAttribute, ShaderMaterial } from "three";
@@ -8,6 +11,9 @@ import { rainSplashY } from "../../../game/city/weather/atmosphere.ts";
 import { hash } from "../../../game/city/hash.ts";
 import { SKY_UNIFORMS } from "./daylight.ts";
 
+// Rain ribbon vertex shader: each of the four vertices of a quad shares one
+// particle position (a point in a 36 x 24 x 36 m box that wraps around the
+// camera) and `aCorner` (x -1..1 across, y 0..1 along) widens it into a streak.
 const RAIN_VERTEX = /* glsl */ `
   attribute vec2 aCorner;
   attribute float aSeed;
@@ -66,6 +72,8 @@ const RAIN_FRAGMENT = /* glsl */ `
   }
 `;
 
+// Snow vertex shader: one short line segment per flake in a 38 m wide, 21 m
+// tall box around the camera; the second vertex of each pair is offset by `tip`.
 const SNOW_VERTEX = /* glsl */ `
   uniform float uTime;
   varying float vFade;
@@ -96,6 +104,8 @@ const SNOW_FRAGMENT = /* glsl */ `
   }
 `;
 
+// Splash vertex shader: each point loops through a 0..1 `life` at its own rate,
+// jumping to a new jittered spot every cycle, and grows from 5 to 17 px.
 const SPLASH_VERTEX = /* glsl */ `
   attribute float aSeed;
   uniform float uTime;
@@ -144,6 +154,10 @@ const SPLASH_FRAGMENT = /* glsl */ `
   }
 `;
 
+// Ring-and-crown splashes on the ground around the camera (a 26 m square).
+// `offsets` are each splash's fixed offset from the camera; once the camera has
+// moved more than 2 m the positions are rewritten from them, so each splash
+// sits at the ground height under its new spot (rainSplashY).
 function RainSplashes({
   amount,
   low,
@@ -231,6 +245,7 @@ function RainSplashes({
   );
 }
 
+// Snow flakes as tiny line segments; `amount` (0..1) is the opacity.
 function SnowLines({ amount, low }: { amount: number; low: boolean }) {
   const positions = useMemo(() => {
     const count = low ? 1520 : 3000;
@@ -274,6 +289,11 @@ function SnowLines({ amount, low }: { amount: number; low: boolean }) {
   );
 }
 
+/**
+ * Rain, or snow when `snow` is set. `amount` is 0..1 intensity, `low` halves
+ * the particle counts for the low tier, `night` (0..1) lightens the drops and
+ * `storm` (0..1) slants, lengthens and speeds them up.
+ */
 export function Rain({
   amount,
   low,

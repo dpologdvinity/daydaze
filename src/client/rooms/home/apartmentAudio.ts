@@ -1,9 +1,13 @@
 // Short sound cues for apartment furnishing and home uses, routed through
 // the shared SFX bus with per-cue cooldowns so rapid taps never stack harshly.
+// The sound files are listed in `src/audio/soundIds.ts` (APARTMENT_SOUND_IDS);
+// `HomeUses.tsx` and the carry logic call `playApartmentCue`.
 import { playCachedSound } from "../../../audio/soundFiles.ts";
 import type { APARTMENT_SOUND_IDS } from "../../../audio/soundIds.ts";
 
 export type ApartmentSoundId = (typeof APARTMENT_SOUND_IDS)[number];
+/** A cue the apartment can play: furnishing (place, move, remove, rotate,
+ * cancel) and use sounds (switch, fridge, oven). */
 export type ApartmentCue =
   | "place"
   | "move"
@@ -17,6 +21,8 @@ export type ApartmentCue =
 /** Minimum gap (ms) before the same apartment cue may trigger again. */
 export const APARTMENT_CUE_COOLDOWN_MS = 120;
 
+/** Which sound each cue plays and how loud (gain) and at what speed (rate);
+ * the removal and cancel cues reuse a sound at a lower pitch and volume. */
 const CUE_CONFIG: Readonly<
   Record<ApartmentCue, { id: ApartmentSoundId; gain: number; rate: number }>
 > = {
@@ -30,7 +36,9 @@ const CUE_CONFIG: Readonly<
   oven: { id: "apartment-oven", gain: 0.75, rate: 1 },
 };
 
-/** Creates a cooldown-guarded cue player bound to the provided sink and clock. */
+/** Creates a cooldown-guarded cue player bound to the provided sink and clock
+ * (defaults: the shared sound bus and `performance.now()`). `play` returns
+ * whether the sound actually played; `reset` forgets the cooldowns. */
 export function createApartmentSoundPlayer(
   play: (
     id: ApartmentSoundId,

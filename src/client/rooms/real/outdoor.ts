@@ -1,14 +1,16 @@
 // Shared pieces for the outdoor sport rooms (skatepark, paintball, mini-golf)
 // that stand at street level: a ring of distant towers for RoofSky to show
 // round the horizon, with its lit-window texture, and chain-link or net fence
-// that never stretches (the diamonds are 0.1 m at any length).
+// that never stretches (the diamonds are 0.1 m at any length). Used by the
+// skatepark, paintball, driving-range and mini-golf rooms.
 
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as THREE from "three";
 import { canvasTex } from "../shared/materials.ts";
 import { seeded } from "../shops/food/real/kit.ts";
 
-/** Lit office and apartment windows for the skyline at night. */
+/** Lit office and apartment windows for the skyline at night: a 64 px tile of
+ * 8 px cells, 55 percent of the windows lit, drawn from a fixed seed (31). */
 export const WINDOWS = canvasTex(
   64,
   64,
@@ -29,7 +31,10 @@ export const WINDOWS = canvasTex(
  * Towers round the horizon, `near` to `far` meters out, as one merged mesh.
  * `arc` limits them to a stretch of the compass (radians either side of
  * +z), so a seaside room can leave the sea side empty. Heights run from
- * `low` to `high`; every face tiles its windows at one size.
+ * `low` to `high`; the faces' windows are meant to tile at one size (one tile
+ * per 4 m, see the note on the UVs below). `streetY` is the ground height the
+ * towers stand on. `count` towers are spread evenly over the arc with a small
+ * jitter, at random distances, widths and depths (8 to 22 m), from `seed`.
  */
 export function distantSkyline(
   streetY: number,
@@ -60,6 +65,8 @@ export function distantSkyline(
     const d = 8 + rnd() * 14;
     const h = low + rnd() * (high - low);
     const g = new THREE.BoxGeometry(w, h, d);
+    // window tiles: one 64 px tile per 4 m (note: the width scale is the
+    // tower's x width on every face, so the side faces are not exact)
     const uv = g.getAttribute("uv");
     for (let k = 0; k < uv.count; k++)
       uv.setXY(k, uv.getX(k) * (w / 4), uv.getY(k) * (h / 4));
@@ -72,7 +79,11 @@ export function distantSkyline(
   return merged;
 }
 
-/** Wire mesh, alpha-cut, either a galvanized chain link or a dark net. */
+/**
+ * Wire mesh, alpha-cut, either a galvanized chain link (the default color) or
+ * a dark net. A new texture and material per call. Its map expects UVs
+ * repeating once per `cell` of the geometry (see `wireGeometry`).
+ */
 export function wireMaterial(color = "#7f8a86", metalness = 0.4) {
   const map = canvasTex(32, 32, (ctx) => {
     ctx.clearRect(0, 0, 32, 32);
@@ -96,7 +107,8 @@ export function wireMaterial(color = "#7f8a86", metalness = 0.4) {
   });
 }
 
-/** A flat run of wire `len` long and `h` high, its diamonds `cell` across. */
+/** A flat run of wire `len` long and `h` high (meters, in the local XY plane),
+ * its diamonds `cell` meters across. */
 export function wireGeometry(len: number, h: number, cell = 0.1) {
   const g = new THREE.PlaneGeometry(len, h);
   const uv = g.getAttribute("uv");

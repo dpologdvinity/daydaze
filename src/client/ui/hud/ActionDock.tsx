@@ -7,8 +7,10 @@
 // its own accessible name, so a screen reader and the keyboard reach all of
 // them: the toggle is a button with aria-expanded, its list follows it in
 // focus order, Escape closes it and hands focus back, and choosing an action
-// closes it. Labels past 22 characters are cut by the kit Button, which keeps
-// the full text as the tooltip and the accessible name.
+// closes it, as does a pointer press outside it. Labels past 22 characters are
+// cut by the kit Button, which keeps the full text as the tooltip and the
+// accessible name. Used by `Overlay.tsx`; the ranking rules are pure and live
+// in `src/game/travel/dockActions.ts`, and the styles in `styles/dock.css`.
 
 import {
   createContext,
@@ -25,6 +27,7 @@ import {
 import { dockSlots, layoutActions } from "../../../game/travel/dockActions.ts";
 import { Button, Count, Sheet, usePhoneLayout } from "../kit/index.ts";
 
+/** One registered action: `priority` ranks it (lower is first), `run` is a stable callback. */
 type Spec = {
   id: string;
   priority: number;
@@ -32,11 +35,13 @@ type Spec = {
   run: () => void;
 };
 
+/** What <DockAction> children use to join and leave the dock (by `id`). */
 type Registry = {
   add: (spec: Spec) => void;
   remove: (id: string) => void;
 };
 
+// Null outside an <ActionDock>, where <DockAction> registers nothing.
 const DockContext = createContext<Registry | null>(null);
 
 /** Holds the registered actions; renders `children` (the actions, which draw
@@ -47,6 +52,8 @@ export function ActionDock({
 }: {
   children?: ReactNode;
 }): JSX.Element {
+  // Registered actions by id; a re-add with the same id replaces its entry.
+  // Copies the Map on every change so React sees a new state value.
   const [specs, setSpecs] = useState<ReadonlyMap<string, Spec>>(new Map());
   const registry = useMemo<Registry>(
     () => ({
@@ -63,12 +70,15 @@ export function ActionDock({
   const phone = usePhoneLayout();
   const { shown, more } = layoutActions([...specs.values()], dockSlots(phone));
   const [open, setOpen] = useState(false);
+  // Wraps the toggle and its list: the outside-press test and Escape's focus return use it.
   const root = useRef<HTMLDivElement>(null);
   const listId = useId();
   // a menu with nothing left in it is shut
   const isOpen = open && more.length > 0;
   useEffect(() => {
     if (!isOpen) return;
+    // Capture phase (see addEventListener below) so this Escape runs before
+    // the dressing room's and the menu's and is consumed here.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // the dressing room and the menu also close on Escape: this one is first
@@ -89,6 +99,7 @@ export function ActionDock({
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [isOpen]);
+  // The overflow buttons; the same nodes fill the desktop popover or the phone sheet.
   const list = more.map((a) => (
     <Button
       key={a.id}
@@ -126,6 +137,8 @@ export function ActionDock({
             <span aria-hidden="true">More</span>
             <Count value={more.length} aria-hidden="true" />
           </Button>
+          {/* Phone: the sheet is mounted only while open. Desktop: the popover
+              stays mounted and is toggled with `hidden`, so aria-controls always resolves. */}
           {phone ? (
             isOpen && (
               <Sheet
@@ -180,6 +193,7 @@ export function DockAction({
   const latest = useRef(onClick);
   latest.current = onClick;
   const run = useCallback(() => latest.current(), []);
+  // Register on mount and whenever the ranking inputs change; unregister on cleanup.
   useEffect(() => {
     if (!registry) return;
     registry.add({ id, priority, label, run });

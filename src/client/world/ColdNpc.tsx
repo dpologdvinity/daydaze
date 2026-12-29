@@ -16,6 +16,11 @@ const pos = new THREE.Vector3();
 const quat = new THREE.Quaternion();
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
+/**
+ * Cold-sim hook-up for one NPC: renders a group (put it inside the NPC's own
+ * group) and, for a sick NPC, the dev "COLD" label when `coldDesk.showColdLabels`
+ * is on. The label sprite hangs 2.05 m above her feet.
+ */
 export function ColdNpc({
   id,
   female,
@@ -33,6 +38,7 @@ export function ColdNpc({
 }): JSX.Element {
   const group = useRef<THREE.Group>(null);
   const label = useRef<THREE.Sprite>(null);
+  // her live position, shared (by reference) with mountedBystanders
   const spot = useMemo<NpcSpot>(() => ({ x: 0, z: 0, yaw: 0 }), []);
   const labelMat = useMemo(() => getColdLabelMaterial(), []);
   const timer = useMemo(newNpcColdTimer, []);

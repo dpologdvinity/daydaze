@@ -1,5 +1,5 @@
 // The sidewalks' standing conversations (game/city/crowd/chatGroups.ts): the few
-// groups nearest the player, as dolls, re-picked every moment like the
+// groups nearest the player, as dolls, re-picked every second (REPICK) like the
 // walkers. A group appears already mid-talk; its turns are a function of the
 // clock, so it carries on where it was when it comes back into range.
 
@@ -19,6 +19,11 @@ import { cityHour } from "../weather/daylight.ts";
 /** Seconds between re-picking which groups are nearest. */
 const REPICK = 1;
 
+/**
+ * Renders the nearest chat groups as dolls. How many, and how far, depends on
+ * the detail tier and the LOD setting (game/city/lod.ts); a group out for the
+ * hour (`chatGroupOut`) is left out. Sets `data-chat-groups` on the canvas.
+ */
 export function ChatGroups({ player }: { player: Player }) {
   const tier = useDetail();
   const { lod } = useGraphics();

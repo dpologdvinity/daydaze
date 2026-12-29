@@ -1,5 +1,7 @@
-// The Vinyl Vault panel: preview a record on the jukebox and buy it for the
-// record player at home.
+// The Vinyl Vault panel (preview a record on the jukebox, buy it for the
+// record player at home) and the home record player's picker. Both share the
+// `musicPick` store, which selects the track the audio layer plays. Purchases
+// are refused while the shop is closed (`serviceIsOpen`).
 import { serviceIsOpen, useServiceStatus } from "../weather/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -7,7 +9,11 @@ import { JUKEBOX_TRACKS } from "../../../audio/proceduralJukebox.ts";
 import { RECORD_PRICE } from "../../../game/economy/records.ts";
 import { musicPick } from "../../musicPick.ts";
 
-/** Vinyl Vault's racks: play a sample of any record, buy the ones you like. */
+/**
+ * Vinyl Vault's racks: play a sample of any record, buy the ones you like.
+ * `coins` is the balance, `records` the owned track ids, `onBuy` the purchase
+ * (the caller charges `RECORD_PRICE` and saves the id).
+ */
 export function RecordsPanel({
   coins,
   records,
@@ -46,6 +52,7 @@ export function RecordsPanel({
                   disabled={!!closed || owned || coins < RECORD_PRICE}
                   aria-label={owned ? `${t.title}: owned` : `Buy ${t.title}`}
                   onClick={() => {
+                    // re-check at click time: the shop may have closed since render
                     if (serviceIsOpen("vinyl-vault")) onBuy(t.id);
                   }}
                 >
@@ -60,7 +67,10 @@ export function RecordsPanel({
   );
 }
 
-/** The record player at home: put on one of your records, or lift the needle. */
+/**
+ * The record player at home: put on one of your records, or lift the needle
+ * (select the empty option). Hidden until you own a record.
+ */
 export function RecordPlayer({
   records,
 }: {

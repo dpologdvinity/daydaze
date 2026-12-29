@@ -19,14 +19,20 @@ import { CYL, DOWN, Kit, UP, seeded } from "../../shops/food/real/kit.ts";
 
 /** Floor to ceiling. */
 export const H = 8;
+/** Half the hall width in meters: the side walls stand at x = +/-15, beyond the +/-10 floor bounds. */
 const HALL_X = 15;
+/** North end of the ceiling and wall stripe: 2.6 m behind the floor's north edge (-z is north). */
 const Z0 = FLOOR_BOUNDS.z0 - 2.6;
+/** South end: 0.4 m past the floor's south edge (+z is south). */
 const Z1 = FLOOR_BOUNDS.z1 + 0.4;
 /** 4500 K LED high bays. */
 const LED = hdr("#fff6ea", 2.6);
+/** The wall stripe color. */
 const NAVY = "#2a3f8a";
+/** One gymnastics ring: a 12 cm radius, 1.2 cm tube torus, shared by both rings. */
 const RING = new THREE.TorusGeometry(0.12, 0.012, 6, 20);
 
+/** The chalk material, created on first use and shared by every smudge (never disposed; one per page). */
 let chalk: THREE.MeshBasicMaterial | undefined;
 /** A soft white smudge: chalk dust on the mat where hands go. */
 function chalkMaterial() {
@@ -45,7 +51,7 @@ function chalkMaterial() {
   return chalk;
 }
 
-/** Everything the hall adds. */
+/** Everything the hall adds, as one merged group in room coordinates (meters; +x east, +z south). */
 export function buildGym(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(8811);

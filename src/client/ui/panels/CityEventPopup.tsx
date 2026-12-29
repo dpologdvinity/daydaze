@@ -1,7 +1,9 @@
-// The popup for a city event that comes to you (src/game/city/cityEvents.ts):
-// a heist or a police chase under way downtown, how far away it is, and a
-// Join button once you are close enough. Joining pays that kind's ladder XP (Street or Fame) once per
-// occurrence (rewardCityEvent). Polled twice a second; only the city shows it.
+// The popup for a city event that comes to you
+// (src/game/city/events/cityEvents.ts): a heist, police chase, flash mob,
+// celebrity sighting, storm or blackout under way, how far away it is, and a
+// Join button once you are close enough. Joining pays that kind's ladder XP
+// once per occurrence (rewardCityEvent, applied by the caller's `onJoin`).
+// Polled twice a second; only the city shows it. Mounted by `App.tsx`.
 
 import { useEffect, useState } from "react";
 import { CloseIcon } from "../icons.tsx";
@@ -36,6 +38,7 @@ import {
 } from "../../city/events/eventClocks.ts";
 import { playerSpot } from "../../world/playerSpot.ts";
 
+// The shared event clock for each kind: its current time picks the live occurrence (`cityEventAt`).
 const CLOCKS = {
   heist: heistClock,
   chase: chaseClock,
@@ -44,6 +47,7 @@ const CLOCKS = {
   storm: stormClock,
   blackout: blackoutClock,
 };
+// Display names for the ladder each event pays into.
 const LADDER_NAMES = { street: "Street", fame: "Fame", hustle: "Hustle" };
 
 /** The crowd each event draws, whose handwritten lines the popup
@@ -55,11 +59,13 @@ const CROWD_ROLES: Partial<Record<CityEvent["kind"], DialogueRole>> = {
   blackout: "grid-crew",
 };
 
+/** One overheard line for the occurrence (seeded by `slot`, so it is stable); nothing for kinds without a crowd role. */
 function CrowdLine({ kind, slot }: { kind: CityEvent["kind"]; slot: number }) {
   const role = CROWD_ROLES[kind];
   const [line, setLine] = useState("");
   useEffect(() => {
     if (!role) return undefined;
+    // guards against setting state after the occurrence changed or unmounted
     let live = true;
     // the banks load lazily; if that fails the popup simply says nothing
     loadDialogue().then(
@@ -84,6 +90,11 @@ function CrowdLine({ kind, slot }: { kind: CityEvent["kind"]; slot: number }) {
  * the text re-renders only when it changes. */
 type Offer = { event: CityEvent; meters: number; near: boolean };
 
+/**
+ * The event to offer right now, or null: every kind's live occurrence that
+ * the player has not already claimed (`claimed[kind]` holds the last claimed
+ * slot) or dismissed, narrowed to one by `pickOffer`.
+ */
 function currentOffer(
   claimed: Progression["city"],
   dismissed: ReadonlySet<string>,
@@ -116,6 +127,11 @@ function joinIfStill(event: CityEvent, onJoin: (event: CityEvent) => void) {
   if (stillJoinable(event, at, CLOCKS[event.kind]())) onJoin(event);
 }
 
+/**
+ * `inCity` gates everything; `claimed` is the save's per-kind last-claimed
+ * slot; `onJoin` receives the joined event once (the caller pays the reward).
+ * "Not now" and the close icon hide this occurrence until the next one.
+ */
 export function CityEventPopup({
   inCity,
   claimed,
@@ -125,13 +141,16 @@ export function CityEventPopup({
   claimed: Progression["city"];
   onJoin: (event: CityEvent) => void;
 }) {
+  // The offer on screen, refreshed every 500 ms.
   const [offer, setOffer] = useState<Offer | null>(null);
+  // Occurrences ("kind:slot") the player closed this session.
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!inCity) {
       setOffer(null);
       return undefined;
     }
+    // Keep the old object when nothing visible changed, so React skips the re-render.
     const poll = () =>
       setOffer((was) => {
         const next = currentOffer(claimed, dismissed);

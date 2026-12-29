@@ -1,12 +1,15 @@
-// A potted palm in a gold planter. Costs about a dozen draw calls, so rooms
-// with many palms use a batched version instead.
+// A potted palm in a gold planter. Costs about a dozen draw calls (planter,
+// trunk and ten fronds), so rooms with many palms use a batched version
+// instead. Toon-shaded to match the
+// dolls; geometry is built once per palm and not disposed.
 import { useMemo } from "react";
 import * as THREE from "three";
 import { lathe, lumpy } from "../../avatar/dollGeometry.ts";
 import { gradientMap } from "../../avatar/toon.ts";
 import { GOLD } from "./materials.ts";
 
-/** A potted palm in a gold planter, 2.6 m tall at scale 1. */
+/** A potted palm in a gold planter, about 2.6 m tall at scale 1, standing at
+ * `position` (the planter's base center). */
 export function Palm({
   position,
   scale = 1,
@@ -29,6 +32,8 @@ export function Palm({
       0.008,
       40,
     );
+    // A frond: a 0.34 x 1.1 m strip pinched to a leaf shape (width follows a
+    // sine of its length), with its far end drooping back (z = -0.6 y^2).
     const frond = new THREE.PlaneGeometry(0.34, 1.1, 1, 12);
     const p = frond.attributes.position;
     for (let i = 0; i < p.count; i++) {

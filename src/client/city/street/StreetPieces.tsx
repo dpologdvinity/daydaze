@@ -23,6 +23,7 @@ import { mergePieces, pieceModels } from "./streetMerge.ts";
 import { SIDEWALK_GLOW, sidewalkMaterial } from "../buildings/sidewalkLook.ts";
 import { isMesh } from "../../world/guards.ts";
 
+/** The kit model (all piece kinds as named meshes). */
 const URL = "/models/street/kit.glb";
 
 /** The pieces in view; set by CityScene. */
@@ -30,7 +31,7 @@ export const cityStreet = createStore<{ pieces: readonly StreetPiece[] }>({
   pieces: [],
 });
 
-/** The decal atlas, from the crosswalk's material. */
+/** The decal atlas: the map on the crosswalk mesh's material, or null. */
 function atlasOf(scene: THREE.Object3D): THREE.Texture | null {
   let map: THREE.Texture | null = null;
   scene.traverse((o) => {
@@ -41,6 +42,7 @@ function atlasOf(scene: THREE.Object3D): THREE.Texture | null {
   return map;
 }
 
+/** Two meshes (paint and solids) merged from the current `cityStreet` pieces. */
 export function StreetPieces(): JSX.Element {
   const gltf = useGLTF(URL);
   const canvas = useThree((state) => state.gl.domElement);

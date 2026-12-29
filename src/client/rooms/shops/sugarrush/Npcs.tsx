@@ -1,6 +1,8 @@
 // Sugar Rush's people: Tash on the door, Kiki at the bar (her tap calls
 // `onDrink`), DJ Glitter, two podium dancers, Dot at coat check and a crowd
-// dancing on the LED floor.
+// dancing on the LED floor. Used by ../SugarRush.tsx; positions come from
+// src/game/venues/dining/sugarRush.ts (the door, coat check and bartender
+// spots are hard-coded here). Part of the shops rooms (see ../README.md).
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -15,11 +17,13 @@ import {
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context shared by every NPC here (venue lines use the room id). */
 const CONTEXT: DialogueContext = {
   venue: "sugar-rush",
   neighborhood: "nightlife-row",
 };
 
+/** Looks for the door, the bar, the decks, the podium dancers and coat check. */
 const BOUNCER_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "braids",
@@ -87,7 +91,7 @@ const COAT_CHECK_LOOK: Look = {
   shadow: "#ffd1f0",
 };
 
-/** Dancers on the LED floor, round its center. */
+/** Dancers on the LED floor, scattered round its center (x, z) with a yaw each (0 faces south). */
 const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   {
     look: {
@@ -133,8 +137,12 @@ const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   },
 ];
 
-/** Sugar Rush's door, bar, decks, podium dancers and the floor's crowd.
- * `onDrink` is what the bartender's tap pours; see SugarRush. */
+/**
+ * Sugar Rush's door, bar, decks, podium dancers and the floor's crowd.
+ * `onDrink` is what the bartender's tap triggers (an age-gated cocktail order;
+ * see SugarRush). Kiki stands behind the east bar facing west; Tash stands
+ * inside the south street door facing north into the room (yaw 0 faces south).
+ */
 export function SugarRushNpcs({
   onDrink,
 }: {

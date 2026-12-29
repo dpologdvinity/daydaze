@@ -1,7 +1,8 @@
-// The street dealer on her Downtown corner (game/city/events/dealer.ts): an ordinary
-// pedestrian-looking doll who chats like anyone at 13+; her shop only opens
-// at 18+ (inventory/MartWatch + GasMartPanel). Drawn only when the player is
-// within range, since a talking doll is a costly figure.
+// The street dealer at `DEALER_AT` (game/city/events/dealer.ts), on the avenue
+// sidewalk: an ordinary pedestrian-looking doll who chats like anyone at 13+;
+// her shop only opens at 18+ (see client/inventory/GasMartPanel.tsx and
+// martNear.ts). Mounted only when the player is within range, since a
+// talking doll is a costly figure.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useRef, useState, type JSX } from "react";
@@ -13,6 +14,7 @@ import { TalkingNpc } from "../../rooms/shared/TalkingNpc.tsx";
 /** Meters from which she is drawn. */
 const DRAW_RANGE = 42;
 
+/** Her fixed look: braids, jeans in slate blue. */
 const LOOK: Look = {
   ...DEFAULT_LOOK,
   hairStyle: "braids",
@@ -20,12 +22,14 @@ const LOOK: Look = {
   outfitColor: "#3d4a5c",
 };
 
+/** The dealer NPC, mounted only within `DRAW_RANGE` of `player`. */
 export function StreetDealer({
   player,
 }: {
   player: Player;
 }): JSX.Element | null {
   const [drawn, setDrawn] = useState(false);
+  // last in-range result, so React state only changes on a boundary crossing
   const was = useRef(false);
   useFrame(() => {
     const near =

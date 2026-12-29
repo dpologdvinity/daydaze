@@ -56,16 +56,25 @@ import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { ImagePiece } from "../shared/ImagePiece.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
+// The venue's menu (the courses Margot hands over); looked up once at module
+// load and checked when the room renders.
 const VENUE = FOOD_VENUES.find((v) => v.id === "tasting-room-lune");
+// Walkable bounds in meters: x0/x1 west/east, z0 north (back wall, kitchen
+// side), z1 south (the open front toward the camera and the door).
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Ceiling height in meters. */
 const H = 3.4;
 /** The pass counter's top, and the kitchen window's sill and head. */
 const PASS_TOP = 1.02;
 const SILL = 1.05;
 const HEAD = 2.45;
-/** The kitchen behind the pass: how far back it runs. */
+/** The kitchen behind the pass (north of the back wall): z of its far wall, meters. */
 const KITCHEN_Z = -8.2;
 
+// The shared <Hall> shell: floor, walls, ceiling, fill light and two point
+// lights (the table spots and the pass heat lamps). `open.north` skips Hall's
+// own back wall because buildKit builds that wall in pieces around the kitchen
+// window.
 const SHELL: HallSpec = {
   room: "lune",
   bounds: BOUNDS,
@@ -128,7 +137,8 @@ const KITCHEN_FLOOR = surface("slate_floor", {
 });
 
 /** The crescent moon over the piano: a pale disc with a bite taken out,
- * drawn on transparent canvas and lit so it glows in the dark room. */
+ * drawn on transparent canvas and unlit (HDR color) so it glows in the dark
+ * room. Built lazily on first call and shared by every Lune mount. */
 const MOON = (() => {
   let m: THREE.MeshBasicMaterial | undefined;
   return () =>
@@ -225,12 +235,19 @@ function pianoSolid(h: number): THREE.BufferGeometry {
   return g;
 }
 
-/** The static room, merged per material. */
+/**
+ * The static room, merged per material: back wall around the kitchen window,
+ * recessed spots, sconces, tables with place settings, the baby grand, the
+ * pass, the open kitchen, the wine wall, the host's console and the door
+ * signs. `adult` swaps the wine wall's bottles for plates, stemware and jars
+ * of preserves, so the all-ages room never shows alcohol. Everything is
+ * non-pickable (raycast disabled), so clicks fall through to the floor.
+ */
 function buildKit(adult: boolean): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(17);
   const W = x1 - x0;
-  const CX = 0;
+  const CX = 0; // the room's center line
 
   // the back wall in pieces around the kitchen window: plaster and oak panel
   // left of it and at its right end, a sill under it and a head over it
@@ -530,7 +547,7 @@ function buildKit(adult: boolean): THREE.Group {
           0.02,
         );
   }
-  // range and hood on the east side, a steel prep table in front of the pass
+  // range and hood on the east side, a steel prep table in the kitchen just behind the pass
   kit.box("metal", "#a8adb2", [5.2, 0.45, KITCHEN_Z + 0.6], [1.4, 0.9, 0.8]);
   for (const bx of [4.8, 5.2, 5.6])
     kit.cyl("glow", "#5aa8ff", [bx, 0.91, KITCHEN_Z + 0.6], 0.14, 0.01);
@@ -646,12 +663,14 @@ function buildKit(adult: boolean): THREE.Group {
   );
 
   const group = kit.build();
+  // decor only: never block floor picks
   group.traverse((o) => {
     if (o instanceof THREE.Mesh) o.raycast = () => {};
   });
   return group;
 }
 
+// Margot's look; the pianist, chef and date reuse it with their own overrides.
 const SERVER_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "sleek-bob",
@@ -806,6 +825,7 @@ export function Lune({ onPick }: { onPick: PickHandler }): JSX.Element {
         greet
         situation="action-ordering"
         context={{ venue: "lune", neighborhood: "uptown" }}
+        // each tap hands over the next course from the venue's menu, cycling
         onTap={() => holdItem(venue.menu[course.current++ % venue.menu.length])}
       />
       {/* the chef in the open kitchen, plating at the prep table */}
@@ -816,7 +836,7 @@ export function Lune({ onPick }: { onPick: PickHandler }): JSX.Element {
       <group position={[PIANIST[0], 0, PIANIST[1] + 0.1]} rotation-y={Math.PI}>
         <Doll look={PIANIST_LOOK} mood="sit" hold="sit-at-table" seed={622} />
       </group>
-      {/* the date at the table by the window */}
+      {/* the date already under way at table DATE_TABLE (east aisle, front) */}
       {CHAIRS.filter((c) => c.table === DATE_TABLE).map((c, i) => (
         <group
           key={i}

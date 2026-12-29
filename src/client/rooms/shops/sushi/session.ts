@@ -1,7 +1,9 @@
 // Sushi Catch's round state: a store with the round, its start time and the
 // last grab, and the actions that start, grab, tick and leave. Times are
 // performance.now() milliseconds; the round itself counts seconds. The score
-// goes to the prize desk once, when time runs out.
+// goes to the prize desk once, when time runs out. Module-level state read by
+// ./SushiPanel.tsx and driven each frame by ./SushiBelt.tsx (which calls
+// `tick`): the round only ends while the scene's belt is mounted.
 
 import {
   grab,
@@ -13,6 +15,7 @@ import {
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
+/** The idle state: no round running. Also the shape of every store update. */
 const OFF: {
   on: boolean;
   /** performance.now() the round began. */

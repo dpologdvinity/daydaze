@@ -27,6 +27,8 @@ const POOL_LIFT = 0.03;
 const HEAD = new THREE.Color("#ffe6b8");
 const TAIL = new THREE.Color("#ff2a22");
 
+// Halo vertex shader: a camera-facing quad per lamp, grown with distance and
+// faded out beyond 90 to 150 m and when the lamp faces away from the camera.
 const haloVertex = /* glsl */ `
 varying vec2 vUv;
 varying vec3 vTint;
@@ -60,6 +62,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Pool shaders: a flat quad on the road ahead of a car, brightest near the nose
+// and fading out along its length and toward its sides.
 const poolVertex = /* glsl */ `
 varying vec2 vPool;
 void main() {
@@ -98,6 +102,7 @@ function additive(
   });
 }
 
+/** The traffic's night glow layer: mount `meshes`, call reset, add per car, then flush each frame. */
 export type CarGlow = {
   /** The halos and the pools, to mount in the scene. */
   meshes: THREE.InstancedMesh[];
@@ -111,6 +116,7 @@ export type CarGlow = {
   flush: () => void;
 };
 
+// Scratch objects for `add`, reused so the frame loop allocates nothing.
 const spot = new THREE.Vector3();
 const matrix = new THREE.Matrix4();
 const headFacing = new THREE.Quaternion();
@@ -122,7 +128,7 @@ const turnAround = new THREE.Quaternion().setFromAxisAngle(
 const carScale = new THREE.Vector3();
 const scale = new THREE.Vector3();
 
-/** The glow for up to `capacity` cars. */
+/** The glow for up to `capacity` cars (four halos and one pool each). */
 export function createCarGlow(capacity: number): CarGlow {
   const night = { value: 0 };
   const halos = new THREE.InstancedMesh(

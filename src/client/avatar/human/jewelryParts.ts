@@ -1,10 +1,11 @@
 // Which jewelry models a doll loads, and how each part of them is colored.
 // Every piece is one model per side (art/doll/blender/jewelry.py), and each
 // model's parts are named by role: metal, stone, pearl, velvet, dial, dark,
-// fabric. Hair pieces are built on the hairstyle instead (hairPieces.ts).
+// lace, fabric. Hair pieces are built on the hairstyle instead (hairPieces.ts).
 // The slot's metal and stone pick their colors, and the roles fall into four
 // buckets (shine, gem, pearl, matte) that WornJewelry merges into one mesh
-// each, so a doll's whole set costs at most four draw calls.
+// each, so a doll's whole set costs at most four draw calls. Pure data and
+// helpers (no three.js scene), tested without a browser.
 import { isColor } from "../../../game/core/color.ts";
 import {
   JEWELRY_SLOTS,
@@ -28,7 +29,7 @@ export const METAL_COLORS: Record<Metal, string> = {
   black: "#3b3a40",
 };
 
-/** A fabric hair piece with no color picked. */
+/** The color of a fabric hair piece (bow, scrunchie) when no stone color is picked. */
 export const FABRIC_NONE = "#1b1a1f";
 
 /** Stone colors (sRGB); "none" is never drawn as a stone (see partTint). */
@@ -44,6 +45,7 @@ export const STONE_COLORS: Record<Stone, string> = {
   turquoise: "#38bdb6",
 };
 
+// Map copies so a lookup with an arbitrary string never reads a prototype key.
 const METAL_COLOR_MAP = new Map<string, string>(Object.entries(METAL_COLORS));
 const STONE_COLOR_MAP = new Map<string, string>(Object.entries(STONE_COLORS));
 
@@ -61,7 +63,7 @@ export function stoneColor(stone: string): string {
     : (STONE_COLOR_MAP.get(stone) ?? STONE_COLORS.none);
 }
 
-/** Parts whose color never changes. */
+/** Parts (by role) whose color never changes whatever metal or stone is chosen. */
 const FIXED: Record<string, { bucket: JewelryBucket; color: string }> = {
   pearl: { bucket: "pearl", color: "#f2ebe0" },
   velvet: { bucket: "matte", color: "#1d1218" },
@@ -74,8 +76,11 @@ const FIXED: Record<string, { bucket: JewelryBucket; color: string }> = {
 export type WornFile = {
   slot: JewelrySlot;
   piece: JewelryPiece;
+  /** The fitted model's URL (`jewelryUrl`). */
   url: string;
+  /** A metal preset id or a "#rrggbb" color. */
   metal: string;
+  /** A stone preset id or a "#rrggbb" color ("none" for no stone). */
   stone: string;
 };
 
@@ -86,6 +91,7 @@ function sideOf(slot: JewelrySlot): "l" | "r" | null {
   return null;
 }
 
+/** Pieces with a source-density `-hi` twin, worn only in Realistic quality. */
 const HIGH_DETAIL_JEWELRY: ReadonlySet<JewelryPiece> = new Set([
   "diamond-ring-01",
   "diamond-ring-and-wedding-band",
@@ -93,7 +99,8 @@ const HIGH_DETAIL_JEWELRY: ReadonlySet<JewelryPiece> = new Set([
 ]);
 
 /** The model of a piece worn in a slot, for a doll's model suffix ("" or
- * "-m"): jewelry-<piece>[-<side>][-m].glb. */
+ * "-m"): jewelry-<piece>[-<side>][-m][-hi].glb (`-hi` for the few pieces with a
+ * dense twin when `realistic`). */
 export function jewelryUrl(
   piece: JewelryPiece,
   slot: JewelrySlot,
@@ -113,7 +120,7 @@ export const HAIR_KINDS: ReadonlySet<string> = new Set([
   "hairSide",
 ]);
 
-/** Every worn piece with a fitted model, in slot order. */
+/** Every worn piece with a fitted model, in slot order (hair pieces are not included; see `hairWorn`). */
 export function jewelryFiles(
   j: Jewelry,
   suffix: string,

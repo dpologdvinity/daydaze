@@ -1,5 +1,8 @@
-// Room-jump buttons for testing, mounted only with `?debug=1`. Playwright
-// tests use them to reach a room without walking.
+// Room-jump buttons for testing, mounted only with `?debug=1` (lazy-loaded by
+// `App.tsx`, which travels to the room's spawn). Playwright tests use them to
+// reach a room without walking. Also holds dev shortcuts for the drink and dose
+// effects and a time skip. Styled by `.debug` in `../styles/base.css`; the
+// dev tools are described in `docs/guides/dev-tools.md`.
 import { useState } from "react";
 import type { RoomId } from "../../../game/rooms.ts";
 import { drink, passTime } from "../../effects/drunk.ts";
@@ -13,11 +16,12 @@ import {
 import { WEED_DOSES } from "../../../game/economy/inventory.ts";
 import { ADULT_OK } from "../../adult.ts";
 
-/** Every dose, for the `?adult=1` debug buttons. */
+/** Every dose id, for the debug dose buttons (shown only when `ADULT_OK`). */
 const DOSE_IDS = Object.keys(DOSES).filter(isDose);
 
-/** Room jumps for testing, shown only with `?debug=1`. */
+/** Room jumps for testing, shown only with `?debug=1`. `onGo` travels to the room. */
 export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
+  // Strain used by the weed-dose debug buttons ("hybrid" until changed).
   const [strain, setStrain] = useState<Strain>("hybrid");
   return (
     <nav className="debug" aria-label="Debug">
@@ -120,6 +124,7 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
       <button type="button" onClick={() => onGo("laser-tag")}>
         Go to Photon Zone
       </button>
+      {/* 18+ room: its jump button exists only in an ADULT_OK build. */}
       {ADULT_OK && (
         <button type="button" onClick={() => onGo("green-haze")}>
           Go to Green Haze
@@ -212,6 +217,7 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
       <button type="button" onClick={() => drink("shot")}>
         Debug: add a shot
       </button>
+      {/* Dose debug controls (drugs are 18+ only): pick a strain, take or clear doses. */}
       {ADULT_OK && (
         <>
           <label>
@@ -219,6 +225,7 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
             <select
               value={strain}
               onChange={(e) => {
+                // Narrow the string from the DOM to a Strain without a cast.
                 const next = STRAINS.find((s) => s === e.target.value);
                 if (next) setStrain(next);
               }}
@@ -237,6 +244,7 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
               onClick={() =>
                 take(
                   dose,
+                  // Only the weed doses take a strain.
                   WEED_DOSES.some((w) => w === dose) ? strain : undefined,
                 )
               }
@@ -252,6 +260,7 @@ export function DebugPanel({ onGo }: { onGo: (room: RoomId) => void }) {
       <button
         type="button"
         onClick={() => {
+          // Advance the drinking and every dose curve by 60 seconds.
           passTime(60);
           skipAhead(60);
         }}

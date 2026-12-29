@@ -1,7 +1,12 @@
 // Sugar Rush, the Y2K pop club scene: gradient walls, butterflies flexing on
 // the walls (one instanced draw call), an LED floor, podiums, an acrylic bar,
-// blow-up chairs and the DJ booth. Ordering at the bar pours a cocktail into
-// the buzz system.
+// blow-up chairs and the DJ booth. Tapping the bartender orders a cocktail via
+// `drink("cocktail")`: the buzz system only absorbs it on an 18+ tier; at 13+
+// the player gets the soft-drink (mocktail) response and no buzz. The static
+// fit-out is ./sugarrush/build.ts and the people are ./sugarrush/Npcs.tsx; the
+// layout is src/game/venues/dining/sugarRush.ts. Part of the shops rooms (see
+// ./README.md). Axes: +x east (the bar), +z south (the street door), -z north
+// (the DJ booth on the back wall).
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -47,9 +52,11 @@ import {
   checkerTexture,
 } from "./sugarrush/build.ts";
 
+/** Side walls stand at x = +-6 and the back wall at z = -6 (meters), just past the walkable FLOOR_BOUNDS. */
 const WALL_X = 6;
 const BACK_Z = -6;
 
+/** The four colored spotlight beams, aimed at the dance floor; `phase` offsets their sweep. */
 const BEAMS: readonly Beam[] = [
   { position: [-4, 3.9, -5.8], color: PINK, phase: 0 },
   { position: [4, 3.9, -5.8], color: BABY_BLUE, phase: 2 },
@@ -57,7 +64,7 @@ const BEAMS: readonly Beam[] = [
   { position: [5.5, 3.6, 3], color: PINK, phase: 3 },
 ];
 
-// a butterfly, wings open, for the swarm on the walls
+/** A white butterfly, wings open, tinted per instance for the swarm on the walls. */
 const BUTTERFLY = canvasTex(128, 128, (ctx) => {
   ctx.translate(64, 64);
   for (const side of [-1, 1]) {
@@ -73,7 +80,9 @@ const BUTTERFLY = canvasTex(128, 128, (ctx) => {
   ctx.fillRect(-3, -34, 6, 70);
 });
 
+/** Number of butterflies on the walls (the instance count). */
 const BUTTERFLIES = 24;
+/** Reused math objects so the per-frame wing animation allocates nothing. */
 const butterflyScratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -82,7 +91,11 @@ const butterflyScratch = {
   e: new THREE.Euler(),
 };
 
-/** Where each butterfly rests: on the side and back walls, high up. */
+/**
+ * Where each butterfly rests, computed once from a hash of its index: round
+ * robin over the back wall (yaw 0, faces south) and the west and east walls
+ * (yaw +-PI/2, facing in), 1.9 to 3.8 m up and 8 cm off the wall.
+ */
 const PERCHES: readonly { at: THREE.Vector3; yaw: number; color: string }[] =
   Array.from({ length: BUTTERFLIES }, (_, i) => {
     const n = Math.sin(i * 78.233) * 43758.5453;
@@ -145,7 +158,11 @@ function Butterflies() {
   );
 }
 
-/** The merged fit-out (build.ts), its ceiling, the neon runs and the sign. */
+/**
+ * The merged fit-out (build.ts), its ceiling plane (12 by 12.4 m centered at
+ * z 0.1; the floor's center is z 0.2), the neon runs and the sign. Built once
+ * and disposed on unmount; nothing in it takes clicks.
+ */
 function Walls() {
   const built = useMemo(() => {
     const group = buildSugar();
@@ -261,7 +278,7 @@ function Chairs() {
   );
 }
 
-/** The DJ booth on its riser at the back. */
+/** The DJ booth model, fitted to the booth's footprint (`DJ`) at 1.15 m high, at the back. */
 function Booth() {
   return (
     <Suspense fallback={null}>
@@ -316,6 +333,7 @@ function Decor() {
   );
 }
 
+/** The room's lighting: a sky/ground hemisphere, a pulsing pink point light over the dance floor and a fixed baby-blue one by the bar (two real lights). */
 function ClubLights() {
   const calm = useReducedMotion();
   const pink = useRef<THREE.PointLight>(null);
@@ -348,7 +366,8 @@ function ClubLights() {
  * Sugar Rush, Nightlife Row's Y2K pop club: bubblegum walls under baby-blue
  * neon, butterflies flexing their wings up the walls, a pastel LED floor
  * under a mirror ball, chrome podiums for the dancers, a glowing acrylic
- * bar and blow-up chairs. The bartender pours; the DJ plays bubblegum pop.
+ * bar and blow-up chairs. The bartender takes your order (a mocktail below
+ * the 18+ tier); the DJ plays bubblegum pop.
  */
 export function SugarRush({ onPick }: { onPick: PickHandler }) {
   const calm = useReducedMotion();
@@ -400,4 +419,5 @@ export function SugarRush({ onPick }: { onPick: PickHandler }) {
   );
 }
 
+/** What the bartender's tap does: order a cocktail, which `drink` age-gates (mocktail, no buzz, at 13+). */
 const orderCocktail = () => drink("cocktail");

@@ -2,7 +2,9 @@
 // Styling chairs at LED-framed mirrors, a product wall and reception. Tapping
 // the stylist opens the salon shop through openShop; chairs and desk come from
 // SALON in src/game/venues/dining/salon.ts. The static fit-out is one merged group
-// (salon/build.ts); the chairs are a downloaded model drawn instanced.
+// (salon/build.ts); the chairs are a downloaded model drawn instanced. Part of
+// the shops rooms (see ./README.md). Axes: +x east, +z south (the door), -z
+// north (the mirrors on the back wall).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -22,11 +24,14 @@ import { ShopSet } from "../real/ShopSet.tsx";
 import { H, buildSalon, ceilingMaterial } from "./salon/build.ts";
 import { useEmbedded } from "../shared/embedded.ts";
 
+/** The salon's signature hot pink: neon sign and portal pads. */
 const PINK = "#ff4fb3";
 const { bounds } = SALON;
+/** Room width (x) and depth (z) in meters; the room is centered on the origin. */
 const W = bounds.x1 - bounds.x0;
 const D = bounds.z1 - bounds.z0;
 
+/** Dani, the stylist at the west end of the row. */
 const STYLIST: Look = {
   skin: "#633c29",
   hairStyle: "pixie",
@@ -38,7 +43,7 @@ const STYLIST: Look = {
   shadow: "#ff2f9a",
 };
 
-/** A client in the first chair, hair being done. */
+/** A client in the third chair (index 2), hair being done. */
 const CLIENT: Look = {
   skin: "#f3d4c4",
   hairStyle: "long-curly",
@@ -62,7 +67,7 @@ const CLIENT2: Look = {
   shadow: "#ff8ac8",
 };
 
-/** The merged salon and its one-sided ceiling, built once on mount. */
+/** The merged salon and its one-sided ceiling, built once on mount and disposed on unmount. */
 function useRoom() {
   const built = useMemo(() => {
     const group = buildSalon();
@@ -89,13 +94,14 @@ function useRoom() {
 }
 
 /**
- * The Blowout Bar on Gallery Row: pale yellow walls, eight styling stations in a row at
- * LED mirrors, a product wall, a reception desk and a stylist who sells the
- * salon's colors and cuts. Tap her (or the dock's button) to shop; sit in a
- * chair to see yourself in the mirror.
+ * The Blowout Bar on Gallery Row: eight styling stations in a row at LED
+ * mirrors, a product wall, a reception desk and a stylist who sells the
+ * salon's colors and cuts. Tap her to open the salon shop (`openShop`); the
+ * chairs are instanced and two of them hold seated clients.
  */
 export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
-  // inside its city building the NPC would greet from down the street
+  // inside its city building the NPC would greet from down the street, so
+  // the greeting is off when embedded
   const embedded = useEmbedded();
   const shop = () => openShop("salon", "The Blowout Bar", "salon");
   const room = useRoom();
@@ -149,7 +155,7 @@ export function Salon({ onPick }: { onPick: PickHandler }): JSX.Element {
         height={0.85}
         at={[[-5.55, 0, 2.9, Math.PI / 2]]}
       />
-      {/* clients in two of the chairs, hair being done */}
+      {/* clients in chairs 3 and 6, hair being done; the doll's origin is at y 0.07 (the chair's 0.55 m seat height less the 0.48 m a seated doll's thighs sit above its origin) */}
       {(
         [
           [2, CLIENT, 351],

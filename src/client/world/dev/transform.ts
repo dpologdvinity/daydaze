@@ -5,13 +5,17 @@ import * as THREE from "three";
 import type { Selection } from "./store.ts";
 import { isInstancedMesh } from "../guards.ts";
 
+/** x, y, z. */
 export type Vec3 = [number, number, number];
 
 /** Position, rotation (degrees) and scale of the selection, local space. */
 export type Transform = { position: Vec3; rotation: Vec3; scale: Vec3 };
+/** Which part of a Transform an edit targets. */
 export type TransformPart = keyof Transform;
 
+/** Radians to degrees. */
 const DEG = 180 / Math.PI;
+/** Rounds to 3 decimals for display. */
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const triple = (a: readonly number[]): Vec3 => [
   round(a[0] ?? 0),
@@ -34,6 +38,7 @@ function instanceParts(mesh: THREE.InstancedMesh, id: number) {
   };
 }
 
+/** The selection's live transform parts: the object's own, or a decoded copy for an instance. */
 function partsOf(sel: Selection) {
   const o = sel.object;
   if (isInstancedMesh(o) && sel.instanceId !== null) {
@@ -42,6 +47,7 @@ function partsOf(sel: Selection) {
   return { position: o.position, rotation: o.rotation, scale: o.scale };
 }
 
+/** The selection's transform, rounded for display (rotation in degrees). */
 export function readTransform(sel: Selection): Transform {
   const p = partsOf(sel);
   return {

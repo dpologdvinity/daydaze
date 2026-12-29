@@ -1,12 +1,17 @@
-// Many boxes in one instanced draw call, for the Speedway's barriers and
-// strips. Glowing boxes are unlit so bloom picks them up.
+// Many boxes in one instanced draw call, part of `activities/speedway`, for the
+// barriers, grandstand and garage. Glowing boxes are unlit so bloom picks
+// them up.
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import type { Box } from "./strips.ts";
 
 /**
  * Many boxes in one draw call. `glow` boxes are unlit, so neon reads as light
- * and bloom picks it up on the high tier.
+ * and bloom picks it up on the high tier. Each `Box` gives its base center
+ * (`y` is the bottom, not the middle), heading about +y, and size; a box's
+ * own `color` tints its instance. The instance matrices are rewritten
+ * when `boxes` changes (the mesh is sized to the list at mount, so pass a
+ * list of stable length per mount).
  */
 export function Boxes({
   boxes,

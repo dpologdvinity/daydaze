@@ -1,9 +1,12 @@
-// Canvas paint functions for the Speedway's textures (asphalt grain and the
-// like), seeded so every client draws the same road.
+// Canvas paint functions for the Speedway's textures (asphalt grain, banners,
+// the scoreboard, the garage poster and the pit markings), part of
+// `activities/speedway`. They are fed to `useCanvasTexture` and seeded so
+// every client draws the same art. Each takes the canvas context and its
+// pixel size.
 import type { Paint } from "./canvasTextures.ts";
 import { seeded } from "./canvasTextures.ts";
 
-/** Gray grain for the road; the material color tints it. Tiles every UV_METRES. */
+/** Gray grain for the road (with a few faint rubber smudges); the material color tints it. One tile covers `UV_METRES` (12 m) of road in strips.ts. */
 export const asphaltPaint: Paint = (ctx, w, h) => {
   const rand = seeded(7);
   ctx.fillStyle = "#8a8a8a";
@@ -22,7 +25,7 @@ export const asphaltPaint: Paint = (ctx, w, h) => {
   ctx.globalAlpha = 1;
 };
 
-/** A hung banner: a dark field with a color bar, a neon border and a label. */
+/** A hung banner: a dark field with a color bar, a neon border and a label (`color` is a CSS color). */
 export function bannerPaint(label: string, color: string): Paint {
   return (ctx, w, h) => {
     const field = ctx.createLinearGradient(0, 0, 0, h);
@@ -45,7 +48,7 @@ export function bannerPaint(label: string, color: string): Paint {
   };
 }
 
-/** The grandstand scoreboard: dark glass with a timing panel. */
+/** The grandstand scoreboard: dark glass with a timing panel. The text is static dressing ("LAP 1 / 3"), not live timing. */
 export const scoreboardPaint: Paint = (ctx, w, h) => {
   ctx.fillStyle = "#07050f";
   ctx.fillRect(0, 0, w, h);
@@ -66,7 +69,7 @@ export const scoreboardPaint: Paint = (ctx, w, h) => {
   ctx.shadowBlur = 0;
 };
 
-/** A garage back wall poster: diagonal pink and cyan stripes with the bay number. */
+/** A garage back wall poster: diagonal pink and cyan stripes with the bay number (always "BAY 7", the player's box). */
 export const posterPaint: Paint = (ctx, w, h) => {
   ctx.fillStyle = "#17132e";
   ctx.fillRect(0, 0, w, h);
@@ -91,7 +94,7 @@ export const posterPaint: Paint = (ctx, w, h) => {
   ctx.fillText("BAY 7", w / 2, h / 2);
 };
 
-/** Paint for the pit apron: white bay boxes on a transparent canvas. */
+/** Paint for the pit apron: three white bays, numbered 7 to 9, on a transparent canvas. */
 export const pitMarkingPaint: Paint = (ctx, w, h) => {
   ctx.clearRect(0, 0, w, h);
   ctx.strokeStyle = "#f4f0ff";

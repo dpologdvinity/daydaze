@@ -19,7 +19,7 @@ import { useDaylight } from "../weather/daylight.ts";
 
 /** The atlas: 4 tiles across, 2 down, 256 px each. */
 const TILE = 256;
-// Tile index (column-major in the 4x2 atlas) of each kind of wear mark.
+/** Tile index (row-major in the 4x2 atlas: column = index % 4, row = index / 4, top row first) of each kind of wear mark. */
 const TILES: Record<WearKind, number> = {
   track: 0,
   oil: 1,
@@ -28,7 +28,7 @@ const TILES: Record<WearKind, number> = {
   cover: 4,
 };
 
-/** A small deterministic generator so the atlas is the same on every load. */
+/** A small deterministic linear-congruential generator (0..1) so the atlas is the same on every load. */
 function rng(seed: number): () => number {
   let s = seed;
   return () => {
@@ -169,8 +169,12 @@ function drawShade(): HTMLCanvasElement {
   return canvas;
 }
 
-// Draws every tire track, oil stain, patch, drain and manhole cover as one
-// instanced quad each, lit by the day/night state; mounted by the city scene.
+/**
+ * Draws every tire track, oil stain, patch, drain and manhole cover as one
+ * instanced quad each, plus the El deck's shade band (opacity follows the sun
+ * and it slides to the sun's side). Both are unlit textures. Mounted by the
+ * city scene.
+ */
 export function AvenueWear(): JSX.Element {
   const day = useDaylight();
   const wear = useMemo(() => {

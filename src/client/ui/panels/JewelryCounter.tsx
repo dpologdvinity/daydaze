@@ -2,7 +2,8 @@
 // metal and its stone. Gold, rose gold, diamonds and other stones, the
 // watches and the statement pieces cost coins; buying one puts it on. The rest
 // is free. Purchases go through onBuy; a failed one says why and changes
-// nothing.
+// nothing. Rendered inside `PiercingPanel.tsx` (the Ink & Needle counter);
+// the jewelry model and slot rules are in `src/game/avatar/jewelry.ts`.
 
 import { serviceIsOpen } from "../../city/weather/daylight.ts";
 import { useState, type JSX } from "react";
@@ -32,16 +33,19 @@ import {
   type PurchaseResult,
 } from "../../../game/economy/shop.ts";
 
+// The message for each way a purchase can fail.
 const SAY: Record<Exclude<PurchaseResult, { ok: true }>["reason"], string> = {
   unknown: "That isn't in the case.",
   owned: "You already own that.",
   broke: "Not enough coins for that.",
 };
 
+/** The three separately priced parts of a piece of jewelry. */
 type Part = "piece" | "metal" | "stone";
+/** What is worn in a slot: ids of the piece, its metal and its stone. */
 type Finish = { piece: string; metal: string; stone: string };
 
-/** A price tag, or what you already have of it. */
+/** A price tag ("Free", "Owned" or "<n> coins") for one part, by the shop's price list. */
 function tag(part: Part, id: string, wardrobe: readonly string[]): string {
   const price = shopItem(jewelId(part, id))?.price;
   if (price === undefined) return "Free";
@@ -67,19 +71,24 @@ export function JewelryCounter({
   setLook: (look: Look) => void;
   wardrobe: readonly string[];
   onBuy: (id: string) => PurchaseResult;
+  /** The counter is closed: unowned parts cannot be bought (owned ones still wear). */
   closed: boolean;
 }): JSX.Element {
+  // The chosen body spot, which sides it applies to, and the status line.
   const [group, setGroup] = useState<JewelryKind>("lobe");
   const [side, setSide] = useState<JewelrySide>("both");
   const [note, setNote] = useState("");
   const groupInfo = CASE_GROUPS.find((g) => g.id === group);
   const jewelry = jewelryOf(look);
+  // The concrete slots (e.g. left and right lobe) the spot and side select.
   const slots = slotsFor(group, side);
   // the first piece on a selected slot stands for the finish controls; they
   // stay up while any selected side wears one
   const worn =
     slots.map((slot) => jewelry[slot]).find((w) => w !== null) ?? null;
+  // The worn piece that carries a stone, if any (the Stone list shows only then).
   const stoned = stoneWorn(jewelry, slots);
+  // Puts `next` on every selected slot (null takes them off).
   const wear = (next: Finish | null) =>
     setLook({
       ...look,

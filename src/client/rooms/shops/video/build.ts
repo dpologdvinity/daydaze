@@ -5,7 +5,10 @@
 // fluorescent troffers, a checker vinyl floor, a counter with a till, candy and
 // a CRT, a popcorn machine, a "be kind, rewind" return box and a standee for
 // something coming soon. Everything is invented; no real titles or brands.
-// Built once in `useMemo`.
+// Built once in `useMemo` by ../VideoStore.tsx, which draws the returned cases
+// as one instanced mesh. Layout (bounds, shelves, counter) comes from
+// src/game/venues/dining/videoStore.ts. Axes: +x east (the counter and popcorn
+// machine), +z south (the door), -z north (the back wall).
 
 import * as THREE from "three";
 import {
@@ -44,20 +47,23 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to the drop ceiling. */
+/** Floor to the drop ceiling, in meters. */
 export const H = 3.0;
+/** Height in meters of a gondola and of the wall shelving. */
 const GONDOLA_H = 1.5;
 const WALL_H = 2.0;
+/** Board top heights (m, floor up) of a gondola (five) and of a wall unit (seven). */
 const BOARDS_G = [0.15, 0.42, 0.69, 0.96, 1.23];
 const BOARDS_W = [0.15, 0.42, 0.69, 0.96, 1.23, 1.5, 1.77];
-/** The counter's top height. */
+/** The counter's top height in meters. */
 const TOP = 1.0;
 /** A chunky low-poly kernel for the popcorn. */
 const KERNEL = new THREE.SphereGeometry(0.5, 5, 4);
 
-/** Case colors: mostly black keepers, a few blue, red, green and white. */
+/** Case colors (the instanced mesh's palette): mostly black keepers, a few blue, red, green and white. */
 export const CASE_COLORS: readonly string[] = [
   "#16161a",
   "#16161a",
@@ -73,6 +79,7 @@ export const CASE_COLORS: readonly string[] = [
   "#2a2a30",
 ];
 
+/** Invented film titles, one per poster cell (16). */
 const FILMS: readonly string[] = [
   "LASER HEART",
   "GHOST MALL",
@@ -91,6 +98,7 @@ const FILMS: readonly string[] = [
   "SNOW DAY",
   "WRONG NUMBER",
 ];
+/** Top and bottom gradient colors for the poster backgrounds, cycled by cell. */
 const SKIES: readonly (readonly [string, string])[] = [
   ["#ff4fb3", "#2a0a4a"],
   ["#3fe0d0", "#0a1a3a"],
@@ -136,6 +144,7 @@ function posterAtlas() {
   });
 }
 
+/** Genre sign texts, one per atlas cell (8); the signs are drawn in `signAtlas`. */
 const GENRES = [
   "comedy",
   "action",
@@ -173,7 +182,11 @@ function signAtlas() {
   });
 }
 
-/** A 0.9 m repeat of cream and powder-blue vinyl tile, grout lines and scuffs. */
+/**
+ * The floor map: a 2 by 2 cream and powder-blue checker (each tile 0.45 m, so
+ * a 0.9 m repeat) with grout lines and scuffs, repeated over the whole floor.
+ * The caller owns and disposes the texture.
+ */
 export function floorTexture(): THREE.CanvasTexture {
   const rnd = seeded(91);
   return canvasTex(
@@ -204,7 +217,10 @@ export function floorTexture(): THREE.CanvasTexture {
   );
 }
 
-/** A drop ceiling of speckled tiles in a T-bar grid, one 0.6 m tile per repeat. */
+/**
+ * A drop ceiling of speckled tiles in a T-bar grid, one 0.6 m tile per
+ * repeat. The caller owns the material and its map (dispose both).
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   const rnd = seeded(13);
   const map = canvasTex(
@@ -230,7 +246,11 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
 }
 
-/** The CRT color-bar picture, 7 vertical bars. */
+/**
+ * The CRT color-bar picture, 7 vertical bars. The texture repeats in v so the
+ * room can scroll it, though bars that do not vary in y show no motion.
+ * The caller owns and disposes it.
+ */
 export function barsTexture(): THREE.CanvasTexture {
   const t = canvasTex(128, 96, (ctx) => {
     const bars = [
@@ -281,7 +301,11 @@ function popcorn(kit: Kit, rnd: () => number, z: number) {
     );
 }
 
-/** One hanging genre sign: two cords and a board, facing +z or +x. */
+/**
+ * One hanging genre sign: two cords and a board with the atlas cell `i` on
+ * on its front only, at (x, z). `yaw` 0 faces +z (south, the door), PI/2
+ * faces +x (east).
+ */
 function hanging(
   kit: Kit,
   signs: THREE.Material,
@@ -311,7 +335,11 @@ function hanging(
   );
 }
 
-/** Everything in the shop, and the cases on its shelves. */
+/**
+ * Everything in the shop as one merged group (no ceiling; see
+ * `ceilingMaterial`), and the spines of the cases on its shelves for the room
+ * to draw as one instanced mesh. The caller owns and disposes both.
+ */
 export function buildVideo(): { group: THREE.Group; cases: Spine[] } {
   const kit = new Kit();
   const rnd = seeded(2929);
@@ -421,7 +449,8 @@ export function buildVideo(): { group: THREE.Group; cases: Spine[] } {
       }),
     );
   }
-  // face-out posters on top of every gondola, both sides, tipped back a little
+  // face-out posters on top of every gondola, one per 0.5 m on both sides,
+  // standing upright (the last rotation term is zero)
   SHELVES.forEach((s, si) => {
     const n = Math.floor((s.z1 - s.z0) / 0.5);
     for (let i = 0; i < n; i++) {
