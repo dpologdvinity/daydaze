@@ -2,7 +2,9 @@
 // Caustics ripple across the tank floor and the aisle, light shafts fall
 // through the water, pools of blue spill onto the hall's floor, and cyan rims
 // trace the tank's edges. All of it is emissive and additive, so it costs
-// draw calls (a dozen or so) but no real lights.
+// draw calls (about seventeen meshes, none merged) but no real lights. Used by
+// `../Aquarium.tsx`, which passes the tank's middle `zc` and length `depth`.
+// Materials and textures made here are not disposed on unmount.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
@@ -10,11 +12,14 @@ import * as THREE from "three";
 import { useReducedMotion } from "../../../motion.ts";
 import { hdr } from "../../shared/materials.ts";
 
+// Side (pixels) of the square caustic texture.
 const SIZE = 128;
 
 /** A tileable caustic network (Dave Hoskins' "tileable water caustic", one
  * frozen frame) as a white-on-black texture: bright where the light bunches. */
 function causticTexture(): THREE.DataTexture {
+  // The constants below are the original shader's (time 1.4, intensity 0.005,
+  // five iterations); the pattern is baked once on the CPU at mount.
   const data = new Uint8Array(SIZE * SIZE * 4);
   const TAU = Math.PI * 2;
   const t = 1.4;
@@ -77,6 +82,8 @@ function glowTexture(): THREE.DataTexture {
   return tex;
 }
 
+/** An unlit additive material: `map` tinted by `color` boosted to HDR by `k`,
+ * no depth write so overlapping glows just add up. */
 const additive = (map: THREE.Texture, color: string, k: number) =>
   new THREE.MeshBasicMaterial({
     map,
@@ -122,7 +129,9 @@ export function Caustics({ zc, depth }: { zc: number; depth: number }) {
   );
 }
 
-/** Pale cones of light falling through the water from the tank's lid. */
+/** Pale cones of light falling through the water from the tank's lid: five
+ * open cones (apex up at y 5.85, base at the floor) at fixed x and z offsets
+ * from `zc`, leaning a few degrees alternately. */
 export function LightShafts({ zc }: { zc: number }) {
   const material = useMemo(
     () =>
@@ -161,7 +170,9 @@ export function LightShafts({ zc }: { zc: number }) {
 }
 
 /** Blue light spilled onto the hall's floor in front of the tank and round the
- * touch pool, and a cyan rim along the tank's lid and the tunnel's mouths. */
+ * touch pool (the [x, z, half-size] pools below), and a cyan rim along the
+ * tank's lid front and sides and over the tunnel's two mouths (half rings
+ * arching up over the aisle). */
 export function HallLight({ zc, depth }: { zc: number; depth: number }) {
   const glow = useMemo(() => glowTexture(), []);
   const pool = useMemo(() => additive(glow, "#3fc8ff", 0.9), [glow]);
