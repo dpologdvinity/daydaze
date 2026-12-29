@@ -1404,6 +1404,16 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Bowlingball_Rolling.wav            | drewsimko                   | CC0 1.0 | https://freesound.org/people/drewsimko/sounds/682867/ | Ball rolling down the bowling lane. Trimmed and level-adjusted to mono Opus. |
 | B_2 Bowling ball striking pins.wav | Stuart Bowditch / Yarmonics | CC0 1.0 | https://freesound.org/people/Yarmonics/sounds/441856/ | Bowling pin impact. Trimmed and encoded to mono Opus.                        |
 
+### Skatepark recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/skatepark).
+
+| Title                   | Author        | License | URL                                                       | Used for                                                                                        |
+| ----------------------- | ------------- | ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| skate board rolling.wav | bruno.auzet   | CC0 1.0 | https://freesound.org/s/836284/                           | Skateboard rolling loop on the half-pipe. Trimmed, crossfaded, and level-adjusted to mono Opus. |
+| skateboard wheels 2.ogg | FOSSarts      | CC0 1.0 | https://freesound.org/people/FOSSarts/sounds/669932/      | Skate wheel spin on lip launches and skatepark pushes. Trimmed and level-adjusted to mono Opus. |
+| Ollie.wav               | BlackNeon1234 | CC0 1.0 | https://freesound.org/people/BlackNeon1234/sounds/348321/ | Half-pipe landing impact. Trimmed and level-adjusted to mono Opus.                              |
+
 ### Combat recordings
 
 | Title                                                                           | Author         | License | URL                                                        | Used for                              |

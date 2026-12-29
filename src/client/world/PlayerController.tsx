@@ -1021,8 +1021,15 @@ export function PlayerController({
       const skating = skates.get().on;
       if (stepDist.current > (skating ? GLIDE_METRES : STEP_METRES)) {
         stepDist.current = 0;
-        if (skating) playGlide();
-        else {
+        if (skating) {
+          const alternate = alternateStep.current;
+          alternateStep.current = !alternate;
+          if (
+            venue !== "skatepark" ||
+            !playCachedSound("skate-wheels", 0.4, alternate ? 1.04 : 0.96)
+          )
+            playGlide();
+        } else {
           const underfoot: Surface =
             wet === "wade"
               ? "puddle"
