@@ -89,4 +89,4 @@ Run from the repo root with `node`; they post-process finished GLBs (sharp or gl
 
 - Set Blender shape keys to `value = 0` before export.
 - Dev-only helpers read the raw build in `blender/.cache/out`, not `public/`.
-- Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/credits.ts`.
+- Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/core/credits.ts`.

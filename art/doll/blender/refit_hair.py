@@ -99,6 +99,11 @@ DOWNLOADS = os.environ.get("HAIR_DOWNLOADS", os.path.join(HERE, "..", "..", ".."
 #           same gray later), its alpha only if it has any (opaque otherwise:
 #           no cut-out, no strand shine), its normal map, every triangle
 #           (`tris` still caps it if set), and no root-to-tip shading
+#   original_maps: with `textures`, keep the source's own images and
+#           materials at full resolution and encoding (no graying, no 1024 px
+#           shrink); its base color is recorded as hair_source_color/_luminance
+#           for the client's runtime dye
+#   smooth_body: skip clear_of_body (hair that may rest in the shoulders)
 MICCALL = "hair-sketchfab-miccall-female-hairs-0a391"
 VP21 = "hair-sketchfab-vincentfreelance-free-21-realtime-man-hairstyle-6a876"
 # No automatic near-model triangle cap.
@@ -301,8 +306,9 @@ STYLES: dict[str, dict] = {
     "straight-bangs": {"src": MICCALL, "keep": ["Object_8"], "textures": True, "original_maps": True, "lift": 0.003},
 }
 
+# Optional triangle cap for near models (HAIR_TRIS=n); unset means full detail.
 TRI_BUDGET = int(os.environ["HAIR_TRIS"]) if "HAIR_TRIS" in os.environ else math.inf
-ALPHA_LEVELS = 15
+ALPHA_LEVELS = 15  # alpha steps kept per atlas (see grey_atlas)
 # the band of the crown that fits a model to our head, metres from the top
 CROWN = 0.07
 
@@ -586,6 +592,7 @@ def set_source_luminance(material, pixels):
 
 
 def _matches(name, fragments):
+    """True when any fragment occurs in `name`, ignoring case."""
     low = name.lower()
     return any(f.lower() in low for f in fragments)
 
@@ -861,6 +868,10 @@ def decimation_ratio(tris, opts):
 
 
 def build_style(ctx, sid, opts):
+    """One STYLES entry as an object Hair_<sid>: load the model, fit it to our
+    head, make its materials, clear it of skin and body, decimate if a budget
+    asks, and bind every vertex to the nearest skin (see the module docstring
+    and the option list above STYLES)."""
     pieces, head = load(opts["src"], opts)
     hair = np.concatenate([p[0] for p in pieces])
     co_all = fit(ctx, hair, head if head is not None else hair, opts)
@@ -1011,4 +1022,5 @@ def build_style(ctx, sid, opts):
 
 
 def build(ctx, ids=None):
+    """The styles named in `ids` (every STYLES entry when None)."""
     return [build_style(ctx, sid, opts) for sid, opts in STYLES.items() if ids is None or sid in ids]

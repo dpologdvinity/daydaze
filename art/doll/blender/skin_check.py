@@ -11,6 +11,12 @@ sits in front of the cloth (cloth just behind it, none ahead), so skin shows
 through the garment. The mask key stays at 0: it marks, it never moves the
 body (#1182). `clips` are action name prefixes; with none given, every clip
 in the pack is checked.
+
+Options (key=value after the part name): sex, pack, clips, frames, zmin/zmax
+(height band, meters), all=1 (probe every body vertex), faces=1, lod=1 (the far
+models), dump=1 (list each defect), pixels=1 pixels_z pixels_dump (also count
+red skin pixels visible in rendered views of the legs), shot=<dir> shot_at
+shot_z (render one pose). Runs as a flat script; prints a summary per clip.
 """
 
 import os

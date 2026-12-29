@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Extracts a MakeHuman clothes asset-pack .zip into .cache/mhassets/clothes/
 and prints starter entries for garments.json, wardrobe.ts, closet.ts,
-docs/assets.md, and src/game/credits.ts.
+docs/assets.md, and src/game/core/credits.ts. Dev tool (plain Python 3, no
+Blender); run before build_doll.py when adding a MakeHuman clothes pack.
 
 Usage:
     python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/underwear01_cc0.zip
@@ -26,6 +27,9 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 DEST = HERE / ".cache" / "mhassets" / "clothes"
 GARMENTS_JSON = HERE / "src" / "garments.json"
+# NOTE (stale): wardrobe.ts, closet.ts and credits.ts now live under
+# src/game/avatar/ and src/game/core/; these three paths predate that move, so
+# --register fails on them until they are updated.
 WARDROBE_TS = REPO / "src" / "game" / "wardrobe.ts"
 CLOSET_TS = REPO / "src" / "game" / "closet.ts"
 ASSETS_MD = REPO / "docs" / "assets.md"
@@ -68,6 +72,8 @@ def guess_slot(name: str) -> str:
 
 
 def license_from_zip(zip_path: Path) -> str:
+    """The license a pack's file name claims (cc0 / cc-by), else CHECK_LICENSE
+    to make the owner verify it on the pack's page."""
     low = zip_path.name.lower()
     if "cc0" in low:
         return "CC0 1.0"
