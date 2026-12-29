@@ -64,11 +64,12 @@ type ControlledPlayer = (
 export function createEspressoAudioController(
   play: ControlledPlayer = playControlledSoundFile,
 ) {
-  let token = 0;
+  // Bumped on every stop/trigger; a playback from an older generation is stale.
+  let generation = 0;
   let active: SoundPlayback | null = null;
 
   const stop = () => {
-    token += 1;
+    generation += 1;
     const current = active;
     active = null;
     current?.stop();
@@ -77,11 +78,11 @@ export function createEspressoAudioController(
   const trigger = (cue: EspressoCue | null) => {
     stop();
     if (!cue) return;
-    const mine = token;
-    void play(cue.id, () => (mine === token ? cue.gain : 0)).then(
+    const mine = generation;
+    void play(cue.id, () => (mine === generation ? cue.gain : 0)).then(
       (playback) => {
         if (!playback) return;
-        if (mine !== token) {
+        if (mine !== generation) {
           playback.stop();
           return;
         }
