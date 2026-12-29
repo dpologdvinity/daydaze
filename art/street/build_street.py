@@ -27,10 +27,12 @@ os.makedirs(OUT, exist_ok=True)
 
 
 def reset():
+    """Empty the scene (factory settings, no default cube)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def meshes():
+    """All mesh objects in the scene."""
     return [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
 
@@ -49,6 +51,7 @@ def bake_and_join():
 
 
 def bounds(o):
+    """World-space (min, max) corners of one object's bounding box."""
     pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
     lo = Vector([min(p[i] for p in pts) for i in range(3)])
     hi = Vector([max(p[i] for p in pts) for i in range(3)])
@@ -69,6 +72,7 @@ def fit(o, height=None, length=None, keep_xy=False):
 
 
 def decimate(o, tris):
+    """Apply a Decimate modifier so the object has about tris triangles; no-op if already under."""
     n = sum(len(p.vertices) - 2 for p in o.data.polygons)
     if n <= tris:
         return
@@ -79,6 +83,7 @@ def decimate(o, tris):
 
 
 def export(name):
+    """Strip modifiers and export the scene's meshes as OUT/<name>.glb."""
     for o in meshes():
         for mod in list(o.modifiers):
             o.modifiers.remove(mod)
@@ -116,6 +121,7 @@ def opaque():
 
 
 def imported(path, height=None, length=None, tris=None, turn=0.0, keep_xy=False):
+    """Import an FBX or glTF, then scale to height or length, decimate to tris and turn degrees about Z."""
     reset()
     if path.endswith(".fbx"):
         bpy.ops.import_scene.fbx(filepath=path)
@@ -172,6 +178,7 @@ def traffic_light(path):
 PP = lambda n: f"{SRC_PP}/{n}.glb"
 
 def street_set():
+    """Build and export the street-furniture GLBs (lamp, signs, hydrant, trashcan and so on)."""
     imported(Q("Streetlight_Single"), height=5.4, tris=350); export("lamp")
     imported(Q("Sign_Stop"), height=2.4); export("sign-stop")
     imported(Q("Sign_NoParking"), height=2.4); export("sign-noparking")

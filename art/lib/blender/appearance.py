@@ -185,6 +185,7 @@ def _model_mask(mask_model: Mask | str | None, mdl: np.ndarray, ma: np.ndarray |
 
 
 def _auto_mask(rgb: np.ndarray, alpha: np.ndarray | None) -> Mask:
+    """Foreground mask from the alpha channel if present, else from the silhouette heuristic."""
     return alpha > 0.5 if alpha is not None else rm.silhouette_mask(rgb)
 
 
@@ -274,6 +275,7 @@ def delta_e(a: Swatch | tuple[float, float, float], b: Swatch | tuple[float, flo
 
 
 def _role(s: Swatch) -> str:
+    """Plain-language role of a swatch from its lightness (Lab L), hue and saturation, e.g. "dark red"."""
     L = s.lab[0]
     tone = "dark" if L < 28 else "shadow" if L < 45 else "mid" if L < 62 else "light" if L < 80 else "bright"
     h, sat, _ = hsv_of(s.rgb)

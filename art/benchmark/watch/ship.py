@@ -25,6 +25,7 @@ import build  # noqa: E402
 
 
 def main() -> None:
+    """Bake the high-poly watch onto the low mesh atlas (size px, default 2048), export the GLB and QA it."""
     argv = sys.argv[sys.argv.index("--") + 1:]
     out = Path(argv[0])
     size = int(argv[1]) if len(argv) > 1 else 2048

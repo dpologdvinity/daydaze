@@ -112,6 +112,7 @@ def _atomic_write(path: Path, text: str) -> None:
 
 
 def _stamp_path() -> Path:
+    """Path of the timestamp file used to rate-limit requests."""
     return cache_dir() / "last_request.json"
 
 

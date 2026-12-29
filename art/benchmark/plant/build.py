@@ -55,11 +55,13 @@ GLAZE = "2f6b66"
 
 
 def _arg(i: int, default: str) -> str:
+    """Positional command-line argument after `--`, else default."""
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     return argv[i] if len(argv) > i else default
 
 
 def tris(o: Any) -> int:
+    """Triangle count of a mesh object."""
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
@@ -96,6 +98,7 @@ def _stem_mask(plant: Any, uv: np.ndarray) -> np.ndarray:
 
 
 def _mesh_from(name: str, verts: np.ndarray, faces: np.ndarray, uvs: np.ndarray | None = None, mat: Any = None) -> Any:
+    """Create a mesh object from numpy verts and faces, with optional UVs and a material."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], faces.tolist())
     if uvs is not None:
@@ -351,6 +354,7 @@ def shrink(ob: Any, target: int) -> None:
 
 
 def lathe(name: str, profile: list[tuple[float, float]], seg: int = 32) -> Any:
+    """Revolve an (radius, z) profile around Z into a vase-like mesh with seg segments."""
     bm = bmesh.new()
     pts = [bm.verts.new((r, 0, z)) for r, z in profile]
     for a, b in zip(pts[:-1], pts[1:], strict=True):
@@ -367,6 +371,7 @@ def lathe(name: str, profile: list[tuple[float, float]], seg: int = 32) -> Any:
 
 
 def main() -> None:
+    """Build the plant LODs, bake textures and write the raw GLBs under <root>/work."""
     root = _arg(0, "/tmp/benchmark/plant")
     out = os.path.join(root, "work")
     os.makedirs(out, exist_ok=True)

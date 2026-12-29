@@ -54,6 +54,7 @@ CORNER_SIZE = 4.0
 
 
 def clear():
+    """Delete everything in the scene."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
@@ -95,12 +96,14 @@ def decal_material():
 
 
 def flat_material():
+    """Plain material that vertex colors or flat colors override."""
     mat = bpy.data.materials.new("solid")
     mat.use_nodes = True
     return mat
 
 
 def make_decal(name, module, mat):
+    """Import a kit decal module, flatten it onto y = 0 and recenter it."""
     obj = import_module(module)
     # lie flat at y = 0 (the kit floats each decal a different height)
     xs = [v.co.x for v in obj.data.vertices]
@@ -133,6 +136,7 @@ def paint(obj, color):
 
 
 def make_solid(name, module, ratio, color, mat):
+    """Import a solid module, strip its UVs, decimate by ratio and assign the flat color."""
     obj = import_module(module)
     for layer in list(obj.data.uv_layers):
         obj.data.uv_layers.remove(layer)
@@ -161,10 +165,12 @@ def make_solid(name, module, ratio, color, mat):
 
 
 def tris(obj):
+    """Triangle count of an object."""
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
 def main():
+    """Build every decal and solid piece of the street kit and export it."""
     clear()
     objs = []
     deco = decal_material()

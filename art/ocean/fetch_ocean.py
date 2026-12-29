@@ -41,12 +41,14 @@ MODELS = {
 
 
 def get(url: str) -> bytes:
+    """GET url with a descriptive User-Agent (60 s timeout) and return the body bytes."""
     req = urllib.request.Request(url, headers={"User-Agent": "daydaze-asset-fetch"})
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 
 
 def main() -> None:
+    """Download each Poly Pizza model in MODELS and record its license."""
     os.makedirs(OUT, exist_ok=True)
     for pid, name in MODELS.items():
         page = get(f"https://poly.pizza/m/{pid}").decode("utf-8", "replace").replace("\\u002F", "/")

@@ -19,6 +19,7 @@ import ref_match as rm  # noqa: E402
 
 
 def measure(parts: list[bpy.types.Object], out: Path, tag: str) -> dict[str, float]:
+    """Silhouette IoU of the parts against the traced side outline; also scores against the photo if present."""
     frame = rm.Frame(1920, 1080, sb.S * 1000, (1919 - sb.X_HEEL_PX + 0.5, sb.Y_FLOOR_PX), "side")
     ref = rm.rasterize_outline(sb.outline_world(), frame)
     mdl = rm.render_silhouette([o for o in parts if o.type == "MESH"], frame)
@@ -29,6 +30,7 @@ def measure(parts: list[bpy.types.Object], out: Path, tag: str) -> dict[str, flo
 
 
 def main() -> None:
+    """Build the sneaker named by the first argument and print its measurements."""
     a = sys.argv[sys.argv.index("--") + 1 :]
     sb.clear()
     parts = sb.build(a[0])["parts"]

@@ -33,6 +33,7 @@ AUG_TEX = os.path.join(AUG, "Textures")
 
 
 def find(root, stem):
+    """Path of <stem>.fbx anywhere under root; raise FileNotFoundError if absent."""
     for dirpath, _, files in os.walk(root):
         if stem + ".fbx" in files:
             return os.path.join(dirpath, stem + ".fbx")
@@ -100,6 +101,7 @@ os.makedirs(os.path.join(OUT, "out"), exist_ok=True)
 
 
 def bounds(ob):
+    """World-space (min, max) corners of an object's bounding box."""
     pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
@@ -107,6 +109,7 @@ def bounds(ob):
 
 
 def load(root, stem, reset=True):
+    """Import a pack FBX (optionally from a clean scene) and fix zero-alpha materials."""
     if reset:
         bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=find(root, stem))

@@ -27,6 +27,7 @@ STUDIO = "STUDIO_"
 
 
 def _bounds(objs: Sequence[Any]) -> tuple[Vector, float]:
+    """Return (center, radius) of the objects' combined world bounding box (radius floored at 1 mm)."""
     pts = [o.matrix_world @ Vector(c) for o in objs for c in o.bound_box]
     lo = Vector((min(p[i] for p in pts) for i in range(3)))
     hi = Vector((max(p[i] for p in pts) for i in range(3)))
@@ -34,11 +35,13 @@ def _bounds(objs: Sequence[Any]) -> tuple[Vector, float]:
 
 
 def _clear_studio() -> None:
+    """Delete every object a previous studio build created (name starts with STUDIO)."""
     for o in [o for o in bpy.data.objects if o.name.startswith(STUDIO)]:
         bpy.data.objects.remove(o, do_unlink=True)
 
 
 def _area(name: str, loc: Vector, target: Vector, energy: float, size: float) -> None:
+    """Add an area light aimed at the studio center."""
     light = bpy.data.lights.new(name, "AREA")
     light.energy, light.size = energy, size
     ob = bpy.data.objects.new(name, light)
@@ -48,6 +51,7 @@ def _area(name: str, loc: Vector, target: Vector, energy: float, size: float) ->
 
 
 def _build_studio(center: Vector, radius: float, floor_z: float) -> None:
+    """Build the grey floor and three-point area lights sized to the asset's radius."""
     _clear_studio()
     scene = bpy.context.scene
     r = radius
@@ -71,6 +75,7 @@ def _build_studio(center: Vector, radius: float, floor_z: float) -> None:
 
 
 def _setup_render(res: int, samples: int) -> None:
+    """Configure Cycles (CPU, denoised) at res pixels square and the given sample count."""
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -129,6 +134,7 @@ def studio_render(
 
 
 def _load_rgba(path: str) -> np.ndarray:
+    """Load a PNG as a float RGBA numpy array (rows bottom-up, as Blender stores them)."""
     img = bpy.data.images.load(path, check_existing=False)
     w, h = img.size
     buf = np.empty(w * h * 4, dtype=np.float32)
@@ -138,6 +144,7 @@ def _load_rgba(path: str) -> np.ndarray:
 
 
 def _tile(images: Sequence[np.ndarray], cols: int) -> np.ndarray:
+    """Tile equally sized RGBA images into a contact sheet with cols columns."""
     h, w, _ = images[0].shape
     rows = math.ceil(len(images) / cols)
     sheet = np.zeros((rows * h, cols * w, 4), dtype=np.float32)

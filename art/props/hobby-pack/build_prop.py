@@ -56,6 +56,7 @@ LENGTHS = {
 }
 
 def themed_stamp_print(theme):
+    """Repaint the stamp roll's texture with six themed designs, keeping the source UVs."""
     # Retain the downloaded roll and its UVs, replacing the six printed designs.
     image = next(img for img in bpy.data.images if img.name.endswith("baseColor.png"))
     width, height = image.size
@@ -99,6 +100,7 @@ def themed_stamp_print(theme):
 
 
 def themed_postcard_print():
+    """Print a stylized sunset on the postcard's face in the source texture atlas."""
     # The grounded source card exposes the left half of its UV atlas.
     # Print a stylized sunset on that face, with neutral paper on the other.
     image = next(img for img in bpy.data.images if img.name.endswith("baseColor.jpeg"))

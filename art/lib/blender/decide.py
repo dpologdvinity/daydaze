@@ -54,6 +54,7 @@ def is_rigged(asset: acquire.Asset) -> bool:
 
 
 def _stem(w: str) -> str:
+    """Crude English stem (plurals only) so "chairs" matches "chair"."""
     w = w.lower()
     if w.endswith("ies") and len(w) > 4:
         w = w[:-3] + "y"
@@ -65,6 +66,7 @@ def _stem(w: str) -> str:
 
 
 def _tokens(text: str) -> list[str]:
+    """Stemmed lowercase words of text."""
     return [_stem(t) for t in re.split(r"[^A-Za-z]+", text) if t]
 
 
@@ -117,6 +119,7 @@ def _rank_key(asset: acquire.Asset, query: str) -> tuple[int, int, int, float]:
 
 
 def _line(a: acquire.Asset, rel: int) -> str:
+    """One report line for a search hit; rel 2 is a match, otherwise weak. Untrusted text is repr()'d."""
     tris = f"{a.polycount} tris" if a.polycount else "tris unknown"
     extra = f", by {', '.join(a.authors)!r}" if a.authors else ""  # repr: untrusted text
     extra += f", {a.likes} likes" if a.likes is not None else ""
@@ -171,6 +174,7 @@ TILE, TEXT_H, COLS = 256, 64, 4  # thumbnail box, caption strip, tiles per row
 
 
 def _image_ext(data: bytes) -> str:
+    """File extension for image bytes by magic number (PNG or JPEG), or "" if unknown."""
     return ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg" if data[:3] == b"\xff\xd8\xff" else ""
 
 
@@ -284,6 +288,7 @@ def _draw_text(buf: Any, x: int, y: int, text: str, scale: int = 2) -> None:
 def build_or_download(query: str, kind: str = "models", exclude: Sequence[str] = (), rigged: bool = False,
                       realistic: bool = False, tris_range: tuple[int, int] | None = None, sheet: Path | None = None,
                       sheet_n: int = 12) -> str:
+    """Search the sources and return the build-or-download recommendation text, optionally with a thumbnail sheet."""
     notes: list[str] = []
     hits = acquire.search(query, kinds=(kind,), notes=notes)
     out = recommend(hits, query, kind, exclude, rigged, realistic, tris_range)
@@ -294,6 +299,7 @@ def build_or_download(query: str, kind: str = "models", exclude: Sequence[str] =
 
 
 def _main() -> None:
+    """CLI entry point; flags filter the search (see --help)."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("query", nargs="*")
     ap.add_argument("--exclude", action="append", default=[], help="drop hits containing these words (repeatable)")

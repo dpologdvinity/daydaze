@@ -728,6 +728,7 @@ class Terrain:
     """Height field + mesh. Sampling is bilinear on the generated grid."""
 
     def __init__(self, x0: float, x1: float, y0: float, y1: float, step: float) -> None:
+        """Heightfield over [x0,x1]x[y0,y1] sampled every step meters from layered Blender noise (seeded by SEED)."""
         self.x0, self.y0, self.step = x0, y0, step
         self.nx = int((x1 - x0) / step) + 1
         self.ny = int((y1 - y0) / step) + 1

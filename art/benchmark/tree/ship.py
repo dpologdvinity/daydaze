@@ -42,6 +42,7 @@ CENTER = Vector((0.0, 0.0, 5.0))
 
 
 def _argv() -> list[str]:
+    """Arguments after `--` on the Blender command line."""
     return sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 
 
@@ -88,6 +89,7 @@ def scene_setup() -> None:
 
 
 def camera(az: float, el: float, dist: float, target: Vector, lens: float, res: tuple[int, int]) -> None:
+    """Replace the scene camera with one orbiting target at azimuth az, elevation el degrees."""
     sc = bpy.context.scene
     for o in [o for o in bpy.data.objects if o.type == "CAMERA"]:
         bpy.data.objects.remove(o, do_unlink=True)
@@ -102,6 +104,7 @@ def camera(az: float, el: float, dist: float, target: Vector, lens: float, res: 
 
 
 def place(raw: str, x: float = 0.0) -> list[Any]:
+    """Import a GLB and shift its root objects by x meters."""
     objs = kitbash.import_asset(raw)
     for o in objs:
         if o.parent is None:
@@ -110,6 +113,7 @@ def place(raw: str, x: float = 0.0) -> list[Any]:
 
 
 def render(png: str, tier: str = "draft") -> None:
+    """Render the current scene to png at the given fast-preview tier."""
     fast_preview.apply_fast_preview(bpy.context.scene, tier, threads=3)
     fast_preview.timed_render(bpy.context.scene, png, tier)
 

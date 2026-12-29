@@ -26,6 +26,7 @@ PACKS = [
 
 
 def find(stem):
+    """Path of <stem>.fbx in the first furniture pack that has it; raise FileNotFoundError if none."""
     for d in PACKS:
         f = os.path.join(d, stem + ".fbx")
         if os.path.exists(f):
@@ -93,6 +94,7 @@ MODELS = {
 
 
 def bounds(ob):
+    """World-space (min, max) corners of an object's bounding box."""
     pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box]
     mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))

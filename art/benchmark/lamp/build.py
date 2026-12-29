@@ -72,6 +72,7 @@ def _verts(obj: bpy.types.Object) -> np.ndarray:
 
 
 def _find(prefix: str) -> bpy.types.Object:
+    """The single mesh object whose name starts with prefix; raise if there is not exactly one."""
     hits = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(prefix)]
     if len(hits) != 1:
         raise RuntimeError(f"expected one part named {prefix}*, found {[o.name for o in hits]}")
@@ -79,6 +80,7 @@ def _find(prefix: str) -> bpy.types.Object:
 
 
 def _material(name: str, base: tuple[float, ...], metal: float, rough: float, glow: float = 0.0) -> bpy.types.Material:
+    """Principled material with base color, metallic, roughness and optional emissive glow."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]

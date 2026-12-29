@@ -81,6 +81,7 @@ class _Field:
     """Height + mask evaluator shared by the mesh and the scatter."""
 
     def __init__(self, seed: int, size: float, kind: str, path: bool, width: float) -> None:
+        """Store the patch settings and the trail polyline; amp is the undulation height in meters (about 0.9% of size)."""
         self.seed, self.size, self.kind, self.path_on, self.width = seed, size, kind, path, width
         rng = random.Random(seed)
         self.off = Vector((seed * 5.31, seed * 2.17, seed * 1.13))
@@ -88,6 +89,7 @@ class _Field:
         self.amp = 0.009 * size  # undulation amplitude in meters (10 m -> 0.16 m)
 
     def _n(self, x: float, y: float, f: float, o: int = 3) -> float:
+        """Fractal noise at frequency f with o octaves, offset per seed so patches differ."""
         return noise.fractal(Vector((x * f, y * f, 0.0)) + self.off, 0.5, 2.0, o)
 
     def path_dist(self, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:

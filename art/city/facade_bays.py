@@ -196,6 +196,7 @@ PREFABS = {
 
 
 def clear():
+    """Delete everything in the scene."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
@@ -344,6 +345,7 @@ def build(name, modules, collapse, mats):
 
 
 def main():
+    """Build the facade bay modules from the kit and export them."""
     clear()
     mats = []
     # the colors only keep the exporter from merging the two (equal) materials;

@@ -67,6 +67,7 @@ def skins(sex):
 
 
 def clear():
+    """Empty the scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
@@ -207,6 +208,7 @@ def hide(body, tests):
 
 
 def build(sex):
+    """Build one sex's opponent: keep the rig, cut the body into cloth pieces and fit the vest."""
     rig, body, eyes = load(sex)
     top = max(v.co.z for v in body.data.vertices)
     # landmarks from the rig, in metres (the pack's bones are the same on both)
@@ -286,6 +288,7 @@ def paint(ob, value):
 
 
 def export(sex, rig, parts):
+    """Export the rigged opponent as a GLB with at most four influences per vertex."""
     for ob in parts:
         # glTF skins carry four influences a vertex: keep the strongest, normalized
         bpy.ops.object.select_all(action="DESELECT")
@@ -313,6 +316,7 @@ def export(sex, rig, parts):
 
 
 def main():
+    """Build and export both opponents (female and male) and their team-color materials."""
     for sex in ("Female", "Male"):
         rig, body, eyes, pieces, vest = build(sex)
         # the cloth pieces become one mesh: white for the team's color, greys

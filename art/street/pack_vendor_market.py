@@ -37,6 +37,7 @@ MODELS = [
 
 
 def cost(path):
+    """Triangle count of a GLB's primitives, read from its JSON chunk."""
     with path.open("rb") as f:
         f.read(12)
         n, _ = struct.unpack("<II", f.read(8))
@@ -46,6 +47,7 @@ def cost(path):
 
 
 def pack(src, dst, ratio, size, error):
+    """Run gltf-transform optimize on src into dst at the given simplify ratio, texture size and error."""
     subprocess.run(
         [
             *COMMAND,

@@ -57,6 +57,7 @@ TRUNK_MAT = "Material_0"
 
 
 def _arg(i: int, default: str) -> str:
+    """Positional command-line argument after `--`, else default."""
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     return argv[i] if len(argv) > i else default
 
@@ -192,6 +193,7 @@ def _sources(mat_name: str) -> Any:
 
 
 def _cards_by_mat() -> dict[str, list[Any]]:
+    """Leaf-card objects grouped by atlas material name, sorted for repeatable output."""
     out: dict[str, list[Any]] = {m: [] for m in CARD_MATS}
     for o in bpy.data.objects:
         if o.type == "MESH" and o.name != "oak_trunk_low" and "atlas" in o:

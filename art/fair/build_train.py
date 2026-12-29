@@ -99,6 +99,7 @@ def open_top(obj):
 
 
 def build(part, source):
+    """Import one train-pack FBX part, bake colors and export it as a GLB."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=os.path.join(TRAINS, source + ".fbx"))
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -156,6 +157,7 @@ def build(part, source):
 
 
 def preview(obj, part):
+    """Render a Workbench preview PNG of the part."""
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_WORKBENCH"
     sc.display.shading.light = "STUDIO"

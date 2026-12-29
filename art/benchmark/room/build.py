@@ -184,6 +184,7 @@ class Shell:
     """Accumulates axis-aligned boxes into one mesh per named object, with world-space box-projected UVs."""
 
     def __init__(self) -> None:
+        """Start with no accumulated parts (each is a bmesh, material and roughness)."""
         self.parts: dict[str, tuple[bmesh.types.BMesh, bpy.types.Material, float]] = {}
 
     def box(self, obj: str, mat: bpy.types.Material, lo: tuple[float, float, float], hi: tuple[float, float, float],

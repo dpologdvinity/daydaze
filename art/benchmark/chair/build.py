@@ -82,6 +82,7 @@ def _finish(ob: Any, bevel: float, segs: int, subsurf: int) -> None:
 
 
 def _new(name: str, bm: Any) -> Any:
+    """Turn a bmesh into a linked scene object (frees the bmesh)."""
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -344,6 +345,7 @@ def tri_count(obs: list[Any]) -> int:
 
 
 def main() -> None:
+    """Build the high and low chair, bake, export and write the stats JSON."""
     import json
 
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -23,6 +23,7 @@ COMMAND = [CLI] if CLI else ["npx", "-y", "@gltf-transform/cli@4.5.1"]
 
 
 def unpack_files(archive, folder):
+    """Extract the archive's files flat into folder, dropping its internal directories."""
     folder.mkdir(parents=True, exist_ok=True)
     for entry in archive.infolist():
         if not entry.is_dir():
@@ -30,6 +31,7 @@ def unpack_files(archive, folder):
 
 
 def material_from_maps(name, folder, color, normal, metallic=None, roughness=None):
+    """Build a Principled material from texture maps in folder (color, normal and optional metallic or roughness)."""
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes = material.node_tree.nodes
@@ -57,6 +59,7 @@ def material_from_maps(name, folder, color, normal, metallic=None, roughness=Non
 
 
 def export_mesh(obj, material, path):
+    """Give obj a single material and export it as a GLB."""
     obj.data.materials.clear()
     obj.data.materials.append(material)
     for poly in obj.data.polygons:
@@ -68,6 +71,7 @@ def export_mesh(obj, material, path):
 
 
 def optimize(source, name, ratio=1, texture_size=1024):
+    """Run gltf-transform optimize (meshopt, WebP textures, optional simplify) into DEST."""
     subprocess.run([
         *COMMAND, "optimize", str(source), str(DEST / f"{name}.glb"),
         "--compress", "meshopt", "--texture-compress", "webp",
@@ -78,6 +82,7 @@ def optimize(source, name, ratio=1, texture_size=1024):
 
 
 def twins(path, name, ratio):
+    """Write the near GLB and a smaller far (-lo) twin at ratio and 256 px textures."""
     optimize(path, name)
     optimize(path, f"{name}-lo", ratio, 256)
 

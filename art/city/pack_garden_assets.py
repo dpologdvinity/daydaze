@@ -120,6 +120,7 @@ def bleed_rgba_png(path: Path) -> None:
 
 
 def gltf_transform_cmd() -> list[str]:
+    """gltf-transform command pinned to 4.5.1: the installed CLI if it matches, else npx."""
     cli = shutil.which("gltf-transform")
     if cli and subprocess.check_output([cli, "--version"], text=True).strip() == "4.5.1":
         return [cli]
@@ -127,6 +128,7 @@ def gltf_transform_cmd() -> list[str]:
 
 
 def main():
+    """Optimize each garden download into the compact runtime GLBs and record provenance."""
     cmd = gltf_transform_cmd()
     if subprocess.check_output([*cmd, "--version"], text=True).strip() != "4.5.1":
         raise RuntimeError("Install @gltf-transform/cli 4.5.1 before running")

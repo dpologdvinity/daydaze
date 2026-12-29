@@ -72,12 +72,14 @@ SECTION_TO_KIT = Matrix(((0, 0, 1, 0), (-1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)
 
 
 def section(points, length, x0, name):
+    """Extrude a profile polygon along the kit's length axis, placed at offset x0."""
     obj = extrude_polygon(points, length, name=name)
     obj.data.transform(SECTION_TO_KIT @ Matrix.Translation((0, 0, x0)))
     return obj
 
 
 def dentil(x):
+    """One dentil block of the cornice at position x."""
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     bmesh.ops.scale(bm, vec=(0.07, 0.12, 0.12), verts=bm.verts)
@@ -92,6 +94,7 @@ def dentil(x):
 
 
 def stone():
+    """Warm limestone material for the cornice."""
     mat = bpy.data.materials.new("cornice_stone")
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
@@ -101,6 +104,7 @@ def stone():
 
 
 def pbr(name, rgb, roughness=0.6, metallic=0.0):
+    """Principled material with the given linear color, roughness and metallic."""
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
@@ -131,6 +135,7 @@ def box(name, size, center, mat, bevel=0.0):
 
 
 def join(parts, name):
+    """Join parts into one object called name."""
     for p in parts:
         p.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
@@ -244,6 +249,7 @@ def utility_pole(wood, steel, ceramic):
 
 
 def main():
+    """Build the cornice and door modules and export their GLBs."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     wood = pbr("pole_wood", (0.30, 0.22, 0.15), 0.92)
     steel = pbr("pole_steel", (0.42, 0.43, 0.42), 0.55, 0.6)

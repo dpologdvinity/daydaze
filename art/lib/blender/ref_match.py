@@ -315,6 +315,7 @@ class Frame:
     view: str = "front"
 
     def __post_init__(self) -> None:
+        """Validate the view name early so a typo fails before any measuring."""
         canonical_view(self.view)  # fail early with a helpful message
 
     @classmethod
@@ -448,6 +449,7 @@ def _nearest(a: np.ndarray, b: np.ndarray, chunk: int | None = None) -> np.ndarr
 
 
 def _bbox(mask: Mask) -> tuple[float, float, float, float]:
+    """Bounding box (x0, y0, x1, y1) in pixels of a boolean mask's True region."""
     rr, cc = np.nonzero(mask)
     return float(cc.min()), float(rr.min()), float(cc.max() + 1), float(rr.max() + 1)
 

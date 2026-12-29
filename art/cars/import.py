@@ -146,6 +146,7 @@ GLTF_KEYS = [k for k, m in MODELS.items() if m.get("gltf")]
 
 
 def tris_total(objs):
+    """Total triangle count of the objects."""
     return sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
 
 
@@ -209,6 +210,7 @@ def material(name):
 
 
 def set_material(obj, name):
+    """Replace an object's materials with the single named game material."""
     obj.data.materials.clear()
     obj.data.materials.append(material(name))
     for p in obj.data.polygons:
@@ -216,6 +218,7 @@ def set_material(obj, name):
 
 
 def join(objs, name):
+    """Join objs into one mesh object called name."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -227,6 +230,7 @@ def join(objs, name):
 
 
 def strip_uv(obj):
+    """Remove every UV layer (the game's flat-color cars need none)."""
     while obj.data.uv_layers:
         obj.data.uv_layers.remove(obj.data.uv_layers[0])
 
@@ -264,6 +268,7 @@ LIVERY_DARK = 0.2
 
 
 def prepare_gltf(parts):
+    """Classify the parts of a glTF car by name, drop the unknown ones and separate wheels from the body."""
     roles = {o: gltf_role(o.name) for o in parts}
     for o, r in roles.items():
         if r is None:
@@ -336,6 +341,7 @@ if cfg.get("gltf"):
 
 
 def centroid(group):
+    """Mean position of a group's vertices (a wheel's center)."""
     pts = [v.co for o in group for v in o.data.vertices]
     return sum(pts, Vector()) / len(pts)
 
@@ -471,6 +477,7 @@ for o in list(bpy.context.scene.objects):
     parts[bucket] = o
 
 def tris_of(o):
+    """Triangle count of one object."""
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 

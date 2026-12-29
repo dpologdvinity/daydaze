@@ -55,6 +55,7 @@ GROUPS = {  # source material name -> group
 
 
 def tris(o: Any) -> int:
+    """Triangle count of a mesh object."""
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
@@ -144,6 +145,7 @@ def render(which: str, out: Path, quality: str) -> None:
 
 
 def main() -> None:
+    """Entry point: --stage ship-static, ship-skinned or render."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=("ship-static", "ship-skinned", "render"), required=True)
     ap.add_argument("--which", choices=("static", "skinned"), default="skinned")

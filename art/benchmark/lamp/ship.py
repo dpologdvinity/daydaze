@@ -63,6 +63,7 @@ def check_glb(path: str) -> dict:
 
 
 def main() -> int:
+    """Fetch (or take --src), build, QA and write the lamp GLB into the out dir."""
     argv = sys.argv[sys.argv.index("--") + 1:]
     out = Path(argv[0])
     out.mkdir(parents=True, exist_ok=True)
