@@ -1309,6 +1309,16 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### Waterfront recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterfront).
+
+| Title                                                               | Author       | License | URL                                                      | Used for                                                                                                    |
+| ------------------------------------------------------------------- | ------------ | ------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sea Waves Against Rocks                                             | emainta      | CC0 1.0 | https://freesound.org/people/emainta/sounds/648860/      | Beachside surf loop (`surf.ogg`). Trimmed, high-pass filtered, crossfaded, and encoded to mono Opus.        |
+| Harbor Ambience 1                                                   | clif_creates | CC0 1.0 | https://freesound.org/people/clif_creates/sounds/254125/ | Starboard Marina harbor loop (`marina-harbor.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.   |
+| Calm wind at a marina, rattling at masts and rigging of the yachts. | Pfannkuchn   | CC0 1.0 | https://freesound.org/people/Pfannkuchn/sounds/360632/   | Starboard Marina rigging loop (`marina-rigging.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus. |
+
 ### Water park recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterpark).
