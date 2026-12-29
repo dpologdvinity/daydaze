@@ -9,7 +9,7 @@ import { activeTier } from "../../game/core/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
 import { askFight } from "../fight/session.ts";
-import { fightPosition } from "../fight/state.ts";
+import { useFightVenue } from "../fight/state.ts";
 import { askTogether } from "./together.ts";
 import { askToCook } from "./cookOff.ts";
 import { inviteToParty } from "./party.ts";
@@ -32,6 +32,7 @@ const REASONS = [
 export function PeerCard(): JSX.Element | null {
   const { open, mutes } = peerCard.use();
   const { list } = friends.use();
+  const fightVenue = useFightVenue();
   const cookClosed = useServiceStatus(open ? "kamayan-hall" : null);
   const [reporting, setReporting] = useState(false);
   const [banning, setBanning] = useState(false);
@@ -47,13 +48,17 @@ export function PeerCard(): JSX.Element | null {
     if (openId) void refreshFriends();
   }, [openId]);
   if (!open) return null;
+  const targetId = open.id;
+  const targetName = open.name;
+  const isCurrent = () => peerCard.get().open?.id === targetId;
   const session = onlineSession();
   const close = () => peerCard.set({ open: null });
   // click handlers can't await: a rejected call shows the same note as a refused one
   const run = (job: () => Promise<void>): void => {
-    void job().catch(() =>
-      setNote("That didn't go through. Try again in a moment."),
-    );
+    void job().catch(() => {
+      if (isCurrent())
+        setNote("That didn't go through. Try again in a moment.");
+    });
   };
   const muted = mutes.includes(open.id);
   const pronouns = session?.remotePlayers.get(open.id)?.look?.pronouns;
@@ -70,14 +75,15 @@ export function PeerCard(): JSX.Element | null {
         status={friendship(list, open.id)}
         onFriend={() =>
           run(async () => {
-            const ok = await session?.friend(open.id);
-            if (!ok) setNote("That didn't go through. Try again in a moment.");
+            const ok = await session?.friend(targetId);
+            if (isCurrent() && !ok)
+              setNote("That didn't go through. Try again in a moment.");
             await refreshFriends();
           })
         }
         onUnfriend={() =>
           run(async () => {
-            await session?.unfriend(open.id);
+            await session?.unfriend(targetId);
             await refreshFriends();
           })
         }
@@ -162,7 +168,7 @@ export function PeerCard(): JSX.Element | null {
       >
         Challenge to a cook-off
       </button>
-      {fightPosition.venue === "boxing-gym" && !muted && (
+      {fightVenue === "boxing-gym" && !muted && (
         <button
           type="button"
           onClick={() => {
@@ -199,10 +205,11 @@ export function PeerCard(): JSX.Element | null {
             type="button"
             onClick={() =>
               run(async () => {
-                const ok = await session?.block(open.id);
+                const ok = await session?.block(targetId);
+                if (!isCurrent()) return;
                 setNote(
                   ok
-                    ? `You blocked ${open.name}. You won't see each other.`
+                    ? `You blocked ${targetName}. You won't see each other.`
                     : "That didn't go through. Try again in a moment.",
                 );
                 setBlocking(false);
@@ -228,7 +235,8 @@ export function PeerCard(): JSX.Element | null {
               type="button"
               onClick={() =>
                 run(async () => {
-                  const ok = await session?.report(open.id, r);
+                  const ok = await session?.report(targetId, r);
+                  if (!isCurrent()) return;
                   setNote(
                     ok
                       ? "Thanks for telling us. A moderator will look."
@@ -256,10 +264,11 @@ export function PeerCard(): JSX.Element | null {
                 type="button"
                 onClick={() =>
                   run(async () => {
-                    const ok = await session.ban(open.id, r);
+                    const ok = await session.ban(targetId, r);
+                    if (!isCurrent()) return;
                     setNote(
                       ok
-                        ? `${open.name} is banned and signed out.`
+                        ? `${targetName} is banned and signed out.`
                         : "The ban didn't go through.",
                     );
                     setBanning(false);

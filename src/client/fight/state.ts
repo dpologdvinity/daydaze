@@ -1,4 +1,5 @@
 // Shared fight state read by the scene and the lazily loaded fight controls.
+import { useSyncExternalStore } from "react";
 import type { RoomId } from "../../game/core/roomTypes.ts";
 import type {
   Fight,
@@ -47,13 +48,46 @@ export const fighting = createStore<{
   npc: number | null;
   sparring: boolean;
 }>({ active: false, npc: null, sparring: false });
-/** Per-frame player position for fight proximity checks (not reactive). */
+let currentFightVenue: RoomId = "city";
+const fightVenueListeners = new Set<() => void>();
+
+/** Subscribe to changes in `fightPosition.venue`. */
+export function subscribeFightVenue(listener: () => void): () => void {
+  fightVenueListeners.add(listener);
+  return () => {
+    fightVenueListeners.delete(listener);
+  };
+}
+
+/** Reactive reader for `fightPosition.venue`. */
+export function useFightVenue(): RoomId {
+  return useSyncExternalStore(
+    subscribeFightVenue,
+    () => currentFightVenue,
+    () => currentFightVenue,
+  );
+}
+
+/** Per-frame player position for fight proximity checks; `venue` notifies
+ * React subscribers when changed. */
 export const fightPosition: {
   eligible: boolean;
   venue: RoomId;
   x: number;
   z: number;
-} = { eligible: false, venue: "city", x: 0, z: 0 };
+} = {
+  eligible: false,
+  get venue(): RoomId {
+    return currentFightVenue;
+  },
+  set venue(next: RoomId) {
+    if (currentFightVenue === next) return;
+    currentFightVenue = next;
+    for (const listener of fightVenueListeners) listener();
+  },
+  x: 0,
+  z: 0,
+};
 /** Speech bubble from a bystander who saw the fight. */
 export const fightWitness = createStore<{
   bubble: { x: number; z: number; text: string } | null;
