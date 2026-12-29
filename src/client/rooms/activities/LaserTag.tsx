@@ -429,7 +429,8 @@ export function LaserTag({
   useEffect(() => () => disposeGroup(fitout), [fitout]);
   useEffect(() => () => laserTag.leave(), []);
   useFrame((_, dt) => {
-    laserTag.you.at = [player.pos.x, player.pos.z];
+    laserTag.you.at[0] = player.pos.x;
+    laserTag.you.at[1] = player.pos.z;
     laserTag.tick(Math.min(dt, 0.5));
   });
   return (

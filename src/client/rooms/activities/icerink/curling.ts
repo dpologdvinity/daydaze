@@ -8,6 +8,7 @@ import {
   newEnd,
   rest,
   slide,
+  type Slide,
   weightAt,
 } from "../../../../game/minigames/curling.ts";
 import { award } from "../../../ui/state/prizeDesk.ts";
@@ -50,13 +51,6 @@ export function leave() {
   curling.set(OFF);
 }
 
-/** Where the stone in play is now, or null between throws. */
-export function stoneNow(now: number) {
-  const s = curling.get();
-  if (s.phase !== "sliding") return null;
-  return slide({ aim: s.aim, weight: s.weight }, s.sweeps, secs(now));
-}
-
 /** `seen` is the phase the button showed: a press on a stale label drops. */
 export function press(now: number, seen?: Phase) {
   const s = curling.get();
@@ -74,14 +68,16 @@ export function press(now: number, seen?: Phase) {
     curling.set({ sweeps: [...s.sweeps, secs(now)] });
 }
 
-/** Rests the stone once it stops; ends the end after the last one. */
-export function tick(now: number) {
+/** Returns the moving stone for the renderer, or places it in the end once it stops. */
+export function tick(now: number, out: Slide): Slide | null {
   const s = curling.get();
-  const at = stoneNow(now);
-  if (!at?.stopped) return;
+  if (s.phase !== "sliding") return null;
+  const at = slide(s, s.sweeps, (now - s.since) / 1000, out);
+  if (!at.stopped) return at;
   const end = rest(s.end, at);
   if (endOver(end)) {
     curling.set({ phase: "over", end, since: now });
     award("curling", endScore(end));
   } else curling.set({ phase: "aim", end, since: now });
+  return null;
 }

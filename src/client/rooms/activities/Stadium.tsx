@@ -18,20 +18,24 @@ import { ROOMS } from "../../../game/rooms.ts";
 import {
   DUGOUT_X,
   GOAL,
-  goalToRoom,
   PITCH,
   SPOT,
 } from "../../../game/venues/outdoors/stadium.ts";
 import { useDaylight } from "../../city/weather/daylight.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { Jumbotron } from "../shared/Jumbotron.tsx";
 import { canvasTex } from "../shared/materials.ts";
 import { PortalPads } from "../shared/PortalPads.tsx";
 import { Stands } from "../shared/Stands.tsx";
-import { BANKS, buildStadium } from "./stadium/build.ts";
+import {
+  BANKS,
+  buildStadium,
+  SCOREBOARD_Y,
+  SCOREBOARD_Z,
+} from "./stadium/build.ts";
 import { StadiumNpcs } from "./stadium/Npcs.tsx";
 import { disposeGroup } from "../shops/food/real/kit.ts";
 import { distantSkyline, WINDOWS } from "../real/outdoor.ts";
@@ -228,7 +232,7 @@ function Board() {
               `KICK ${Math.min(taken + 1, KICKS)} OF ${KICKS}`,
             ]
       }
-      position={[0, 9.5, GOAL[1] - 10]}
+      position={[0, SCOREBOARD_Y, SCOREBOARD_Z + 0.2]}
     />
   );
 }
@@ -256,7 +260,7 @@ function Play() {
     tick(now);
     const s = penalties.get();
     const playing = s.phase !== "off";
-    cameraHold.by = playing ? "stadium" : null;
+    setCameraHold("stadium", playing);
     const k = keeper.current;
     const b = ball.current;
     const elapsed = (now - s.since) / 1000;
@@ -267,9 +271,8 @@ function Play() {
       }
       const i = Math.min(s.kick.frames.length - 1, Math.floor(elapsed * 30));
       const [x, y, z] = s.kick.frames[i];
-      const [rx, rz] = goalToRoom([x, z]);
       if (b) {
-        b.position.set(rx, 0.11 + y, rz);
+        b.position.set(GOAL[0] + x, 0.11 + y, GOAL[1] + z);
         b.rotation.x -= dt * 14;
       }
       // the keeper leaves her line and dives the way she guessed
@@ -348,14 +351,13 @@ export function Stadium({ onPick }: { onPick: PickHandler }) {
         fill={0.9}
         sun={2.6}
       />
-      {night && (
-        <pointLight
-          position={[0, 14, -2]}
-          color="#f4f8ff"
-          intensity={10}
-          distance={34}
-        />
-      )}
+      {/* Keep the light count stable at dusk and dawn. */}
+      <pointLight
+        position={[0, 14, -2]}
+        color="#f4f8ff"
+        intensity={night ? 10 : 0}
+        distance={34}
+      />
       <primitive object={fitout} />
       <Floor
         width={PITCH_W}

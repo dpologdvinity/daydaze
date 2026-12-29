@@ -13,12 +13,18 @@ import { hdr } from "../../shared/materials.ts";
 import type { Bank } from "../../shared/Stands.tsx";
 import { place, standsTrim, tower } from "../../real/stands.ts";
 
+const GOAL_BANK: Bank = { at: [0, GOAL[1] - 4.2], yaw: 0, length: 26, rows: 9 };
+
 /** The three banks: west and east touchlines, and behind the goal. */
 export const BANKS: readonly Bank[] = [
   { at: [PITCH.x0 - 0.8, 0.8], yaw: Math.PI / 2, length: 17, rows: 8 },
   { at: [PITCH.x1 + 0.8, 0.8], yaw: -Math.PI / 2, length: 17, rows: 8 },
-  { at: [0, GOAL[1] - 4.2], yaw: 0, length: 26, rows: 9 },
+  GOAL_BANK,
 ];
+
+/** Board and posts share a setback beyond the back wall and canopy. */
+export const SCOREBOARD_Z = place(GOAL_BANK, 0, GOAL_BANK.rows * 0.9 + 1)[1];
+export const SCOREBOARD_Y = 11;
 
 /** 4500 K floods. */
 const FLOOD = hdr("#fff6ea", 2.6);
@@ -80,8 +86,8 @@ export function buildStadium(): THREE.Group {
       "metal",
       CYL,
       "#6a6f78",
-      [sx, 4.75, GOAL[1] - 10.2],
-      [0.3, 9.5, 0.3],
+      [sx, SCOREBOARD_Y / 2, SCOREBOARD_Z],
+      [0.3, SCOREBOARD_Y, 0.3],
     );
 
   // the players' tunnel mouth: a dark arch in a white frame, a sign over it

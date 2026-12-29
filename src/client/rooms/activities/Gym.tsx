@@ -19,7 +19,7 @@ import type { Look } from "../../../game/avatar/look.ts";
 import { prizeDesk } from "../../ui/state/prizeDesk.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import { useReducedMotion } from "../../motion.ts";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { gym, leave, routineTime, tick } from "./gym/session.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
@@ -275,15 +275,15 @@ function Routine({ player }: { player: Player }) {
     const now = performance.now();
     tick(now);
     const s = gym.get();
-    cameraHold.by = s.phase !== "off" ? "gym" : null;
+    setCameraHold("gym", s.phase !== "off");
     if (s.phase === "off") {
       if (player.seat) player.seat = null;
       return;
     }
     const t = routineTime(now);
     // which leg of the lap she's on: one element per leg
-    let i = ROUTINE.findIndex((e) => e.at > t);
-    if (i < 0) i = ROUTINE.length - 1;
+    let i = 0;
+    while (i < ROUTINE.length - 1 && ROUTINE[i].at <= t) i++;
     const prev = i ? ROUTINE[i - 1].at : 0;
     const leg = Math.max(0, Math.min(1, (t - prev) / (ROUTINE[i].at - prev)));
     const [ax, az] = PATH[i % PATH.length];

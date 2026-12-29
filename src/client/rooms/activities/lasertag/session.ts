@@ -13,7 +13,6 @@ import {
 } from "../../../../game/minigames/laserTag.ts";
 import { PAINT_FIELD } from "../../../../game/minigames/paintball.ts";
 import type { PrizeGame } from "../../../../game/economy/prizes.ts";
-import type { Vec2 } from "../../../../game/core/walk.ts";
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
@@ -37,7 +36,7 @@ export function createTagGame(
   };
   const store = createStore(off);
   /** Where you stand, kept by the scene each frame for the panel's shots. */
-  const you: { at: Vec2 } = { at: [0, 6.6] };
+  const you: { at: [number, number] } = { at: [0, 6.6] };
   return {
     field,
     names,

@@ -39,8 +39,14 @@ export const launchSpeed = (weight: number) => 2 + 1.4 * weight;
 
 export type Slide = { x: number; z: number; speed: number; stopped: boolean };
 
-/** Where the stone is `t` seconds after release, swept at `sweeps` (s). */
-export function slide(th: Throw, sweeps: readonly number[], t: number): Slide {
+/** Where the stone is `t` seconds after release, swept at `sweeps` (s).
+ * The scene can provide a reusable result for its frame loop. */
+export function slide(
+  th: Throw,
+  sweeps: readonly number[],
+  t: number,
+  out: Slide = { x: 0, z: 0, speed: 0, stopped: false },
+): Slide {
   let x = HACK_X;
   let z = 0;
   let v = launchSpeed(th.weight);
@@ -48,15 +54,27 @@ export function slide(th: Throw, sweeps: readonly number[], t: number): Slide {
   const steps = Math.min(Math.ceil(t / STEP), 60 * 40);
   for (let i = 0; i < steps && v > 0; i++) {
     const now = i * STEP;
-    const swept = sweeps.some((s) => now >= s && now < s + SWEEP_SECONDS);
+    let swept = false;
+    for (const s of sweeps) {
+      if (now >= s && now < s + SWEEP_SECONDS) {
+        swept = true;
+        break;
+      }
+    }
     v = Math.max(0, v - (swept ? SWEPT : FRICTION) * STEP);
     vz += CURL * STEP;
     x += v * STEP;
     z += vz * STEP * (v > 0 ? 1 : 0);
-    if (x > BACK_X || Math.abs(z) > SIDE)
-      return { x, z, speed: 0, stopped: true };
+    if (x > BACK_X || Math.abs(z) > SIDE) {
+      v = 0;
+      break;
+    }
   }
-  return { x, z, speed: v, stopped: v <= 0 };
+  out.x = x;
+  out.z = z;
+  out.speed = v;
+  out.stopped = v <= 0;
+  return out;
 }
 
 /** Points for a stone at rest at (x, z). */

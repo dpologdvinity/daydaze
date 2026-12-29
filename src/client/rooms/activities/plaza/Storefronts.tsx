@@ -2,13 +2,14 @@
 // ropes and the end walls, all merged through Batch into one mesh per material,
 // plus the neon signs, chasing marquee bulbs, a mannequin and three point
 // lights. Shop positions come from ./layout.ts; module-level textures and
-// materials are never disposed.
+// materials are shared. Each mount owns its merged meshes and shop materials.
 
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Look } from "../../../../game/avatar/look.ts";
 import { useReducedMotion } from "../../../motion.ts";
+import { disposeGroup } from "../../shops/food/real/kit.ts";
 import { Batch } from "../../shared/batch.ts";
 import { Cocktail } from "../../shared/Cocktail.tsx";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
@@ -184,7 +185,11 @@ function shopAt(id: string) {
 }
 
 /** Facade, windows, awning or shutter, and door, for one shop. */
-function addShop(b: Batch, s: Shop) {
+function addShop(
+  b: Batch,
+  s: Shop,
+  owned: (THREE.MeshStandardMaterial | THREE.MeshBasicMaterial)[],
+) {
   const { x, width: w, color, accent } = s;
   const z = SHOP_Z;
   const facade = new THREE.MeshStandardMaterial({
@@ -198,6 +203,7 @@ function addShop(b: Batch, s: Shop) {
     color: hdr("#ffffff", s.open ? 1.1 : 0.7),
     toneMapped: false,
   });
+  owned.push(facade, glass);
   b.add(new THREE.BoxGeometry(w, SHOP_HEIGHT, DEPTH), facade, {
     position: [x, SHOP_HEIGHT / 2, z - DEPTH / 2],
   })
@@ -243,6 +249,7 @@ function addShop(b: Batch, s: Shop) {
       map: awningTex(color),
       roughness: 0.6,
     });
+    owned.push(awning);
     b.add(new THREE.PlaneGeometry(w - 0.5, 0.45), awning, {
       position: [x, 3.1, z + 0.12],
       rotation: [-0.25, 0, 0],
@@ -303,7 +310,8 @@ function addSideBlocks(b: Batch) {
 /** Every static shop-front piece, one mesh per material. */
 function buildStatics() {
   const b = new Batch();
-  for (const s of SHOPS) addShop(b, s);
+  const owned: (THREE.MeshStandardMaterial | THREE.MeshBasicMaterial)[] = [];
+  for (const s of SHOPS) addShop(b, s, owned);
   for (const [id, x0, x1, z] of ROPES) addRope(b, shopAt(id).x, x0, x1, z);
   addSideBlocks(b);
   const arcade = shopAt("arcade");
@@ -323,7 +331,7 @@ function buildStatics() {
   b.add(new THREE.CylinderGeometry(0.32, 0.36, 0.24, 28), GOLD, {
     position: [boutique.x - 1.55, 0.12, SHOP_Z + 0.38],
   });
-  return b.build();
+  return { group: b.build(), owned };
 }
 
 /** A neon martini glass for the bar. */
@@ -395,7 +403,8 @@ function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
     // the chase steps six times a second: upload only when it moves
     if (step === shown.current) return;
     shown.current = step;
-    spots.forEach((_, i) => m.setColorAt(i, (i + step) % 3 ? on : off));
+    for (let i = 0; i < spots.length; i++)
+      m.setColorAt(i, (i + step) % 3 ? on : off);
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
   return (
@@ -469,13 +478,23 @@ function ShopSigns({ shop }: { shop: Shop }) {
  */
 export function Storefronts() {
   const statics = useMemo(buildStatics, []);
+  useEffect(
+    () => () => {
+      disposeGroup(statics.group);
+      for (const mat of statics.owned) {
+        if (mat.map !== BRICK) mat.map?.dispose();
+        mat.dispose();
+      }
+    },
+    [statics],
+  );
   const club = shopAt("club");
   const velvet = shopAt("velvet-room");
   const boutique = shopAt("boutique");
   const bar = shopAt("bar");
   return (
     <>
-      <primitive object={statics} />
+      <primitive object={statics.group} />
       {SHOPS.map((s) => (
         <ShopSigns key={s.id} shop={s} />
       ))}

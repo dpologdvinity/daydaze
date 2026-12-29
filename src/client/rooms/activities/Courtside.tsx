@@ -26,7 +26,7 @@ import { sideOf } from "../../../game/minigames/tennis.ts";
 import { useReducedMotion } from "../../motion.ts";
 import type { Player } from "../../world/PlayerController.tsx";
 import { placePlayer } from "../../world/PlayerController.tsx";
-import { cameraHold } from "../../world/cameraHold.ts";
+import { cameraHold, setCameraHold } from "../../world/cameraHold.ts";
 import { CourtsideNpcs } from "./courtside/Npcs.tsx";
 import { leave, OUTGOING, tennis, tick } from "./courtside/session.ts";
 import { CrowdFigure } from "../shared/CrowdFigure.tsx";
@@ -254,7 +254,7 @@ function Rally({ player }: { player: Player }) {
       const cue = audioState.cues[i];
       if (cue) playTennisCue(cue.kind, cue.gain);
     }
-    cameraHold.by = s.phase !== "off" ? "courtside" : null;
+    setCameraHold("courtside", s.phase !== "off");
     const b = ball.current;
     const p = pro.current;
     if (!b || !p) return;

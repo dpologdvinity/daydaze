@@ -49,7 +49,8 @@ export function Paintball({
   useEffect(() => () => skyline.dispose(), [skyline]);
   useEffect(() => () => paintball.leave(), []);
   useFrame((_, dt) => {
-    paintball.you.at = [player.pos.x, player.pos.z];
+    paintball.you.at[0] = player.pos.x;
+    paintball.you.at[1] = player.pos.z;
     paintball.tick(Math.min(dt, 0.5));
   });
   return (
