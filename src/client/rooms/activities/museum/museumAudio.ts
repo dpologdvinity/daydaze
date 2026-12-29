@@ -17,7 +17,8 @@ export const MUSEUM_SOUND_IDS = [
 
 export type MuseumSoundId = (typeof MUSEUM_SOUND_IDS)[number];
 
-/** Interactive museum cues; donations use `museum-donation` in useMuseumDonations. */
+/** Interactive museum cues; donations use `museum-donation` in
+ * `useMuseumDonations`, not this table. */
 export type MuseumCue =
   | "plaque"
   | "step"
@@ -43,12 +44,16 @@ export const MUSEUM_CUE_CONFIG: Readonly<
   "note-collect": { id: "craft-paper", gain: 0.48, rate: 1.12 },
 };
 
+/** A cooldown-guarded player. `play` returns whether a sound started;
+ * `reset` forgets every cooldown. */
 export type MuseumSoundPlayer = {
   play: (cue: MuseumCue) => boolean;
   reset: () => void;
 };
 
-/** Creates a cooldown-guarded cue player bound to the provided sink and clock. */
+/** Creates a cooldown-guarded cue player bound to the provided sink (returns
+ * true when a clip started) and clock (ms). Both default to the live audio bus
+ * and `performance.now()`, and are injectable for tests. */
 export function createMuseumSoundPlayer(
   play: (
     id: MuseumSoundId,
@@ -77,6 +82,7 @@ export function createMuseumSoundPlayer(
   };
 }
 
+// One shared player so every panel throttles against the same timestamps.
 const defaultPlayer = createMuseumSoundPlayer();
 
 /** Plays a physical museum interaction cue through the shared SFX bus. */

@@ -7,6 +7,7 @@ import { useEndOnUnmount } from "../../shared/useNow.ts";
 import { playMuseumCue, preloadMuseumSounds } from "./museumAudio.ts";
 import { look, tour } from "./tour.ts";
 
+// Module-level so its identity is stable for `useEndOnUnmount`.
 const endTour = () => look(null);
 
 /** The museum guide: pick an exhibit to go and read its plaque. */
@@ -16,6 +17,7 @@ export function ExhibitsPanel(): JSX.Element {
   useEndOnUnmount(endTour);
   useEffect(() => preloadMuseumSounds(), []);
   useEffect(() => {
+    // Escape only matters while an exhibit is framed; the list view has none.
     if (focus === null) return;
     const key = (e: KeyboardEvent) => {
       if (e.code === "Escape") {
@@ -46,6 +48,7 @@ export function ExhibitsPanel(): JSX.Element {
               type="button"
               onClick={() => {
                 playMuseumCue("step");
+                // wraps from the first exhibit back to the last
                 look((focus + EXHIBITS.length - 1) % EXHIBITS.length);
               }}
             >
