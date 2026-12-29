@@ -5,7 +5,8 @@
 The cap's UVs (_uv) and the texture's texel coordinates (_texel_coords) must
 be the same map: a point of the scalp map lands on the texel that maps back
 to it, the hairline and the cap's rim (T_MAX) stay inside the texture, and
-every option in ROOTS is one the module knows.
+every option in ROOTS is one the module knows, and tone() skips original source
+materials. Needs Blender for the tone() check.
 """
 
 import importlib

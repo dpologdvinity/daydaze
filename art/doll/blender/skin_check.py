@@ -11,6 +11,12 @@ sits in front of the cloth (cloth just behind it, none ahead), so skin shows
 through the garment. The mask key stays at 0: it marks, it never moves the
 body (#1182). `clips` are action name prefixes; with none given, every clip
 in the pack is checked.
+
+Options (key=value after the part name): sex, pack, clips, frames, zmin/zmax
+(height band, meters), all=1 (probe every body vertex), faces=1, lod=1 (the far
+models), dump=1 (list each defect), pixels=1 pixels_z pixels_dump (also count
+red skin pixels visible in rendered views of the legs), shot=<dir> shot_at
+shot_z (render one pose). Runs as a flat script; prints a summary per clip.
 """
 
 import os
@@ -81,7 +87,7 @@ if opts.get("all") == "1":
     # every body vertex, not just the masked ones: cloth well clear of the
     # skin can still fold away from it
     covered = np.arange(n)
-# zmin=1.15 looks only at the torso above the waist (metres, Blender space)
+# zmin=1.15 looks only at the torso above the waist (meters, Blender space)
 zmin = float(opts.get("zmin", -9))
 zmax = float(opts.get("zmax", 9))  # 1.45 leaves out the neck, which shows above a collar
 rest_z = base.reshape(-1, 3)[covered][:, 2]
@@ -194,8 +200,8 @@ def setup_render():
 def seen(height):
     """Skin pixels showing in the current pose, summed over five views of the
     legs (behind, behind each side, each side) in a 360 px orthographic frame
-    one metre across, centered `height` metres up. Only the legs' band is
-    judged (a quarter to three quarters of a metre either side of `height`), so shoes, a swinging hand and the hip do not count."""
+    one meter across, centered `height` meters up. Only the legs' band is
+    judged (a quarter to three quarters of a meter either side of `height`), so shoes, a swinging hand and the hip do not count."""
     from mathutils import Vector
 
     setup_render()

@@ -1,7 +1,7 @@
 // Player 2, the Arts District arcade bar room: the shell, bar and wall
-// dressing (one merged Kit, ./arcadebar/build.ts), cabinet screens (the playable ones open their minigame from the
-// cabinet's hotspot), pinball, air hockey and the bar. Layout constants are
-// local to this file.
+// dressing (one merged Kit, ./arcadebar/build.ts), cabinet screens (the
+// playable ones open their minigame from the cabinet's hotspot), pinball, air
+// hockey and the bar. Layout constants are local to this file.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
@@ -33,6 +33,10 @@ import { surface } from "../../city/worldTexture.ts";
 import { buildArcade, SHELVES } from "./arcadebar/build.ts";
 import { Kit } from "../shops/food/real/kit.ts";
 
+/**
+ * Room bounds in meters: side walls at x0/x1, back and front walls at z =
+ * BACK_Z and FRONT_Z. GREEN, PINK and CYAN are neon accents (sRGB hex).
+ */
 const WALL_X0 = -6.2;
 const WALL_X1 = 6.2;
 const BACK_Z = -6;

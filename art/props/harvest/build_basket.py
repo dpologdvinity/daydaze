@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib" / "blender"))
 from kitbash import clean_scene, import_asset, normalize, render_preview, report
 
 source, output, preview, detail = sys.argv[sys.argv.index("--") + 1 :]
+# detail -> (DECIMATE ratio, longest texture side in px)
 ratio, max_texture = {"low": (0.12, 512), "medium": (0.30, 1024), "high": (1.0, 2048)}[detail]
 
 clean_scene()

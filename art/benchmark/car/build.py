@@ -37,7 +37,9 @@ import kitbash  # noqa: E402
 import lookdev  # noqa: E402
 import optimize_model  # noqa: E402
 
+# Overall length in meters of a compact hatchback.
 LENGTH_M = 4.0
+# Base name of the output files (<NAME>.opt.glb).
 NAME = "hatchback"
 # Three fixed views (azimuth deg from -Y toward +X, elevation deg); the same for before and after.
 VIEWS = {"front34": (35.0, 14.0), "side": (90.0, 4.0), "rear34": (215.0, 14.0)}

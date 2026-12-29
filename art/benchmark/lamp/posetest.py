@@ -29,6 +29,7 @@ def worst(a: dict[str, list[list[float]]], b: dict[str, list[list[float]]]) -> f
 
 
 def main() -> int:
+    """Import the shipped GLB, pose it like the expected data and return 0 on PASS (2 on FAIL)."""
     argv = sys.argv[sys.argv.index("--") + 1:]
     glb, expected, out = argv[0], json.loads(Path(argv[1]).read_text()), argv[2]
     render.kitbash.clean_scene()

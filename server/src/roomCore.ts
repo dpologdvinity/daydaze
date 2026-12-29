@@ -2,7 +2,9 @@
 // capacity, area-of-interest visibility (120 m in the city), position clamping,
 // rate-limited chat, emotes and game relays, blocks, kicks and bans, and the
 // recent chat kept for reports. Blocks and bans last only as long as the copy;
-// the gateway re-applies stored ones.
+// the gateway re-applies stored ones. Pure: sockets, storage and time are
+// injected, so Node tests drive it directly; worker/roomInstance.ts is the
+// Durable Object adapter. Wire formats are in src/net/networkProtocol.ts.
 
 import { validateHome, type HomeSave } from "../../src/game/home/home.ts";
 import {
@@ -53,6 +55,7 @@ import {
   MOVEMENT_LIMIT,
 } from "./rateLimit.ts";
 
+// Re-exported so the host maps every CloseReason to its WebSocket close code.
 export { CLOSE_CODES };
 /** Most players one room copy holds. */
 export const ROOM_CAPACITY = 60;
@@ -125,6 +128,7 @@ export type RoomCoreOptions = {
   owner?: string;
 };
 
+/** A runway walk in progress: who may vote, who has, and the running tally. */
 type OpenWalk = {
   walk: number;
   openedAt: number;
@@ -134,6 +138,7 @@ type OpenWalk = {
   cute: number;
 };
 
+/** One connected player in the copy, with their socket callbacks and state. */
 type Occupant = {
   id: string;
   name: string;
@@ -149,6 +154,7 @@ type Occupant = {
   cityBudget: number;
   /** The venue the accepted position is in (see RoomCore.venues). */
   venue: RoomId;
+  /** Malformed messages so far; the socket closes at MAX_INVALID_MESSAGES. */
   invalid: number;
   /** Who this occupant's client knows about: sent a profile, no leave since. */
   seen: Set<string>;
@@ -161,6 +167,7 @@ export class RoomCore {
   private readonly walkable: readonly Vec2[];
   private readonly now: () => number;
   private readonly occupants = new Map<string, Occupant>();
+  /** Counts venue changes (and restores); the host reports it to the Directory. */
   private venueChanges = 0;
   // shortcut: blocks and bans live as long as the room copy; the gateway re-applies stored ones on join.
   private readonly blocked = new Set<string>();
@@ -184,7 +191,9 @@ export class RoomCore {
   private readonly uses = createRateLimiter(USE_LIMIT);
   private readonly walks = createRateLimiter(WALK_LIMIT);
   private readonly votes = createRateLimiter(VOTE_LIMIT);
+  /** Id for the next runway walk opened here. */
   private nextWalk = 1;
+  /** Open walks by host player id; expire lazily after WALK_TTL_MS. */
   private readonly openWalks = new Map<string, OpenWalk>();
   private readonly owner: string | null;
   /** The owner's home layout, while they're home. */
@@ -213,6 +222,11 @@ export class RoomCore {
     this.owner = owner ?? null;
   }
 
+  /**
+   * Admits a player: checks ban, capacity and (for apartments) that the owner
+   * is home and unlocked, then sends the snapshot and profiles of everyone
+   * they can see and tells those players about them.
+   */
   join(
     player: RoomPlayer,
     send: (message: string) => void,
@@ -232,7 +246,7 @@ export class RoomCore {
       return { ok: false, reason: "closed" };
 
     this.occupants.set(player.id, occupant);
-    // with no position yet the newcomer sees everyone; their first move trims
+    // City newcomers start with an empty view until their first accepted move.
     const others = [...this.occupants.values()].filter(
       (other) => other !== occupant && this.visible(other, occupant),
     );
@@ -302,8 +316,8 @@ export class RoomCore {
     // Always bump venueRevision if enter() didn't, so a stale directory venue
     // from before hibernation is refreshed even without a venue transition.
     if (this.venueChanges === beforeVenue) this.venueChanges++;
-    // Set symmetrical visibility based on restored positions (or everyone when
-    // either position is still unknown, matching join()).
+    // Rebuild symmetrical visibility from restored positions. City occupants
+    // without an accepted position remain hidden, matching join().
     for (const other of this.occupants.values())
       if (other !== occupant && this.visible(other, occupant)) {
         other.seen.add(occupant.id);
@@ -312,6 +326,11 @@ export class RoomCore {
     return true;
   }
 
+  /**
+   * Removes a player: closes their walk, remembers a city position for
+   * reconnects, closes an apartment when its owner leaves, and tells everyone
+   * still in range. A no-op for unknown ids.
+   */
   leave(id: string): void {
     const occupant = this.occupants.get(id);
     if (!occupant) return;
@@ -349,6 +368,10 @@ export class RoomCore {
     this.broadcastOccupancy();
   }
 
+  /**
+   * Handles one raw client message. Everything is untrusted: it is decoded and
+   * validated, and malformed ones count toward closing the socket.
+   */
   handle(id: string, raw: string): void {
     const occupant = this.occupants.get(id);
     if (!occupant) return;
@@ -357,13 +380,25 @@ export class RoomCore {
       this.refuse(occupant);
       return;
     }
+    // City traffic requires a server-accepted origin. A positionless socket
+    // can still establish its position or leave.
+    if (
+      this.roomId === "city" &&
+      !occupant.entity &&
+      message.type !== "join" &&
+      message.type !== "update" &&
+      message.type !== "leave"
+    )
+      return;
     const now = this.now();
     this.pruneWalks(now);
     switch (message.type) {
       case "join":
       case "update": {
         const current = occupant.entity;
+        // Out-of-order packets are dropped silently.
         if (current && message.entity.timestamp < current.timestamp) return;
+        // Over-budget movement is ignored, not punished (jitter bunches packets).
         if (!this.movement.take(id, now)) return;
         // The socket already fixes the room copy, so join's roomId and name are ignored.
         if (
@@ -396,7 +431,8 @@ export class RoomCore {
         occupant.entity = { ...message.entity, id, x, z };
         occupant.lastMoveAt = now;
         this.enter(occupant, x, z);
-        // coming into range sends the delta along with the profile
+        // Recompute who sees whom (entering range sends a profile plus the
+        // delta); those just shown already got the delta from `sync`.
         const shown = new Set<Occupant>();
         for (const other of this.occupants.values()) {
           if (other === occupant) continue;
@@ -413,6 +449,7 @@ export class RoomCore {
         return;
       }
       case "chat": {
+        // Guests get the stricter chat budget; over-budget lines are dropped.
         const limiter = occupant.isGuest ? this.guestChat : this.accountChat;
         if (!limiter.take(id, now)) return;
         // Reports need what was typed, so the log keeps the unfiltered text.
@@ -438,6 +475,7 @@ export class RoomCore {
         return;
       }
       case "emote":
+        // Emote names were validated by decodeClientMessage.
         if (!this.emotes.take(id, now)) return;
         this.broadcast(occupant, {
           type: "emote",
@@ -477,10 +515,13 @@ export class RoomCore {
         return;
       }
       case "walk": {
+        // Turning a walk off ends it with a verdict; turning it on opens one.
         if (!message.on) {
           if (this.openWalks.has(id)) this.closeWalk(id, true);
           return;
         }
+        // One open walk per player, and opening is rate limited.
+        // Eligible voters are fixed now: those who can see the walker.
         if (this.openWalks.has(id) || !this.walks.take(id, now)) return;
         const eligible = new Set<string>();
         const walk = this.nextWalk++;
@@ -511,6 +552,8 @@ export class RoomCore {
         return;
       }
       case "vote": {
+        // No self-votes; a vote needs the open walk, the right walk number, an
+        // eligible voter who has not voted, and the walker still in sight.
         if (message.id === id) return;
         const entry = this.openWalks.get(message.id);
         if (
@@ -559,12 +602,14 @@ export class RoomCore {
         // only the owner, in their own apartment, and only a real layout
         if (id !== this.owner) return;
         const home = validateHome(message.home);
+        // Reject a layout validateHome would have to repair (like save uploads).
         if (JSON.stringify(home) !== JSON.stringify(message.home)) return;
         this.home = home;
         // a light whose piece was removed or moved goes back to on
         const kept = pruneOff(this.off, home.furniture);
         const changed = kept.length !== this.off.length;
         this.off = kept;
+        // Locking the door sends visitors out; otherwise they get the new layout.
         if (home.locked) this.closeVisitors();
         else
           for (const other of this.occupants.values())
@@ -585,6 +630,7 @@ export class RoomCore {
         return;
       }
       case "leave":
+        // A polite goodbye; the final case, so no fall-through.
         this.disconnect(occupant, "left");
     }
   }
@@ -653,7 +699,11 @@ export class RoomCore {
       if (other.id !== this.owner) this.disconnect(other, "closed");
   }
 
-  /** Hides the pair from each other in both directions. */
+  /**
+   * Hides the pair from each other in both directions, for this copy's life
+   * (the gateway re-applies stored blocks on join). Idempotent; self-blocks are
+   * ignored; works even when one of the pair is not here yet.
+   */
   block(byId: string, targetId: string): void {
     const key = pairKey(byId, targetId);
     if (byId === targetId || this.blocked.has(key)) return;
@@ -675,6 +725,7 @@ export class RoomCore {
     });
   }
 
+  /** Disconnects a player; only admins may, and never another admin. */
   kick(adminId: string, targetId: string): boolean {
     const target = this.occupants.get(targetId);
     if (!this.isAdmin(adminId, targetId) || !target) return false;
@@ -701,6 +752,7 @@ export class RoomCore {
     return target !== undefined;
   }
 
+  /** A copy of the occupant's validated look, or null if not here. */
   look(id: string): Look | null {
     const look = this.occupants.get(id)?.look;
     return look ? { ...look } : null;
@@ -712,6 +764,7 @@ export class RoomCore {
     return ent ? { ...ent } : null;
   }
 
+  /** How many players are in the copy now (what the Directory lists). */
   occupancy(): number {
     return this.occupants.size;
   }
@@ -744,6 +797,10 @@ export class RoomCore {
       .map((line) => ({ ...line }));
   }
 
+  /**
+   * Validates a joining or restored player (network id, display name, look,
+   * not already present) and builds their occupant; null when invalid.
+   */
   private admit(
     { id, name, isGuest, isAdmin, look }: RoomPlayer,
     send: (message: string) => void,
@@ -787,6 +844,8 @@ export class RoomCore {
   ): Vec2 | null {
     if (this.roomId !== "city") return clampToWalkable(this.walkable, [x, z]);
     const to: Vec2 = [x, z];
+    // First position: either a free city point, or (inside a walk-in) only a
+    // short hop from where this player was just before they dropped.
     if (!occupant.entity) {
       const saved = this.lastTrustedCity.get(occupant.id);
       this.lastTrustedCity.delete(occupant.id);
@@ -804,6 +863,8 @@ export class RoomCore {
       return null;
     }
     const from: Vec2 = [occupant.entity.x, occupant.entity.z];
+    // Speed budget: idle time earns credit at MAX_CITY_SPEED, capped per step;
+    // leftover credit never stores more than CITY_STEP_SLACK.
     const dtSeconds =
       occupant.lastMoveAt === null
         ? 0
@@ -846,10 +907,12 @@ export class RoomCore {
     this.venueChanges++;
   }
 
+  /** The profile message other clients use to draw this occupant. */
   private profile({ id, name, look }: Occupant): ProfileMessage {
     return { type: "profile", roomId: this.roomId, id, name, look };
   }
 
+  /** Admins may act on others, never on themselves. */
   private isAdmin(adminId: string, targetId: string): boolean {
     return adminId !== targetId && !!this.occupants.get(adminId)?.isAdmin;
   }
@@ -857,7 +920,10 @@ export class RoomCore {
   /** Whether `a` should know about `b`: not blocked, and close enough. */
   private visible(a: Occupant, b: Occupant): boolean {
     if (this.blocked.has(pairKey(a.id, b.id))) return false;
-    if (!a.entity || !b.entity) return true;
+    // City visibility starts only once both positions are known. Smaller
+    // rooms still exchange profiles as soon as a socket joins.
+    if (!a.entity || !b.entity) return this.roomId !== "city";
+    // Hysteresis: already-seen occupants stay visible a little farther out.
     const reach = INTEREST_RADIUS + (a.seen.has(b.id) ? INTEREST_SLACK : 0);
     return (
       Math.hypot(a.entity.x - b.entity.x, a.entity.z - b.entity.z) <= reach
@@ -892,6 +958,7 @@ export class RoomCore {
     return true;
   }
 
+  /** Removes the player, then closes their socket (which may already be dead). */
   private disconnect(occupant: Occupant, reason: CloseReason): void {
     this.leave(occupant.id);
     try {
@@ -901,12 +968,14 @@ export class RoomCore {
     }
   }
 
+  /** Sends to every occupant who currently sees `origin` (respects range and blocks). */
   private broadcast(origin: Occupant, message: ServerMessage): void {
     const raw = encodeServerMessage(message);
     for (const occupant of this.occupants.values())
       if (occupant.seen.has(origin.id)) this.deliver(occupant, raw);
   }
 
+  /** Sends the headcount to everyone, in range or not. */
   private broadcastOccupancy(): void {
     const raw = encodeServerMessage({
       type: "occupancy",
@@ -916,10 +985,12 @@ export class RoomCore {
     for (const occupant of this.occupants.values()) this.deliver(occupant, raw);
   }
 
+  /** Encodes and sends one message to one occupant. */
   private sendTo(occupant: Occupant, message: ServerMessage): void {
     this.deliver(occupant, encodeServerMessage(message));
   }
 
+  /** Sends an already-encoded message; a failing socket is dropped as send-failed. */
   private deliver(occupant: Occupant, raw: string): void {
     if (this.occupants.get(occupant.id) !== occupant) return;
     try {
@@ -930,10 +1001,12 @@ export class RoomCore {
   }
 }
 
+/** Order-independent key for a pair of player ids (JSON-encoded, so ids with separators cannot collide). */
 function pairKey(a: string, b: string): string {
   return JSON.stringify(a < b ? [a, b] : [b, a]);
 }
 
+/** Whether a point is finite, on a city surface and not inside a blocker. */
 function isValidCityPoint(p: Vec2): boolean {
   return (
     Number.isFinite(p[0]) &&

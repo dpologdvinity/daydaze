@@ -18,12 +18,14 @@ SPECS = {"static": "sketchfab:c1465490a7c74d48b599e1d68ff990ef", "skinned": "ske
 
 
 def ledger() -> dict[str, dict[str, str]]:
+    """License ledger rows for the cat assets, from acquire."""
     import acquire
 
     return {k: acquire.license_row(acquire.get_asset(v), "domestic cat pet / NPC (benchmark only, not shipped)") for k, v in SPECS.items()}
 
 
 def appearance(ref: str, render: str, name: str) -> dict[str, object]:
+    """Appearance report of a render against a reference photo, with its verdict."""
     import appearance as ap
 
     rep = ap.report(ref, render)

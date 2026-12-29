@@ -29,21 +29,29 @@ export type Phase = "off" | "place" | "aim" | "power" | "rolling" | "over";
 
 export type Lane = {
   phase: Phase;
+  /** The ten-frame scoring state from game/minigames/bowling.ts. */
   game: Game;
+  /** Per pin spot (PIN_SPOTS order): true while that pin is still up. */
   standing: readonly boolean[];
+  /** Sideways slide along the foul line, meters; clamped to THROW_LIMITS. */
   offset: number;
+  /** Hook setting: -1 curls left, 0 straight, 1 curls right. */
   hook: -1 | 0 | 1;
+  /** Aim angle locked in at the second press, radians; 0 until then. */
   angle: number;
   /** When the current sweep (aim or power) started, performance.now() ms. */
   sweepAt: number;
   /** Period of the current meter, held constant for the full sweep. */
   sweepPeriod: number;
+  /** The ball in flight (from the pure physics), or null between rolls. */
   roll: Roll | null;
   /** The last ball's pin count, for the panel's call ("Strike!"). */
   last: { pins: number; strike: boolean; spare: boolean } | null;
 };
 
+/** A full rack: every pin standing. */
 const RACK = PIN_SPOTS.map(() => true);
+/** The idle lane: no game running. Also the template for a new game. */
 const OFF: Lane = {
   phase: "off",
   game: NEW_GAME,
@@ -57,14 +65,17 @@ const OFF: Lane = {
   last: null,
 };
 
+// Module-level store state (read by React through useSyncExternalStore).
 let lane: Lane = OFF;
 const listeners = new Set<() => void>();
 
+/** Merge a patch into the lane (new object, so snapshots stay immutable). */
 function set(next: Partial<Lane>) {
   lane = { ...lane, ...next };
   for (const l of listeners) l();
 }
 
+/** The current lane snapshot. */
 export function getLane(): Lane {
   return lane;
 }
@@ -77,6 +88,7 @@ export function subscribeLane(listener: () => void) {
   };
 }
 
+/** React hook: re-renders when the lane changes. */
 export function useLane(): Lane {
   return useSyncExternalStore(subscribeLane, getLane, getLane);
 }
@@ -93,17 +105,20 @@ export function powerAt(now: number, since: number): number {
   return 0.5 - Math.cos(((now - since) / lane.sweepPeriod) * Math.PI) * 0.5;
 }
 
-/** How hard a hook pulls, for each of the three settings. */
+/** Curl strength applied to the ball per hook step (-1, 0 or 1). */
 const HOOK = 0.45;
 
+/** Begin a fresh game at the foul line. */
 export function startGame() {
   set({ ...OFF, phase: "place" });
 }
 
+/** Walk away: reset to the idle lane. */
 export function leaveLane() {
   set(OFF);
 }
 
+/** Slide along the foul line by 5 cm, only while placing. */
 export function nudge(dir: -1 | 1) {
   if (lane.phase !== "place") return;
   const offset = lane.offset + dir * 0.05;
@@ -115,6 +130,7 @@ export function nudge(dir: -1 | 1) {
   });
 }
 
+/** Choose the hook; allowed until the aim is locked. */
 export function setHook(hook: -1 | 0 | 1) {
   if (lane.phase === "place" || lane.phase === "aim") set({ hook });
 }

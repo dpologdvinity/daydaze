@@ -50,6 +50,8 @@ def components(n, edges):
 
 
 def split(folder):
+    """Welds the source scene and writes <folder>/split/cuts.glb: hair_NN and
+    head_NN per figure (see the module docstring)."""
     source = os.path.join(folder, "extracted", "scene.gltf")
     if not os.path.isfile(source):
         raise FileNotFoundError(f"VP08 source missing: {source}; run fetch_hair.sh first")

@@ -51,6 +51,7 @@ export interface ShotPr extends MergedPr {
   description: string;
 }
 
+/** Milliseconds in a day, for the ISO-week arithmetic. */
 const DAY_MS = 86_400_000;
 /** How many recent PRs the root README shows. */
 const LATEST = 10;
@@ -377,6 +378,7 @@ function isMergedPr(value: unknown): value is MergedPr {
 }
 
 /** The PR page URL without its /pull/<n> tail: the code repo's address. */
+// (used by prepare and the PR README for issue links)
 function repoUrl(pr: MergedPr): string {
   return pr.url.replace(/\/pull\/\d+$/, "");
 }

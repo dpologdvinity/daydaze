@@ -8,6 +8,10 @@ the base mesh's tights and skirt helpers, so all of them follow the body
 sliders. Each garment also adds a "tuck_<name>" shape key to the body that
 pulls the skin under it inwards, so skin never pokes through cloth, in a
 pose or not, and every top fits under every jacket (layer).
+
+A headless-Blender module imported by build_doll.py (`build` is the entry
+point); the self-check is test_outfits.py. Most constants below are meters on
+the doll's own scale (a 1.66 m woman); each says what it tunes and why.
 """
 
 import math
@@ -25,32 +29,36 @@ import footwear
 import garments
 import proxies
 
-UV_RADIUS = 0.16  # metres: the torso radius at which cylinder_uv measures u, so a fabric tiles as large across as up
-SNUG = 0.03  # metres within which proxy cloth takes the skin's bone weights
-LEGWEAR = -0.002  # metres legwear sits off the skin: inside it, under every other layer
-SKIRT_SNUG = 0.06  # metres: a skirt this near the skin takes the skin's bone weights (see shell)
+UV_RADIUS = 0.16  # meters: the torso radius at which cylinder_uv measures u, so a fabric tiles as large across as up
+SNUG = 0.03  # meters within which proxy cloth takes the skin's bone weights
+LEGWEAR = -0.002  # meters legwear sits off the skin: inside it, under every other layer
+SKIRT_SNUG = 0.06  # meters: a skirt this near the skin takes the skin's bone weights (see shell)
 SKIRTS = ("Bottom_satin-mini", "Bottom_pleated-mini", "Dress_sequin-gown", "Bottom_maxi-skirt", "Dress_sundress")  # the garments with a helper skirt: ease_skirt (outerwear gets it in layer)
 SKIRT_HANG = 0.4  # share of a loose hem's thigh weight handed to the hips, so it hangs below a raised thigh instead of riding up with it (see ease_skirt)
-SKIRT_SWING = 0.2  # metres either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
-SKIRT_REACH = 0.3  # metres a raised thigh carries the cloth that follows it (see ease_skirt)
-SKIRT_CLEAR = 0.005  # metres of cloth kept off the skin under any such weight drift
+SKIRT_SWING = 0.2  # meters either side of the midline over which a loose skirt hands its leg weights from one thigh to the other (see swing_weights)
+SKIRT_REACH = 0.3  # meters a raised thigh carries the cloth that follows it (see ease_skirt)
+SKIRT_CLEAR = 0.005  # meters of cloth kept off the skin under any such weight drift
 SKIRT_BLEND = 8  # passes spreading a loose hem weights over the neighboring cloth (see blend_loose)
-BAND = 0.05  # metres: the depth of a skirt's waistband, which hugs the skin (waistband)...
+BAND = 0.05  # meters: the depth of a skirt's waistband, which hugs the skin (waistband)...
 RISE = 0.04  # ...and rises this much more at the back, over the top of the seat
-WAISTBAND = 0.008  # metres off the skin a skirt's waistband hugs it: clear of tights (LEGWEAR) as the two shift in a stride
-RIM = 0.001  # metres off the skin a dress's skirt is pressed to under its bodice
-INTO = 0.02  # metres: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it, whole
-OVER_SHOE = 0.006  # metres: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
+WAISTBAND = 0.008  # meters off the skin a skirt's waistband hugs it: clear of tights (LEGWEAR) as the two shift in a stride
+RIM = 0.001  # meters off the skin a dress's skirt is pressed to under its bodice
+INTO = 0.02  # meters: a garment whose cloth sits (in the median) this far outside a shoe or less tucks into it, whole
+OVER_SHOE = 0.006  # meters: cloth that stays over a shoe (wide legs, gowns) stands at least this far outside its outer surface...
+# Body shape keys a shoe must clear in (the figures that widen the legs).
 SHOE_SHAPES = ("plus", "curvy", "athletic")
+# Boots the straight jeans tuck into at every figure (see into_shoes).
 STRAIGHT_JEAN_BOOTS = ("boots", "knee-high-boots")
 # Broad flared knee/calf boots: non-skirt trousers tuck into the cuff instead
 # of ballooning over it (and sparse trouser meshes keep their edges inside).
 FLARED_BOOTS = ("hero-boots-5", "hero-boots-4", "heroine-boots-2", "pirate-boots")
 TUCK_SHARE = 0.8  # a garment tucks into a shoe only if this share of its cloth below the shoe's top is within INTO: a half-tucked leg crosses the shaft (tucks_in)
-INSIDE = 0.015  # metres behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose
+INSIDE = 0.015  # meters behind the shoe's surface tucked cloth goes: deep enough to stay in under any figure and pose
 
 
 def heights(ctx):
+    """Landmark heights (Blender z, meters) the garment cuts are placed by:
+    knee, ankle, hip joint, shoulder joint and the base of the head."""
     J = ctx.JB
     return {
         "knee": J["lShin"][2],
@@ -63,7 +71,7 @@ def heights(ctx):
 
 def flare(ctx, ob):
     """Bell-bottoms: below the knee, push leg cloth away from the leg's own
-    axis, more towards the hem."""
+    axis, more toward the hem."""
     h = heights(ctx)
     for v in ob.data.vertices:
         z = v.co.z
@@ -86,7 +94,7 @@ def swing_legs(x, left, right, half=SKIRT_SWING):
     about 10 cm at the midline. With one leg raised high the hem on that side
     lifts with the thigh and the other side stays, so the hem makes a pointed
     wedge and a step where the two meet. Here the share of the leg weight on
-    the left thigh (at +x) eases from 0 to 1 over `half` metres either side of
+    the left thigh (at +x) eases from 0 to 1 over `half` meters either side of
     the midline, so the hem lifts in a curve. The legs' sum is unchanged."""
     legs = left + right
     u = np.clip(x / (2 * half) + 0.5, 0, 1)
@@ -183,7 +191,7 @@ def ease_skirt(ob, skin, hip):
     along = ends[np.abs(step[:, 2]) < 0.5 * np.hypot(step[:, 0], step[:, 1])]
     mixed = blend_loose(final / np.maximum(total, 1e-6)[:, None], ~loose, along, SKIRT_BLEND) * total[:, None]
     # cloth near the skin may drift from the skin's weights only so far that a
-    # thigh turned SKIRT_REACH metres about the hip still stays under it
+    # thigh turned SKIRT_REACH meters about the hip still stays under it
     room = np.array([1.0 if d is None else max(d - SKIRT_CLEAR, 0) / SKIRT_REACH for d in near])
     legs = limit_drift(mixed[:, :2], base[:, :2], room)
     mixed = np.column_stack([legs, np.maximum(total - legs.sum(axis=1), 0)])
@@ -199,7 +207,7 @@ def shell(ctx, name, groups, bands, push, mat, arms=0.3, rim=None, rise=0.0):
     [(z_lo, z_hi), ...] (cut on the band lines when there is just one
     straight band, else cut edges are clamped flat onto them) so hems are
     straight, and pushes the cloth out along its normals by `push`
-    metres (a number, or a function of height for cloth that fits snugly in
+    meters (a number, or a function of height for cloth that fits snugly in
     one place and loosely in another). The part of the shell on the arms
     (bone weight above `arms`) is cut away along the weight's own contour
     (clip_arms), so an arm hole is a smooth curve, not a row of teeth.
@@ -281,9 +289,9 @@ def skin_bvh(ctx):
 
 
 def waistband(ctx, co, rim, rise):
-    """A skirt's top BAND metres (`co`, cut from the skirt helper) wrapped
-    `rim` metres outside the outline (convex hull) of the body's level
-    cross-section, easing to its own shape below, and rising `rise` metres
+    """A skirt's top BAND meters (`co`, cut from the skirt helper) wrapped
+    `rim` meters outside the outline (convex hull) of the body's level
+    cross-section, easing to its own shape below, and rising `rise` meters
     at the back. The helper ends level at the hip line, below the top of the
     seat: a skirt left there showed the cleft above its waistband at the
     back, and a dress's skirt stood out from its bodice in a ridge where the
@@ -304,7 +312,7 @@ def waistband(ctx, co, rim, rise):
 
 def clear_skin(ctx, co, least):
     """`co` moved out along the skin's normal wherever it sits less than
-    `least` (metres, per vertex) off the body's skin. The skirt helper hangs
+    `least` (meters, per vertex) off the body's skin. The skirt helper hangs
     straight down from the hips, inside a full seat or belly: a skirt cut
     from it ran inside the skin at its waistband, so the skin bulged out over
     the rim at the back (the cleft showing above it) and a dress's skirt
@@ -314,13 +322,13 @@ def clear_skin(ctx, co, least):
 
 
 def roomy(low, high, loose, snug):
-    """A `push` for shell: `loose` metres up to height `low`, `snug` from
+    """A `push` for shell: `loose` meters up to height `low`, `snug` from
     `high` up, easing between."""
     return lambda z: snug + (loose - snug) * np.clip((high - z) / (high - low), 0, 1)
 
 
 def taper(ob, top, bottom, squeeze):
-    """Takes a skirt in towards its hem: radial scale 1 at `top`, 1 -
+    """Takes a skirt in toward its hem: radial scale 1 at `top`, 1 -
     `squeeze` at `bottom`, about the skirt's own vertical axis."""
     co = np.array([v.co[:] for v in ob.data.vertices])
     cy = co[:, 1].mean()
@@ -333,7 +341,7 @@ def taper(ob, top, bottom, squeeze):
 
 
 def inflate(ob, body, amount):
-    """Moves every vertex of `ob` `amount` metres further out from the skin
+    """Moves every vertex of `ob` `amount` meters further out from the skin
     (along the body's own normal at the nearest point), for cloth that fits
     closer to the skin than the layers under it are thick: the MakeHuman
     puffer jacket hugs the chest and ends on the hip, and a corset, cargos
@@ -373,6 +381,8 @@ def sync_keys(ob, basis):
         k.data.foreach_set("co", (c.reshape(-1, 3) - old + basis).ravel())
 
 
+# GROUPS entries (build_doll.py) whose bones carry the arms: their weight
+# marks sleeve cloth, which skirts and hip drapes must leave alone.
 ARMS = ("lArm", "rArm", "lFore", "rFore")
 
 
@@ -617,8 +627,8 @@ def islands_kept(ob, keep):
 
 def cylinder_uv(ob, radius=UV_RADIUS):
     """Gives a garment built here (no proxy UVs) a cylindrical UV map round
-    the body's vertical axis: u is the arc length in metres at `radius` from
-    the front, v the height in metres, so a fabric (src/game/avatar/fabrics.ts)
+    the body's vertical axis: u is the arc length in meters at `radius` from
+    the front, v the height in meters, so a fabric (src/game/avatar/fabrics.ts)
     tiles at one size on every garment. A triangle across the back seam
     (angle -pi/pi) takes its negative u's one turn up, instead of smearing
     the fabric over the whole garment. Per-loop UVs, so the exporter splits
@@ -864,7 +874,7 @@ def build(ctx, body, body_src, male):
         shell(ctx, "Swim_racer", ["helper-tights"], [(h["hip"] - 0.08, h["neck"] - 0.07)], 0.0015, cloth, arms=0.2)
     )
 
-    # shoes: CC0 sneakers keep their own colours
+    # shoes: CC0 sneakers keep their own colors
     shoe_img = proxies.detail_texture(
         "clothes/shoes06/shoes06_diffuse.png", 512, keep_colour=True
     )
@@ -996,7 +1006,7 @@ def build(ctx, body, body_src, male):
     return out, poses
 
 
-UNDER = 0.008  # metres: under outerwear, a top (or a dress's bodice) is pressed this close to the skin at most...
+UNDER = 0.008  # meters: under outerwear, a top (or a dress's bodice) is pressed this close to the skin at most...
 OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket clears any top
 # (a 1 cm gap was not enough: on full figures and in poses the two cloths
 # shift by a centimeter against each other and the top showed in patches)
@@ -1006,7 +1016,7 @@ OVER = 0.026  # ...and outerwear stays at least this far off it, so any jacket c
 # HEM_FREE above the waist down (easing in over HEM_EASE above that), and
 # outerwear stands OVER_HIPS off the skin to clear the hems.
 HEM_FREE = 0.02
-# metres: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
+# meters: a downloaded bottom's trouser hips (from BELT_HIPS below the hip
 # joint up) or skirt waistband (from BELT_SKIRT below the waist up), easing in
 # over BELT_EASE, lie at most BELT off the skin in every body shape, so any
 # top's hem covers them: the community trousers ride higher and looser at the
@@ -1043,8 +1053,8 @@ HIP_PRESS = OVER_HIPS - DRAPE_GAP
 # the legs' outline from the hips to just below the knee, flaring out again
 # below it, under the hem of any coat that ends there.
 TROUSER_CAP = DRAPE_CAP - DRAPE_GAP
-TROUSER_FADE = 0.15  # metres below the knee over which the taking-in fades out
-DRAPE_SLICE = 0.01  # metres: the height of each cross-section
+TROUSER_FADE = 0.15  # meters below the knee over which the taking-in fades out
+DRAPE_SLICE = 0.01  # meters: the height of each cross-section
 ARM_BONES = ("Arm", "Hand")  # vertex groups whose cloth is a sleeve, not a skirt
 
 
@@ -1367,7 +1377,7 @@ def butterfly_sleeves(ob, shoulder, height=0.11, pleats=6):
 
 
 def separate_above(ob, z):
-    """Drops the faces of `ob` centred above height `z` (a hood modeled up)."""
+    """Drops the faces of `ob` centered above height `z` (a hood modeled up)."""
     drop = [p.index for p in ob.data.polygons if p.center.z > z]
     if drop:
         bpy.data.objects.remove(separate(ob, drop))
@@ -1425,7 +1435,7 @@ def over_shoe(co, origins, rays, radii, bvh, top):
 
 
 def tucks_in(outside):
-    """Whether cloth whose vertices sit `outside` (metres past a shoe's inner
+    """Whether cloth whose vertices sit `outside` (meters past a shoe's inner
     wall) tucks into the shoe: its median within INTO, and at least
     TUCK_SHARE of it close enough to go in whole (not faded)."""
     if len(outside) == 0 or np.median(outside) > INTO:
@@ -1501,7 +1511,7 @@ def clear_boot_points(
     clamp_midline=False,
 ):
     """Push garment faces out until every boot vertex or spanning face inside
-    the garment's vertical span sits at least `gap` metres inside the garment
+    the garment's vertical span sits at least `gap` meters inside the garment
     surface.
 
     Complements over_shoe by catching sharp thigh-high peaks, flared cuff
@@ -1831,7 +1841,7 @@ def into_shoes(ctx, garment, shoes, boot_points=None, is_skirt=False, boot_faces
         sk.data.foreach_set("co", (co + move).ravel())
 
 
-PLATFORM = 0.05  # sole height in metres; the client lifts the doll by this
+PLATFORM = 0.05  # sole height in meters; the client lifts the doll by this
 
 
 def hull2d(pts):
@@ -1869,7 +1879,7 @@ def platforms(ctx, name, top, mat):
         sel = co[(co[:, 0] > 0) == (side == "l")]
         sel = sel[sel[:, 2] < ctx.JB[bone][2] + 0.01]
         # the sole follows the foot's own outline (rounded toe, narrower
-        # heel), a few millimetres proud of it, extruded straight down
+        # heel), a few millimeters proud of it, extruded straight down
         mid = sel[:, :2].mean(0)
         out = mid + (sel[:, :2] - mid) * 1.06
         ring = chaikin(hull2d(out), 3)
@@ -1911,6 +1921,7 @@ def platforms(ctx, name, top, mat):
 
 
 def join(a, b):
+    """Joins object b into a (Blender's join operator) and returns a."""
     bpy.ops.object.select_all(action="DESELECT")
     a.select_set(True)
     b.select_set(True)

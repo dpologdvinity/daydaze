@@ -10,6 +10,10 @@ export const photoRequest = createStore<{
   complete: (() => void) | null;
 }>({ n: 0, place: "", complete: null });
 
+/**
+ * Request a snapshot: plays the shutter, bumps the request counter, and
+ * optionally attaches an assignment callback run once the shot is taken.
+ */
 export function takePhoto(
   place: string,
   context?: PhotoContext,

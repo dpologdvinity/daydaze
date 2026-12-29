@@ -1,14 +1,20 @@
-// Test doubles for the client library: a scriptable socket and manual timers.
+// Test doubles for the client library: a scriptable socket and manual timers. Never imported by production code; used by the
+// *.test.ts files in this folder.
 import type {
   Schedule,
   SocketEvent,
   SocketLike,
 } from "./WebSocketTransport.ts";
 
+/** A SocketLike the test drives by hand: open(), receive(), drop(code). */
 export class FakeSocket implements SocketLike {
+  /** Every socket created, so a test can grab the one the code under test opened. */
   static instances: FakeSocket[] = [];
+  /** WebSocket readyState: 0 connecting, 1 open, 3 closed. */
   readyState = 0;
+  /** Frames passed to send(), in order. */
   readonly sent: string[] = [];
+  /** Code passed to close() by the code under test, or null. */
   closedWith: number | null = null;
   private readonly listeners = new Map<
     string,
@@ -54,9 +60,11 @@ export class FakeSocket implements SocketLike {
   }
 }
 
+/** A Schedule whose clock only moves when the test calls advance(). */
 export class FakeTimers {
   now = 0;
   private queue: { at: number; callback: () => void; canceled: boolean }[] = [];
+  /** Every delay requested, in ms, to assert backoff sequences. */
   readonly delays: number[] = [];
 
   readonly schedule: Schedule = (callback, delayMs) => {

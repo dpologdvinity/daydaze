@@ -127,6 +127,7 @@ def render_views(prefix: str, views: list[tuple[float, float]], mode: str = "stu
 
 
 def _cli(argv: list[str]) -> None:
+    """Parse the CLI options (see the module docstring), import the GLB, pose it and render."""
     opts = {"--mode": "studio", "--views": "35:20", "--target": "", "--dist": "", "--pose": "", "--res": "768"}
     pos = [a for a in argv if not a.startswith("--")]
     for k in opts:

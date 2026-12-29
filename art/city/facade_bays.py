@@ -34,7 +34,9 @@ KIT = os.environ.get("KIT", "/tmp/daydaze-city/kit/Exports/glTF (Godot)")
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else "/tmp/facade.glb"
 PREVIEW = os.environ.get("PREVIEW")  # path of a PNG to render the lineup to
 
+# One storey in meters in the dream city (the kit's storey is KIT_STOREY, so window and shop prefabs are stretched).
 STOREY = 3.4
+# One storey in the Downtown City MegaKit, in meters.
 KIT_STOREY = 3.0
 CORNICE_TOP = 1.0  # facade.ts CORNICE_HEIGHT: a cornice's top is flush with the wall's
 
@@ -196,6 +198,7 @@ PREFABS = {
 
 
 def clear():
+    """Delete everything in the scene."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete()
 
@@ -228,8 +231,9 @@ def import_module(name):
 def paint(obj, keep):
     """Drop wall faces; give frame faces a grey level and mark the glass.
 
-    Returns the object's material slot indices are rebuilt later: here each
-    face keeps a (grey, is_glass) pair in two float layers.
+    Nothing is returned: each remaining face keeps a (grey, is_glass) pair in
+    two bmesh face layers ("grey", "glass"); build() turns them into vertex
+    colors and material slots later.
     """
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -344,6 +348,7 @@ def build(name, modules, collapse, mats):
 
 
 def main():
+    """Build the facade bay modules from the kit and export them."""
     clear()
     mats = []
     # the colors only keep the exporter from merging the two (equal) materials;

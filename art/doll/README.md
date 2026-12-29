@@ -38,10 +38,10 @@ The workflow does not commit its artifacts.
 
 | Folder or file | What it holds |
 | --- | --- |
-| `blender/` | The 3D build: scripts below. |
-| `bases/` | Eight 2D skin-tone base images (`base-porcelain` to `base-midnight`). |
-| `modular/` | 2D layer art: brows, lips, hair, jewelry and outfit images, each also as a `full-*` variant. |
-| `reference/` | Full-avatar and brow-and-lip combo reference images of the 2D look. |
+| `blender/` | The 3D build: scripts below ([README](blender/README.md)). |
+| `bases/` | Eight 2D skin-tone base images (`base-porcelain` to `base-midnight`; [README](bases/README.md)). |
+| `modular/` | 2D layer art: brows, lips, hair, jewelry and outfit images, each also as a `full-*` variant ([README](modular/README.md)). |
+| `reference/` | Full-avatar and brow-and-lip combo reference images of the 2D look ([README](reference/README.md)). |
 | `traits/` | 2D trait images and sheets; see its [README](traits/README.md). |
 | `compositor.html` | Standalone browser page that stacks the 2D layers (`bases/`, `modular/`, `traits/transparent/`) on `template-doll-golden.png`. |
 | `template-doll-golden.png` | The golden 2D base doll that the other layers register to. |
@@ -68,6 +68,17 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the f
 | `skin_check.py`, `test_outfits.py`, `test_skin_detail.py`, `test_pin_community.py`, `test_clear_eyes.py` | Dev-only self-checks, run in Blender (`test_pin_community.py` in plain Python). `test_clear_eyes.py` checks that no hair hides the eyes on the styles `doll_hair.py` sweeps back (`CLEAR_EYES`). |
 | `src/` | Rendered braid, twist and curl strips the built hair styles share; the footwear and garment source lists and Meshy-painted garment textures (`src/README.md`). |
 
+## Node scripts in this folder
+
+Run from the repo root with `node`; they post-process finished GLBs (sharp or gltf JSON surgery), after the Blender build and before optimizing.
+
+| Script | Role |
+| --- | --- |
+| `hair-texture-variant.mjs` (+ `.test.mjs`) | Derives a GLB with textures capped at 1024 or 2048 px, keeping geometry and material data. |
+| `restore-gltf-hair.mjs` | Transfers an authored glTF material onto an already-fitted full-resolution hairstyle. |
+| `restore-proxy-hair.mjs` | Restores the original MakeHuman maps on full-geometry fitted hair GLBs. |
+| `repaint-courier-jacket.mjs` | Repaints the fitted bomber into the courier reward jacket. |
+
 ## Subfolders
 
 - [`blender/SKIN.md`](blender/SKIN.md): skin detail notes.
@@ -78,4 +89,4 @@ No code under `src/` loads the 2D folders; they feed `compositor.html` and the f
 
 - Set Blender shape keys to `value = 0` before export.
 - Dev-only helpers read the raw build in `blender/.cache/out`, not `public/`.
-- Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/credits.ts`.
+- Credit every downloaded source (hijab, prosthesis, wheelchair, hair packs, Mixamo) in `docs/assets.md` and `src/game/core/credits.ts`.

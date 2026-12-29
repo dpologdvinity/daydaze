@@ -32,18 +32,22 @@ TARGETS = [
 
 
 def reset():
+    """Empty the scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def meshes():
+    """All mesh objects in the scene."""
     return [o for o in bpy.context.scene.objects if o.type == "MESH"]
 
 
 def tri_count(obj):
+    """Triangle count of one object."""
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 
 
 def decimate_scene(target):
+    """Decimate all scene meshes so the total is about target triangles; returns the resulting total."""
     ms = meshes()
     total = sum(tri_count(o) for o in ms)
     if total <= target or total == 0:
@@ -61,6 +65,7 @@ def decimate_scene(target):
 
 
 def main():
+    """Write a decimated <name>-lo.glb for every (path, target) entry in TARGETS."""
     for rel, target in TARGETS:
         src = os.path.join(ROOT, f"{rel}.glb")
         dst = os.path.join(ROOT, f"{rel}-lo.glb")

@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Cut CC0 Freesound originals into short, mono Opus hobby effects.
 # SRC may point at the owner's download folder or original-assets/freesound.
+# Run: SRC=<folder> bash scripts/build-hobby-recordings.sh (needs ffmpeg). Each
+# clip is found by Freesound ID (`<id>__*`), trimmed, faded, gain-matched and
+# written to public/audio/; credits live in docs/assets.md. The argument picks a
+# set: pets, cooking, crafting, city or museum. Each `mk` line is
+# <out name> <freesound id> <start s> <duration s> <fade-out start s> [gain dB].
 set -euo pipefail
 SRC="${SRC:-$HOME/Downloads/daydaze/hobby-sources}"
 OUT="$(dirname "$0")/../public/audio"
+# Cuts one clip (see the argument list above); fails unless exactly one original matches the ID.
 mk() {
   local name="$1" id="$2" start="$3" duration="$4" fade="$5" gain="${6:-0}"
   local -a sources

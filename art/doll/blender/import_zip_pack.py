@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Extracts a MakeHuman clothes asset-pack .zip into .cache/mhassets/clothes/
 and prints starter entries for garments.json, wardrobe.ts, closet.ts,
-docs/assets.md, and src/game/credits.ts.
+docs/assets.md, and src/game/core/credits.ts. Dev tool (plain Python 3, no
+Blender); run before build_doll.py when adding a MakeHuman clothes pack.
 
 Usage:
     python3 art/doll/blender/import_zip_pack.py local-assets/makehuman/underwear01_cc0.zip
@@ -26,10 +27,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 DEST = HERE / ".cache" / "mhassets" / "clothes"
 GARMENTS_JSON = HERE / "src" / "garments.json"
-WARDROBE_TS = REPO / "src" / "game" / "wardrobe.ts"
-CLOSET_TS = REPO / "src" / "game" / "closet.ts"
+WARDROBE_TS = REPO / "src" / "game" / "avatar" / "wardrobe.ts"
+CLOSET_TS = REPO / "src" / "game" / "avatar" / "closet.ts"
 ASSETS_MD = REPO / "docs" / "assets.md"
-CREDITS_TS = REPO / "src" / "game" / "credits.ts"
+CREDITS_TS = REPO / "src" / "game" / "core" / "credits.ts"
 
 
 def header(text: str, key: str) -> str | None:
@@ -68,6 +69,8 @@ def guess_slot(name: str) -> str:
 
 
 def license_from_zip(zip_path: Path) -> str:
+    """The license a pack's file name claims (cc0 / cc-by), else CHECK_LICENSE
+    to make the owner verify it on the pack's page."""
     low = zip_path.name.lower()
     if "cc0" in low:
         return "CC0 1.0"
@@ -182,7 +185,7 @@ def register_items(items: list[dict[str, object]], pack_name: str) -> int:
         for it in new_items
     )
     CREDITS_TS.write_text(credits.replace(cr_marker, cr_lines + cr_marker, 1))
-    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/credits.ts")
+    print(f"Registered {len(new_items)} new items in garments.json, wardrobe.ts, closet.ts, docs/assets.md, src/game/core/credits.ts")
     return len(new_items)
 
 

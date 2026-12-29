@@ -19,13 +19,11 @@ import {
 import { drink } from "../../effects/drunk.ts";
 import { HdriLight } from "../shared/HdriLight.tsx";
 
-/**
- * The Violet Hour, a lesbian bar with a small dance floor on Nightlife Row.
- * `onDrink` is the hook the bartender's tap calls, for the drink and buzz
- * system to wire in.
- */
 // The bartender pours a free cocktail; the buzz system takes it from there.
 const orderCocktail = () => drink("cocktail");
+
+// The two slow-dancing women on the small floor (see ./violethour/layout.ts
+// DANCE), as a Couple, plus the SOLO regular below.
 
 const COUPLE: readonly [Look, Look] = [
   {

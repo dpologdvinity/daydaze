@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the source-textured pocolov-sakae hairstyles for both doll bodies.
+# Run by hand: HAIR_DOWNLOADS=<sources> DOLL_OUT=<scratch dir> bash scripts/hair-batches/pocolov-sakae.sh
+# Builds the mermaid and wispy-layers styles with art/doll/blender/build_doll.py;
+# optimize afterwards with scripts/optimize-doll.sh.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${HAIR_DOWNLOADS:?Set HAIR_DOWNLOADS to the downloaded hair sources}"

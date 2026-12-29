@@ -1,7 +1,7 @@
 // The friends list as GET /api/friends sends it: mutual friends with the room
 // copy they're in (null when offline), requests waiting on you, and requests
 // you've sent. Shared by the Worker, which builds it, and the client, which
-// validates it.
+// validates it. Pure; part of src/net, below the API in client/api.ts.
 import { walkInArrival } from "../game/city/buildings/walkIns.ts";
 import { isRoomId, type RoomId } from "../game/rooms.ts";
 import type { Spawn } from "../game/core/roomTypes.ts";
@@ -10,7 +10,9 @@ import { isNetworkId } from "./networkProtocol.ts";
 
 /** `venue` is the walk-in venue inside that room (the city), when in one. */
 export type FriendRoom = { roomId: RoomId; copy: number; venue?: RoomId };
+/** A mutual friend; `room` is null when they are offline. */
 export type Friend = { id: string; name: string; room: FriendRoom | null };
+/** The whole reply: mutual friends, requests to you, requests you sent. */
 export type Friends = {
   friends: Friend[];
   incoming: { id: string; name: string }[];
@@ -83,6 +85,7 @@ export function friendLists(
   };
 }
 
+/** An object's entries as a Map (empty for non-objects), so lookups stay typed unknown. */
 function fields(value: unknown): Map<string, unknown> {
   return new Map(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
@@ -96,6 +99,7 @@ function person(value: unknown): { id: string; name: string } | null {
   return isNetworkId(id) && isValidDisplayName(name) ? { id, name } : null;
 }
 
+/** A friend's room: null (offline), a FriendRoom, or undefined when malformed. Copy numbers run 1-99. */
 function room(value: unknown): FriendRoom | null | undefined {
   if (value === null) return null;
   const f = fields(value);
@@ -113,6 +117,7 @@ function room(value: unknown): FriendRoom | null | undefined {
   return isRoomId(venue) ? { roomId, copy: Number(copy), venue } : undefined;
 }
 
+/** A bounded list of {id, name}; null if too long or any entry is malformed. */
 function people(value: unknown): { id: string; name: string }[] | null {
   if (!Array.isArray(value) || value.length > MAX_FRIENDS) return null;
   const out = value.map(person);

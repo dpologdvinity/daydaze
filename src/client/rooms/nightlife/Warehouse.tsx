@@ -1,7 +1,8 @@
 // Bassline, the Nightlife Row techno warehouse: brick shell under steel
 // trusses, the DJ in a shipping container, speaker stacks, LED bars on the back
 // wall, a pallet bar and crate benches. Repeated boxes go through the instanced
-// `Boxes` helper to save draw calls; layout comes from src/game/venues/nightlife/warehouse.ts.
+// `Boxes` helper to save draw calls; layout comes from
+// src/game/venues/nightlife/warehouse.ts.
 // The bar NPC's drink order calls drink("cocktail").
 
 import { useFrame } from "@react-three/fiber";
@@ -35,11 +36,16 @@ import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { poster, shelf, stringLights } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+/**
+ * Shell in meters: side walls at x = ±WALL_X, back wall at z = BACK_Z, ceiling
+ * at HEIGHT. RED and CYAN are the LED accents (sRGB hex).
+ */
 const WALL_X = 7.6;
 const BACK_Z = -7.2;
 const HEIGHT = 6;
 const RED = "#ff2a3a";
 const CYAN = "#4fe3ff";
+/** Steel truss rows: their z positions and their shared height, in meters. */
 const TRUSS_ZS = [-4.2, -1, 2.2, 5.2];
 const TRUSS_Y = 5.2;
 

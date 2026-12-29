@@ -12,19 +12,25 @@ export const BONFIRE_PEAK_GAIN = 0.08;
 export const BONFIRE_POP_MIN_SECONDS = 0.45;
 export const BONFIRE_POP_MAX_SECONDS = 2.05;
 
+/** Length of the looping crackle bed; long enough that the repeat is unnoticed. */
 const CRACKLE_LOOP_SECONDS = 3;
+/** Length of one wood-pop transient. */
 const POP_SECONDS = 0.032;
 /** Hysteresis thresholds around the audible cutoff to avoid start/stop chatter. */
 const START_THRESHOLD = 0.0006;
 const STOP_THRESHOLD = 0.0002;
+/** Time constant (seconds) for easing the bed gain as the player moves. */
 const GAIN_SMOOTH_SECONDS = 0.14;
+/** Level changes smaller than this are not worth a gain update. */
 const LEVEL_EPSILON = 0.0005;
 
+/** The two synthesized sources, built once per context. */
 interface BonfireBuffers {
   crackle: AudioBuffer;
   pop: AudioBuffer;
 }
 
+/** Nodes of a wood pop in flight, kept so they can be cut off on stop. */
 interface ActivePop {
   source: AudioBufferSourceNode;
   filter: BiquadFilterNode;
@@ -187,8 +193,11 @@ export class BonfireCrackleLoop {
   private gain: GainNode | null = null;
   private popBuffer: AudioBuffer | null = null;
   private readonly activePops = new Set<ActivePop>();
+  /** Seconds until the next wood pop; counts down by `dt` in `update`. */
   private nextPopIn = 0;
+  /** Last gain target applied, so tiny changes skip a scheduler call. */
   private lastLevel = 0;
+  /** Random source for pop timing and pitch; injectable for tests. */
   private readonly rand: () => number;
 
   constructor(rand: () => number = Math.random) {
@@ -201,6 +210,7 @@ export class BonfireCrackleLoop {
     return this.source !== null;
   }
 
+  /** Picks the next pop delay uniformly between the min and max. */
   private scheduleNextPop(): void {
     const span = BONFIRE_POP_MAX_SECONDS - BONFIRE_POP_MIN_SECONDS;
     this.nextPopIn = BONFIRE_POP_MIN_SECONDS + this.rand() * span;
@@ -249,6 +259,8 @@ export class BonfireCrackleLoop {
     return true;
   }
 
+  /** One short band-passed noise pop, louder with `level` (capped at 1.4x the
+   * peak bed gain), freeing its nodes when it ends. */
   private playPop(ctx: AudioContext, dest: AudioNode, level: number): void {
     const buffer = this.popBuffer;
     if (!buffer) return;

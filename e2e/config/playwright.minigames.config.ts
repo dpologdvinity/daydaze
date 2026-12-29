@@ -1,4 +1,7 @@
-// Playwright config for the 2D minigames browser test suite.
+// Playwright config for the 2D minigames browser test suite
+// (minigames.spec.ts, served from /minigames.html). Runs once per project:
+// "desktop" and a touch-enabled "mobile" phone viewport. Unlike the client
+// suite it needs no WebGL, so no SwiftShader flags and a 60 s test timeout.
 import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
@@ -16,6 +19,8 @@ export default defineConfig({
   // CI retries a failed test once; a pass on the retry is reported as flaky, not green
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
+  // kept out of the repo, but this fixed path is shared by every worktree, so
+  // two runs at once overwrite each other's traces and diagnostics
   outputDir: "/tmp/daydaze-minigames-test-results",
   use: {
     baseURL: `http://localhost:${port}`,

@@ -67,7 +67,7 @@ def sky_and_light(
         nt, "ShaderNodeTexSky", sky_type="MULTIPLE_SCATTERING", sun_elevation=math.radians(elev), sun_rotation=az, altitude=0.0, air_density=1.0, aerosol_density=1.0 + haze * 300.0, sun_disc=False
     )
     bg = node(nt, "ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 0.55  # sky is fill; the sun lamp is the key (a bright sky washes colors blue-grey)
+    bg.inputs["Strength"].default_value = 0.55  # sky is fill; the sun lamp is the key (a bright sky washes colors blue-gray)
     out = node(nt, "ShaderNodeOutputWorld")
     # Camera rays see the sky clamped (no blown-white gaps between trees); light still uses the full HDR sky.
     clampv = node(nt, "ShaderNodeVectorMath", operation="MINIMUM")
@@ -75,7 +75,7 @@ def sky_and_light(
     clampv.inputs[1].default_value = (sky_clamp, sky_clamp, sky_clamp)
     lp = node(nt, "ShaderNodeLightPath")
     seen = mix(nt, lp.outputs["Is Camera Ray"], sky.outputs["Color"], clampv.outputs["Vector"])
-    # Neutral-warm ambient: a blue sky alone leaves the shade cold grey-blue; warm it more when the sun is low.
+    # Neutral-warm ambient: a blue sky alone leaves the shade cold gray-blue; warm it more when the sun is low.
     w_ = 1.0 - min(max(elev, 0.0) / 40.0, 1.0)
     warm = mix(nt, 1.0, seen, (1.0, 1.0 - 0.1 * w_ - 0.04, 1.0 - 0.28 * w_ - 0.06), "MULTIPLY")
     nt.links.new(warm, bg.inputs["Color"])

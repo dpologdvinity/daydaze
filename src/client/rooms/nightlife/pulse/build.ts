@@ -52,6 +52,7 @@ const IN_X = WALL_X - 0.1;
 const IN_Z = BACK_Z + 0.1;
 const frame = wallFrame(IN_X, IN_Z);
 const { onWall, sized } = frame;
+/** Length of the side walls along z, in meters. */
 const SIDE = 14.2;
 
 const MAGENTA = "#ff2f9a";

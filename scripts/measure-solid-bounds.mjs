@@ -4,6 +4,9 @@
 // Handles EXT_meshopt_compression and KHR_mesh_quantization via Three.js
 // GLTFLoader + MeshoptDecoder, baking node transforms into vertex positions.
 // Usage: node scripts/measure-solid-bounds.mjs [--all]
+// Prints sizes and Y ranges to stdout (furniture, cars, the procedural jeepney; with
+// --all every other GLB in SCAN_DIRS). The numbers feed collision footprints and
+// car profiles in src/game/; nothing is written to disk.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -23,6 +26,7 @@ import {
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const MODELS_ROOT = path.join(ROOT, "public", "models");
+/** Model folders `--all` walks; wheel meshes (by name) are left out of car bounds. */
 const SCAN_DIRS = ["cars", "street", "park", "garden", "beach", "yards"];
 const WHEEL_MESH_NAMES = new Set(["tyre", "rim"]);
 const SHOW_ALL = process.argv.includes("--all");
@@ -310,7 +314,7 @@ function measureCarProfile(vertices, longAxis = "z", boxOnly = false) {
     if (y > sliceMaxY[t]) sliceMaxY[t] = y;
   }
 
-  // Find true cabin roof height as the 75th percentile of middle slices (avoids
+  // Find true cabin roof height as the 65th percentile of middle slices (avoids
   // single-slice spikes from taxi signs or cop light bars).
   const midVals = [];
   for (let s = 4; s < 16; s++) {
@@ -368,12 +372,16 @@ function measureCarProfile(vertices, longAxis = "z", boxOnly = false) {
   };
 }
 
+/** Rounds to `p` decimal places. */
 const round = (n, p = 3) => Math.round(n * 10 ** p) / 10 ** p;
+/** `[x, y, z]` with three decimals. */
 const fmtVec = (arr) => `[${arr.map((n) => round(n).toFixed(3)).join(", ")}]`;
 
 // ------------------------------------------------------------------ furniture
 
 console.log("=== FURNITURE_KINDS ===");
+// Furniture whose footprint is measured only inside a height band [low, high] m
+// (the pole or trunk, not the canopy, sign face or light head).
 const BASE_BAND_PROPS = new Map([
   ["lamp", [0, 1.8]],
   ["palm", [0, 1.8]],
@@ -414,6 +422,7 @@ for (const kind of FURNITURE_KINDS) {
 // ----------------------------------------------------------------------- cars
 
 console.log("\n=== CARS ===");
+// Boxy vehicles with no hood or trunk step: only their box size is meaningful.
 const BOX_ONLY_CARS = new Set(["ambulance", "schoolbus"]);
 for (const key of BODY_KEYS) {
   const filePath = resolveModelPath("cars", `${key}.glb`);

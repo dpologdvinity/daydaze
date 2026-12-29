@@ -17,6 +17,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib" / "blender"))
 from kitbash import clean_scene, import_asset, normalize, render_preview, report, weld_by_distance
 
+# crop key -> plant height in meters (soil line to tip)
 HEIGHTS = {
     "carrot-foliage": 0.45,
     "tomato-plant": 1.0,
@@ -60,6 +61,7 @@ if key == "wheat-grass":
             obj.data.update()
 meshes = [obj for obj in objects if obj.type == "MESH"]
 reports = {}
+# (detail, triangle limit or None for full source geometry, longest texture side in px)
 for detail, max_triangles, max_texture in (
     ("high", None, 2048),
     ("medium", 4000, 1024),

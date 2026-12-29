@@ -1,4 +1,8 @@
-// Token-bucket rate limiter for auth endpoints and sensitive actions.
+// Rate limits for the Worker's auth endpoints and sensitive actions (login,
+// signup, guest, report, block, friend, progress), built on rateLimit.ts. The
+// RateLimiter Durable Object (worker/rateLimiter.ts) hosts one of these per
+// address or player so counts survive across Worker isolates.
+
 import {
   BLOCK_ADDRESS_LIMIT,
   BLOCK_LIMIT,
@@ -18,6 +22,7 @@ import {
 /** Idle buckets older than this are full again and can be deleted. */
 export const BUCKET_PRUNE_AFTER_MS = 60 * 60 * 1000;
 
+/** The sensitive actions that get their own bucket per address or player. */
 export type AuthAction =
   "login" | "signup" | "guest" | "report" | "block" | "friend" | "progress";
 /** Which Durable Object is asking: one per IP address, or one per player. */
@@ -61,6 +66,9 @@ export function createAuthLimiter(store: BucketStore = new Map()) {
       now: number,
       scope: LimitScope = "address",
     ): number {
+      // Logins spend two buckets (this username and this address); the first
+      // refusal reports its own wait. An account bucket is spent even when the
+      // address bucket then refuses, which is the safer side for guessing.
       if (action === "login") {
         if (!account.take(key, now))
           return seconds(account.retryAfterMs(key, now));
@@ -68,6 +76,8 @@ export function createAuthLimiter(store: BucketStore = new Map()) {
           return seconds(address.retryAfterMs("", now));
         return 0;
       }
+      // Only these four actions have a per-player budget; the rest (signup,
+      // guest) are always counted per address.
       const limiter =
         scope === "player" &&
         (action === "report" ||

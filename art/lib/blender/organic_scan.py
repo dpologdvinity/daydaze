@@ -21,7 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 import bpy
 from organic_nodes import Sock, map_range, node, noise_tex
 
+# Where acquire.py puts downloaded scans (override with ORGANIC_SCAN_DIR); never inside the repo.
 SCAN_ROOT = Path(os.environ.get("ORGANIC_SCAN_DIR", "/tmp/acquire"))
+# Map slot -> image colorspace: only the diffuse map is sRGB, data maps must stay Non-Color.
 _SLOTS = {"diff": "sRGB", "rough": "Non-Color", "disp": "Non-Color"}
 
 
@@ -44,6 +46,7 @@ def scan_available(sid: str | None) -> bool:
 
 
 def _tex(nt: bpy.types.NodeTree, path: Path, slot: str, vec: Sock) -> Sock:
+    """Image texture node with box (triplanar) projection of a PBR map; returns its color output."""
     img = bpy.data.images.load(str(path), check_existing=True)
     img.colorspace_settings.name = _SLOTS[slot]
     n = node(nt, "ShaderNodeTexImage", image=img, projection="BOX", projection_blend=0.3, interpolation="Smart")
@@ -52,6 +55,7 @@ def _tex(nt: bpy.types.NodeTree, path: Path, slot: str, vec: Sock) -> Sock:
 
 
 def _mapped(nt: bpy.types.NodeTree, obj: Sock, scale: float, loc: tuple[float, float, float], rot_z: float) -> Sock:
+    """Mapping node scaling, offsetting and rotating the object coordinates."""
     m = node(nt, "ShaderNodeMapping")
     nt.links.new(obj, m.inputs["Vector"])
     m.inputs["Scale"].default_value = (scale, scale, scale)

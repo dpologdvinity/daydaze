@@ -4,6 +4,7 @@ import type { PetKind } from "../game/venues/outdoors/pet.ts";
 import { playControlledSoundFile, type SoundPlayback } from "./soundFiles.ts";
 import type { OneShotId } from "./soundIds.ts";
 
+/** What the player did with the pet; picks the clip and default gain. */
 export type PetInteraction = "adopt" | "treat" | "leash" | "wake" | "cue";
 
 /** Minimum gap (ms) between consecutive pet vocalizations to avoid overlap. */
@@ -31,11 +32,15 @@ export function petSoundFor(
   return null;
 }
 
+/** Plays a clip and resolves to a stop handle (injectable for tests). */
 type ControlledPlay = (
   id: OneShotId,
   gain: number,
 ) => Promise<SoundPlayback | undefined>;
 
+/** `play` returns the clip id it started, or null when the species has no
+ * recording or the cooldown blocked it. `stop` cuts the current clip; `reset`
+ * also forgets the last pet and cooldown. */
 export type PetSoundController = {
   play: (
     kind: PetKind,
@@ -53,9 +58,14 @@ export function createPetSoundController(
   now: () => number = () => performance.now(),
   cooldownMs: number = PET_SOUND_COOLDOWN_MS,
 ): PetSoundController {
+  // species of the last accepted play; a different species skips the cooldown
   let lastKind: PetKind | null = null;
+  // `now()` of the last accepted play
   let lastPlayedAt = -Infinity;
+  // handle of the clip now playing, once its file has decoded
   let active: SoundPlayback | undefined;
+  // bumped on every stop/new play so a clip still decoding when superseded
+  // is stopped as soon as its handle arrives
   let token = 0;
 
   const stopActive = () => {
@@ -102,6 +112,7 @@ export function createPetSoundController(
   };
 }
 
+/** The page-wide controller behind the exported helpers below. */
 const sharedPetSound = createPetSoundController();
 
 /** Plays a species-appropriate pet interaction sound on the shared SFX bus. */

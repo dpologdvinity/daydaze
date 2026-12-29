@@ -29,11 +29,14 @@ function noiseBuffer(ctx: AudioContext): AudioBuffer {
   return buf;
 }
 
+/** Contact strength clamped to 0.1..1 (never fully silent); NaN means full. */
 function clampLevel(level: number): number {
   if (!Number.isFinite(level)) return 1;
   return Math.min(1, Math.max(0.1, level));
 }
 
+/** A pitch sweep from `f0` to `f1` Hz over `duration` seconds with an
+ * exponential decay from `gainValue`, starting `offset` seconds from now. */
 function playTone(
   ctx: AudioContext,
   dest: AudioNode,
@@ -57,6 +60,8 @@ function playTone(
   osc.stop(start + duration + 0.02);
 }
 
+/** A filtered noise burst: the filter sweeps `f0` to `f1` Hz (fixed when
+ * equal) at resonance `q`, decaying from `gainValue` over `duration` seconds. */
 function playNoise(
   ctx: AudioContext,
   dest: AudioNode,

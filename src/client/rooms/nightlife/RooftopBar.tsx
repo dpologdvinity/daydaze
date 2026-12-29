@@ -116,7 +116,12 @@ function festoons(): { bulbs: Vec3[]; wires: Float32Array } {
   return { bulbs, wires: new Float32Array(wire) };
 }
 
+/**
+ * String-light festoons, built once at module load: sagging wires strung rail
+ * to rail, with a bulb every 1/16 of each span.
+ */
 const FESTOONS = festoons();
+/** Warm bulb tints (sRGB hex), picked per bulb. */
 const BULB_COLORS = ["#ffc878", "#ffb45a", "#ffd9a0"];
 /** The elevator kiosk in the south-west corner: dark panelling, brass doors in
  * a glowing frame, and the bar's name in neon over them. */

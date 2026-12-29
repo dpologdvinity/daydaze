@@ -63,6 +63,7 @@ def grain(amount: float) -> np.ndarray:
 
 
 def save(name: str, img: np.ndarray) -> Path:
+    """Write an image into the output dir via ref_match.save_image and return its path."""
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / name
     rm.save_image(p, img)
@@ -145,6 +146,7 @@ def patch_noise(png: Path, box: tuple[float, float, float, float] = (0.42, 0.15,
 
 # ------------------------------------------------------------------ the tests
 def test_appearance() -> None:
+    """Palette, detail, lighting-hint and color-space checks on synthetic images."""
     base = blob((0.55, 0.30, 0.12), 0.01)
     r = ap.report(save("a.png", base), save("b.png", base))
     check("identical images: delta ~ 0", r["palette"]["delta"] < 1.0, f"delta {r['palette']['delta']:.2f}")
@@ -203,11 +205,13 @@ def test_auto_visible() -> None:
 
 
 def test_suggest_tier() -> None:
+    """fast_preview.suggest_tier picks draft on a busy machine and review on an idle one."""
     check("busy machine picks draft", fp.suggest_tier(load=11.0, cpus=8) == "draft")
     check("idle machine picks review", fp.suggest_tier(load=0.5, cpus=8) == "review")
 
 
 def test_chrome() -> None:
+    """Studio lookdev must light a chrome sphere (a dark world renders it black)."""
     res = {}
     for label in ("dark", "studio"):
         sc = build_scene(chrome=True)
@@ -228,6 +232,7 @@ def test_chrome() -> None:
 
 
 def test_tiers() -> dict[str, float]:
+    """Render the test scene at the draft and review tiers and check the idle-machine time estimate against TARGET_S."""
     times = {}
     for tier in ("draft", "review"):
         sc = build_scene()
@@ -264,6 +269,7 @@ def bench() -> None:
 
 
 def main() -> None:
+    """Run all checks (plus the benchmark with --bench) and exit 1 on any failure."""
     OUT.mkdir(parents=True, exist_ok=True)
     test_appearance()
     test_suggest_tier()

@@ -36,8 +36,13 @@ import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 /** The couch seat Sage lounges on (the one the player isn't offered). */
 const SAGE_SEAT = COUCH_SEATS.find((s) => s.taken)?.at ?? [0, 0];
 
+/** Neon accent colors for the grow-light and mural glow (sRGB hex). */
 const GREEN = "#7dff6b";
 const PURPLE = "#b14dff";
+/**
+ * Room footprint from the venue rules; W and D are its width (x) and depth (z)
+ * in meters, H the ceiling height in meters.
+ */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
@@ -48,21 +53,28 @@ const WALL = new THREE.MeshStandardMaterial({
   color: "#efe8da",
   roughness: 0.9,
 });
+/**
+ * Slat wall and counter wood: tiling surface texture, scale = repeats per
+ * meter.
+ */
 const WOOD = surface("wood_veneer", {
   scale: 1,
   color: "#8a5a3a",
   roughness: 0.6,
 });
+/** Couch fabric for the even-numbered nooks. */
 const VELVET = surface("velour_velvet", {
   scale: 1.5,
   color: "#2d6a4f",
   roughness: 0.9,
 });
+/** Couch fabric for the odd-numbered nooks. */
 const PLUM = surface("velour_velvet", {
   scale: 1.5,
   color: "#5a2a6a",
   roughness: 0.9,
 });
+/** Rug under each couch nook. */
 const RUG = surface("carpet", { scale: 0.8, color: "#c08a4a" });
 const BRASS = GOLD;
 // polished concrete: a light, mottled warm gray that the set's relief rides on
@@ -86,6 +98,10 @@ const CONCRETE = canvasTex(
   },
   [3, 3],
 );
+/**
+ * Faint glass for the counter case, grow-wall pane and jars; low opacity
+ * keeps the stock behind it readable.
+ */
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#dff8ef",
   transparent: true,
@@ -93,16 +109,25 @@ const GLASS = new THREE.MeshStandardMaterial({
   roughness: 0.04,
   metalness: 0.1,
 });
+/**
+ * Unlit emissive strip: color is pushed above 1 (hdr) and not tone-mapped so
+ * it blooms like a purple LED bar.
+ */
 const GROW_LIGHT = new THREE.MeshBasicMaterial({
   color: hdr("#d07bff", 2.4),
   toneMapped: false,
 });
+/** Dark satin lid shared by every instanced jar. */
 const JAR_LID = new THREE.MeshStandardMaterial({
   color: "#141018",
   roughness: 0.4,
   metalness: 0.4,
 });
 
+/**
+ * The budtender's outfit and features; one Look object per NPC, as elsewhere
+ * in the rooms.
+ */
 const BUDTENDER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "braids",
@@ -113,6 +138,7 @@ const BUDTENDER_LOOK: Look = {
   outfitColor: "#3fe0d0",
   shadow: "#3fe0d0",
 };
+/** The lounger on the couch who chats with the player. */
 const LOUNGER: Look = {
   skin: "#f3d4c4",
   hairStyle: "shag",
@@ -123,6 +149,10 @@ const LOUNGER: Look = {
   outfitColor: "#9b5cff",
   shadow: "#d23cff",
 };
+/**
+ * Seated and standing regulars: position [x, y, z] in meters, yaw `rot` in
+ * radians, and their outfit.
+ */
 const REGULARS: readonly {
   at: [number, number, number];
   rot: number;
@@ -313,6 +343,10 @@ function useShell(mural: THREE.Texture) {
   }, [mural]);
 }
 
+/**
+ * Jars on the counter, spaced evenly along its length. JAR_AT rows are [x, y,
+ * z, yaw] in meters/radians.
+ */
 const JAR_COUNT = 10;
 const JAR_AT = Array.from(
   { length: JAR_COUNT },
@@ -326,9 +360,14 @@ const JAR_AT = Array.from(
       i * 0.6,
     ] as const,
 );
+/** Every other jar gets a rolled joint beside it, offset right and forward. */
 const JOINT_AT = JAR_AT.filter((_, i) => i % 2 === 0).map(
   ([x, y, z], i) => [x + 0.27, y, z + 0.18, i * 0.4] as const,
 );
+/**
+ * Plants per shelf row on the grow wall; POT_AT rows are [x, y, z, yaw] on two
+ * shelves (y = 0 and 1.25 m).
+ */
 const PLANT_COUNT = 6;
 const POT_AT = [0, 1.25].flatMap((y) =>
   Array.from(
@@ -342,6 +381,7 @@ const POT_AT = [0, 1.25].flatMap((y) =>
       ] as const,
   ),
 );
+/** Each plant sits 0.16 m above its pot. */
 const PLANT_AT = POT_AT.map(([x, y, z, yaw]) => [x, y + 0.16, z, yaw] as const);
 
 /** Downloaded product samples and plants, with instanced glass jars and pots. */

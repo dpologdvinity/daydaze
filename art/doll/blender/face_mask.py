@@ -3,8 +3,15 @@
 Source: joepal_medical_mouth_protection by Joel Palmius (CC0 1.0),
 MakeHuman community masks01 pack (https://static.makehumancommunity.org/assets/assetpacks/masks01.html).
 
-Usage:
-    blender --background --python art/doll/blender/face_mask.py
+Usage (after a build_doll.py run and a JEWELRY_ONLY run for each doll, which
+leave .cache/rig[-m].blend and .cache/jewelry-body[-m].npz):
+    blender --background --factory-startup --python-exit-code 1 --python art/doll/blender/face_mask.py
+
+Fits the mask proxy to the saved shaped body (the same landmarks the jewelry
+uses), binds it rigidly to the head bone and writes
+public/models/doll/face-mask[-m].glb. The source folder is the downloaded
+masks01 pack (MASK_DIR); DAYDAZE_MAIN points at the main checkout when this
+runs in a worktree, where the git-ignored caches live. Credit: docs/assets.md.
 """
 
 import os
@@ -71,6 +78,7 @@ def make_material(name: str) -> bpy.types.Material:
 
 
 def build_one(suffix: str) -> None:
+    """Builds and exports one doll's mask (suffix "" or "-m")."""
     rig_path = CACHE / f"rig{suffix}.blend"
     npz_path = CACHE / f"jewelry-body{suffix}.npz"
     out_path = OUT_DIR / f"face-mask{suffix}.glb"
@@ -151,6 +159,7 @@ def build_one(suffix: str) -> None:
 
 
 def main() -> None:
+    """Exports the woman's mask, then the man's."""
     for suffix in ("", "-m"):
         build_one(suffix)
 

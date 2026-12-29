@@ -9,6 +9,7 @@ import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { textureVariant } from "../art/doll/hair-texture-variant.mjs";
 
+/** Doll model folder and the largest map side (px) the low-detail twin keeps. */
 const DIR = new URL("../public/models/doll/", import.meta.url);
 const LIMIT = 1024;
 
@@ -30,6 +31,7 @@ async function largestMap(glb) {
   return max;
 }
 
+// Near hair models only: not the far (`-lo`) variants or the twins themselves.
 const names = (await readdir(DIR)).filter(
   (f) => /^hair-[a-z0-9-]+\.glb$/.test(f) && !/-(lo|1k)\.glb$/.test(f),
 );

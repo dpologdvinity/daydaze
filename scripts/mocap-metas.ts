@@ -12,10 +12,12 @@ import { MOCAP_PACKS } from "../src/game/dance/mocapTypes.ts";
 import { MOCAP_CLIPS } from "../src/game/dance/mocap.ts";
 import { MOCAP_SOURCES } from "../src/game/dance/mocapSources.ts";
 
+// Output folder of the Blender mocap pipeline (git-ignored cache).
 const out = new URL("../art/doll/blender/.cache/out/", import.meta.url);
 mkdirSync(out, { recursive: true });
 for (const pack of MOCAP_PACKS) {
   const target = new URL(`meta-${pack}.json`, out);
+  // the core pack's meta is written by the full bake; never overwrite it
   if (pack === "core" && existsSync(target)) {
     console.log("core (kept existing)");
     continue;

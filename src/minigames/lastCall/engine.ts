@@ -1,10 +1,18 @@
 /**
  * Last Call bar rules, ported from Club Lion's Smoothie Kitchen. Pure
- * TypeScript: no DOM, no audio, so every rule is testable in Node.
+ * TypeScript: no DOM, no audio, so every rule is testable in Node. The view
+ * is `LastCall.tsx`.
+ *
+ * Age gating: the menu is tiered. At the adult tier (`ADULT_OK`, see
+ * `src/game/core/age.ts`) every recipe and spirit is on offer; at any other
+ * tier `recipesFor` and `ingredientsFor` return only zero-proof drinks, under
+ * mocktail names, with no spirits. The `ALL_*` lists are the unfiltered data:
+ * callers must go through the `*For(tier)` helpers.
  */
 
 import { activeTier, byTier, type ContentTier } from "../../game/core/age.ts";
 
+/** Every pourable ingredient. The four `spirit: true` ones are alcohol. */
 export type IngredientId =
   | "tequila"
   | "rum"
@@ -19,13 +27,17 @@ export type IngredientId =
   | "soda"
   | "pink_lemonade";
 
+/** A bottle on the shelf. */
 export type Ingredient = {
   id: IngredientId;
   label: string;
+  /** Hex `#rrggbb` (the glass blends these, so the format is fixed). */
   color: string;
+  /** True for alcohol; hidden below the adult tier. */
   spirit: boolean;
 };
 
+/** The whole shelf, alcohol included; use `ingredientsFor(tier)` to show it. */
 export const ALL_INGREDIENTS: readonly Ingredient[] = [
   { id: "tequila", label: "Tequila", color: "#f3e2b0", spirit: true },
   { id: "rum", label: "White rum", color: "#e9edf2", spirit: true },
@@ -56,9 +68,11 @@ export const ALL_INGREDIENTS: readonly Ingredient[] = [
   },
 ];
 
+/** The four glasses; labels vary by tier (see `glassesFor`). */
 export type GlassId = "rocks" | "highball" | "martini" | "wine";
 
-/** The glass choices as `tier` names them. */
+/** The glass choices as `tier` names them (coupe and flute below adult, the
+ * same shapes as the martini and wine glass). */
 export const glassesFor = (
   tier: ContentTier,
 ): readonly { id: GlassId; label: string }[] => [
@@ -68,6 +82,7 @@ export const glassesFor = (
   { id: "wine", label: byTier("Wine glass", "Flute", tier) },
 ];
 
+/** Garnishes; zero-proof recipes always use the cherry. */
 export type GarnishId =
   | "salt_rim"
   | "lime_wheel"
@@ -76,6 +91,7 @@ export type GarnishId =
   | "cherry"
   | "passionfruit_half";
 
+/** Garnishes in menu order (the same at every tier). */
 export const GARNISHES: readonly { id: GarnishId; label: string }[] = [
   { id: "salt_rim", label: "Salt rim" },
   { id: "lime_wheel", label: "Lime wheel" },
@@ -85,21 +101,27 @@ export const GARNISHES: readonly { id: GarnishId; label: string }[] = [
   { id: "passionfruit_half", label: "Passionfruit half" },
 ];
 
+/** How a drink is mixed: both play the same timing meter, with different words. */
 export type Method = "shake" | "stir";
 
+/** One cocktail on the menu. */
 export type Recipe = {
   id: string;
+  /** Display name (renamed to a mocktail name below the adult tier). */
   name: string;
+  /** True when it contains no spirit; only these are served below adult. */
   zeroProof: boolean;
   /** A multiset: a repeated id means more than one measure. */
   ingredients: readonly IngredientId[];
   glass: GlassId;
   garnish: GarnishId;
   method: Method;
+  /** Tip for getting the pour right, before glass, garnish, mix, speed and streak bonuses. */
   baseTip: number;
 };
 
-// Zero-proof drinks always wear a cherry so the guest can tell them apart.
+/** All eight recipes, alcoholic and zero-proof pairs; use `recipesFor(tier)`.
+ * Zero-proof drinks always wear a cherry so the guest can tell them apart. */
 export const ALL_RECIPES: readonly Recipe[] = [
   {
     id: "peach_margarita",
@@ -191,6 +213,7 @@ export const ALL_RECIPES: readonly Recipe[] = [
 
 // At 13+ the bar pours only the zero-proof drinks, under mocktail names, with
 // no spirits on the shelf.
+/** Mocktail names for the zero-proof recipes shown below the adult tier. */
 const TEEN_NAMES: Record<string, string> = {
   zero_peach_margarita: "Peach limeade fizz",
   zero_peach_mojito: "Peach mint cooler",
@@ -198,6 +221,8 @@ const TEEN_NAMES: Record<string, string> = {
   zero_pink_lemonade_spritz: "Pink lemonade fizz",
 };
 
+/** The recipes `tier` may see: all at adult, otherwise the zero-proof ones
+ * under their `TEEN_NAMES` names. */
 export function recipesFor(tier: ContentTier): readonly Recipe[] {
   if (tier === "adult") return ALL_RECIPES;
   return ALL_RECIPES.filter((r) => r.zeroProof).map((r) => ({
@@ -206,6 +231,8 @@ export function recipesFor(tier: ContentTier): readonly Recipe[] {
   }));
 }
 
+/** The shelf `tier` may see: all at adult; otherwise no spirits, and the
+ * zero-proof base is relabeled "Botanical base". */
 export function ingredientsFor(tier: ContentTier): readonly Ingredient[] {
   if (tier === "adult") return ALL_INGREDIENTS;
   return ALL_INGREDIENTS.filter((i) => !i.spirit).map((i) =>
@@ -213,8 +240,10 @@ export function ingredientsFor(tier: ContentTier): readonly Ingredient[] {
   );
 }
 
+/** A customer: name, doll silhouette (hairstyle `look`) and a CSS hue in degrees. */
 export type Guest = { name: string; look: 0 | 1 | 2; hue: number };
 
+/** The guest pool orders are dealt from. */
 export const GUESTS: readonly Guest[] = [
   { name: "Coco", look: 0, hue: 330 },
   { name: "Juno", look: 1, hue: 275 },
@@ -226,17 +255,24 @@ export const GUESTS: readonly Guest[] = [
   { name: "Nova", look: 0, hue: 165 },
 ];
 
+/** Orders in a round (the view's copy says "five"). */
 export const ROUND_ORDERS = 5;
+/** Measures a glass holds; every recipe uses 4 or 5. */
 export const MAX_POURS = 6;
 
+/** A guest's ticket: who wants which recipe. `id` is the order's index in the round. */
 export type Order = { id: number; guest: Guest; recipe: Recipe };
 
+/** A random element, with the index clamped so a `random()` of exactly 1 is
+ * safe. Needs a non-empty list. */
 function pick<T>(list: readonly T[], random: () => number): T {
   const index = Math.floor(random() * list.length);
   return list[Math.min(list.length - 1, Math.max(0, index))];
 }
 
-/** A round of orders; neither the drink nor the guest repeats back to back. */
+/** A round of `count` orders; neither the drink nor the guest repeats back to
+ * back. `random` returns 0..1 (inject a seeded one in tests). `recipes` must
+ * hold at least two recipes, or there is nothing to pick after the first. */
 export function generateOrders(
   count: number,
   random: () => number,
@@ -258,12 +294,14 @@ export function generateOrders(
   return orders;
 }
 
+/** The drink being built; `glass` and `garnish` are null until chosen. */
 export type Drink = {
   ingredients: readonly IngredientId[];
   glass: GlassId | null;
   garnish: GarnishId | null;
 };
 
+/** A fresh drink. The view compares against this exact object to tell "untouched". */
 export const EMPTY_DRINK: Drink = {
   ingredients: [],
   glass: null,
@@ -294,9 +332,11 @@ export function ingredientsMatch(
   return true;
 }
 
+/** Milliseconds for the shake/stir needle to go across and back. */
 export const METER_PERIOD_MS = 1600;
 
-/** Needle position 0..1: a triangle wave, across and back once per period. */
+/** Needle position 0..1: a triangle wave, across and back once per period
+ * (0 at the start, 1 at half a period). Non-positive or NaN time gives 0. */
 export function meterPosition(elapsedMs: number): number {
   if (!(elapsedMs > 0)) return 0;
   const half = METER_PERIOD_MS / 2;
@@ -304,10 +344,13 @@ export function meterPosition(elapsedMs: number): number {
   return t <= half ? t / half : 2 - t / half;
 }
 
+/** How close the needle stopped to the middle of the meter. */
 export type MixQuality = "perfect" | "good" | "sloppy";
 
+/** Distance from the meter's center (0.5) within which a stop is perfect or good. */
 export const SWEET_SPOT = { perfect: 0.08, good: 0.2 } as const;
 
+/** Judges where the needle was stopped (0..1). */
 export function mixQualityAt(position: number): MixQuality {
   // Rounded so float noise at the window edge cannot flip the judgment.
   const off = Math.round(Math.abs(position - 0.5) * 1000) / 1000;
@@ -316,10 +359,14 @@ export function mixQualityAt(position: number): MixQuality {
   return "sloppy";
 }
 
+/** How fast a drink was served after the order came up. */
 export type Speed = "quick" | "steady" | "slow";
 
+/** Serve-time cutoffs in ms: up to 15 s is quick, up to 25 s steady, else slow. */
 export const SPEED_MS = { quick: 15_000, steady: 25_000 } as const;
 
+/** What was right about a served drink. `perfect` needs the right pour, glass
+ * and garnish plus a perfect mix (speed does not matter). */
 export type Verdict = {
   ingredients: boolean;
   glass: boolean;
@@ -329,6 +376,7 @@ export type Verdict = {
   perfect: boolean;
 };
 
+/** Compares a drink to its recipe; `serveMs` is milliseconds since the order came up. */
 export function judgeDrink(
   recipe: Recipe,
   drink: Drink,
@@ -354,6 +402,7 @@ export function judgeDrink(
   };
 }
 
+/** Tip amounts per bonus; `maxStreak` caps the streak bonus. */
 export const TIP = {
   glass: 2,
   garnish: 2,
@@ -362,6 +411,7 @@ export const TIP = {
   maxStreak: 3,
 } as const;
 
+/** An itemized tip in coins' worth of tips (these sum to `total`). */
 export type Tip = {
   pour: number;
   glass: number;
@@ -372,7 +422,9 @@ export type Tip = {
   total: number;
 };
 
-/** Itemized tip. A drink with the wrong pour is sent back and tips nothing. */
+/** Itemized tip. A drink with the wrong pour is sent back and tips nothing.
+ * `streakBefore` is the number of perfect drinks in a row before this one; the
+ * streak bonus is that count, capped at 3, and only for a perfect drink. */
 export function tipFor(
   recipe: Recipe,
   verdict: Verdict,
@@ -409,10 +461,13 @@ export function tipFor(
   return { ...parts, total };
 }
 
+/** One order's outcome in a round. */
 export type Served = { orderId: number; verdict: Verdict; tip: Tip };
 
+/** A round: its orders and the outcomes so far (served in order). */
 export type Round = { orders: readonly Order[]; served: readonly Served[] };
 
+/** A round with nothing served yet. */
 export function newRound(orders: readonly Order[]): Round {
   return { orders, served: [] };
 }
@@ -448,9 +503,11 @@ export function serve(
   };
 }
 
+/** Letter grade for a finished round. */
 export type Grade = "S" | "A" | "B" | "C";
 
-/** Best possible tips: every drink perfect, quick, and on a growing streak. */
+/** Best possible tips: every drink perfect, quick, and on a growing streak
+ * (the streak bonus is the number of orders before it, capped at 3). */
 export function maxTips(orders: readonly Order[]): number {
   return orders.reduce(
     (sum, order, i) =>
@@ -465,6 +522,7 @@ export function maxTips(orders: readonly Order[]): number {
   );
 }
 
+/** Grade from tips as a share of `max`: 90% S, 75% A, 50% B, else C. */
 export function gradeFor(tips: number, max: number): Grade {
   if (max <= 0) return "C";
   const percent = (tips / max) * 100;

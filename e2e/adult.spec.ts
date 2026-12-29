@@ -1,4 +1,18 @@
-// Playwright end-to-end tests for 13+ and 18+ age-gated content and needs.
+// Playwright end-to-end tests for 13+ and 18+ age-gated content and needs:
+// the Green Haze lounge (joint, shroom tea, dispensary, pouch), gas-station
+// hemp counters, the street dealer, one-dose substances (acid, molly,
+// cocaine), the private home grow garden, weed munchies, hunger and thirst,
+// and 13+ mocktails. Each 18+ feature is asserted twice: present with the
+// dev-only `?adult=1` flag (src/client/adult.ts) and absent without it
+// (AGENTS.md age rules). Client suite spec (e2e/config/playwright.config.ts).
+//
+// Waits are on the canvas's `data-*` attributes (`data-frames`, `data-calls`,
+// `data-doses`, `data-under`, `data-high`, `data-trip`, `data-player-x`) and on
+// role locators, never waitForTimeout. Substance timing is advanced with the
+// Debug "a minute later" button or by importing dev-server modules in the
+// page (`import("/src/client/...")`, valid only in the dev build), and the
+// munchies test drives time with Playwright's fake clock. Every test asserts
+// that no console or page errors were raised.
 import { expect, test } from "@playwright/test";
 import { DEALER_AT } from "../src/game/city/events/dealer.ts";
 import {
@@ -18,7 +32,7 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -269,7 +283,9 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   await page.goto(`${LOW}&room=apartment&adult=1`);
   await grow.click();
   const station = page.getByRole("region", { name: "Home grow garden" });
-  // Queue a wallet change immediately before a grow action reaches App.
+  // Sets the wallet to `coins` through the save callbacks. With `queued`, the
+  // change is held and applied immediately before the next grow action
+  // reaches App, to reproduce a concurrent wallet change racing that action.
   const changeWallet = (coins: number, queued: boolean) =>
     page.evaluate(
       async ({ coins, queued }) => {
@@ -362,7 +378,8 @@ test("private home grow garden plants, waters, harvests and persists only for ad
   await expect
     .poll(async () => (await readSave(page)).inventory?.["joint-indica"])
     .toBe(2);
-  // The dev scene must contain the station at home and remove it on a visit.
+  // Waits until the scene does (present) or does not contain the grow pot:
+  // the station must exist at home and be removed when visiting a friend.
   const waitForPot = (present: boolean) =>
     page.waitForFunction(
       (expected) => {
@@ -425,6 +442,8 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
   const errors = collectErrors(page);
   await page.clock.install();
   // Advance the existing dev modules, without waiting through a whole joint.
+  // Calls the exported function `name` of the dev-server module at `source`
+  // inside the page (dev build only), to move game state without waiting.
   const call = async (
     source: string,
     name: string,
@@ -551,6 +570,8 @@ test("weed munchies: delivered food and water relieve needs only at 18+", async 
 test("weed munchies: joint does not raise needs at 13+", async ({ page }) => {
   test.setTimeout(240_000);
   const errors = collectErrors(page);
+  // Calls the exported function `name` of the dev-server module at `source`
+  // inside the page (dev build only), to move game state without waiting.
   const call = async (
     source: string,
     name: string,
@@ -601,6 +622,7 @@ test("hunger and thirst at 13+: a gentle HUD that a snack and a drink clear", as
   );
   const needs = page.getByRole("region", { name: "Food and water needs" });
   await expect(needs).toHaveCount(0);
+  // Calls the food store's exported function `name` in the page (dev build only).
   const call = (name: string, args: readonly unknown[]) =>
     page.evaluate(
       async ({ food, name, args }) => {

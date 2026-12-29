@@ -18,11 +18,13 @@ BUILD = str(ROOT / "art/benchmark/cat/build.py")
 
 
 def run(cmd: list[str]) -> None:
+    """Echo a command and run it (15 minute timeout, raise on failure)."""
     print("+", " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=ROOT, check=True, timeout=900)
 
 
 def main() -> None:
+    """Download each cat asset, then run the build, QA and render stages."""
     for d, spec in ASSETS.items():
         if not (DL / d / "scene.gltf").exists():  # each download goes to its own new empty dir
             (DL / d).mkdir(parents=True, exist_ok=True)

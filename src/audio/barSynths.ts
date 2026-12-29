@@ -6,8 +6,10 @@
 
 import { getSharedAudioBus } from "./audioBus.ts";
 
+/** The three bar cues. */
 export type BarSound = "pour" | "shake" | "ding";
 
+/** A fresh buffer of `seconds` of white noise (uniform -1..1), not yet started. */
 function noise(ctx: AudioContext, seconds: number): AudioBufferSourceNode {
   const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -78,6 +80,7 @@ function playDing(ctx: AudioContext, dest: AudioNode) {
   }
 }
 
+/** Sound name to synth; every synth takes a context and a destination node. */
 const PLAYERS: Record<BarSound, (ctx: AudioContext, dest: AudioNode) => void> =
   { pour: playPour, shake: playShake, ding: playDing };
 
@@ -96,6 +99,7 @@ export function playBarSound(
     if (audioCtx.state === "suspended") {
       void audioCtx.resume().catch(() => {});
     }
+    // an explicit context bypasses the bus (used by tests and offline render)
     const dest = ctx ? ctx.destination : bus.getSfxDestination();
     if (!dest) return false;
     PLAYERS[sound](audioCtx, dest);

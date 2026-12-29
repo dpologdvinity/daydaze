@@ -45,6 +45,7 @@ export const TRAIN_CHECK = "merge-train";
 /** The compare API lists commits and files up to this many; pulls/files stops at 3,000. */
 const PR_FILES_CAP = 3000;
 
+/** A full 40-character commit SHA (anything shorter is refused before it reaches a URL). */
 const SHA = /^[0-9a-f]{40}$/;
 
 /** Results that satisfy a required check (a skipped or neutral one counts). */
@@ -65,6 +66,7 @@ export const ghAs =
 
 // ---- validation helpers: each narrows an untrusted value or throws ----
 
+/** Throws the uniform "unexpected response" error. */
 function bad(what: string): never {
   throw new Error(`github: unexpected response (${what})`);
 }
@@ -76,15 +78,18 @@ function arr(v: unknown, what: string): unknown[] {
   return items;
 }
 
+/** A plain (non-array) object, or throws. */
 function rec(v: unknown, what: string): object {
   if (typeof v === "object" && v !== null && !Array.isArray(v)) return v;
   return bad(what);
 }
 
+/** Reads `key` from an object value (undefined when absent); throws if `v` is not an object. */
 function field(v: unknown, key: string, what: string): unknown {
   return Reflect.get(rec(v, what), key);
 }
 
+/** A required string field, or throws naming `what.key`. */
 function str(v: unknown, key: string, what: string): string {
   const x = field(v, key, what);
   return typeof x === "string" ? x : bad(`${what}.${key}`);
@@ -97,10 +102,12 @@ function optStr(v: unknown, key: string, what: string): string | undefined {
   return typeof x === "string" ? x : bad(`${what}.${key}`);
 }
 
+/** A required array field. */
 function list(v: unknown, key: string, what: string): unknown[] {
   return arr(field(v, key, what), `${what}.${key}`);
 }
 
+/** JSON.parse that throws the uniform error instead of a SyntaxError. */
 function parse(text: string, what: string): unknown {
   try {
     return JSON.parse(text);
@@ -109,10 +116,12 @@ function parse(text: string, what: string): unknown {
   }
 }
 
+/** Passes a full commit SHA through, else throws (guards values interpolated into API paths). */
 function sha(v: string, what: string): string {
   return SHA.test(v) ? v : bad(`${what} is not a commit sha`);
 }
 
+/** The `owner/name` from GH_REPO, validated before it is used in any API path. */
 function repoName(): string {
   const repo = process.env.GH_REPO ?? "";
   return /^[\w.-]+\/[\w.-]+$/.test(repo)
@@ -141,6 +150,7 @@ interface Context {
   text?: string | undefined;
 }
 
+/** Normalizes a rollup node (a CheckRun or a commit StatusContext) into a Context. */
 function parseContext(node: unknown): Context {
   const what = "rollup context";
   if (field(node, "__typename", what) === "StatusContext") {
@@ -173,6 +183,7 @@ function latestByName(contexts: Context[]): Map<string, Context> {
   const latest = new Map<string, Context>();
   for (const c of contexts) {
     const old = latest.get(c.name);
+    // `running` = a check still in progress; `byClock` = compare by timestamp (see above)
     const running = (x: Context): boolean => x.result === "PENDING";
     // One rule whatever the response order: running beats finished and the
     // clock decides between two of the same kind. The train's own check is
@@ -218,6 +229,9 @@ function parseMeta(text: string | undefined): TrainMeta | undefined {
   }
 }
 
+/** One page (50) of open PRs to main with everything `readyPr` needs: draft and
+ * fork flags, auto-merge, mergeability, review-thread state and the head commit's checks.
+ * Threads and checks are first-100 lists; their `hasNextPage` flags make a long one count as not ready. */
 const QUERY = `query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: OPEN, baseRefName: "main", first: 50, after: $after) {
@@ -732,8 +746,10 @@ export async function updateBranch(
   return "updated";
 }
 
+/** Headline of the empty commit that restarts a PR's tests; seeing it at the tip means one was already made. */
 const RECOVERY_MESSAGE = "ci: refresh merge train test evidence";
 
+/** GraphQL mutation for an empty commit (no file changes) on a branch, guarded by `expectedHeadOid`. */
 const REFRESH_TESTS = `mutation($repo: String!, $ref: String!, $head: GitObjectID!, $message: String!) {
   createCommitOnBranch(input: {
     branch: {repositoryNameWithOwner: $repo, branchName: $ref}

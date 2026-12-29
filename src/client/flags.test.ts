@@ -93,6 +93,15 @@ test("invalid or out-of-range camera flags fall back to null", () => {
   assert.equal(fNaN.height, null);
 });
 
+test("empty numeric flags are ignored rather than parsed as 0", () => {
+  const f = readFlags("?slide=&fov=&dist=&pitch=&height=");
+  assert.equal(f.slide, null);
+  assert.equal(f.fov, null);
+  assert.equal(f.dist, null);
+  assert.equal(f.pitch, null);
+  assert.equal(f.height, null);
+});
+
 test("?cam= parses 3 relative or 6 world coordinates", () => {
   const rel = readFlags("?cam=0,1.5,-2.4");
   assert.deepEqual(rel.cam, {

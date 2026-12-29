@@ -10,7 +10,8 @@ Keeps only the pylon and its ankle adapter (the doll keeps her own foot,
 inside her shoe), centers the pylon over the origin, puts its top at y = 0
 and scales it to 1 m long, hanging down. The client (Prosthetics.tsx) fits it
 between the doll's knee and ankle and hangs it from her shin bone. Writes .cache/out/prosthesis.glb; scripts/optimize-doll.sh
-compresses it into public/models/doll/.
+compresses it into public/models/doll/. A flat script (no functions); the
+source is CC-BY and credited in docs/assets.md.
 """
 
 import os
@@ -22,7 +23,7 @@ SRC = os.path.join(HERE, ".cache", "prosthesis-src.glb")
 OUT = os.path.join(HERE, ".cache", "out", "prosthesis.glb")
 # the pylon and ankle adapter span these heights in the source's units
 CUT_Z = 211.0
-LOW_Z = 100.0
+LOW_Z = 100.0  # parts wholly below this are the foot and shoe, which are dropped
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)

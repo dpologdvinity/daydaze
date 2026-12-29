@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Card, Button } from "../kit/index.ts";
 import { applyUpdate, update } from "../../serviceWorker.ts";
 
+// `waiting` is true once a new service worker is installed. Dismissing hides
+// the card until the next update re-arms it.
 export function UpdatePrompt() {
   const { waiting } = update.use();
   const [dismissed, setDismissed] = useState(false);

@@ -2,7 +2,8 @@
 // copies, friends, blocks, reports, admin, progress and weekly boards). Every
 // response body is parsed and validated before use; a call never throws and
 // resolves to an ApiResult instead. Requests send cookies (credentials:
-// include) for the session.
+// include) for the session. Sits above ../progress.ts, ../friends.ts and
+// ../identity.ts (the validators) and below the HUD and OnlineSession.
 
 import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
@@ -58,6 +59,7 @@ export type RoomCopies = {
   pick: number;
 };
 
+/** JSON.parse that returns null instead of throwing. */
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
@@ -65,11 +67,13 @@ function parseJson(text: string): unknown {
     return null;
   }
 }
+/** An object's entries as a Map (empty for non-objects). */
 function fields(value: unknown): Map<string, unknown> {
   return new Map(
     typeof value === "object" && value !== null ? Object.entries(value) : [],
   );
 }
+/** A room copy number: an integer 1-99 (the server's shard limit). */
 function isCopy(value: unknown): value is number {
   return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 99;
 }
@@ -87,6 +91,7 @@ function parseVenues(
   }
   return out;
 }
+/** Validates a `GET /api/rooms/:id` body; null if any part is malformed. */
 function parseRoomCopies(text: string): RoomCopies | null {
   const f = fields(parseJson(text));
   const pick = f.get("pick");
@@ -116,7 +121,9 @@ function parseRoomCopies(text: string): RoomCopies | null {
   }
   return { copies, pick };
 }
+/** Body parser for replies that carry an Identity. */
 const identity = (text: string) => parseIdentity(parseJson(text));
+/** Body parser for routes whose reply body is ignored (2xx is enough). */
 const accepted = () => true as const;
 
 /** A report as the admin viewer shows it: the chat is the room's last lines
@@ -132,11 +139,14 @@ export type Report = {
   at: number;
 };
 
+/** A string no longer than `max` characters. */
 const str = (v: unknown, max = 200): v is string =>
   typeof v === "string" && v.length <= max;
+/** A non-negative integer. */
 const int = (v: unknown): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= 0;
 
+/** The report's stored chat (a JSON string); bad lines drop, bad JSON gives []. */
 function parseChat(raw: unknown): Report["chat"] {
   const list = typeof raw === "string" ? parseJson(raw) : null;
   if (!Array.isArray(list)) return [];
@@ -192,6 +202,12 @@ export function createApi({
   fetch: Fetch;
   baseUrl?: string;
 }) {
+  /**
+   * One request. Never throws: network errors become status 0, non-2xx
+   * replies carry the server's short error code (or `http-<status>`), and an
+   * unparseable 2xx body becomes `invalid-response`. A progress revision
+   * header, when present, rides along as `progressRev`.
+   */
   async function call<T>(
     method: string,
     path: string,
@@ -234,6 +250,7 @@ export function createApi({
       ? { ok: true, value, progressRev }
       : { ok: true, value };
   }
+  /** JSON body for signup and login. */
   const credentials = (username: string, password: string) =>
     JSON.stringify({ username, password });
 

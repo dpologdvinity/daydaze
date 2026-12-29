@@ -33,6 +33,7 @@ export const crowd = { cheer: 0 };
 const WAVE_EVERY = 45;
 const WAVE_SECONDS = 7;
 
+/** Depth (horizontal) and rise (vertical) of each poured step, in meters. */
 const STEP_DEPTH = 0.9;
 const STEP_RISE = 0.5;
 /** A seat each, a meter apart (a baked fan costs up to 880 triangles). */

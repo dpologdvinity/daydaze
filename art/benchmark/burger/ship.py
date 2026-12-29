@@ -26,10 +26,12 @@ from typing import Any
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 LIB = REPO / "art" / "lib" / "blender"
+# QA budget for a hero food prop: triangles, materials, draw calls, texture px and VRAM (MB).
 QA_ARGS = ["--max-tris", "5000", "--max-materials", "3", "--max-draws", "3", "--max-tex", "1024", "--max-vram-mb", "48", "--long-axis", "any"]
 
 
 def blender(script: Path, *args: str) -> str:
+    """Run a Blender script headless at low priority (900 s limit); exit with its output on failure."""
     cmd = ["nice", "-n", "19", "timeout", "900", "blender", "--background", "--factory-startup", "--python-exit-code", "1",
            "--python", str(script), "--", *args]
     p = subprocess.run(cmd, capture_output=True, text=True, check=False, cwd=REPO)
@@ -39,6 +41,7 @@ def blender(script: Path, *args: str) -> str:
 
 
 def driver(a: argparse.Namespace) -> None:
+    """Ship driver: refuse a dirty work dir, then run build, optimize, QA and render stages."""
     work, renders = Path(a.work), Path(a.renders)
     if work.exists() and any(work.iterdir()):
         sys.exit(f"{work} is not empty: rebuild from scratch in a new dir (never reuse an old work dir)")
@@ -69,6 +72,7 @@ def driver(a: argparse.Namespace) -> None:
 
 
 def render_mode(work: str, out: str, ref: str, tier: str) -> None:
+    """Render mode (inside Blender): render the shipped GLB and score it against the reference photo."""
     import bpy
     from mathutils import Vector
 
@@ -145,6 +149,7 @@ def render_mode(work: str, out: str, ref: str, tier: str) -> None:
 
 
 def main() -> None:
+    """Entry point: `--render` runs inside Blender, otherwise the driver runs from plain Python."""
     if "--" in sys.argv and "--render" in sys.argv:
         a = sys.argv[sys.argv.index("--render") + 1 :]
         render_mode(a[0], a[1], a[2], a[3])

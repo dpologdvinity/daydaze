@@ -100,6 +100,7 @@ export function missingLabels(names: readonly string[]): string[] {
 }
 
 /** Marks the workflow's comment so later runs can find, update or delete it. */
+// (the CLI at the bottom reads stdin; with --stale it prints labels to remove)
 export const MARKER = "<!-- issue-labels -->";
 
 /** The comment that lists what is missing. */

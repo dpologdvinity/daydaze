@@ -1,8 +1,10 @@
-// Pure selection of the ambience appropriate to a place and its daylight.
+// Pure selection of the ambience appropriate to a place and its daylight, and
+// of the one-shot sounds worth preloading for a room.
 import type { RoomId } from "../game/rooms.ts";
 import type { Neighborhood } from "../game/city/layout.ts";
 import {
   APARTMENT_SOUND_IDS,
+  ARCADE_SOUND_IDS,
   COURIER_SOUND_IDS,
   FUEL_SOUND_IDS,
   PET_SOUND_IDS,
@@ -54,6 +56,7 @@ export const AMBIENCE_IDS = [
   "music-ramen-shop",
   "music-thrift-temple",
 ] as const;
+/** Every looped ambience or music-bed id (files in public/audio). */
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 
 /** Ids that are music beds: played on the music bus, instead of a jukebox track. */
@@ -61,8 +64,11 @@ export function isMusicBed(id: AmbienceId): boolean {
   return id.startsWith("music-");
 }
 
+/** Gain (0..1) of a venue's recorded music bed, kept under foreground sound. */
 const BED = 0.2;
+/** Rooms that share the boardwalk's surf-and-crowd bed. */
 const BOARDWALK_ROOMS: readonly RoomId[] = ["surf-shack", "tiki-bar"];
+/** Lounges that share the low lounge bed. */
 const LOUNGE_ROOMS: readonly RoomId[] = [
   "velvet-room",
   "violet-hour",
@@ -98,7 +104,10 @@ export function hasMusicBed(
   );
 }
 
-/** Ambience plus the quiet music bed (if any) for a place. */
+/** Ambience plus the quiet music bed (if any) for a place: loop name to gain
+ * (0..1). `submerged` replaces everything with the underwater loop; `inPark`
+ * adds park loops in Uptown and halves traffic; `musicOverride` omits the
+ * music bed (a jukebox or club track is already playing). */
 export function ambienceFor(
   room: RoomId,
   district: Neighborhood,
@@ -137,6 +146,10 @@ export function ambienceFor(
   return levels;
 }
 
+/** The place's own loop before overlays and music: the city follows the
+ * district and daylight (day and night beds crossfade on the neon level);
+ * a few rooms (stadium, marina, forest, plaza, gyms) have a fixed loop; the
+ * rest are silent here. */
 function ambienceBase(
   room: RoomId,
   district: Neighborhood,
@@ -199,6 +212,7 @@ export function soundsFor(
       "shop-checkout",
     );
   if (room === "bowling") sounds.push("bowling-roll", "bowling-pins");
+  if (room === "boardwalk-arcade") sounds.push(...ARCADE_SOUND_IDS);
   if (room === "gym") sounds.push("gym-mat-land", "gym-stumble", "fight-cheer");
   if (room === "skatepark") sounds.push(...SKATE_SOUND_IDS);
   if (room === "city")

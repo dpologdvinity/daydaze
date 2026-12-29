@@ -8,6 +8,7 @@
 import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "@playwright/test";
 
+/** Parsed CLI flags. `comparePort` is a second server to diff against. */
 export interface ProbeOptions {
   query: string;
   port: number;
@@ -15,6 +16,7 @@ export interface ProbeOptions {
   seconds: number;
 }
 
+/** One InstancedMesh: `count` instances of `triangles` each (`total` = product). */
 export interface InstancedEntry {
   name: string;
   count: number;
@@ -22,6 +24,7 @@ export interface InstancedEntry {
   total: number;
 }
 
+/** A top-level scene child with its triangle, mesh, skinned-mesh and textured-mesh counts. */
 export interface GroupEntry {
   name: string;
   triangles: number;
@@ -30,6 +33,7 @@ export interface GroupEntry {
   textured: number;
 }
 
+/** Everything measured from one server: fps, renderer info and the top-20 rankings. */
 export interface ProbeResult {
   port: number;
   query: string;
@@ -43,14 +47,17 @@ export interface ProbeResult {
   groups: GroupEntry[];
 }
 
+/** Defaults for --port and --seconds; the load timeout covers a cold, slow software-GL city. */
 const DEFAULT_PORT = 5195;
 const DEFAULT_SECONDS = 20;
 const LOAD_TIMEOUT_MS = 300_000;
 
+/** Strips a leading `/?` or `?` so a pasted URL tail works as a query. */
 export function normalizeQuery(raw: string): string {
   return raw.replace(/^\/?\?/, "").trim();
 }
 
+/** Parses a flag value as a positive integer or throws naming the flag. */
 function parsePositiveInt(raw: string, flag: string): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n <= 0) {
@@ -59,6 +66,7 @@ function parsePositiveInt(raw: string, flag: string): number {
   return n;
 }
 
+/** Like parsePositiveInt but capped at the TCP port limit. */
 function parsePort(raw: string, flag: string): number {
   const port = parsePositiveInt(raw, flag);
   if (port > 65535) {
@@ -67,6 +75,7 @@ function parsePort(raw: string, flag: string): number {
   return port;
 }
 
+/** Parses argv (after the script name); throws the usage text on `--help`, bad flags or a missing query. */
 export function parseProbeArgs(argv: readonly string[]): ProbeOptions {
   let query: string | null = null;
   let port = DEFAULT_PORT;
@@ -113,23 +122,28 @@ export function parseProbeArgs(argv: readonly string[]): ProbeOptions {
   return { query, port, comparePort, seconds };
 }
 
+/** One-line usage string, also what `--help` throws. */
 export function usage(): string {
   return 'Usage: npm run probe -- "<query>" [--port 5195] [--compare <port>] [--seconds 20]';
 }
 
+/** True for `room=city`, where the probe must also wait for the street to stream in. */
 export function isCityQuery(query: string): boolean {
   const room = new URLSearchParams(query).get("room");
   return room === "city";
 }
 
+/** Pads on the right to `width` (table labels). */
 function padRight(text: string, width: number): string {
   return text.length >= width ? text : text + " ".repeat(width - text.length);
 }
 
+/** Pads on the left to `width` (right-aligned numbers). */
 function padLeft(text: string, width: number): string {
   return text.length >= width ? text : " ".repeat(width - text.length) + text;
 }
 
+/** The two ranked lists shared by the single and compare reports. */
 function formatInstancedAndGroups(r: ProbeResult): string[] {
   const lines: string[] = [];
   lines.push(`Top ${r.instanced.length} InstancedMesh (port ${r.port}):`);
@@ -156,6 +170,7 @@ function formatInstancedAndGroups(r: ProbeResult): string[] {
   return lines;
 }
 
+/** Text report for one server. */
 export function formatReport(r: ProbeResult): string {
   const url = r.query
     ? `http://localhost:${r.port}/?${r.query}`
@@ -174,12 +189,14 @@ export function formatReport(r: ProbeResult): string {
   return lines.join("\n");
 }
 
+/** `a - b` with an explicit `+` for positive values. */
 function formatSignedDelta(a: number, b: number, decimals = 0): string {
   const diff = a - b;
   const sign = diff > 0 ? "+" : "";
   return `${sign}${diff.toFixed(decimals)}`;
 }
 
+/** Side-by-side metric table (primary vs baseline), then both servers' rankings. */
 export function formatComparison(
   primary: ProbeResult,
   baseline: ProbeResult,
@@ -245,6 +262,9 @@ export function formatComparison(
   return lines.join("\n");
 }
 
+/** Opens the query on one server (onboarding pre-skipped via localStorage), waits for
+ * frames (and the street in the city), measures fps, and walks the scene graph
+ * for the heaviest visible InstancedMesh entries and top-level groups. */
 async function probeServer(
   browser: Browser,
   port: number,
@@ -310,6 +330,7 @@ async function probeServer(
         requestAnimationFrame(tick);
       });
 
+      // Structural views of three.js objects; the page code cannot import its types.
       interface RawGL {
         info?: {
           render?: { calls?: number; triangles?: number };
@@ -368,6 +389,7 @@ async function probeServer(
         return parts.join(" > ") || "(unnamed)";
       };
 
+      // Triangles of one instance: indexed geometry counts indices, else vertices.
       const baseTriangles = (obj: RawObj): number => {
         const geom = obj.geometry;
         if (!geom) return 0;
@@ -402,6 +424,7 @@ async function probeServer(
         return false;
       };
 
+      // The scene child that contains `obj`, used to bucket meshes into groups.
       const topGroupOf = (obj: RawObj): RawObj => {
         let cur = obj;
         while (cur.parent && cur.parent !== scene) {
@@ -470,6 +493,7 @@ async function probeServer(
   }
 }
 
+/** CLI entry: probe the primary (and compare) server and print the report. */
 async function main(): Promise<void> {
   let opts: ProbeOptions;
   try {
@@ -477,6 +501,7 @@ async function main(): Promise<void> {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(msg);
+    // `--help` throws the usage text: exit 0 for it, 1 for a real argument error.
     process.exit(msg.startsWith("Usage:") ? 0 : 1);
   }
 

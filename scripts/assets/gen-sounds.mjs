@@ -79,13 +79,16 @@ const MUSIC = [
   ],
 ];
 
+// ffmpeg is optional: without it files stay MP3 (see `save`).
 const client = new ElevenLabsClient();
 const ffmpeg =
   spawnSync("ffmpeg", ["-version"], { stdio: "ignore" }).status === 0;
 mkdirSync(OUT, { recursive: true });
 
+/** The account's running character (credit) counter, read before and after to price a run. */
 const credits = async () =>
   (await client.user.subscription.get()).characterCount;
+/** True when an .ogg or .mp3 for `id` already exists, so reruns skip it. */
 const has = (id) =>
   existsSync(`${OUT}/${id}.ogg`) || existsSync(`${OUT}/${id}.mp3`);
 
@@ -111,10 +114,12 @@ function save(id, bytes, kbps) {
   console.log(`${id}: Opus unavailable; saved MP3`);
 }
 
+/** Collects an SDK audio stream into a Buffer. */
 const bytesOf = async (stream) =>
   Buffer.from(await new Response(stream).arrayBuffer());
 
 const start = await credits();
+// Budget guard: credits are reserved before each call, so a run never exceeds BUDGET.
 let reserved = 0;
 const reserve = (amount) => {
   if (reserved + amount > BUDGET) throw new Error("Credit budget exhausted");

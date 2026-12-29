@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Runs every free opencode model on four small tasks; scores code/bugfix by node --test.
-cd /tmp/oc-bench
+# The directory is overridable so a test can point it at one that does not exist.
+# Without the exit, a failed cd would run the relative rm -rf and cp below in
+# whatever directory the script was started from.
+set -u
+cd "${OC_BENCH_DIR:-/tmp/oc-bench}" || exit 1
 MODELS="glm-5.3-flash-free deepseek-v4.1-flash-free mimo-v2.6-flash-free flint-40b-free beam-free nemotron-3.5-lightning-free nemotron-3.5-super-vl-free nemotron-3-ultra-free big-pickle"
 P_CODE="Implement formatDuration in duration.ts so that duration.test.ts passes. Run: node --experimental-strip-types --test duration.test.ts . Only edit duration.ts. Reply with one line: DONE or FAILED."
 P_BUG="inventory.test.ts fails. Find and fix the bug in inventory.ts (do not change the test). Run: node --experimental-strip-types --test inventory.test.ts . Reply with one sentence naming the bug, then DONE or FAILED."

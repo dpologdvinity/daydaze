@@ -13,6 +13,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def material(name, color, metallic, roughness):
+    """Principled material with the given linear color, metallic and roughness."""
     result = bpy.data.materials.new(name)
     result.diffuse_color = (*color, 1)
     result.use_nodes = True
@@ -28,6 +29,7 @@ metal = material("Painted steel", (0.13, 0.15, 0.16), 0.4, 0.62)
 
 
 def box(name, location, dimensions, surface, bevel):
+    """Add a beveled box of the given dimensions in meters with a surface material."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=location)
     obj = bpy.context.object
     obj.name = name

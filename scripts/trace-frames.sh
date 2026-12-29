@@ -11,6 +11,7 @@
 # carrying data-* attributes, and prints the image paths for Read.
 set -euo pipefail
 
+# Prints the one-line usage to stderr.
 usage() {
   cat >&2 <<'EOF'
 Usage: scripts/trace-frames.sh <run-id|trace.zip> [test-title-grep]
@@ -60,6 +61,8 @@ else
   exit 1
 fi
 
+# Unzips one trace's screencast frames, lists them with offsets, copies the first,
+# middle and last three (all when 9 or fewer) as JPEGs and prints its error-context data-* lines.
 process_trace() {
   local trace_zip=$1
   local trace_dir title dest unzip_dir err_ctx

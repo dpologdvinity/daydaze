@@ -17,6 +17,7 @@ import ref_match as rm  # noqa: E402
 
 
 def main() -> None:
+    """Flip the photo toe-to-+X, save it and its silhouette mask, and print the mask's bounding box."""
     args = sys.argv[sys.argv.index("--") + 1 :]
     src, out = Path(args[0]), Path(args[1])
     thresh = float(args[2]) if len(args) > 2 else None

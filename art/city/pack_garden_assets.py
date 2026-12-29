@@ -19,9 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMON = Path(subprocess.check_output(
     ["git", "rev-parse", "--git-common-dir"], cwd=ROOT, text=True
 ).strip())
+# Owner downloads live in the main checkout's local-assets (git-ignored); the git common dir finds it from any worktree.
 SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/game/curated-world/gardens/sketchfab"
 VINE_SOURCE = (ROOT / COMMON).resolve().parent / "local-assets/downloads/game/curated-world/gardens/quaternius/medieval_village"
+# Compact runtime GLBs ship here.
 DEST = ROOT / "public/models/garden"
+# Source folder -> (output name, license id that its license.txt must contain).
 MODELS = {
     "pergola_ivy_arch": ("ivy-arch", "CC-BY-4.0"),
     "rose_arch": ("rose-arch", "CC-BY-4.0"),
@@ -29,6 +32,7 @@ MODELS = {
     "hanging_planter": ("hanging-planter", "CC-BY-4.0"),
     "wisteria_flowers": ("wisteria", "CC-BY-4.0"),
 }
+# Quaternius Medieval Village vine props -> output names.
 VINES = {
     "Prop_Vine1": "ivy",
     "Prop_Vine2": "ivy-2",
@@ -120,6 +124,7 @@ def bleed_rgba_png(path: Path) -> None:
 
 
 def gltf_transform_cmd() -> list[str]:
+    """gltf-transform command pinned to 4.5.1: the installed CLI if it matches, else npx."""
     cli = shutil.which("gltf-transform")
     if cli and subprocess.check_output([cli, "--version"], text=True).strip() == "4.5.1":
         return [cli]
@@ -127,6 +132,7 @@ def gltf_transform_cmd() -> list[str]:
 
 
 def main():
+    """Optimize each garden download into the compact runtime GLBs and record provenance."""
     cmd = gltf_transform_cmd()
     if subprocess.check_output([*cmd, "--version"], text=True).strip() != "4.5.1":
         raise RuntimeError("Install @gltf-transform/cli 4.5.1 before running")

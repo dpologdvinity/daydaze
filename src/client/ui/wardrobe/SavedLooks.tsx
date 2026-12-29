@@ -12,6 +12,10 @@ import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import { unlockedLook } from "../../../game/economy/shop.ts";
 import { playWardrobeEquip, playWardrobeSave } from "./wardrobeAudio.ts";
 
+// Save/load/delete UI over `closet.looks` (capped at MAX_LOOKS, names at
+// MAX_NAME chars). Saving an existing name replaces it. Loading re-runs the
+// look through `unlockedLook` so garments the player no longer owns in
+// `wardrobe` are dropped. `note` is the polite status line after each action.
 export function SavedLooks({
   closet,
   setCloset,
@@ -47,10 +51,12 @@ export function SavedLooks({
         className="row"
         onSubmit={(event) => {
           event.preventDefault();
+          const trimmed = name.trim();
+          const existed = looks.some((saved) => saved.name === trimmed);
           const next = saveLook(closet, name, look, body, swim);
           if (next === closet) {
             setNote(
-              name.trim() === ""
+              trimmed === ""
                 ? "Give the look a name first."
                 : `You can keep ${MAX_LOOKS} looks. Delete one or reuse a name to replace it.`,
             );
@@ -58,7 +64,11 @@ export function SavedLooks({
           }
           setCloset(next);
           setName("");
-          setNote(`Look “${name.trim()}” added to your saved looks.`);
+          setNote(
+            existed
+              ? `Look “${trimmed}” replaced in your saved looks.`
+              : `Look “${trimmed}” added to your saved looks.`,
+          );
           playWardrobeSave();
         }}
       >

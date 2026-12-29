@@ -4,6 +4,8 @@ Transparent 2D trait images for the layered 2D doll, one PNG per option, registe
 
 ## Subfolders
 
+Each folder below, and [`glam/`](glam/README.md), has its own README; [`transparent/`](transparent/README.md) indexes them.
+
 | Folder | Contents |
 | --- | --- |
 | `transparent/bangs/` | Bangs |

@@ -15,7 +15,7 @@ Pipeline (Blender 5.3, Z up, origin at the trunk base, front -Y):
                   to ~3.5k tris with optimize_model.optimize_to_budget (keep_work), save work.blend.
   stage assemble  per leaf variant (summer, turning, autumn): recolor + edge-bleed the leaf atlases,
                   rebuild the card materials (alpha MASK 0.5, double sided), join the cards (2 draw calls),
-                  LOD0 = trunk + all cards; LOD1 = decimated trunk + every 9th card grown 2.3x.
+                  LOD0 = trunk + all cards; LOD1 = decimated trunk + every 10th card grown 2.3x.
                   Writes <out>/oak_<variant>_lod{0,1}.glb (raw, unoptimized) through export_pipeline.
   ship.py         optimize the GLBs, run qa_glb, render, appearance report (separate Blender run).
 
@@ -46,17 +46,19 @@ from export_pipeline import export_glb  # noqa: E402
 TARGET_H = 10.0  # m: a mature oak is 8 to 15 m
 TRUNK_TRIS = 6000  # scan reaches 3.4k at IoU 0.80 and 7.3k at 0.855; 6k keeps LOD0 near 14k with the 8k cards
 TRUNK_FINAL_TRIS = 6000  # a second collapse pass on the baked low only runs when it is above this (UVs ride along)
-LOD1_KEEP = 10  # LOD1 keeps every 9th card
+LOD1_KEEP = 10  # LOD1 keeps every 10th card
 LOD1_GROW = 2.3  # ... and scales it about its own center so the crown still reads full
 LOD1_TRUNK_TRIS = 500
 LOD1_TRUNK_ZMAX = 4.0  # m: faces above this are dropped from the far trunk
 ALPHA_CUT = 0.5
+# Leaf color variants built from the one source atlas pair.
 VARIANTS = ("summer", "turning", "autumn")
 CARD_MATS = ("Material.001", "Material.002")  # the two leaf atlases of the source
 TRUNK_MAT = "Material_0"
 
 
 def _arg(i: int, default: str) -> str:
+    """Positional command-line argument after `--`, else default."""
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     return argv[i] if len(argv) > i else default
 
@@ -192,6 +194,7 @@ def _sources(mat_name: str) -> Any:
 
 
 def _cards_by_mat() -> dict[str, list[Any]]:
+    """Leaf-card objects grouped by atlas material name, sorted for repeatable output."""
     out: dict[str, list[Any]] = {m: [] for m in CARD_MATS}
     for o in bpy.data.objects:
         if o.type == "MESH" and o.name != "oak_trunk_low" and "atlas" in o:

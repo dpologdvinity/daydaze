@@ -46,16 +46,19 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def ok(msg: str) -> None:
+    """Print one PASS line."""
     print("PASS", msg, flush=True)
 
 
 def glb_json(path: str) -> dict:
+    """Parse the JSON chunk of a GLB."""
     b = open(path, "rb").read()
     n = struct.unpack_from("<I", b, 12)[0]
     return json.loads(b[20 : 20 + n])
 
 
 def sphere(name: str, radius: float, seg: int, rings: int, loc: tuple[float, float, float] = (0, 0, 0)) -> bpy.types.Object:
+    """UV sphere named and mesh-named `name` at `loc`."""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, radius=radius, location=loc)
     o = bpy.context.active_object
     o.name = name
@@ -138,6 +141,7 @@ real_voxel = om._voxel
 
 
 def slow_voxel(obj: object, size: float) -> None:
+    """Stand-in for optimize_model._voxel that sleeps first so the candidate deadline fires."""
     time.sleep(0.05)
     real_voxel(obj, size)
 
@@ -241,6 +245,7 @@ assert src_tris["arm"] <= 100 and src_tris["base"] > 5000
 
 
 def silhouettes(meshes: list[bpy.types.Object], bbox: tuple[object, object]) -> list[np.ndarray]:
+    """Side and end silhouettes of `meshes`, framed on a fixed bbox so two models are comparable."""
     lo, hi = bbox
     ctr, diag = (lo + hi) / 2, (hi - lo).length
     res_px = 256
@@ -253,6 +258,7 @@ def silhouettes(meshes: list[bpy.types.Object], bbox: tuple[object, object]) -> 
 
 
 def pose(spec: tuple[tuple[str, float], ...]) -> None:
+    """Rotate the named objects about X by the given degrees (Euler mode) and refresh the depsgraph."""
     for nm, deg in spec:
         o = bpy.data.objects[nm]
         o.rotation_mode = "XYZ"  # the glTF importer leaves nodes in quaternion mode (rest rotation here is identity)
@@ -261,6 +267,7 @@ def pose(spec: tuple[tuple[str, float], ...]) -> None:
 
 
 def iou(a: np.ndarray, b: np.ndarray) -> float:
+    """Intersection over union of two boolean masks."""
     return float((a & b).sum() / max((a | b).sum(), 1))
 
 
@@ -338,6 +345,7 @@ seen: dict[str, tuple[int, ...]] = {}
 
 
 def edit(maps: dict[str, np.ndarray]) -> None:
+    """edit_maps hook: record the map shapes it is given and force roughness to 0.2 in the ORM."""
     seen.update({k: tuple(v.shape) for k, v in maps.items()})
     maps["orm"][..., 1] = 0.2  # roughness
 
@@ -364,6 +372,7 @@ sc = bpy.context.scene
 
 
 def bg_strength(w: bpy.types.World) -> float:
+    """World Background strength of a lookdev world."""
     return float(next(n for n in w.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value)
 
 
@@ -405,6 +414,7 @@ def stale_prepare(*a, **kw):  # arm a tiny limit right before the kept-group sta
 
 om._prepare = stale_prepare
 try:
+    """Wrap _prepare and then arm a tiny watchdog limit, simulating a deadline left over from an earlier call."""
     om._WD.start("stale-entry", 0.001)
     time.sleep(0.02)
     res = om.optimize_to_budget([kg, kglass], budget="small", out_dir=os.path.join(OUT, "kept"), name="kept", atlas=128, max_tris=600,
@@ -474,6 +484,7 @@ meshes_before = {m.name for m in bpy.data.meshes}
 
 
 def flaky(obj, target, method, *a, **kw):
+    """Stand-in for reduce_mesh that fails every method except collapse."""
     if method != "collapse":
         raise RuntimeError("forced candidate failure")
     return orig_reduce(obj, target, method, *a, **kw)

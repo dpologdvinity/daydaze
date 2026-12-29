@@ -280,6 +280,7 @@ function catalogPages(): Furniture[][] {
   return pages;
 }
 
+/** A furniture placement at grid cell (c, r) with an optional variant and rotation. */
 const at = (
   id: Furniture["id"],
   c: number,
@@ -444,6 +445,12 @@ function homeShot(
   };
 }
 
+/** Most frames a screencast strip keeps. */
+const FRAMES = 48;
+/** Frames an actionStrip waits for before it may stop (fewer if it keeps less). */
+const MIN_STRIP_FRAMES = 8;
+/** The longest an actionStrip records while it waits for those frames. */
+const MAX_STRIP_SECONDS = 180;
 /**
  * A frame strip of the player walking in a style on the full-body camera:
  * a click on the street beside her is a short trip, a held key a long one
@@ -452,11 +459,6 @@ function homeShot(
  * ground covered by each frame, so a stroll, the jog and planted feet can be
  * judged by eye.
  */
-const FRAMES = 48;
-/** Frames an actionStrip waits for before it may stop (fewer if it keeps less). */
-const MIN_STRIP_FRAMES = 8;
-/** The longest an actionStrip records while it waits for those frames. */
-const MAX_STRIP_SECONDS = 180;
 function walkStrip(
   name: string,
   gait: string,
@@ -1069,6 +1071,7 @@ const CHAT = CHAT_GROUPS[0] ?? { at: [22, 10.4] as const };
 
 /** The lineup page's hair colors, a spread from near-black to dyed. */
 const HAIR_COLORS = "1b1014,4a2a1c,b77a3e,f1d78f,ff4fb3,7b4dff";
+/** The same spread for the men's lineups. */
 const MEN_COLORS = "1b1014,4a2a1c,b77a3e,1b1014,4a2a1c,c0c0c8";
 /** Three mixed looks for the wardrobe shots (lineup.tsx's `wears`): a
  * corset over cargos with a puffer, a tee and pleated mini over tights, a
@@ -1083,10 +1086,12 @@ const WEAR_MIX = [
  * roomy top, which its under_outer key presses in (doll_outfits.py layer). */
 const REVIEW_COLORS = ["ff2f9a", "e8e2ff", "3a5a8a"];
 const UNDER_JACKETS = ["peasant-blouse", "zip-hoodie", "lace-up-blouse"];
+/** Splits a list into groups of three, one group per lineup shot. */
 const inThrees = <T>(list: readonly T[]): T[][] =>
   Array.from({ length: Math.ceil(list.length / 3) }, (_, i) =>
     list.slice(i * 3, i * 3 + 3),
   );
+// Wear strings (lineup.tsx syntax `id~hex.id~hex`) for the garment review shots, three dolls each.
 const TOP_WEARS = inThrees(
   GARMENTS.filter((g) => g.slot === "top" && g.from === null),
 ).map((group) =>
@@ -1161,6 +1166,9 @@ function sceneStats(raw: string): { calls: number; tris: number } {
   return { calls: 0, tris: 0 };
 }
 
+/** The shot registry: one entry per named shot (the tokens `shot-plan.ts` and PR shot
+ * requests refer to). Entries are plain objects or built by the helpers above
+ * (strips, sheets, lineup shots). The runner at the bottom of this file drives them. */
 const SHOTS: {
   name: string;
   query: string;
@@ -6518,8 +6526,10 @@ const SHOTS: {
   ),
 ];
 
+/** Names of every registered shot, for token validation. */
 const registry = new Set(SHOTS.map((s) => s.name));
 const isRegistered = (n: string) => registry.has(n);
+/** Room folders that group venues by kind (same list as pr-shots.ts). */
 const ROOM_DOMAINS = new Set([
   "shops",
   "nightlife",
@@ -6529,6 +6539,7 @@ const ROOM_DOMAINS = new Set([
   "civic",
 ]);
 
+/** Folder and single-component names under src/client/rooms/, flattening the domain folders. */
 function roomShotEntries(dir: string): string[] {
   const entries: string[] = [];
   for (const d of readdirSync(dir, { withFileTypes: true })) {
@@ -6636,8 +6647,7 @@ if (process.argv[2] === "--list-spots") {
         const still = shot.live ? "" : "&still=1";
         // the low tier unless the shot picks its own (quality=high)
         const tier = shot.query.includes("quality=") ? "" : "quality=low";
-        // the lineup page renders its still frames on its own: no tier flag
-        // Keep city captures repeatable across calendar days.
+        // Keep city captures repeatable across calendar days: pin the weather.
         const params = new URLSearchParams(shot.query);
         // (a held storm event brings its own weather, so it is left unpinned)
         const weather =
@@ -6646,6 +6656,7 @@ if (process.argv[2] === "--list-spots") {
           !params.has("storm")
             ? "&weather=clear"
             : "";
+        // the lineup page renders its still frames on its own: no tier flag
         const url = shot.lineup
           ? `${BASE}/src/client/avatar/lineup.html?human=1&still=1&${shot.query}`
           : `${BASE}/?${tier}${still}&${shot.query}${weather}`;
