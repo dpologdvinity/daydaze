@@ -4,6 +4,7 @@ import { Html } from "@react-three/drei";
 import { serviceIsOpen, useServiceStatus } from "../weather/daylight.ts";
 import { setLoop } from "../../../audio/soundFiles.ts";
 import { marketAudioLevels } from "../../../audio/streetAudio.ts";
+import { createMarketPrepPlayer } from "../../../audio/streetFoodSound.ts";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -312,9 +313,11 @@ export function NightMarket({ player }: { player: Player }) {
   const lanternGeom = useMemo(() => lanternGeometry(), []);
   const puffGeom = useMemo(() => new THREE.SphereGeometry(0.3, 8, 6), []);
   useEffect(() => {
+    const prep = createMarketPrepPlayer();
     const timer = window.setInterval(() => {
       const px = player.pos.x;
       const pz = player.pos.z;
+      const open = serviceIsOpen("night-market");
       let stoveDistance = Infinity;
       for (const stall of STEAMERS)
         stoveDistance = Math.min(
@@ -322,15 +325,17 @@ export function NightMarket({ player }: { player: Player }) {
           Math.hypot(px - stall.at[0], pz - stall.at[1]),
         );
       const levels = marketAudioLevels(
-        serviceIsOpen("night-market"),
+        open,
         Math.hypot(px - MARKET_CENTER[0], pz - MARKET_CENTER[1]),
         stoveDistance,
       );
       setLoop("night-market-crowd", levels.crowd);
       setLoop("night-market-sizzle", levels.sizzle);
+      prep.update([px, pz], performance.now() / 1000, open);
     }, 250);
     return () => {
       window.clearInterval(timer);
+      prep.stop();
       setLoop("night-market-crowd", 0);
       setLoop("night-market-sizzle", 0);
     };

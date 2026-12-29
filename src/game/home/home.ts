@@ -1,6 +1,11 @@
 // The apartment save: the lock and the placed furniture. Doors start locked.
 import { cleanAquascape, type Aquascape } from "./aquascape.ts";
 import { validateFurniture, type Furniture } from "./decor.ts";
+import {
+  copySharedBouquet,
+  validateBouquet,
+  type Bouquet,
+} from "../venues/dining/florist.ts";
 import { isRecord } from "../core/typed.ts";
 
 // The apartment save. Doors start locked; the owner opens them to invite
@@ -12,6 +17,8 @@ export type HomeSave = {
   guests: "look" | "use";
   furniture: Furniture[];
   aquascape?: Aquascape;
+  /** The arrangement the owner has chosen to show to visitors. */
+  sharedBouquet?: Bouquet;
 };
 
 export const DEFAULT_HOME: HomeSave = {
@@ -43,5 +50,19 @@ export function validateHome(value: unknown): HomeSave {
       guests === "look" || guests === "use" ? guests : DEFAULT_HOME.guests,
     furniture: validateFurniture(furniture),
     ...(aquascape ? { aquascape } : {}),
+    ...(validateBouquet(value.sharedBouquet)
+      ? { sharedBouquet: copySharedBouquet(value.sharedBouquet) }
+      : {}),
   };
+}
+
+/** Keep a local bouquet private until its owner explicitly puts it on display. */
+export function shareBouquet(
+  home: HomeSave,
+  bouquet: Bouquet | null,
+): HomeSave {
+  if (bouquet) return { ...home, sharedBouquet: copySharedBouquet(bouquet) };
+  const privateHome = { ...home };
+  delete privateHome.sharedBouquet;
+  return privateHome;
 }

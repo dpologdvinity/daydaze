@@ -83,6 +83,8 @@ export type OneShotId =
   | "booth-shutter"
   | "bowling-roll"
   | "bowling-pins"
+  | "wardrobe-equip"
+  | "wardrobe-save"
   | "elephant"
   | "lion"
   | "flamingos"

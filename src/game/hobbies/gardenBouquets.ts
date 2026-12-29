@@ -136,7 +136,7 @@ export function arrangeGardenBouquet<
   }
   return {
     ...save,
-    garden: { ...save.garden, produce },
+    garden: { ...save.garden, produce, arrangedBouquet: true },
     bouquet: { ...bouquet, stems: [...bouquet.stems] },
   };
 }

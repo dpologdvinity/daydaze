@@ -523,6 +523,32 @@ test("home aquarium options cross the client and server packet boundary", () => 
   );
 });
 
+test("apartment visitors receive only the shared bouquet fields", () => {
+  const sharedBouquet = {
+    stems: ["rose", "daisy", "basil"],
+    ribbon: "pink",
+    wrap: "kraft",
+    vaseStyle: "glass",
+  };
+  const home = { locked: false, guests: "look", furniture: [], sharedBouquet };
+  assert.deepEqual(decodeClientMessage({ type: "home", home }), {
+    type: "home",
+    home,
+  });
+  const response = { type: "home", roomId: "apartment", home };
+  assert.deepEqual(decodeServerMessage(response), response);
+  assert.equal(
+    decodeClientMessage({
+      type: "home",
+      home: {
+        ...home,
+        sharedBouquet: { ...sharedBouquet, stems: ["invalid"] },
+      },
+    }),
+    null,
+  );
+});
+
 test("walk, vote, tally and verdict messages round-trip and reject invalid fields", () => {
   const validClients: ClientMessage[] = [
     { type: "walk", on: true },
