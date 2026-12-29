@@ -19,6 +19,15 @@ import { award } from "../../ui/state/prizeDesk.ts";
 import { clockOut, shiftDesk } from "../../ui/state/shiftDesk.ts";
 import { createStore } from "./store.ts";
 
+/** Optional lifecycle hooks (for example, station sound cues). */
+export type OrderEvents = {
+  onStart?: () => void;
+  onAdd?: (ingredientId: string) => void;
+  onEmpty?: () => void;
+  onServe?: (result: { right: boolean; over: boolean }) => void;
+  onLeave?: () => void;
+};
+
 /** A shift at an order station (the espresso bar, the boba bar): tickets one
  * at a time, the clock on each for the tip, a prize at the end (and, at a
  * workplace, a wage). */
@@ -27,6 +36,7 @@ export function createOrderSession(
   prize: PrizeGame,
   service: ServiceId | null = null,
   admitted: (seed: number) => boolean = () => false,
+  events?: OrderEvents,
 ) {
   const OFF: {
     on: boolean;
@@ -58,17 +68,31 @@ export function createOrderSession(
         since: now,
         last: null,
       });
+      events?.onStart?.();
     },
-    leave: () => store.set(OFF),
-    add: (what: string) => update(pour(station, store.get().shift, what)),
-    empty: () => update(dump(store.get().shift)),
+    leave: () => {
+      store.set(OFF);
+      events?.onLeave?.();
+    },
+    add: (what: string) => {
+      const before = store.get().shift;
+      const next = pour(station, before, what);
+      update(next);
+      if (next !== before) events?.onAdd?.(what);
+    },
+    empty: () => {
+      update(dump(store.get().shift));
+      events?.onEmpty?.();
+    },
     handOver(now: number) {
       const s = store.get();
       if (!s.on || shiftOver(s.shift)) return;
       const name = ticket(station, s.shift.seed, s.shift.served).name;
       const r = serve(station, s.shift, (now - s.since) / 1000);
+      const over = shiftOver(r.shift);
       store.set({ ...s, shift: r.shift, since: now, last: { name, ...r } });
-      if (!shiftOver(r.shift)) return;
+      events?.onServe?.({ right: r.right, over });
+      if (!over) return;
       award(prize, score(r.shift));
       if (isJob(prize))
         clockOut(prize, { right: r.shift.right, tips: r.shift.tips });

@@ -1,6 +1,6 @@
 # Asset credits
 
-Sources for third-party assets shipped in Daydaze. Game music is procedural; ambience, sound effects and two music beds are generated audio.
+Sources for third-party assets shipped in Daydaze. Daydaze uses procedural and recorded music, ambience, and sound effects.
 Mixamo animations (Adobe), used under Mixamo's terms.
 
 To add an asset, append a row under the appropriate group and a matching entry
@@ -1214,6 +1214,12 @@ The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is ad
 | Small lighter - 03.03.2016, omni-directional lavalier microphone 12.wav                    | cabled_mess           | CC0 1.0                             | https://freesound.org/people/cabled_mess/sounds/339065/           | 18+ weed: lighter flick.                                                                                    |
 | Inhale.wav                                                                                 | guitargeorge-2        | CC0 1.0                             | https://freesound.org/people/guitargeorge-2/sounds/608216/        | 18+ weed: vape puff.                                                                                        |
 | candy wrapper crinkle A.wav                                                                | volivieri             | CC-BY 4.0                           | https://freesound.org/people/volivieri/sounds/37166/              | 18+ weed: edible wrapper.                                                                                   |
+| Calm.mp3                                                                                   | wi-photos             | CC0 1.0                             | https://freesound.org/people/wi-photos/sounds/504987/             | Aquarium background music.                                                                                  |
+| Peaceful Piano Loop                                                                        | archtects             | CC0 1.0                             | https://freesound.org/people/archtects/sounds/577461/             | Bookshop background music.                                                                                  |
+| 8-bit Brisk Music Loop.wav                                                                 | EVRetro               | CC0 1.0                             | https://freesound.org/people/EVRetro/sounds/583613/               | Boardwalk Arcade background music.                                                                          |
+| 85 BPM Lofi Melody Loop.wav                                                                | holizna               | CC0 1.0                             | https://freesound.org/people/holizna/sounds/621176/               | Starlight Galleria background music.                                                                        |
+| Lounge Piano Loop                                                                          | NearTheAtmoshphere    | CC0 1.0                             | https://freesound.org/people/NearTheAtmoshphere/sounds/704972/    | Skydeck background music.                                                                                   |
+| Synthwave music loop                                                                       | Abstact_Wave          | CC0 1.0                             | https://freesound.org/people/Abstact_Wave/sounds/750761/          | Speedway background music.                                                                                  |
 | ElevenLabs-generated sounds                                                                | ElevenLabs            | Per ElevenLabs terms for paid plans | https://elevenlabs.io/terms-of-use                                | Generated for Daydaze: ambience, sound effects and two music beds.                                          |
 | dig.wav                                                                                    | zepurple              | CC0 1.0                             | https://freesound.org/people/zepurple/sounds/540264/              | Planting in the garden, farm and apartment grow station; trimmed and level adjusted.                        |
 | Elm Cir 5_1.3MOISES M WATERING SOIL_3.wav                                                  | moma18                | CC0 1.0                             | https://freesound.org/people/moma18/sounds/540008/                | Watering in the garden, farm and apartment grow station; trimmed and faded.                                 |
@@ -1284,6 +1290,7 @@ The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is ad
 | Paper Folding 01                                                                           | Anthousai             | CC0 1.0                             | https://freesound.org/people/Anthousai/sounds/398896/             | Folding paper crafts.                                                                                       |
 | Plants or Straw, Hay, Dried Cereals                                                        | Vrymaa                | CC0 1.0                             | https://freesound.org/people/Vrymaa/sounds/734643/                | Assembling straw and flower crafts.                                                                         |
 | Tea Pot Set Down                                                                           | TheHiraHira           | CC0 1.0                             | https://freesound.org/people/TheHiraHira/sounds/460243/           | Setting down a finished ceramic keepsake.                                                                   |
+| Glass_Clink.aif                                                                            | kbnevel               | CC0 1.0                             | https://freesound.org/people/kbnevel/sounds/119839/               | Espresso Lab cup clink when garnishing or returning a wrong order. Trimmed and encoded to mono Opus.        |
 | Tap Water 1                                                                                | OwlStorm              | CC0 1.0                             | https://freesound.org/people/OwlStorm/sounds/212177/              | Washing ingredients.                                                                                        |
 | Beginner Chopping Vegetables on a Cutting Board                                            | megahope              | CC0 1.0                             | https://freesound.org/people/megahope/sounds/829282/              | Chopping ingredients at home and in the Kamayan Hall cook-off.                                              |
 | Mixing                                                                                     | artur_mb              | CC0 1.0                             | https://freesound.org/people/artur_mb/sounds/671469/              | Mixing ingredients.                                                                                         |
@@ -1317,6 +1324,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Water Footsteps                                       | EminYILDIRIM       | CC-BY 3.0 | https://freesound.org/people/EminYILDIRIM/sounds/608663/            | Original water recording in the footsteps pack.                  |
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
+
+### City weather recordings
+
+`399685__tarasyoung__summer-rain-on-quiet-city-street.wav` is archived in `original-assets/audio/city/`.
+
+| Title                            | Author        | License | URL                                                       | Used for                                                                                                    |
+| -------------------------------- | ------------- | ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Summer Rain on Quiet City Street | tarasyoung    | CC0 1.0 | https://freesound.org/people/tarasyoung/sounds/399685/    | Looping city rain bed (`city-rain.ogg`). Trimmed, filtered, crossfaded, and level-adjusted to mono Opus.    |
+| THUNDERSTORM & RAIN              | SamuelGremaud | CC0 1.0 | https://freesound.org/people/SamuelGremaud/sounds/429189/ | Distant and close storm thunder (`storm-thunder-a.ogg`, `storm-thunder-b.ogg`). Trimmed to mono Opus clips. |
 
 ### Waterfront recordings
 
