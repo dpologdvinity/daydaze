@@ -36,6 +36,8 @@ function strip(x0: number, z0: number, x1: number, z1: number) {
   return g;
 }
 
+// The grass ring around CITY_LAND as three merged strips (north, west, east;
+// the south edge is the sea), one draw call.
 export function Outskirts(): JSX.Element {
   const { x0, x1, z0, z1 } = CITY_LAND;
   const geometry = useMemo(() => {

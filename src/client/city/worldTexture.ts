@@ -26,15 +26,20 @@ const lean = (() => {
   }
 })();
 
+// 1x1 stand-ins: (128,128,255) is a flat tangent-space normal; white
+// roughness leaves the material's own roughness value in charge.
 const FLAT_NORMAL = new Uint8Array([128, 128, 255, 255]);
 const FULL_ROUGH = new Uint8Array([255, 255, 255, 255]);
 
+// A 1x1 texture of one RGBA pixel, used where the real map is skipped.
 function standIn(pixel: Uint8Array) {
   const t = new THREE.DataTexture(pixel, 1, 1);
   t.needsUpdate = true;
   return t;
 }
 
+// Loads one tiling map (repeat wrap, 8x anisotropy); `srgb` marks color maps,
+// `full` loads a linear map even in lean mode, `onLoad` fires when it arrives.
 function tex(path: string, srgb: boolean, full = false, onLoad?: () => void) {
   const t =
     lean && !srgb && !full
@@ -72,6 +77,11 @@ export function groundOcclusion(id: string, onLoad?: () => void) {
   return tex(`/textures/${id}/ao.jpg`, false, true, onLoad);
 }
 
+/**
+ * Patches `material` so its color, normal and roughness maps sample by world
+ * position (x, z) at `scale` repeats per meter instead of by mesh UV. The
+ * previous `onBeforeCompile` still runs first, so patches stack.
+ */
 export function worldMapped<M extends THREE.MeshStandardMaterial>(
   material: M,
   scale: number,

@@ -1,4 +1,5 @@
-// What a weekly night does to its room while it's on (src/game/events/events.ts):
+// What a weekly night does to its room while it's on
+// (src/game/events/events.ts):
 // the room's light takes on the night's color, and its decor fills the air:
 // glow sticks bobbing, confetti and petals falling, hearts and balloons
 // rising, stars twinkling overhead, lanterns, embers and fog drifting, a row
@@ -48,6 +49,7 @@ type Look = {
   twinkle: number;
 };
 
+/** Particle colors (sRGB hex) for the night decor that has no tint of its own. */
 const NEON = ["#ff4fd8", "#4fe3ff", "#c3ff3d", "#ffd84f", "#9b5cff"];
 const LOOKS: Record<
   Exclude<Decor, "spotlights" | "bunting" | "stars">,

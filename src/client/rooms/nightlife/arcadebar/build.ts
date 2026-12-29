@@ -34,6 +34,10 @@ import { poster } from "../../shared/details.ts";
 import { hdr } from "../../shared/materials.ts";
 
 export const HEIGHT = 3.4;
+/**
+ * Inner faces in meters: side walls at x = ±X, back wall at z = BACK, open
+ * front at z = FRONT.
+ */
 const X = 6.1;
 const BACK = -5.9;
 const FRONT = 6;

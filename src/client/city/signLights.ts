@@ -3,7 +3,12 @@
 
 import { LIGHT_INTENSITY } from "../../game/city/tuning.ts";
 
-/** Updates each mounted sign light from `signs[i]` presence, not prior intensity. */
+/**
+ * Updates each mounted sign light from `signs[i]` presence, not prior intensity.
+ * `litNeon` (0..1) is how lit the neon is now; `power` (0..1) is a separate
+ * multiplier (e.g. a blackout). `lightBase` receives the unscaled intensity so
+ * callers can reapply flicker or other modulation later.
+ */
 export function updateSignLights(
   lights: readonly ({ intensity: number } | null)[],
   signs: readonly ({ color: string } | undefined)[],

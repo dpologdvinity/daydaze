@@ -12,7 +12,15 @@ import type {
 import { createStore } from "../../rooms/shared/store.ts";
 import { cityHour } from "../weather/daylight.ts";
 
+/**
+ * idle, the cab driving up (arriving), the map open (choosing), or the ride
+ * itself.
+ */
 export type TaxiPhase = "idle" | "arriving" | "choosing" | "riding";
+/**
+ * A request from the dock buttons or the map: hail, cancel, skip the ride, or
+ * go to a spawn; null when none.
+ */
 export type TaxiRequest =
   | "hail"
   | "cancel"
@@ -41,6 +49,7 @@ const IDLE: TaxiState = {
   request: null,
 };
 
+/** The taxi ride store. TaxiRide writes the phase; the panels file requests. */
 export const taxiRide = createStore<TaxiState>(IDLE);
 /** The cab on the street, a traffic car (Traffic.tsx adds it to the sim and
  * draws it; TaxiRide steers it). Null when no taxi is out. */
@@ -48,7 +57,9 @@ export const taxiCab: { car: TrafficCar | null } = { car: null };
 /** Back to nothing happening (the scene unmounted). */
 export const resetTaxiRide = () => taxiRide.set(IDLE);
 
+/** The driver's recently used lines, so pickLine avoids repeats. */
 let recent: readonly string[] = [];
+/** Window timeout id that clears the driver's line. */
 let timer = 0;
 /** The driver says something for `situation`; the line clears after a while.
  * The line banks load lazily, so a failed load just means a quiet driver. */

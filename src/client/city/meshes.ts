@@ -31,6 +31,7 @@ const GLOW: ReadonlySet<Kind> = new Set<Kind>([
   "arch",
   "bulb",
 ]);
+// How much brighter (HDR multiplier) glow kinds are drawn, so they bloom.
 const GLOW_SCALE = 2.5;
 
 // Kinds drawn as one merged mesh, rebuilt on each reload (bake.ts), rather
@@ -45,6 +46,7 @@ const GLOW_SCALE = 2.5;
 // from the wall and stay clickable as walk targets (baked meshes skip
 // raycasts).
 type Baked = Exclude<Shared, FacadeKind>;
+// Runtime lookup of the baked kinds (see the comment above).
 const BAKED: ReadonlySet<Kind> = new Set<Baked>([
   "lane",
   "band",
@@ -70,6 +72,8 @@ const BAKED: ReadonlySet<Kind> = new Set<Baked>([
 // owns the atlas its names are drawn on.
 type Shared = Exclude<Kind, "label">;
 
+// Unit shapes: instance matrices scale and place them. Low segment counts
+// keep the city's triangle budget.
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 // walls, trim and signs never show their undersides: BoxGeometry's faces run
 // +x, -x, +y, -y, +z, -z (six indices each), so drop the -y face (ten triangles)
@@ -90,6 +94,7 @@ const MARK = new THREE.PlaneGeometry(1, 1)
 const SPHERE = new THREE.SphereGeometry(0.5, 10, 8);
 // string-light bulbs and headlights: a low round blob (20 triangles), not a cube
 const BULB = new THREE.IcosahedronGeometry(0.5, 0);
+// flat sheet (puddles) and a coarse blob for steam puffs
 const PLANE = new THREE.PlaneGeometry(1, 1);
 const PUFF = new THREE.SphereGeometry(0.5, 6, 4);
 // tree crowns: a couple of hundred in view, so a lighter sphere than SPHERE
@@ -210,6 +215,8 @@ const GEOMETRY: Record<Shared, THREE.BufferGeometry> = {
   steam: PUFF,
 };
 
+// Facade kinds have their own materials (facades.ts), so they are skipped
+// wherever this file builds materials or flags vertex colors.
 const FACADES: ReadonlySet<Kind> = new Set(FACADE_KINDS);
 const isFacade = (kind: Kind): kind is FacadeKind => FACADES.has(kind);
 
@@ -416,8 +423,11 @@ const MATERIAL: Record<Exclude<Shared, FacadeKind>, THREE.Material> = {
 for (const kind of BAKED)
   if (kind !== "label" && !isFacade(kind)) MATERIAL[kind].vertexColors = true;
 
+/** One instanced mesh per plan `Kind`, as built by `createKindMeshes`. */
 export type KindMeshes = Record<Kind, THREE.InstancedMesh>;
 
+// An empty (count 0) instanced mesh with room for `capacity` pieces, whose
+// matrices are rewritten on each streaming reload (hence dynamic usage).
 function instanced(
   geometry: THREE.BufferGeometry,
   material: THREE.Material,
@@ -511,6 +521,7 @@ export function createKindMeshes(
   };
 }
 
+/** Frees the meshes' GPU buffers; shared geometry stays, baked and label go. */
 export function disposeKindMeshes(meshes: KindMeshes) {
   for (const kind of KINDS) {
     meshes[kind].dispose();
@@ -520,6 +531,7 @@ export function disposeKindMeshes(meshes: KindMeshes) {
   [meshes.label.material].flat().forEach((m) => m.dispose());
 }
 
+// Scratch objects for `writeKind`, reused so a reload allocates nothing.
 const euler = new THREE.Euler();
 const quaternion = new THREE.Quaternion();
 const position = new THREE.Vector3();

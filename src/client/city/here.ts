@@ -15,6 +15,7 @@ import type { RoomId } from "../../game/core/roomTypes.ts";
 const listeners = new Set<() => void>();
 let current: Neighborhood = "downtown";
 
+/** HUD title for each neighborhood id. */
 export const NEIGHBORHOOD_NAMES: Record<Neighborhood, string> = {
   downtown: "Downtown",
   "nightlife-row": "Nightlife Row",
@@ -27,17 +28,20 @@ export const NEIGHBORHOOD_NAMES: Record<Neighborhood, string> = {
   fairground: "The Fairground",
 };
 
+/** Records the current neighborhood; notifies only on a change. */
 export function setNeighborhood(next: Neighborhood): void {
   if (next === current) return;
   current = next;
   listeners.forEach((l) => l());
 }
 
+// Shared subscribe for the neighborhood store (stable identity for React).
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+/** React hook: the neighborhood the player is in. */
 export function useNeighborhood(): Neighborhood {
   return useSyncExternalStore(subscribe, () => current);
 }
@@ -47,12 +51,14 @@ export function useNeighborhood(): Neighborhood {
 const parkListeners = new Set<() => void>();
 let inParkNow = false;
 
+/** Records whether the player is in the park; notifies only on a change. */
 export function setInPark(next: boolean): void {
   if (next === inParkNow) return;
   inParkNow = next;
   parkListeners.forEach((l) => l());
 }
 
+/** React hook: whether the player is inside the park. */
 export function useInPark(): boolean {
   return useSyncExternalStore(
     (listener) => {
@@ -68,12 +74,14 @@ export function useInPark(): boolean {
 const venueListeners = new Set<() => void>();
 let venueNow: RoomId | null = null;
 
+/** Records the walk-in venue she stands in (null on the street). */
 export function setWalkInVenue(next: RoomId | null): void {
   if (next === venueNow) return;
   venueNow = next;
   venueListeners.forEach((l) => l());
 }
 
+/** React hook: the walk-in venue she is inside, or null. */
 export function useWalkInVenue(): RoomId | null {
   return useSyncExternalStore(
     (listener) => {
@@ -89,12 +97,14 @@ export function useWalkInVenue(): RoomId | null {
 const overviewListeners = new Set<() => void>();
 let overviewNow = false;
 
+/** Records whether the camera is in the overview; notifies on a change. */
 export function setCityOverview(next: boolean): void {
   if (next === overviewNow) return;
   overviewNow = next;
   overviewListeners.forEach((l) => l());
 }
 
+/** React hook: whether the city camera is in the overview. */
 export function useCityOverview(): boolean {
   return useSyncExternalStore(
     (listener) => {

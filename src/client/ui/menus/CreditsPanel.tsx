@@ -3,6 +3,10 @@ import { useEffect, useRef, type JSX } from "react";
 import { activeTier } from "../../../game/core/age.ts";
 import { creditsFor } from "../../../game/core/credits.ts";
 
+// Modal credits list. `showModal()` runs on mount and `close()` on unmount;
+// Escape (the dialog's cancel event) routes through `close` so the parent
+// always learns of it. Entries come from creditsFor(), which filters by age
+// tier so 18+ sources appear only where those venues exist.
 export function CreditsPanel({
   onClose,
 }: {

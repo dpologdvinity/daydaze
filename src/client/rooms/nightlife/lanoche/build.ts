@@ -49,9 +49,11 @@ import { hdr } from "../../shared/materials.ts";
 export const IN_X = 6.3;
 export const IN_Z = -6.2;
 export const HEIGHT = 4.4;
+/** Height in meters of the black lighting truss under the ceiling. */
 const TRUSS_Y = 3.7;
 const frame = wallFrame(IN_X, IN_Z);
 const { onWall, sized } = frame;
+/** Length of the side walls along z, in meters. */
 const SIDE = 13;
 
 const AMBER = "#ff9a3a";

@@ -7,6 +7,9 @@ import {
 import { BROWS, type Look } from "../../../game/avatar/look.ts";
 import { onRadioKeyDown } from "../controls.tsx";
 
+// Builds a closed SVG path for a brow in a 120x48 viewBox: sample the brow's
+// centerline at 41 points (x spans 10..110), offset each point up and down by
+// a half-width that tapers 65% toward the tail, and join top then bottom.
 function outline(brow: BrowDesign): string {
   const edge = (t: number, side: number) => {
     const x = 10 + t * 100;
@@ -19,12 +22,15 @@ function outline(brow: BrowDesign): string {
   return `M${top.join(" L")} L${bottom.join(" L")} Z`;
 }
 
+// Tile data computed once at load: label, outline path and default color.
 const previews = BROWS.map((option) => ({
   ...option,
   path: outline(BROW_DESIGNS[option.id]),
   color: BROW_DESIGNS[option.id].color,
 }));
 
+// Radiogroup of brow tiles (roving tabindex, arrow keys via onRadioKeyDown).
+// `color` previews the player's brow color instead of each design's default.
 export function BrowPicker({
   value,
   color,

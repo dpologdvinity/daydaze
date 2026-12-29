@@ -1,4 +1,6 @@
-// Arrange harvested flowers in the player's own apartment.
+// Arrange harvested flowers in the player's own apartment. The home-garden
+// counterpart of BouquetPanel.tsx (the shop's builder): same bouquet rules from
+// `src/game/`, but stems come from the harvest, not the shop's buckets.
 import { useState } from "react";
 import { Panel } from "../../../ui/kit/index.ts";
 import {

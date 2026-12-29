@@ -7,6 +7,10 @@ import type { WheelLayout } from "../../../game/driving/wheels.ts";
 /** The wheels in the order they are drawn: front right, front left, rear right, rear left. */
 export const WHEELS_PER_CAR = 4;
 
+/**
+ * Scratch objects reused on every call (no allocation per frame). `flip` turns
+ * a right wheel into a left one.
+ */
 const at = new THREE.Vector3();
 const size = new THREE.Vector3();
 const steer = new THREE.Quaternion();

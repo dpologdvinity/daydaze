@@ -1,16 +1,16 @@
-// Tyres lying flat, in one instanced draw call. The ring is baked flat, so
+// Tires lying flat, in one instanced draw call. The ring is baked flat, so
 // each instance carries only a position and a heading.
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Vec2 } from "../../../../game/core/walk.ts";
 
-/** A tyre center: `at` on the ground in meters, `y` the height of its center. */
+/** A tire center: `at` on the ground in meters, `y` the height of its center. */
 export type Tyre = { at: Vec2; y: number };
 
 const TYRE_RADIUS = 0.42;
 
 /**
- * Tyres lying flat, all in one draw call. The ring is baked flat into the
+ * Tires lying flat, all in one draw call. The ring is baked flat into the
  * geometry, so each instance only carries a position and a heading.
  */
 export function Tyres({ tyres }: { tyres: readonly Tyre[] }) {

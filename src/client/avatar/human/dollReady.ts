@@ -1,5 +1,6 @@
 // Doll readiness checking for rendering and capture synchronization.
 
+/** The set of part keys that have finished loading (a Set or Map works). */
 export type WornParts = {
   has(key: string): boolean;
 };

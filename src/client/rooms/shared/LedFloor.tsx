@@ -9,6 +9,10 @@ import { useReducedMotion } from "../../motion.ts";
 const GROUPS = 4;
 /** 120 beats a minute. */
 const BEATS_PER_SECOND = 2;
+/**
+ * Tile pitch in meters; the lit square is 90 percent of it, leaving a dark
+ * grout line.
+ */
 const TILE = 0.62;
 const TILE_GEO = new THREE.PlaneGeometry(TILE * 0.9, TILE * 0.9);
 TILE_GEO.rotateX(-Math.PI / 2);
