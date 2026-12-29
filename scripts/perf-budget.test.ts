@@ -17,6 +17,7 @@ import {
   MAX_ASSET_BYTES,
   assetClass,
   files,
+  hasEntryScript,
   initialScripts,
   kb,
   overBudgetMessage,
@@ -143,7 +144,37 @@ test("the budget script fails when index.html has no initial scripts, and parses
     );
     assert.equal(run.status, 1);
     assert.match(run.stderr, /No initial scripts/);
+    // modulepreloads alone are not an entry script
+    writeFileSync(
+      join(root, "dist", "index.html"),
+      '<link rel="modulepreload" href="/assets/three.js">',
+    );
+    mkdirSync(join(root, "dist", "assets"));
+    writeFileSync(join(root, "dist", "assets", "three.js"), "");
+    const preloadOnly = spawnSync(
+      process.execPath,
+      [resolve("scripts/perf-budget.ts")],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.equal(preloadOnly.status, 1);
+    assert.match(preloadOnly.stderr, /No initial scripts/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("hasEntryScript needs a same-origin script tag, not just preloads", () => {
+  assert.equal(
+    hasEntryScript('<script type="module" src="/a.js"></script>'),
+    true,
+  );
+  assert.equal(hasEntryScript('<script src="./a.js"></script>'), true);
+  assert.equal(
+    hasEntryScript('<link rel="modulepreload" href="/a.js">'),
+    false,
+  );
+  assert.equal(
+    hasEntryScript('<script src="https://x.example/a.js"></script>'),
+    false,
+  );
 });

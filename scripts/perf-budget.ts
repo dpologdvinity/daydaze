@@ -37,6 +37,11 @@ export function initialScripts(html: string): string[] {
   );
 }
 
+/** True when index.html has a same-origin `<script src>`, the entry module. */
+export function hasEntryScript(html: string): boolean {
+  return /<script[^>]*\ssrc="\.?\//.test(html);
+}
+
 /** Cloudflare Workers rejects any static asset of 25 MiB or more. */
 export const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 
@@ -74,12 +79,11 @@ export const overBudgetMessage = (budget: number) =>
 
 if (import.meta.main) {
   const dist = "dist";
-  const scripts = initialScripts(
-    readFileSync(join(dist, "index.html"), "utf8"),
-  );
-  // An empty list would sum to 0 and pass any bundle size, so treat it as a
-  // broken build (or a parser that no longer matches index.html).
-  if (!scripts.length) {
+  const html = readFileSync(join(dist, "index.html"), "utf8");
+  const scripts = initialScripts(html);
+  // An empty list would sum to 0 and pass any bundle size, and preloads alone do
+  // not prove the entry script was found: require a real <script src> as well.
+  if (!scripts.length || !hasEntryScript(html)) {
     console.error("No initial scripts found in dist/index.html.");
     process.exit(1);
   }
