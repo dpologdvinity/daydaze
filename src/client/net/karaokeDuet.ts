@@ -1,7 +1,9 @@
 // Karaoke duets over the room's game relay (rules and codec in
 // src/game/karaoke/karaokeDuet.ts): ask another singer from their card, they say
 // yes, and both sing the asker's chart, trading lines; each part's score
-// goes over the relay when the song ends.
+// goes over the relay when the song ends. The session itself (phases, chart,
+// scoring) lives in `rooms/nightlife/karaoke/session.ts`; this file is only the
+// handshake and the score hand-off.
 
 import {
   encodeDuet,
@@ -19,8 +21,10 @@ import { createStore } from "../rooms/shared/store.ts";
 import { onlineSession } from "./online.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** The other singer (network id and display name). */
 type Who = { id: string; name: string };
 
+/** The duet invite state; `song` is the asker's chosen chart id. */
 export const duetAsk = createStore<{
   ask: (Who & { song: string }) | null;
   asked: (Who & { song: string }) | null;
@@ -33,13 +37,17 @@ export const duetAsk = createStore<{
   note: "",
 });
 
+/** Sends a duet message to one player; false when it could not be sent. */
 const send = (to: string, m: DuetMessage) =>
   onlineSession()?.sendGame(to, encodeDuet(m)) ?? false;
 
+/** The name of someone in the room copy, or "Guest". */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
-/** Starts listening for duets; returns the unsubscribe. */
+/** Starts listening for duets; returns the unsubscribe (which also removes
+ * the score hook). Asks while you are mid-song, or from a muted player, are
+ * declined. */
 export function listenForDuets(): () => void {
   const session = onlineSession();
   if (!session) return () => {};
