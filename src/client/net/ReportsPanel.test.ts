@@ -1,0 +1,110 @@
+// Component tests for ReportsPanel: failed fetch error + retry and reactive
+// admin visibility (runs online in a child process via online.harness.test.ts).
+import assert from "node:assert/strict";
+import { after, before, describe, test } from "node:test";
+import { createElement } from "react";
+import { installDom } from "../test-dom.ts";
+import {
+  IN_ONLINE_CHILD,
+  pretendOnline,
+  runOnlineChild,
+} from "./online.harness.test.ts";
+
+runOnlineChild(import.meta.url);
+
+if (IN_ONLINE_CHILD) {
+  pretendOnline();
+  const { onlineSession } = await import("./session.ts");
+  const { account } = await import("./account.ts");
+  const session = onlineSession();
+  assert.ok(session);
+
+  describe("ReportsPanel", () => {
+    let restoreDom: () => void;
+    let render: typeof import("@testing-library/react").render;
+    let screen: typeof import("@testing-library/react").screen;
+    let fireEvent: typeof import("@testing-library/react").fireEvent;
+    let act: typeof import("@testing-library/react").act;
+    let cleanup: typeof import("@testing-library/react").cleanup;
+    let ReportsPanel: typeof import("./ReportsPanel.tsx").ReportsPanel;
+
+    before(async () => {
+      await import("../../../scripts/register-tsx.mjs");
+      restoreDom = installDom();
+      const rtl = await import("@testing-library/react");
+      render = rtl.render;
+      screen = rtl.screen;
+      fireEvent = rtl.fireEvent;
+      act = rtl.act;
+      cleanup = rtl.cleanup;
+      ({ ReportsPanel } = await import("./ReportsPanel.tsx"));
+    });
+
+    after(() => {
+      cleanup();
+      restoreDom();
+    });
+
+    test("shows an error and retries when reports() returns null", async () => {
+      let calls = 0;
+      Object.assign(session, {
+        identity: () => ({
+          id: "a1",
+          name: "Admin",
+          isGuest: false,
+          isAdmin: true,
+        }),
+        reports: async () => {
+          calls++;
+          return calls === 1 ? null : [];
+        },
+      });
+      account.set({
+        me: { id: "a1", name: "Admin", isGuest: false, isAdmin: true },
+      });
+
+      render(createElement(ReportsPanel));
+      const retry = await screen.findByRole("button", { name: "Retry" });
+      assert.ok(screen.getByRole("alert"));
+      assert.equal(calls, 1);
+
+      fireEvent.click(retry);
+      await screen.findByText("No reports.");
+      assert.equal(calls, 2);
+      cleanup();
+    });
+
+    test("reacts when admin identity changes without remounting", async () => {
+      Object.assign(session, {
+        identity: () => ({
+          id: "g1",
+          name: "Guest",
+          isGuest: true,
+          isAdmin: false,
+        }),
+        reports: async () => [],
+      });
+      account.set({
+        me: { id: "g1", name: "Guest", isGuest: true, isAdmin: false },
+      });
+
+      const view = render(createElement(ReportsPanel));
+      assert.equal(view.container.innerHTML, "");
+
+      await act(async () => {
+        account.set({
+          me: { id: "a1", name: "Admin", isGuest: false, isAdmin: true },
+        });
+      });
+      await screen.findByText("No reports.");
+
+      await act(async () => {
+        account.set({
+          me: { id: "g1", name: "Guest", isGuest: true, isAdmin: false },
+        });
+      });
+      assert.equal(view.container.innerHTML, "");
+      cleanup();
+    });
+  });
+}
