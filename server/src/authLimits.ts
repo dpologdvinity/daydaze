@@ -1,5 +1,5 @@
 // Rate limits for the Worker's auth endpoints and sensitive actions (login,
-// signup, guest, report, block, friend, progress), built on rateLimit.ts. The
+// signup, guest, report, block, friend, progress, save), built on rateLimit.ts. The
 // RateLimiter Durable Object (worker/rateLimiter.ts) hosts one of these per
 // address or player so counts survive across Worker isolates.
 
@@ -12,6 +12,8 @@ import {
   GUEST_LIMIT,
   PROGRESS_ADDRESS_LIMIT,
   PROGRESS_LIMIT,
+  SAVE_ADDRESS_LIMIT,
+  SAVE_LIMIT,
   LOGIN_ACCOUNT_LIMIT,
   LOGIN_ADDRESS_LIMIT,
   REPORT_ADDRESS_LIMIT,
@@ -24,7 +26,14 @@ export const BUCKET_PRUNE_AFTER_MS = 60 * 60 * 1000;
 
 /** The sensitive actions that get their own bucket per address or player. */
 export type AuthAction =
-  "login" | "signup" | "guest" | "report" | "block" | "friend" | "progress";
+  | "login"
+  | "signup"
+  | "guest"
+  | "report"
+  | "block"
+  | "friend"
+  | "progress"
+  | "save";
 /** Which Durable Object is asking: one per IP address, or one per player. */
 export type LimitScope = "address" | "player";
 
@@ -50,12 +59,14 @@ export function createAuthLimiter(store: BucketStore = new Map()) {
     // friend requests spend like blocks: a burst, then one every few seconds
     friend: limiter("friend-address", BLOCK_ADDRESS_LIMIT),
     progress: limiter("progress-address", PROGRESS_ADDRESS_LIMIT),
+    save: limiter("save-address", SAVE_ADDRESS_LIMIT),
   };
   const perPlayer = {
     report: limiter("report-player", REPORT_LIMIT),
     block: limiter("block-player", BLOCK_LIMIT),
     friend: limiter("friend-player", BLOCK_LIMIT),
     progress: limiter("progress-player", PROGRESS_LIMIT),
+    save: limiter("save-player", SAVE_LIMIT),
   };
   const seconds = (ms: number) => Math.max(1, Math.ceil(ms / 1000));
   return {
@@ -76,14 +87,15 @@ export function createAuthLimiter(store: BucketStore = new Map()) {
           return seconds(address.retryAfterMs("", now));
         return 0;
       }
-      // Only these four actions have a per-player budget; the rest (signup,
+      // Only these five actions have a per-player budget; the rest (signup,
       // guest) are always counted per address.
       const limiter =
         scope === "player" &&
         (action === "report" ||
           action === "block" ||
           action === "friend" ||
-          action === "progress")
+          action === "progress" ||
+          action === "save")
           ? perPlayer[action]
           : others[action];
       return limiter.take("", now) ? 0 : seconds(limiter.retryAfterMs("", now));

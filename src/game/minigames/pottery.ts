@@ -1,10 +1,20 @@
-// Clay Day: eight-band wheel profiles, fixed-volume walls and saved ceramics.
+// Clay Day (the pottery wheel minigame): eight-band wheel profiles, fixed-volume
+// walls and saved ceramics. The pot is two radius profiles (the left and right
+// hand), eight bands from the base to the rim; the wheel draws their mean.
+// Scoring compares the shape to a target pot and checks wall thickness; saved
+// pots are validated and re-scored on load rather than trusted. Pure.
+
+/** The three target pots: each has a `height` and eight radii (meters, base to
+ * rim) the player shapes toward. */
 export const TARGETS = {
   bowl: { height: 0.6, radii: [0.24, 0.29, 0.36, 0.43, 0.49, 0.54, 0.58, 0.6] },
   vase: { height: 1.2, radii: [0.3, 0.42, 0.49, 0.5, 0.43, 0.32, 0.25, 0.28] },
   mug: { height: 0.8, radii: [0.33, 0.36, 0.38, 0.39, 0.39, 0.39, 0.4, 0.41] },
 } as const;
+/** One of the TARGETS keys. */
 export type PotTarget = keyof typeof TARGETS;
+/** The five glazes. A saved pot stores the `color`, which is validated against
+ * this list. */
 export const GLAZES = [
   { name: "Terracotta", color: "#d58256" },
   { name: "Sea glass", color: "#68b5a4" },
@@ -12,7 +22,9 @@ export const GLAZES = [
   { name: "Lilac", color: "#b59aca" },
   { name: "Ink blue", color: "#456c96" },
 ] as const;
+/** The clay on the wheel: radii for each hand's eight bands and the height. */
 export type Clay = { left: number[]; right: number[]; height: number };
+/** A finished, glazed pot kept on the shelf. */
 export type FiredPot = {
   clay: Clay;
   target: PotTarget;
@@ -20,6 +32,7 @@ export type FiredPot = {
   score: number;
 };
 
+/** A fresh lump: every band at radius 0.4, height 0.9. */
 export function freshClay(): Clay {
   return {
     left: Array<number>(8).fill(0.4),
@@ -28,6 +41,8 @@ export function freshClay(): Clay {
   };
 }
 
+/** Sets one hand's radius at a band (clamped to 0.15..0.95); an invalid band or
+ * a non-finite radius leaves the clay unchanged. */
 export function shapeClay(
   clay: Clay,
   side: "left" | "right",
@@ -46,11 +61,15 @@ export function shapeClay(
   return { ...clay, [side]: radii };
 }
 
+/** Wall thickness at a band: a fixed volume of clay, so a wider or taller pot
+ * has thinner walls (0.11 at radius 0.4 and height 0.9). */
 export function thicknessAt(clay: Clay, band: number): number {
   const radius = Math.max(clay.left[band], clay.right[band]);
   return 0.11 * (0.4 / radius) * (0.9 / clay.height);
 }
 
+// Type guard for clay read from storage: eight radii per hand within
+// 0.15..0.95 and a height within 0.4..1.5.
 function validClay(value: unknown): value is Clay {
   if (!value || typeof value !== "object") return false;
   const left: unknown = Reflect.get(value, "left");
@@ -73,7 +92,10 @@ function validClay(value: unknown): value is Clay {
   );
 }
 
-/** Radius samples describe both hands; the wheel renders their mean profile. */
+/** Radius samples describe both hands; the wheel renders their mean profile.
+ * The score out of 100 is 65 for shape (mean radius error against the target),
+ * 20 for height, 10 for symmetry (the hands agreeing) and 5 for wall thickness;
+ * walls thinner than 0.035 collapse and score 0. */
 export function scorePot(clay: Clay, target: PotTarget) {
   if (!validClay(clay))
     return { score: 0, symmetry: 0, thickness: 0, collapsed: true };

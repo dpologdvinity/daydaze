@@ -8,7 +8,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import {
   bailCost,
   bailOut,
+  canDoPushups,
   goodBehavior,
+  PUSHUP_COOLDOWN_MS,
   remainingMs,
   rhythmService,
   type JailSave,
@@ -47,6 +49,7 @@ export function JailHud({
   const [cards, setCards] = useState(false);
   const [rhythm, setRhythm] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [pushupAt, setPushupAt] = useState<number | null>(null);
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(id);
@@ -95,10 +98,15 @@ export function JailHud({
           </button>
           <button
             type="button"
-            disabled={!serving || done}
+            disabled={!serving || done || !canDoPushups(pushupAt, now)}
             onClick={() => {
-              shorten(goodBehavior(jail, Date.now()));
-              setNote("Push-ups in the yard: 30 seconds off.");
+              const at = Date.now();
+              if (!canDoPushups(pushupAt, at)) return;
+              setPushupAt(at);
+              shorten(goodBehavior(jail, at));
+              setNote(
+                `Push-ups in the yard: 30 seconds off. Rest ${Math.round(PUSHUP_COOLDOWN_MS / 1000)} s.`,
+              );
             }}
           >
             Push-ups in the yard (-30 s)

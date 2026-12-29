@@ -1,6 +1,11 @@
 // Suburbia Community Garden: raised beds, seed planting, watering,
 // wilting and recovery over real days, crop harvesting into grocery inventory,
 // and neighbor gardener interactions.
+// The first half is the pure, immutable garden state machine (every function
+// returns a new GardenSave; times are epoch milliseconds passed in by the
+// caller); the second half is the room layout in room-local meters (x east,
+// z south) shared with rooms.ts and the client scene. Saves come from
+// localStorage or the network, so `cleanGarden` validates everything it reads.
 import type { Vec2 } from "../../core/walk.ts";
 import type { Spot } from "./zoo.ts";
 import {
@@ -16,9 +21,13 @@ import {
 } from "../../hobbies/harvestLedger.ts";
 import { typedKeys } from "../../core/typed.ts";
 
+/** The seven crops that can be planted in the beds. */
 export type GardenCropId =
   "tomato" | "strawberry" | "sunflower" | "pepper" | "herb" | "rose" | "daisy";
 
+/** A crop's tuning: seed price and harvest coin reward (coins), growth time
+ * in watered milliseconds, and the inclusive harvest yield range. `rareName`
+ * is the rare variant's name. */
 export type GardenCropDef = {
   readonly id: GardenCropId;
   readonly name: string;
@@ -104,8 +113,10 @@ export const GARDEN_CROPS: Record<GardenCropId, GardenCropDef> = {
   },
 };
 
+/** The crop ids, in declaration order. */
 export const GARDEN_CROP_IDS = typedKeys(GARDEN_CROPS);
 
+/** Type guard: whether `value` names a crop (own keys only). */
 export function isGardenCropId(value: unknown): value is GardenCropId {
   return typeof value === "string" && Object.hasOwn(GARDEN_CROPS, value);
 }
@@ -116,6 +127,9 @@ export const SOIL_DRY_MS = 12 * 60 * 60 * 1000;
 /** If left unwatered for 24 hours after soil dries out, the plant wilts. */
 export const WILTING_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 
+/** One raised bed. `plantedAt` and `wateredAt` are epoch ms (wateredAt is null
+ * if never watered); `growthMs` is the growth banked by earlier waterings, so
+ * the current moist spell adds on top of it (see `plotGrowth`). */
 export type GardenPlotState = {
   claimed: boolean;
   crop: GardenCropId | null;
@@ -124,8 +138,10 @@ export type GardenPlotState = {
   growthMs: number;
 };
 
+/** The whole persisted garden. */
 export type GardenSave = {
   plots: GardenPlotState[];
+  /** Harvested units in storage, by crop. */
   produce: Record<GardenCropId, number>;
   mastery: CropMastery<GardenCropId>;
   /** Receipts that make each harvest count once across tabs and devices. */
@@ -134,6 +150,7 @@ export type GardenSave = {
   arrangedBouquet?: true;
 };
 
+/** How many raised beds every garden has; saves are padded or cut to this. */
 export const GARDEN_PLOT_COUNT = 8;
 
 /** Creates a fresh community garden state with 8 raised bed plots (plot 0 claimed). */
@@ -282,6 +299,8 @@ export function plantSeed(
   };
 }
 
+/** A plot's growth snapshot: visual `stage`, `progress` (0..1), whether it can
+ * be harvested, and the soil/plant condition. */
 export type CropGrowth = {
   stage: 0 | 1 | 2 | 3 | 4;
   progress: number;
@@ -397,7 +416,8 @@ export function waterPlot(
   return { ...garden, plots: nextPlots };
 }
 
-/** Harvests a ripe crop, adding produce to storage and rewarding coins. */
+/** Harvests a ripe crop: adds produce to storage, records mastery and a
+ * harvest receipt, and returns the coin reward for the caller to pay. */
 export function harvestPlot(
   garden: GardenSave,
   plotIndex: number,
@@ -460,7 +480,8 @@ export function harvestPlot(
   };
 }
 
-/** Fast-forwards garden plot growth by ms (used for testing and dev). */
+/** Fast-forwards garden plot growth by ms (used for testing and dev): banks
+ * the time as growth and moves the timestamps back by the same amount. */
 export function fastForwardGarden(garden: GardenSave, ms: number): GardenSave {
   const nextPlots = garden.plots.map((p) => {
     if (!p.crop) return { ...p };
@@ -478,6 +499,7 @@ export function fastForwardGarden(garden: GardenSave, ms: number): GardenSave {
 // Layout & Geometry Constants
 // -----------------------------------------------------------------------------
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -487,8 +509,11 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -18, x1: 18, z0: -15, z1: 15 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 11];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 13.5];
 
 /** Suburbia gate door connecting Maple Drive sidewalk into the Community Garden. */
@@ -497,6 +522,7 @@ export const GARDEN_GATE_DOOR = {
   landing: [-315, -262] as const,
 };
 
+/** A raised bed's center and size ([x, z] meters). */
 export type RaisedBedDef = {
   readonly id: number;
   readonly position: Vec2;
@@ -522,6 +548,7 @@ export const SHED_POS: Vec2 = [-12.5, -10.5];
 export const COMPOST_POS: Vec2 = [11.5, -10.5];
 export const WATER_POS: Vec2 = [0, -11];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -529,6 +556,7 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** The lot's fixed footprints: shed, compost, spigot basin and the beds. */
 const BASE_BLOCKERS: readonly (readonly Vec2[])[] = [
   // Tool shed footprint
   box(
@@ -594,6 +622,7 @@ function fenceSpots(): Spot[] {
   return out;
 }
 
+/** The fence panels round the lot (south side open at the gate). */
 export const GARDEN_FENCE_SPOTS: readonly Spot[] = fenceSpots();
 
 /** A flat brick path: x0..x1 by z0..z1 meters. */

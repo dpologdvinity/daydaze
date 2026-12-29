@@ -1,3 +1,8 @@
+// Walk styles ("gaits") the player picks in the closet and NPCs are dealt: the
+// numbers the doll's pose code turns into a stride, plus the motion-capture
+// clip that replaces it once loaded. Pure data; the client reads it
+// (src/client/avatar/).
+
 /**
  * Walk styles. Each is a handful of numbers the pose code turns into a
  * stride: how far the legs swing, how the hips sway and drop, how the arms
@@ -6,6 +11,7 @@
  */
 export type Gait = {
   id: string;
+  /** The name shown in the closet. */
   label: string;
   /** Thigh swing, radians each way. */
   stride: number;
@@ -32,6 +38,11 @@ export type Gait = {
   seated?: boolean;
 };
 
+/**
+ * Every walk style. Each names a mocap `clip`; its numbers only dress the
+ * built stride worn until that clip loads. `jog`, `carrying` and `wheelchair`
+ * are worn by the game, not offered as a walk style to pick.
+ */
 export const GAITS = [
   {
     id: "natural",
@@ -360,6 +371,7 @@ export const GAITS = [
 /** The same list typed as plain gaits, for reading optional fields (`clip`, `seated`). */
 export const GAIT_LIST: readonly Gait[] = GAITS;
 
+/** One gait id from `GAITS`. */
 export type GaitId = (typeof GAITS)[number]["id"];
 
 /** Strangers walk naturally, a few with more swing; an NPC with no gait of
@@ -372,10 +384,12 @@ export const NPC_GAITS: readonly GaitId[] = [
   "sassy",
 ];
 
+/** Whether a value (from storage or the network) is a known gait id. */
 export function isGait(value: unknown): value is GaitId {
   return GAITS.some((g) => g.id === value);
 }
 
+/** The gait for an id; the natural walk when it is missing or unknown. */
 export function gaitOf(id: string | undefined): Gait {
   return GAITS.find((g) => g.id === id) ?? GAITS[0];
 }

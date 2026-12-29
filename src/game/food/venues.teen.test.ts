@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { FOOD_VENUES, foodVenuesFor } from "./venues.ts";
 
 const ALCOHOL =
-  /\b(sake|margarita|sangria|lager|martini|old fashioned|wine|kir royale|beer hall|bierhaus|pub|makgeolli|izakaya|(?:yuzu|whiskey|pisco) sour|cider|soju|mimosa|stout|tavern|saloon|taproom|cantina|brewery|bourbon|whiskey|vodka|tequila|rum|gin|cocktail)\b|(?<!ginger )\bale\b/i;
+  /\b(sake|margarita|sangria|lager|martini|old fashioned|wine|malbec|house (?:red|white)|kir royale|beer hall|bierhaus|pub|makgeolli|izakaya|(?:yuzu|whiskey|pisco) sour|cider|soju|mimosa|stout|tavern|saloon|taproom|cantina|brewery|bourbon|whiskey|vodka|tequila|rum|gin|cocktail)\b|(?<!ginger )\bale\b/i;
 
 test("13+ menus and venue names carry no alcohol", () => {
   const names = FOOD_VENUES.flatMap((v) => [

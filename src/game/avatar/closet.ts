@@ -38,6 +38,7 @@ export const STYLES = [
   "festive",
   "cultural",
 ] as const;
+/** One style tag; items carry one to three. */
 export type Style = (typeof STYLES)[number];
 
 /** Color families for the closet's color filter. */
@@ -55,6 +56,7 @@ export const COLOR_FAMILIES = [
   "gold",
   "silver",
 ] as const;
+/** One color family (see `colorFamilyOf`). */
 export type ColorFamily = (typeof COLOR_FAMILIES)[number];
 
 /** Every jewelry piece's styles; a Record, like GARMENT_STYLES. */
@@ -644,13 +646,19 @@ export const GARMENT_STYLES: Record<GarmentId, readonly Style[]> = {
 
 /** How to narrow a closet item list; leave a field out to skip it. */
 export type ClosetFilter = {
+  /** Space-separated words; each must appear in the item's label (any case). */
   query?: string;
   style?: Style | undefined;
   color?: ColorFamily | undefined;
   favoritesOnly?: boolean;
 };
 
-/** Classify a hex color into a coarse color family for filtering. */
+/**
+ * Classify a `#rrggbb` hex color into a coarse color family for filtering.
+ * Works in hue (degrees), lightness and saturation; anything that is not six
+ * hex digits is "neutral". The thresholds are tuned by eye so nudes read as
+ * brown, peach and coral as orange, and near-black plums as purple.
+ */
 export function colorFamilyOf(hex: string): ColorFamily {
   const clean = hex.replace("#", "");
   if (clean.length !== 6) return "neutral";
@@ -690,6 +698,7 @@ export function colorFamilyOf(hex: string): ColorFamily {
   return h < 340 && l < 0.3 ? "purple" : "pink";
 }
 
+/** The style tags of one closet item; categories without a table get a fixed set (shoes by name). */
 function itemStyles(category: ClosetCategory, id: string): readonly Style[] {
   if (category === "garment") {
     const g = garment(id);
@@ -713,7 +722,11 @@ function itemStyles(category: ClosetCategory, id: string): readonly Style[] {
   return ["glam", "casual"];
 }
 
-/** Filter any closet category by search query, style, color, and favorites. */
+/**
+ * Filter any closet category by search query, style, color, and favorites.
+ * Favorites sort first; the rest keep the order given. An item with no color
+ * of its own passes the color filter.
+ */
 export function filterClosetItems<
   T extends { id: string; label: string; color?: string; swatch?: string },
 >(

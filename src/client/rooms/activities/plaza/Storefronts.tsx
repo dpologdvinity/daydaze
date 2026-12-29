@@ -8,9 +8,9 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Look } from "../../../../game/avatar/look.ts";
+import { ADULT_OK } from "../../../adult.ts";
 import { useReducedMotion } from "../../../motion.ts";
 import { Batch } from "../../shared/batch.ts";
-import { Cocktail } from "../../shared/Cocktail.tsx";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import {
   canvasTex,
@@ -27,6 +27,7 @@ import {
   NeonText,
   SCRIPT,
 } from "../../shared/Neon.tsx";
+import { BarFront } from "./BarFront.tsx";
 import { HALF_WIDTH, SHOP_HEIGHT, SHOP_Z, SHOPS, type Shop } from "./layout.ts";
 
 const DEPTH = 0.5;
@@ -326,39 +327,6 @@ function buildStatics() {
   return b.build();
 }
 
-/** A neon martini glass for the bar. */
-function MartiniNeon(props: { position: [number, number, number] }) {
-  const glass = useMemo(
-    () =>
-      [
-        [-0.42, 0.42],
-        [0, -0.05],
-        [0.42, 0.42],
-        [-0.42, 0.42],
-      ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
-    [],
-  );
-  const stem = useMemo(
-    () =>
-      [
-        [0, -0.05],
-        [0, -0.5],
-        [-0.22, -0.56],
-        [0.22, -0.56],
-      ].map(([x, y]) => new THREE.Vector3(x, y, 0)),
-    [],
-  );
-  return (
-    <group {...props}>
-      <Neon points={glass} color="#3dff9a" k={3.4} radius={0.022} />
-      <Neon points={stem} color="#3dff9a" k={3.4} radius={0.02} />
-      <mesh position={[0.18, 0.36, 0]} material={neonMat("#ffb02e", 4)}>
-        <circleGeometry args={[0.1, 20]} />
-      </mesh>
-    </group>
-  );
-}
-
 /** Chasing marquee bulbs around the club sign. */
 function Marquee({ w, h, y }: { w: number; h: number; y: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -487,11 +455,7 @@ export function Storefronts() {
           <Marquee w={s.width * 0.92} h={1.3} y={4.15} />
         </group>
       ))}
-      <group position={[bar.x, 0, SHOP_Z]}>
-        <MartiniNeon position={[1.55, 3.0, 0.08]} />
-        <Cocktail position={[-1.6, 0.46, 0.12]} scale={1.3} />
-        <Cocktail position={[-1.2, 0.46, 0.12]} scale={1.1} />
-      </group>
+      <BarFront adult={ADULT_OK} x={bar.x} />
       {/* a dressed mannequin on a plinth in front of the window */}
       <group
         position={[boutique.x - 1.55, 0.24, SHOP_Z + 0.38]}

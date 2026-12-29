@@ -14,6 +14,7 @@ export const FACADE_RADIUS = { low: 192, high: 520 } as const;
 /** Real-facade chunk size (m) and how many chunks span one stand-in sector
  * (320 m), so every chunk maps cleanly to one frustum-culled mesh. */
 export const STAND_IN_CHUNKS_PER_SECTOR = 5;
+/** Side (m) of a real-facade chunk (the 64 m streaming cell). */
 const CHUNK_METERS = 64;
 
 /** One bay's width and one floor's height in meters: a wall's texture
@@ -54,6 +55,7 @@ export function standInSectorCount(buildings: readonly Building[]): number {
   return sectors.size;
 }
 
+/** One building's massing as flat vertex arrays, ready for a BufferGeometry. */
 export type StandInBox = {
   positions: number[];
   normals: number[];
@@ -61,8 +63,9 @@ export type StandInBox = {
   indices: number[];
 };
 
-/** The shoelace area: positive when the footprint runs counterclockwise
- * seen from above (x right, z down is how the city plan reads it). */
+/** The shoelace area in square meters: positive when the footprint runs
+ * clockwise on the city plan (x to the right, z down the page, so south is
+ * down), which is the winding standInBox's walls assume. */
 function signedArea(ring: readonly (readonly [number, number])[]): number {
   let a = 0;
   for (let i = 0; i < ring.length; i++) {

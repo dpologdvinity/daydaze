@@ -8,20 +8,25 @@ import type { StreakSave } from "./streakSave.ts";
 
 export { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 
+/** Days the calendar (and the saved check-in list) covers. */
 export const CALENDAR_DAYS = 30;
+/** Days in a week. */
 const WEEK_DAYS = 7;
 /** Unix day 0 was a Thursday; shifting by 3 starts each week on a Monday. */
 const MONDAY_SHIFT = 3;
 
+/** One milestone reward. */
 export type StreakReward = {
   /** The streak length that earns it. */
   day: number;
+  /** Coins and XP paid on reaching it. */
   coins: number;
   xp: number;
   /** A wardrobe item (look.ts option id), only at the top milestone. */
   item?: string;
 };
 
+/** The milestones, shortest first. */
 export const STREAK_REWARDS: readonly StreakReward[] = [
   { day: 3, coins: 25, xp: 20 },
   { day: 7, coins: 75, xp: 60 },
@@ -34,7 +39,7 @@ export function weekOf(day: number): number {
   return Math.floor((day + MONDAY_SHIFT) / WEEK_DAYS);
 }
 
-/** Whether this week's free freeze is still unspent for a missed `day`. */
+/** Whether the free freeze for the week containing `missed` is still unspent. */
 export function freezeFree(save: StreakSave, missed: number): boolean {
   return save.freezeWeek !== weekOf(missed);
 }
@@ -44,7 +49,9 @@ export function rewardFor(count: number): StreakReward | undefined {
   return STREAK_REWARDS.find((r) => r.day === count);
 }
 
+/** The result of `checkIn`. */
 export type CheckIn = {
+  /** The updated save (the same object when nothing changed). */
   save: StreakSave;
   /** The milestone reached by this check-in, if any. */
   reward?: StreakReward | undefined;
@@ -56,6 +63,7 @@ export type CheckIn = {
   fresh: boolean;
 };
 
+/** The days within the calendar window ending on `today`. */
 function recent(days: readonly number[], today: number): number[] {
   return days.filter((d) => d > today - CALENDAR_DAYS && d <= today);
 }

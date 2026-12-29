@@ -21,12 +21,15 @@ export type PartyMessage =
   /** The leader is going to `room`, copy `copy`: follow. */
   | { k: "party-go"; room: RoomId; copy: number };
 
+/** The wire form of a party message (JSON), sent over the `game` relay. */
 export const encodeParty = (m: PartyMessage) => JSON.stringify(m);
 
 /** Whether a party may go to `room`: anywhere but someone's own flat or cell. */
 export const partyCanGo = (room: RoomId) => !SOLO_ROOMS.has(room);
 
-/** A relayed message, if it's a party message and well formed. */
+/** A relayed message, if it is a party message and well formed; null for
+ * oversized data, bad JSON, an unknown kind, a solo room or a copy outside
+ * 1 to 99. */
 export function parsePartyMessage(data: string): PartyMessage | null {
   if (data.length > MAX_GAME_DATA) return null;
   let value: unknown;

@@ -71,6 +71,7 @@ export type Loco = {
   braked: boolean;
 };
 
+/** A fresh tracker: standing, no yaw known yet (NaN until the first sample). */
 export function createLoco(): Loco {
   return {
     still: 0,
@@ -83,8 +84,11 @@ export function createLoco(): Loco {
   };
 }
 
+// Every clip here lives in the `moves` pack.
 const PACK: MocapPack = "moves";
 
+// Set-off clips: a walk start for each body (the man's and the woman's), and
+// a sprint start for a hurry. Rates are playback speed, fade the crossfade in.
 const START: Record<"walk" | "walk-f" | "sprint", LocoPlay> = {
   walk: { id: "start-walk", seconds: 0.4, rate: 1.2, fade: 0.15, pack: PACK },
   "walk-f": {
@@ -102,10 +106,12 @@ const START: Record<"walk" | "walk-f" | "sprint", LocoPlay> = {
     pack: PACK,
   },
 };
+// Arrival clips by body.
 const STOP = {
   man: { id: "stop-walk", seconds: 0.5, rate: 1.3, fade: 0.15, pack: PACK },
   woman: { id: "stop-walk-f", seconds: 0.5, rate: 1.3, fade: 0.15, pack: PACK },
 } as const;
+// Turn clips. The `back` clip is a full about-turn mid-stride.
 const TURN = {
   // positive yaw turns toward +x: to her left (0 faces +z)
   left: { id: "turn-left", seconds: 0.5, rate: 1.6, fade: 0.12, pack: PACK },
@@ -128,6 +134,8 @@ export function stepLoco(l: Loco, s: LocoInput): LocoPlay | null {
     return null;
   l.cooldown = Math.max(0, l.cooldown - s.dt);
   const moving = s.speed > MOVING;
+  // Snapshot of the tracker before this frame, so set-off and arrival fire on
+  // the frame the state changes, not after.
   const before = {
     still: l.still,
     walking: l.walking,

@@ -40,6 +40,7 @@ export const LENGTHS = [
   { id: "waist", label: "Waist" },
 ] as const;
 
+/** Where the hair parts. */
 export const PARTS = [
   { id: "middle", label: "Middle part" },
   { id: "left", label: "Left part" },
@@ -47,6 +48,7 @@ export const PARTS = [
   { id: "none", label: "No part" },
 ] as const;
 
+/** Bangs, from none to curly. */
 export const FRINGES = [
   { id: "none", label: "No bangs" },
   { id: "curtain", label: "Curtain bangs" },
@@ -69,6 +71,7 @@ export const TECHNIQUES = [
   { id: "tips", label: "Dipped tips" },
 ] as const;
 
+/** The id union of a catalog list. */
 type IdOf<T extends readonly { id: string }[]> = T[number]["id"];
 export type Curl = IdOf<typeof CURLS>;
 export type Density = IdOf<typeof DENSITIES>;
@@ -80,6 +83,7 @@ export type Technique = IdOf<typeof TECHNIQUES>;
 
 /** Everything in a hair code: the hair less its style and base color. */
 export type HairCode = {
+  /** Every field is an id from its catalog above. */
   curl: Curl;
   density: Density;
   frizz: Frizz;
@@ -87,6 +91,7 @@ export type HairCode = {
   part: Part;
   fringe: Fringe;
   technique: Technique;
+  /** `#rrggbb`; present exactly when the technique is not "solid". */
   accent?: string | undefined;
 };
 
@@ -102,7 +107,8 @@ const PARTS_OF_CODE = [
   ["technique", TECHNIQUES],
 ] as const;
 
-/** Packs already-valid hair parts into a code; encodeHair in hair.ts fits first. */
+/** Packs already-valid hair parts into a code (an unknown id would pack as -1,
+ * so callers validate first); encodeHair in hair.ts fits first. */
 export function packHair(code: HairCode): string {
   const digits = PARTS_OF_CODE.map(([key, list]) =>
     list.findIndex((o) => o.id === code[key]),

@@ -3,6 +3,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the bandleader role (park band shell). Venue/neighborhood-tagged lines are limited to Uptown; the rest play anywhere.
 export const bandleaderBank: RoleBank = {
   "greeting-first": [
     "Welcome to the shell! Grab a blanket, we play every half hour, rain or shine.",

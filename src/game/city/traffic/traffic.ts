@@ -2,7 +2,9 @@
 // red lights, brake for a person in the road after a driver's reaction time
 // (and hit her when she steps out too close), and turn at junctions. Pure
 // and allocation-free (but for the rare hit), so the scene can step it every
-// frame.
+// frame. Coordinates are world meters (x east, z south); a car's yaw uses the
+// traffic convention: 0 faces +x and the heading is (cos yaw, -sin yaw), so
+// PI/2 faces north. Cars drive on the right-hand side of each lane pair.
 import type { Vec2 } from "../../core/walk.ts";
 import { neighborhoodAt } from "../cells.ts";
 import { hash } from "../hash.ts";
@@ -47,9 +49,11 @@ export type Signal = "green" | "yellow" | "red";
 
 /** Seconds per phase: avenue green, avenue yellow, cross green, cross yellow. */
 export const SIGNAL_PHASES = [14, 3, 10, 3] as const;
+/** Seconds in a whole signal cycle (30). */
 const CYCLE = SIGNAL_PHASES.reduce((a, b) => a + b, 0);
 
-/** The light for the avenue (east-west) or the cross streets at time t. */
+/** The light for the avenue (east-west, "ew") or the cross streets (north-south,
+ * "ns") at time t seconds: the other axis is red whenever this one is not. */
 export function signalAt(t: number, axis: "ew" | "ns"): Signal {
   let p = ((t % CYCLE) + CYCLE) % CYCLE;
   const [ewGreen, ewYellow, nsGreen] = SIGNAL_PHASES;
@@ -68,25 +72,33 @@ export function signalAt(t: number, axis: "ew" | "ns"): Signal {
 
 // -------------------------------------------------------------------- roads
 
+/** A road segment between two nodes, with what the traffic needs: unit
+ * direction, lane offset, speed limit (m/s) and which axis it runs on. */
 type Edge = {
   from: Vec2;
   to: Vec2;
   fromId: string;
   toId: string;
+  /** Meters from node to node. */
   length: number;
+  /** Unit vector from `from` to `to`. */
   dir: Vec2;
   /** Meters from the center line to each lane's center. */
   laneOffset: number;
   speedLimit: number;
   axis: "ew" | "ns";
+  /** Total road width in meters, curb to curb. */
   width: number;
 };
 
-/** The kerb strip on each side is for parked cars. */
+/** The curb strip (meters) on each side is for parked cars. */
 const PARKING = 2.4;
 
+/** Road node id to its [x, z] position. */
 const nodeAt = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
 
+/** Builds the traffic view of a road edge: lanes sit midway between the
+ * center line and the parking strip. */
 function edgeOf(e: RoadEdge): Edge {
   const from = nodeAt.get(e.from) ?? [0, 0];
   const to = nodeAt.get(e.to) ?? [0, 0];
@@ -107,9 +119,10 @@ function edgeOf(e: RoadEdge): Edge {
   };
 }
 
+/** Every road edge, in ROAD_EDGES order (a lane's `edge` indexes this). */
 export const EDGES: readonly Edge[] = ROAD_EDGES.map(edgeOf);
 
-/** Edges meeting at each node. */
+/** Node id to the indexes of the edges meeting there. */
 const AT_NODE = new Map<string, number[]>();
 EDGES.forEach((e, i) => {
   for (const id of [e.fromId, e.toId]) {
@@ -119,7 +132,8 @@ EDGES.forEach((e, i) => {
   }
 });
 
-/** Junctions with lights: where a cross street meets the avenue. */
+/** Junctions with lights: nodes where three or more edges meet (a cross
+ * street meeting the avenue). */
 const SIGNALLED = new Set(
   [...AT_NODE].filter(([, edges]) => edges.length >= 3).map(([id]) => id),
 );
@@ -129,7 +143,8 @@ export function signalledJunctions(): Vec2[] {
   return [...SIGNALLED].map((id) => nodeAt.get(id) ?? [0, 0]);
 }
 
-/** Widest road meeting a node other than `edge`, for the stop line. */
+/** Half the width (m) of the widest road meeting a node other than `edge`,
+ * for the stop line. */
 function crossingHalfWidth(node: string, edge: number): number {
   let w = 0;
   for (const i of AT_NODE.get(node) ?? [])
@@ -158,6 +173,7 @@ export type CabTrip = {
  * a school bus) wear a downloaded body (src/game/driving/bodies.ts). */
 export type VehicleKind = "car" | "jeepney" | "heavy";
 
+/** One vehicle in the traffic. */
 export type TrafficCar = {
   kind: VehicleKind;
   /** The downloaded body this vehicle wears; a jeepney has none. */
@@ -165,10 +181,13 @@ export type TrafficCar = {
   lane: Lane;
   /** Meters traveled along the lane from its start node. */
   s: number;
+  /** Meters per second along the lane. */
   speed: number;
+  /** Paint, CSS hex. */
   color: string;
   /** Picks the next turn; advances at every junction. */
   turns: number;
+  /** Index in the fleet; stable, and the order the roster stays sorted in. */
   id: number;
   /** Set while crossing a junction: the lane the car is turning into. */
   next: Lane | null;
@@ -179,21 +198,34 @@ export type TrafficCar = {
   seen: number;
   /** Seconds it stays stopped after hitting someone (0: driving on). */
   halt: number;
+  /** Collision state (absent on cars that don't take part in crashes). */
   crash?: TrafficCrash;
 };
 
+/** What a collision does to a traffic car, on top of its lane pose. */
 type TrafficCrash = {
+  /** The car's physics body, refreshed from its pose before each contact test. */
   body: CrashBody;
+  /** Meters the collision has pushed it off its lane position (x, z). */
   dx: number;
   dz: number;
+  /** Meters per second the push is still moving at; decays quickly. */
   vx: number;
   vz: number;
+  /** Seconds it stays stunned where it stopped after a hard crash; it only
+   * drifts back to its lane once this reaches 0. */
   hold: number;
+  /** Cumulative damage, 0..1. */
   damage: number;
+  /** It ran a yellow or red light, so a collision there is its fault. */
   fault: boolean;
+  /** Meters it has swung to the right of its heading to pass a stopped
+   * crashed car ahead in its lane (0 to 2.7). */
   bypass: number;
 };
 
+/** A fresh, undamaged crash record sized for `body` (a jeepney, with no
+ * body, uses its own measurements). */
 function crashState(body: BodyKey | null): TrafficCrash {
   return {
     body: {
@@ -249,14 +281,17 @@ export const JEEPNEY_COLORS = [
   "#d6d1e6",
 ] as const;
 
+/** Nominal length in meters of each kind, for spacing and stopping. */
 export const VEHICLE_LENGTH: Record<VehicleKind, number> = {
   car: 4.2,
   jeepney: 5.6,
   heavy: 7.2,
 };
+/** The share of vehicles that are jeepneys. */
 const JEEPNEY_SHARE = 0.2;
 /** Of the vehicles that are not jeepneys, the share that is heavy. */
 const HEAVY_SHARE = 0.08;
+/** Meters of clear road a driver keeps behind the car ahead. */
 const GAP = 2.5;
 
 /** How many vehicles the city runs on each quality tier, and the seed that
@@ -287,12 +322,15 @@ export function laneMetersWithin(at: Vec2, radius: number): number {
 }
 /** Junction radius: the curve between lanes starts this far from the node. */
 const TURN = 6;
+/** Comfortable acceleration and braking, m/s². */
 const ACCEL = 3;
 const BRAKE = 7;
 
+/** Meters from a lane's start node to its end node. */
 function laneLength(l: Lane) {
   return EDGES[l.edge].length;
 }
+/** The id of the node a lane runs toward. */
 function endNode(l: Lane) {
   const e = EDGES[l.edge];
   return l.way === 1 ? e.toId : e.fromId;
@@ -362,6 +400,9 @@ export function createTraffic(count: number, seed = 1): Traffic {
   return { cars, time: 0, alarms: 0, crashSound: { energy: 0, x: 0, z: 0 } };
 }
 
+/** The lane a car takes after the junction it is approaching: the next road
+ * on its taxi trip, else a pseudo-random other road at the node (advancing
+ * `car.turns`), or the opposite lane of the same road at a dead end. */
 function chooseNext(car: TrafficCar): Lane {
   const node = endNode(car.lane);
   const trip = car.trip;
@@ -385,7 +426,8 @@ function chooseNext(car: TrafficCar): Lane {
   return { edge, way: EDGES[edge].fromId === node ? 1 : -1 };
 }
 
-/** Lane center at distance s along a lane, written into out. */
+/** Lane center at distance s along a lane, written into out (with the
+ * traffic-convention yaw of the lane's direction). */
 function lanePoint(
   l: Lane,
   s: number,
@@ -401,6 +443,7 @@ function lanePoint(
   out.yaw = Math.atan2(-dz, dx);
 }
 
+/** Scratch poses for lanePose's turn curve. */
 const a = { x: 0, z: 0, yaw: 0 };
 const b = { x: 0, z: 0, yaw: 0 };
 
@@ -430,6 +473,8 @@ function lanePose(car: TrafficCar, out: { x: number; z: number; yaw: number }) {
   out.yaw = Math.atan2(-tz, tx);
 }
 
+/** The car's drawn pose into `out` (x, z in meters, traffic-convention yaw):
+ * its lane pose plus any crash displacement and bypass swing. */
 export function carPose(
   car: TrafficCar,
   out: { x: number; z: number; yaw: number },
@@ -442,6 +487,9 @@ export function carPose(
   }
 }
 
+/** Refreshes the car's physics body from its pose and speed. The body's yaw
+ * is the box convention (0 faces +z), a quarter turn from the traffic yaw;
+ * its velocity is the car's plus the crash push. */
 function updateCrashBody(car: TrafficCar, crash: TrafficCrash): CrashBody {
   const body = crash.body;
   carPose(car, body);
@@ -452,6 +500,13 @@ function updateCrashBody(car: TrafficCar, crash: TrafficCrash): CrashBody {
   return body;
 }
 
+/**
+ * Takes a resolved contact back into a car: keeps the displacement the
+ * resolver gave its body (from where it stood, x/z, to where it ended up) and,
+ * for a contact with positive `energy`, its new push. A hard one (over 500)
+ * damages it, stuns it for 8 s, stops it and (when `audible` and it was not
+ * already stunned) raises the alarm count for the client to screech and honk.
+ */
 function applyCrash(
   t: Traffic,
   car: TrafficCar,
@@ -476,14 +531,24 @@ function applyCrash(
   crash.vz = body.vz - car.speed * Math.cos(body.yaw);
 }
 
+/** What a frame of player-versus-traffic contact adds up to; reset by
+ * crashWithTraffic. */
 export type CrashReport = {
+  /** Total crash energy of every contact this frame. */
   energy: number;
+  /** The part of it the player is charged for: contacts where the other car
+   * was not running a light and the player was closing at least as fast. */
   faultEnergy: number;
+  /** Traffic cars within 25 m of the player, not counting the one hit. */
   witnesses: number;
+  /** Cargo health lost (percentage points) across the contacts. */
   cargoDamage: number;
 };
 
-/** Apply contacts against the live ambient fleet, keeping the strongest chargeable contact. */
+/** Apply contacts between the player's car and the live ambient fleet,
+ * summing their energy into `report` and pushing each hit car. `canSeparate`
+ * says whether the player may be moved out of the overlap; if not (pinned
+ * by a curb or parked car) the traffic car takes the whole separation. */
 export function crashWithTraffic(
   t: Traffic,
   player: CrashBody,
@@ -528,6 +593,9 @@ export function crashWithTraffic(
   if (report.energy > 0) report.witnesses = Math.max(0, report.witnesses - 1);
 }
 
+/** Moves a car's crash push forward by `dt` seconds: it slides on its
+ * velocity, which dies away fast (exp(-8 dt)), and once the stun is over it
+ * eases back to its lane (exp(-1.5 dt)). */
 function advanceCrash(c: TrafficCrash, dt: number): void {
   c.hold = Math.max(0, c.hold - dt);
   c.dx += c.vx * dt;
@@ -542,6 +610,9 @@ function advanceCrash(c: TrafficCrash, dt: number): void {
   }
 }
 
+/** Tests pairs of traffic cars for contact, but only pairs where one is at
+ * fault, stunned or swinging around a crash. Records the loudest audible one
+ * (within 45 m of `observer`, if any; over 500 energy) in `t.crashSound`. */
 function crashBetweenDrivers(t: Traffic, observer: Vec2 | null): void {
   for (let i = 0; i < t.cars.length; i++) {
     const first = t.cars[i];
@@ -576,9 +647,14 @@ function crashBetweenDrivers(t: Traffic, observer: Vec2 | null): void {
   }
 }
 
+/** Scratch pose shared by the per-car helpers below. */
 const pose = { x: 0, z: 0, yaw: 0 };
 
-/** Free road ahead of a car, in meters, up to `look`. */
+/** Free road ahead of a car, in meters, up to `look`: the gap to the nearest
+ * vehicle ahead (in its lane, in the lane it is turning into, or turning into
+ * the same lane ahead of it) less both half-lengths and GAP. Also decides
+ * whether the car swings around a stunned crashed car ahead, raising
+ * `crash.bypass` at 1.5 m/s while it passes and lowering it at 1 m/s. */
 function headroom(
   t: Traffic,
   car: TrafficCar,
@@ -635,7 +711,11 @@ function headroom(
   return room;
 }
 
-/** Stopping distance to the red light ahead, or Infinity. */
+/** Meters to the stop line of the red or yellow light ahead (it may be
+ * negative just past the line), or Infinity when the car needs not stop
+ * (no signal, green, already across, or too fast to stop comfortably on
+ * yellow). With `mistakes`, a few drivers run a yellow and are marked at
+ * fault. */
 function lightRoom(t: Traffic, car: TrafficCar, mistakes: boolean): number {
   const node = endNode(car.lane);
   if (!SIGNALLED.has(node)) {
@@ -670,7 +750,10 @@ function lightRoom(t: Traffic, car: TrafficCar, mistakes: boolean): number {
   return room;
 }
 
-/** Room before the player, if they stand in the car's path. */
+/** Meters of room before another vehicle (`player` is the [x, z] of the
+ * player's car, the bus or the food truck; null for none) if it stands within
+ * 14 m ahead of the car and 1.8 m of its line, else Infinity; measured from
+ * the car's nose with a 1.5 m margin. */
 function playerRoom(car: TrafficCar, player: Vec2 | null): number {
   if (!player) return Infinity;
   carPose(car, pose);
@@ -686,8 +769,8 @@ function playerRoom(car: TrafficCar, player: Vec2 | null): number {
 
 /** How far ahead a driver watches for someone in the road, meters. */
 const LOOK = 45;
-/** Half a car's width plus a person's, for contact; a driver brakes for
- * anyone a little wider than that. */
+/** Half a car's width plus a person's (m), for contact; a driver brakes for
+ * anyone within SEEN_HALF_WIDTH of the car's line, a little wider than that. */
 const CONTACT_HALF_WIDTH = 1.25;
 const SEEN_HALF_WIDTH = 1.8;
 /** Seconds a car stands after hitting someone: the driver's shout. */
@@ -713,10 +796,11 @@ function relative(
   out.across = Math.abs(-px * fz + pz * fx);
 }
 
+/** Scratch result for `relative`. */
 const rel = { along: 0, across: 0 };
 
 /** Meters left before a cab's stopping place, Infinity if it is not on its
- * last lane yet. */
+ * last lane yet (or it is no cab). */
 function stopRoom(car: TrafficCar): number {
   const trip = car.trip;
   if (
@@ -733,14 +817,14 @@ function stopRoom(car: TrafficCar): number {
  * Sets the simulation clock to the shared wall time (seconds), so the lights,
  * which read `t.time`, agree between players. The client calls it every frame:
  * dropped frames would otherwise let the lights drift. The cars themselves
- * are kept together by src/game/city/trafficSync.ts.
+ * are kept together by trafficSync.ts in this folder.
  */
 export function syncClock(t: Traffic, wall: number): void {
   t.time = wall;
 }
 
 /**
- * Meters ahead of the car's center at which `p` stands in its view, or
+ * Meters ahead of the car's center (up to LOOK) at which `p` stands in its view, or
  * Infinity when she is behind it, too far or off to the side.
  */
 function inView(car: TrafficCar, p: Vec2): number {
@@ -816,6 +900,7 @@ export function haltCar(car: TrafficCar, speed: number, age: number): boolean {
   return true;
 }
 
+/** Default for `others`: nobody else on foot. */
 const NO_WALKERS: readonly Vec2[] = [];
 
 /**
@@ -825,7 +910,11 @@ const NO_WALKERS: readonly Vec2[] = [];
  * and then traffic yields to her car as it always has (car-on-car crashes
  * are their own rules). `others` are remote players on foot: cars brake for
  * them like for her, but only she can be hit (a remote player's own client
- * decides her hits). Returns a car that hit her on foot, if one did.
+ * decides her hits). `bus` and `truck` are the [x, z] of the local bus and
+ * food truck, which cars give room to (3 m and 2 m extra). With `mistakes`
+ * some drivers run yellow lights and cars may crash into each other,
+ * audibly for an `observer` within 45 m. Returns a car that hit her on foot,
+ * if one did.
  */
 export function stepTraffic(
   t: Traffic,
@@ -893,7 +982,7 @@ export function stepTraffic(
 
 // ------------------------------------------------------------------- taxis
 
-/** A taxi's body length, like a car's. */
+/** Index into EDGES of the road joining nodes `a` and `b` (either order), or -1. */
 const edgeBetween = (a: string, b: string): number =>
   EDGES.findIndex(
     (e) => (e.fromId === a && e.toId === b) || (e.fromId === b && e.toId === a),

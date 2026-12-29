@@ -6,6 +6,7 @@
 
 import type { Vec2 } from "../core/walk.ts";
 
+/** The four hull types in the fleet. */
 export type ShipKind = "cruise" | "sail" | "viking" | "lifeboat";
 
 /** Each model's length in meters at scale 1, as art/marina/build_fleet.py sizes it. */
@@ -134,7 +135,7 @@ export type ShipPose = {
   pitch: number;
 };
 
-/** Makes `ships.length` poses to reuse every frame. */
+/** Makes `count` poses (one per ship) to reuse every frame. */
 export const makePoses = (count: number): ShipPose[] =>
   Array.from({ length: count }, () => ({
     x: 0,

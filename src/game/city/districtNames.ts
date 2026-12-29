@@ -1,13 +1,15 @@
-// The shop names painted on the district lots (src/game/city/districts.ts),
-// all made up, in each district's own language and style: Tagalog in Little
+// The shop names painted on the district lots (street/dressing.ts reads them
+// into the label atlas), all made up, in each district's own language and style: Tagalog in Little
 // Manila, Cantonese and Mandarin romanizations in Chinatown, Korean in
 // Koreatown, studio and gallery names in the Arts District, old money in
 // Uptown. Plain capital ASCII so the label atlas draws them in any font; no
 // real businesses or brands.
 
+/** The districts that have their own shop-name list. */
 export type District =
   "little-manila" | "chinatown" | "koreatown" | "arts-district" | "uptown";
 
+/** Shop names per district; dressing.ts flattens them into the label atlas. */
 export const DISTRICT_NAMES: Readonly<Record<District, readonly string[]>> = {
   "little-manila": [
     "TINDAHAN NI MANG ESTONG",

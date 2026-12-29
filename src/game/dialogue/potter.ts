@@ -1,5 +1,12 @@
 // Clay Day's instructor and wheel regulars: patient advice, small studio talk.
+// Two banks, both registered in index.ts: `potter` (the instructor) and
+// `pottery-regular` (another student at the wheels). Read through `pickLine`,
+// never directly.
 import type { RoleBank } from "./types.ts";
+
+// Bank for the potter role. `tapped` lines coach the wheel minigame (outline,
+// sliders, glazing, firing); `action-nothing-to-sell` plays when the player
+// has no finished piece to take to the gallery (see gallerist.ts).
 export const potterBank: RoleBank = {
   "greeting-first": [
     "Come on in. There's a clean apron on the hook for you.",
@@ -64,6 +71,7 @@ export const potterBank: RoleBank = {
     "Nothing sitting on the drying rack yet—give the wheel a spin.",
   ],
 };
+// Bank for the pottery-regular role: chatty fellow students, no coaching.
 export const potteryRegularBank: RoleBank = {
   "greeting-first": [
     "Oh, hi. Mind my tote; it's mostly clay-covered towels.",

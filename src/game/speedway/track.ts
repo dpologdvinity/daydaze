@@ -1,15 +1,18 @@
 // Speedway track geometry: the race tracks and the Marina's jet-ski course,
 // each built from a closed centerline into checkpoints, a starting grid and
-// barrier walls. Coordinates are meters on the x/z ground plane, with yaw 0
-// facing +z.
+// barrier walls. Coordinates are meters on the x/z ground plane (+x east, +z
+// south, -z north), with yaw 0 facing +z. Everything is in the track's own
+// frame; the room places a track at its layout.ts origin. Used by race.ts,
+// bots.ts, laps.ts and the client's road meshes.
 
 import type { Vec2 } from "../core/walk.ts";
 import type { PitBox } from "./pit.ts";
 
 /**
  * A closed-loop course and everything derived from it. `width` is the drivable
- * road width in meters; `grid` holds six start slots behind the line, pole
- * first.
+ * road width in meters; `grid` holds six start slots behind the line in grid
+ * order (slot 0 is the player's): two columns, the second staggered 3.5 m
+ * closer to the line, so slot 1 is the physical pole.
  */
 export type Track = {
   id: string;
@@ -17,10 +20,11 @@ export type Track = {
   /** Closed loop, driven in index order. Index 0 sits on the start and finish line. */
   centerline: readonly Vec2[];
   width: number;
-  /** Checkpoint 0 is the start and finish line. */
+  /** Gates across the road, in driving order; 0 is the start and finish line. */
   checkpoints: readonly { a: Vec2; b: Vec2 }[];
-  /** Unit driving direction across each checkpoint. */
+  /** Unit driving direction across each checkpoint (same indexing). */
   checkpointForward: readonly Vec2[];
+  /** Start slots: world [x, z] and the yaw facing the driving direction. */
   grid: readonly { position: Vec2; yaw: number }[];
   /** Bank angle on turns in radians, if banked (positive; Neon Oval only, see bankHeight). */
   banking?: number;
@@ -28,9 +32,12 @@ export type Track = {
   pitBox?: PitBox;
 };
 
+/** Depth of the solid barrier slab outside each road edge, meters. */
 const BARRIER_THICKNESS = 3;
+/** Checkpoints per lap, spaced evenly by centerline index. */
 const CHECKPOINTS = 8;
 
+/** `steps` points on a circle arc from angle `from` to `to` (excludes the start point). */
 function arc(
   cx: number,
   cz: number,
@@ -47,6 +54,7 @@ function arc(
   return out;
 }
 
+/** Points from `a` to `b` about `spacing` meters apart (excludes `a`). */
 function line(a: Vec2, b: Vec2, spacing: number): Vec2[] {
   const n = Math.max(
     1,
@@ -58,7 +66,11 @@ function line(a: Vec2, b: Vec2, spacing: number): Vec2[] {
   return out;
 }
 
-/** A rounded rectangle loop starting mid bottom edge, heading +x. */
+/**
+ * A rounded rectangle loop of half extents `halfX` by `halfZ` and corner radius
+ * `r`, starting mid north edge (z = -halfZ) heading +x (east), so it runs
+ * clockwise seen from above with north up. Points are about 8 m apart.
+ */
 function roundedLoop(halfX: number, halfZ: number, r: number): Vec2[] {
   const sx = halfX - r;
   const sz = halfZ - r;
@@ -85,6 +97,7 @@ function bump(x: number, start: number, end: number, ramp: number): number {
   return 1;
 }
 
+/** Unit direction of travel at point `i`, from its two loop neighbors. */
 function tangentAt(pts: readonly Vec2[], i: number): Vec2 {
   const n = pts.length;
   const a = pts[(i - 1 + n) % n];
@@ -93,12 +106,23 @@ function tangentAt(pts: readonly Vec2[], i: number): Vec2 {
   return [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
 }
 
-/** Left of the driving direction. */
+/**
+ * Perpendicular to the driving direction: (-tz, tx). With +x east and +z south
+ * this points to the driver's right (heading east it is +z, south), though the
+ * callers below call it `left`/`nm`; only the sign convention matters.
+ */
 function normalAt(pts: readonly Vec2[], i: number): Vec2 {
   const [tx, tz] = tangentAt(pts, i);
   return [-tz, tx];
 }
 
+/**
+ * Turns a closed centerline into a Track: eight checkpoint gates across the
+ * road (half-width plus 0.5 m so a wide car cannot slip past), and a six-slot
+ * grid in two columns a quarter road width either side of the centerline.
+ * Rows are 7 m apart behind the start line; the second column sits 3.5 m
+ * nearer the line than the first.
+ */
 function build(
   id: string,
   name: string,
@@ -122,6 +146,8 @@ function build(
   // Two columns, three rows behind the start line, facing the driving direction.
   const start = centerline[0];
   const fwd = tangentAt(centerline, 0);
+  // Despite the name this is the driver's right (see normalAt); `side` 1 is the
+  // first column, -1 the staggered one.
   const left = normalAt(centerline, 0);
   const yaw = Math.atan2(fwd[0], fwd[1]);
   const grid: { position: Vec2; yaw: number }[] = [];
@@ -140,6 +166,7 @@ function build(
   return { id, name, centerline, width, checkpoints, checkpointForward, grid };
 }
 
+// The Neon Oval before the pit box and banking are added.
 const neonOvalBase = build(
   "neon-oval",
   "Neon Oval",
@@ -149,19 +176,20 @@ const neonOvalBase = build(
 /**
  * Pit road runs along the infield edge of the front straight, in the track's
  * own frame (like the centerline: the room places it at the track's origin).
- * The front straight's centerline is at z = -40 and the tarmac reaches 7.5 m
- * either side, so the lane sits on the inner part of the road itself: a car
- * can roll in off the racing line, and no barrier stands between it and its
- * box. The garages and crew stand behind the inner wall.
+ * The front straight's centerline is at z = -40 and the tarmac reaches 7 m
+ * either side (width 14), so the lane (4.8 m toward the infield, +z) sits on
+ * the inner part of the road itself: a car can roll in off the racing line,
+ * and no barrier stands between it and its box. The garages and crew stand
+ * behind the inner wall.
  */
 export const PIT_LANE_Z = -35.2;
-/** The centers of the six pit boxes along the lane (x, meters). */
+/** The centers of the six pit boxes along the lane (x, meters; the lane is at PIT_LANE_Z). */
 export const PIT_BOX_X: readonly number[] = [-25, -15, -5, 5, 15, 25];
 
 const neonOval: Track = {
   ...neonOvalBase,
   banking: 0.22,
-  // the player's box is the one in front of the start line
+  // the player's box is the one just past the start line (x = 0), index 3
   pitBox: { position: [PIT_BOX_X[3], PIT_LANE_Z], radius: 3.5 },
 };
 
@@ -175,10 +203,10 @@ const boardwalkLoop = build(
   12,
 );
 
-/** The Speedway's tracks, in the order the menu lists them. */
+/** The Speedway's tracks, in the order the menu lists them (Harbor Run is separate). */
 export const TRACKS: readonly Track[] = [neonOval, boardwalkLoop];
 
-/** The Marina's jet-ski course out past the yachts, marked by buoys. */
+/** The Marina's jet-ski course out past the yachts, marked by buoys; 10 m wide, unbanked. */
 export const HARBOR_RUN = build(
   "harbor-run",
   "Harbor Run",
@@ -209,7 +237,12 @@ export function bankHeight(track: Track, x: number, z: number): number {
   return outerShare * Math.sin(bank) * track.width * corner;
 }
 
-/** Gradient (dh/dx, dh/dz) of `bankHeight` at (x, z), allocation-free. */
+/**
+ * Gradient (dh/dx, dh/dz) of `bankHeight` at (x, z), written into `out`
+ * (allocation-free). Returns false, leaving `out` untouched, where the road is
+ * flat (unbanked track, a straight, or inside the turn's inner edge); callers
+ * then treat the slope as zero.
+ */
 function bankGradient(
   track: Track,
   x: number,
@@ -226,6 +259,7 @@ function bankGradient(
   if (rawOuterShare <= 0) return false;
   const outerShare = Math.min(1, rawOuterShare);
   const sinBank = Math.sin(bank);
+  // d(corner)/dx is nonzero only on the 50 < |x| < 75 ramp.
   const dCornerDx = ax > 50 && ax < 75 ? Math.sign(x) / 25 : 0;
   const dOuterDx = rawOuterShare < 1 ? dx / rad : 0;
   const dOuterDz = rawOuterShare < 1 ? z / rad : 0;
@@ -234,13 +268,15 @@ function bankGradient(
   return true;
 }
 
+// Shared output for bankGradient; keeps bankRoll and bankPitch allocation-free.
 const gradScratch = { gx: 0, gz: 0 };
 
 /**
  * How far a car at a track-local point facing `yaw` (the car's forward is
  * `(sin yaw, cos yaw)`) must roll about its forward axis to lie on the banked
- * road, in radians; positive lifts its right side. Uses the full `bankHeight`
- * gradient, including the easing ramp (50 < |x| < 75).
+ * road, in radians. Positive lifts its left side (the +x side at yaw 0), which
+ * is a positive rotation about the forward axis. Uses the full `bankHeight`
+ * gradient, including the easing ramp (50 < |x| < 75). 0 on flat road.
  */
 export function bankRoll(
   track: Track,
@@ -249,7 +285,7 @@ export function bankRoll(
   yaw: number,
 ): number {
   if (!bankGradient(track, x, z, gradScratch)) return 0;
-  // component of gradient along the car's right axis (cos yaw, -sin yaw)
+  // component of gradient along the car's left axis (cos yaw, -sin yaw)
   return Math.atan(
     gradScratch.gx * Math.cos(yaw) - gradScratch.gz * Math.sin(yaw),
   );
@@ -257,7 +293,7 @@ export function bankRoll(
 
 /**
  * How far a car at a track-local point facing `yaw` pitches along the banked
- * road, in radians; positive means climbing (nose up).
+ * road, in radians; positive means climbing (nose up). 0 on flat road.
  */
 export function bankPitch(
   track: Track,
@@ -272,7 +308,11 @@ export function bankPitch(
   );
 }
 
-/** Solid barrier quads along both edges of the road. */
+/**
+ * Solid barrier quads along both edges of the road: one quad per centerline
+ * segment per side, from the road edge out to BARRIER_THICKNESS beyond it. The
+ * result is what the car physics collides with (cached per track in race.ts).
+ */
 export function trackWalls(track: Track): readonly (readonly Vec2[])[] {
   const pts = track.centerline;
   const n = pts.length;

@@ -4,9 +4,13 @@
 // (rooms.ts) and the client's scene and exhibit panel.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const FLOOR_BOUNDS = { x0: -8, x1: 8, z0: -6, z1: 6 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.6];
+/** The donation case by the door (a 2.2 m by 0.7 m blocker). */
 export const DONATION_CASE: Vec2 = [-2.9, 5.42];
 /** The museum's door on Little Manila's avenue front. */
 export const MUSEUM_DOOR = {
@@ -14,6 +18,7 @@ export const MUSEUM_DOOR = {
   landing: [-262, 9] as const,
 };
 
+/** The eight exhibits, one per plinth. */
 export type ExhibitKind =
   | "bahay-kubo"
   | "jeepney"
@@ -24,6 +29,7 @@ export type ExhibitKind =
   | "barong"
   | "sari-sari";
 
+/** One exhibit: its model kind, title, handwritten plaque text and plinth. */
 export type Exhibit = {
   kind: ExhibitKind;
   title: string;
@@ -34,6 +40,7 @@ export type Exhibit = {
   yaw: number;
 };
 
+/** The exhibits, round the walls; `yaw` is radians about the vertical axis. */
 export const EXHIBITS: readonly Exhibit[] = [
   {
     kind: "bahay-kubo",
@@ -101,11 +108,12 @@ export const EXHIBITS: readonly Exhibit[] = [
   },
 ];
 
-/** Where you stand to look at an exhibit: a step in front of it. */
+/** Where you stand to look at an exhibit: 2 m out along its facing (`yaw`). */
 export function viewpoint(e: Exhibit): Vec2 {
   return [e.at[0] + Math.sin(e.yaw) * 2, e.at[1] + Math.cos(e.yaw) * 2];
 }
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -115,6 +123,7 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   FLOOR_BOUNDS.x0,
   FLOOR_BOUNDS.z0,
@@ -137,7 +146,8 @@ export const VITRINES: readonly {
   { id: "mixed", at: [7.6, -3.4], yaw: -Math.PI / 2 },
 ];
 
-/** Each plinth, a meter and a bit square, and each case's footprint. */
+/** The donation case, each plinth (1.4 m square) and each vitrine's footprint
+ * (1 m by 0.6 m, turned by its yaw). */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(
     DONATION_CASE[0] - 1.1,

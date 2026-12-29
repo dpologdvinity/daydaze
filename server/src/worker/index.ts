@@ -17,12 +17,7 @@ import {
   loadSave,
   serializeSave,
 } from "../../../src/game/save.ts";
-import {
-  clearSessionCookie,
-  readSessionToken,
-  SESSION_MAX_AGE_SECONDS,
-  sessionCookie,
-} from "../cookies.ts";
+import { clearSessionCookie, readSessionToken } from "../cookies.ts";
 import type { AuthAction, LimitScope } from "../authLimits.ts";
 import { checkLogin, hashPassword } from "../passwords.ts";
 import {
@@ -42,18 +37,14 @@ import {
   type ObservedCourierMilestones,
   type ProgressState,
 } from "../progressCore.ts";
+import { startSession } from "../sessionStore.ts";
 import { matchRoute, needsOriginCheck, type Route } from "../routes.ts";
 import {
   applySecurityHeaders,
   isAllowedOrigin,
   parseAllowedOrigins,
 } from "../security.ts";
-import {
-  hashToken,
-  newPlayerId,
-  newSessionToken,
-  randomUnit,
-} from "../sessions.ts";
+import { hashToken, newPlayerId, randomUnit } from "../sessions.ts";
 import {
   MAX_SAVE_BYTES,
   parseBan,
@@ -75,6 +66,7 @@ import {
   type RoomCopy,
 } from "../validation.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
+import { readCappedText } from "../bodyLimit.ts";
 import {
   DIRECTORY_NAME,
   IDENTITY_HEADER,
@@ -157,19 +149,9 @@ function clientIp(request: Request): string | null {
   return request.headers.get("CF-Connecting-IP");
 }
 
-/** Reads a body up to `limit` UTF-8 bytes; null when larger. */
-async function readText(
-  request: Request,
-  limit: number,
-): Promise<string | null> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
-  const text = await request.text();
-  return new TextEncoder().encode(text).length <= limit ? text : null;
-}
-
 /** A small JSON body, or null when oversized, missing or malformed. */
 async function readJson(request: Request): Promise<unknown> {
-  const text = await readText(request, MAX_JSON_BYTES);
+  const text = await readCappedText(request, MAX_JSON_BYTES);
   try {
     return JSON.parse(text ?? "null");
   } catch {
@@ -217,33 +199,6 @@ async function isBanned(
     .bind(playerId, ip)
     .first();
   return row !== null;
-}
-
-/** Stores a new session and returns its Set-Cookie header. */
-async function startSession(
-  env: Env,
-  request: Request,
-  playerId: string,
-  account: { userId: string } | { guestName: string },
-): Promise<string> {
-  const token = newSessionToken();
-  const now = Date.now();
-  await env.DB.prepare(
-    `INSERT INTO sessions
-       (token_hash, player_id, user_id, guest_name, ip, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      await hashToken(token),
-      playerId,
-      "userId" in account ? account.userId : null,
-      "guestName" in account ? account.guestName : null,
-      clientIp(request),
-      now,
-      now + SESSION_MAX_AGE_SECONDS * 1000,
-    )
-    .run();
-  return sessionCookie(token);
 }
 
 /** Ends a friendship, or turns down or takes back a request. */
@@ -369,9 +324,14 @@ async function handle(
         isGuest: true,
         isAdmin: false,
       };
-      const cookie = await startSession(env, request, identity.id, {
-        guestName: identity.name,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          guestName: identity.name,
+        },
+      );
       return json(identity, 201, { "Set-Cookie": cookie });
     }
     case "signup": {
@@ -421,9 +381,14 @@ async function handle(
         await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
           .bind(session.tokenHash)
           .run();
-      const cookie = await startSession(env, request, identity.id, {
-        userId: identity.id,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          userId: identity.id,
+        },
+      );
       return json(identity, 201, { "Set-Cookie": cookie });
     }
     case "login": {
@@ -459,9 +424,14 @@ async function handle(
         return error(401, "wrong-credentials");
       if (await isBanned(env, identity.id, clientIp(request)))
         return error(403, "banned");
-      const cookie = await startSession(env, request, identity.id, {
-        userId: identity.id,
-      });
+      const cookie = await startSession(
+        env.DB,
+        clientIp(request),
+        identity.id,
+        {
+          userId: identity.id,
+        },
+      );
       return json(identity, 200, { "Set-Cookie": cookie });
     }
     case "logout":
@@ -516,7 +486,10 @@ async function handle(
     }
     case "save-put": {
       if (session.isGuest) return error(403, "guest-saves-are-local");
-      const raw = await readText(request, MAX_SAVE_BYTES);
+      // before the body is read and parsed: those are the expensive part
+      const limited = await rateLimited(env, request, "save", "", session.id);
+      if (limited) return limited;
+      const raw = await readCappedText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
       // A save is accepted only unrepaired (parseSave) and under this account's name.
       if (!save || save.name !== session.name)

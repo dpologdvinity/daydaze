@@ -1,12 +1,18 @@
 // The modal frame every minigame opens in, on the native <dialog>: focus is
-// trapped, the page behind is inert and Escape closes it.
+// trapped, the page behind is inert and Escape closes it. Shared by every game
+// view in this folder; its theme lives in `Dialog.css` (`.mg-dialog` classes).
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import "./Dialog.css";
 
 /**
  * Modal minigame dialog on the native <dialog>: showModal() traps focus and
- * makes the page behind inert, Escape fires `cancel`, and focus returns to
- * the opener on unmount. Ported from Club Lion.
+ * makes the page behind inert, Escape fires `cancel` (default prevented, then
+ * `onClose` runs; the parent unmounts us), and focus returns to the opener on
+ * unmount. Page scroll is locked while mounted. Ported from Club Lion.
+ *
+ * Props: `title` (heading and close-button label), optional `subtitle`
+ * (described-by text), `onClose` (called for Escape and the X button), and
+ * `className` appended to `mg-dialog` for per-game styling.
  */
 export function Dialog({
   title,

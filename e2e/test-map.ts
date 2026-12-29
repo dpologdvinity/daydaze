@@ -1,9 +1,17 @@
-// Records the test map scripts/select-tests.ts reads: for each browser test,
-// the source modules and public assets it loaded. The Vite dev server serves
-// every module as its own request and rooms load lazily, so the requests a
-// test makes are the code it exercises. Only runs with RECORD_TEST_MAP=1 (the
-// Tests workflow sets it on main); each worker appends JSON lines to
-// test-map/<shard>-<worker>.jsonl.
+// Test-selection map recorder, and the retry-timeout cap every client spec
+// shares. Specs call `recordTestMap(test)` at the top of the file.
+//
+// The map: for each browser test, the source modules and public assets it
+// loaded. scripts/select-tests.ts reads it on pull requests to run only the
+// tests whose loaded files the PR changed (see e2e/README.md). The Vite dev
+// server serves every module as its own request and rooms load lazily, so the
+// requests a test makes are the code it exercises. Recording only runs with
+// RECORD_TEST_MAP=1 (the Tests workflow sets it on main); each worker appends
+// one JSON line per test ({ title, files, durationMs }) to
+// test-map/<shard>-<worker>.jsonl, where SHARD is the CI shard number
+// (default "0"). The durations also feed shard balancing (scripts/shard.ts).
+// The retry cap (scripts/retry-timeout.ts) applies whether or not the map is
+// being recorded.
 
 import { appendFileSync, mkdirSync } from "node:fs";
 import { retryTimeout } from "../scripts/retry-timeout.ts";
@@ -28,11 +36,18 @@ export function repoPath(url: string): string | null {
   return /\.[a-z0-9]+$/i.test(path) ? `public${path}` : null;
 }
 
-/** Files the current test has loaded; reset before each test. */
+/**
+ * Files the current test has loaded; reset before each test. Module-level
+ * because each Playwright worker is its own process and runs one test at a
+ * time, so there is never more than one active test per copy of this state.
+ */
 let loaded = new Set<string>();
+/** Contexts already listening, so a context is never double-counted. */
 const watched = new WeakSet<BrowserContext>();
+/** Browsers whose newContext has been wrapped (done once per worker browser). */
 const patched = new WeakSet<Browser>();
 
+/** Adds every repo file the context requests to `loaded`. */
 function watch(context: BrowserContext) {
   if (watched.has(context)) return;
   watched.add(context);
@@ -57,7 +72,12 @@ export function capRetryTimeout(test: typeof base) {
   });
 }
 
-/** Hooks the recorder into a spec's tests when RECORD_TEST_MAP=1, and caps retry budgets. */
+/**
+ * Call once at the top of every spec file: `recordTestMap(test)`. Always caps
+ * retry budgets; when RECORD_TEST_MAP=1 it also records, per test, the repo
+ * files requested by the test's own context and by any context the test opens
+ * with `browser.newContext` (the online and walkthrough tests do).
+ */
 export function recordTestMap(test: typeof base) {
   capRetryTimeout(test);
   if (process.env.RECORD_TEST_MAP !== "1") return;

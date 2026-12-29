@@ -38,6 +38,7 @@ export type NightLook = {
   backdrop?: string;
 };
 
+/** The looks by night id; a night with no entry only gets its decor cloud. */
 export const NIGHT_LOOKS: Partial<Record<NightId, NightLook>> = {
   // the mall's lights drop to a glimmer so the beams are the light
   "mall-rave": {
@@ -82,6 +83,7 @@ export function laserAim(i: number, n: number, t: number): [number, number] {
 
 /** Seconds between a cannon's shots, and how long its confetti stays up. */
 export const CANNON_PERIOD = 6;
+/** Seconds a confetti scrap is in the air; it lands as this ends. */
 const FLIGHT = 5;
 
 /** Seconds since cannon `k` last fired at clock `t` (the cannons take turns). */
@@ -112,7 +114,7 @@ export function confettiAt(
   }
   // the burst: speed bleeds off quickly (drag) toward a top height H, then a
   // steady fall brings the scrap back to the floor just as its flight ends
-  const drag = 1.1;
+  const drag = 1.1; // per second: how fast the burst speed bleeds off
   const H = ceiling * (0.6 + a * 0.4);
   const eased = (1 - Math.exp(-drag * age)) / drag;
   const up = H * drag * eased;
@@ -160,7 +162,8 @@ const MIN_DECOR_AIR = 1.8;
 /** Clearance kept beneath a walk-in storefront ceiling, meters. */
 const CEILING_PAD = 0.15;
 
-/** Floor extents and air height for a room's night decor. */
+/** Floor extents (room-local meters, x0 < x1 and z0 < z1) and the air height
+ * (meters above the floor) for a room's night decor. */
 export type DecorBox = {
   x0: number;
   x1: number;
@@ -219,7 +222,8 @@ export function activeWalkInDecorVenue(
   return mountedVenue;
 }
 
-/** Clamped sprite size and center bounds for cloud particles inside a walk-in. */
+/** Clamped sprite size and center bounds for cloud particles inside a walk-in
+ * (meters; room-local x and z, height y above the floor). */
 export type CloudBounds = {
   size: number;
   x0: number;
@@ -233,7 +237,9 @@ export type CloudBounds = {
 /**
  * Keeps an embedded walk-in's cloud sprites (including twinkle scale and
  * sprite radius) inside `box` so particles cannot appear through storefront
- * walls, the floor, or the ceiling.
+ * walls, the floor, or the ceiling. `yRange` is the wanted height band as
+ * fractions (0..1) of the box's air height; `twinkle` is the extra scale a
+ * sprite pulses up by (0.3 means up to 1.3x).
  */
 export function embeddedCloudBounds(
   box: DecorBox,

@@ -1,7 +1,7 @@
 // Game-show night's host: on the night, the Hotel Rooftop puts a host on the
 // deck with a glowing pad in front that opens Buzzer & Wheel
 // (src/minigames/gameShow/). Off the night there is neither. One layout,
-// shared by the hotspots and the client scene.
+// shared by the hotspots (hotspots.ts) and the client scene (GameShowHost.tsx).
 import type { RoomId } from "../rooms.ts";
 import type { Vec2 } from "../core/walk.ts";
 

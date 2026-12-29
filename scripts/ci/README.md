@@ -9,6 +9,6 @@ files beside them run under `npm test`.
 - **Quality checks:** `check-coverage.ts`, `check-cspell-words.ts`,
   `check-headers.ts`, `declared-deps.test.ts`, `eslint-ignores.test.ts`
 - **CI selection & workflows:** `autofix-scope.test.ts`, `catch-up-pick.sh`,
-  `catch-up-pick.test.ts`, `catch-up-tests.ts`, `docs-only.ts`,
+  `catch-up-pick.test.ts`, `behavior-fingerprint.ts`, `catch-up-tests.ts`, `docs-only.ts`,
   `gh-retry.test.ts`, `gh-watch-guard.test.ts`
 - **Artifact archiving:** `archive-run.sh`, `archive-sweep.ts`

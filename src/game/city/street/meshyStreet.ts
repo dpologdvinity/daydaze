@@ -5,6 +5,8 @@
 // budget (budget.ts) prices every spot the client will draw. The props whose
 // spots come from the facade recipes (roof clutter, water tanks, cornices,
 // doors, window units) are listed by the client and priced in its test.
+// World coordinates are meters, x east and z south; a spot's yaw is three.js
+// rotation about y with the model's front on +z (0 faces south, PI faces north).
 import { hash } from "../hash.ts";
 import { BUILDINGS, SQUARE_BUS_STOP } from "../layout.ts";
 import { POLES } from "./poles.ts";
@@ -23,12 +25,15 @@ import { meshyDir } from "./meshyModels.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
 export type { Spot };
+/** One kind of street prop and every spot it stands at. */
 export type Prop = {
+  /** The GLB's file stem (a `-lo` twin may exist, see MESHY_TWINS). */
   file: string;
   /** The folder of the GLB when it is not the street's (the models with their own, registered in meshyModels.ts). */
   dir?: string;
   /** Solid footprints the walker meets: a plain slab shows in their place while the model loads or if it fails. */
   footings?: readonly (readonly Vec2[])[];
+  /** The model's drawn height in meters (the client fits it to this). */
   height: number;
   spots: readonly Spot[];
   /** Hung on the facades as their chunks build (RealBuildings.facadeProps). */
@@ -116,6 +121,7 @@ export const MESHY_TWINS: ReadonlySet<string> = new Set([
 // Hand-placed replacements of existing decorative vendors. The small
 // offsets from the old generated spots keep the wider models on the paving
 // and clear of the corner poles, with the vans parallel to the curb.
+/** Ground spots from [x, z, yaw] triples (y 0). */
 const foodSpots = (
   points: readonly (readonly [number, number, number])[],
 ): Spot[] => points.map(([x, z, yaw]) => ({ x, y: 0, z, yaw }));
@@ -170,6 +176,8 @@ const scanTables = foodSpots([
   [-75, -265, 0],
   [-183.4, 266, 0],
 ]);
+/** Spots for food that sits on the given market tables: each table's spot
+ * moved `offset` meters along x, lifted to the tabletop, with a new yaw. */
 const tableTop = (
   tables: readonly Spot[],
   offset: number,
@@ -428,7 +436,8 @@ const extraFoodProps: readonly Prop[] = [
   },
 ];
 
-/** Keep the older props wherever a new street vendor has not taken its spot. */
+/** Keep the older props wherever a new street vendor has not taken its spot:
+ * drops any spot within 4 m of a replacement. */
 const withoutReplacements = (
   spots: readonly Spot[],
   replacements: readonly Spot[],
@@ -439,6 +448,9 @@ const withoutReplacements = (
     ),
   );
 
+/** Builds every prop and its spots from the road corners, lights, building
+ * fronts and furniture. Each spot is picked by a position hash, so the
+ * street is the same on every load. */
 function props(): Prop[] {
   const xs = crossings();
   const pick = (i: number, salt: number) => hash(i * 7.1, salt);
@@ -486,7 +498,9 @@ function props(): Prop[] {
     const cx = (Math.min(...bx) + Math.max(...bx)) / 2;
     const z1 = Math.max(...bz);
     const z0 = Math.min(...bz);
-    // on the south face if it is nearer an avenue (z0 side when cz > 0)
+    // on the avenue-facing wall: a block south of the avenue (center z > 0)
+    // gets its shed against its z0 (north) wall, one north of it against its
+    // z1 (south) wall
     const south = (z0 + z1) / 2 > 0;
     sheds.push({ x: cx, y: 0, z: south ? z0 - 2.2 : z1 + 2.2, yaw: 0 });
   });

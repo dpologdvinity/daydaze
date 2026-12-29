@@ -1,7 +1,11 @@
 // Meshy models (public/models/meshy/<folder>/<name>.glb) the client loads by a
 // hard-coded name, other than the dishes (food/dishes.ts): the folder of each,
 // so a test can check every file exists. Add a prop here before using it.
+// Each key is the GLB's file stem and each value the folder it lives in; the
+// `satisfies` union below lists the allowed folders, so a typo in one fails
+// the typecheck. `meshyDir` turns a key into the `dir` the Prop helpers take.
 
+/** Prop name to the folder (under public/models/meshy/) holding its GLB. */
 export const MESHY_PROPS = {
   boodle: "food",
   "mango-crate": "mango",
@@ -133,6 +137,7 @@ export const MESHY_PROPS = {
   | "haunted-house"
 >;
 
+/** A prop name listed in MESHY_PROPS. */
 export type MeshyProp = keyof typeof MESHY_PROPS;
 
 /** The `dir` the Prop helpers take for `name`'s GLB. */

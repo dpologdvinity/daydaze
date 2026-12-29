@@ -2,7 +2,10 @@
 // pick the glass and garnish, time the shake or stir on a meter and serve for
 // tips. Recipes, scoring and the round live in engine.ts; this owns the step
 // flow (build, mixing, mixed, tipped), the drawn glass and guests, and the best
-// round of the visit, reported once on close.
+// round of the visit, reported once on close. The menu, labels and glass names
+// come from the active content tier (`src/game/core/age.ts`): below the adult
+// tier the bar serves only zero-proof mocktails. The frame is `../Dialog.tsx`;
+// `../fixture.tsx` opens it standalone.
 
 import { useEffect, useRef, useState } from "react";
 import { activeTier } from "../../game/core/age.ts";
@@ -49,11 +52,13 @@ declare module "react" {
   }
 }
 
-// A stray double tap must not also press the button that replaces the one tapped.
 // Colors are the same at every tier; labels and the menu are per tier.
 const COLORS = new Map(ALL_INGREDIENTS.map((i) => [i.id, i.color]));
+/** A stray double tap must not also press the button that replaces the one
+ * tapped: serving and the next guest ignore input this soon (ms) after a step. */
 const STEP_GUARD_MS = 300;
 
+/** The result screen's headline per grade. */
 const GRADE_LINE: Record<Grade, string> = {
   S: "Best bartender in the building.",
   A: "The regulars will be back.",
@@ -61,6 +66,7 @@ const GRADE_LINE: Record<Grade, string> = {
   C: "A rough night. Go again.",
 };
 
+/** Button and receipt wording for shaking versus stirring. */
 const METHOD_VERB: Record<Method, { act: string; stop: string; noun: string }> =
   {
     shake: { act: "Shake it", stop: "Stop shaking", noun: "shake" },
@@ -75,7 +81,10 @@ const QUALITY_WORD: Record<MixQuality, string> = {
   sloppy: "Sloppy",
 };
 
+/** Which screen is up. */
 type Phase = "intro" | "bar" | "done";
+/** One order's flow: `build` (pour, glass, garnish), `mixing` (meter running),
+ * `mixed` (quality known, ready to serve), `tipped` (receipt showing). */
 type Step = "build" | "mixing" | "mixed" | "tipped";
 
 /**
@@ -98,6 +107,8 @@ function measures(recipe: Recipe): [IngredientId, number][] {
   return [...counts];
 }
 
+/** Average of `#rrggbb` colors as a CSS `rgb()`: the mixed drink's color.
+ * Needs at least one color (the caller checks). */
 function blend(colors: readonly string[]): string {
   const sum = [0, 0, 0];
   for (const color of colors) {
@@ -131,12 +142,18 @@ function GuestDoll({ guest }: { guest: Guest }) {
   );
 }
 
+/** SVG geometry for one glass in a 200 x 240 viewBox. */
 type GlassShape = {
+  /** The glass line art. */
   outline: string;
+  /** The area the liquid may fill (clips the layers). */
   clip: string;
+  /** Top and bottom y of the liquid area; `MAX_POURS` layers fit between. */
   top: number;
   bottom: number;
+  /** The rim's right end [x, y], where the garnish sits. */
   rim: [number, number];
+  /** The rim's left x, for the salt rim line. */
   rimLeft: number;
 };
 
@@ -176,6 +193,8 @@ const GLASS_SHAPE: Record<GlassId, GlassShape> = {
   },
 };
 
+/** Draws a garnish at (x, y). The salt rim has no shape here: `Glass` draws it
+ * as a line along the rim. */
 function Garnish({ id, x, y }: { id: GarnishId; x: number; y: number }) {
   const at = `translate(${x} ${y})`;
   switch (id) {
@@ -226,6 +245,8 @@ function Garnish({ id, x, y }: { id: GarnishId; x: number; y: number }) {
   }
 }
 
+/** The drink in its glass: poured layers stacked, or one blended color once
+ * mixed. With no glass chosen, a faint highball outline stands in. */
 function Glass({
   drink,
   mixed,
@@ -311,6 +332,7 @@ function NeonSign() {
   );
 }
 
+/** One itemized tip row. */
 function ReceiptLine({ label, amount }: { label: string; amount: number }) {
   return (
     <li className={amount > 0 ? "mx-earned" : "mx-lost"}>
@@ -319,6 +341,7 @@ function ReceiptLine({ label, amount }: { label: string; amount: number }) {
   );
 }
 
+/** The tip breakdown shown after serving, or the sent-back note. */
 function Receipt({
   served,
   guest,
@@ -382,12 +405,19 @@ export function LastCall({
   const [last, setLast] = useState<Result | null>(null);
   const [announce, setAnnounce] = useState("");
 
+  /** Latest round, readable by handlers without waiting for a render. */
   const roundRef = useRef(round);
+  /** Latest step, for the same reason (guards double taps). */
   const stepRef = useRef<Step>("build");
+  /** `performance.now()` when the current order came up; serve time is measured from it. */
   const orderStartedAt = useRef(0);
+  /** `performance.now()` when the meter started; the needle is a function of it. */
   const meterStartedAt = useRef(0);
+  /** `performance.now()` of the last step change, for the double-tap guard. */
   const stepAt = useRef(0);
+  /** The finished round with the most tips this visit, reported on close. */
   const best = useRef<Result | null>(null);
+  /** Guards `onClose` so it fires once. */
   const closed = useRef(false);
   const startRef = useRef<HTMLButtonElement>(null);
   const firstPourRef = useRef<HTMLButtonElement>(null);
@@ -406,6 +436,7 @@ export function LastCall({
     if (!muted) playBarSound(name);
   };
 
+  /** Moves to a step, recording the time for the double-tap guard. */
   const goTo = (next: Step) => {
     stepRef.current = next;
     stepAt.current = performance.now();
@@ -434,6 +465,7 @@ export function LastCall({
     return () => window.cancelAnimationFrame(frame);
   }, [step]);
 
+  /** Deals a new round of five orders for the active tier and opens the bar. */
   const start = () => {
     const fresh = newRound(generateOrders(ROUND_ORDERS, Math.random));
     roundRef.current = fresh;
@@ -446,6 +478,7 @@ export function LastCall({
     setPhase("bar");
   };
 
+  /** Adds one measure of an ingredient (refused when the glass is full). */
   const addPour = (id: IngredientId) => {
     if (stepRef.current !== "build") return;
     if (drink.ingredients.length >= MAX_POURS) {
@@ -460,6 +493,7 @@ export function LastCall({
     );
   };
 
+  /** Starts the timing meter; needs at least one measure poured. */
   const startMix = () => {
     if (stepRef.current !== "build" || drink.ingredients.length === 0) return;
     sound("shake");
@@ -468,6 +502,7 @@ export function LastCall({
     goTo("mixing");
   };
 
+  /** Stops the needle and judges where it landed. */
   const stopMix = () => {
     if (stepRef.current !== "mixing") return;
     const position = meterPosition(performance.now() - meterStartedAt.current);
@@ -476,6 +511,7 @@ export function LastCall({
     goTo("mixed");
   };
 
+  /** Serves the drink to the current guest, timed from when the order came up. */
   const serveDrink = () => {
     if (stepRef.current !== "mixed") return;
     const now = performance.now();
@@ -494,6 +530,8 @@ export function LastCall({
     goTo("tipped");
   };
 
+  /** Leaves the receipt: on to the next order, or finish the round and file
+   * it as the visit's best if it made the most tips. */
   const nextGuest = () => {
     if (stepRef.current !== "tipped") return;
     if (performance.now() - stepAt.current < STEP_GUARD_MS) return;
@@ -514,6 +552,7 @@ export function LastCall({
     goTo("build");
   };
 
+  /** Reports the best finished round (or null); an unfinished round is dropped. */
   const close = () => {
     if (closed.current) return;
     closed.current = true;

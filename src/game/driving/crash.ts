@@ -1,23 +1,37 @@
 // Planar oriented-box contacts and impact damage. Callers own and reuse bodies.
+// Cars are boxes on the x/z ground plane (+x east, +z south); yaw 0 faces +z,
+// so a box's forward axis is (sin yaw, cos yaw) and its lateral axis
+// (cos yaw, -sin yaw). Used by the city traffic and the city drive session
+// (speedway/session.ts). Everything avoids allocating, so the per-tick physics
+// stays garbage free (module scratch buffers below).
 
+/** A car's oriented box: center, heading and half extents, all in meters/radians. */
 export type CarFootprint = {
   x: number;
   z: number;
   yaw: number;
+  /** Half the box's size across the heading. */
   halfWidth: number;
+  /** Half the box's size along the heading. */
   halfLength: number;
 };
 
+/** A footprint with motion: velocity (m/s, world x and z) and mass (kg). */
 export type CrashBody = CarFootprint & {
   vx: number;
   vz: number;
   mass: number;
 };
 
+/** Bounciness of a car crash (mostly inelastic: 0.2). */
 const RESTITUTION = 0.2;
 
-/** Minimum translation distance for overlapping vehicle footprints, or zero
- * for disjoint boxes. When supplied, normal points from a toward b. */
+/**
+ * Minimum translation distance (m) for overlapping vehicle footprints (separating
+ * axis test on the four box axes), or zero for disjoint or merely touching
+ * boxes. When supplied, `normal` is set to the unit axis of that minimum push,
+ * pointing from a toward b (left untouched when there is no overlap).
+ */
 export function overlapDepth(
   a: CarFootprint,
   b: CarFootprint,
@@ -25,6 +39,7 @@ export function overlapDepth(
 ): number {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
+  // Cheap reject: farther apart than the boxes' summed half extents can reach.
   const reach = a.halfWidth + a.halfLength + b.halfWidth + b.halfLength;
   if (dx * dx + dz * dz >= reach * reach) return 0;
 
@@ -62,6 +77,9 @@ export function overlapDepth(
   return depth;
 }
 
+// Scratch values reused by every call (single-threaded, so sharing is safe):
+// the crash contact normal, two boxes' corners (x and z lists), the separation
+// normal and the moving probe box of the sweep.
 const contactNormal = { x: 0, z: 0 };
 const _ax = new Float64Array(4);
 const _az = new Float64Array(4);
@@ -76,9 +94,15 @@ const _probe: CarFootprint = {
   halfLength: 0,
 };
 
+/** Distance (m) at which two boxes count as touching in the sweep. */
 const CONTACT_EPS = 1e-4;
+/** Safety cap on conservative-advancement steps. */
 const MAX_SWEEP_ITERS = 32;
 
+/**
+ * Writes a box's four corners into `xs`/`zs` in perimeter order: front with the
+ * +lateral side, front -lateral, rear -lateral, rear +lateral.
+ */
 function writeCorners(
   box: CarFootprint,
   xs: Float64Array,
@@ -103,8 +127,9 @@ function writeCorners(
 }
 
 /**
- * Exact Euclidean distance between two oriented vehicle footprints, or zero
- * when overlapping. When supplied, `normal` points from `a` toward `b`.
+ * Exact Euclidean distance (m) between two oriented vehicle footprints, or zero
+ * when overlapping. When supplied and the boxes are apart, `normal` is the unit
+ * direction from `a` toward `b` along the shortest gap.
  */
 export function boxDistance(
   a: CarFootprint,
@@ -181,9 +206,10 @@ export function boxDistance(
 
 /**
  * Continuous swept collision test (conservative advancement) for a disjoint
- * footprint moving by `(dx, dz)` and rotating by `yawDelta` against static
- * `obstacle`. Zero allocations; writes outward normal from moving box toward
- * `obstacle` on contact.
+ * footprint moving by `(dx, dz)` meters and rotating by `yawDelta` radians (both
+ * spread evenly over the move) against a static `obstacle`. Returns whether they
+ * touch at some point along the move. Zero allocations; on contact writes the
+ * normal from the moving box toward `obstacle` into `normal`.
  */
 export function sweepBoxHits(
   from: CarFootprint,
@@ -225,8 +251,12 @@ export function sweepBoxHits(
   return boxDistance(_probe, obstacle, normal) <= CONTACT_EPS;
 }
 
-/** Separates overlapping boxes by inverse mass and returns impact energy in joules.
- * The impulse acts along the minimum translation axis and preserves linear momentum. */
+/**
+ * Separates overlapping boxes by inverse mass and returns impact energy in
+ * joules (0 if they do not overlap or are already moving apart). The impulse
+ * acts along the minimum translation axis and preserves linear momentum. Moves
+ * and re-velocities `a` and `b` in place.
+ */
 export function resolveCrash(a: CrashBody, b: CrashBody): number {
   const depth = overlapDepth(a, b, contactNormal);
   if (depth === 0) return 0;
@@ -250,11 +280,15 @@ export function resolveCrash(a: CrashBody, b: CrashBody): number {
   return 0.5 * reduced * closing * closing;
 }
 
+/**
+ * Damage (0..1) after an impact: the crash's energy above 500 J adds one 80 kJ
+ * share of a full wreck, so small bumps cost nothing.
+ */
 export function impactDamage(damage: number, joules: number): number {
   return Math.min(1, damage + Math.max(0, joules - 500) / 80000);
 }
 
-/** 0 clean, 1 scuffed, 2 dented, 3 smoking. */
+/** 0 clean, 1 scuffed (from 0.05), 2 dented (from 0.25), 3 smoking (from 0.65). */
 export function damageStage(damage: number): 0 | 1 | 2 | 3 {
   if (damage >= 0.65) return 3;
   if (damage >= 0.25) return 2;

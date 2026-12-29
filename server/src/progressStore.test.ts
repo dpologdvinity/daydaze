@@ -2275,6 +2275,34 @@ test("courier delivery settles server Street XP once, survives later progress re
   assert.equal(board.you?.value, 40);
 });
 
+test("starting a courier contract abandons the player's unfinished one, so a trip pays once", async () => {
+  const { db, sqlite } = database();
+  addUser(sqlite, "u_one", "One");
+  addUser(sqlite, "u_two", "Two");
+  const drop = pickCourierDrop(COURIER_PICKUPS[0].at, 0);
+  assert.ok(drop !== null);
+  const first = await issueCourierContract(db, "u_one", 0, drop, NOW, NOW);
+  const other = await issueCourierContract(db, "u_two", 0, drop, NOW, NOW);
+  const second = await issueCourierContract(db, "u_one", 0, drop, NOW + 1, NOW);
+  assert.ok(first && second && other);
+  const statusOf = (id: string) =>
+    sqlite.prepare("SELECT status FROM courier_contracts WHERE id = ?").get(id)
+      ?.status;
+  assert.equal(statusOf(first.id), "abandoned");
+  assert.equal(statusOf(second.id), "active");
+  // another account's contract is untouched
+  assert.equal(statusOf(other.id), "active");
+  // a contract whose drop was seen waits for its settlement instead
+  assert.equal(
+    await recordCourierMilestone(db, "u_one", second.id, "drop", NOW + 2),
+    true,
+  );
+  const third = await issueCourierContract(db, "u_one", 0, drop, NOW + 3, NOW);
+  assert.ok(third);
+  assert.equal(statusOf(second.id), "active");
+  assert.equal(statusOf(third.id), "active");
+});
+
 test("concurrent courier settlements cannot pay twice, and failed/capped/expired claims cannot replay", async () => {
   const { db, sqlite } = database();
   addUser(sqlite, "u_race", "Racer");
@@ -2321,8 +2349,8 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   );
   assert.equal((await loadProgress(db, "u_race", "Racer")).state.xp.street, 50);
 
-  // Starting a new contract preserves an unexpired prior contract whose
-  // settlement may still be queued, and abandons only expired uncompleted contracts.
+  // Starting a new contract abandons an unfinished prior one (a trip pays
+  // once); the newest contract can still settle.
   const recent = await issueCourierContract(
     db,
     "u_race",
@@ -2340,13 +2368,19 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
     NOW + 11_000,
   );
   assert.ok(recent && fresh);
+  assert.equal(
+    sqlite
+      .prepare("SELECT status FROM courier_contracts WHERE id = ?")
+      .get(recent.id)?.status,
+    "abandoned",
+  );
   // Pending drop observation merged atomically at settle time (e.g., if RoomInstance
   // failed to write to D1 earlier).
   const stillPending = await settleCourierContract(
     db,
     "u_race",
     "Racer",
-    recent.id,
+    fresh.id,
     "delivered",
     20,
     NOW + 12_000,
@@ -2358,7 +2392,7 @@ test("concurrent courier settlements cannot pay twice, and failed/capped/expired
   assert.equal(stillPending.result.gained, 10);
   const persistedRecent = sqlite
     .prepare("SELECT drop_observed_at FROM courier_contracts WHERE id = ?")
-    .get(recent.id);
+    .get(fresh.id);
   assert.equal(persistedRecent?.drop_observed_at, NOW + 11_500);
 
   // Completed contract waiting for a delayed retry is NOT abandoned when a new

@@ -1,6 +1,6 @@
 // The Velvet Room's furniture and wall dressing that is plain geometry: the
 // oxblood banquette on the west wall with its two cocktail tables, the high-top
-// at the bar's east end, the handwritten specials board, the chandelier's
+// at the bar's east end, the handwritten specials board (cocktails at 18+, mocktails at 13+), the chandelier's
 // chain and the hall of small things that make a bar look used. Added to the
 // room's Kit. The models (chairs, chandelier, mirror, plants) are in
 // VelvetRoom.tsx.
@@ -14,7 +14,9 @@ import {
   coupe,
   tumbler,
 } from "../../real/bar.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { HEIGHT, ROOM } from "./layout.ts";
+import { specialsBoard } from "../../../../game/venues/nightlife/velvetRoom.ts";
 import { onWall } from "./shell.ts";
 
 /** The banquette runs along the west wall from z0 to z1. */
@@ -79,17 +81,11 @@ export function buildFurniture(kit: Kit) {
   tumbler(kit, [hx - 0.15, 1.07, hz + 0.05], "#7a2a1a");
 
   // the specials board, hung east of the bar: walnut frame, chalk lettering
+  const specials = specialsBoard(activeTier());
   const board = boardSign(
-    "vel-board",
-    "tonight",
-    [
-      "Velvet Hour .... 14",
-      "Cherry Smoke ... 16",
-      "Pink Negroni ... 15",
-      "Orchard Sour ... 14",
-      "Midnight Mule .. 13",
-      "House red/white 11",
-    ],
+    `vel-board-${activeTier()}`,
+    specials.title,
+    specials.lines,
     { w: 320, h: 400 },
   );
   const bx = 3.7;

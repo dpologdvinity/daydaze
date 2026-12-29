@@ -1,9 +1,11 @@
-// Handwritten lines for store security guards: greetings, walking out without
-// paying, catching a shoplifter and greeting someone fresh out of jail. Read
-// through `pickLine`, never directly.
+// Handwritten lines for the jail guard (cell block, bunks, yard time): greetings,
+// tapped and idle chatter, the player walking off mid-sentence, the shoplifting
+// arrest and release. Registered as the `guard` role in index.ts. Read through
+// `pickLine`, never directly.
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the guard role.
 export const guardBank: RoleBank = {
   "greeting-first": [
     "Hey, you. Visiting hours are over, so keep your hands where I can see them.",

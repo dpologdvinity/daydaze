@@ -9,6 +9,7 @@
 // paint, tint and re-rim a car without UVs.
 
 /** Every body shipped under public/models/cars/. */
+/** The body ids, also the GLB file names. */
 export const BODY_KEYS = [
   "sedan",
   "hatch",
@@ -20,6 +21,7 @@ export const BODY_KEYS = [
   "ambulance",
   "schoolbus",
 ] as const;
+/** One of BODY_KEYS. */
 export type BodyKey = (typeof BODY_KEYS)[number];
 
 /** The mesh names inside a body's GLB: paint takes the car's color (and wrap),
@@ -32,6 +34,7 @@ export const BODY_BUCKETS = [
   "rim",
   "light",
 ] as const;
+/** One of BODY_BUCKETS. */
 export type BodyBucket = (typeof BODY_BUCKETS)[number];
 
 /** A body's length in meters, as built by art/cars/import.py (nose toward +z,
@@ -88,8 +91,11 @@ export const FIXED_PAINT: Readonly<Partial<Record<BodyKey, string>>> = {
   schoolbus: "#f2b705",
 };
 
-/** The bodies that mix into traffic, with their share of the cars: sedans
- * and hatches most, a few SUVs, sports cars, taxis, cop cars. */
+/**
+ * The bodies that mix into traffic, as [body, weight] pairs (weights sum to
+ * 100, so each is a percent): sedans and hatches most, a few SUVs, sports
+ * cars, taxis, cop cars.
+ */
 export const TRAFFIC_MIX: readonly (readonly [BodyKey, number])[] = [
   ["sedan", 26],
   ["hatch", 20],
@@ -116,7 +122,10 @@ export const HEAVY_MIX: readonly (readonly [BodyKey, number])[] = [
   ["schoolbus", 1],
 ];
 
-/** Picks from a weighted list with `u` in [0, 1). */
+/**
+ * Picks from a weighted list with `u` in [0, 1) (clamped; pass a seeded random
+ * so traffic stays reproducible). Weights need not sum to 100.
+ */
 export function pickBody(
   mix: readonly (readonly [BodyKey, number])[],
   u: number,
@@ -130,7 +139,7 @@ export function pickBody(
   return mix[mix.length - 1]?.[0] ?? "sedan";
 }
 
-/** Curb mass in kilograms. Procedural street vehicles use the same scale. */
+/** Curb mass in kilograms (feeds crash energy in crash.ts). Procedural street vehicles use the same scale. */
 export const BODY_MASS: Readonly<
   Record<BodyKey | "jeepney" | "truck", number>
 > = {
@@ -147,7 +156,10 @@ export const BODY_MASS: Readonly<
   schoolbus: 8500,
 };
 
-/** Car paint: mostly real-world colors with a few of the city's neons. */
+/**
+ * Car paint swatches, hex colors: all real-world shades (the list has no
+ * neons), neutrals first.
+ */
 export const CAR_COLORS = [
   // the street as it is: white, silver, gray and black lead, then the few
   // dark reds, blues and greens, one taxi yellow

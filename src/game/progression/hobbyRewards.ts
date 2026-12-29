@@ -1,4 +1,7 @@
-// Reconcile permanent hobby claims with the XP and rank rewards in a local save.
+// Reconcile permanent hobby claims with the XP and rank rewards in a local save:
+// pay the milestones a save has earned but not yet claimed, re-grade scores a
+// merge brought in, and take the account's authoritative prize state. Pure;
+// the milestone rules are in hobbyMilestones.ts, the XP ladder in progression.ts.
 import {
   earnedHobbyMilestones,
   earnedHobbyScores,
@@ -11,12 +14,17 @@ import { applyPrize, scorePrize } from "./prizeRewards.ts";
 import type { Bests } from "../economy/prizes.ts";
 import type { ChallengeSave } from "../economy/challenges.ts";
 
+// A save with the hobby records milestones read, plus its progression and
+// wallet. `hobbyCoins` is set once the account owns the hobby rewards.
 type Rewardable = Parameters<typeof earnedHobbyMilestones>[0] & {
   progression: Progression;
   coins: number;
   hobbyCoins?: number;
 };
 
+/** The save with every earned, not yet claimed milestone paid: its ladder XP,
+ * any rank coins, and the claim ids added to `progression.hobbies`. Unchanged
+ * while a signup is pending or an account owns the rewards (`hobbyCoins` set). */
 export function payHobbyMilestones<T extends Rewardable>(
   save: T,
   signupPending = false,
@@ -74,8 +82,11 @@ export function payMergedHobbyScores<
   return paid;
 }
 
-/** Account score-derived wallet and personal records are monotonic. Preserve
- * unrelated local earnings/spending and other games' bests and challenges. */
+/** Takes the account's hobby prize state into a local save. Coins and personal
+ * bests only rise (unless `authoritative`, when the server's bests replace the
+ * local hobby ones, even by removing them); other games' bests, unrelated
+ * local earnings and spending and other challenges are kept. Returns the same
+ * save when nothing changes. */
 export function adoptHobbyPrizeState<
   T extends {
     coins: number;

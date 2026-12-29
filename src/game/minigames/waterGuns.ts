@@ -86,7 +86,15 @@ export function squirt(
 export const battleOver = (b: Battle, t: number) =>
   b.water <= 0 || t >= BATTLE_SECONDS;
 
-/** First contact of a descending jet with an upright doll's hit cylinder, in seconds. */
+/**
+ * First contact of a water jet (a ballistic arc, motion/ball.ts) with an
+ * upright doll's hit cylinder, in seconds, or null for a miss. The cylinder
+ * (center x, z; `radius`; from `bottom` to `top`) is entered where the jet's
+ * horizontal path, a straight line, meets the circle: a quadratic in time.
+ * Height follows gravity, so the jet either is within the cylinder's height at
+ * that moment, passes below it (a miss) or arrives above and falls onto the
+ * top later (the last branch). Contact is limited to `start`..`end` seconds.
+ */
 export function jetContact(
   jet: Flight,
   x: number,

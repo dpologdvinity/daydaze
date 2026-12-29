@@ -5,6 +5,7 @@
 // client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -14,17 +15,23 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -8, x1: 8, z0: -6, z1: 6 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 4.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 5.6];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const STUDIO_DOOR = {
   position: [-168, -266.4] as const,
   landing: [-168, -263] as const,
 };
 
+/** The four playable instruments. */
 export type Station = "piano" | "drums" | "marimba" | "floor_piano";
 
-/** Each instrument: where it stands, its footprint and where you play it. */
+/** Each instrument: where it stands, its half-size footprint (x, z), where you
+ * play it, and `walkOn` for the one you walk on (it adds no blocker). */
 export const STATIONS: Record<
   Station,
   { at: Vec2; half: Vec2; player: Vec2; walkOn?: true }
@@ -55,10 +62,13 @@ export function stationNear(p: Vec2): Station | null {
   return best;
 }
 
+/** Type guard: whether `id` is a station key. */
 export function isStation(id: string): id is Station {
-  return id in STATIONS;
+  // hasOwn, not `in`: `in` also matches inherited keys such as "toString".
+  return Object.hasOwn(STATIONS, id);
 }
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -66,6 +76,7 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = Object.values(STATIONS)
   .filter((s) => !s.walkOn)
   .map(({ at: [x, z], half: [hx, hz] }) => box(x - hx, z - hz, x + hx, z + hz));

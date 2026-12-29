@@ -67,7 +67,10 @@ export const GESTURE_IDLES: readonly string[] = [
 /** How an NPC stands about. */
 export type Temperament = "calm" | "restless" | "phone" | "chatty";
 
-// weights per temperament: [calm, fidget, phone, gesture], out of 100
+// Weights per temperament, out of 100: [calm, fidget, phone, gesture], the
+// shares of slots drawn from CALM_IDLES, FIDGET_IDLES, PHONE_IDLES and
+// GESTURE_IDLES. The last is whatever the first three leave (idlePlan reads it
+// as the remainder, so it must make each row sum to 100).
 const WEIGHTS: Record<Temperament, readonly [number, number, number, number]> =
   {
     calm: [70, 30, 0, 0],
@@ -76,7 +79,9 @@ const WEIGHTS: Record<Temperament, readonly [number, number, number, number]> =
     chatty: [20, 25, 0, 55],
   };
 
-// six seeds in ten are calm or restless: most of a crowd just stands
+// Temperament lottery: a temperament's share of this list is its odds. Six
+// seeds in ten are calm or restless (and four in ten calm): most of a crowd
+// just stands.
 const TEMPERAMENTS: readonly Temperament[] = [
   "calm",
   "restless",
@@ -105,9 +110,12 @@ export function mix(a: number, b: number): number {
 
 /** An NPC's temperament, fixed by its seed. */
 export function temperamentOf(seed: number): Temperament {
+  // 17 salts the seed so temperament is independent of slot picks
   return TEMPERAMENTS[mix(seed, 17) % TEMPERAMENTS.length] ?? "calm";
 }
 
+// Picks an id from `pool` by hash (`>>> 8` skips the low bits that the `% 100`
+// rolls use); an empty pool falls back to the first calm idle.
 const pickFrom = (pool: readonly string[], h: number): string =>
   pool[(h >>> 8) % pool.length] ?? CALM_IDLES[0] ?? "";
 
@@ -116,7 +124,7 @@ export function packOfIdle(id: string): MocapPack {
   return GESTURE_IDLES.includes(id) ? "social" : "core";
 }
 
-/** The clip a standing doll plays in `slot` (counted from when she began to
+/** The clip a standing doll plays in `slot` (`own`: the player's own doll; counted from when she began to
  * stand, for the player; from the clock, for an NPC). The player starts on
  * her breathing and fidgets about one slot in five after; an NPC follows her
  * temperament. `gestures` says whether the social pack has loaded: until it
@@ -165,6 +173,7 @@ export function bodyIdle(
   into: number,
   ready: (id: string) => number,
 ): string {
+  // the salts (211, 307) keep the tic and loop draws independent of each other
   const h = mix(seed, slot + 211);
   if (h % 100 < 50) {
     const tic = pickFrom(body.tics, h);
@@ -204,6 +213,7 @@ export const SEAT_TALK: readonly string[] = [
 /** The loop a seated doll with no held pose plays in `slot`: the player
  * sits settled and now and then shifts; an NPC by temperament (a chatty one
  * talks to the next seat). */
+// (`own` is the player's own doll; slot 0 always starts on the settled idle.)
 export function seatPlan(seed: number, slot: number, own: boolean): string {
   const h = mix(seed, slot + 101);
   if (own && slot <= 0) return "sit-idle";

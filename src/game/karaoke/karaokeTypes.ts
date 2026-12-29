@@ -1,5 +1,8 @@
-// Types and genre definitions for the karaoke songbook.
+// Types and genre definitions for the karaoke songbook: the shape of one song
+// (as written in book/*.ts) and the closed set of genres. Used by
+// karaokeSongs.ts, which turns each melody string into playable notes.
 
+/** Every genre a song may be filed under, in the order the picker lists them. */
 export const GENRES = [
   "classical",
   "folk",
@@ -24,9 +27,12 @@ export const GENRES = [
   "celtic",
 ] as const;
 
+/** One of GENRES. */
 export type Genre = (typeof GENRES)[number];
 
+/** One songbook entry as authored: metadata plus the melody string. */
 export type KaraokeSong = {
+  /** Unique id, also sent in a duet request. */
   id: string;
   title: string;
   /** Composer or source, and the year (or "trad."): what the picker shows. */
@@ -46,5 +52,6 @@ export type KaraokeSong = {
   /** The key, for a tune whose written melody stops off its home note
    * (otherwise the last note is taken as home): tonic pitch class (0 = C). */
   key?: { tonic: number; minor: boolean };
+  /** The melody in the songbook's text notation (parsed in karaokeSongs.ts). */
   melody: string;
 };

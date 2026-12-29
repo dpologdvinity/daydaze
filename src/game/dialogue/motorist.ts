@@ -7,6 +7,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the motorist role.
 export const motoristBank: RoleBank = {
   "greeting-first": [
     "Hey! You need the road or just saying hi?",

@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { BandEvent } from "../game/city/events/bandTunes.ts";
 import { bandAt, type BandNow } from "../game/city/events/bandShell.ts";
+import { getSharedAudioBus } from "./audioBus.ts";
 import { ParkBand, playBandEvent } from "./parkBand.ts";
 import {
   makeRecordingContext,
@@ -78,4 +79,27 @@ test("update schedules due events once and re-plays a changed tune", () => {
     band.stop();
     band.stop();
   });
+});
+
+test("update schedules nothing while the context is not running, and resumes once it is", () => {
+  for (const state of ["suspended", "interrupted", "closed"]) {
+    withRunningAudio((rec) => {
+      const ctx = getSharedAudioBus().getContext();
+      assert.ok(ctx, "the bus made a context");
+      Reflect.set(ctx, "state", state);
+      let resumed = 0;
+      ctx.resume = () => {
+        resumed++;
+        return Promise.resolve();
+      };
+      const band = new ParkBand();
+      const now = { ...playingNow(), into: 0 };
+      for (let i = 0; i < 5; i++) band.update(now, 0);
+      assert.equal(rec.started, 0, `${state}: nothing scheduled`);
+      assert.equal(resumed, state === "closed" ? 0 : 5, `${state} resumes`);
+      Reflect.set(ctx, "state", "running");
+      band.update(now, 0);
+      assert.ok(rec.started > 0, "the first events play once it runs");
+    });
+  }
 });
