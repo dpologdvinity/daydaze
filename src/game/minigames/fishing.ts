@@ -5,6 +5,7 @@
 // the big ones slip. Pure and deterministic: a cast's seed fixes when it
 // bites and what's on the line.
 
+/** Casts in one trip. */
 export const CASTS = 5;
 /** How far a cast lands, meters, from no power to full. */
 export const CAST_RANGE = [6, 26] as const;
@@ -23,6 +24,9 @@ export type Species = {
   weight: number;
 };
 
+/** The marina dock's fish (also the default pool). Each list below is one
+ * spot's species, ordered by `reach`; the first has reach 0 so a short cast
+ * always has something to bite. */
 export const SPECIES: readonly Species[] = [
   { name: "Sardine", kg: [0.1, 0.3], reach: 0, weight: 5 },
   { name: "Mackerel", kg: [0.5, 1.5], reach: 0, weight: 4 },
@@ -33,6 +37,7 @@ export const SPECIES: readonly Species[] = [
   { name: "Moonfish", kg: [5, 12], reach: 23, weight: 0.6 },
 ];
 
+/** The boardwalk pier's fish. */
 export const BOARDWALK_SPECIES: readonly Species[] = [
   { name: "Sardine", kg: [0.1, 0.3], reach: 0, weight: 5 },
   { name: "Mackerel", kg: [0.5, 1.5], reach: 0, weight: 4 },
@@ -40,6 +45,7 @@ export const BOARDWALK_SPECIES: readonly Species[] = [
   { name: "Pompano", kg: [1, 3], reach: 20, weight: 0.6 },
 ];
 
+/** The Sunny Acres pond's fish. */
 export const FARM_SPECIES: readonly Species[] = [
   { name: "Minnow", kg: [0.05, 0.2], reach: 0, weight: 5 },
   { name: "Bluegill", kg: [0.2, 0.7], reach: 0, weight: 4 },
@@ -49,6 +55,7 @@ export const FARM_SPECIES: readonly Species[] = [
   { name: "Mirror carp", kg: [1.5, 4.5], reach: 8, weight: 0.6 },
 ];
 
+/** The forest creek's fish. */
 export const FOREST_SPECIES: readonly Species[] = [
   { name: "Brook trout", kg: [0.3, 1.2], reach: 0, weight: 5 },
   { name: "Rainbow trout", kg: [0.8, 2.8], reach: 2, weight: 4 },
@@ -58,6 +65,7 @@ export const FOREST_SPECIES: readonly Species[] = [
   { name: "Golden trout", kg: [0.5, 3], reach: 5, weight: 0.6 },
 ];
 
+/** The open-water boat's fish. */
 export const OPEN_WATER_SPECIES: readonly Species[] = [
   { name: "Sea bass", kg: [1.0, 4.0], reach: 0, weight: 3 },
   { name: "Red snapper", kg: [2.0, 6.5], reach: 8, weight: 3 },
@@ -68,9 +76,11 @@ export const OPEN_WATER_SPECIES: readonly Species[] = [
   { name: "Swordfish", kg: [18, 45], reach: 28, weight: 0.6 },
 ];
 
+/** The five fishing spots. */
 export type FishingSpotId =
   "marina" | "boardwalk" | "farm" | "forest" | "open-water";
 
+/** Where one spot is and what it holds. */
 export type FishingSpotConfig = {
   readonly id: FishingSpotId;
   readonly name: string;
@@ -91,6 +101,8 @@ export type FishingSpotConfig = {
   readonly description: string;
 };
 
+/** Every spot by id. Positions are in the spot's room meters (the boardwalk's
+ * are city coordinates). */
 export const FISHING_SPOTS: Record<FishingSpotId, FishingSpotConfig> = {
   marina: {
     id: "marina",
@@ -152,11 +164,14 @@ export const FISHING_SPOTS: Record<FishingSpotId, FishingSpotConfig> = {
   },
 };
 
+// A deterministic number in [0, 1) from `n` (a sine hash); a cast's seed fixes
+// its bite time, its species and its size.
 function rand(n: number): number {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 }
 
+// Clamps to [0, 1]; a non-finite value counts as 0.
 const clamp01 = (v: number) =>
   Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
 
@@ -174,7 +189,8 @@ export function biteDelay(seed: number): number {
   return 1.6 + rand(seed) * 3.4;
 }
 
-/** What's on the line for a cast `distance` out. */
+/** What's on the line for a cast `distance` out: a weighted pick among the
+ * species whose `reach` is within it. */
 export function speciesFor(
   seed: number,
   distance: number,
@@ -190,6 +206,7 @@ export function speciesFor(
   return pool[pool.length - 1];
 }
 
+/** One cast's result. */
 export type Catch = {
   species: string;
   /** kg, to a tenth; 0 when it got away. */
@@ -199,8 +216,9 @@ export type Catch = {
 
 /**
  * The strike `reaction` seconds after the bite (negative: before it, which
- * spooks the fish). Quick strikes land the fish at full size, slower ones
- * land it smaller, and the heavy ones get away; past the window it's gone.
+ * spooks the fish). Quick strikes (within 0.3 s) land the fish at full size;
+ * slower ones land 70% of it, and a fish whose top weight is 10 kg or more
+ * throws the hook on a slow strike. Past HOOK_WINDOW it's gone.
  */
 export function strike(
   seed: number,
@@ -222,15 +240,18 @@ export function strike(
   return { species: fish.name, kg: Math.max(0.1, kg), outcome: "landed" };
 }
 
+/** A trip: the catch of each cast so far. */
 export type Trip = { catches: readonly Catch[] };
 export const NEW_TRIP: Trip = { catches: [] };
 
+/** Records a cast's catch; a finished trip is unchanged. */
 export function addCatch(trip: Trip, c: Catch): Trip {
   return trip.catches.length >= CASTS
     ? trip
     : { catches: [...trip.catches, c] };
 }
 
+/** Whether all CASTS have been made. */
 export function tripOver(trip: Trip): boolean {
   return trip.catches.length >= CASTS;
 }

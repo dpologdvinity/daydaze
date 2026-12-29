@@ -9,7 +9,7 @@ import type { PrizeGame } from "./prizes.ts";
 import { isRoomId, ROOMS, type RoomId } from "../rooms.ts";
 import { earn, type PayGrade } from "./wallet.ts";
 
-/** Every place that gets a page in the album: all but the cells. */
+/** Every place that gets a page in the album: every room but the jail cells. */
 export const ALBUM_PLACES: readonly RoomId[] = Object.keys(ROOMS)
   .filter(isRoomId)
   .filter((id) => id !== "jail");
@@ -23,6 +23,7 @@ export function visit(visited: readonly RoomId[], room: RoomId): RoomId[] {
 
 /** A closet set: own every piece and claim its reward, once. */
 export type ClosetSet = {
+  /** Stored in `save.sets` once claimed. */
   id: string;
   label: string;
   /** Shop item ids (src/game/economy/shop.ts). */
@@ -31,6 +32,7 @@ export type ClosetSet = {
   reward: number;
 };
 
+/** Every set. Item ids are shop item ids: an outfit, a style, or a `#rrggbb` color option. */
 export const CLOSET_SETS: readonly ClosetSet[] = [
   {
     id: "y2k",
@@ -75,7 +77,7 @@ export const CLOSET_SETS: readonly ClosetSet[] = [
   },
 ];
 
-/** How much of a set the wardrobe holds. */
+/** How many of a set's items the wardrobe holds (`complete` when all). */
 export function setProgress(set: ClosetSet, wardrobe: readonly string[]) {
   const owned = set.items.filter((id) => wardrobe.includes(id)).length;
   return {
@@ -85,6 +87,7 @@ export function setProgress(set: ClosetSet, wardrobe: readonly string[]) {
   };
 }
 
+/** The result of claiming a set: the new coins and claimed list, or why not. */
 export type ClaimResult =
   | { ok: true; coins: number; sets: string[] }
   | { ok: false; reason: "unknown" | "incomplete" | "claimed" };

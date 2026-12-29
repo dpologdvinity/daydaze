@@ -6,6 +6,7 @@ import { STARTER } from "./garage.ts";
 import { ROAD_CARS } from "../../driving/roster.ts";
 import type { Vec2 } from "../../core/walk.ts";
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -15,9 +16,13 @@ function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   ];
 }
 
+/** The room's walkable extent in room-local meters (x east, z south). */
 export const BOUNDS = { x0: -12, x1: 12, z0: -9, z1: 8 } as const;
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 6.6];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 7.6];
+/** The door in city coordinates (meters): `position` on the facade, `landing` where leaving the room puts you. */
 export const MOTORS_DOOR = {
   position: [430, -245.5] as const,
   landing: [430, -249.5] as const,
@@ -59,6 +64,8 @@ export const SHOWPIECES: readonly {
 /** A showpiece plinth's half size (x, z): a 5 m car fits with a hand to spare. */
 export const PLINTH: Vec2 = [1.1, 2.7];
 
+/** The sales desk by the door (room-local meters) and where the salesperson
+ * stands behind it. */
 export const DESK = { x0: 8.6, z0: 4.4, x1: 11.4, z1: 5.6 } as const;
 export const SALES: Vec2 = [10, 3.7];
 
@@ -75,6 +82,7 @@ export const CHAIRS: readonly { at: Vec2; yaw: number }[] = [
   { at: [WAIT_TABLE[0] + 0.75, WAIT_TABLE[1]], yaw: -Math.PI / 2 },
 ];
 
+/** The walkable floor polygon (room-local meters); walking clamps to it. */
 export const FLOOR: readonly Vec2[] = box(
   BOUNDS.x0,
   BOUNDS.z0,
@@ -82,6 +90,7 @@ export const FLOOR: readonly Vec2[] = box(
   BOUNDS.z1,
 );
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   ...DISPLAY.map(({ at: [x, z] }) =>
     box(x - TABLE[0], z - TABLE[1], x + TABLE[0], z + TABLE[1]),

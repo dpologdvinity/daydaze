@@ -6,12 +6,15 @@
 
 import { MAX_GAME_DATA } from "../../net/networkProtocol.ts";
 
+/** The three ride messages: the driver offers, the friend accepts, either stops. */
 export type RideMessage =
   { k: "ride-offer" } | { k: "ride-accept" } | { k: "ride-stop" };
 
+/** The wire form of a ride message (JSON), sent over the `game` relay. */
 export const encodeRide = (m: RideMessage) => JSON.stringify(m);
 
-/** A relayed message, if it's a ride message and well formed. */
+/** A relayed message, if it is a ride message and well formed; null for
+ * oversized data, bad JSON or an unknown kind. */
 export function parseRideMessage(data: string): RideMessage | null {
   if (data.length > MAX_GAME_DATA) return null;
   let value: unknown;
@@ -32,7 +35,8 @@ const SEAT = 0.4;
 /** Meters from the car's middle to where a passenger stands after getting out. */
 const DOOR = 1.6;
 
-/** `d` meters to the right of a car at (x, z) facing `yaw` (0 faces +z),
+/** `d` meters to the right of a car at (x, z) facing `yaw` (0 faces +z, south,
+ * whose right is -x, west),
  * written into `out` (a frame loop passes its own, to allocate nothing). */
 function rightOf(
   x: number,
@@ -46,7 +50,8 @@ function rightOf(
   return out;
 }
 
-/** Where the passenger is, for a car at (x, z) facing `yaw`. */
+/** Where the passenger sits, for a car at (x, z) facing `yaw`: the car's
+ * right-hand seat, 0.4 m off its middle. `out` is reused when given. */
 export const passengerSeat = (
   x: number,
   z: number,
@@ -54,6 +59,7 @@ export const passengerSeat = (
   out: [number, number] = [0, 0],
 ) => rightOf(x, z, yaw, SEAT, out);
 
-/** Where the passenger stands after getting out, by the passenger door. */
+/** Where the passenger stands after getting out, by the passenger door
+ * (1.6 m to the car's right). */
 export const stepOut = (x: number, z: number, yaw: number) =>
   rightOf(x, z, yaw, DOOR, [0, 0]);

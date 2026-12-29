@@ -7,6 +7,7 @@
 //   2. storefronts whose glass the camera faces from the street side,
 //      nearest first, within the tier's cap (the frame budget; interiorBudget.test.ts
 //      prices the capped set at the standing points).
+//   3. a mounted room that just dropped out of 1 and 2 (the grace rank below).
 // A room that drops out of eligibility is kept for GRACE_SECONDS (and out
 // to STREAM_RELEASE meters), and a mounted room wins a near tie for a slot,
 // so a swinging camera or a step on the edge of the range never mounts and
@@ -71,6 +72,9 @@ type Entry = {
   key: number;
 };
 
+/** Builds a walk-in's streaming entry: samples along every opening (sill,
+ * middle and lintel), the footprint's bounds, and the roof plane above which
+ * the camera is no longer inside the shell. */
 function entryFor(walkIn: WalkIn): Entry {
   const points: number[] = [];
   for (const { a, b, bottom, top } of walkIn.openings) {

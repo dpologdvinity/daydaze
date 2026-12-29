@@ -4,9 +4,11 @@
 // (tennis.ts). Times are in tenths of a second. Pure.
 import type { Swing } from "./tennis.ts";
 
+/** Bends on the slide, each a tuck to time. */
 export const BENDS = 6;
-/** The run with no tucks at all, in tenths. */
+/** The run with no tucks at all, in tenths (12 seconds). */
 const BASE = 120;
+/** Tenths each graded tuck takes off the time (negative) or adds. */
 const ADJUST: Record<Swing, number> = {
   perfect: -5,
   good: -3,
@@ -17,14 +19,19 @@ const ADJUST: Record<Swing, number> = {
 /** Seconds from the push-off to bend `i`. */
 export const bendAt = (i: number) => 1.2 + i * 1.1;
 
+/** The tucks graded so far, one swing per bend. */
 export type Run = readonly Swing[];
 
+/** Whether every bend has been tucked. */
 export const runOver = (r: Run) => r.length >= BENDS;
 
+/** Adds a graded tuck; a finished run is unchanged. */
 export function tuck(r: Run, swing: Swing): Run {
   return runOver(r) ? r : [...r, swing];
 }
 
+/** The finishing time, in tenths of a second: the base run plus each tuck's
+ * adjustment (best case 120 - 30 = 90, worst 120 + 18 = 138). */
 export const finishTenths = (r: Run) =>
   BASE + r.reduce((t, s) => t + ADJUST[s], 0);
 
@@ -34,7 +41,8 @@ export function rivalTenths(seed: number): number {
   return 98 + (h % 12);
 }
 
-/** The whole ride, push-off to splash, s: the last bend, then the run-out. */
+/** The whole ride, push-off to splash, in seconds: the last bend, then the
+ * run-out. */
 export const RIDE_SECONDS = bendAt(BENDS - 1) + 1.1;
 
 /** How far down the slide (0 top .. 1 in the pool) you are `seconds` after

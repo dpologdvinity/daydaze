@@ -5,6 +5,7 @@
 import type { RoomId } from "../rooms.ts";
 import { payoutFor, type PayGrade } from "./wallet.ts";
 
+/** Every game that pays prizes; each has a row in `PRIZE_TABLES`. */
 export const PRIZE_GAMES = [
   "hoops",
   "penalties",
@@ -66,25 +67,32 @@ export const PRIZE_GAMES = [
   "home-cooking",
   "pet-show",
 ] as const;
+/** One game id from `PRIZE_GAMES`. */
 export type PrizeGame = (typeof PRIZE_GAMES)[number];
 
+/** How one game's score is graded and shown. */
 type Table = {
+  /** The name on the prize card. */
   label: string;
   /** Where it's played. */
   room: RoomId;
   /** The least score for S, A and B; anything less is a C. */
   grades: readonly [number, number, number];
-  /** Mini golf counts strokes against par, races count places: lower is better. */
+  /** Lower is better: mini golf counts strokes against par, races count
+   * places, and the speed slide times in tenths of a second. */
   lower?: true;
   /** How a score reads on the prize card. */
   format: (score: number) => string;
 };
 
+/** A formatter that appends a unit: `plain("pins")(90)` is "90 pins". */
 const plain = (unit: string) => (score: number) => `${score} ${unit}`;
 
+/** Ordinals for the first three places; later places fall back to "4th" style. */
 const ORDINAL = ["1st", "2nd", "3rd"];
 const placed = (place: number) => `${ORDINAL[place - 1] ?? `${place}th`} place`;
 
+/** The grading table of every prize game; a Record, so a new game does not compile without one. */
 export const PRIZE_TABLES: Record<PrizeGame, Table> = {
   crafting: {
     label: "Craft workshop",
@@ -456,6 +464,7 @@ export const PRIZE_TABLES: Record<PrizeGame, Table> = {
 /** Coins a new personal best pays on top of the grade. */
 export const BEST_BONUS = 15;
 
+/** The grade a score earns: S, A or B at the table's bars, else C. */
 export function gradeFor(game: PrizeGame, score: number): PayGrade {
   const { grades, lower } = PRIZE_TABLES[game];
   const reaches = (bar: number) => (lower ? score <= bar : score >= bar);
@@ -497,15 +506,18 @@ export function beats(game: PrizeGame, score: number, best?: number): boolean {
   return PRIZE_TABLES[game].lower ? score < best : score > best;
 }
 
+/** What a finished game pays. */
 export type Prize = {
   game: PrizeGame;
   score: number;
   grade: PayGrade;
+  /** The grade's payout plus `BEST_BONUS` for a new best. */
   coins: number;
   /** A new personal best. */
   best: boolean;
 };
 
+/** Grades a finished game against the previous personal `best` (if any). */
 export function prizeFor(game: PrizeGame, score: number, best?: number): Prize {
   const grade = gradeFor(game, score);
   const isBest = beats(game, score, best);
@@ -518,6 +530,7 @@ export function prizeFor(game: PrizeGame, score: number, best?: number): Prize {
   };
 }
 
+/** The personal best score per game; a game never played is absent. */
 export type Bests = Partial<Record<PrizeGame, number>>;
 
 /** Type guard for a game id from storage or the network. */

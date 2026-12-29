@@ -55,6 +55,7 @@ export function fenceSpots(): FenceSpot[] {
   });
 }
 
+/** The agility pieces and the water bowl, named as their models. */
 export type GearKind =
   "agility-tunnel" | "agility-ramp" | "agility-seesaw" | "dog-bowl";
 
@@ -66,6 +67,7 @@ const GEAR_SIZE: Record<GearKind, readonly [number, number]> = {
   "dog-bowl": [0.7, 0.7],
 };
 
+/** One placed piece: its center (m), yaw and its world footprint. */
 export type Gear = {
   kind: GearKind;
   x: number;
@@ -75,6 +77,7 @@ export type Gear = {
   box: ParkBox;
 };
 
+/** Places a piece; a yaw near a quarter turn swaps its footprint's sides. */
 function gear(kind: GearKind, x: number, z: number, yaw = 0): Gear {
   const [w, d] = GEAR_SIZE[kind];
   const turned = Math.abs(Math.sin(yaw)) > 0.5;
@@ -102,6 +105,7 @@ export const GEAR: readonly Gear[] = [
 /** Where the bench-sitter throws the ball from, and where it is brought back. */
 export const THROW_FROM: Vec2 = [260.6, -297.4];
 
+/** A box's four corners, clockwise from the north-west. */
 const rect = (b: ParkBox): Vec2[] => [
   [b.x0, b.z0],
   [b.x1, b.z0],
@@ -131,10 +135,13 @@ export const inDogPark = (x: number, z: number, pad = 0): boolean =>
 
 // ---- the dogs --------------------------------------------------------------
 
+/** What a dog is doing: wandering, sniffing, chasing a mate, drinking, sitting, fetching the ball or bringing it back. */
 export type DogMode =
   "roam" | "sniff" | "chase" | "drink" | "rest" | "fetch" | "return";
+/** The animation clip that fits the mode. */
 export type DogClip = "idle" | "walk" | "run" | "graze" | "sit";
 
+/** One off-leash dog's state, advanced by `stepDog`. */
 export type Dog = {
   kind: LandKind;
   x: number;
@@ -155,6 +162,7 @@ export type Dog = {
   stuck: number;
 };
 
+/** The tennis ball: at rest, in the air (a 1 s arc from `from*` to `to*`) or in a dog's mouth. */
 export type Ball = {
   x: number;
   y: number;
@@ -168,6 +176,7 @@ export type Ball = {
   toZ: number;
 };
 
+/** The whole yard: its dogs, the ball and the count of balls brought back. */
 export type World = {
   dogs: Dog[];
   ball: Ball;
@@ -178,15 +187,20 @@ export type World = {
 /** A 0..1 random source, like Math.random. */
 export type Roll = () => number;
 
+/** A dog's walking and running speeds, meters per second. */
 export const WALK = 1.3;
 export const RUN = 4.2;
+/** Turn rate, radians per second. */
 const TURN = 7;
+/** Seconds without headway after which a dog gives up and picks something else. */
 const STUCK = 1.2;
+/** How long a thrown ball is in the air (s). */
 const THROW_SECONDS = 1;
 /** How far inside the fence (m) a dog stays, and how far from gear. */
 const EDGE = 0.8;
 const GEAR_PAD = 0.55;
 
+/** A fresh dog of `kind` at (x, z), starting with a sniff. */
 export const newDog = (
   kind: LandKind,
   x: number,
@@ -229,6 +243,7 @@ export const RESIDENTS: readonly {
   { kind: "labrador", at: [270, -300], fetcher: false },
 ];
 
+/** The yard's starting state: the residents, staggered so they do not all move at once. */
 export function newWorld(): World {
   const dogs = RESIDENTS.map((r, i) => {
     const d = newDog(r.kind, r.at[0], r.at[1], r.fetcher);
@@ -252,6 +267,7 @@ export function newWorld(): World {
   };
 }
 
+/** `lo` to `hi` for a 0..1 roll `r`. */
 const span = (lo: number, hi: number, r: number) => lo + (hi - lo) * r;
 
 /** Whether (x, z) is inside a piece of gear, `pad` meters out. */
@@ -367,6 +383,7 @@ function aim(d: Dog, tx: number, tz: number, out: [number, number]): void {
   }
 }
 
+/** Scratch target for `aim`, so steering allocates nothing. */
 const heading: [number, number] = [0, 0];
 
 /** Turns toward (tx, tz) and walks at `speed`; true once it has arrived. */
@@ -396,6 +413,7 @@ function goTo(d: Dog, tx: number, tz: number, speed: number, dt: number) {
   return false;
 }
 
+/** Throws the ball to a free spot at least 6 m from the throwing spot. */
 function throwBall(world: World, roll: Roll): void {
   const b = world.ball;
   const [x, z] = freeSpot(roll, THROW_FROM[0], THROW_FROM[1], 6);

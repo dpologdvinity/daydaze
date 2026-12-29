@@ -3,16 +3,22 @@
 // node --experimental-strip-types scripts/generate-real-city-costs.ts
 // Do not edit by hand.
 
+/** What one 64 m chunk of real-city facade costs to draw. */
 export type RealCityChunkCost = {
+  /** The chunk's grid index "i,j" (x then z, counted from the world origin; the chunk spans i*64 to (i+1)*64 in x). */
   readonly key: string;
+  /** The chunk's center in city meters (x east, z south). */
   readonly cx: number;
   readonly cz: number;
   /** Conservative XZ bounding radius (m) from (cx, cz), rounded up to 0.1 m. */
   readonly radius: number;
+  /** Triangles in the chunk's merged geometry. */
   readonly tris: number;
+  /** Draw calls the chunk costs: one per non-empty material group of its merged geometry. */
   readonly calls: number;
 };
 
+/** One row per chunk that has facades, sorted by key as text. */
 export const REAL_CITY_CHUNKS: readonly RealCityChunkCost[] = [
   { key: "-1,-1", cx: -32, cz: -32, radius: 34.2, tris: 8468, calls: 6 },
   { key: "-1,-2", cx: -32, cz: -96, radius: 45.7, tris: 34894, calls: 6 },

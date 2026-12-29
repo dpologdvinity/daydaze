@@ -4,10 +4,15 @@
 import { ROAD_EDGES, ROAD_NODES } from "../layout.ts";
 import { hash } from "../hash.ts";
 
+/** One pole: its foot (world meters), its yaw (walker convention: 0 faces
+ * +z) and which plate it carries. */
 export type Spot = { x: number; z: number; yaw: number; sign: number };
 
-/** A pole every 26 m down both curbs of every road, clear of the corners,
- * its plate square to the road so a driver reads it. */
+/** A pole every 26 m down both curbs of every road, clear of the corners
+ * (the first 21 m and last 16 m of each road are left bare), its plate
+ * square to the road so a driver reads it. `sign` is the plate's index into
+ * the client's six-plate atlas, picked by weight (30%, 20%, 12%, 10%, 20%,
+ * 8% for 0 to 5). */
 export function regulationPoles(): Spot[] {
   const at = new Map(ROAD_NODES.map((n) => [n.id, n.position]));
   const out: Spot[] = [];

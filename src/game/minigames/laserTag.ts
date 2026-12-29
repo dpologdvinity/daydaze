@@ -6,6 +6,7 @@
 // deterministic: the seed fixes every rival's timing and every shot.
 import type { Vec2 } from "../core/walk.ts";
 
+/** Round length, seconds; points for tagging a rival; points lost when hit. */
 export const ROUND_SECONDS = 60;
 export const TAG_POINTS = 100;
 export const HIT_POINTS = 50;
@@ -15,14 +16,19 @@ export const DOWN_SECONDS = 3;
 export const RECHARGE = 0.4;
 export const STUN = 1;
 
+/** The arena's floor bounds, room meters. */
 export const ARENA = { x0: -10, x1: 10, z0: -8, z1: 8 } as const;
+/** Where she appears on entering, and the exit trigger just past it. */
 export const SPAWN: Vec2 = [0, 6.6];
 export const EXIT: Vec2 = [0, 7.6];
+/** The Photon Zone's door in the city (city meters): the door and the landing
+ * she returns to. */
 export const PHOTON_DOOR = {
   position: [146, -266.4] as const,
   landing: [146, -263] as const,
 };
 
+/** An axis-aligned rectangle on the floor (x0 < x1, z0 < z1). */
 export type Box = { x0: number; z0: number; x1: number; z1: number };
 
 /** Neon pillars and low walls: cover for you and for them. */
@@ -46,6 +52,7 @@ export const RIVALS: readonly { hide: Vec2; peek: Vec2 }[] = [
   { hide: [-6.2, 0.6], peek: [-4.4, 1.1] },
 ];
 
+// A deterministic number in [0, 1) from `n` (a sine hash); not unpredictable.
 function rand(n: number): number {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -53,9 +60,11 @@ function rand(n: number): number {
 
 /** How often each rival pops out, and for how long. */
 const EXPOSED = 1.3;
+// Seconds between rival `i`'s pop-outs (2.6 to 4 s, fixed by the seed).
 function period(seed: number, i: number) {
   return 2.6 + rand(seed + i * 7.1) * 1.4;
 }
+// Seconds before rival `i`'s first pop-out (0 to 2 s).
 function offset(seed: number, i: number) {
   return rand(seed + i * 3.3) * 2;
 }
@@ -77,6 +86,7 @@ export type Field = {
   rivals: readonly { hide: Vec2; peek: Vec2 }[];
 };
 
+/** Laser tag's field. */
 export const LASER_FIELD: Field = { cover: COVER, rivals: RIVALS };
 
 /** Whether the straight line from `a` to `b` clears every piece of cover. */
@@ -110,20 +120,28 @@ export function clearLine(
   return true;
 }
 
+/** A round in progress, immutable (stepRound and shoot return new ones). */
 export type Round = {
   field: Field;
+  /** Fixes every rival's timing and every shot. */
   seed: number;
+  /** Seconds elapsed. */
   t: number;
+  /** Rivals she has tagged. */
   tags: number;
+  /** Times a rival has hit her. */
   hits: number;
   /** When each rival is back up after a tag. */
   downUntil: number[];
   /** Each rival's last pop-out that already fired at you. */
   fired: number[];
+  /** When her blaster is ready again. */
   nextShot: number;
+  /** When she can fire again after being hit. */
   stunUntil: number;
 };
 
+/** A fresh round on `field`: nobody down, nothing fired. */
 export function newRound(seed: number, field: Field = LASER_FIELD): Round {
   return {
     field,
@@ -138,6 +156,7 @@ export function newRound(seed: number, field: Field = LASER_FIELD): Round {
   };
 }
 
+/** Whether the round's time is up. */
 export const roundOver = (r: Round) => r.t >= ROUND_SECONDS;
 
 /** Where rival `i` stands now, and whether she's out and up. */
@@ -171,6 +190,8 @@ export function stepRound(r: Round, dt: number, you: Vec2): Round {
   return next;
 }
 
+/** What a shot did: tagged a rival, hit empty air (the rival is hidden),
+ * was blocked by cover, or the blaster was not ready. */
 export type Shot = "tag" | "miss" | "blocked" | "recharging";
 
 /** You fire at rival `i` from `you`. */
@@ -191,6 +212,7 @@ export function shoot(
   return { round: { ...fired, tags: r.tags + 1, downUntil }, shot: "tag" };
 }
 
+/** Points: 100 a tag less 50 a hit, never below 0. */
 export function roundScore(r: Round): number {
   return Math.max(0, r.tags * TAG_POINTS - r.hits * HIT_POINTS);
 }

@@ -8,8 +8,15 @@ import { roofKit } from "./buildings/roofs.ts";
 import type { Building } from "./layout.ts";
 import type { Buckets, Front } from "./street/dressingTypes.ts";
 
-// the window rows sit on the same floors as dressing's windows
+// Instances sit in meters on the building's `Front` (street/dressingTypes.ts):
+// `faceZ` is the street wall's z and `out1` is +1 or -1, the z direction out
+// of that wall, so `faceZ + out1 * d` hangs a part d meters off the facade.
+
+/** Floor-to-floor height (m); the window rows sit on the same floors as
+ * dressing's windows. */
 const FLOOR = 3.4;
+// Palette: balcony slabs and rails, iron fire escapes, the water tank, rooftop
+// units and vents, and the string lights and neon over the roofs and walls.
 const CONCRETE = "#4a3f72";
 const TRIM = "#2a2050";
 const IRON = "#1c1438";
@@ -166,9 +173,10 @@ export function detailBuilding(
     });
   }
 
-  // spray-paint tags, posters pasted on the wall, a neon heart and product shelves belong to the
-  // plain boxes: a district lot has its own windows and doors, and these would
-  // hang blank rectangles and yellow slabs and floating shelves over them
+  // Spray-paint tags, posters, the neon heart and the product shelves belong
+  // to the plain boxes only: a district lot has its own windows and doors, and
+  // these would hang blank rectangles, yellow slabs and floating shelves over
+  // them.
   if (lots) return;
   if (b.style === "brick" || b.style === "warehouse") {
     // spray-paint tags low on the wall

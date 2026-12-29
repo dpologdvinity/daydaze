@@ -13,7 +13,9 @@ export const DOCK = { x0: -1.6, x1: 1.6, z0: -12, z1: 3 } as const;
 export const CROSS = { x0: -8, x1: 8, z0: -7.4, z1: -5 } as const;
 /** Where you stand to fish, at the end of the long dock, facing out. */
 export const FISH_SPOT: Vec2 = [0, -11.2];
-/** The yachts' berths: hull center, length along z, beam. */
+/** The yachts' berths: hull center, length along z, beam (meters), the name
+ * on the transom and the hull color. They float on water beyond the docks, so
+ * they add no blockers. */
 export const YACHTS: readonly {
   at: Vec2;
   length: number;
@@ -39,6 +41,7 @@ export const YACHTS: readonly {
 ];
 /** The yacht club bar along the landing's east end. */
 export const BAR = { x0: 5.4, x1: 8.6, z0: 4.2, z1: 5 } as const;
+/** Three stools in front of the bar (room-local meters). */
 export const BAR_STOOLS: readonly Vec2[] = [5.9, 6.9, 7.9].map((x): Vec2 => [
   x,
   5.8,
@@ -49,7 +52,9 @@ export const BENCH_SEATS: readonly Vec2[] = [-7.4, -6.6, -4.4, -3.6].map(
   (x): Vec2 => [x, BENCH_Z],
 );
 
+/** Where you appear on entering, just inside the door (room-local meters). */
 export const SPAWN: Vec2 = [0, 7.2];
+/** Walking onto this spot by the door leaves for the street (room-local meters). */
 export const EXIT: Vec2 = [0, 8.6];
 /** The marina gate's door on Shore Boulevard, east of the pier (the gate
  * itself is one of the city's beach-front buildings). */
@@ -58,6 +63,7 @@ export const MARINA_DOOR = {
   landing: [40, 247.6] as const,
 };
 
+/** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
 function box(x0: number, z0: number, x1: number, z1: number): Vec2[] {
   return [
     [x0, z0],
@@ -124,9 +130,11 @@ export const MARINA_DECOR = {
     size: { width: 0.39, depth: 0.29, height: 0.72 },
   },
 } as const;
+/** The weigh-in trophy's pedestal side in meters (its blocker is this square). */
 export const PEDESTAL_SIDE = 0.44;
 
-/** A regular octagon around `at`: a round footing's solid. */
+/** A regular octagon of circumradius `radius` around `at`: a round footing's
+ * solid. */
 function disc([x, z]: Vec2, radius: number): Vec2[] {
   return Array.from({ length: 8 }, (_, i): Vec2 => {
     const a = (i + 0.5) * (Math.PI / 4);
@@ -150,6 +158,7 @@ const gatePillars = (): Vec2[][] => {
   );
 };
 
+/** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
   ...gatePillars(),

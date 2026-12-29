@@ -31,6 +31,11 @@ import { WORLD } from "./book/world.ts";
 import type { KaraokeSong } from "./karaokeTypes.ts";
 export { GENRES, type Genre, type KaraokeSong } from "./karaokeTypes.ts";
 
+/**
+ * The core songs, always listed first. Each entry's `year` is the year it was
+ * published (the public-domain test), which can differ from the composition
+ * year shown in `credit` (Für Elise: written 1810, first published 1867).
+ */
 const CORE: readonly KaraokeSong[] = [
   {
     id: "ode-to-joy",
@@ -397,9 +402,13 @@ export const SONGS: readonly KaraokeSong[] = [
   ...CLASSIC,
 ];
 
-/** One sung note of a melody: its start (beats from the top) and pitch. */
+/**
+ * One sung note of a melody: its start (in the song's own beats from the top,
+ * rests counted) and its pitch as a MIDI number (60 = middle C, C4).
+ */
 export type MelodyNote = { beat: number; midi: number };
 
+/** Semitones above C for each natural note letter. */
 const STEPS: Record<string, number> = {
   C: 0,
   D: 2,
@@ -410,8 +419,11 @@ const STEPS: Record<string, number> = {
   B: 11,
 };
 
-/** Reads a melody string (see the top of this file); throws on a bad token,
- * so a typo fails the songbook's test rather than a song. */
+/**
+ * Reads a melody string (see the top of this file) into its sung notes; rests
+ * advance the beat but produce no note. Throws on a bad token or a zero-length
+ * note, so a typo fails the songbook's test rather than a song.
+ */
 export function parseMelody(melody: string): MelodyNote[] {
   const notes: MelodyNote[] = [];
   let beat = 0;
@@ -432,14 +444,20 @@ export function parseMelody(melody: string): MelodyNote[] {
   return notes;
 }
 
-/** The longest song's note count: the most a sung part can hold. */
+/**
+ * The most notes any song may have (the songbook test enforces it): the bound
+ * on a sung part, used to validate a duet score.
+ */
 export const MAX_SONG_NOTES = 80;
 
+/** A song by its id, or undefined if the songbook has none. */
 export const songById = (id: string): KaraokeSong | undefined =>
   SONGS.find((s) => s.id === id);
 
-/** How many band beats one of the song's beats takes: 0.5, 1 or 2, so its
- * tempo lands nearest its own. */
+/**
+ * How many band beats one of the song's beats takes: 0.5, 1 or 2, whichever
+ * puts the song's playing tempo nearest its own `songBpm` (compared by ratio).
+ */
 export function beatScale(songBpm: number, bandBpm: number): number {
   const off = (k: number) => Math.abs(Math.log(bandBpm / k / songBpm));
   return [0.5, 1, 2].reduce((best, k) => (off(k) < off(best) ? k : best));
@@ -448,7 +466,9 @@ export function beatScale(songBpm: number, bandBpm: number): number {
 /**
  * The song's chart on a band at `bpm` that started at clock time `startAt`:
  * the first note `LEAD_IN` band beats after the next beat from `from` (now),
- * the rest on the melody's rhythm.
+ * the rest on the melody's rhythm (rests leave gaps, no notes). `at` is in
+ * clock seconds; `lane` splits the melody's pitch range into LANES equal
+ * bands, low to high, and `pitch` is MIDI.
  */
 export function songChart(
   song: KaraokeSong,
@@ -474,10 +494,12 @@ export function songChart(
   });
 }
 
-/** What the band plays under a song: its tonic (MIDI of the last note,
- * where nearly every song comes home), whether it's minor (a minor third
- * over the tonic and no major one), the bar length, the pickup, and one triad
- * a bar as pitch classes (0 = C), root first. */
+/**
+ * What the band plays under a song: its tonic (MIDI of the last note, where
+ * nearly every song comes home, unless the song gives a `key`), whether it's
+ * minor (a minor third over the tonic and no major one), the bar length and the
+ * pickup in beats, and one triad a bar as pitch classes (0 = C), root first.
+ */
 export type BandPlan = {
   tonic: number;
   minor: boolean;
@@ -486,8 +508,9 @@ export type BandPlan = {
   chords: number[][];
 };
 
-// The chords a bar may take, as (root, third, fifth) steps over the tonic;
-// the first is home, which wins a tie.
+// The chords a bar may take, as (root, third, fifth) semitone steps over the
+// tonic; the first is home (I or i), which wins a tie. Major: I, IV, V, vi.
+// Minor: i, iv, V (major dominant), III, VII.
 const MAJOR_CHORDS = [
   [0, 4, 7],
   [5, 9, 0],
@@ -502,12 +525,16 @@ const MINOR_CHORDS = [
   [10, 2, 5],
 ];
 
-/** Harmonizes a song: for each bar, the chord holding the most of that
- * bar's melody, by length. */
+/**
+ * Harmonizes a song: for each bar, the chord holding the most of that bar's
+ * melody, by note length (so rests count for nothing). The pickup is rounded
+ * to the band's eighth-note grid, and bar boundaries start after it.
+ */
 export function bandPlan(song: KaraokeSong): BandPlan {
   const melody = parseMelody(song.melody);
   const last = melody[melody.length - 1];
   const tonic = song.key ? 60 + song.key.tonic : (last?.midi ?? 60);
+  // Pitch classes relative to the tonic (0..11); +120 keeps the modulo positive.
   const classes = new Set(melody.map((n) => (n.midi - tonic + 120) % 12));
   const minor = song.key ? song.key.minor : classes.has(3) && !classes.has(4);
   const beatsPerBar = song.meter ?? 4;
@@ -518,6 +545,7 @@ export function bandPlan(song: KaraokeSong): BandPlan {
   const total = tokens.reduce((t, tok) => t + Number(tok.split("/")[1]), 0);
   const bars = Math.max(1, Math.ceil((total - pickup) / beatsPerBar));
   const weights = Array.from({ length: bars }, () => new Map<number, number>());
+  // Each note adds its length to its pitch class in the bar it starts in.
   melody.forEach((n, i) => {
     const next = melody[i + 1]?.beat ?? total;
     const at = n.beat - pickup;

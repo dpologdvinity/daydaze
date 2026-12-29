@@ -3,11 +3,14 @@
 
 import type { BodyKey } from "./bodies.ts";
 
-/** A lamp pair's right-hand lamp in meters, in the body's frame (x right, y up,
- * z toward the nose); the left lamp is its mirror across x = 0. */
+/**
+ * One lamp of a pair, in meters in the body's frame (x sideways, y up, z toward
+ * the nose). It is the +x lamp; the other is its mirror across x = 0.
+ */
 export type LampSpot = readonly [x: number, y: number, z: number];
 
 /** Printed as `CARLAMPS` by art/cars/import.py (scripts/import-cars.sh). */
+/** Head and tail lamp spot of each car body (the `+x` lamp of each pair). */
 export const BODY_LAMPS: Readonly<
   Record<BodyKey, { head: LampSpot; tail: LampSpot }>
 > = {
@@ -22,10 +25,11 @@ export const BODY_LAMPS: Readonly<
   schoolbus: { head: [1.236, 0.466, 3.93], tail: [1.181, 0.655, -3.898] },
 };
 
-/** Two head and two tail halos a car (the client draws one quad for each). */
+/** Halos per car: two head and two tail (the client draws one quad for each). */
 export const HALOS_PER_CAR = 4;
 
 /** What a car's night glow costs: the halo quads and one headlight-pool quad,
  * two triangles each, in two draws shared by every car (src/game/city/budget.ts). */
 export const GLOW_TRIS_PER_CAR = (HALOS_PER_CAR + 1) * 2;
+/** Draw calls the glow adds in total (not per car). */
 export const GLOW_DRAWS = 2;

@@ -3,7 +3,11 @@
 // streets; riding it out under cover at Downtown Plaza pays Street XP. One
 // chance per 3-hour slot, so a storm is rare, and a different minute each time.
 // Pure and deterministic on the shared clock, so every player has the same
-// storm, and the server can tell whether one was live.
+// storm, and the server can tell whether one was live. Besides the schedule
+// this holds the storm's look and sound helpers: lightning flashes, thunder
+// arrival tracking, light tinting and the rain bed's levels. Clock times are
+// seconds on the shared game clock (src/game/core/clock.ts); colors are
+// linear RGB triples in 0..1.
 import type { Vec2 } from "../../core/walk.ts";
 import { secondsSince } from "../../core/clock.ts";
 import { hash, hash2 } from "../hash.ts";
@@ -16,7 +20,7 @@ export const STORM_LENGTH = 240;
 export const STORM_CHANCE = 0.3;
 /** Seconds the weather takes to build up, and again to clear. */
 export const STORM_RAMP = 20;
-/** Where to ride it out: the middle of Downtown Plaza, under cover. */
+/** Where to ride it out, [x, z] meters: the middle of Downtown Plaza, under cover. */
 export const STORM_SHELTER: Vec2 = [0, 28];
 
 /** Whether slot `slot` has a storm. */
@@ -60,8 +64,8 @@ export function nextStormIn(t: number): number {
   return stormStart(stormSlotFrom(slot + 1)) - t;
 }
 
-/** How hard the storm is at clock time `t`: 0 outside it, building to 1 over
- * STORM_RAMP seconds and easing back down over the last STORM_RAMP. */
+/** How hard the storm is at clock time `t`: 0 outside it, rising linearly to
+ * 1 over STORM_RAMP seconds and falling linearly back over the last STORM_RAMP. */
 export function stormStrength(t: number): number {
   const into = stormInto(t);
   if (into === null) return 0;
@@ -89,11 +93,14 @@ export const STORM_HEMI_GROUND: readonly [number, number, number] = [
   0.09, 0.11, 0.15,
 ];
 
-/** The lightning window index for clock time `t`. */
+/** The lightning window index for clock time `t` (windows are FLASH_WINDOW
+ * seconds long and numbered from clock zero). Lightning is independent of
+ * stormInto: callers scale it by stormStrength. */
 export function lightningWindow(t: number): number {
   return Math.floor(t / FLASH_WINDOW);
 }
 
+/** One lightning strike and when its thunder reaches the player. */
 export type StormStrike = {
   /** Clock time (s) of the main flash. */
   at: number;
@@ -103,7 +110,9 @@ export type StormStrike = {
   strength: number;
 };
 
-/** Whether window `window` contains a strike, and its timing and strength. */
+/** Whether window `window` contains a strike (about 55% do), and its timing
+ * and strength. The flash lands in the first 4 s of the window; the thunder
+ * follows 0.35 to 2.2 s later. Must use the same hashes as `lightningAt`. */
 export function stormStrike(window: number): StormStrike | null {
   if (hash2(window, 6.02) > 0.55) return null;
   const at = window * FLASH_WINDOW + hash2(window, 1.9) * 4;
@@ -114,7 +123,8 @@ export function stormStrike(window: number): StormStrike | null {
 
 /**
  * The lightning at clock time `t`, 0..1: some windows hold a flash, a bright
- * strike with a weaker echo a moment later. Pure on the clock (so everyone
+ * strike (fading over 0.12 s) with a weaker echo (peak 0.6, from 0.25 s to
+ * 0.5 s after the strike). Pure on the clock (so everyone
  * sees the same strike) and allocation-free, as the scene reads it each frame.
  */
 export function lightningAt(t: number): number {
@@ -155,6 +165,13 @@ export function createThunderTracker(t: number): ThunderTracker {
   return tracker;
 }
 
+/**
+ * Scans forward window by window up to the one containing `t`, caching the
+ * first strike whose thunder is due after `tracker.nextAfter` in
+ * pendingAt/pendingStrength. It starts at most two windows (12 s) back, which
+ * covers the longest flash-to-thunder wait, and stops at the first strike
+ * found, so a poll between strikes does no work.
+ */
 function advanceThunderWindow(tracker: ThunderTracker, t: number): void {
   const now = lightningWindow(t);
   if (tracker.checkedWindow < now - 2) {
@@ -175,7 +192,8 @@ function advanceThunderWindow(tracker: ThunderTracker, t: number): void {
 /**
  * Polls `tracker` at clock time `t` with zero allocations while waiting
  * between strikes. Returns the strike strength (0.55..1) once when thunder
- * arrives, or 0 otherwise.
+ * arrives, or 0 otherwise. If the clock runs backward by more than a second
+ * or jumps forward past the scan range, the tracker re-anchors at `t` instead.
  */
 export function pollThunder(tracker: ThunderTracker, t: number): number {
   const now = lightningWindow(t);
@@ -202,7 +220,8 @@ export function pollThunder(tracker: ThunderTracker, t: number): number {
   return strength;
 }
 
-/** Linearly mixes `base` toward `target` by clamped `amount` (0..1). */
+/** Linearly mixes color `base` toward `target` by clamped `amount` (0..1),
+ * writing into and returning `out` so a frame loop can reuse one array. */
 export function stormTint(
   base: readonly [number, number, number],
   target: readonly [number, number, number],
@@ -217,7 +236,8 @@ export function stormTint(
   return out;
 }
 
-/** Directional sun multiplier for rain (0..1) and whether it is a thunderstorm. */
+/** Directional sun multiplier for rain (0..1) and whether it is a
+ * thunderstorm: 1 when dry, down to 0.52 in full rain, 0.12 in a full storm. */
 export function stormSunFactor(rain: number, isStorm: boolean): number {
   const r = Math.max(0, Math.min(1, rain));
   return 1 - (isStorm ? 0.88 : 0.48) * r;
@@ -230,7 +250,9 @@ export function stormHemiFactor(rain: number, storm: number): number {
   return (1 - 0.18 * r) * (1 - 0.5 * s);
 }
 
-/** Target levels and filter cutoffs for the procedural rain and wind bed. */
+/** Target gains (0..1) and filter cutoffs (Hz) for the procedural rain hiss and
+ * wind bed, from rain and storm intensity (0..1). Sheltered (indoors or under
+ * cover) muffles the gains and lowers the cutoffs. */
 export function rainAudioLevels(
   rain: number,
   storm: number,
@@ -266,7 +288,7 @@ export function recordedRainLevel(
 
 /**
  * Picks which recorded thunder clip matches a strike strength: 0 for mid or
- * distant rumbles, 1 for heavier close claps.
+ * distant rumbles (strength under 0.8), 1 for heavier close claps.
  */
 export function thunderVariant(strength: number): 0 | 1 {
   return strength >= 0.8 ? 1 : 0;

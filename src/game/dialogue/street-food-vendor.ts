@@ -5,6 +5,8 @@ import { snackCashierBank } from "./snack-cashier.ts";
 import { serverBank } from "./server.ts";
 import { regularBank } from "./regular.ts";
 import type { DialogueSituation, RoleBank } from "./types.ts";
+// Picks the lines at `indices` (positions in the source array, so edits to
+// the source bank's order change what is picked) from one situation of a bank.
 function select(
   bank: RoleBank,
   situation: DialogueSituation,
@@ -12,6 +14,9 @@ function select(
 ) {
   return (bank[situation] ?? []).filter((_, i) => indices.includes(i));
 }
+// Bank for the street-food-vendor role: a patchwork of counter-service lines
+// from the cashier, snack, server and regular banks. Only four situations
+// are covered; the rest fall back to tapped, then idle in pickLine.
 export const streetFoodVendorBank: RoleBank = {
   "greeting-first": [
     ...select(cashierBank, "greeting-first", [3, 5, 6, 7, 8, 10]),

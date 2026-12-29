@@ -23,6 +23,7 @@ export type SeatMove = {
 /** Where to put the root: meters, and a yaw in radians. */
 export type RootPose = { x: number; y: number; z: number; yaw: number };
 
+/** Where a sit starts and ends, in room meters. */
 export type SitSpec = {
   /** The floor spot in front of (or behind) the seat she walked to. */
   approach: Vec2;
@@ -38,6 +39,7 @@ export type SitSpec = {
   fromYaw: number;
   /** How far ahead of the root the clip's hips start; 0 to just lower. */
   reach: number;
+  /** Seconds the whole sit-down takes (floored at 0.05 by `startSit`). */
   seconds: number;
 };
 
@@ -78,6 +80,7 @@ export function stepSeatMove(m: SeatMove, dt: number): boolean {
   return m.dir === 1 ? m.p < 1 : m.p > 0;
 }
 
+/** Smoothstep easing: 0 to 1 with zero slope at both ends. */
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
 /** The root pose at the move's progress. Turns early, travels eased, and

@@ -1,7 +1,8 @@
 // What a seated doll does with her hands: the emote she picked in its seated
 // take (clap, cheer, fist pump, laugh, point), else the table or desk idle
 // her seat asks for, else the pose she chose. Pure; PlayerController passes
-// the result to her doll as her held pose (clips.ts plays "seat" holds).
+// the result to her doll as her held pose (clips.ts plays "seat" holds);
+// OnlinePeers.tsx does the same for remote players.
 
 /** Standing emote id -> the seated clip that stands in for it. */
 export const SEATED_EMOTE: Readonly<Record<string, string>> = {
@@ -23,8 +24,11 @@ export const SEATED_EMOTE: Readonly<Record<string, string>> = {
 };
 
 /**
- * The held clip for a seated doll. `picked` is her chosen sit pose ("built"
- * for none), `seatHold` the seat's own idle (the cafe table, the desk).
+ * The held clip for a seated doll, by priority: the seated take of her emote
+ * (only while `mood` is "dance", with `dance` the emote id, a key of
+ * SEATED_EMOTE), else her chosen sit pose `picked`, else the seat's own idle
+ * `seatHold` (the cafe table, the desk), else "built", the hand-made default
+ * pose. "built" in `picked` means she chose no pose.
  */
 export function seatedHold(s: {
   mood: string;

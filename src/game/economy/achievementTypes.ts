@@ -51,18 +51,23 @@ export const STAT_KEYS = [
   "secretsFound",
 ] as const;
 
+/** One stat key from `STAT_KEYS`. */
 export type StatKey = (typeof STAT_KEYS)[number];
+/** Achievement tiers, bronze lowest; each pays XP (`TIER_XP`). */
 export type Tier = "bronze" | "silver" | "gold" | "platinum";
 
 /** Unlocks when `stat` reaches `atLeast`. */
 export type Condition = { stat: StatKey; atLeast: number };
 
 export type Achievement = {
+  /** Unique across the catalog. */
   id: string;
   title: string;
+  /** What the player must do, shown in the book. */
   description: string;
   /** Hidden ones show as "???" in the book until unlocked. */
   hidden: boolean;
   tier: Tier;
+  /** The single counter threshold that unlocks it. */
   when: Condition;
 };

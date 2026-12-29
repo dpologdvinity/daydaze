@@ -20,7 +20,9 @@ import {
 export type BeachSpot = { x: number; z: number; yaw: number };
 
 /** The shipped models' sizes in meters (`qa_glb.mjs`): the fitted height and the base's half extents along x and z. */
+/** Conch shower: height and base half extents. */
 export const SHOWER_MODEL = { height: 2.5, halfX: 0.43, halfZ: 0.42 } as const;
+/** Shell seat: height and base half extents. */
 export const SEAT_MODEL = { height: 1.298, halfX: 1.25, halfZ: 0.29 } as const;
 
 /** The rows whose bench has a cart beside it (boardwalk.ts puts a stall on the deck's sea side every 56 m). */
@@ -64,8 +66,9 @@ const TAKEN: readonly (readonly [x0: number, x1: number])[] = [
 const NO_SHOWER: readonly number[] = [3];
 
 /**
- * The showers stand on the deck 3.2 m inside the west edge of a beach access
- * (a step up from the sand, 1.6 m off the rail), turned to the sea, at every
+ * The showers stand on the deck 3.2 m west of a beach access's middle (1.3 m
+ * inside its west edge, a step up from the sand, 1.6 m in from the deck's sea
+ * edge), turned to the sea (yaw 0 faces +z, south), at every
  * access where a body fits either side of one between the benches, trash cans
  * and seats.
  */

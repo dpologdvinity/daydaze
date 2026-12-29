@@ -26,6 +26,7 @@ export const HAIR_TEXTURES = [
   { id: "covered", label: "Covered" },
   { id: "short", label: "Short and shaved" },
 ] as const;
+/** One hair group id. */
 export type HairTexture = (typeof HAIR_TEXTURES)[number]["id"];
 
 /** A ready-made doll: the picker's label, its hair group and the look. */
@@ -99,18 +100,27 @@ const BASE = {
   shadow: "#8a5a3c",
 } as const satisfies Partial<Look>;
 
+/** The face code for `DEFAULT_FACE` with a few sliders or presets changed. */
 const face = (patch: Partial<Face>) =>
   encodeFace({ ...DEFAULT_FACE, ...patch });
+/** The makeup code for `DEFAULT_MAKEUP` with a few choices changed. */
 const makeup = (patch: Partial<Makeup>) =>
   encodeMakeup({ ...DEFAULT_MAKEUP, ...patch });
+/** A silver nose ring: the one piercing starters wear. */
 const ring = encodePiercings({ ...NO_PIERCINGS, nose: "silver-ring" });
 
+/** One catalog row: the free base pieces under whatever the row sets. */
 const row = (
   label: string,
   texture: HairTexture,
   look: Partial<Look> & Pick<Look, "skin" | "hairStyle">,
 ): StarterLook => ({ label, texture, look: { ...BASE, ...look } });
 
+/**
+ * The starter dolls, in picker order. Every piece is free (no shop item). The
+ * last rows show off the newer skin tones, each with one of the newer face
+ * and makeup choices.
+ */
 export const STARTER_LOOKS: readonly StarterLook[] = [
   row("Night out", "coily", {
     skin: "#633c29",

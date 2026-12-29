@@ -8,6 +8,7 @@
 
 import type { RoleBank } from "./types.ts";
 
+// Bank for the pedestrian role. `as const satisfies` keeps the literal keys so fight-witness.ts can index `action-saw-hit` without an undefined check.
 export const pedestrianBank = {
   "greeting-first": [
     "Oh, hi! Lovely day for a walk, isn't it?",

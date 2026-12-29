@@ -20,17 +20,26 @@ export const QUEUE_LOOKS: readonly CrowdLook[] = [
   "female-b",
   "female-d",
 ];
-/** Queues farther than this (meters, from where the plan was cut) are not drawn: on the low tier, and elsewhere. */
+/** On the low tier, queues farther than this (meters, from where the plan was
+ * cut) are not drawn. */
 export const QUEUE_NEAR_LOW = 80;
+/** The same draw distance on the higher tiers (meters). */
 export const QUEUE_NEAR = 130;
 /** The dearest queued person's triangles (budget.test.ts checks the files). */
 export const QUEUE_PERSON_TRIS = CROWD_TRIS.near;
+/** A queued person's look, one of the baked crowd looks. */
 export type QueueLook = CrowdLook;
 /** The bouncers are always these two. */
 const BOUNCERS: readonly QueueLook[] = ["male-d", "male-e"];
 
+/** One standing place: world position (m), facing (radians, 0 faces +z, south) and the look. */
 export type QueueSpot = { x: number; z: number; yaw: number; look: QueueLook };
 
+// Per queue building: a front row of 3, a back row of 4 (staggered, farther
+// out) and a bouncer at each end of the door. Jitter comes from `hash`, so
+// the layout is the same every run.
+// `out` is meters out from the front wall; the rows stand 1.5 and 3.6 m out and
+// the bouncers 1.1 m out, 1.2 m in from each end of the wall.
 function queueSpots(): QueueSpot[] {
   const spots: QueueSpot[] = [];
   for (const b of BUILDINGS) {
@@ -59,4 +68,5 @@ function queueSpots(): QueueSpot[] {
   return spots;
 }
 
+/** Every queue spot in the city, computed once at load. */
 export const QUEUE_SPOTS: readonly QueueSpot[] = queueSpots();

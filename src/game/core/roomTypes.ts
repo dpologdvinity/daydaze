@@ -1,6 +1,8 @@
 // Pure room definitions, types, spawn points and portals for all venues.
 import type { Vec2 } from "./walk.ts";
 
+/** Every room id, the single source for `RoomId`. Adding a room also needs
+ * ROOMS, rooms.test.ts, ROOM_HINTS and ROOM_SHOTS entries (see AGENTS.md). */
 export const ROOM_IDS = [
   "velvet-room",
   "pulse",
@@ -98,7 +100,9 @@ export type Spawn = { position: Vec2; yaw: number };
  */
 export type RoomDefinition = {
   id: RoomId;
+  /** The display name shown to players. */
   name: string;
+  /** The floor polygon (room meters); the city's is only its bounds. */
   walkable: readonly Vec2[];
   spawn: Spawn;
   /** Dolls wear their swimsuit look here instead of their outfit. */
@@ -107,9 +111,12 @@ export type RoomDefinition = {
   blockers?: readonly (readonly Vec2[])[];
   portals: readonly {
     id: string;
+    /** The door circle's center (room meters) and radius (m). */
     position: Vec2;
     radius: number;
+    /** The prompt text shown at the door. */
     label: string;
+    /** The room entered, and where the player lands in it (its own space). */
     target: RoomId;
     targetSpawn: Spawn;
   }[];

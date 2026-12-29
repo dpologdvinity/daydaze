@@ -67,14 +67,20 @@ export const PRESETS = [
   "balanced",
   "realistic",
 ] as const;
+/** One of the menu's presets. */
 export type Preset = (typeof PRESETS)[number];
+/** A preset, or "custom" once any advanced switch has been changed. */
 export type GraphicsPreset = Preset | "custom";
 
+/** Every content tier, lowest first; also the allowed values in a save. */
 export const TIERS: readonly QualityTier[] = ["low", "high", "ultra"];
+/** Every draw-distance setting, shortest first. */
 export const DISTANCES: readonly DrawDistance[] = ["near", "medium", "far"];
+/** Allowed frame caps in frames per second; 0 means uncapped. */
 export const FRAME_CAPS: readonly FrameCap[] = [0, 30, 60];
 /** The resolution scales the menu offers (also the only ones a save may hold). */
 export const SCALES: readonly number[] = [0.5, 0.75, 1, 1.25, 1.5, 2];
+/** The bloom strength ceiling the slider allows. */
 export const MAX_BLOOM = 2;
 
 /** The camera far plane per distance setting, in meters. */
@@ -85,6 +91,7 @@ export const DRAW_FAR: Record<DrawDistance, number> = {
   far: 900,
 };
 
+/** The Balanced preset; the other presets and the fallbacks derive from it. */
 const BALANCED: Graphics = {
   preset: "balanced",
   tier: "high",
@@ -105,6 +112,7 @@ const BALANCED: Graphics = {
   fpsCap: 0,
 };
 
+/** Full settings for each fixed preset (Auto resolves to one of these). */
 const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
   // today's low tier
   performance: {
@@ -144,7 +152,7 @@ const PRESET_VALUES: Record<Exclude<Preset, "auto">, Graphics> = {
 export type AoLook = {
   /** N8AO's own sample count and noise-filter preset. */
   quality: "performance" | "low" | "medium";
-  /** Meters: wall bases, kerbs and car undersides, not whole buildings. */
+  /** Meters: wall bases, curbs and car undersides, not whole buildings. */
   radius: number;
   /** How fast it fades with distance, as a share of the radius (less halos). */
   falloff: number;
@@ -244,6 +252,7 @@ export function changeAdvanced(
   return { ...graphics, ...patch, preset: "custom" };
 }
 
+// Type guards below validate stored values before they reach the renderer. */
 function isPreset(value: unknown): value is Preset {
   return PRESETS.some((p) => p === value);
 }
@@ -280,6 +289,8 @@ function legacyPreset(legacy: unknown): Preset {
  * to `legacy`, the old `quality` setting (auto, high or low), else Auto.
  */
 export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
+  // Read through a Map so unknown or malformed input never throws or leaks
+  // prototype keys; only the checked fields below reach the result.
   const fields: Map<string, unknown> = new Map(
     typeof raw === "object" && raw !== null && !Array.isArray(raw)
       ? Object.entries(raw)
@@ -337,6 +348,12 @@ export function cleanGraphics(raw: unknown, legacy?: unknown): Graphics {
  * variants. Squared distance is measured from the camera to its center. */
 export type StaticAssetDetail = "low" | "medium" | "high";
 
+/**
+ * Picks the variant for a static prop: nearer than the tier's cutoff (m)
+ * gets a richer one. Only high and ultra ever reach "high" (within 8 m and
+ * 14 m); the medium radius grows with the tier (7, 20, 30 m for low, high,
+ * ultra), so a stronger device keeps detail farther out.
+ */
 export function staticAssetDetail(
   tier: QualityTier,
   distanceSquared: number,

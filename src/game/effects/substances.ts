@@ -6,6 +6,7 @@
 // the doses taken and the clock. Nothing here reaches real players until the
 // age gate ships.
 
+// Clamps to 0..1; NaN and infinities become 0.
 const clamp01 = (x: number) =>
   Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
@@ -28,6 +29,8 @@ export type Profile = {
   end: number;
 };
 
+/** Every dose a menu item can give, by id: the meter it raises, its peak
+ * strength (0..1) and its real timeline in minutes (see Profile). */
 export const DOSES = {
   // smoked: felt in seconds to minutes, peak 15-45 min, 2.5-5 h in all
   joint: {
@@ -102,9 +105,11 @@ export const DOSES = {
     end: 75,
   },
 } as const satisfies Record<string, Profile>;
+/** A dose id: joint, vape, edible, tea, tab, pill or line. */
 export type Dose = keyof typeof DOSES;
 
 const DOSE_IDS: readonly string[] = Object.keys(DOSES);
+/** Whether `x` (from storage, say) is a known dose id. */
 export const isDose = (x: unknown): x is Dose =>
   typeof x === "string" && DOSE_IDS.includes(x);
 
@@ -113,9 +118,11 @@ export const isDose = (x: unknown): x is Dose =>
  * terpenes predict effects better; docs/research/substances.md section 2), so
  * the nudges are small. `hybrid` is the unlabeled default; `hemp` is the weak
  * gas-station kind (CBD, delta-8). */
+// (the folk labels below; see the comment above)
 export const BASE_STRAINS = ["hybrid", "sativa", "indica", "hemp"] as const;
 type BaseStrain = (typeof BASE_STRAINS)[number];
 
+/** The invented named varieties (NAMED_STRAINS). */
 export const NAMED_STRAIN_IDS = [
   "mango-mosaic",
   "sunlit-prism",
@@ -124,10 +131,13 @@ export const NAMED_STRAIN_IDS = [
 ] as const;
 export type NamedStrain = (typeof NAMED_STRAIN_IDS)[number];
 
+/** Every strain id: the four folk labels, then the named varieties. */
 export const STRAINS = [...BASE_STRAINS, ...NAMED_STRAIN_IDS] as const;
 export type Strain = (typeof STRAINS)[number];
 
-/** Invented varieties with small game-only variations on the four styles. */
+/** Invented varieties with small game-only variations on the four styles:
+ * `base` picks the body language, `strength` and `onset` scale the dose
+ * (1 = unchanged), `detail` is the short blurb shown in the menu. */
 export const NAMED_STRAINS: Record<
   NamedStrain,
   {
@@ -169,6 +179,7 @@ export const NAMED_STRAINS: Record<
 };
 
 const NAMED_IDS: readonly string[] = NAMED_STRAIN_IDS;
+/** Whether `x` is a named strain id. */
 export const isNamedStrain = (x: unknown): x is NamedStrain =>
   typeof x === "string" && NAMED_IDS.includes(x);
 
@@ -187,6 +198,7 @@ export const STRAIN_MODS: Record<Strain, { strength: number; onset: number }> =
   };
 
 const STRAIN_IDS: readonly string[] = STRAINS;
+/** Whether `x` (from storage, say) is any known strain id. */
 export const isStrain = (x: unknown): x is Strain =>
   typeof x === "string" && STRAIN_IDS.includes(x);
 
@@ -213,8 +225,8 @@ export const profileOf = (dose: Dose, strain: Strain = "hybrid"): Profile =>
   PROFILES.get(dose)?.get(strain) ?? DOSES[dose];
 
 /** Real minutes as play seconds: 20 × minutes^0.6. One curve for every
- * substance keeps their order and proportions (a balloon is over in under a
- * minute, a tab lasts longest) while short ones stay playable and long ones
+ * substance keeps their order and proportions (a line is over in about four
+ * and a half minutes, a tab lasts longest) while short ones stay playable and long ones
  * don't eat the session: 3 min → 39 s, 1 h → 3.9 min, 10 h → 15.5 min. */
 export function gameSeconds(realMinutes: number): number {
   return realMinutes > 0 ? 20 * realMinutes ** 0.6 : 0;
@@ -226,7 +238,10 @@ const ease = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** How strongly one dose is felt `since` play seconds after taking it. */
+/** How strongly one dose is felt `since` play seconds after taking it: 0 before
+ * its onset or after its end, easing up to `strength` at the peak, holding
+ * through `peakEnd`, then easing back to 0 at the end. A non-finite `since`
+ * counts as not yet taken. */
 export function doseLevel(p: Profile, since: number): number {
   const s = Number.isFinite(since) ? since : -1;
   const onset = gameSeconds(p.onset);
@@ -239,7 +254,8 @@ export function doseLevel(p: Profile, since: number): number {
   return p.strength * (1 - ease(peakEnd, end, s));
 }
 
-/** Which part of its curve one dose is in, `since` play seconds after. */
+/** Which part of its curve one dose is in, `since` play seconds after (null
+ * before the onset or after the end). */
 export function phaseOf(p: Profile, since: number): Phase | null {
   if (!Number.isFinite(since) || since <= gameSeconds(p.onset)) return null;
   if (since < gameSeconds(p.peak)) return "comeup";
@@ -256,6 +272,7 @@ export type Taken = { dose: Dose; at: number; strain?: Strain };
 export type Meter = { level: number; phase: Phase | null; strain: Strain };
 export type Meters = Record<Substance, Meter>;
 
+/** Meters at rest: every level 0, no phase. */
 export const soberMeters = (): Meters => ({
   high: { level: 0, phase: null, strain: "hybrid" },
   trip: { level: 0, phase: null, strain: "hybrid" },
@@ -303,11 +320,11 @@ export function readMeters(
   return out;
 }
 
-/** Whether a dose taken `at` is over by `now` (the client drops it). */
+/** Whether a dose is over by `now` (play seconds): the client drops it then. */
 export const spent = (t: Taken, now: number): boolean =>
   now - t.at >= gameSeconds(profileOf(t.dose, t.strain).end);
 
-/** Below this a meter tints the screen but doesn't change how she stands. */
+/** Meter level (0..1): below this a meter tints the screen but doesn't change how she stands. */
 export const FELT = 0.15;
 
 /** The substance her body shows: the strongest felt one, or null when she
@@ -325,8 +342,8 @@ export function strongest(meters: Readonly<Meters>): Substance | null {
   return best;
 }
 
-/** The most a line quickens her walk, as a multiple of her pace: the meter
- * tops out at 1 (two lines), a single line at its peak is about +9%. */
+/** The most a line quickens her walk: +15% of her pace at a full meter (two
+ * lines); a single line at its peak is about +9%. */
 export const COCAINE_PACE = 0.15;
 
 /** How much faster she walks while cocaine is felt (1 = her own pace). It
@@ -344,7 +361,7 @@ export type Body = {
 };
 
 /** Each substance's body language by phase, from the research's body and
- * movement notes. A phase left out stands like the one before it. */
+ * movement notes. Every phase has its own entry. */
 export const BODY: Record<Substance, Record<Phase, Body>> = {
   high: {
     // settling in: easy, a first giggle
@@ -359,7 +376,6 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
       tics: ["laugh", "yawn", "consume"],
       rate: 0.85,
     },
-    // sleepy and foggy
     // sleepy and foggy; the munchies hit as it fades
     comedown: {
       loops: ["idle-bored", "idle-breathing"],
@@ -462,8 +478,9 @@ export const BODY: Record<Substance, Record<Phase, Body>> = {
 };
 
 /** Weed body language by strain, where it differs from BODY.high (hybrid;
- * hemp stands like hybrid, only fainter: its level is lower). Sativa is bright and chatty,
- * indica heavy and sleepy; folk lore, kept subtle (the labels are unreliable). */
+ * hemp stands like hybrid, only fainter: its level is lower). Sativa is bright
+ * and chatty, indica heavy and sleepy; folk lore, kept subtle (the labels are
+ * unreliable). */
 export const STRAIN_BODY: Partial<Record<BaseStrain, Record<Phase, Body>>> = {
   sativa: {
     comeup: {
@@ -520,6 +537,8 @@ export function bodyOf(meters: Readonly<Meters>): Body | null {
  * isn't sent (the strain isn't either, so weed is the plain hybrid). */
 export const peakBody = (s: Substance): Body => BODY[s].peak;
 
+/** The screen effects of every substance meter, each 0..1 unless noted (see
+ * highParams). */
 export type HighLook = {
   /** Soft glow and lifted saturation, 0..1. Kept under reduced motion. */
   glow: number;
@@ -596,6 +615,8 @@ const JAW: Record<Substance, number> = {
   cocaine: 0.5,
 };
 
+// The highest of each meter's level times its scale: the substance that
+// matters most for this effect.
 const strongestOf = (
   meters: Readonly<Meters>,
   scale: Record<Substance, number>,
@@ -632,6 +653,8 @@ export function redEyes(meters: Readonly<Meters>): number {
  * so moments linger. A fade, never a flash; molly's is 0.3, acid's 0.85. */
 export const WEED_TRACER = 0.2;
 
+/** Peak breathe swell in screen UVs (about 4 px on a 720p frame), and its
+ * rate in Hz (under 0.3, so never a strobe). */
 export const BREATHE_AMOUNT = 0.006;
 export const BREATHE_HZ = 0.25;
 

@@ -1,4 +1,6 @@
-// The karaoke songbook, part: the stage and the dance hall: blues, early jazz, ragtime, Tin Pan Alley, music hall and the Great War.
+// The karaoke songbook, part: the stage and the dance hall (blues, early jazz,
+// ragtime, Tin Pan Alley, music hall and the Great War). Spread into SONGS by
+// ../karaokeSongs.ts.
 // Every song is in the US public domain (published in 1929 or earlier, melody
 // and words both, or traditional), names its composer and publication year,
 // and is written in the note-string format of src/game/karaoke/karaokeSongs.ts. The
@@ -8,6 +10,7 @@
 
 import type { KaraokeSong } from "../karaokeTypes.ts";
 
+/** The stage and dance-hall songs, in the order the songbook lists them. */
 export const STAGE: readonly KaraokeSong[] = [
   // source: tunearch.org/wiki/Ain%27t_that_Trouble_in_Mind.no-ext/0001
   {

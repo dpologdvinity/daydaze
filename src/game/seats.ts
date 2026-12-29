@@ -69,11 +69,14 @@ import { portalAt } from "./portals.ts";
  * `at` facing `yaw`. `height` is the top of the seat cushion in meters.
  */
 export type Seat = {
+  /** Unique across the game; home seats end in the furniture index. */
   id: string;
   room: RoomId;
+  /** Where the seat is, in room meters, and the way she faces seated (radians). */
   at: Vec2;
   height: number;
   yaw: number;
+  /** The floor spot she walks to first; `SEATS` moves it onto open floor. */
   approach: Vec2;
   /** A bed: she lies back on it instead of sitting. */
   lie?: true;
@@ -86,6 +89,7 @@ export type Seat = {
 const TABLE_IDLE = "sit-at-table";
 /** Typing at a desk (Mixamo Typing_Sitting-At-A-Computer-And-Typing). */
 const DESK_IDLE = "seat-typing";
+/** Gives every seat the hands-on-table sitting pose. */
 const atTable = (seats: readonly Seat[]): Seat[] =>
   seats.map((s) => ({ ...s, hold: TABLE_IDLE }));
 
@@ -111,12 +115,13 @@ function seat(
   };
 }
 
-// the food rooms share one fit-out: three cafe tables with a chair each side
+/** Cafe table centers (room meters) shared by the three food rooms, a chair each side. */
 export const FOOD_TABLES: readonly Vec2[] = [
   [-2.5, 3.4],
   [0, 4.3],
   [2.5, 3.4],
 ];
+/** Cushion height (m) of the chairs in the three food rooms. */
 export const FOOD_CHAIR_HEIGHT = 0.5;
 /** Chairs a regular already sits in: one at the left table, one at the
  * right, so they aren't offered to the player. */
@@ -124,8 +129,10 @@ export const FOOD_DINERS: readonly { table: number; side: -1 | 1 }[] = [
   { table: 0, side: -1 },
   { table: 2, side: 1 },
 ];
+/** The rooms that share the `FOOD_TABLES` layout. */
 const FOOD_ROOMS: RoomId[] = ["filipino-joint", "boba-matcha", "ube-bakery"];
 
+/** Two chairs (left and right) at each table of every food room. */
 const foodSeats = FOOD_ROOMS.flatMap((room) =>
   FOOD_TABLES.flatMap(([x, z], t) =>
     ([-1, 1] as const)
@@ -253,7 +260,6 @@ const jazzSeats = [
   ),
 ];
 
-// the Back Room: stools at the bar, and the booths' leather benches
 // Cellar 214: bar stools, and high stools either side of each barrel
 const cellarSeats = [
   ...CELLAR.STOOL_XS.map((x, i) =>
@@ -403,6 +409,7 @@ const tikiSeats = [
   ),
 ];
 
+/** Seats of the back room: bar stools and booth benches. */
 const backRoomSeats = [
   ...BACK.STOOL_XS.map((x, i) =>
     seat(`back-stool-${i}`, "back-room", [x, BACK.STOOL_Z], 0.8, [
@@ -578,6 +585,7 @@ const hazeSeats = COUCH_SEATS.filter((s) => !s.taken).map((s) => ({
   hold: "sit-reclined",
 }));
 
+/** Every seat before the open-approach pass (`withOpenApproach`). */
 const RAW_SEATS: readonly Seat[] = [
   ...atTable(foodSeats),
   ...velvetStools,
@@ -657,13 +665,15 @@ function withOpenApproach(
   });
 }
 
-// For these seats the open aisle is 90 degrees clockwise from the seated yaw.
+// Hand overrides where the generic search picks an unreachable spot. For
+// these seats the open aisle is 90 degrees clockwise from the seated yaw.
 const AISLE_APPROACHES = new Set([
   "skylark-stool-0", // The lounge chair blocks the west side.
   "lab-table0-l", // The table blocks the back aisle from spawn.
   "lune-chair-4", // The adjacent table blocks the outside aisle.
 ]);
 
+/** All seats, each with a walk-up point that is open floor. */
 export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
   if (!AISLE_APPROACHES.has(s.id)) return s;
   const yaw = s.yaw - Math.PI / 2;
@@ -676,6 +686,7 @@ export const SEATS: readonly Seat[] = withOpenApproach(RAW_SEATS).map((s) => {
   };
 });
 
+/** A folk NPC this close (m) to a seat counts as sitting on it. */
 const OCCUPIED_RADIUS = 0.45;
 
 /** True if a seated background NPC (venueFolk.ts) is already sitting on this seat. */
@@ -689,6 +700,7 @@ export function isSeatOccupiedByFolk(room: RoomId, at: Vec2): boolean {
   );
 }
 
+/** The seats in `room` that no background NPC already occupies. */
 export function seatsIn(room: RoomId): readonly Seat[] {
   return SEATS.filter(
     (s) => s.room === room && !isSeatOccupiedByFolk(room, s.at),
@@ -699,8 +711,8 @@ export function seatsIn(room: RoomId): readonly Seat[] {
 export const HOME_ORIGIN: Vec2 = [-4, -3];
 
 /**
- * Seats on the apartment's sofas, wherever decorating put them: two places
- * along each sofa, facing out from its back (rotation 0 faces +z).
+ * The unit direction (x, z) a placed piece faces, by its quarter-turn
+ * `rotation` 0 to 3; rotation 0 faces +z. Sofas seat two places along it.
  */
 export const FACINGS: readonly Vec2[] = [
   [0, 1],
@@ -731,6 +743,11 @@ const SINGLE_SEAT_HEIGHT = { armchair: 0.5, stool: 0.6 } as const;
 const isBed = (id: Furniture["id"]): boolean =>
   id === "bed" || id === "bed-single";
 
+/**
+ * Seats for the apartment's furniture, wherever decorating put each piece:
+ * sofas (two places each, facing out from the back), beds, desk chairs and
+ * armchairs. Ids end in the piece's index, which the approach pass relies on.
+ */
 export function homeSeats(furniture: readonly Furniture[]): Seat[] {
   const out: Seat[] = [];
   const desks = furniture.filter((f) => f.id === "desk").map(centerOf);

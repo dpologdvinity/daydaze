@@ -16,11 +16,13 @@ export const RECORD_IDS = [
   "la-noche-salsa",
   "roller-disco",
 ] as const;
+/** One record id (the same as a jukebox `TrackId`). */
 export type RecordId = (typeof RECORD_IDS)[number];
 
 /** Coins for one record. */
 export const RECORD_PRICE = 30;
 
+/** Whether a value (from a save or the network) is a known record id. */
 export function isTrackId(id: unknown): id is RecordId {
   return RECORD_IDS.some((r) => r === id);
 }
@@ -31,10 +33,12 @@ export function cleanRecords(value: unknown): RecordId[] {
   return [...new Set(ids)];
 }
 
+/** The outcome of a purchase: the new balance and crate, or why it failed. */
 export type RecordSale =
   | { ok: true; coins: number; records: RecordId[] }
   | { ok: false; reason: "owned" | "unknown" | "coins" };
 
+/** Buys record `id` for `RECORD_PRICE`; fails if unknown, already owned, or unaffordable. */
 export function buyRecord(
   coins: number,
   records: readonly RecordId[],
