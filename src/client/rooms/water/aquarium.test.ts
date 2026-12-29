@@ -1,6 +1,7 @@
 // Regression tests for the Aquarium reef wall staying clear of the seal show pool (#2071).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import type { CreaturePose } from "../../creatures/Creature.tsx";
 import { POOL } from "../../../game/events/sealShow.ts";
 import { REEF_Z, reef } from "./aquarium/reef.ts";
 
@@ -17,7 +18,7 @@ describe("Aquarium reef wall vs seal show pool", () => {
   });
 
   it("keeps every sampled reef fish position outside the seal pool", () => {
-    const pose = { x: 0, y: 0, z: 0, yaw: 0 };
+    const pose: CreaturePose = { x: 0, y: 0, z: 0, yaw: 0, clip: "idle" };
     for (let i = 0; i < 22; i++) {
       for (let t = 0; t < 20; t += 0.25) {
         reef(pose, t, i);
