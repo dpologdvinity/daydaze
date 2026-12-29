@@ -16,3 +16,7 @@ Additional pack originals (creators: see each pack page): hats03, CC-BY. Source:
 Additional pack originals (creators: see each pack page): hats04, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/hats04.html
 Additional pack originals (creators: see each pack page): jewelry02, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/jewelry02.html
 Additional pack originals (creators: see each pack page): system-assets, CC0 1.0. Source: https://static.makehumancommunity.org/assets/assetpacks/system-assets.html
+Additional pack originals (creators: see each pack page): shoes02, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+Additional pack originals (creators: see each pack page): shoes03, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/shoes03.html
+Additional pack originals (creators: see each pack page): suits01, CC0 1.0. Source: https://static.makehumancommunity.org/assets/assetpacks/suits01.html
+Additional pack originals (creators: see each pack page): suits03, CC-BY. Source: https://static.makehumancommunity.org/assets/assetpacks/suits03.html
