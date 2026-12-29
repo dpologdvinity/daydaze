@@ -2,8 +2,10 @@
 // Pure distance falloff and ride-state helpers live here alongside a
 // procedural Ferris motor hum and start/stop mechanical cues routed through
 // the shared SFX bus so master/SFX mute and volume always apply.
-import type { RideId, RidePhase } from "../game/venues/water/amusementPark.ts";
+import type { RideId, RideState } from "../game/venues/water/amusementPark.ts";
 import { getSharedAudioBus } from "./audioBus.ts";
+
+type RidePhase = RideState["phase"];
 
 /** Maximum hearing distance (meters) for the boardwalk Ferris wheel motor. */
 export const BOARDWALK_FERRIS_RANGE = 45;
