@@ -110,5 +110,34 @@ if (IN_ONLINE_CHILD) {
       );
       cleanup();
     });
+
+    test("ignores a late block result after closing and reopening the same player's card", async () => {
+      let resolveBlock!: (ok: boolean) => void;
+      Object.assign(session, {
+        block: () =>
+          new Promise<boolean>((r) => {
+            resolveBlock = r;
+          }),
+      });
+
+      peerCard.set({ open: { id: "a", name: "Alice" }, mutes: [] });
+      render(createElement(PeerCard));
+
+      fireEvent.click(screen.getByRole("button", { name: "Block" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, block" }));
+
+      await act(async () => {
+        peerCard.set({ open: null });
+      });
+      await act(async () => {
+        peerCard.set({ open: { id: "a", name: "Alice" } });
+      });
+      await act(async () => {
+        resolveBlock(true);
+      });
+
+      assert.equal(screen.getByRole("status").textContent, "");
+      cleanup();
+    });
   });
 }

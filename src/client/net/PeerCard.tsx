@@ -4,7 +4,7 @@
 
 import { useServiceStatus } from "../city/weather/daylight.ts";
 import { Panel } from "../ui/kit/index.ts";
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { activeTier } from "../../game/core/age.ts";
 import { askToPlay } from "./duel.ts";
 import { availableTogether } from "../../game/dance/together.ts";
@@ -38,19 +38,22 @@ export function PeerCard(): JSX.Element | null {
   const [banning, setBanning] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [note, setNote] = useState("");
+  const openGen = useRef(0);
   // a newly opened card starts with every menu closed
-  const openId = open?.id;
   useEffect(() => {
+    openGen.current += 1;
     setReporting(false);
     setBanning(false);
     setBlocking(false);
     setNote("");
-    if (openId) void refreshFriends();
-  }, [openId]);
+    if (open?.id) void refreshFriends();
+  }, [open]);
   if (!open) return null;
   const targetId = open.id;
   const targetName = open.name;
-  const isCurrent = () => peerCard.get().open?.id === targetId;
+  const gen = openGen.current;
+  const isCurrent = () =>
+    openGen.current === gen && peerCard.get().open?.id === targetId;
   const session = onlineSession();
   const close = () => peerCard.set({ open: null });
   // click handlers can't await: a rejected call shows the same note as a refused one
