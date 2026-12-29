@@ -5,7 +5,9 @@
 // The shell, bar and racks are one merged Kit (./winebar/build.ts); stools,
 // barrels and the cheese box are Poly Haven models. The glass on the bar
 // mirrors the wine-pour minigame state from ./cellar/session.ts every frame
-// and hides itself when no flight is on.
+// and hides itself when no flight is on. The pour is a tasting flight whose
+// wording changes by age tier (see ./cellar/PourPanel.tsx); the bar itself has
+// no drink hook. Inès's trivia host (TriviaHost) sits on a hotspot.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type JSX } from "react";
@@ -35,10 +37,12 @@ import type { MinigameId } from "../../../game/hotspots.ts";
 import { cellar, levelNow } from "./cellar/session.ts";
 import { buildCellar, RACK_YS } from "./winebar/build.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (rack wall), z1 south.
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 
+// The bowl of the tasting glass: clear, translucent, double-sided so the inside shows.
 const GLASS = new THREE.MeshStandardMaterial({
   color: "#eef6ff",
   transparent: true,
@@ -57,6 +61,7 @@ const SOMM_LOOK: Look = {
   outfitColor: "#6a1a2a",
   shadow: "#8a5a3c",
 };
+// Two chatting guests at the east barrel tables: look, position [x, y, z] in meters and yaw in radians.
 const GUESTS: readonly {
   look: Look;
   at: [number, number, number];
@@ -96,7 +101,13 @@ const RACK_ROWS = RACK_YS.map((y) => ({
   count: 22,
 }));
 
-/** The glass on the bar for the flight, filling as she pours. */
+/**
+ * The glass on the bar for the flight, filling as she pours. Each frame it
+ * reads the session store: the group is hidden when no flight is on; the wine
+ * cylinder is scaled to the fill level (1 = full line of the 0.24 m bowl) and
+ * tinted by the flight's current wine; the gold ring marks the fill line at
+ * 60% of the bowl height.
+ */
 function PouringGlass() {
   const calm = useReducedMotion();
   const wine = useRef<THREE.Mesh>(null);
@@ -115,6 +126,8 @@ function PouringGlass() {
       s.pouring !== null
         ? levelNow(performance.now())
         : (s.flight.pours[glass - 1]?.level ?? 0);
+    // (the two branches differ only in the clamp: a reduced-motion player sees
+    // the raw level, which can exceed 1 when the hold runs past the rim)
     const shown = calm ? level : Math.min(1, level);
     // the wine rises from the bottom of the bowl
     m.scale.set(1, Math.max(0.001, shown), 1);
@@ -229,6 +242,8 @@ export function WineBar({
           allParts
           at={BARRELS.map(([x, z]) => [x, 0, z, 0] as const)}
         />
+        {/* three casks stacked on their sides in the west corner: two on the
+            floor, one on top of the pair */}
         <Prop
           model="wine_barrel_01"
           dir="nightlife"

@@ -34,6 +34,7 @@ import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { VenueChats } from "../shared/VenueChats.tsx";
 import { VenueFolk } from "../shared/VenueFolk.tsx";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (back, bar wall), z1 south.
 const { x0, x1, z0, z1 } = BOUNDS;
 
 const BARTENDER_LOOK: Look = {
@@ -58,7 +59,11 @@ const REGULAR_LOOK: Look = {
   shadow: "#ffb02e",
 };
 
-/** The back-bar's shelves of bottles, in front of the mirror. */
+/**
+ * The back-bar's shelves of bottles, in front of the mirror on the north wall
+ * (z0 is the north bound): x runs along the bar, y is shelf height in meters,
+ * z is the row's depth offset off the wall.
+ */
 const SHELF_ROWS = SHELVES.map((y) => ({
   x0: BAR.x0 + 0.2,
   x1: BAR.x1 - 0.2,

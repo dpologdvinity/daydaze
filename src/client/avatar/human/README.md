@@ -1,6 +1,6 @@
 # src/client/avatar/human
 
-The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/avatar/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../README.md); the rest are its accessories, motion and caching.
+The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by a `Look` from `src/game/avatar/look.ts`. `HumanDoll.tsx` is mounted by [`../Doll.tsx`](../Doll.tsx) (see [`../README.md`](../README.md)); the rest are its accessories, motion and caching.
 
 ## Files
 
@@ -19,6 +19,16 @@ The 3D human doll: a skinned glTF body (built by `art/doll/blender/`) driven by 
 | `tucks.ts` (+ `tucks.test.ts`)                 | Takes the garment cover masks off the body's morph targets at load and marks the worn ones in a per-doll texture; the skin shader hides the covered skin and moves nothing, so the closet's size never grows the morph texture |
 | `refCache.ts` (+ `refCache.test.ts`)           | A reference-counted cache with a keep-alive list for costly things such as painted face textures                                                                                                                               |
 | `dollReady.ts` (+ `dollReady.test.ts`)         | Readiness check for hair, outfit and footwear, used for rendering and capture synchronization                                                                                                                                  |
+| `highDetail.ts`                                | Which garments have a source-density `-hi.glb` twin, loaded only in Realistic quality near the camera                                                                                                                          |
+| `hairTexture.ts`, `hairNormal.ts`              | The hair file for the low tier (maps capped at 1024 px) and the normal map a rebuilt hair material keeps from its source                                                                                                       |
+| `hairDye.ts`, `sourceHairDye.ts`               | The hair swatch's material color, and recoloring an authored hair material by its texture's luminance                                                                                                                          |
+| `hairPieces.ts`                                | Where headbands, clips and bows sit on a hairstyle (anchors in `public/models/doll/hair-anchors.json`) and their geometry                                                                                                      |
+| `jewelryParts.ts`, `WornJewelry.tsx`           | Which jewelry models a doll loads and how their parts are colored; the component that merges every worn piece into at most four meshes                                                                                         |
+| `fabricTextures.ts`                            | The closet's fabrics as textures (file fabrics and painted ones), tiled per garment                                                                                                                                            |
+| `skinShading.ts`                               | Shader patches for skin scatter, lash coverage and the garment cover mask                                                                                                                                                      |
+| `LashMesh.tsx`, `FaceMask.tsx`                 | Fitted mesh eyelashes, and the fitted medical face mask                                                                                                                                                                        |
+| `BoxingGloves.tsx`, `grip.ts`                  | Boxing gloves on the hand bones, and the fingers' grip on a carried bag                                                                                                                                                        |
+| `glassesUrl.ts`                                | The model URL for a glasses frame                                                                                                                                                                                              |
 | `bodyAssets.test.ts`                           | Checks that rebuilt dolls expose the editor's real controls and load neutral                                                                                                                                                   |
 
 ## Notes

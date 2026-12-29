@@ -289,7 +289,7 @@ type DollProps = {
   walk?: { current: WalkState } | undefined;
   /** Varies idle timing, blink and dance phase between dolls. */
   seed?: number | undefined;
-  /** The player's own doll: full detail at any distance on the low tier. */
+  /** The player's own doll: full-rate animation, gaze into the camera, her live effects. (On the low model-detail tier it still wears the low-poly body and twins; see `HumanDoll.tsx` `updateLod`.) */
   own?: boolean | undefined;
   /** A gameplay actor already resolves its movement in world coordinates. */
   scriptedNpcMotion?: boolean | undefined;

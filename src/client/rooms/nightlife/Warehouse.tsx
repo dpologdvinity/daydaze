@@ -2,8 +2,10 @@
 // trusses, the DJ in a shipping container, speaker stacks, LED bars on the back
 // wall, a pallet bar and crate benches. Repeated boxes go through the instanced
 // `Boxes` helper to save draw calls; layout comes from
-// src/game/venues/nightlife/warehouse.ts.
-// The bar NPC's drink order calls drink("cocktail").
+// src/game/venues/nightlife/warehouse.ts. The bar NPC's drink order calls
+// drink("cocktail"), which serves a mocktail below the 18+ tier. The Bassline
+// hotspot at the decks ("warehouse-decks" in src/game/hotspots.ts) is offered
+// by ui/panels/VenueGames.tsx, not drawn here.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
@@ -49,6 +51,8 @@ const CYAN = "#4fe3ff";
 const TRUSS_ZS = [-4.2, -1, 2.2, 5.2];
 const TRUSS_Y = 5.2;
 
+// Six moving-head beams under the first three trusses (z = -4.2, -1, 2.2), one
+// each side at x = +/-4.5; `phase` is radians into the sweep.
 const BEAMS: readonly Beam[] = TRUSS_ZS.slice(0, 3).flatMap((z, i) => [
   {
     position: [-4.5, TRUSS_Y - 0.2, z],
@@ -85,7 +89,8 @@ const SHELF_STEEL = new THREE.MeshStandardMaterial({
   roughness: 0.4,
 });
 // the back bar on the west wall over the pallets, in the frame of
-// <Bottles>: x runs along the wall (minus room z), z out from it
+// <Bottles> (its group is turned a quarter turn about y): x runs along the
+// wall (minus room z), z out from it into the room; y is shelf height in meters
 const ROWS: readonly ShelfRow[] = [
   { x0: -3.3, x1: 1.3, y: 1.095, z: 0.22, count: 16 },
   { x0: -3.1, x1: 1.1, y: 1.7, z: 0.16, count: 14 },
@@ -160,6 +165,8 @@ function buildDressing() {
   return b.build();
 }
 
+// Scratch math objects reused by every instancing callback and useFrame below,
+// so nothing is allocated per frame.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -168,6 +175,7 @@ const scratch = {
   c: new THREE.Color(),
 };
 
+/** One box: center x, y, z then size w, h, d, all in meters. */
 type Piece = readonly [
   x: number,
   y: number,
@@ -207,7 +215,7 @@ function Boxes({
   );
 }
 
-// steel: the trusses' chords and posts, and the speaker stacks' frames
+// steel: each truss's two chords (z = TRUSS_ZS, y = TRUSS_Y and +0.6) and five posts between them
 const TRUSSES: Piece[] = TRUSS_ZS.flatMap((z): Piece[] => [
   [0, TRUSS_Y, z, WALL_X * 2, 0.12, 0.12],
   [0, TRUSS_Y + 0.6, z, WALL_X * 2, 0.12, 0.12],
@@ -221,6 +229,7 @@ const TRUSSES: Piece[] = TRUSS_ZS.flatMap((z): Piece[] => [
   ]),
 ]);
 
+/** Hand-built walls (back and both sides, 0.3 m thick), the trusses and the dressing Batch. */
 function Shell() {
   const dressing = useMemo(buildDressing, []);
   return (
@@ -327,6 +336,7 @@ function Speakers() {
   );
 }
 
+/** Number of LED bars on the back wall, 0.16 m apart from y = 2.85. */
 const LED_BARS = 10;
 
 /** Horizontal LED bars across the back wall, a wave of red and cyan
@@ -374,6 +384,7 @@ function LedBars() {
   );
 }
 
+/** The pallet bar on the west wall: pallet-wood body, steel top, neon sign and stools. */
 function Bar() {
   const length = BAR.z1 - BAR.z0;
   const cz = (BAR.z0 + BAR.z1) / 2;
@@ -404,7 +415,7 @@ function Bar() {
   );
 }
 
-/** Crate benches along the east wall: two crates under each seat. */
+/** Crate benches along the east wall: one crate per BENCH_ZS entry (neighboring entries pair into a bench). */
 function Benches() {
   const crates = useMemo(
     () => BENCH_ZS.map((z): Piece => [BENCH_X + 0.15, 0.22, z, 0.6, 0.44, 0.9]),
@@ -417,6 +428,7 @@ function Benches() {
   );
 }
 
+/** Four lights: hemisphere fill, the container spot, the red dance-floor point (throbs unless reduced motion) and a warm bar light. */
 function Lights() {
   const calm = useReducedMotion();
   const red = useRef<THREE.PointLight>(null);
@@ -457,7 +469,7 @@ function Lights() {
  * brick and concrete under steel trusses, red beams cutting through the
  * haze, the DJ in an open shipping container between speaker stacks, LED
  * bars rolling up the back wall, a bar knocked together from pallets and
- * crate benches. Bassline is played on the decks.
+ * crate benches.
  */
 export function Warehouse({ onPick }: { onPick: PickHandler }) {
   const calm = useReducedMotion();
@@ -553,4 +565,5 @@ export function Warehouse({ onPick }: { onPick: PickHandler }) {
   );
 }
 
+// Default for the bar NPC's order (age-gated by drink()); declared last, used at render.
 const orderCocktail = () => drink("cocktail");

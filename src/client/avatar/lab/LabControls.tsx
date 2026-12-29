@@ -1,4 +1,8 @@
 // Plain-language studio inputs: sliders plus precise numbers and original values.
+// Small controlled components used throughout `CharacterLab.tsx`; styled by
+// `lab.css`. They hold no state of their own: each takes a value and an
+// `onChange`. The slider ranges here are narrower than what
+// `appearanceSettings.ts` accepts on import, so imported sessions can exceed them.
 import type { ReactNode } from "react";
 import {
   defaultPartEdit,
@@ -6,6 +10,7 @@ import {
   type Triple,
 } from "../appearanceSettings.ts";
 
+/** A collapsible group of fields (a `details` element), closed unless `open`. */
 export function Section({
   title,
   children,
@@ -22,6 +27,8 @@ export function Section({
     </details>
   );
 }
+/** A labeled slider with a number box beside it, between `min` and `max`
+ * (typed values are clamped; an empty or non-numeric box is ignored). */
 export function NumberControl({
   label,
   value,
@@ -64,6 +71,7 @@ export function NumberControl({
     </label>
   );
 }
+/** Three number controls (X, Y, Z) under one label, sharing a range and step. */
 export function VectorControl({
   label,
   value,
@@ -100,6 +108,7 @@ export function VectorControl({
     </fieldset>
   );
 }
+/** A labeled dropdown of `options` (by id). */
 export function SelectControl({
   label,
   value,
@@ -128,6 +137,9 @@ export function SelectControl({
     </label>
   );
 }
+/** The edit panels for one part or mesh: move, rotate and resize, then color
+ * and surface (each material override has an "Adjust" checkbox that turns the
+ * override on at a sensible starting value and off by restoring `null`). */
 export function PartControls({
   edit,
   onChange,
