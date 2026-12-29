@@ -1323,6 +1323,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### Shoreline recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/shoreline).
+
+| Title            | Author        | License | URL                                                       | Used for                                                                         |
+| ---------------- | ------------- | ------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Big Water Splash | qubodup       | CC0 1.0 | https://freesound.org/people/qubodup/sounds/442773/       | Open Water deep entry splash. Trimmed, level-adjusted, and encoded to mono Opus. |
+| bubbles          | locontrario23 | CC0 1.0 | https://freesound.org/people/locontrario23/sounds/395914/ | Open Water surface swim stroke. Trimmed, faded, and encoded to mono Opus.        |
+
 ### Phone and message recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/phone).
