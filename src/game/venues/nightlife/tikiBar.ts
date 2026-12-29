@@ -77,11 +77,11 @@ export function menuBoard(tier: ContentTier): {
     {
       title: "the cooler list",
       lines: [
-        "Pineapple Tai ... 8",
-        "Jungle Punch .... 8",
-        "Painkiller Pop .. 8",
-        "Ginger Grog ..... 8",
-        "Coconut Cooler .. 7",
+        "Pineapple Cooler 8",
+        "Jungle Fruit Fizz 8",
+        "Passion Fruit Pop 8",
+        "Ginger Lime Soda  8",
+        "Coconut Water ... 7",
       ],
     },
     tier,

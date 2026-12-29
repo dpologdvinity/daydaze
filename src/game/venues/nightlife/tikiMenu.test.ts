@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { menuBoard } from "./tikiBar.ts";
 
-const ALCOHOL = /\b(mai tai|zombie|navy grog|jungle bird|rum|wine|beer)\b/i;
+const ALCOHOL =
+  /\b(tai|zombie|painkiller|grog|jungle bird|punch|rum|wine|beer)\b/i;
 
 test("the teen list names no alcohol and shares no line with the adult one", () => {
   const teen = menuBoard("teen");
