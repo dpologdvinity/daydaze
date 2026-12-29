@@ -6,6 +6,7 @@ import {
   ARCADE_SOUND_IDS,
   COURIER_SOUND_IDS,
   FUEL_SOUND_IDS,
+  PET_SOUND_IDS,
   ROOM_DOOR_SOUND_IDS,
   CAR_DOOR_SOUND_IDS,
   SHORELINE_SOUND_IDS,
@@ -183,9 +184,11 @@ export function soundsFor(
 ): readonly OneShotId[] {
   const sounds: OneShotId[] = [...footstepsFor(room), ...ROOM_DOOR_SOUND_IDS];
   if (allows(tier, "drugs")) sounds.push(...WEED_SOUND_IDS);
-  if (room === "apartment") sounds.push(...APARTMENT_SOUND_IDS);
-  if (room === "apartment" && allows(tier, "drugs"))
-    sounds.push("farm-plant", "farm-water", "farm-harvest");
+  if (room === "apartment") {
+    sounds.push(...APARTMENT_SOUND_IDS, ...PET_SOUND_IDS);
+    if (allows(tier, "drugs"))
+      sounds.push("farm-plant", "farm-water", "farm-harvest");
+  }
   if (room === "hospital") sounds.push("hospital-treatment");
   if (room === "espresso-lab")
     sounds.push(
@@ -208,6 +211,7 @@ export function soundsFor(
       ...TRANSIT_SOUND_IDS,
       ...COURIER_SOUND_IDS,
       ...VEHICLE_IMPACT_IDS,
+      ...PET_SOUND_IDS,
       ...VENDING_SOUND_IDS,
     );
   else if (
@@ -227,6 +231,7 @@ export function soundsFor(
       "donkey",
       "pet-click",
       "pet-applause",
+      ...PET_SOUND_IDS,
     );
   else if (room === "kamayan-hall")
     sounds.push("cooking-chop", "cooking-heat", "cooking-plate");
