@@ -1,6 +1,7 @@
 // How the player's doll reacts to being hit or knocked: a flinch from a
 // laser or paintball tag (from the side it came from), a trip or a fall on
-// the sidewalk now and then, a hard landing when a skate trick bails. The
+// the sidewalk now and then, a hard landing when a skate trick bails, plus the
+// fight moves and the sneeze pair. The
 // clips are the moves pack's one-shots (art/doll/blender/mocap_clips.py);
 // this file says which to play, when one may start and how rarely she trips.
 // The client plays them (PlayerController, HumanDoll) and sends the id in her
@@ -33,6 +34,7 @@ export type ReactionId =
   | "sneeze"
   | "sneezed-on";
 
+/** Every reaction by id: the baked clip and an optional follow-up reaction. */
 export const REACTIONS: Readonly<Record<ReactionId, Reaction>> = {
   "hit-front": { clip: "react-hit-front" },
   "hit-back": { clip: "react-hit-back" },
@@ -131,19 +133,26 @@ export function hitDirection(
 
 // ---------------------------------------------------------------- tripping
 
-/** She trips once in this many meters walked on a sidewalk (a few minutes). */
+/** Lower bound (meters) of how far she walks on a sidewalk between trips
+ * (a few minutes). */
 export const TRIP_MIN_METERS = 500;
+/** Upper bound (meters) of the same range; each trip draws its distance from it. */
 export const TRIP_MAX_METERS = 900;
 /** The share of walking trips that end in a fall (and a get-up). */
 export const FALL_SHARE = 0.25;
 
-/** The walk so far toward the next trip. */
+/** The walk so far toward the next trip: `seed` fixes the sequence, `n` counts
+ * trips so far, `meters` is walked since the last one, `nextAt` the distance
+ * (meters) at which the next fires. */
 export type Trips = { seed: number; n: number; meters: number; nextAt: number };
 
+// The distance (meters) of trip number `n`: a seeded draw in
+// [TRIP_MIN_METERS, TRIP_MAX_METERS].
 const nextAt = (seed: number, n: number): number =>
   TRIP_MIN_METERS +
   (mix(seed, 900 + n) % (TRIP_MAX_METERS - TRIP_MIN_METERS + 1));
 
+/** A fresh walk with no meters yet; the same seed gives the same trips. */
 export function newTrips(seed: number): Trips {
   return { seed, n: 0, meters: 0, nextAt: nextAt(seed, 0) };
 }

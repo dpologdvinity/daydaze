@@ -1,12 +1,12 @@
 // What a player is doing, in the 24 characters a move message's `action`
-// carries: their mood; for a dance, the move, so everyone sees the same
-// dance; on a seat or a ride, whether they sit, lie, stand or rise from a chair and the height
-// they're at ("sit@38", in centimeters), since moves carry only x and z, and
-// for a sitter what her hands do ("sit@38:seat-clap");
-// behind the wheel, the paint, the rims, underglow, tint and wrap packed in two
-// base-36 characters (with room for a courier activity flag), and the car
-// ("c:ff4fb30kpebble"); after a few
-// drinks, how buzzed ("idle~2"); in an emote with someone, which and which
+// carries (codec for both sides; pure, in src/game/social). The encoding:
+// their mood; for a dance, the move, so everyone sees the same dance; on a
+// seat or a ride, whether they sit, lie, stand or rise from a chair and the
+// height they're at ("sit@38", in centimeters), since moves carry only x and
+// z, and for a sitter what her hands do ("sit@38:seat-clap"); behind the
+// wheel, the paint (6 hex digits), the rims, underglow, tint and wrap packed
+// in two base-36 characters (with room for a courier activity flag), and the
+// car id ("c:ff4fb30kpebble"); after a few drinks, how buzzed ("idle~2"); in an emote with someone, which and which
 // side ("pair:hug:f"); riding in someone's car, just "ride"; mid-jump, just
 // "jump" (a few seconds, so others see the hop too); flinching or tripping,
 // "react:hit-left" (for as long as the clip runs); under a substance, its
@@ -34,6 +34,7 @@ import {
   type Pair,
 } from "../dance/together.ts";
 
+/** The most characters an action may carry (the move message's limit). */
 const LIMIT = 24;
 const isMood = (a: string): a is Mood => MOODS.some((m) => m.id === a);
 
@@ -46,8 +47,10 @@ export type Held = {
    * typing, hands on the table, a sit pose she chose). Sitting only. */
   hold?: string | undefined;
 };
+/** The seat pose's prefix on the wire (sit@, lay@, up@, rise@). */
 const CODE = { sit: "sit", lie: "lay", stand: "up", rise: "rise" } as const;
 
+/** A car being driven: its roster id, paint ("#rrggbb"), mods and courier flag. */
 export type Driven = {
   id: string;
   color: string;
@@ -56,6 +59,8 @@ export type Driven = {
   courier?: true;
 };
 
+// The mod families packed into the two-character code, in packing order
+// (first list varies fastest).
 const MOD_LISTS = [
   ["rims", RIMS],
   ["glow", UNDERGLOWS],
@@ -75,6 +80,7 @@ const UNDER_CODE = {
   cocaine: "c",
 } as const satisfies Record<Substance, string>;
 
+/** A peer's decoded action: what their doll should be shown doing. */
 export type Doing = {
   mood: Mood;
   dance?: DanceMoveId;
@@ -96,6 +102,7 @@ export type Doing = {
   react?: ReactionId;
 };
 
+/** A buzz tier shown over a head: 1 (tipsy) to 3 (very buzzed). */
 export type Tier = 1 | 2 | 3;
 
 /** A buzz level (0..1) as the tier others see: 0 is sober. */
@@ -103,6 +110,13 @@ export function buzzTier(level: number): 0 | Tier {
   return level >= 0.75 ? 3 : level >= 0.45 ? 2 : level >= 0.2 ? 1 : 0;
 }
 
+/**
+ * The action string for what the local player is doing. Precedence, highest
+ * first: ride, jump, react, pair, driving, then seat, dance or mood. The buzz
+ * (`~n`) and substance (`^x`) tags go on the end, and everything is kept to
+ * LIMIT characters by dropping optional parts (the held clip, the dance move
+ * id, then the buzz tag for a long car id).
+ */
 export function encodeAction(
   mood: Mood,
   dance: DanceMoveId,
@@ -134,6 +148,8 @@ export function encodeAction(
   return describe(mood, dance, LIMIT - tag.length, seat) + tag;
 }
 
+// "c:<paint><mods><id>", or undefined when there is no car or the paint is not
+// a "#rrggbb" color. An unknown mod id packs as the first (default) one.
 function describeCar(car?: Driven): string | undefined {
   if (!car) return;
   const paint = /^#([0-9a-f]{6})$/i.exec(car.color)?.[1];
@@ -153,6 +169,8 @@ function describeCar(car?: Driven): string | undefined {
   return `c:${paint.toLowerCase()}${mods}${car.id}`;
 }
 
+// A seat's, dance's or mood's text within `limit` characters. The seat height
+// is clamped to -200..2000 cm.
 function describe(
   mood: Mood,
   dance: DanceMoveId,
@@ -202,6 +220,9 @@ export function decodeAction(action: string): Doing {
   return doing;
 }
 
+// The action without its buzz and substance tags. Every unknown or malformed
+// part of a peer's string falls back to the plainest doing (idle, or a dance
+// with no move).
 function decodeBody(action: string): Doing {
   if (action === "ride") return { mood: "sit", ride: true };
   if (action === "jump") return { mood: "idle", jump: true };

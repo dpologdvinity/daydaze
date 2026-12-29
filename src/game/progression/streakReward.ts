@@ -7,7 +7,7 @@ import { checkIn } from "../economy/streak.ts";
 import { earn } from "../economy/wallet.ts";
 import { rewardXp } from "./activities.ts";
 
-/** Counts `day` for the streak; returns `s` itself when the day already counted. */
+/** Counts `day` (a whole UTC day number, `dayOf`) for the streak; returns `s` itself when the day already counted. */
 export function applyCheckIn(s: SaveV1, day: number): SaveV1 {
   const c = checkIn(s.streak, day);
   if (!c.fresh) return s;
