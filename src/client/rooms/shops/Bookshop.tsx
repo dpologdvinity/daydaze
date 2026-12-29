@@ -149,6 +149,7 @@ function Cat() {
       ),
     [],
   );
+  useEffect(() => () => tail.dispose(), [tail]);
   return (
     <group position={[CAT[0], 1.07, CAT[1]]} rotation-y={0.4} onClick={pet}>
       <group ref={body}>

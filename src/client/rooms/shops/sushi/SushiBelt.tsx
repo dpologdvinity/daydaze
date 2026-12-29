@@ -6,7 +6,7 @@
 // src/game/minigames/sushiCatch.ts; the belt's y and z from ./plates.ts. This
 // component also ticks the round's clock each frame (./session.ts `tick`).
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, type JSX } from "react";
+import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
 import { useFitted } from "../../shared/Prop.tsx";
 import * as THREE from "three";
 import {
@@ -81,6 +81,13 @@ function Belt(): JSX.Element {
         depthWrite: false,
       }),
     [],
+  );
+  useEffect(
+    () => () => {
+      dome.dispose();
+      cover.dispose();
+    },
+    [dome, cover],
   );
   useFrame(() => {
     const p = plates.current;

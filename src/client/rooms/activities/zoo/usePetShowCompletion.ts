@@ -61,17 +61,24 @@ export function usePetShowCompletion(
         // The updater re-validates against `current`: the save may have
         // changed (renamed, new pet, history full) since the pre-check.
         setSave((current) => {
+          const reject = () => {
+            queueMicrotask(() => {
+              if (pending.current?.entry.show.id === entry.show.id)
+                pending.current = null;
+            });
+            return current;
+          };
           if (
             !matches(current, entry) ||
             !current.pet ||
             historyFull(current.pet.training.showHistory, accountHobby(current))
           )
-            return current;
+            return reject();
           const show = accountHobby(current)
             ? { ...entry.show, accountPending: true as const }
             : entry.show;
           const training = recordPetShow(current.pet.training, show);
-          if (training === current.pet.training) return current;
+          if (training === current.pet.training) return reject();
           const next = { ...current, pet: { ...current.pet, training } };
           return accountHobby(current)
             ? next

@@ -31,7 +31,13 @@ export function useMuseumDonations(
         // Re-check against `current`: it may differ from `latest` when updates
         // are batched. The one-time milestone reward is paid in this update.
         const donated = donateItem(current, id);
-        return donated === current ? current : payHobbyMilestones(donated);
+        if (donated === current) {
+          queueMicrotask(() => {
+            if (pending.current === id) pending.current = null;
+          });
+          return current;
+        }
+        return payHobbyMilestones(donated);
       });
     },
     [latest, setSave],

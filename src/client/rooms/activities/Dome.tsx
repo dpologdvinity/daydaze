@@ -254,7 +254,7 @@ function Board() {
               `${s.game.points} PTS`,
               s.phase === "over"
                 ? "FINAL"
-                : `0:${String(seconds).padStart(2, "0")}`,
+                : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
             ]
       }
       position={[0, 7.2, HOOP[1] + 4]}

@@ -111,9 +111,13 @@ export function BarStools({
       emissiveIntensity: 0.18,
     });
   }, [color]);
-  // frees the canvas texture (also the bump map) when the color changes or on
-  // unmount; the cloned-per-color velvet material itself is left to the GC
-  useLayoutEffect(() => () => velvet.map?.dispose(), [velvet]);
+  useLayoutEffect(
+    () => () => {
+      velvet.map?.dispose();
+      velvet.dispose();
+    },
+    [velvet],
+  );
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();

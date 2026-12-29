@@ -120,3 +120,26 @@ test("Green Haze stock and sound attribution is only shown in the adult tier", (
   }
   assert.ok(teenUrls.length > 0);
 });
+
+test("credits for adult-only garments are adultOnly so 13+ players do not read them (#1981)", async () => {
+  const { GARMENTS } = await import("../avatar/wardrobe.ts");
+  // A credit title is the garment label, optionally followed by "(author)".
+  const baseTitle = (title: string) =>
+    title
+      .replace(/\s*\([^)]*\)\s*$/, "")
+      .trim()
+      .toLowerCase();
+  const entries = CREDITS.flatMap((group) => group.entries);
+  const adultGarments = GARMENTS.filter(
+    (g) => "adultOnly" in g && g.adultOnly === true,
+  );
+  assert.ok(adultGarments.length > 0);
+  for (const g of adultGarments) {
+    const matches = entries.filter(
+      (entry) => baseTitle(entry.title) === g.label.toLowerCase(),
+    );
+    assert.ok(matches.length > 0, `${g.label} has a credit`);
+    for (const entry of matches)
+      assert.equal(entry.adultOnly, true, `${entry.title} is adultOnly`);
+  }
+});
