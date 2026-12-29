@@ -24,6 +24,8 @@ import {
   shownUnder,
   encodeAction,
   type Doing,
+  type Driven,
+  type Held,
 } from "../../game/social/peerAction.ts";
 import { stillClipsOf } from "../../game/dance/moves.ts";
 import { jumping } from "../world/jump.ts";
@@ -414,18 +416,63 @@ export function OnlinePeers({
   }, []);
   // where an emote with someone began: walking off from it ends the emote
   const anchor = useRef({ x: 0, z: 0, set: false });
+  // Reusable scratch objects so useFrame avoids allocating when inputs are unchanged.
+  const scratch = useRef<{
+    seat: Held;
+    car: Driven;
+    pair: { emote: Pair["emote"]; role: Pair["role"] };
+    leadAt: [number, number];
+    hasAction: boolean;
+    mood: Mood;
+    dance: DanceMoveId;
+    hasSeat: boolean;
+    hasCar: boolean;
+    carId: string;
+    carColor: string;
+    carMods: Driven["mods"];
+    courier: boolean;
+    buzz: number;
+    hasPair: boolean;
+    passenger: boolean;
+    jump: boolean;
+    react: ReturnType<typeof reactingNow>;
+    under: ReturnType<typeof shownUnder>;
+  }>({
+    seat: { pose: "stand", y: 0, hold: undefined },
+    car: { id: "", color: "", mods: undefined },
+    pair: { emote: "hug", role: "lead" },
+    leadAt: [0, 0],
+    hasAction: false,
+    mood: "idle",
+    dance: "idle",
+    hasSeat: false,
+    hasCar: false,
+    carId: "",
+    carColor: "",
+    carMods: undefined,
+    courier: false,
+    buzz: 0,
+    hasPair: false,
+    passenger: false,
+    jump: false,
+    react: null,
+    under: undefined,
+  });
   const canvas = useThree((st) => st.gl.domElement);
   useFrame(() => {
     // a passenger sits where the driver's car is (ride.ts)
     keepSeat(player);
     const s = sent.current;
+    const sc = scratch.current;
     const { pair } = pairUp.get();
     if (!pair) anchor.current.set = false;
     else if (!pair.placed) {
       // the follow steps into place by the lead, facing them
       const lead = session?.sample(pair.id);
       if (lead) {
-        const spot = followSpot(pair.e, [lead.x, lead.z], lead.yaw);
+        sc.leadAt[0] = lead.x;
+        sc.leadAt[1] = lead.z;
+        const spot = followSpot(pair.e, sc.leadAt, lead.yaw);
         placePlayer(player, spot.at[0], spot.at[1]);
         player.walk.target = null;
         player.yaw = player.walk.yaw = player.before.yaw = spot.yaw;
@@ -437,21 +484,24 @@ export function OnlinePeers({
       // away never ends it; Stop does
       const lead = pair.role === "follow" && session?.sample(pair.id);
       if (lead) {
-        // shortcut: followSpot and placePlayer allocate a little each frame
-        // while riding; reuse buffers if a profile ever shows it
-        const spot = followSpot(pair.e, [lead.x, lead.z], lead.yaw);
+        sc.leadAt[0] = lead.x;
+        sc.leadAt[1] = lead.z;
+        const spot = followSpot(pair.e, sc.leadAt, lead.yaw);
         placePlayer(player, spot.at[0], spot.at[1]);
         player.yaw = player.walk.yaw = player.before.yaw = spot.yaw;
       }
-    } else if (!anchor.current.set)
-      anchor.current = { x: player.pos.x, z: player.pos.z, set: true };
-    else if (
+    } else if (!anchor.current.set) {
+      anchor.current.x = player.pos.x;
+      anchor.current.z = player.pos.z;
+      anchor.current.set = true;
+    } else if (
       Math.hypot(
         player.pos.x - anchor.current.x,
         player.pos.z - anchor.current.z,
       ) > 0.4
     )
       stopTogether();
+    if (!session) return;
     // seated or riding, they're drawn on the seat, not where they walked
     // up; driving, as their car
     const city = driving.session?.kind === "city" ? driving.session : null;
@@ -461,17 +511,6 @@ export function OnlinePeers({
     const track = racing && trackOrigin(racing.track.id);
     // The local bumper session has no peer vehicle to carry its seat.
     const seat = driving.session?.kind === "bumpers" ? null : player.seat;
-    // what her hands do on a chair: the same pick her own doll makes
-    const heldWhileSitting = () => {
-      if (!player.sitting || seat?.lie || seat?.sit) return undefined;
-      const hold = seatedHold({
-        mood,
-        dance,
-        picked: sitHold,
-        seatHold: seat?.hold,
-      });
-      return hold === "built" ? undefined : hold;
-    };
     const at = seat?.position ?? player.pos;
     const x = city
       ? city.car.position[0]
@@ -485,53 +524,151 @@ export function OnlinePeers({
         : at.z;
     const yaw = city?.car.yaw ?? kart?.state.yaw ?? seat?.yaw ?? player.yaw;
     const inFight = fighting.get().active;
-    const action = encodeAction(
-      inFight ? "dance" : mood,
-      inFight ? "fight-stance" : dance,
-      seat
-        ? {
-            pose: seat.lie
-              ? "lie"
-              : player.sitting || seat.sit
-                ? "sit"
-                : player.seatMove?.seat === seat
-                  ? "rise"
-                  : "stand",
-            y: seat.position.y,
-            hold: heldWhileSitting(),
-          }
-        : undefined,
-      city
-        ? {
-            id: city.spec.id,
-            color: city.color,
-            mods: city.mods,
-            ...(courierDesk.get().run ? { courier: true as const } : {}),
-          }
-        : kart && track
-          ? { id: kart.spec.id, color: KART_PAINT }
-          : undefined,
-      buzzTier(getBuzz()),
-      pair?.placed ? { emote: pair.e, role: pair.role } : undefined,
-      driving.passenger !== null,
-      jumping(performance.now()),
-      reactingNow() ?? undefined,
-      shownUnder(strongest(getMeters()) ?? undefined, activeTier()),
-    );
-    if (
-      !session ||
-      (Math.abs(x - s.x) < 0.01 &&
-        Math.abs(z - s.z) < 0.01 &&
-        Math.abs(yaw - s.yaw) < 0.01 &&
-        action === s.action &&
-        room === s.room)
-    )
+    const effectiveMood: Mood = inFight ? "dance" : mood;
+    const effectiveDance: DanceMoveId = inFight ? "fight-stance" : dance;
+    const hasSeat = seat !== null;
+    const seatPose: Held["pose"] = seat
+      ? seat.lie
+        ? "lie"
+        : player.sitting || seat.sit
+          ? "sit"
+          : player.seatMove?.seat === seat
+            ? "rise"
+            : "stand"
+      : "stand";
+    const seatY = seat ? seat.position.y : 0;
+    // what her hands do on a chair: the same pick her own doll makes
+    let seatHold: string | undefined;
+    if (seat && player.sitting && !seat.lie && !seat.sit) {
+      const hold = seatedHold({
+        mood,
+        dance,
+        picked: sitHold,
+        seatHold: seat.hold,
+      });
+      seatHold = hold === "built" ? undefined : hold;
+    }
+    const hasCar = Boolean(city || (kart && track));
+    const carId = city ? city.spec.id : kart && track ? kart.spec.id : "";
+    const carColor = city ? city.color : kart && track ? KART_PAINT : "";
+    const carMods = city ? city.mods : undefined;
+    const courier = city ? courierDesk.get().run !== null : false;
+    const buzz = buzzTier(getBuzz());
+    const hasPair = Boolean(pair?.placed);
+    const pairEmote = pair?.placed ? pair.e : sc.pair.emote;
+    const pairRole = pair?.placed ? pair.role : sc.pair.role;
+    const passenger = driving.passenger !== null;
+    const jump = jumping(performance.now());
+    const react = reactingNow();
+    const under = shownUnder(strongest(getMeters()) ?? undefined, activeTier());
+
+    const actionChanged =
+      !sc.hasAction ||
+      sc.mood !== effectiveMood ||
+      sc.dance !== effectiveDance ||
+      sc.hasSeat !== hasSeat ||
+      (hasSeat &&
+        (sc.seat.pose !== seatPose ||
+          sc.seat.y !== seatY ||
+          sc.seat.hold !== seatHold)) ||
+      sc.hasCar !== hasCar ||
+      (hasCar &&
+        (sc.carId !== carId ||
+          sc.carColor !== carColor ||
+          sc.carMods !== carMods ||
+          sc.courier !== courier)) ||
+      sc.buzz !== buzz ||
+      sc.hasPair !== hasPair ||
+      (hasPair && (sc.pair.emote !== pairEmote || sc.pair.role !== pairRole)) ||
+      sc.passenger !== passenger ||
+      sc.jump !== jump ||
+      sc.react !== react ||
+      sc.under !== under;
+
+    const moved =
+      Math.abs(x - s.x) >= 0.01 ||
+      Math.abs(z - s.z) >= 0.01 ||
+      Math.abs(yaw - s.yaw) >= 0.01 ||
+      room !== s.room;
+
+    if (!moved && !actionChanged) return;
+
+    let action = s.action;
+    if (actionChanged) {
+      if (hasSeat) {
+        sc.seat.pose = seatPose;
+        sc.seat.y = seatY;
+        sc.seat.hold = seatHold;
+      }
+      if (hasCar) {
+        sc.car.id = carId;
+        sc.car.color = carColor;
+        sc.car.mods = carMods;
+        if (courier) sc.car.courier = true;
+        else delete sc.car.courier;
+      }
+      if (hasPair) {
+        sc.pair.emote = pairEmote;
+        sc.pair.role = pairRole;
+      }
+      action = encodeAction(
+        effectiveMood,
+        effectiveDance,
+        hasSeat ? sc.seat : undefined,
+        hasCar ? sc.car : undefined,
+        buzz,
+        hasPair ? sc.pair : undefined,
+        passenger,
+        jump,
+        react ?? undefined,
+        under,
+      );
+    }
+    if (!moved && action === s.action) {
+      sc.hasAction = true;
+      sc.mood = effectiveMood;
+      sc.dance = effectiveDance;
+      sc.hasSeat = hasSeat;
+      sc.hasCar = hasCar;
+      sc.carId = carId;
+      sc.carColor = carColor;
+      sc.carMods = carMods;
+      sc.courier = courier;
+      sc.buzz = buzz;
+      sc.hasPair = hasPair;
+      sc.passenger = passenger;
+      sc.jump = jump;
+      sc.react = react;
+      sc.under = under;
       return;
+    }
     if (session.sendMove(x, z, yaw, action)) {
-      sent.current = { x, z, yaw, action, room };
+      s.x = x;
+      s.z = z;
+      s.yaw = yaw;
+      s.action = action;
+      s.room = room;
+      sc.hasAction = true;
+      sc.mood = effectiveMood;
+      sc.dance = effectiveDance;
+      sc.hasSeat = hasSeat;
+      sc.hasCar = hasCar;
+      sc.carId = carId;
+      sc.carColor = carColor;
+      sc.carMods = carMods;
+      sc.courier = courier;
+      sc.buzz = buzz;
+      sc.hasPair = hasPair;
+      sc.passenger = passenger;
+      sc.jump = jump;
+      sc.react = react;
+      sc.under = under;
       // where this player is, for the browser tests (a passenger moves
       // without walking)
       canvas.dataset.spot = `${x.toFixed(1)},${z.toFixed(1)}`;
+    } else {
+      // sendMove failed: force re-check on the next frame so it retries.
+      sc.hasAction = false;
     }
   });
   if (!session) return null;
