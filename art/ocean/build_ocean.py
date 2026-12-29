@@ -33,10 +33,12 @@ SIZES = {
 
 
 def clear():
+    """Empty the scene."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
 def import_meshes(path):
+    """Import a glTF and return its mesh objects, with their parents cleared."""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
@@ -52,6 +54,7 @@ def import_meshes(path):
 
 
 def join(meshes, name):
+    """Join meshes into one object called name."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
@@ -66,7 +69,7 @@ def join(meshes, name):
 
 def fit(ob, length, up_axis="Z"):
     """Centers on x/y (Blender), puts the base at z=0 and scales the longest
-    horizontal extent to `length` meters."""
+    horizontal extent to `length` meters. `up_axis` is accepted but unused: every source is already Z-up after import."""
     pts = [Vector(c) for c in ob.bound_box]
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
@@ -78,6 +81,7 @@ def fit(ob, length, up_axis="Z"):
 
 
 def export(path):
+    """Export the scene as a GLB at path."""
     os.makedirs(OUT, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", export_apply=False,
@@ -88,6 +92,7 @@ def export(path):
 
 
 def main():
+    """Build the six coral sets, gull and other reef props and export them."""
     clear()
     for i in range(1, 7):
         ob = join(import_meshes(os.path.join(IN, f"coral-set{i}.glb")), f"coral-{i}")

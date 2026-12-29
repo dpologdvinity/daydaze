@@ -1,5 +1,11 @@
 # Convert downloaded transport to single-material vertex-color glTF, +X forward.
 # See scripts/import-transit.sh for sources, licensing and reproducible invocation.
+# Run: blender -b --factory-startup --python art/transit/import.py -- <source.fbx|.gltf> <out.glb> <kind> <detail>
+#   kind:   van (nose turned to +X, 4.6 m long), bus (8.8 m long, recolored by material name, squashed to
+#           2.45 x 3.15 m), or stop (3 m tall)
+#   detail: "lo" decimates to 18 percent (60 percent for a stop) for the far twin; anything else keeps full geometry
+# Every face's base color (or the van's palette texel) is baked into a `Color` vertex-color layer and the model
+# gets one `Transit` material that reads it, so each vehicle is one draw call.
 import bpy, math, sys
 from mathutils import Matrix, Vector
 source, output, kind, detail = sys.argv[sys.argv.index('--') + 1:]

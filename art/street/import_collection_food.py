@@ -1,4 +1,10 @@
-"""Ground and scale individual food models from the archived Sketchfab collection."""
+"""Ground and scale individual food models from the archived Sketchfab collection.
+
+    blender -b --factory-startup --python art/street/import_collection_food.py -- <collection dir> <out dir>
+
+Each SOURCES row is (Sketchfab uid, output name, width in meters): the model is centered on x/y, stood on z = 0 and
+scaled so its wider side is `width`, then written by import_street_food.export. Then run pack-collection-food.sh.
+"""
 
 from pathlib import Path
 import sys

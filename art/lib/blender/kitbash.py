@@ -420,6 +420,7 @@ def normalize(
 
 
 def _rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
+    """Convert an (...,3) RGB array to HSV (all channels 0..1)."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     mx, mn = rgb.max(-1), rgb.min(-1)
     d = mx - mn
@@ -436,6 +437,7 @@ def _rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
 
 
 def _hsv_to_rgb(hsv: np.ndarray) -> np.ndarray:
+    """Convert an (...,3) HSV array back to RGB."""
     h, s, v = hsv[..., 0] % 1.0, hsv[..., 1], hsv[..., 2]
     k = (np.array([5, 3, 1]) + h[..., None] * 6) % 6
     return v[..., None] - v[..., None] * s[..., None] * np.clip(np.minimum(k, 4 - k), 0, 1)
@@ -460,6 +462,7 @@ def set_image_pixels(img: bpy.types.Image, rgba: np.ndarray, colorspace: str = "
 
 
 def _socket_image(mat: bpy.types.Material, socket: str) -> bpy.types.Image | None:
+    """Image texture feeding a Principled socket, following links through Mix/HSV nodes; None if unlinked."""
     pr = ensure_principled(mat)
     link = pr.inputs[socket].links[0] if pr.inputs[socket].is_linked else None
     node = link.from_node if link else None
@@ -741,6 +744,7 @@ def render_preview(png: str | Path, objs: list[bpy.types.Object], w: int = 480, 
 
 
 def _cli(argv: list[str]) -> None:
+    """Command-line entry: import a model, normalize it, optionally recolor and export."""
     import argparse
 
     ap = argparse.ArgumentParser()

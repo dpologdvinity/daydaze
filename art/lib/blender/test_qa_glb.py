@@ -18,10 +18,12 @@ SCRIPT = HERE / "qa_glb.mjs"
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run qa_glb.mjs from the repo root with the given arguments; returns the finished process (60 s cap)."""
     return subprocess.run(["node", str(SCRIPT), *args], capture_output=True, text=True, cwd=REPO, timeout=60)
 
 
 def glb(json_text: str) -> bytes:
+    """Wrap JSON text in a minimal GLB container (no BIN chunk) so only the JSON checks run."""
     j = json_text.encode()
     j += b" " * (-len(j) % 4)
     return struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j)) + struct.pack("<II", len(j), 0x4E4F534A) + j
@@ -112,43 +114,52 @@ def big_rigged_glb(n: int) -> bytes:
 
 class QaGlb(unittest.TestCase):
     def setUp(self) -> None:
+        """Per-test temp dir that holds the generated GLBs."""
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
     def file(self, data: bytes) -> str:
+        """Write bytes to a temp .glb and return its path."""
         p = Path(self.tmp.name) / "x.glb"
         p.write_bytes(data)
         return str(p)
 
     def assert_cannot_parse(self, r: subprocess.CompletedProcess[str]) -> None:
+        """Expect exit 2 with the one-line "QA FAIL: cannot parse" message and no stack trace."""
         self.assertEqual(r.returncode, 2, r.stderr)
         self.assertIn("QA FAIL: cannot parse", r.stderr)
         self.assertNotIn("    at ", r.stderr)  # no stack trace
 
     def test_empty_and_garbage(self) -> None:
+        """Empty and non-GLB input are refused cleanly."""
         self.assert_cannot_parse(run(self.file(b"")))
         self.assert_cannot_parse(run(self.file(b"this is not a glb at all, not even close")))
 
     def test_bad_json_chunk(self) -> None:
+        """A GLB whose JSON chunk does not parse is refused."""
         self.assert_cannot_parse(run(self.file(glb("{not json"))))
 
     def test_accessor_cap(self) -> None:
+        """More than 20000 accessors is refused before any decoding (decode-bomb guard)."""
         r = run(self.file(glb('{"asset":{"version":"2.0"},"accessors":[' + ",".join(["{}"] * 20001) + "]}")))
         self.assert_cannot_parse(r)
         self.assertIn("accessors", r.stderr)
 
     def test_meshopt_cap(self) -> None:
+        """A meshopt buffer view that would decode past the cap is refused."""
         j = '{"asset":{"version":"2.0"},"bufferViews":[{"extensions":{"EXT_meshopt_compression":{"count":4000000000,"byteStride":4}}}]}'
         r = run(self.file(glb(j)))
         self.assert_cannot_parse(r)
         self.assertIn("meshopt", r.stderr)
 
     def test_file_size_cap(self) -> None:
+        """--max-file-mb rejects an oversized file."""
         r = run(self.file(glb('{"asset":{"version":"2.0"}}') + b"\0" * 2_000_000), "--max-file-mb", "1")
         self.assert_cannot_parse(r)
         self.assertIn("--max-file-mb", r.stderr)
 
     def test_control_chars_stripped_from_output(self) -> None:
+        """Escape characters in a file name never reach the terminal."""
         p = Path(self.tmp.name) / "bad\x1b[31mname.glb"
         p.write_bytes(b"junk")
         r = run(str(p))
@@ -157,6 +168,7 @@ class QaGlb(unittest.TestCase):
         self.assertIn("bad?[31mname", r.stderr)
 
     def test_internal_error_exits_2(self) -> None:
+        """An analysis crash is exit 2 (tool bug), not exit 1 (asset failed QA)."""
         # a primitive without POSITION parses but throws inside the analysis; that is not a QA FAIL (exit 1)
         j = '{"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0}],"meshes":[{"primitives":[{"attributes":{}}]}]}'
         r = run(self.file(glb(j)))
@@ -164,6 +176,7 @@ class QaGlb(unittest.TestCase):
         self.assertIn("QA FAIL: internal error:", r.stderr)
 
     def test_long_axis(self) -> None:
+        """--long-axis only warns, never fails; bad values are usage errors."""
         f = self.file(box_glb(1.8, 1.5, 4.0))  # a car: long on Z
         base = ["--no-ground", "--json"]
         for extra in ([], ["--long-axis", "any"], ["--long-axis", "Z"]):
@@ -177,6 +190,7 @@ class QaGlb(unittest.TestCase):
         self.assertEqual(run(f, "--long-axis").returncode, 2)
 
     def test_rig_report_and_checks(self) -> None:
+        """Rig report fields and --max-bones."""
         good = [(0.7, 0.3, 0, 0)] * 3
         r = run(self.file(rigged_glb(good)), "--no-ground", "--json")
         rep = json.loads(r.stdout.splitlines()[0])
@@ -193,6 +207,7 @@ class QaGlb(unittest.TestCase):
         self.assertEqual(run(self.file(rigged_glb(good)), "--max-bones", "0").returncode, 2)
 
     def test_rig_failures(self) -> None:
+        """Bad weight sums, unweighted vertices, NaN weights and bad joint indices each fail QA."""
         for weights, joint, needle in (
             ([(0.5, 0.2, 0, 0)] * 3, 1, "do not sum to 1"),
             ([(0, 0, 0, 0)] * 3, 1, "have no weights"),
@@ -227,6 +242,7 @@ class QaGlb(unittest.TestCase):
         self.assertNotIn("RangeError", r.stdout)
 
     def test_bad_args(self) -> None:
+        """Malformed options print the usage line and exit 2."""
         f = self.file(glb('{"asset":{"version":"2.0"}}'))
         for bad in (["--max-tris", "abc"], ["--max-tris"], ["--max-tris", "-5"], ["--bogus"], ["--max-file-mb", "0"]):
             r = run(f, *bad)

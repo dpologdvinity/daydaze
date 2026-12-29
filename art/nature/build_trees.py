@@ -45,13 +45,13 @@ MODELS = [
     ("street-tree-3", "TST", "Tree_6", 0, True, 2, 1.3, 0.15),
     ("street-tree-4", "TST", "Tree_8", 0, True, 2, 1.3, 0.15),
     ("street-tree-5", "TST", "Tree_10", 0, True, 2, 1.3, 0.15),
-    # the palms are street furniture (public/models/street/), drawn only near
     # birches and maples for the Uptown park and Suburbia's lawns (plan.ts
     # treeAt picks them there); the far twin carries them on the low tier
     ("street-tree-6", "TSTB", "Birch_2", 0, True, 2, 1.3, 0.15),
     ("street-tree-7", "TSTB", "Birch_7", 0, True, 2, 1.3, 0.15),
     ("street-tree-8", "USNM", "MapleTree_1", 0, True, 4, 1.8, 0.04),
     ("street-tree-9", "USNM", "MapleTree_2", 0, True, 5, 2.0, 0.04),
+    # palms are street furniture (public/models/street/): fixed 7 m height, no far twin
     ("palm", "USN", "PalmTree_1", 7.0, False, 1, 1.0, 1.0),
     ("palm-2", "USN", "PalmTree_3", 7.0, False, 1, 1.0, 1.0),
 ]
@@ -82,7 +82,7 @@ PACKS = {
     ),
 }
 # how far the leaf normals lean up from "away from the crown's center"
-LEAN_UP = 0.35
+LEAN_UP = 0.35  # fraction of the crown radius added upward; 0 = pure radial normals
 
 
 def bled(path, name, color=None):
@@ -152,6 +152,9 @@ def islands_of(bm, wanted):
 
 
 def build(out_name, pack, fbx, height, keep, grow, bark_ratio, lo, images):
+    """Import one FBX, give it the pack's bark and leaf materials, optionally make the far twin, center it, set the leaf
+    normals and export `<out_name>[-lo].glb`. Arguments follow the MODELS row; `lo` picks the twin, `images` is the
+    (bark material, leaf material) pair."""
     cfg = PACKS[pack]
     bpy.ops.import_scene.fbx(filepath=os.path.join(cfg["src"], "FBX", fbx + ".fbx"))
     objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -273,6 +276,8 @@ def textures(key):
     return leaves, bark
 
 
+# Driver: every MODELS row builds the near model and, when `far` is set, its -lo twin. Each build starts from an
+# empty file because images and materials live in the open .blend.
 ONLY = os.environ.get("ONLY", "").split()  # build just these names
 for name, pack, fbx, height, far, keep, grow, ratio in MODELS:
     if ONLY and name not in ONLY:

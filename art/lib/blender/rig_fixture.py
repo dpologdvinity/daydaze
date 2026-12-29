@@ -59,7 +59,7 @@ def make_rigged_tube(rings: int = 40, around: int = 24, with_weights: bool = Tru
     ob.parent = arm
     mod = ob.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
-    arm.animation_data_create()
+    arm.animation_data_create()  # keyframe 70 degrees at frame 10 so qa/optimizer pose tests have a real action
     act = bpy.data.actions.new("bend")
     arm.animation_data.action = act
     pb = arm.pose.bones["upper"]

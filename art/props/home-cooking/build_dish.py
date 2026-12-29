@@ -15,6 +15,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib" / "blender"))
 from kitbash import clean_scene, import_asset, normalize, render_preview, report, weld_by_distance
 
+# dish key -> longest dimension in meters
 LENGTHS = {
     "toast": 0.16,
     "plate": 0.30,
@@ -42,6 +43,7 @@ if key == "toast":
 
 meshes = [obj for obj in objects if obj.type == "MESH"]
 reports = {}
+# (detail, triangle limit or None for full source geometry, longest texture side in px)
 for detail, max_triangles, max_texture in (
     ("high", None, 2048),
     ("medium", 5000, 1024),

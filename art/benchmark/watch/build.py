@@ -27,7 +27,9 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2] / "lib"))  # for blender.recipes
 
+# Modeling happens in millimeters; this scales to meters at object creation.
 MM = 0.001
+# A 2D point (x, y) or profile point (r, z) in mm.
 Pt2 = tuple[float, float]
 
 # --- design numbers (mm) ---

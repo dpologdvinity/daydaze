@@ -37,7 +37,9 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# User-Agent sent on every request, naming the project.
 UA = "daydaze-asset-acquire/0.1 (+https://github.com/dpologdvinity/daydaze)"
+# How long the cached Poly Haven index stays fresh.
 CACHE_TTL_S = 24 * 3600
 PH_API = "https://api.polyhaven.com"
 ACG_API = "https://ambientcg.com/api/v2/full_json"
@@ -53,13 +55,17 @@ PP_API = "https://api.poly.pizza/v1.1"
 SF_KEY_ENV, PP_KEY_ENV = "SKETCHFAB_API_TOKEN", "POLYPIZZA_API_KEY"
 # Sketchfab license label -> our license text. Anything else (by-sa, by-nd, by-nc, standard...) is unusable.
 SF_LICENSES = {"cc0 public domain": "CC0 1.0", "cc attribution": "CC-BY 4.0"}
+# Default triangle ceiling for keyed (Sketchfab, Poly Pizza) models; fetch refuses larger ones.
 MAX_TRIS = 400_000
+# Download limits: zip member count, wall-clock seconds per fetch, bytes per file and bytes unzipped.
 MAX_ZIP_MEMBERS = 5000
 MAX_TOTAL_S = 15 * 60  # wall-clock cap for one fetch
 MAX_FILE_BYTES = 150 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 400 * 1024 * 1024
+# Per-request timeout and the minimum gap between requests, in seconds.
 TIMEOUT_S = 60
 REQUEST_GAP_S = 0.25
+# Poly Haven numeric asset type <-> our kind names.
 _PH_TYPES = {"hdris": 0, "textures": 1, "models": 2}
 _PH_KIND = {v: k for k, v in _PH_TYPES.items()}
 _ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # API dataType
@@ -67,6 +73,7 @@ _ACG_KIND = {"Material": "textures", "HDRI": "hdris", "3DModel": "models"}  # AP
 _ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}")  # asset ids and resolutions: no separators, no leading dot
 _LIC_RE = re.compile(r"(CC0|CC-BY)(?: (\d\.\d))?")  # Poly Pizza licence text we accept, nothing else
 
+# Module state: time of the last request (rate limit) and the active fetch deadline (monotonic seconds).
 _last_request = 0.0
 _deadline: float | None = None
 _cache_dirs: dict[str, Path] = {}
@@ -94,10 +101,12 @@ class Asset:
 
     @property
     def id(self) -> str:
+        """Source-qualified identifier, e.g. "sketchfab:<uid>"."""
         return f"{self.source}:{self.asset_id}"
 
     @property
     def url(self) -> str:
+        """Human page URL, built from the id for Sketchfab so API text is never trusted."""
         if self.source == "sketchfab":  # built from the uid, never from API-supplied viewerUrl text
             return f"https://sketchfab.com/3d-models/{urllib.parse.quote(self.asset_id, safe='')}"
         if self.page:
@@ -128,6 +137,7 @@ def check_id(value: object, what: str = "id") -> str:
 
 
 def _valid_id(value: object) -> bool:
+    """True when value passes check_id (an asset id safe to put in a URL or path)."""
     try:
         check_id(value)
     except ValueError:
@@ -136,6 +146,7 @@ def _valid_id(value: object) -> bool:
 
 
 def check_size(size: int, limit: int = MAX_FILE_BYTES) -> None:
+    """Raise ValueError when a download is larger than limit bytes."""
     if size > limit:
         raise ValueError(f"file too large: {size} bytes > {limit}")
 
@@ -164,9 +175,11 @@ class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
     """Re-validate scheme and host on every redirect hop."""
 
     def __init__(self, hosts: frozenset[str] | None = None) -> None:
+        """Redirect handler limited to hosts (None means any allowed host)."""
         self.hosts = hosts
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        """Re-check every redirect target and strip auth headers when it leaves the original host."""
         check_url(newurl, self.hosts)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
@@ -179,6 +192,7 @@ _OPENER = urllib.request.build_opener(_CheckedRedirect)
 
 
 def _get(url: str, binary: bool = False, headers: dict[str, str] | None = None) -> bytes:
+    """Rate-limited, host-checked GET that returns the body bytes; enforces the total-time deadline."""
     global _last_request
     check_url(url)
     if _deadline is not None and time.monotonic() > _deadline:
@@ -198,6 +212,7 @@ def _get(url: str, binary: bool = False, headers: dict[str, str] | None = None) 
 
 
 def _json(url: str, headers: dict[str, str] | None = None) -> object:
+    """GET url and decode the body as JSON."""
     return json.loads(_get(url, headers=headers))
 
 
@@ -217,6 +232,7 @@ def cache_dir(name: str = "daydaze-acquire") -> Path:
 
 
 def _cached_json(name: str, url: str) -> object:
+    """JSON from url, cached in the cache dir for CACHE_TTL_S seconds."""
     path = cache_dir() / name
     if path.exists() and time.time() - path.stat().st_mtime < CACHE_TTL_S:
         return json.loads(path.read_text())
@@ -229,10 +245,12 @@ def _cached_json(name: str, url: str) -> object:
 
 
 def sketchfab_key() -> str | None:
+    """Sketchfab API token from the environment, or None."""
     return os.environ.get(SF_KEY_ENV) or None
 
 
 def polypizza_key() -> str | None:
+    """Poly Pizza API key from the environment, or None."""
     return os.environ.get(PP_KEY_ENV) or None
 
 
@@ -366,6 +384,7 @@ def check_tris(asset: Asset, max_tris: int, allow_unknown: bool = False) -> None
 
 
 def _tokens(text: str) -> list[str]:
+    """Lowercase alphanumeric words of text, used for search scoring."""
     return [t for t in re.split(r"[^a-z0-9]+", text.lower()) if t]
 
 
@@ -403,6 +422,7 @@ def rank_polyhaven(query: str, index: dict[str, dict], kind: str) -> list[Asset]
 
 
 def parse_ambientcg(payload: dict, kind: str) -> list[Asset]:
+    """Parse an ambientCG listing into Assets of the given kind, dropping entries with unsafe ids."""
     out: list[Asset] = []
     n = len(payload.get("foundAssets", []))
     for i, a in enumerate(payload.get("foundAssets", [])):
@@ -519,6 +539,7 @@ def acg_pick_download(payload: dict, kind: str, res: str) -> tuple[str, int]:
 
 
 def _acg_zip_url(asset: Asset, res: str) -> str:
+    """Resolve the download URL of one ambientCG asset at resolution res, size-checked."""
     q = urllib.parse.urlencode({"id": asset.asset_id, "include": "downloadData"})
     payload = _json(f"{ACG_API}?{q}")
     if not isinstance(payload, dict):
@@ -680,6 +701,7 @@ def license_row(asset: Asset, used_for: str) -> dict[str, str]:
 
 
 def _main(argv: list[str]) -> int:
+    """CLI entry: `search <words>` prints matching assets; other commands download and log them."""
     if len(argv) >= 2 and argv[0] == "search":
         notes: list[str] = []
         for a in search(" ".join(argv[1:]), notes=notes):

@@ -241,7 +241,7 @@ def silhouette_mask(
     keep: Box | None = None,
     erase: Sequence[Box] = (),
 ) -> Mask:
-    """Object-vs-background mask from a photo with a plain (white, grey or any flat) backdrop.
+    """Object-vs-background mask from a photo with a plain (white, gray or any flat) backdrop.
 
     Background color = median of the image border (override with `bg`; `bg="rowwise"`
     uses the median of the left and right border pixels of each row, for a vertical
@@ -315,6 +315,7 @@ class Frame:
     view: str = "front"
 
     def __post_init__(self) -> None:
+        """Validate the view name early so a typo fails before any measuring."""
         canonical_view(self.view)  # fail early with a helpful message
 
     @classmethod
@@ -349,6 +350,7 @@ def canonical_view(view: str) -> str:
         raise ValueError(f"unknown view {view!r}; use one of {sorted(VIEW_ALIASES)} (standing objects: 'side')") from None
 
 
+# Camera Euler (XYZ radians) per canonical view: front looks down -Z, side looks along +Y (from -Y), end looks along -X (from +X).
 _VIEW_ROT = {"front": (0.0, 0.0, 0.0), "side": (math.pi / 2, 0.0, 0.0), "end": (math.pi / 2, 0.0, math.pi / 2)}
 
 
@@ -426,6 +428,7 @@ def render_silhouette(objs: Sequence["object"], frame: Frame, thresh: float = 0.
 
 
 # ------------------------------------------------------------- comparison
+# Peak scratch memory for the brute-force edge-distance step (see _nearest_chunk).
 NEAREST_BUDGET_BYTES = 128 * 1024 * 1024
 
 
@@ -448,6 +451,7 @@ def _nearest(a: np.ndarray, b: np.ndarray, chunk: int | None = None) -> np.ndarr
 
 
 def _bbox(mask: Mask) -> tuple[float, float, float, float]:
+    """Bounding box (x0, y0, x1, y1) in pixels of a boolean mask's True region."""
     rr, cc = np.nonzero(mask)
     return float(cc.min()), float(rr.min()), float(cc.max() + 1), float(rr.max() + 1)
 
@@ -496,7 +500,7 @@ def compare_masks(ref: Mask, mdl: Mask, mm_per_px: float) -> dict[str, float]:
 def write_diff_png(path: str | Path, ref: Mask, mdl: Mask, photo: np.ndarray | None = None) -> None:
     """Side-by-side PNG: [photo or reference mask | model render with the reference edge in red].
 
-    Right panel colors: grey = model inside reference, blue = model sticks OUT
+    Right panel colors: gray = model inside reference, blue = model sticks OUT
     of the reference, orange = model is MISSING part of the reference, red
     line = the reference edge.
     """

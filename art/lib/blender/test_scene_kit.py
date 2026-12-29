@@ -25,6 +25,7 @@ import scene_kit  # noqa: E402
 
 
 def box(name: str, size: tuple[float, float, float], loc: tuple[float, float, float] = (0, 0, 0)) -> bpy.types.Object:
+    """A cube resized to `size` with scale applied, centered on `loc`."""
     bpy.ops.mesh.primitive_cube_add(location=loc)
     ob = bpy.context.active_object
     ob.name = name
@@ -34,6 +35,7 @@ def box(name: str, size: tuple[float, float, float], loc: tuple[float, float, fl
 
 
 def glb_json(path: str) -> dict:
+    """Parse the JSON chunk of a GLB without any glTF library."""
     with open(path, "rb") as f:
         _, _, _ = struct.unpack("<III", f.read(12))
         n, _ = struct.unpack("<II", f.read(8))
@@ -41,6 +43,7 @@ def glb_json(path: str) -> dict:
 
 
 def main() -> None:
+    """Run every scene_kit check in order: place, instance_report, lights, export_scene and its restore guarantees."""
     kitbash.clean_scene(force=True)
     floor = box("Floor", (6, 6, 0.2), (0, 0, 5))
     scene_kit.place(floor, (0, 0), 0)

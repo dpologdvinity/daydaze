@@ -8,10 +8,12 @@ Run (from the repo root):
 Flags after `--`:
     --out DIR     output directory (default /tmp/forest-test)
     --final       render 1920x1080 @ 128 samples to forest_final.png
-                  (default: 960x540 @ 64 samples to forest_preview.png)
+                  (default: 960x540 @ 32 samples to forest_preview.png)
     --export      instead of the render, build ONE small game-ready patch
                   (a beech, a rock, an 8 m ground tile), bake its procedural
                   materials to images and write forest_patch.glb
+    --quick       tiny 480x270 @ 12 samples debug render to forest_quick.png
+    --cam A:B     debug camera, "x,y,z:tx,ty,tz" (position:target, meters)
     --no-render   build only (smoke test); --save-blend also writes forest.blend
 
 The scene is all Python (bmesh + numpy + mathutils noise), seeded, in meters:
@@ -688,7 +690,7 @@ def build_grass(seed: int, blades: int, height: float) -> bmesh.types.BMesh:
 
 
 def build_leaf_litter() -> bmesh.types.BMesh:
-    """One flat fallen leaf (7-gon fan), 8 cm."""
+    """One flat fallen leaf (6-gon fan around a raised center), about 9 cm long."""
     bm = bmesh.new()
     pts = [(-0.045, 0.0), (-0.02, 0.022), (0.02, 0.028), (0.045, 0.0), (0.02, -0.028), (-0.02, -0.022)]
     vs = [bm.verts.new((x, y, 0.0)) for x, y in pts]
@@ -728,6 +730,7 @@ class Terrain:
     """Height field + mesh. Sampling is bilinear on the generated grid."""
 
     def __init__(self, x0: float, x1: float, y0: float, y1: float, step: float) -> None:
+        """Heightfield over [x0,x1]x[y0,y1] sampled every step meters from layered Blender noise (seeded by SEED)."""
         self.x0, self.y0, self.step = x0, y0, step
         self.nx = int((x1 - x0) / step) + 1
         self.ny = int((y1 - y0) / step) + 1

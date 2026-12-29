@@ -50,7 +50,7 @@ const CROPS = {
   "dd-speedway": [0.02, 0, 0.98, 1],
   "dd-fiesta": [0.02, 0, 0.98, 0.98],
 };
-const N = 256;
+const N = 256; // detection runs on a 256 x 256 grayscale copy: enough to see edges, fast to scan
 
 /** The busy region of a square-resized greyscale copy, as fractions. */
 async function detect(file) {
@@ -69,6 +69,7 @@ async function detect(file) {
       col[x] += g;
       row[y] += g;
     }
+  /** First and last line of a 1-D edge profile that clears the cut, as fractions (never trimming past a third from each side). */
   const bounds = (e) => {
     // smooth over 5 lines so one stray edge (a frame's lip) doesn't count
     const s = e.map((_, i) => {

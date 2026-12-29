@@ -25,6 +25,7 @@ import kitbash  # noqa: E402
 
 
 def box(name: str, size: tuple[float, float, float], mat: bpy.types.Material | None = None) -> bpy.types.Object:
+    """A cube resized to `size` (scale applied), optionally with a material."""
     bpy.ops.mesh.primitive_cube_add()
     ob = bpy.context.active_object
     ob.name = name

@@ -22,6 +22,7 @@ import commons
 
 
 def page(title: str, lic: str, index: int = 1, url: str = "https://upload.wikimedia.org/a/a1/X.jpg", mime: str = "image/jpeg") -> dict:
+    """Canned Commons API page dict (title, license, index, url, mime) in the shape parse_pages expects."""
     return {"title": title, "index": index, "imageinfo": [{
         "url": url, "thumburl": "https://upload.wikimedia.org/thumb/X.jpg/800px-X.jpg", "width": 3000, "height": 2000, "mime": mime,
         "extmetadata": {"LicenseShortName": {"value": lic}, "Artist": {"value": '<a href="x">Jane &amp; Co</a>'}}}]}
@@ -37,6 +38,7 @@ CANNED = {"query": {"pages": [
 
 class Offline(unittest.TestCase):
     def setUp(self) -> None:
+        """Per-test private cache dir, zero request gap, and no touching the real ~/.cache."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
@@ -185,6 +187,7 @@ class Offline(unittest.TestCase):
             self.assertEqual(commons.fetch_thumb("File:\u6642\u8a08.jpg", 800, self.tmp / "q").name, "photo.jpg")
 
     def _fake_opener(self, body: bytes | Exception) -> mock.Mock:
+        """Mock urllib opener whose response read() returns `body` (or raises it when it is an exception)."""
         resp = mock.MagicMock()
         resp.__enter__.return_value.read.side_effect = [body] if isinstance(body, bytes) else body
         op = mock.Mock()

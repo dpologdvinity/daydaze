@@ -34,8 +34,11 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[2]
+# Output GLB: first argument after `--`, else the shipped path under public/.
 OUT = Path(sys.argv[sys.argv.index("--") + 1]) if "--" in sys.argv else ROOT / "public/models/city-dream/architecture.glb"
+# Optional path of a PNG contact sheet of every building (env PREVIEW).
 PREVIEW = os.environ.get("PREVIEW")
+# The twelve building kinds; each has a function of the same name below and a -lo twin.
 KINDS = ("observatory", "conservatory", "palazzo", "theater", "ribbon", "pagoda", "heritage", "shell", "sail", "storybook", "lantern", "terrace")
 
 
@@ -45,6 +48,7 @@ def linear(h):
     return tuple(v / 12.92 if v < .04045 else ((v + .055) / 1.055) ** 2.4 for v in c) + (1,)
 
 
+# Palette in linear RGB (vertex colors); the hex is the authored sRGB value.
 IVORY = linear("eee2c9")
 PALE = linear("fff0d3")
 STONE = linear("c8b5a6")
@@ -61,6 +65,7 @@ LIGHT = linear("f8dda2")
 LILAC = linear("a49bbd")
 BLUE = linear("6d89a9")
 TIMBER = linear("725c6b")
+# Reduced CC0 detail meshes by key: (parts, bbox center, bbox size); filled by load_details().
 DETAILS = {}
 
 
@@ -143,6 +148,7 @@ class Builder:
     """One mesh with face-local painted color and surface-role attributes."""
 
     def __init__(self, low=False):
+        """Start an empty mesh accumulator; low=True uses fewer segments for the low-detail variant."""
         self.low = low
         self.n = 8 if low else 24
         self.v = []
@@ -152,6 +158,7 @@ class Builder:
         self.smooth = []
 
     def face(self, points, color=IVORY, flag=0, smooth=False):
+        """Append one polygon (own vertices) with a vertex color and a surface flag."""
         start = len(self.v)
         self.v.extend(points)
         self.f.append(tuple(range(start, len(self.v))))
@@ -160,6 +167,7 @@ class Builder:
         self.smooth.append(smooth)
 
     def indexed(self, vertices, faces, color=IVORY, flag=0, smooth=False):
+        """Append an indexed component whose shared vertices give smooth, correct normals."""
         # Welded topology inside each sculpted component gives correct normals.
         start = len(self.v)
         self.v.extend(vertices)
@@ -170,6 +178,7 @@ class Builder:
             self.smooth.append(smooth)
 
     def detail(self,key,x,y,z,w,h,d,color=GOLD,flag=.25):
+        """Place a prebuilt detail mesh from DETAILS scaled into the box (x,y,z,w,h,d); skipped on low."""
         if self.low:
             return
         parts,center,size=DETAILS[key]
@@ -180,12 +189,14 @@ class Builder:
             self.indexed(points,faces,paint,surface,False)
 
     def turned(self,action,angle):
+        """Run a builder action, then rotate the vertices it added about Y by angle (radians)."""
         start=len(self.v)
         action()
         c,s=math.cos(angle),math.sin(angle)
         self.v[start:]=[(x*c+z*s,y,-x*s+z*c) for x,y,z in self.v[start:]]
 
     def side_windows(self,rows=(1.4,6.6),width=2,height=3.6):
+        """Add arched windows on the left, right and back facades (skipped on low)."""
         if self.low:
             return
         for a in [-math.pi/2,math.pi/2,math.pi]:
@@ -197,6 +208,7 @@ class Builder:
                 self.turned(lambda:self.block(x,.8,depth,.22,rows[-1]+height-.8,.18,PALE,0,0),a)
 
     def radial_windows(self,rx,rz,y,h,count=12):
+        """Add arched windows spaced around an elliptical drum of radii rx, rz."""
         if self.low:
             return
         for i in range(count):
@@ -208,6 +220,7 @@ class Builder:
             self.v[start:]=[(x*rx/rz,yy,z) for x,yy,z in self.v[start:]]
 
     def podium(self,color=IVORY,h=7.5,round=False):
+        """Standard plinth plus a round or boxy podium of height h and the entry arch."""
         self.block(0,0,0,20,.45,16,STONE,bevel=0)
         if round:
             self.rings([(0,.45,0,9.5,7.55),(0,h,0,9.5,7.55)],color,0,n=8 if self.low else 32)
@@ -217,6 +230,7 @@ class Builder:
         self.entry(7.82)
 
     def prism(self, points, bottom, top, color=IVORY, flag=0):
+        """Extrude a plan polygon (x, z points) between two heights as a closed prism."""
         n = len(points)
         vertices = [(x, bottom, z) for x, z in points] + [(x, top, z) for x, z in points]
         faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))]
@@ -224,6 +238,7 @@ class Builder:
         self.indexed(vertices, faces, color, flag)
 
     def block(self, x, y, z, w, h, d, color=IVORY, flag=0, bevel=.15):
+        """Add a box with chamfered plan corners (avoids knife-edge boxes)."""
         # The plan chamfers prevent the Lego-like knife edges of boxes.
         a, b = w / 2, d / 2
         c = min(bevel, a * .3, b * .3)
@@ -246,10 +261,12 @@ class Builder:
         self.smooth[start+1]=False
 
     def dome(self, x, y, z, rx, rz, h, color=TEAL):
+        """Add a hemispherical dome of radii rx, rz and height h."""
         steps = 3 if self.low else 8
         self.rings([(x,y+h*math.sin(j*math.pi/2/steps),z,max(.025,rx*math.cos(j*math.pi/2/steps)),max(.025,rz*math.cos(j*math.pi/2/steps))) for j in range(steps+1)],color,.25)
 
     def tube(self, path, r=.08, color=GOLD, flag=.25, sides=None):
+        """Add a thin polyline tube (rail, rib, mullion) of radius r along path."""
         if len(path) < 2:
             return
         sides = sides or (3 if self.low else 5)
@@ -274,6 +291,7 @@ class Builder:
         self.indexed(verts,faces,color,flag,True)
 
     def arch(self,x,y,z,w,h,glass=GLASS,frame=True):
+        """Add a round-headed window or door with glass and, on high detail, a raised stone surround."""
         # Broad round-headed glazing, with real raised curved stone surrounds.
         n = 4 if self.low else 12
         r = w/2
@@ -287,6 +305,7 @@ class Builder:
             self.block(x,shoulder-.1,z+.08,w-.1,.07,.12,GOLD,.25,0)
 
     def entry(self,z=7.91,y=.52):
+        """Add the dark arched entry door with gold handles on the front face."""
         self.arch(0,y,z,3.2,4.8,DARK)
         if not self.low:
             self.block(0,y,z+.03,.12,3.6,.1,GOLD,.25,0)
@@ -294,6 +313,7 @@ class Builder:
                 self.tube([(x,y+1.5,z+.12),(x,y+2.1,z+.12)],.055,GOLD)
 
     def balcony(self,x,y,z,w):
+        """Add a balcony slab with a gold rail and balusters (skipped on low)."""
         if self.low:
             return
         self.block(x,y,z,w,.22,1.15,PALE)
@@ -303,6 +323,7 @@ class Builder:
             self.tube([(xx,y+.2,z+.5),(xx,y+1,z+.5)],.035,GOLD)
 
     def foliage(self,x,y,z,w=2.5,h=2):
+        """Add cascading ivy sprays hanging from a ledge (skipped on low)."""
         if self.low:
             return
         # Cascading tapered ivy sprays attach to ledges, never float at random.
@@ -315,6 +336,7 @@ class Builder:
                 self.face([(xx,yy+.28,zz),(xx-rr,yy,zz+.15),(xx,yy-.35,zz+.08),(xx+rr,yy,zz+.1)],GREEN if j%2 else LEAF,.75)
 
     def windows(self, xs, rows, z=7.82,w=2,h=3):
+        """Add a grid of arched windows at the given x positions and row heights."""
         if self.low:
             return
         for y in rows:
@@ -322,6 +344,7 @@ class Builder:
                 self.arch(x,y,z,w,h)
 
     def base(self,color=IVORY,h=11.5):
+        """Standard plinth, main body of height h, cornice and entry for boxy buildings."""
         self.block(0,0,0,20,.5,16,STONE,bevel=0)
         self.block(0,.5,0,19,h,15.5,color)
         self.block(0,h+.35,0,19.5,.4,15.8,PALE)
@@ -331,6 +354,7 @@ class Builder:
         self.entry()
 
     def make(self,name,mat):
+        """Turn the accumulated data into a Blender object (Y-up data remapped to Z-up) with normals fixed."""
         mesh=bpy.data.meshes.new(name)
         mesh.from_pydata([(x,-z,y) for x,y,z in self.v],[],self.f)
         mesh.update()
@@ -354,6 +378,7 @@ class Builder:
 
 
 def observatory(b):
+    """Observatory: stone plinth, two ring drums and flanking wings around a radial-window core."""
     b.block(0,0,0,20,.45,16,STONE,bevel=0)
     b.rings([(0,.45,0,7.6,7.65),(0,9.8,0,7.6,7.65)],IVORY,0,n=8 if b.low else 32)
     for x in [-7.2,7.2]:
@@ -377,6 +402,7 @@ def observatory(b):
 
 
 def conservatory(b):
+    """Conservatory: glass barrel vault with gilded ribs over an ivory podium."""
     b.podium(IVORY,2.1)
     # A long glass barrel vault, articulated by slender gilded ribs.
     n=6 if b.low else 20
@@ -404,6 +430,7 @@ def conservatory(b):
 
 
 def palazzo(b):
+    """Palazzo: rose-stone base with stepped upper block, gilded cornice and a pink dome."""
     b.base(ROSE,12)
     b.block(0,12.7,-1,11,2.7,12,IVORY)
     b.block(0,15.4,-1,11.6,.5,12.5,PALE)
@@ -426,6 +453,7 @@ def palazzo(b):
 
 
 def theater(b):
+    """Theater: pink base with cascading gilded Deco setbacks instead of a flat roof."""
     b.base(PINK,10.3)
     # Cascading Deco setbacks instead of a rectangular apartment roof.
     for w,y,h,d in [(16,10.9,2.2,13),(12.8,13.1,2.3,11),(9.4,15.4,2.3,9),(5.8,17.7,2.3,6.8)]:
@@ -449,6 +477,7 @@ def theater(b):
 
 
 def ribbon(b):
+    """Ribbon: round podium with a glass drum whose roofline undulates in three lobes."""
     b.podium(PALE,3,True)
     # Glazing and roof follow the same undulating boundary, with no flat cap
     # intersecting a tilted plate. The silhouette has three gentle lobes.
@@ -484,6 +513,7 @@ def ribbon(b):
 
 
 def pagoda(b):
+    """Pagoda: round lilac podium topped by three flared jade eaves with gold trim."""
     b.podium(LILAC,8.7,True)
     b.radial_windows(9.5,7.55,1.2,5.5)
     for y,rx,rz,h in [(9.2,9.8,7.8,3.8),(13,7.5,6.1,3.5),(16.5,5.2,4.3,4.2)]:
@@ -499,6 +529,7 @@ def pagoda(b):
 
 
 def heritage(b):
+    """Heritage: ivory base with a flared teal mansard and an attached corner tower and dome."""
     b.base(IVORY,12)
     # A genuine flared mansard profile, punctuated by an attached corner tower.
     b.rings([(0,12.6,-.3,9.7,7.8),(0,13.2,-.3,9.8,7.8),(0,16.8,-.3,7.1,5.2),(0,17.7,-.3,6.7,4.8)],TEAL,.25,n=8,smooth=False)
@@ -520,6 +551,7 @@ def heritage(b):
 
 
 def shell(b):
+    """Shell: round podium under a scallop-shell roof of radiating vaulted petals."""
     b.podium(IVORY,3.2,True)
     b.rings([(0,3.4,0,9.4,7.45),(0,8,0,9.4,7.45)],GLASS,.5)
     # Scallop shell roof: radiating vaulted petals, a pearlescent coastal hall.
@@ -549,6 +581,7 @@ def shell(b):
 
 
 def sail(b):
+    """Sail: round podium with wind-sculpted sail ridges rising toward two off-center masts."""
     b.podium(PALE,2.4,True)
     b.rings([(0,2.65,0,9.4,7.45),(0,9,0,9.4,7.45)],GLASS,.5)
     b.radial_windows(9.4,7.45,2.9,5.8)
@@ -585,6 +618,7 @@ def sail(b):
 
 
 def storybook(b):
+    """Storybook: rose base under three tall concave gables with gilded ridge lines."""
     b.base(ROSE,10.5)
     # Three tall gables have concave hips, broad eaves and gilded ridge lines.
     for x,w,h in [(-5.8,7.3,7),(0,8.6,11),(5.8,7.3,8)]:
@@ -611,6 +645,7 @@ def storybook(b):
 
 
 def lantern(b):
+    """Lantern: stacked octagonal glass tiers with gold bands, a luminous skyline marker."""
     b.podium(BLUE,8.8,True)
     b.radial_windows(9.5,7.55,1.1,6.1)
     # An octagonal luminous jewel is a skyline marker, not another apartment.
@@ -631,6 +666,7 @@ def lantern(b):
 
 
 def terrace(b):
+    """Terrace: stepped rose tiers with pale cornices and planted balcony edges."""
     b.base(IVORY,7.2)
     for y,w,d,z in [(7.8,17,13,-.7),(11.5,13.5,10,-2.2),(15.2,9,7,-3.7)]:
         b.block(0,y,z,w,3.4,d,ROSE)
@@ -650,10 +686,12 @@ def terrace(b):
         b.detail("vine",x,6.1,7.99,2.8,3.7,.35,GREEN,.75)
 
 
+# Kind name -> builder function, for the loop in main().
 BUILDERS={name:globals()[name] for name in KINDS}
 
 
 def material():
+    """Create the single shared material; base color comes from the per-face vertex colors."""
     mat=bpy.data.materials.new("DreamSurface")
     mat.use_nodes=True
     nodes=mat.node_tree.nodes
@@ -713,6 +751,7 @@ def render_contact(objects):
 
 
 def main():
+    """Entry point: clear the scene, build every kind in KINDS at both detail levels, export GLBs."""
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     load_details()

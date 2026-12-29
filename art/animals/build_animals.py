@@ -15,9 +15,12 @@ import sys
 
 import bpy
 
+# Root of the unpacked Quaternius downloads (untrusted data, only read).
 PACKS = os.environ.get("ANIMAL_PACKS", "/tmp/daydaze-city/q")
+# Raw GLBs land here (git-ignored); scripts/import-animals.sh compresses them.
 OUT = os.path.join(os.path.dirname(__file__), ".cache", "out")
 
+# Folder names inside the downloaded pack archives, kept verbatim (spaces and all).
 ANIMALS = "Ultimate_Animated_Animals__July_2021/Ultimate Animated Animals - July 2021/glTF"
 FISH = "Animated_Fish_Pack_by__Quaternius/Animated Fish Pack by @Quaternius/FBX"
 CUTE = "Cute_Fish_Pack__Feb_2020/Cute Fish Pack - Feb 2020/FBX"
@@ -250,6 +253,7 @@ def convert(name, path):
     print("BUILT", name, sorted(kept), os.path.getsize(out))
 
 
+# Entry point: convert every source, or only the names given after `--`.
 os.makedirs(OUT, exist_ok=True)
 only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 for name, rel in SOURCES.items():
