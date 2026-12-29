@@ -69,15 +69,16 @@ export function getLane(): Lane {
   return lane;
 }
 
+/** Subscribe to roll and phase changes outside the render loop. */
+export function subscribeLane(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function useLane(): Lane {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    getLane,
-    getLane,
-  );
+  return useSyncExternalStore(subscribeLane, getLane, getLane);
 }
 
 /** The aim's sweep, radians, at `now`: a slow swing either side. */

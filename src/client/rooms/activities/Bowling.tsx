@@ -30,6 +30,11 @@ import {
   TROPHY_DISPLAY,
 } from "../../../game/venues/outdoors/bowlingAlley.ts";
 import { ROOMS } from "../../../game/rooms.ts";
+import {
+  playCachedSound,
+  playControlledSoundFile,
+  type SoundPlayback,
+} from "../../../audio/soundFiles.ts";
 import { playBowlRoll, playPinCrash } from "../../../audio/worldSounds.ts";
 import { useReducedMotion } from "../../motion.ts";
 import { cameraHold } from "../../world/cameraHold.ts";
@@ -39,6 +44,7 @@ import {
   getLane,
   leaveLane,
   settle,
+  subscribeLane,
   useLane,
 } from "./bowling/session.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
@@ -429,20 +435,58 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
   const ball = useRef<THREE.Mesh>(null);
   const arrow = useRef<THREE.Group>(null);
   const spin = useRef(0);
-  // which roll the sounds have played for: its rumble, then its crash
-  const heard = useRef<{ roll: Roll | null; crashed: boolean }>({
-    roll: null,
-    crashed: false,
-  });
+  // The rolling recording ends when the ball reaches the pins or play stops.
+  const heard = useRef<{
+    roll: Roll | null;
+    crashed: boolean;
+    playback?: SoundPlayback;
+  }>({ roll: null, crashed: false });
 
-  // walking out ends the game and hands the camera back
-  useEffect(
-    () => () => {
+  // Start playback on a committed roll. Leaving clears both the lane and audio.
+  useEffect(() => {
+    const h = heard.current;
+    const sync = () => {
+      const { roll: r, sweepAt } = getLane();
+      if (h.roll === r) return;
+      h.playback?.stop();
+      delete h.playback;
+      h.roll = r;
+      h.crashed = false;
+      if (!r) return;
+      // A file that decodes after contact or after leaving must stay silent.
+      const rolling = () => h.roll === r && !h.crashed;
+      void playControlledSoundFile("bowling-roll", () =>
+        rolling() ? 0.7 : 0,
+      ).then((playback) => {
+        if (!rolling()) {
+          playback?.stop();
+          return;
+        }
+        if (playback) {
+          h.playback = playback;
+          return;
+        }
+        // Keep the rumble when the recording cannot play, only for the time
+        // the current throw still has before contact.
+        const contact = r.frames.find((frame) =>
+          frame.pins.some((pin) => pin[2] > 0),
+        );
+        const remaining =
+          (contact?.t ?? 2.6) - (performance.now() - sweepAt) / 1000;
+        if (remaining >= 0.3) playBowlRoll(remaining);
+      });
+    };
+    const unsubscribe = subscribeLane(sync);
+    sync();
+    return () => {
+      unsubscribe();
+      h.roll = null;
+      h.playback?.stop();
+      delete h.playback;
       leaveLane();
       if (cameraHold.by === "bowling") cameraHold.by = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   useFrame((_, dt) => {
     const lane = getLane();
@@ -450,6 +494,7 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
     const playing = lane.phase !== "off";
     cameraHold.by = playing ? "bowling" : null;
     const r = lane.roll;
+    const h = heard.current;
     const elapsed = r ? (now - lane.sweepAt) / 1000 : 0;
     // the playback frame for now (the last one once it has all played)
     let frame: Snapshot | null = null;
@@ -457,18 +502,15 @@ function PlayLane({ geometry }: { geometry: THREE.BufferGeometry }) {
       let i = 0;
       while (i < r.frames.length - 1 && r.frames[i].t < elapsed) i++;
       frame = r.frames[i];
-      const h = heard.current;
-      if (h.roll !== r) {
-        h.roll = r;
-        h.crashed = false;
-        const pinsAt = r.frames.findIndex((f) => f.pins.some((p) => p[2] > 0));
-        playBowlRoll(pinsAt >= 0 ? r.frames[pinsAt].t : 2.6);
-      }
       let falling = false;
-      for (const p of frame.pins) if (p[2] > 0) falling = true;
+      for (const pin of frame.pins) if (pin[2] > 0) falling = true;
       if (!h.crashed && falling) {
         h.crashed = true;
-        playPinCrash(r.knocked.length);
+        h.playback?.stop();
+        delete h.playback;
+        const count = r.knocked.length;
+        if (!playCachedSound("bowling-pins", 0.32 + 0.048 * count))
+          playPinCrash(count);
       }
       if (elapsed > r.frames[r.frames.length - 1].t + 0.9) settle();
     }

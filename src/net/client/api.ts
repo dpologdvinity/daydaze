@@ -8,7 +8,7 @@ import { isRoomId, type RoomId } from "../../game/rooms.ts";
 import { loadSave, serializeSave, type SaveV1 } from "../../game/save.ts";
 import { parseFriends } from "../friends.ts";
 import { parseIdentity, type Identity } from "../identity.ts";
-import type { CityEventKind } from "../../game/city/events/cityEventKinds.ts";
+import type { CityAttendanceKind } from "../../game/city/events/cityEventKinds.ts";
 import type { CourierResult } from "../../game/city/events/courier.ts";
 import type { PrizeGame } from "../../game/economy/prizes.ts";
 import type { Job } from "../../game/economy/shifts.ts";
@@ -309,7 +309,7 @@ export function createApi({
         parseVisitOutcome(parseJson(text)),
       ),
     /** Joining a live city event: its ladder XP (Street or Fame), once per occurrence. */
-    joinCityEvent: (kind: CityEventKind, slot: number) =>
+    joinCityEvent: (kind: CityAttendanceKind, slot: number) =>
       call(
         "POST",
         "/api/progress/city-event",

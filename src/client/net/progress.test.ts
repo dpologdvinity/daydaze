@@ -58,6 +58,7 @@ if (IN_ONLINE_CHILD) {
     flushCourierSettlements,
     flushShifts,
     reportCourierFinish,
+    reportCityEvent,
     reportCourierSettle,
     reportShift,
     startCourierContract,
@@ -721,6 +722,70 @@ if (IN_ONLINE_CHILD) {
           origLocksDescriptor,
         );
       else Reflect.deleteProperty(globalThis.navigator, "locks");
+    }
+  });
+
+  test("reportCityEvent reports whether the server accepted a car meet", async () => {
+    const progress = session.progress;
+    const orig = progress.joinCityEvent;
+    const adopted: number[] = [];
+    const adopt = (server: Parameters<typeof adoptServerProgress>[1]) => {
+      adopted.push(server.xp.fame);
+    };
+    const reply = (fame: number): ApiResult<VisitOutcome> => ({
+      ok: true,
+      value: {
+        xp: { street: 0, fame, hustle: 0 },
+        title: null,
+        dailyXpLeft: 4980,
+        rev: 1,
+        ladder: "fame",
+        gained: 20,
+      },
+    });
+    try {
+      // signed out: nothing to send
+      setAccount(null);
+      assert.equal(
+        await reportCityEvent({ kind: "car-meet", slot: 4 }, adopt),
+        false,
+      );
+      // accepted: the reply is adopted
+      setAccount(runner, true);
+      let sent: [string, number] | null = null;
+      progress.joinCityEvent = async (kind, slot) => {
+        sent = [kind, slot];
+        return reply(27);
+      };
+      assert.equal(
+        await reportCityEvent({ kind: "car-meet", slot: 4 }, adopt),
+        true,
+      );
+      assert.deepEqual(sent, ["car-meet", 4]);
+      assert.deepEqual(adopted, [27]);
+      // refused: nothing adopted, the caller can retry
+      progress.joinCityEvent = async () => ({
+        ok: false,
+        status: 0,
+        error: "network",
+      });
+      assert.equal(
+        await reportCityEvent({ kind: "car-meet", slot: 4 }, adopt),
+        false,
+      );
+      // the player switched account while the call was in flight
+      progress.joinCityEvent = async () => {
+        setAccount(guest, true);
+        return reply(29);
+      };
+      setAccount(runner, true);
+      assert.equal(
+        await reportCityEvent({ kind: "car-meet", slot: 4 }, adopt),
+        false,
+      );
+      assert.deepEqual(adopted, [27]);
+    } finally {
+      progress.joinCityEvent = orig;
     }
   });
 }

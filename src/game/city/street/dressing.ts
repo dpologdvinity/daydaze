@@ -39,6 +39,7 @@ import { boardwalkFurniture } from "../buildings/boardwalk.ts";
 import { detailBuilding } from "../detail.ts";
 import { GAS_STATIONS } from "../traffic/gasStations.ts";
 import { YARD_CARS, YARD_FURNITURE } from "../buildings/yards.ts";
+import { PLAZA_FURNITURE } from "../events/littleManilaPlaza.ts";
 import { DISTRICT_NAMES } from "../districtNames.ts";
 import type { Placed, Buckets, Front } from "./dressingTypes.ts";
 import { typedKeys } from "../../core/typed.ts";
@@ -1100,6 +1101,7 @@ export const FURNITURE: readonly FurnitureSpot[] = [
     scale: 1,
   })),
   ...YARD_FURNITURE,
+  ...PLAZA_FURNITURE,
   // Set the arches back in the plaza, clear of its sidewalk and the
   // landmarks' projecting steps. Boxes frame each passage at ground level.
   { kind: "ivy-arch", x: -30, z: 42, yaw: Math.PI / 2, scale: 0.5 },

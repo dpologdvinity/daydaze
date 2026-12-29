@@ -366,6 +366,72 @@ test("street notes go out while connected and come in as street events", async (
   assert.deepEqual(seen, [`${other.id}:{}`]);
 });
 
+test("fashion show walk, vote, tally and verdict messages flow through OnlineSession", async () => {
+  const { session, socket } = await joined();
+  const events: string[] = [];
+  session.on("walk", ({ id, on, walk }) =>
+    events.push(`walk:${id}:${on}:${walk}`),
+  );
+  session.on("tally", ({ id, walk, voters, slay, cute }) =>
+    events.push(`tally:${id}:${walk}:${voters}:${slay ?? "-"}:${cute ?? "-"}`),
+  );
+  session.on("verdict", ({ id, walk, slay, cute, voters }) =>
+    events.push(`verdict:${id}:${walk}:${slay}:${cute}:${voters}`),
+  );
+  socket.sent.length = 0;
+
+  assert.equal(session.sendWalk(true), true);
+  assert.equal(session.sendVote(other.id, 1, "slay"), true);
+  assert.equal(session.sendVote(other.id, 1, "cute"), true);
+  assert.equal(session.sendVote("", 1, "slay"), false);
+  assert.equal(session.sendWalk(false), true);
+  assert.deepEqual(sentBy(socket), [
+    { type: "walk", on: true },
+    { type: "vote", id: other.id, walk: 1, mark: "slay" },
+    { type: "vote", id: other.id, walk: 1, mark: "cute" },
+    { type: "walk", on: false },
+  ]);
+
+  serve(socket, {
+    type: "walk",
+    roomId: "catwalk",
+    id: other.id,
+    on: true,
+    walk: 2,
+  });
+  serve(socket, {
+    type: "tally",
+    roomId: "catwalk",
+    id: other.id,
+    walk: 2,
+    voters: 1,
+  });
+  serve(socket, {
+    type: "tally",
+    roomId: "catwalk",
+    id: other.id,
+    walk: 2,
+    voters: 3,
+    slay: 1,
+    cute: 1,
+  });
+  serve(socket, {
+    type: "verdict",
+    roomId: "catwalk",
+    id: other.id,
+    walk: 2,
+    slay: 2,
+    cute: 1,
+    voters: 3,
+  });
+  assert.deepEqual(events, [
+    `walk:${other.id}:true:2`,
+    `tally:${other.id}:2:1:-:-`,
+    `tally:${other.id}:2:3:1:1`,
+    `verdict:${other.id}:2:2:1:3`,
+  ]);
+});
+
 test("leaving closes the socket and forgets everyone", async () => {
   const { session, socket } = await joined();
   serve(socket, snapshot([entity(0)]));

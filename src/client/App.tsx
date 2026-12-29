@@ -213,7 +213,12 @@ import {
   type ArrangementOutcome,
 } from "../game/hobbies/gardenBouquets.ts";
 import { restoreFurniture } from "../game/hobbies/restoration.ts";
-import { meetAt, recordCarMeet } from "../game/city/traffic/carMeets.ts";
+import {
+  canAttendMeet,
+  confirmCarMeet,
+  meetAt,
+  recordCarMeet,
+} from "../game/city/traffic/carMeets.ts";
 import { wallSeconds } from "../game/core/clock.ts";
 import { gardenDesk } from "./rooms/activities/garden/gardenSession.ts";
 import { pouchDesk } from "./inventory/pouchDesk.ts";
@@ -601,8 +606,8 @@ export function App() {
   useEffect(() => {
     if (treatmentCount === heardTreatment.current) return;
     heardTreatment.current = treatmentCount;
-    // The reducer can run more than once. Play once after the treatment commits.
-    if (!saveReplaced.current) void playSoundFile("hospital-treatment", 0.65);
+    // The save effect runs first. A failed or superseded write stays silent.
+    if (savePersisted.current) void playSoundFile("hospital-treatment", 0.65);
   }, [treatmentCount]);
   const previousCoins = useRef(save.coins);
   const previousCourier = useRef(save.courier.run);
@@ -1948,22 +1953,44 @@ export function App() {
               <CarMeetPanel
                 car={save.car}
                 journal={save.carMeets}
-                guest={me?.isGuest !== false}
-                onJoin={() =>
-                  setSave((s) =>
+                onJoin={async (slot) => {
+                  const meet = meetAt(wallSeconds() * 1000);
+                  const position: [number, number] = [
+                    playerSpot.x,
+                    playerSpot.z,
+                  ];
+                  const inVehicle = !!driving.session || !!driving.passenger;
+                  if (
+                    meet.slot !== slot ||
                     account.get().me?.id !== me?.id ||
-                    (account.get().me?.isGuest === false &&
-                      !account.get().cloudReady)
-                      ? s
-                      : (recordCarMeet(
-                          s,
-                          meetAt(wallSeconds() * 1000),
-                          [playerSpot.x, playerSpot.z],
-                          !!driving.session || !!driving.passenger,
-                          account.get().me?.isGuest !== false,
-                        ) ?? s),
+                    !canAttendMeet(meet, save.car, position, inVehicle)
                   )
-                }
+                    return false;
+                  const guest = me?.isGuest !== false;
+                  if (
+                    !guest &&
+                    !(await reportCityEvent(
+                      { kind: "car-meet", slot },
+                      adoptProgress,
+                    ))
+                  )
+                    return false;
+                  setSave((current) =>
+                    account.get().me?.id === me?.id &&
+                    sameSaveIdentity(current, save)
+                      ? guest
+                        ? (recordCarMeet(
+                            current,
+                            meet,
+                            position,
+                            inVehicle,
+                            true,
+                          ) ?? current)
+                        : confirmCarMeet(current, slot)
+                      : current,
+                  );
+                  return true;
+                }}
               />
             )}
             <CityEventPopup
@@ -2171,11 +2198,13 @@ export function App() {
         {here.room === "thrift-temple" && (
           <LazyPanel>
             <RestorationPanel
-              project={save.restoration}
+              projects={save}
               coins={save.coins}
               atShop
-              onAction={(action) =>
-                setSave((s) => restoreFurniture(s, action) ?? s)
+              onAction={(project, action) =>
+                setSave(
+                  (s) => restoreFurniture(s, action, Date.now(), project) ?? s,
+                )
               }
             />
             <FurnitureShelf
@@ -2214,13 +2243,13 @@ export function App() {
               }
             />
             <RestorationPanel
-              project={save.restoration}
+              projects={save}
               coins={save.coins}
               atShop={false}
-              onAction={(action) => {
+              onAction={(project, action) => {
                 const { signupPending } = account.get();
                 setSave((s) => {
-                  const next = restoreFurniture(s, action);
+                  const next = restoreFurniture(s, action, Date.now(), project);
                   return next ? payHobbyMilestones(next, signupPending) : s;
                 });
               }}

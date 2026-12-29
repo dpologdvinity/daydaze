@@ -85,6 +85,17 @@ export const MAX_GAME_DATA = 200;
  * (src/game/city/traffic/streetNote.ts), which the game layer validates.
  */
 export type StreetMessage = { type: "street"; data: string };
+/** A positive-only fashion show vote mark. */
+export type VoteMark = "slay" | "cute";
+/** Announces opening or closing a runway walk in the current room copy. */
+export type WalkMessage = { type: "walk"; on: boolean };
+/** Casts one positive vote for an open walk's walker. */
+export type VoteMessage = {
+  type: "vote";
+  id: string;
+  walk: number;
+  mark: VoteMark;
+};
 export type ClientMessage =
   | JoinRoomMessage
   | LeaveRoomMessage
@@ -93,6 +104,8 @@ export type ClientMessage =
   | EmoteMessage
   | GameMessage
   | StreetMessage
+  | WalkMessage
+  | VoteMessage
   | HomeMessage
   | UseMessage;
 export type RoomSnapshotMessage = {
@@ -122,6 +135,35 @@ export type GameRelay = {
   data: string;
 };
 export type StreetBroadcast = StreetMessage & { roomId: string; id: string };
+/** Broadcast when a visible player opens or closes a runway walk. */
+export type WalkBroadcast = {
+  type: "walk";
+  roomId: string;
+  id: string;
+  on: boolean;
+  walk: number;
+};
+/** Running aggregate counts for an open walk; `slay` and `cute` are omitted
+ * when fewer than two eligible voters exist so a sole voter stays private. */
+export type TallyBroadcast = {
+  type: "tally";
+  roomId: string;
+  id: string;
+  walk: number;
+  voters: number;
+  slay?: number;
+  cute?: number;
+};
+/** Final vote verdict sent when a runway walk closes. */
+export type VerdictMessage = {
+  type: "verdict";
+  roomId: string;
+  id: string;
+  walk: number;
+  slay: number;
+  cute: number;
+  voters: number;
+};
 export type RoomOccupancyMessage = {
   type: "occupancy";
   roomId: string;
@@ -152,6 +194,9 @@ export type ServerMessage =
   | EmoteBroadcast
   | GameRelay
   | StreetBroadcast
+  | WalkBroadcast
+  | TallyBroadcast
+  | VerdictMessage
   | RoomOccupancyMessage
   | ProfileMessage;
 
@@ -176,6 +221,20 @@ function text(value: unknown, max: number): value is string {
 export function isNetworkId(value: unknown): value is string {
   return text(value, 32);
 }
+function isWalkNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+function isCount(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= MAX_ROOM_ENTITIES
+  );
+}
+function isVoteMark(value: unknown): value is VoteMark {
+  return value === "slay" || value === "cute";
+}
 function coordinate(value: unknown): value is number {
   return (
     typeof value === "number" &&
@@ -196,7 +255,7 @@ export const MAX_MAKEUP_CODE = 112;
  * `<slot>#rrggbb:#rrggbb` entries separated by commas (285 chars total). */
 const MAX_JEWELRY_CODE = 352;
 /** Longest `face` code: 12 preset and slider digits, `~` and 20 fine letters,
- * then two `|#rrggbb` iris colors is 49. */
+ * a `^` pattern index (3), then two `|#rrggbb` iris colors is 52. */
 const MAX_FACE_CODE = 64;
 /** A plain object with at most 24 string entries, keys up to 32 characters,
  * and values up to 48 (makeup up to 64, jewelry up to 352). */
@@ -349,6 +408,16 @@ export function decodeClientMessage(raw: unknown): ClientMessage | null {
         return text(value.data, MAX_GAME_DATA)
           ? { type: "street", data: value.data }
           : null;
+      case "walk":
+        return typeof value.on === "boolean"
+          ? { type: "walk", on: value.on }
+          : null;
+      case "vote": {
+        const { id, walk, mark } = value;
+        return isNetworkId(id) && isWalkNumber(walk) && isVoteMark(mark)
+          ? { type: "vote", id, walk, mark }
+          : null;
+      }
       case "home": {
         const home = homeShape(value.home);
         return home ? { type: "home", home } : null;
@@ -425,6 +494,35 @@ export function decodeServerMessage(raw: unknown): ServerMessage | null {
         const { id, data } = value;
         return isNetworkId(id) && text(data, MAX_GAME_DATA)
           ? { type: "street", roomId, id, data }
+          : null;
+      }
+      case "walk": {
+        const { id, on, walk } = value;
+        return isNetworkId(id) && typeof on === "boolean" && isWalkNumber(walk)
+          ? { type: "walk", roomId, id, on, walk }
+          : null;
+      }
+      case "tally": {
+        const { id, walk, voters, slay, cute } = value;
+        if (!isNetworkId(id) || !isWalkNumber(walk) || !isCount(voters))
+          return null;
+        if (voters < 2)
+          return slay === undefined && cute === undefined
+            ? { type: "tally", roomId, id, walk, voters }
+            : null;
+        return isCount(slay) && isCount(cute) && slay + cute <= voters
+          ? { type: "tally", roomId, id, walk, voters, slay, cute }
+          : null;
+      }
+      case "verdict": {
+        const { id, walk, slay, cute, voters } = value;
+        return isNetworkId(id) &&
+          isWalkNumber(walk) &&
+          isCount(slay) &&
+          isCount(cute) &&
+          isCount(voters) &&
+          slay + cute <= voters
+          ? { type: "verdict", roomId, id, walk, slay, cute, voters }
           : null;
       }
       case "home": {

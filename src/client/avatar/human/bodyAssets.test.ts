@@ -76,7 +76,7 @@ test("new eye and lip presets deform both bodies at both detail levels", () => {
 });
 
 // Every wardrobe garment ships for both builds at both detail levels, and
-// each body carries the tuck key that sinks the skin under it.
+// each body carries the cover key that masks the skin under it.
 test("every garment ships fitted to both bodies, with its tuck key", () => {
   for (const m of ["", "-m"]) {
     for (const lo of ["", "-lo"]) {
@@ -91,12 +91,14 @@ test("every garment ships fitted to both bodies, with its tuck key", () => {
       const keys = new Set(
         json.meshes.flatMap((mesh) => mesh.extras?.targetNames ?? []),
       );
-      for (const { id } of SHOES) {
-        assert.ok(
-          keys.has(`tuck_${id}`) || keys.has(`cover_${id}`),
-          `body${m}${lo}: tuck_${id}`,
-        );
-      }
+      // masks only: a tuck_ key would move the skin (#1182)
+      assert.deepEqual(
+        [...keys].filter((key) => key.startsWith("tuck_")),
+        [],
+        `body${m}${lo}`,
+      );
+      for (const { id } of SHOES)
+        assert.ok(keys.has(`cover_${id}`), `body${m}${lo}: cover_${id}`);
       for (const g of GARMENTS) {
         const { model, tuck } = garmentAsset(g.slot, g.id);
         const file = `${model}${m}${lo}.glb`;
@@ -108,7 +110,7 @@ test("every garment ships fitted to both bodies, with its tuck key", () => {
         );
         if (tuck)
           assert.ok(
-            keys.has(tuck) || keys.has(tuck.replace(/^tuck_/, "cover_")),
+            keys.has(tuck.replace(/^tuck_/, "cover_")),
             `body${m}${lo}: ${tuck}`,
           );
       }
