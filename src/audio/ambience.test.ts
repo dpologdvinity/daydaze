@@ -131,6 +131,9 @@ test("rooms preload only the one-shots they use", () => {
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
   ]);
   const chores = ["farm-plant", "farm-water", "farm-harvest"] as const;
   for (const id of chores)
@@ -202,6 +205,9 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     ...footstepsFor("apartment"),
     ...ROOM_DOOR_SOUND_IDS,
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
   ]);
   assert.deepEqual(soundsFor("apartment", "adult"), [
     ...footstepsFor("apartment"),
@@ -213,6 +219,9 @@ test("only the adult tier preloads the Green Haze sound files, wherever the pouc
     "strain-puff",
     "strain-wrapper",
     ...APARTMENT_SOUND_IDS,
+    "pet-dog",
+    "pet-cat-meow",
+    "pet-cat-purr",
     "farm-plant",
     "farm-water",
     "farm-harvest",
