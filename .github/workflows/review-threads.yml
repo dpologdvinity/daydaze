@@ -4,6 +4,17 @@
 # status flips green shortly after threads are resolved. This status is not in
 # main's required checks, so it surfaces red in `gh pr checks` without
 # deadlocking auto-merge.
+#
+# The merge rule itself is the repository ruleset "Resolve review threads before
+# merge"; this status is the early, visible signal. automerge.yml also waits for
+# every thread to be resolved before it arms auto-merge.
+# Required check: no (see above). Concurrency: one sweep at a time, never cancelled
+# (each sweep covers every open PR, so a skipped event loses nothing).
+# Permissions: `statuses: write` to post `review-threads/<pr>` statuses and
+# `pull-requests: read` for the GraphQL reads; GITHUB_TOKEN only, no other secrets.
+# Safety: pull_request_target and workflow_run run main's copy of this file and no
+# step checks out or runs PR code. Related: review-thread-events.yml (signal for fork
+# PRs), docs/agents/README.md ("First ten minutes of a PR").
 name: Review threads
 on:
   pull_request_target:
@@ -14,6 +25,7 @@ on:
   workflow_run:
     workflows: [Review thread events]
     types: [completed]
+  # the backstop: thread resolution fires no trigger used here, so poll every 15 minutes
   schedule:
     - cron: "11,26,41,56 * * * *"
   workflow_dispatch:
@@ -34,7 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          # Every run sweeps all PRs: a replaced pending run loses no events.
+          # Every run sweeps all PRs: a replaced pending run loses no events. Left
+          # empty on purpose; setting a number would limit a run to that one PR (the
+          # single-PR branch below is currently unused).
           PR_NUMBER: ""
         run: |
           set -euo pipefail
@@ -42,6 +56,8 @@ jobs:
           owner="${GH_REPO%/*}"
           name="${GH_REPO#*/}"
 
+          # Exact unresolved count for a PR with more than 100 threads (the sweep reads
+          # only the first page and flags hasNextPage)
           count_unresolved_paginated() {
             local pr="$1"
             local query
@@ -64,6 +80,8 @@ jobs:
               jq -s '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length'
           }
 
+          # jq program shared by both queries; it also reads the status this workflow
+          # already posted on the PR's current head so unchanged results are not re-posted.
           # Emit tab-separated fields per PR:
           #   number, headRefOid, hasNextPage, unresolvedCount, currentState, currentDescription
           jq_filter=$(cat <<'EOF'
@@ -158,6 +176,7 @@ jobs:
 
           [ -n "$rows" ] || { echo "No matching pull requests."; exit 0; }
 
+          # post one status per PR, only when the state or text changed
           while IFS=$'\t' read -r pr sha has_more unresolved cur_state cur_desc; do
             [ -n "$pr" ] || continue
             if [ "$has_more" = true ]; then
