@@ -1,6 +1,9 @@
 // Pool volleyball in the Water Park's wave pool: a low net strung across the
 // water, and the beach court's rally (city/VolleyCourt.tsx) played waist-deep
-// across it, with splashes instead of sand.
+// across it, with splashes instead of sand. The rally, scoring and prize are
+// the shared `VolleyCourt`/`VolleyGame`; this file only supplies the pool's
+// court geometry and the net. The panel is `./PoolVolleyPanel.tsx`. Used by
+// `../WaterPark.tsx`.
 
 import * as THREE from "three";
 import { POOL } from "../../../../game/venues/water/waterPark.ts";
@@ -11,8 +14,11 @@ import {
 import type { Player } from "../../../world/PlayerController.tsx";
 import { POOL_CENTER } from "./Pool.tsx";
 
-/** The pool court: the net runs across the pool's width (along z), so the
- * long sides face east and west; the player's side is the west half. */
+/** The pool court (meters): the net runs along z, across the pool's short
+ * 8 m dimension, so each side is a 6.5 m-deep half to the east or west; the
+ * player's side is the west half. `half` and `depth` are the court's half
+ * extents along and across the net (inset from the coping), `net` its height
+ * above the water. */
 export const POOL_COURT: CourtSpot = {
   court: {
     half: (POOL.z1 - POOL.z0) / 2 - 0.4,
@@ -27,6 +33,8 @@ export const POOL_COURT: CourtSpot = {
   shot: { back: 2.4, up: 4.4 },
 };
 
+// Net length: the pool's z extent plus 0.2 m each end, so the posts stand on
+// the coping.
 const NET_W = POOL.z1 - POOL.z0 + 0.4;
 const { net } = POOL_COURT.court;
 

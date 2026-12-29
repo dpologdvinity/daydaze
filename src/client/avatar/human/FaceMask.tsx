@@ -1,5 +1,6 @@
 // Wearable CC0 medical face mask fitted in Blender (art/doll/blender/face_mask.py)
 // as face-mask.glb / face-mask-m.glb, re-bound rigidly to the doll's head bone.
+// Mounted by `HumanDoll.tsx` while the mask is worn; hidden on far dolls.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -9,11 +10,13 @@ import { isSkinnedMesh } from "../../world/guards.ts";
 
 const MODELS = "/models/doll";
 
+/** The mask model for a doll's model suffix ("" or "-m"). */
 export function faceMaskUrl(suffix: string): string {
   return `${MODELS}/face-mask${suffix}.glb`;
 }
 
-/** Renders the fitted medical face mask bound to `bones` when worn. */
+/** Renders the fitted medical face mask, its meshes cloned and bound to the
+ * doll's own `bones` (by name), and hidden while `far.current` is true. */
 export function FaceMask({
   suffix,
   bones,

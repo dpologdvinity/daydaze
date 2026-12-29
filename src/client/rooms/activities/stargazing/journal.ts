@@ -1,4 +1,8 @@
-// Device-local sky journal, keyed by the current player's stable save profile.
+// Device-local sky journal, part of `activities/stargazing`: which of the
+// `SKY_TARGETS` the current player has recorded, kept in localStorage under a
+// key derived from her stable profile. Read by `SkyPanel.tsx` (the UI) and
+// `StarChart.tsx` (the apartment reward). Everything read from storage is
+// validated (`cleanSkyJournal`, `cleanProfileId`) because it is untrusted.
 import { account } from "../../../net/account.ts";
 import { cleanProfileId, SAVE_KEY } from "../../../../game/save.ts";
 import {
@@ -9,6 +13,12 @@ import {
   type SkyTarget,
 } from "../../../../game/events/stargazing.ts";
 
+/**
+ * The storage key prefix for the current player: `daydaze-sky-v1:account:<id>`
+ * for a signed-in account, `daydaze-sky-v1:<profileId>` from the local save's
+ * validated `profileId`, else the shared `daydaze-sky-v1:guest` (also the
+ * fallback when storage is unreadable).
+ */
 export function skyProfileKey(): string {
   const me = account.get().me;
   if (me && !me.isGuest) return `daydaze-sky-v1:account:${me.id}`;
@@ -24,6 +34,12 @@ export function skyProfileKey(): string {
   return "daydaze-sky-v1:guest";
 }
 
+/**
+ * The recorded targets for `key`: the union of the legacy array stored at
+ * `key` itself and one-flag-per-target entries at `key:<id>` (the current
+ * format), de-duplicated and cleaned. An unreadable or corrupt store reads as
+ * empty.
+ */
 export function readSkyJournal(key = skyProfileKey()): SkyTarget[] {
   try {
     const legacy = cleanSkyJournal(
@@ -42,6 +58,15 @@ export function readSkyJournal(key = skyProfileKey()): SkyTarget[] {
   }
 }
 
+/**
+ * Record a sighting of `target` at `moment` for the profile `key`. Returns the
+ * journal to show and whether it is safely stored. Refuses (`saved: false`,
+ * fresh journal) when the profile changed since `key` was taken. Merges in
+ * what other tabs wrote before judging. A target that is already recorded
+ * is reported `saved: true` with nothing written; so is one the rules reject
+ * as not visible at `moment` (the panel checks visibility first). A failed
+ * write (storage disabled or full) is `saved: false`.
+ */
 export function keepSkySighting(
   local: SkyTarget[],
   target: SkyTarget,

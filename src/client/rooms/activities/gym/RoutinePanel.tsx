@@ -13,6 +13,7 @@ import type { RoutineSession } from "../../shared/routineSession.ts";
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { floor } from "./session.ts";
 
+/** What the call line says for each mark. */
 const MARK: Record<Mark, string> = {
   stuck: "Stuck it!",
   near: "Close",
@@ -66,12 +67,15 @@ export function RoutineCard({
       </Panel>
     );
   const t = routineTime(now);
+  // the next cue is the first unmarked element not yet 0.25 s (the "near"
+  // window) behind the clock
   const next = program.findIndex(
     (e, i) => s.routine.marks[i] === null && e.at + 0.25 > t,
   );
   const el = next >= 0 ? program[next] : null;
   // the ring closes from 1 to 0 as the cue arrives
   const ring = el ? Math.max(0, Math.min(1, (el.at - t) / LEAD)) : 0;
+  // the most recently marked element, for the call line
   const lastIndex = s.routine.marks.reduce((at, m, i) => (m ? i : at), -1);
   const lastMark = lastIndex >= 0 ? s.routine.marks[lastIndex] : null;
   return (

@@ -1,5 +1,8 @@
 // The hook that syncs a signed-in player's save with their account: pull on
-// start, then push changes after a short delay.
+// start, then push changes after a short delay. Mounted once by the app shell.
+// The merge rules (what the server's copy wins, what local edits survive) live
+// in `src/net/client/saveSync.ts` and `src/game/progression/`; this file wires
+// them to React state, timers and the session.
 import { RESTORATION_PROJECTS } from "../../game/hobbies/restoration.ts";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
@@ -28,21 +31,27 @@ import {
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
 
-/** Seconds between tries when the account's save won't load. */
+/** Milliseconds (15 s) between tries when the account's save won't load, and
+ * between sweeps that re-upload progress the server has not confirmed yet. */
 const RETRY_MS = 15_000;
 
-/**
- * Signed in, the account's save comes down first (on start-up and after a
- * login) and replaces the local one; only then does each change go up, a
- * few seconds later, and at once when the page is hidden, and the server's
- * XP and title in its reply replace ours. Guests' saves stay local.
- */
 /** True when `current` holds a photography assignment the account has not confirmed. */
 function photosBehind(confirmed: SaveV1, current: SaveV1): boolean {
   const known = confirmed.photoAssignments ?? [];
   return mergePhotoAssignments(known, current.photoAssignments ?? []) !== known;
 }
 
+/**
+ * Signed in, the account's save comes down first (on start-up and after a
+ * login) and is merged with the local one (local edits made while it loaded
+ * are kept); only then does each change go up, 4 seconds after the last
+ * one, and at once on `pagehide`. The server's XP and title in its reply
+ * replace ours. Guests' saves stay local.
+ *
+ * `save` is the live save, `onSave` updates it (functional form allowed),
+ * and `onProgress` adopts the server-owned progression from a reply. Replies
+ * for an account other than the current one are dropped (`accept`).
+ */
 export function useCloudSave(
   save: SaveV1,
   onSave: (next: SaveV1 | ((current: SaveV1) => SaveV1)) => void,

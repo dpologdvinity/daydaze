@@ -8,6 +8,7 @@ import { RUN_SECONDS } from "../../../../game/minigames/skate.ts";
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { bail, dropIn, runTime, skate, trick } from "./session.ts";
 
+/** The call line's word for each trick grade (a bail has its own line). */
 const GRADE: Record<string, string> = {
   perfect: "Perfect",
   good: "Clean",
@@ -41,6 +42,7 @@ export function SkatePanel(): JSX.Element {
       </Panel>
     );
 
+  // whole seconds left, rounded up
   const left = Math.max(0, Math.ceil(RUN_SECONDS - runTime(now)));
   const last = s.run.last;
   return (

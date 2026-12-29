@@ -1,9 +1,10 @@
-// The stargazing night's sky (src/game/starfield.ts): a dome of small points
+// The stargazing night's sky (`src/game/core/starfield.ts`): a dome of small points
 // far behind everything, so the buildings and the deck cover them and none
 // float in the room. Many tiny stars of varied size and warmth that twinkle
 // gently (still under reduced motion), a faint Milky Way band, and now and
 // then a shooting star with a short trail. Two draw calls; nothing allocates
-// in useFrame.
+// in useFrame. Used by the stargazing rooms (`./stargazing/`) and any night
+// scene that wants a real sky.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -13,13 +14,19 @@ import { useReducedMotion } from "../../motion.ts";
 
 /** How far out the dome sits: past every building, inside the sky sphere. */
 const DEFAULT_RADIUS = 380;
+/** Points in a shooting star's trail (head plus fading tail). */
 const TRAIL = 8;
 
+// Star color anchors: cool blue-white, pure white and warm gold; a star's
+// warmth (0..1) blends across them.
 const COOL = new THREE.Color("#a9c4ff");
 const WHITE = new THREE.Color("#ffffff");
 const WARM = new THREE.Color("#ffd9a0");
 
-/** Round, soft-edged points of per-star size, brightness and twinkle phase. */
+/** Round, soft-edged points of per-star size, brightness and twinkle phase.
+ * `px` is the renderer's pixel ratio (so points keep their on-screen size);
+ * `twinkle` turns the brightness shimmer on (off under reduced motion). Time
+ * comes from the `uTime` uniform. */
 function starMaterial(px: number, twinkle: boolean): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -62,11 +69,14 @@ function starColor(warmth: number, bright: number, out: THREE.Color) {
   return out.multiplyScalar(bright * 2.4);
 }
 
+/** A float buffer attribute of `size` components per vertex. */
 function attribute(array: Float32Array, size: number) {
   return new THREE.BufferAttribute(array, size);
 }
 
-/** The stargazing night's dome of stars, with its Milky Way and shooting stars. */
+/** The stargazing night's dome of stars, with its Milky Way and shooting stars.
+ * `low` uses fewer stars; `radius` is the dome's distance (default 380 m);
+ * `floor` is the lowest star elevation as a sine (see `starField`). */
 export function StarDome({
   low,
   radius = DEFAULT_RADIUS,
@@ -115,6 +125,7 @@ export function StarDome({
   const skyMat = useMemo(() => starMaterial(px, !calm), [px, calm]);
   const trailMat = useMemo(() => starMaterial(px, false), [px]);
   const streak = useRef<THREE.Points>(null);
+  // scratch for one trail point (reused so useFrame allocates nothing)
   const out = useMemo<[number, number, number]>(() => [0, 0, 0], []);
   useEffect(
     () => () => {
@@ -131,6 +142,8 @@ export function StarDome({
     const s = streak.current;
     if (!s) return;
     // reduced motion: no streaks, they are the one fast thing in the sky
+    // each trail point is the head's position 25 ms further back; points
+    // not streaking are parked below the horizon
     const pos = trail.getAttribute("position");
     let shown = false;
     if (!calm)

@@ -8,6 +8,7 @@ import { DEPTH, NERVE, runScore } from "../../../../game/events/hauntedRun.ts";
 import { useNow } from "../../shared/useNow.ts";
 import { escape, leave, pick, start, tick } from "./escapeSession.ts";
 
+/** The door buttons' labels, indexed by door number (0 left, 1 ahead, 2 right). */
 const DOORS = ["Left door", "Door ahead", "Right door"] as const;
 
 /** Find the way out of the haunted house: three doors a room, one goes on. */

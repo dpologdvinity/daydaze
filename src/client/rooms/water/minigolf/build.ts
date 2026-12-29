@@ -3,8 +3,11 @@
 // windmill between the first two greens (its blades turn in MiniGolf.tsx),
 // a scorecard post by the hut, lamp poles with warm bulbs, the hut's
 // "play free" board and a little boardwalk of planks along the front. The
-// gnome and rubber ducks are models placed by MiniGolf.tsx. Built once in
-// `useMemo`.
+// gnome and rubber ducks are models placed by ../MiniGolf.tsx, which also
+// builds this once in `useMemo` and disposes it. Positions come from
+// `src/game/venues/water/lagoonLinks.ts` (hole space has the tee at the origin
+// and the cup toward -z, north) and the hole data in
+// `src/game/minigames/minigolf.ts`.
 
 import * as THREE from "three";
 import {
@@ -27,6 +30,7 @@ import {
 } from "../../shops/food/real/kit.ts";
 import { hdr } from "../../shared/materials.ts";
 
+// Emissive warm yellow for the lamp bulbs.
 const WARM = hdr("#ffd27a", 2.4);
 
 /** The windmill's hub, where the blades are hung: x, y, z. */
@@ -58,7 +62,9 @@ function parSign(i: number) {
   });
 }
 
-/** The hut's board: hand-lettered, as on every shore course. */
+/** The hut's board: hand-lettered, as on every shore course. It promises a
+ * free game for a hole in one on the lighthouse hole; the rules (`settle`
+ * in ./session.ts) do not grant one, so it is flavor text only. */
 function freeBoard() {
   return sign("links-free", 256, 176, (ctx, w, h) => {
     ctx.fillStyle = "#f6f0e0";
@@ -72,8 +78,8 @@ function freeBoard() {
     ctx.fillText("Sink the lighthouse", w / 2, 62);
     ctx.fillText("hole in one", w / 2, 104);
     ctx.fillStyle = "#1f8a8a";
-    ctx.font = `bold 40px ${HAND}`;
-    ctx.fillText("1 FREE GAME!", w / 2, 150);
+    ctx.font = `bold 36px ${HAND}`;
+    ctx.fillText("BRAGGING RIGHTS!", w / 2, 150);
   });
 }
 
@@ -91,7 +97,7 @@ function cardLabel() {
   });
 }
 
-/** Everything the course adds. */
+/** Everything the course adds, as one merged group the caller disposes. */
 export function buildLinks(): THREE.Group {
   const kit = new Kit();
 
@@ -134,7 +140,8 @@ export function buildLinks(): THREE.Group {
   kit.box("matte", "#f6f0e0", [px, 1.2, pz - 0.04], [0.5, 0.35, 0.2]);
   kit.mat(cardLabel(), FACE, [px, 1.2, pz + 0.07], [0.46, 0.23, 1]);
 
-  // the hut's play-free board, on the course side
+  // the hut's play-free board, on the course side (rotated to face north,
+  // toward the greens)
   kit.mat(
     freeBoard(),
     FACE,

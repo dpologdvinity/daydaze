@@ -1,4 +1,7 @@
-// The private apartment grow station. It shares the pouch's live saved state.
+// The private apartment grow station's panel (adult content). It shares the
+// pouch's live saved state (`pouchDesk`); the plots and their timing rules are
+// in `src/game/home/grow.ts`. This file does not check the age tier itself:
+// the only caller, `ui/panels/ApartmentPanel.tsx`, mounts it behind `ADULT_OK`.
 import { useState } from "react";
 import { useGrowClock } from "./growClock.ts";
 import { BASE_STRAINS } from "../../../../game/effects/substances.ts";
@@ -13,6 +16,12 @@ import { pouchDesk, tendGrow } from "../../../inventory/pouchDesk.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import { doWork } from "../../shared/game3d/workClip.ts";
 
+/**
+ * One fieldset per pot: choose a seed to plant (costs coins), water a dry or
+ * wilted plant, or harvest a ready one (blocked while the pouch is full). Each
+ * action goes through `tendGrow`; its result is shown as a status note and
+ * plays the matching chore clip. `onClose` closes the panel.
+ */
 export function GrowPanel({ onClose }: { onClose: () => void }) {
   const { grow, coins, inventory, growPending } = pouchDesk.use();
   const now = useGrowClock();

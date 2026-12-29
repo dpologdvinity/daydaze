@@ -28,6 +28,12 @@ export const SURF_DOOR = {
 
 /** The shack on the east side (it holds the rental counter). */
 export const SHACK = { x0: 4.5, x1: 10, z0: 1.5, z1: 7 } as const;
+/** Number of boards on the shack's east-wall rack. */
+export const SHACK_BOARD_COUNT = 11;
+/** Room-local z of board `index` on the east-wall rack, kept clear of both end walls. */
+export function shackBoardZ(index: number): number {
+  return SHACK.z0 + 0.5 + index * 0.45;
+}
 /** The board rack (a box, room-local meters). */
 export const RACK = { x0: -9.6, x1: -6.4, z0: 3.6, z1: 4.4 } as const;
 /** The Sunset Barrel trophy stands on the rental counter's top, between the

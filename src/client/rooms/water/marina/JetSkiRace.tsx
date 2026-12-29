@@ -1,5 +1,8 @@
 // The Harbor Run in the 3D scene: drives the player's jet ski with the shared
-// fixed-step physics, runs the rivals, and pays out at the finish.
+// fixed-step physics, runs the rivals, and pays out at the finish. Rules and
+// the track are the Speedway's (`src/game/speedway/`); the player's start
+// request comes from `./JetSkiPanel.tsx` through `driving.request`, and
+// `../Marina.tsx` mounts this component.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -18,10 +21,15 @@ import type { Vec2 } from "../../../../game/core/walk.ts";
 import { driving, releaseControls } from "../../../world/driving.ts";
 import { ChaseCamera } from "../../activities/speedway/ChaseCamera.tsx";
 
-/** The course sits out past the yachts, on the water. */
+/** Where the track's local (0, 0) sits in the room (meters): out past the
+ * yachts, on the water (north, -z). */
 const ORIGIN: Vec2 = [0, -52];
+/** Height of the harbor surface; matches the Marina's `WATER_Y`. */
 const WATER_Y = -0.5;
+/** Rival skis on the grid. */
 const BOTS = 5;
+/** Hull colors: index 0 is the player's ski, the rest are the rivals' (so
+ * there must be BOTS + 1). */
 const COLORS = [
   "#ffffff",
   "#ff4fb3",
@@ -30,9 +38,11 @@ const COLORS = [
   "#b06bff",
   "#7dff6b",
 ];
+/** One buoy pair per this many centerline points. */
 const BUOY_EVERY = 3;
 
-/** A sit-down jet ski: a pointed hull, the seat and the bars. */
+/** A sit-down jet ski: an ellipsoid hull (long along +z, the nose), the seat
+ * and the bars. Hidden until a race places it. */
 function JetSki({
   color,
   ref,
@@ -58,7 +68,8 @@ function JetSki({
   );
 }
 
-/** Buoys down both sides of the course, orange and white. */
+/** Buoys down both sides of the course, orange and white (two of each in a
+ * row), set a track-width plus 0.6 m either side of the centerline. */
 function Buoys() {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const spots = useMemo(() => {
@@ -105,7 +116,8 @@ function Buoys() {
   );
 }
 
-/** Puts one craft between the last two ticks, turning the short way. */
+/** Puts one craft between the last two physics ticks `a` and `b` (blend
+ * `alpha` 0..1), turning the short way round in yaw. */
 function place(
   g: THREE.Group | null | undefined,
   a: CarState,
@@ -133,7 +145,8 @@ export function JetSkiRace() {
   const skis = useRef<(THREE.Group | null)[]>([]);
   const mine = useRef<THREE.Group | null>(null);
   const live = useRef(false);
-  // The race whose finish has been handed to the prize desk.
+  // The race whose finish has been handed to the prize desk (so it pays once).
+  // `live` gates the frame loop to the mounted lifetime of this component.
   const awarded = useRef<Session | null>(null);
   useEffect(() => {
     live.current = true;

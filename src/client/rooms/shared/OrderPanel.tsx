@@ -1,5 +1,8 @@
 // The panel shared by the order stations (espresso bar, boba bar): read the
-// ticket, build the order from the station's ingredients, hand it over.
+// ticket, build the order from the station's ingredients, hand it over. The
+// state is an `OrderSession` (`orderSession.ts`); the tickets, scoring and
+// shift rules are in `src/game/economy/orders.ts`. Pay shows from the shared
+// shift desk (`ui/state/shiftDesk.ts`) once a shift ends.
 import { useServiceStatus } from "../../city/weather/daylight.ts";
 import { Panel } from "../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -13,7 +16,10 @@ import { shiftDesk } from "../../ui/state/shiftDesk.ts";
 import type { OrderSession } from "./orderSession.ts";
 
 /** An order station's panel: read the ticket, build it from the station's
- * ingredients, hand it over. `title` names the panel's region. */
+ * ingredients, hand it over. `title` names the panel's region. While the shop
+ * is closed (`useServiceStatus`) the start button is disabled and shows why.
+ * `intro` and `startLabel` are the pre-shift text; `vessel`, `serveLabel`,
+ * `wrong`, `tipWord` and `tipsWord` retheme the wording per station. */
 export function OrderPanel({
   session,
   title,

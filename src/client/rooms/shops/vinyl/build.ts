@@ -3,8 +3,11 @@
 // collage, three long crate bins of sleeves with hand-lettered genre dividers,
 // wall racks of face-out covers lit by track spots, a counter with two decks
 // and a mixer, a glass listening booth with headphones, boxes of unpriced
-// records on the floor. Built once in `useMemo`; the platter that spins is the
-// room's own mesh.
+// records on the floor. Built once in `useMemo` by ../VinylVault.tsx; the
+// platter that spins is the room's own mesh, and the returned sleeves are drawn
+// there as one instanced mesh. Layout (bounds, crates, counter, booth) comes
+// from src/game/venues/dining/vinylVault.ts. Axes: +x east (the counter and
+// booth), +z south (the door), -z north (the back wall).
 
 import * as THREE from "three";
 import {
@@ -39,17 +42,20 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to ceiling: a basement-low painted black ceiling. */
+/** Floor to ceiling in meters: a basement-low painted black ceiling. */
 export const H = 3.2;
-/** The two decks on the counter: where the spinning platter sits. */
+/** The two decks on the counter: their x centers; the left one (5.0) holds the spinning platter. */
 export const DECK_X = [5.0, 6.5] as const;
+/** The decks' shared z, and the platter's resting height, in meters. */
 export const DECK_Z = -0.62;
 export const DECK_TOP = 1.075;
-/** Bin top and the sleeves' size. */
+/** Height in meters of a bin's top edge and the width/height of a sleeve (12 in = 0.31 m). */
 const BIN_TOP = 0.82;
 const SLEEVE = 0.31;
+/** Brass for hooks and fittings. */
 const BRASS = "#a98443";
 
 /** Sleeve colors: card stock in every dye, plus plain white and black. */
@@ -70,6 +76,7 @@ export const SLEEVE_COLORS: readonly string[] = [
   "#3d405b",
 ];
 
+/** Invented band names, one per cover (32, matching the 8 by 4 atlas). */
 const BANDS = [
   "NEON TIDE",
   "the SLOW JAMS",
@@ -104,6 +111,7 @@ const BANDS = [
   "FULL MOON FUNK",
   "Jelly Ghost",
 ];
+/** Background and motif colors for the covers, cycled per cell. */
 const FIELDS = [
   "#e63946",
   "#f1c453",
@@ -163,6 +171,7 @@ function coverAtlas() {
   });
 }
 
+/** Divider tab texts, one per atlas cell (16). */
 const GENRES = [
   "new arrivals",
   "rock",
@@ -199,6 +208,7 @@ function dividerAtlas() {
   });
 }
 
+/** Gig-flyer headline and small print, one pair per atlas cell (16; all invented events). */
 const FLY_HEADS: readonly (readonly [string, string])[] = [
   ["BASEMENT SHOW", "sat 9pm · $5 · all ages"],
   ["RECORD FAIR", "sun 11 to 4 · free entry"],
@@ -217,6 +227,7 @@ const FLY_HEADS: readonly (readonly [string, string])[] = [
   ["MIDNIGHT MOVIE", "scary and cheap"],
   ["BENEFIT SHOW", "all door to the shelter"],
 ];
+/** Flyer paper, ink and accent colors, cycled by cell. */
 const FLY_PALETTES: readonly (readonly [string, string, string])[] = [
   ["#f3ead2", "#1b1b1f", "#d9453a"],
   ["#1b1b1f", "#f3ead2", "#f1c453"],
@@ -249,8 +260,12 @@ function flyerAtlas() {
   });
 }
 
-/** One bin: a wood cabinet, a lip, and the dividers; the sleeves are returned
- * as spines for the shared instanced mesh. */
+/**
+ * One bin at `c`: a wood cabinet, a lip, a toe kick and the divider tabs.
+ * The two rows of sleeves are appended to `out` as spines for the shared
+ * instanced mesh. `tabBase` offsets which divider cells this bin uses (cells
+ * wrap modulo 16, so ranges can overlap).
+ */
 function bin(
   kit: Kit,
   rnd: () => number,
@@ -274,7 +289,7 @@ function bin(
       [1.0, 0.1, 0.04],
     );
   kit.mat(wood, BOX, [c.x, BIN_TOP + 0.03, cz], [0.04, 0.08, len]);
-  // painted toe kick and a price-sticker strip along the front edge
+  // a painted toe kick (a dark plinth)
   kit.box("matte", "#1d1b19", [c.x, 0.05, cz], [1.04, 0.1, len + 0.04]);
   for (const dx of [-0.22, 0.22]) {
     const run = fillRow(
@@ -310,7 +325,7 @@ function bin(
   }
 }
 
-/** Headphones on a hook: a band and two cups, hung from `at`. */
+/** Headphones on a hook: a band and two cups, hung at (x, y, z); the hook sits just above. */
 function headphones(kit: Kit, x: number, y: number, z: number) {
   kit.piece(
     "matte",
@@ -328,7 +343,11 @@ function headphones(kit: Kit, x: number, y: number, z: number) {
   kit.box("metal", BRASS, [x, y + 0.1, z - 0.02], [0.02, 0.05, 0.02]);
 }
 
-/** Everything in the shop, and the sleeves in its bins. */
+/**
+ * Everything in the shop as one merged group (no ceiling; see
+ * `ceilingMaterial`), and the spines of the sleeves in its bins for the room
+ * to draw as one instanced mesh. The caller owns and disposes both.
+ */
 export function buildVinyl(): { group: THREE.Group; sleeves: Spine[] } {
   const kit = new Kit();
   const rnd = seeded(7733);
@@ -564,7 +583,8 @@ export function buildVinyl(): { group: THREE.Group; sleeves: Spine[] } {
       [0.1 * (i - 1.5), 0, 0],
     );
 
-  // a back shelf behind the counter: rarities in plastic and a boombox
+  // two shelves on the east wall behind the counter: rarities in plastic on
+  // the lower (the room adds a boombox and a radio as models)
   const sx = x1 - 0.14;
   kit.mat(dark, BOX, [sx, 1.7, -1.5], [0.28, 0.04, 3.6]);
   kit.mat(dark, BOX, [sx, 2.3, -1.5], [0.28, 0.04, 3.6]);
@@ -645,7 +665,10 @@ export function buildVinyl(): { group: THREE.Group; sleeves: Spine[] } {
   return { group: kit.build(), sleeves };
 }
 
-/** The ceiling: matte black paint, culled when seen from above. */
+/**
+ * Matte black paint for the ceiling plane the room adds at height `H`; paired
+ * with a downward-facing plane, so it is culled when seen from above.
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#1c1b1a", roughness: 0.95 });
 }

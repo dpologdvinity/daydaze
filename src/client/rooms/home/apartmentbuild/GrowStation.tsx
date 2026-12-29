@@ -1,4 +1,6 @@
 // Two private grow pots atop the fixed apartment shelf, using licensed plant models.
+// Adult content: this file does not check the age tier itself; its only caller,
+// `Apartment.tsx`, mounts it behind `ADULT_OK` and only for the owner.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3, type Group } from "three";
@@ -10,6 +12,7 @@ import { Prop } from "../../shared/Prop.tsx";
 import { useWorkClip } from "../../shared/game3d/workClip.ts";
 import { useGrowClock } from "./growClock.ts";
 
+/** The camera distance (3 m, squared) inside which the detailed plant shows. */
 const DETAIL_DISTANCE_SQUARED = 3 * 3;
 
 /** Show a small pot while its own model is unavailable. */
@@ -22,8 +25,9 @@ function PotFallback() {
   );
 }
 
-/** The full plant is drawn close to the camera or on Balanced/Realistic.
- * Keep the low model visible until the detailed model has loaded. */
+/** The full plant is drawn close to the camera or when the High-quality
+ * models setting is on (`useDetail`). Keep the low model visible until the
+ * detailed model has loaded. */
 function MaturePlant() {
   const quality = useDetail();
   const camera = useThree((state) => state.camera);
@@ -87,6 +91,13 @@ function MaturePlant() {
   );
 }
 
+/**
+ * The grow pots, one per plot in the pouch's grow state, at x 3.17 and 3.59 on
+ * the shelf top (y 2.2, z -2.2). A planted pot grows through four stages by
+ * the time left; the last shows the mature plant. A wilted plant leans. The
+ * clock refreshes each second; the chore clip plays on the doll through
+ * `useWorkClip`.
+ */
 export function GrowStation() {
   const { grow } = pouchDesk.use();
   const now = useGrowClock();

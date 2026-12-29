@@ -1,5 +1,7 @@
-// Seaside Stadium's people: Mags selling snacks on the touchline and the coach
-// clapping by the dugout.
+// Seaside Stadium's people, part of `activities/stadium` and composed by
+// `../Stadium.tsx`: Mags selling snacks on the east touchline and the coach
+// clapping by the west dugout. Both stand still (the coach loops a clap).
+// Positions are room meters (+z south); yaw 0 faces south.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -8,11 +10,13 @@ import { DUGOUT_X, PITCH } from "../../../../game/venues/outdoors/stadium.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context for Mags: the handwritten `stadium` venue lines. */
 const CONTEXT: DialogueContext = {
   venue: "stadium",
   neighborhood: "fairground",
 };
 
+/** Mags' look. */
 const VENDOR_LOOK: Look = {
   skin: "#e6b48e",
   hairStyle: "ponytail",
@@ -24,6 +28,7 @@ const VENDOR_LOOK: Look = {
   shadow: "#3fe0d0",
 };
 
+/** The coach's look. */
 const COACH_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "mid-straight",
@@ -35,7 +40,11 @@ const COACH_LOOK: Look = {
   shadow: "#2e7dff",
 };
 
-/** The touchline's snack seller, and the coach watching from the dugout. */
+/**
+ * The touchline's snack seller (a tappable, greeting `TalkingNpc` on the east
+ * touchline facing west across the pitch) and the coach beside the dugout
+ * bench, facing east at the pitch, looping a clap.
+ */
 export function StadiumNpcs(): JSX.Element {
   return (
     <>

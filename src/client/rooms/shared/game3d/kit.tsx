@@ -2,8 +2,9 @@
 // /src/client/rooms/shared/game3d/kit.html on the dev server: a ball lobs
 // over a net and bounces, a splash and a sand puff fire where it lands, a
 // light burst pops at the top, and a judge holds up a card. `?freeze=1`
-// stops drawing two frames after the first landing, for a screenshot. Writes frame counts and the
-// scene's draw calls to data-frames / data-stats on <body>.
+// stops drawing a few frames (three) after the first landing, for a screenshot.
+// Writes frame counts and the scene's draw calls to data-frames / data-stats
+// on <body>.
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useRef, useState } from "react";
@@ -19,7 +20,10 @@ import { Burst, type BurstHandle } from "./Burst.tsx";
 import { ScoreCard } from "./ScoreCard.tsx";
 import { SandPuff, Splash } from "./Splash.tsx";
 
+/** `?freeze=1`: step the clock at a fixed 30 fps and stop after the landing. */
 const FREEZE = new URLSearchParams(location.search).get("freeze") === "1";
+// A lob from the left of the net to the right at 3.2 m apex, then a bounce
+// (units are meters; the net stands at x = 0).
 const FLIGHT = lob([-3, 1.2, 0], [3, 0.11, 0], 3.2);
 const HOP = bounce(FLIGHT, 0.45);
 const LOOP = FLIGHT.duration + HOP.duration + 1.2;

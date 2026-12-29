@@ -2,7 +2,11 @@
 // halo-halo cafe): shared geometries, a handful of vertex-colored finishes,
 // a `Kit` that merges every posed piece into one mesh per material, cached
 // painted signs, and the soft contact-shadow decals. Everything built here is
-// static: a room builds its Kit once in `useMemo`.
+// static: a room builds its Kit once in `useMemo`. Despite the "food" name, the
+// bookshop, florist, market, video, vinyl and other shop fit-outs use it too;
+// wave 2 (../wave2) and wave 3 (../wave3) add fixtures and shells on top. Part
+// of the shops rooms (see ../../README.md). Units are meters; +y up, +z is
+// the south (door) side of a room.
 
 import * as THREE from "three";
 import { Batch } from "../../../shared/batch.ts";
@@ -27,6 +31,11 @@ export const FACE = new THREE.PlaneGeometry(1, 1);
 /** The vertex-colored finishes a piece can have. */
 export type Finish = "matte" | "gloss" | "metal" | "glow";
 
+/**
+ * The four shared finish materials, one instance each for the whole game (so
+ * a room's merged meshes batch to at most four draws plus its surface sets).
+ * They are never disposed with a room.
+ */
 const FINISHES: Record<Finish, THREE.Material> = {
   matte: new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -56,7 +65,10 @@ export const GLASS = new THREE.MeshStandardMaterial({
   depthWrite: false,
 });
 
-/** A copy of `geometry` with every vertex colored `color` (may exceed 1). */
+/**
+ * A non-indexed copy of `geometry` with every vertex colored `color` (may
+ * exceed 1 for lit fixtures), so one merged mesh can carry many colors.
+ */
 function tinted(geometry: THREE.BufferGeometry, color: THREE.Color) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
   const n = g.getAttribute("position").count;
@@ -66,9 +78,14 @@ function tinted(geometry: THREE.BufferGeometry, color: THREE.Color) {
   return g;
 }
 
+/** An (x, y, z) triple in meters, or an (x, y, z) rotation in radians (Euler XYZ). */
 type V3 = readonly [number, number, number];
 
-/** Collects posed pieces and merges each material's into one mesh. */
+/**
+ * Collects posed pieces and merges each material's into one mesh (`build`).
+ * Every method returns the kit so calls chain. `position` is the piece's
+ * center, `scale` or `size` its dimensions in meters.
+ */
 export class Kit {
   readonly batch = new Batch();
 
@@ -89,6 +106,7 @@ export class Kit {
     return this;
   }
 
+  /** A vertex-colored box of `size` (width, height, depth) centered at `position`. */
   box(
     finish: Finish,
     color: THREE.ColorRepresentation,
@@ -111,6 +129,7 @@ export class Kit {
     return this.piece(finish, CYL, color, position, [d, h, d], rotation);
   }
 
+  /** A vertex-colored ellipsoid whose axis lengths are `size` (a diameter per axis). */
   sphere(
     finish: Finish,
     color: THREE.ColorRepresentation,
@@ -136,6 +155,7 @@ export class Kit {
     return this;
   }
 
+  /** Merges everything added so far into one mesh per material, as a group. */
   build() {
     return this.batch.build();
   }
@@ -147,6 +167,7 @@ export const HAND =
 /** A bold sans for printed menus and lightboxes. */
 export const PRINT = "'Helvetica Neue', 'Arial', 'Liberation Sans', sans-serif";
 
+/** Painted-sign materials by key, shared across rooms so each canvas is drawn once. */
 const signs = new Map<string, THREE.MeshStandardMaterial>();
 
 /**
@@ -175,7 +196,11 @@ export function sign(
   return m;
 }
 
-/** Draws `text` wrapped to `maxW`; returns the y after the last line. */
+/**
+ * Draws `text` wrapped to `maxW` px with the context's current font and
+ * alignment, the first line's baseline at `y`, lines `lineH` px apart.
+ * Returns the y just below the last line.
+ */
 export function paragraph(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -198,6 +223,7 @@ export function paragraph(
   return at + lineH;
 }
 
+/** The lazily created shared shadow-decal material. */
 let blob: THREE.MeshBasicMaterial | undefined;
 /** A soft dark radial decal, the contact shadow under a table or a fixture. */
 function blobMaterial() {
@@ -226,6 +252,7 @@ export function contactShadows(
     kit.mat(blobMaterial(), UP, [x, 0.006, z], [w, 1, d]);
 }
 
+/** The lazily created shared floor-wear material. */
 let wear: THREE.MeshBasicMaterial | undefined;
 /** Foot-traffic wear: dark smudges where people queue and walk, drawn as one
  * translucent decal over the floor. */
@@ -257,8 +284,11 @@ export function wearMaterial() {
   return wear;
 }
 
-/** Disposes the merged geometry of a built Kit group (its materials are
- * shared and stay). */
+/**
+ * Disposes the geometry of every mesh in a built Kit group, including meshes
+ * a room added to it later (a ceiling, say). Materials are not disposed: the
+ * finishes, signs, wear and shadow decals are shared and stay.
+ */
 export function disposeGroup(group: THREE.Group) {
   group.traverse((o) => {
     if (isMesh(o)) o.geometry.dispose();
@@ -296,8 +326,11 @@ export function troffer(
   kit.piece("glow", DOWN, color, [x, y - 0.012, z], [w, 1, d]);
 }
 
-/** A steel wire shelving unit with `levels` boards from y = 0.25 up; returns
- * the y of each board's top so the caller can stock it. */
+/**
+ * A steel wire shelving unit centered at (x, z) of size (w, d, h): four posts
+ * and `levels` boards from y = 0.25 up to h - 0.1 (`levels` must be 2 or more).
+ * Returns the y of each board's top so the caller can stock it.
+ */
 export function steelShelf(
   kit: Kit,
   [x, z]: readonly [number, number],
@@ -316,7 +349,7 @@ export function steelShelf(
   return tops;
 }
 
-/** A round wall clock facing +z, hung with its center at `at`. */
+/** A round wall clock of diameter `d` facing +z (south), hung with its center at (x, y, z) against a north wall. */
 export function wallClock(kit: Kit, [x, y, z]: V3, d = 0.34) {
   kit.piece(
     "gloss",
@@ -348,7 +381,7 @@ export function wallClock(kit: Kit, [x, y, z]: V3, d = 0.34) {
   );
 }
 
-/** A napkin dispenser: a chrome box with the napkins showing. */
+/** A napkin dispenser standing at (x, y, z) (its base), turned by `yaw` radians: a chrome box with the napkins showing. */
 export function napkinBox(kit: Kit, [x, y, z]: V3, yaw = 0) {
   kit.box(
     "metal",
@@ -366,7 +399,7 @@ export function napkinBox(kit: Kit, [x, y, z]: V3, yaw = 0) {
   );
 }
 
-/** A condiment bottle: a body, a shoulder and a cap, `h` tall. */
+/** A condiment bottle standing at (x, y, z) (its base): a body, a shoulder and a cap, `h` tall and `d` across; colors are plain soda/sauce hues, no brands. */
 export function bottle(
   kit: Kit,
   [x, y, z]: V3,

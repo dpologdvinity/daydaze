@@ -1,8 +1,15 @@
 // Wet asphalt and planks catch elongated color from nearby planned signs.
+// `wetSurface` patches a material's shader for rain (damp darkening, puddles,
+// sheen, lightning glints and neon streaks); the shared uniforms below are set
+// by CityScene (`setWetWeather`, `setWetLightning`, `setWetSigns`), so every
+// wet material changes together. It must wrap a `worldMapped` material
+// (worldTexture.ts), whose shader supplies `vWorldXZ` and `boxNoise`.
 import { Color, Vector3, type MeshStandardMaterial } from "three";
 import type { Light } from "../../../game/city/instanceTypes.ts";
 import { POINT_LIGHTS } from "../../../game/city/tuning.ts";
 
+// The nearest sign lights (as many as the high tier's real lights), mirrored
+// into the shader as world positions and colors.
 const positions = Array.from(
   { length: POINT_LIGHTS.high },
   () => new Vector3(),
@@ -18,16 +25,19 @@ const wetUniforms = {
   uWetSignColors: { value: colors },
 };
 
+/** Sets how wet the ground is (`rain` 0..1), how strongly neon streaks show (`neon` 0..1) and the storm level. */
 export function setWetWeather(rain: number, neon: number, storm = 0): void {
   wetUniforms.uWetness.value = rain;
   wetUniforms.uWetNeon.value = neon;
   wetUniforms.uWetStorm.value = storm;
 }
 
+/** Sets the current lightning flash level (0..1) that glints on puddles. */
 export function setWetLightning(flash: number): void {
   wetUniforms.uWetLightning.value = flash;
 }
 
+/** Copies the first few sign lights' positions and colors into the shader uniforms (no allocation). */
 export function setWetSigns(signs: readonly Light[]): void {
   const count = Math.min(signs.length, positions.length);
   wetUniforms.uWetSignCount.value = count;
@@ -38,6 +48,11 @@ export function setWetSigns(signs: readonly Light[]): void {
   }
 }
 
+/**
+ * Per-material look: the noise level where puddles begin, how much damp ground
+ * and puddles darken the color (0..1 fractions), the roughness each settles
+ * to, and a multiplier on the sheen and neon streaks.
+ */
 export type WetOptions = {
   puddleThreshold?: number;
   dampDarken?: number;

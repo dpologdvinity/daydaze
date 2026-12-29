@@ -4,6 +4,8 @@
 // input beside each pixel, so the composer gives it a pass of its own), and
 // acid's tracers (it keeps its own history frame). Molly reuses the glow,
 // radiance and tracer paths and adds an eye wiggle.
+// Mounted inside the composer in `../world/Effects.tsx`; the live looks it reads
+// are written each frame by `./DrunkState.tsx`.
 import { useFrame } from "@react-three/fiber";
 import { Effect, EffectAttribute } from "postprocessing";
 import { useEffect, useMemo, useState } from "react";
@@ -78,6 +80,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** The main look effect; `params` are its live uniforms, set from `liveDrunk` and `liveHigh` each frame. */
 class DrunkEffect extends Effect {
   readonly params: Record<
     | "sway"
@@ -132,6 +135,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `;
 
+/** Double vision; a convolution-attribute effect, so it gets its own pass. */
 class GhostEffect extends Effect {
   readonly params: Record<"ghost" | "time" | "drift", Uniform>;
 
@@ -152,6 +156,8 @@ class GhostEffect extends Effect {
 // Tracers: each frame's history is the brighter of the new frame and the last
 // history faded by `tracerDamp(dt)`, so bright things leave trails that die in
 // about half a second at any frame rate. Two targets swap places each frame.
+// The shader's extra 0.9 * tracer factor dims the trail further (and
+// `tracer` 0 shows none).
 const TRACER_SHADER = /* glsl */ `
 uniform sampler2D history;
 uniform float tracer;
@@ -160,6 +166,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 	outputColor = vec4(max(inputColor.rgb, texture2D(history, uv).rgb * 0.9 * tracer), inputColor.a);
 }
 `;
+/** Builds the full-screen blend that writes the next history frame:
+ * max(new frame, old history * damp). `damp` comes from `tracerDamp`. */
 const BLEND_MATERIAL = () =>
   new ShaderMaterial({
     uniforms: {
@@ -182,8 +190,11 @@ const BLEND_MATERIAL = () =>
     depthWrite: false,
   });
 
+/** Acid tracers: keeps a ping-pong pair of half-float history targets sized
+ * to the screen, and shows the newest history through `TRACER_SHADER`. */
 class TracerEffect extends Effect {
   readonly params: Record<"tracer" | "history", Uniform>;
+  // [read (last frame's history), write (this frame's)]; swapped in `update`
   private targets: [WebGLRenderTarget, WebGLRenderTarget] = [
     new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false }),
     new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false }),
@@ -212,6 +223,8 @@ class TracerEffect extends Effect {
     this.stale = true;
   }
 
+  /** Runs once per frame before the pass: writes this frame's history, or does
+   * nothing (and marks the history stale) while tracers are off. */
   override update(
     renderer: WebGLRenderer,
     inputBuffer: WebGLRenderTarget,
@@ -246,7 +259,9 @@ class TracerEffect extends Effect {
   }
 }
 
-/** The drunk post passes, inside the composer on the high tier only. */
+/** The drunk post effects (tracer, ghost, main), inside the composer. Copies the
+ * live looks into their uniforms each frame; `room` resets the tracer history on
+ * a room change. The three effect objects are not disposed on unmount except the tracer. */
 export function DrunkPost({ room }: { room: RoomId }) {
   const effect = useMemo(() => new DrunkEffect(), []);
   const ghost = useMemo(() => new GhostEffect(), []);

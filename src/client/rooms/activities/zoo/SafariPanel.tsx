@@ -1,6 +1,7 @@
 // The Daydaze Zoo's safari photo hunt panel: start a two-minute hunt, see the
 // list of animals still to shoot, and snap. Aiming and scoring live in
-// session.ts and src/game/venues/outdoors/safari.ts; this panel only renders them.
+// `./session.ts` and `src/game/venues/outdoors/safari.ts`; this panel only
+// renders them. Space/Enter snap and Escape leaves (via `usePressKeys`).
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -8,11 +9,13 @@ import { huntScore, SPECIES } from "../../../../game/venues/outdoors/safari.ts";
 import { useNow, usePressKeys } from "../../shared/useNow.ts";
 import { leave, press, safari, secondsLeft, start } from "./session.ts";
 
+/** The display name of a species id; falls back to the id itself. */
 const label = (id: string) => SPECIES.find((s) => s.id === id)?.label ?? id;
 
 /** Safari photo hunt: four animals to photograph in two minutes. */
 export function SafariPanel(): JSX.Element {
   const s = safari.use();
+  // frame-rate clock for the countdown while the hunt runs
   const now = useNow(s.on && !s.over);
   usePressKeys(s.on && !s.over, (t) => press(t), leave);
   if (!s.on)

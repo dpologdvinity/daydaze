@@ -10,6 +10,7 @@ import type { Vec2 } from "../../../game/core/walk.ts";
 import { isMesh } from "../guards.ts";
 import { useDev } from "./store.ts";
 
+/** Appends the polygon's closed outline as line-segment vertex pairs at height `y` (x, y, z triples; a 1-point polygon adds none). */
 function pushPolygonEdges(
   out: number[],
   polygon: readonly Vec2[],
@@ -24,6 +25,7 @@ function pushPolygonEdges(
   }
 }
 
+/** One LineSegments of every polygon's outline, drawn over the scene (no depth test); null when there is nothing to draw. */
 function buildLineSegments(
   polygons: readonly (readonly Vec2[])[],
   color: number,
@@ -40,9 +42,16 @@ function buildLineSegments(
   return lines;
 }
 
+/**
+ * Mounts the optional overlays the View tab switches on: the walkable area
+ * (`area`), shadow-camera frusta and the selected mesh's vertex normals.
+ * Each effect adds its helper to the scene and removes and disposes it on
+ * cleanup; renders nothing itself.
+ */
 export function DebugOverlays({ area }: { area: WalkArea }) {
   const scene = useThree((s) => s.scene);
   const { showWalkArea, showShadowFrustums, showNormals, selection } = useDev();
+  // live helpers, kept so the frame loop can refresh them
   const frustumHelpers = useRef<THREE.CameraHelper[]>([]);
   const normalsHelper = useRef<VertexNormalsHelper | null>(null);
 
@@ -111,6 +120,7 @@ export function DebugOverlays({ area }: { area: WalkArea }) {
     };
   }, [scene, showNormals, selection]);
 
+  // frusta and normals follow their lights and mesh, so refresh each frame
   useFrame(() => {
     for (const h of frustumHelpers.current) h.update();
     normalsHelper.current?.update();

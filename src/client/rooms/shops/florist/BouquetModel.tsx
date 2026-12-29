@@ -1,6 +1,8 @@
 // Downloaded stems (Quaternius' Stylized Nature MegaKit, CC0), recolored per
 // flower and drawn instanced: one draw call per model part and stem type, however
-// many stems stand in a bucket, on the counter or in the vase at home.
+// many stems stand in a bucket, on the counter or in the vase at home. Used by
+// ../Florist.tsx (buckets, counter bouquet) and the home vase; part of the
+// shops rooms (see ../README.md).
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import {
@@ -28,9 +30,15 @@ const LOOK: Record<Stem, { model: string; height: number }> = {
   basil: { model: "fern-1", height: 0.5 },
   eucalyptus: { model: "fern-1", height: 0.5 },
 };
+/** Fit box for every stem model: a 1 m cube, so each instance's uniform scale
+ * (the `height` in LOOK, times any per-placement `scale`) is its height in meters. */
 const UNIT_FIT = { width: 1, depth: 1, height: 1 } as const;
 
-/** Where one stem stands: a spot in the group, its pose and a spin. */
+/**
+ * Where one stem stands: a spot in the group (meters; `y` is the base height),
+ * its tilt/lift pose, a spin about its own vertical axis (radians) and an
+ * optional extra size multiplier.
+ */
 export type Placement = {
   x: number;
   y: number;
@@ -43,7 +51,9 @@ export type Placement = {
 /**
  * Every stem of one kind, instanced. `placements` may change (a stem added to
  * a bucket or the counter): matrices are rewritten in a layout effect, never
- * inside a frame loop.
+ * inside a frame loop. Capacity is fixed at creation to the larger of 12 (the
+ * game's MAX_STEMS) and the initial count, so a cluster must never be asked
+ * to hold more than that later.
  */
 export function StemCluster({
   stem,
@@ -54,6 +64,8 @@ export function StemCluster({
 }) {
   const { model, height } = LOOK[stem];
   const fitted = useFittedParts(model, UNIT_FIT, "florist");
+  // one recolored material clone per model part, so the shared model's own
+  // materials stay untouched and every stem kind can be tinted separately
   const parts = useMemo(
     () =>
       fitted.map(({ geometry, material }) => {
@@ -111,9 +123,11 @@ export function StemCluster({
 }
 
 /**
- * The bouquet as a whole: its stems fanned from the base (see arrange) with
- * the wrap and ribbon around them, standing in a built-in vase when `vase`,
- * or stems alone when `bare` (inside a placed furniture vase).
+ * The bouquet as a whole: its stems fanned from the base (see arrange).
+ * With `bare` only the stems are drawn (they stand inside a placed furniture
+ * vase). With `vase` they stand in a vase (ceramic model or a glass cylinder,
+ * by `vaseStyle`) and the wrap and ribbon are not drawn. With neither, the
+ * wrap cone and ribbon ring around the stems are drawn (the counter bouquet).
  */
 export function BouquetModel({
   bouquet,

@@ -1,8 +1,8 @@
-// The Meshy decor placed in the city streets (game/city/street/meshyDecor.ts): the
-// East District streets' canopy, awning, moon gate and finial, and skyline A's
-// roof crowns, finials, facade bay and frieze and the Museo's sundial. A
-// piece is drawn only while the player is within its reach (nearer on the low
-// tier), so the street keeps its draw-call budget until she walks up to it,
+// The Meshy decor placed in the city streets (the `DECOR` table in
+// game/city/street/meshyDecor.ts): the East District streets' canopy, awning,
+// moon gate and finial, skyline roof crowns, finials, facade bay and frieze,
+// the Museo's sundial and more. A piece is drawn only while the player is
+// within its reach (nearer on the low tier), so the street keeps its draw-call budget until she walks up to it,
 // and each sits in its own AssetSlot: a model that fails to load leaves the
 // street as it was (a piece with a solid footprint shows its plain footing in
 // the meantime, so no obstacle is ever invisible).
@@ -16,11 +16,12 @@ import { Prop } from "../../rooms/shared/Prop.tsx";
 import type { Player } from "../../world/PlayerController.tsx";
 import { useDetail } from "../../world/quality.ts";
 
-/** Frames between distance checks: a walk covers well under a meter between them. */
+/** Frames between distance checks: a walk covers well under a meter between them (about 12 frames at 60 fps). */
 const CHECK_EVERY = 12;
 /** The models' glazed metal goes black without an environment map: keep a trace. */
 const METALNESS = 0.1;
 
+/** The decor pieces currently within reach, each a sized model prop; at most 31 pieces (bit mask). */
 export function MeshyDecor({ player }: { player: Player }): JSX.Element {
   const tier = useDetail() === "low" ? "low" : "high";
   // which pieces are drawn: bit i is DECOR[i] (a mask, so the check allocates

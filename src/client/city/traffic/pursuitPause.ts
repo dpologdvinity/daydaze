@@ -36,7 +36,12 @@ export function hasBlockingDialog(
   return doc.querySelector(BLOCKING_DIALOG_SELECTOR) !== null;
 }
 
-/** Decide whether a pursuit tick should advance, or pause without losing state. */
+/**
+ * Decide whether a pursuit tick should advance, or pause without losing state.
+ * While the scene is not ready or the tab is hidden the tick is skipped and
+ * capture progress resets. An open dialog pauses only offline play (`pauseMs`
+ * is the elapsed time to shift timers by); online the world keeps running.
+ */
 export function gatePursuitTick(input: PursuitTickInput): PursuitTickGate {
   const elapsed = Math.max(0, input.now - input.previous);
   const pauseMs = !input.online && input.dialogOpen ? elapsed : 0;

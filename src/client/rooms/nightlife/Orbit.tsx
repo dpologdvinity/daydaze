@@ -2,8 +2,10 @@
 // planet and the stars (a CC-BY planet and star sphere, public/models/space-*),
 // the DJ plays from a stage in front of it, LED tiles pulse on the floor, the
 // soda bar and the lounge are built from Quaternius' CC0 Sci-Fi Essentials
-// props. Layout comes from src/game/venues/nightlife/orbit.ts. The
-// bartender's tap pours a mocktail (drink() is a toast at 13+).
+// props. Layout comes from src/game/venues/nightlife/orbit.ts. The bartender's
+// tap calls drink("cocktail"): below the 18+ tier that is a soft-drink toast,
+// on 18+ servers it is a real drink. Bassline (decks) and Star Siege (cabinet)
+// hotspots are offered by ui/panels/VenueGames.tsx, not drawn here.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -52,7 +54,7 @@ const HEIGHT = 5.2;
 const VIOLET = "#9b7bff";
 const CYAN = "#4fe3ff";
 const PINK = "#ff4fb3";
-/** The window in the back wall: its half-width and its sill and head heights. */
+/** The window in the back wall (z = WINDOW_Z): its half-width and its sill and head heights, meters. */
 const WINDOW = { half: 6.6, y0: 0.9, y1: 4.7 } as const;
 
 // navy painted steel panels; only the LED strips and screens glow
@@ -68,11 +70,13 @@ const COUNTER = surface("brushed_concrete", {
   metalness: 0.2,
   roughness: 0.5,
 });
+// Three ceiling beams (room-local meters) aimed at the dance floor; `phase` is radians.
 const BEAMS: readonly Beam[] = [
   { position: [-4.5, 4.9, -1.5], color: VIOLET, phase: 0 },
   { position: [4.5, 4.9, -1.5], color: CYAN, phase: 2 },
   { position: [0, 4.9, 2.5], color: PINK, phase: 4 },
 ];
+// Shared unlit neon materials (HDR colors so they bloom), one per accent.
 const NEON = {
   cyan: new THREE.MeshBasicMaterial({ color: hdr(CYAN, 3), toneMapped: false }),
   violet: new THREE.MeshBasicMaterial({
@@ -81,6 +85,7 @@ const NEON = {
   }),
   pink: new THREE.MeshBasicMaterial({ color: hdr(PINK, 3), toneMapped: false }),
 };
+/** Unit cube shared by every box in buildShell (scaled per instance). */
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /** Walls, the window's frame and struts, the stage, the bar and the neon
@@ -190,6 +195,7 @@ function buildShell() {
   return b.build();
 }
 
+/** The merged shell, built once. */
 function Shell() {
   const shell = useMemo(buildShell, []);
   return <primitive object={shell} />;
@@ -252,6 +258,8 @@ function Outside() {
   });
   return (
     <>
+      {/* the star sphere is 90 m across and centered behind the window so the
+          player's camera stays inside it; the planet sits far beyond the window */}
       <group position={[0, 0, -20]} scale={90}>
         <primitive object={sphere} />
       </group>
@@ -264,6 +272,7 @@ function Outside() {
   );
 }
 
+/** Stools, the SODA BAR neon, the back shelf unit and three mugs on the counter. */
 function Bar() {
   const stools = useMemo(
     () => STOOL_ZS.map((z) => [STOOL_X, 0, z, Math.PI / 2] as const),
@@ -305,6 +314,7 @@ function Bar() {
   );
 }
 
+/** Two low desks with a pair of chairs each (turned to face their desk) and a crate. */
 function Lounge() {
   return (
     <Suspense fallback={null}>
@@ -344,6 +354,7 @@ function Lounge() {
   );
 }
 
+/** Four lights: hemisphere fill, a cyan dance-floor point (pulses unless reduced motion), a violet back point and a pink bar point. */
 function Lights() {
   const calm = useReducedMotion();
   const cyan = useRef<THREE.PointLight>(null);
@@ -378,6 +389,8 @@ function Lights() {
   );
 }
 
+// Default for the bartender's tap. The room calls it a soda bar, but the call
+// is the shared age-gated drink("cocktail"), so 18+ servers get alcohol here.
 const orderSoda = () => drink("cocktail");
 
 /**

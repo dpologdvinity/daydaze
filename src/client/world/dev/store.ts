@@ -7,9 +7,11 @@ import type * as THREE from "three";
 import type { DevWeather } from "../../city/weather/daylight.ts";
 import type { CameraPreset } from "./cameraPresets.ts";
 
+/** The panel's tabs. */
 export type DevTab =
   "go" | "view" | "player" | "render" | "scene" | "audio" | "net";
 
+/** Every tab in display order (also validates saved prefs). */
 export const DEV_TABS: readonly DevTab[] = [
   "go",
   "view",
@@ -20,6 +22,7 @@ export const DEV_TABS: readonly DevTab[] = [
   "net",
 ];
 
+/** Type guard for a saved tab name. */
 function isDevTab(value: unknown): value is DevTab {
   return typeof value === "string" && DEV_TABS.some((t) => t === value);
 }
@@ -27,20 +30,27 @@ function isDevTab(value: unknown): value is DevTab {
 /** Readouts the probe samples twice a second. */
 export type DevStats = {
   fps: number;
+  /** The camera's position as display text. */
   camera: string;
+  /** Draw calls and triangles of the last frame (gl.info.render). */
   calls: number;
   triangles: number;
+  /** GPU-resident geometries, textures and compiled programs (gl.info). */
   geometries: number;
   textures: number;
   programs: number;
+  /** Lights and objects counted in the scene graph. */
   lights: number;
   objects: number;
+  /** The player's position as display text, and her facing in radians. */
   player: string;
   playerYaw: number;
 };
 
+/** Smallest panel size in px (resizing and saved sizes below these are rejected). */
 export const MIN_PANEL_WIDTH = 280;
 export const MIN_PANEL_HEIGHT = 200;
+/** Opacity range of the panel; fully see-through would hide it. */
 export const MIN_PANEL_OPACITY = 0.4;
 export const MAX_PANEL_OPACITY = 1;
 
@@ -52,12 +62,18 @@ export function clampOpacity(value: number): number {
 
 /** Switches and layout, all remembered across reloads. */
 export type DevPrefs = {
+  /** The panel is shown (toggled with the backquote key). */
   open: boolean;
+  /** Collapsed to a small pill. */
   minimized: boolean;
   tab: DevTab;
+  /** Draw every material as wireframe. */
   wireframe: boolean;
+  /** Fly the free camera instead of the game camera. */
   freeCam: boolean;
+  /** Show grid and axes helpers. */
   helpers: boolean;
+  /** Render at half resolution to relieve a slow GPU. */
   halfRes: boolean;
   /** Panel opacity in [0.4, 1]. */
   opacity: number;
@@ -78,6 +94,7 @@ export type Selection = {
   instanceId: number | null;
 };
 
+/** Range and one-tap presets for the walking speed multiplier (1 = normal). */
 export const MIN_WALK_SPEED = 0.25;
 export const MAX_WALK_SPEED = 5;
 export const WALK_SPEED_PRESETS: readonly number[] = [0.5, 1, 2, 3, 5];
@@ -88,7 +105,11 @@ export function clampWalkSpeed(value: number): number {
   return Math.min(MAX_WALK_SPEED, Math.max(MIN_WALK_SPEED, value));
 }
 
-/** Computes a spot `offset` m from the nearest NPC facing it, or null if none. */
+/**
+ * A spot `offset` meters from the nearest NPC (non-finite positions skipped), on
+ * the side `from` is on and facing her, as `{ x, z, yaw }`; null when there is
+ * no NPC. When `from` is on top of her, the spot goes to her +z side.
+ */
 export function nearestNpcTarget(
   fromX: number,
   fromZ: number,
@@ -117,6 +138,7 @@ export function nearestNpcTarget(
   return { x, z, yaw };
 }
 
+/** Range of the free camera turntable speed, radians per second. */
 export const MIN_TURNTABLE_SPEED = 0.1;
 export const MAX_TURNTABLE_SPEED = 3;
 
@@ -162,8 +184,10 @@ export type DevState = DevStats &
     dprOverride: number | null;
   };
 
+/** localStorage key for the remembered prefs. */
 export const PREFS_KEY = "daydaze:dev-panel";
 
+/** What a first visit (or a reset) starts with. */
 export const DEFAULT_PREFS: DevPrefs = {
   open: false,
   minimized: false,
@@ -232,6 +256,7 @@ export function parsePrefs(raw: string | null): DevPrefs {
   return prefs;
 }
 
+/** Saved prefs, or the defaults when storage is unreadable. */
 function loadPrefs(): DevPrefs {
   try {
     return parsePrefs(localStorage.getItem(PREFS_KEY));
@@ -244,6 +269,7 @@ function loadPrefs(): DevPrefs {
 // useFreeCam) does no work and touches no storage when the module loads
 let state: DevState | null = null;
 
+/** Saved prefs plus fresh session-only state and zeroed readouts. */
 const initialState = (): DevState => ({
   ...loadPrefs(),
   paused: false,
@@ -275,11 +301,13 @@ const initialState = (): DevState => ({
   player: "",
   playerYaw: 0,
 });
+/** Subscribers woken by `patch`. */
 const listeners = new Set<() => void>();
 
 /** The current state, read outside React (in useFrame, handlers). */
 export const devState = (): DevState => (state ??= initialState());
 
+/** The keys of DevPrefs: only changes to these are written to storage. */
 const PREF_KEYS: ReadonlySet<string> = new Set(Object.keys(DEFAULT_PREFS));
 
 /** Merges `next` in, saves prefs if any changed and wakes subscribers. */
@@ -352,6 +380,7 @@ export function resetPrefs(): void {
   });
 }
 
+/** Subscribes to state changes; returns the unsubscribe. */
 export function subscribe(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
@@ -362,6 +391,7 @@ export function useDev(): DevState {
   return useSyncExternalStore(subscribe, devState);
 }
 
+// production builds subscribe to nothing (and read false)
 const subscribeNoop = () => () => {};
 const alwaysFalse = () => false;
 
@@ -397,6 +427,7 @@ export const canvas: {
 
 /** Panel buttons that act inside the Canvas; the probe fills them in. */
 export const actions: {
+  /** Moves the player to the camera's ground point. */
   teleport: (() => void) | null;
   /** Places the player at room/world coordinates (clamped to the walkable area). */
   teleportTo: ((x: number, z: number, yaw?: number) => void) | null;

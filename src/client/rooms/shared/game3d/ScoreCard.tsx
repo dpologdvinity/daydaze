@@ -1,5 +1,7 @@
 // A judge's score card on a stick: a white paddle with the score in heavy
-// numerals, drawn on a canvas texture. Pops up when the score arrives.
+// numerals, drawn on a canvas texture. Pops up when the score arrives. The
+// group's origin is the middle of the stick: the 0.4 x 0.3 m card sits 0.32 m
+// above it and the stick reaches 0.2 m below it.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -7,7 +9,12 @@ import * as THREE from "three";
 import { useReducedMotion } from "../../../motion.ts";
 import { canvasTex } from "../materials.ts";
 
-/** A held-up score card showing `score`; hidden while `score` is null. */
+/**
+ * A held-up score card showing `score` (a short string, such as "9.5"; squeezed
+ * to fit); hidden while `score` is null. Each new score draws a new texture.
+ * `ink` is the card's border and numeral color. `position` and `rotation`
+ * place it.
+ */
 export function ScoreCard({
   score,
   ink = "#1d1440",
@@ -42,7 +49,8 @@ export function ScoreCard({
   useFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
-    // the card is raised with a little spring, straight up under reduced motion
+    // the card grows up from the stick (eased, with no overshoot); under
+    // reduced motion it is simply there or not
     const goal = score === null ? 0 : 1;
     shown.current = calm
       ? goal

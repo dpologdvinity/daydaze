@@ -5,9 +5,12 @@
 // machine by the door, red paper lanterns, hand-lettered menu boards, three
 // small tables and the clutter of a working shop (condiment caddies,
 // chopstick holders, tip jar, delivery bags, a maneki-neko). The plan is the
-// standard food shell (game/city/buildings/walkInShells.ts) and the three table spots
-// of the shared seats. Throws on render if the "steam-ladle-ramen" venue is
-// missing from FOOD_VENUES.
+// standard food shell (src/game/city/buildings/walkInShells.ts) and the three
+// table spots of the shared seats (src/game/seats.ts). Throws on render if the
+// "steam-ladle-ramen" venue is missing from FOOD_VENUES. The shell, staff and
+// lights come from ./real/RealFoodRoom.tsx; the Ramen Rush minigame overlay is
+// ./RamenPanel.tsx. Part of the shops rooms (see ../README.md). Axes: +x east,
+// +z south (the door), -z north (the kitchen).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -47,11 +50,15 @@ import {
 import { drawExit, drawGrade } from "./wave2/signs.ts";
 import { PropsSet } from "./wave2/Sets.tsx";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "steam-ladle-ramen");
+/** Floor to ceiling, in meters. */
 const H = 2.7;
+/** Brand red (lacquer, prices) and indigo (the noren cloth). */
 const RED = "#b3261e";
 const INDIGO = "#1f2a4a";
 
+/** Settings for the shared `RealFoodRoom` shell: concrete floor, charred cedar walls, a dark plaster ceiling, two warm/green lights. */
 const SHELL: ShellSpec = {
   room: "ramen-shop",
   height: H,
@@ -84,11 +91,13 @@ const SHELL: ShellSpec = {
   background: "#1a120d",
 };
 
-/** Counter stools, nine across the 7 m counter. */
+/** The x of each of the nine counter stools, spaced 0.8 m along the 7 m counter. */
 const STOOLS = Array.from({ length: 9 }, (_, i) => -3.2 + i * 0.8);
+/** The counter's middle line in z, and its top height, in meters. */
 const COUNTER_Z = -0.82;
 const TOP = 0.8;
 
+/** The lit shop sign over the pass. */
 function drawShopSign(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#24160f";
   ctx.fillRect(0, 0, w, h);
@@ -275,6 +284,12 @@ function drawRules(ctx: CanvasRenderingContext2D, w: number, h: number) {
   );
 }
 
+/**
+ * The ramen shop's static fit-out, merged per material: counter, stock-pot
+ * range and hood, noodle station, shelves, ticket rails, back-wall sign,
+ * noren, lights, counter and table settings, the ticket machine and wall
+ * decor. Nothing in it takes clicks. The caller disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(361);
@@ -668,7 +683,7 @@ function buildKit(): THREE.Group {
       [-3.9, 1.2, 2.72 + i * 0.065],
       [0.14, 0.2 + (i % 3) * 0.015, 0.05],
     );
-  // a waiting bench by the door: three stools are placed below; a hook rail
+  // a hook rail by the door (a coat hook at each of three spots)
   kit.box("matte", "#3a281c", [-4.06, 1.75, 4.55], [0.03, 0.05, 0.9]);
   for (const z of [4.25, 4.55, 4.85])
     kit.cyl("metal", "#a8a49a", [-4.0, 1.7, z], 0.02, 0.06, [
@@ -694,7 +709,12 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** Everything the shop adds to the shared shell. */
+/**
+ * Everything the shop adds to the shared shell: the merged kit, instanced
+ * stools (the counter's nine plus table seats; table 1 has no third seat), pots
+ * on the range, a register, a wet-floor sign and ramen bowls on the counter
+ * and tables.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

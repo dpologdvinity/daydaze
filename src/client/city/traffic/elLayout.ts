@@ -39,7 +39,11 @@ export function subscribeDevEl(fn: () => void): () => void {
   return () => devElListeners.delete(fn);
 }
 
-/** The timetable's clock: wall-clock seconds, so every player sees the train in the same place. */
+/**
+ * The timetable's clock: wall-clock seconds times the dev speed, so every
+ * player sees the train in the same place. In development `?elat=` pins it and
+ * the dev panel can freeze it.
+ */
 export const elClock = (): number => {
   if (import.meta.env?.DEV && devElFrozenAt !== null) return devElFrozenAt;
   const speed =
@@ -59,6 +63,7 @@ const SPEED = (() => {
   }
 })();
 
+/** The ground point at the foot of a station's stairs, `[x, z]`. */
 export const STAIRS_FOOT = (station: ElStation): [number, number] =>
   stairsFoot(station);
 

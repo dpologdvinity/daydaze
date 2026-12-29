@@ -1,5 +1,6 @@
 // The downloaded glove is fitted to the wrist and knuckle directions of both
 // doll rigs. A mirrored copy covers the other hand; both follow their bones.
+// Mounted by `HumanDoll.tsx` when a doll boxes (`FightOpponent`, the player).
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useState, type RefObject } from "react";
@@ -7,11 +8,15 @@ import * as THREE from "three";
 import { useDetail } from "../../world/quality.ts";
 import { AssetSlot } from "../../rooms/shared/AssetBoundary.tsx";
 
+/** The doll's skeleton by bone name and each bone's inverse rest matrix. */
 type Props = {
   bones: ReadonlyMap<string, THREE.Bone>;
   restInverse: ReadonlyMap<string, THREE.Matrix4>;
 };
 
+/** Parents a copy of the glove model to each hand bone (the left one mirrored
+ * with a negative x scale), turned along the wrist-to-knuckle direction and
+ * shrunk to 0.58 of the model's size. `model` is the base or the dense file. */
 function FittedGloves({
   bones,
   restInverse,
@@ -51,6 +56,9 @@ function FittedGloves({
   return null;
 }
 
+/** Both gloves: the dense model near the camera (or always on high model
+ * detail), the base model for distant dolls on lower detail. `far` is the
+ * doll's shared far-LOD flag; the base model is the fallback while the dense one loads. */
 export function BoxingGloves({
   far,
   ...props

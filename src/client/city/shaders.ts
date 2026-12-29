@@ -31,7 +31,11 @@ export type Motion = {
   baked?: boolean;
 };
 
-/** Hooks the shared clock into a material; reduced motion freezes all of it. */
+/**
+ * Hooks the shared clock into a material; reduced motion (`uMotion` 0)
+ * freezes all of it. Instances read `aUv` (vec4: atlas cell offset xy, scale
+ * zw) when `motion.atlas` is set.
+ */
 export function animate<M extends Material>(material: M, motion: Motion): M {
   material.customProgramCacheKey = () => JSON.stringify(motion);
   material.onBeforeCompile = (shader) => {

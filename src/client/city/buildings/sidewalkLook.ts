@@ -1,9 +1,10 @@
 // How the city's sidewalks look, in one place for the instanced strips
-// (meshes.ts) and the corner blocks (StreetPieces.tsx) so they match.
+// (../meshes.ts) and the corner blocks (../street/StreetPieces.tsx) so they match.
 // Poly Haven's Concrete Pavement (CC0): running-bond slabs with joints. The
 // photo is a dark warm grey (about sRGB 120, 112, 100), so `SIDEWALK_LIFT`
 // multiplies it up (linear) to light, slightly warm concrete; the plan's
-// instance colors (src/game/city/plan.ts) stay near white and only tint.
+// instance colors (src/game/city/plan.ts) stay near white and only tint. Wet-weather puddles and
+// damp darkening come from ../weather/wetSurface.ts.
 import * as THREE from "three";
 import { wetSurface } from "../weather/wetSurface.ts";
 import { groundMaps, worldMapped } from "../worldTexture.ts";
@@ -14,7 +15,7 @@ const SCALE = 0.17;
 const WEAR = 0.3;
 /** Linear multiplier for the photo, per channel. */
 export const SIDEWALK_LIFT = [0.82, 0.84, 0.88] as const;
-/** The night glow the sidewalks carry (dimmed by day, meshes.ts). */
+/** The night glow the sidewalks carry at full night (callers scale it down by day, as meshes.ts does). */
 export const SIDEWALK_GLOW = 0.45;
 
 /**

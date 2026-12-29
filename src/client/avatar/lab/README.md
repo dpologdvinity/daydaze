@@ -6,6 +6,7 @@ The Character Lab: a standalone development studio (its own `index.html` entry) 
 
 | File               | What it does                                                             |
 | ------------------ | ------------------------------------------------------------------------ |
+| `index.html`       | The page for the lab (served by the dev server only)                     |
 | `main.tsx`         | Entry point that mounts the lab                                          |
 | `CharacterLab.tsx` | The workbench screen: panels, state and save/import wiring               |
 | `LabStage.tsx`     | The 3D stage; shares `HumanDoll` with the game, plus camera and gizmos   |
@@ -17,4 +18,4 @@ The Character Lab: a standalone development studio (its own `index.html` entry) 
 
 ## Connections
 
-Renders through [`../human/`](../human/README.md); the appearance settings it edits live in `../appearanceSettings.ts` and `../appearanceEdits.ts`.
+Renders through [`../human/`](../human/README.md); the appearance settings it edits live in [`../appearanceSettings.ts`](../appearanceSettings.ts) and [`../appearanceEdits.ts`](../appearanceEdits.ts), and "Save to code" writes [`../appearance.json`](../appearance.json) through the dev server's writer in `scripts/appearance/`. The full guide is `docs/guides/character-lab.md`.

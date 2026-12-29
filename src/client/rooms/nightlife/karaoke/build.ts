@@ -4,7 +4,9 @@
 // menu tablet, tambourines, two mics in a holder), a drinks cart, the stage
 // deck with wedge monitors, warm dimmable sconces, a price-per-hour card, a
 // room-number plate and the exit. The lyric screen, footlights and mic stand
-// are in ../Karaoke.tsx. The south side stays open for the camera.
+// are in ../Karaoke.tsx. The south side stays open for the camera. Merged by
+// ../Karaoke.tsx; the room's layout (stage, booth z positions) comes from
+// src/game/karaoke/karaoke.ts.
 
 import * as THREE from "three";
 import { BOOTH_ZS, STAGE } from "../../../../game/karaoke/karaoke.ts";
@@ -35,15 +37,21 @@ import { poster } from "../../shared/details.ts";
 
 /**
  * Shell in meters: side walls at x = ±X, back wall at z = BACK, ceiling at
- * HEIGHT.
+ * HEIGHT. ../Karaoke.tsx repeats X and BACK as its own WALL_X / BACK_Z, so
+ * change them together.
  */
 export const X = 5.8;
 export const BACK = -6;
 export const HEIGHT = 4.4;
 const frame = wallFrame(X, BACK);
+// wall placement helpers: "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Unit plane for the mirror panels (scaled per use). */
 const PLANE = new THREE.PlaneGeometry(1, 1);
 
+// Wall and ceiling fabrics (charcoal acoustic panels), the mirror bays
+// (emissive so they read in the dim room), the stage deck, the cart's wood and
+// the banquette plum (sRGB hex).
 const FABRIC = surface("fabrics", { scale: 1, color: "#3a3440", roughness: 1 });
 const PANEL = surface("fabrics", {
   scale: 1.4,
@@ -65,12 +73,17 @@ const DECK = surface("dark_wooden_planks", {
 const CART = surface("wood_veneer", { scale: 1.5, color: "#5a3a2c" });
 const PLUM = "#4a1a5a";
 
-/** The drinks cart by the door, shared with the bottles in Karaoke.tsx. */
+/** The drinks cart by the door, shared with the bottles in Karaoke.tsx: [x, z] in meters. */
 export const CART_AT = [-4.6, 4.4] as const;
-/** The low table in front of each booth, per side and booth: x, z. */
+/** |x| of the low table in front of each booth (the west tables are at -TABLE_X). */
 export const TABLE_X = 4.2;
 
-/** Adds the loft's shell, booths, stage deck and wall clutter to `kit`. */
+/**
+ * Adds the loft's shell, booths, stage deck and wall clutter to `kit`: the
+ * ceiling grid, fabric walls with mirror bays, the stage deck and wedge
+ * monitors, a plum banquette and low table per booth per side, the drinks
+ * cart, sconces, flyers, the price card and the room number.
+ */
 export function buildKaraoke(kit: Kit) {
   kit.piece("matte", DOWN, "#0c0a10", [0, HEIGHT, -0.1], [2 * X, 1, 11.9]);
   // acoustic ceiling tiles: a grid of slightly lighter squares

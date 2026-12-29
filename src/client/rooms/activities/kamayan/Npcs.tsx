@@ -16,6 +16,7 @@ import { Doll } from "../../../avatar/Doll.tsx";
 import { holdItem } from "../../../food/store.ts";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: the venue key picks the Kamayan Hall lines. */
 const CONTEXT: DialogueContext = {
   venue: "kamayan-hall",
   neighborhood: "little-manila",
@@ -24,6 +25,7 @@ const CONTEXT: DialogueContext = {
 /** A bench seat's height, less where a sitting doll's thighs come to. */
 const SEAT_Y = 0.45 - 0.48;
 
+/** Tess, the server. */
 const SERVER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "ponytail",
@@ -35,6 +37,7 @@ const SERVER_LOOK: Look = {
   shadow: "#ffd1f0",
 };
 
+/** Lola Nena, at the head of the boodle table. */
 const LOLA_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "top-knot",
@@ -46,6 +49,7 @@ const LOLA_LOOK: Look = {
   shadow: "#8a5a3c",
 };
 
+/** Tita Joy, singing on the videoke. */
 const SINGER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "mermaid",
@@ -114,14 +118,15 @@ const DINERS: readonly { seat: number; look: Look }[] = [
   },
 ];
 
-/** A seated doll's turn to face the table from seat `i`. */
+/** The yaw a doll seated at bench seat `i` needs to face the table (toward that seat's `facing` point). */
 function faceTable(i: number): number {
   const { at, facing } = TABLE_SEATS[i];
   return Math.atan2(facing[0] - at[0], facing[1] - at[1]);
 }
 
-/** The server (tap her for the next dish), Lola at the table's head, the
- * family round the leaves and a tita on the videoke. */
+/** The server (tap her for the next dish from `venue`'s menu, cycling), Lola at
+ * the table's head (seat 9), the family round the leaves and a tita dancing
+ * by the videoke. */
 export function KamayanNpcs({ venue }: { venue: FoodVenue }): JSX.Element {
   const next = useRef(0);
   const serve = () => {

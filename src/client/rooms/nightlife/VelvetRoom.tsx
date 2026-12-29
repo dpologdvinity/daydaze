@@ -50,8 +50,8 @@ import {
 import { BOOTH, DANCE, HEIGHT, ROOM } from "./velvet/layout.ts";
 import { buildShell } from "./velvet/shell.ts";
 
-// Four lights in total: a dim warm fill and three warm points (the bar, the
-// booth and the middle of the room), no colored washes.
+// Four lights in total (the low-tier cap): a dim warm fill and three warm
+// points (the bar, the booth and the middle of the room), no colored washes.
 function Lights() {
   return (
     <>
@@ -78,8 +78,9 @@ function Lights() {
   );
 }
 
-// What the bottles, brass and mirror reflect: warm panels where the sconces and
-// pendants are, a cool slab for the street through the door.
+// What the bottles, brass and mirror reflect, baked once (frames=1): warm
+// panels where the sconces and pendants are, a cool slab on the west side. Skipped
+// when the room is embedded in the city, which supplies its own environment.
 function Reflections() {
   // inside the city, the city's own environment map lights the room
   if (useEmbedded()) return null;
@@ -151,7 +152,8 @@ function Crown() {
   );
 }
 
-// Background regulars use the cheap crowd figure; a full doll is about 57 calls.
+// Background regulars use the cheap crowd figure (a full doll costs roughly 60
+// draw calls).
 // The one whose mood is "sit" sits on the banquette's cushion; the rest dance.
 function Regulars() {
   return (
@@ -287,8 +289,8 @@ export function VelvetRoom({
       </Suspense>
       <BarModels />
       {quality === "low" ? (
-        // A full doll costs about 65 calls and 90k triangles: one dancer on
-        // the low tier, the slow-dance couple on the high tier.
+        // A full doll costs roughly 60 draw calls and 90k triangles: one
+        // dancer on the low tier, the slow-dance couple on the other tiers.
         <Doll
           look={{ ...DEFAULT_LOOK, hairStyle: "buns", outfit: "mini" }}
           mood="dance"

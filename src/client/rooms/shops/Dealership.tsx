@@ -1,6 +1,9 @@
 // Daydaze Motors, the car showroom: white glass shell, each road car from the
-// roster on a spinning LED turntable, and Gia at the sales desk. Display
-// positions come from game/venues/dining/dealership.ts; buying happens in the UI panel.
+// roster on an LED turntable (swaying slowly, not spinning), two showpiece
+// cars on plinths, and Gia at the sales desk. Display positions come from
+// src/game/venues/dining/dealership.ts; buying happens in the UI panel. The
+// ceiling, brand wall and desk dressing are in ./dealership/build.ts. Part of
+// the shops rooms (see ./README.md).
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -37,8 +40,10 @@ import { CarMesh } from "../activities/speedway/CarMesh.tsx";
 import { useEmbedded } from "../shared/embedded.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (east-west, x) and depth (north-south, z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
+/** Showroom paint colors, cycled over the cars by display index. */
 const PAINTS = [
   "#c8102e",
   "#141018",
@@ -53,10 +58,12 @@ const WALL = new THREE.MeshStandardMaterial({
   color: "#f6f6f8",
   roughness: 0.92,
 });
+/** Material for the sales desk block and the turntable/plinth parts below. */
 const DESK_TOP = new THREE.MeshStandardMaterial({
   color: "#f2f2f4",
   roughness: 0.5,
 });
+/** Cyan emissive (HDR, un-tone-mapped) strip used for turntable and plinth rims. */
 const LED = new THREE.MeshBasicMaterial({
   color: hdr("#4fe3ff", 2.2),
   toneMapped: false,
@@ -82,6 +89,7 @@ const BEAM = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
   toneMapped: false,
 });
+/** The bright disc in the ceiling where each showpiece's beam starts. */
 const SPOT = new THREE.MeshBasicMaterial({
   color: hdr("#ffffff", 2),
   toneMapped: false,
@@ -98,6 +106,12 @@ const SALES_LOOK: Look = {
   shadow: "#2e7dff",
 };
 
+/**
+ * The showroom shell (back and side walls), turntable discs with LED rings,
+ * plinths with ring and ceiling spot, and the sales desk, merged by `Batch`.
+ * TABLE and PLINTH are (x, z) half sizes; the round geometry uses the z
+ * radius and is scaled in x to make the ellipse.
+ */
 function useShowroom() {
   return useMemo(() => {
     const b = new Batch();
@@ -153,7 +167,10 @@ function useShowroom() {
   }, []);
 }
 
-/** Each car for sale on its turntable, swaying slowly side to side. */
+/**
+ * Each car for sale on its turntable, swaying slowly side to side (yaw only).
+ * `CarMesh` renders hidden until its ref sets `visible`, hence the ref callback.
+ */
 function Cars() {
   const calm = useReducedMotion();
   const tables = useRef<(Group | null)[]>([]);
@@ -253,11 +270,12 @@ function Showpieces() {
 
 /**
  * Daydaze Motors on Park Avenue: a white glass showroom, every road car
- * turning on an LED turntable under its own spotlight, and Gia at the sales
- * desk. Buy a car from the panel; it joins your garage and waits at the curb.
+ * swaying on an LED turntable, two showpieces under spotlight beams, and Gia
+ * at the sales desk. Buy a car from the panel; it joins your garage and waits at the curb.
  */
 export function Dealership({ onPick }: { onPick: PickHandler }): JSX.Element {
-  // inside its city building the NPC would greet from down the street
+  // inside its city building the NPC would greet from down the street, so
+  // the greeting is off when embedded
   const embedded = useEmbedded();
   const showroom = useShowroom();
   const fitout = useMemo(buildDealership, []);

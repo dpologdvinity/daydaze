@@ -2,10 +2,12 @@
 // or printed priced board, a notice card (hours, house rules) and the flag of
 // the Philippines. Plain 2D painting for `sign()` (food/real/kit.ts); every
 // word is handwritten copy, and no font is loaded, so each stack ends in a
-// generic family.
+// generic family. Used by the espresso lab and skate diner (and the Kamayan
+// hall); part of the shops rooms (see ../../README.md).
 
 import { HAND, PRINT } from "../real/kit.ts";
 
+/** Shorthand for the canvas context every painter takes. */
 type Ctx = CanvasRenderingContext2D;
 
 /** One line of a board: a name, an optional note under it and a price. */
@@ -25,6 +27,7 @@ export type BoardStyle = {
   chalk?: boolean;
 };
 
+/** A dark slate with chalk-white ink and a gold accent, in the handwritten font. */
 export const CHALKBOARD: BoardStyle = {
   paper: "#23282a",
   ink: "#f1ede0",
@@ -33,6 +36,7 @@ export const CHALKBOARD: BoardStyle = {
   chalk: true,
 };
 
+/** Cream paper with dark ink and a red accent, in the printed font. */
 export const PRINTED: BoardStyle = {
   paper: "#fbf6ea",
   ink: "#2a2420",
@@ -54,7 +58,7 @@ export function drawBoard(
     ctx.fillStyle = style.paper;
     ctx.fillRect(0, 0, w, h);
     if (style.chalk) {
-      // chalk dust and the ghost of an erased line, drawn from fixed seeds
+      // chalk dust smears at fixed positions (no random), then a wood frame
       ctx.fillStyle = "rgba(255,255,255,0.05)";
       for (let i = 0; i < 40; i++)
         ctx.fillRect((i * 97) % w, (i * 61) % h, 140, 2 + (i % 3));
@@ -103,7 +107,10 @@ export function drawBoard(
   };
 }
 
-/** A notice card: a heading and short lines of plain text, ink on paper. */
+/**
+ * A notice card: a framed heading and short lines of plain text, ink on
+ * paper, with the lines' size shrinking to fit as their count grows.
+ */
 export function drawNotice(
   heading: string,
   lines: readonly string[],
@@ -133,7 +140,10 @@ export function drawNotice(
 
 /**
  * The flag of the Philippines: a blue field over a red one, a white triangle
- * at the hoist with an eight-rayed sun and a star at each corner of it.
+ * at the hoist with a sun (24 rays: eight long primary rays alternating with
+ * pairs of short ones) and a five-pointed star at each corner of the triangle
+ * (the third star is drawn at its apex). A painter for `sign()`; the
+ * Filipino joint has its own simplified copy.
  */
 export function drawFlag(ctx: Ctx, w: number, h: number) {
   ctx.fillStyle = "#0b3a8f";

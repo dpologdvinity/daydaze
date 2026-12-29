@@ -1,5 +1,7 @@
 // A free portable home cooking station. Learn the four steps, then perform
 // them in order; a complete dish spends the ingredients and can be eaten.
+// Opened from the apartment panel (`ui/panels/ApartmentPanel.tsx`); the run
+// rules are `src/game/hobbies/cooking.ts` and the commit is `useCooking.ts`.
 import { useEffect, useRef, useState, type JSX } from "react";
 import {
   answerRecipe,
@@ -24,6 +26,13 @@ import { RecipeRecords } from "../../../ui/panels/RecipeRecords.tsx";
 import { cookingDisplay } from "./display.ts";
 import { playClip } from "../homeUses.ts";
 
+/**
+ * The cooking panel for the player's `save`: pick a recipe, start, then
+ * choose each step's action in order (a wrong action costs quality). On the
+ * last step `onCook(run)` commits the run. A change of player or account while
+ * cooking cancels the run. It publishes the selected recipe and plated dish to
+ * `cookingDisplay` while open. `onClose` returns to the apartment.
+ */
 export function CookingPanel({
   save,
   onCook,

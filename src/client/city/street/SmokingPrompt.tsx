@@ -1,6 +1,10 @@
-// Outdoor smoking spot prompt: when the player is in an allowed outdoor smoking
-// spot (boardwalk bench, beach fire, rooftop) after dark at 18+, offers a prompt
-// to smoke a joint or take a puff from a vape if in inventory or available.
+// Outdoor smoking spot prompt (18+ only): when the player stands at one of the
+// outdoor smoking spots (game/city/street/smokingSpots.ts: boardwalk bench,
+// beach fire, rooftop) after dark and is not driving, shows a panel to light a
+// joint or take a vape puff. An item from the pouch is used if one is carried
+// (`takeFromPouch`); otherwise the button takes a free dose of that kind
+// (`take`, effects/high.ts). Both re-check the age tier, so at 13+ nothing
+// shows or happens. The smoke visuals are street/SmokeWisps.tsx.
 
 import { Panel } from "../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
@@ -19,6 +23,7 @@ import { take } from "../../effects/high.ts";
 import { triggerSmoke } from "../../effects/smokeEffect.ts";
 import { ITEMS, itemOf, type ItemId } from "../../../game/economy/inventory.ts";
 
+/** The smoking-spot panel for the current `room`; null away from a spot, in daylight, while driving or below 18+. Polls every 300 ms. */
 export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
   const [spot, setSpot] = useState<SmokingSpot | null>(null);
   const { inventory } = pouchDesk.use();
@@ -50,6 +55,7 @@ export function SmokingPrompt({ room }: { room: RoomId }): JSX.Element | null {
     (i) => i.dose === "vape" && (inventory[i.id] ?? 0) > 0,
   )?.id;
 
+  // Uses `itemId` from the pouch, or else takes a free `fallbackDose`.
   const handleSmoke = (itemId?: ItemId, fallbackDose?: "joint" | "vape") => {
     // Re-verify eligibility at action time
     if (!allows(activeTier(), "drugs") || driving.session) return;
