@@ -90,4 +90,40 @@ describe("DuelPanel", () => {
     assert.ok(screen.getByRole("group", { name: "Your hand" }));
     cleanup();
   });
+
+  test("clears the suit picker on a batched rematch with the same opponent", async () => {
+    duel.set({
+      invite: null,
+      asked: null,
+      note: "",
+      game: {
+        id: "p1",
+        name: "Pal",
+        seat: "you",
+        moves: 0,
+        table: makeTable("you"),
+      },
+    });
+    render(createElement(DuelPanel));
+
+    fireEvent.click(screen.getByRole("button", { name: /8/ }));
+    assert.ok(screen.getByRole("group", { name: "Call a suit" }));
+
+    // Replace game directly with a fresh deal against the same opponent.
+    await act(async () => {
+      duel.set({
+        game: {
+          id: "p1",
+          name: "Pal",
+          seat: "you",
+          moves: 0,
+          table: makeTable("you"),
+        },
+      });
+    });
+
+    assert.equal(screen.queryByRole("group", { name: "Call a suit" }), null);
+    assert.ok(screen.getByRole("group", { name: "Your hand" }));
+    cleanup();
+  });
 });

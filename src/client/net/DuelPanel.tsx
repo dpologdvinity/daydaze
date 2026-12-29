@@ -21,13 +21,11 @@ const SUIT_NAMES = ["spades", "hearts", "diamonds", "clubs"] as const;
 export function DuelPanel(): JSX.Element | null {
   const s = duel.use();
   const [eight, setEight] = useState<number | null>(null);
-  // Clear a pending suit pick whenever the game ends, restarts, or advances.
-  const handKey = s.game
-    ? `${s.game.id}:${s.game.seat}:${s.game.moves}:${s.game.table.winner ?? ""}`
-    : "";
+  // Clear a pending suit pick whenever the game ends, restarts, or changes hand/table.
+  const gameTable = s.game?.table ?? null;
   useEffect(() => {
     setEight(null);
-  }, [handKey]);
+  }, [gameTable]);
   if (s.invite)
     return (
       <Panel
