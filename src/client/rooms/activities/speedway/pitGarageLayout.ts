@@ -3,7 +3,7 @@
 // and the stack of flat tires in the back-left corner.
 import * as THREE from "three";
 import type { Box } from "./strips.ts";
-import type { Tyre } from "./Tyres.tsx";
+import type { Vec2 } from "../../../../game/core/walk.ts";
 
 /** Outer radius in meters, shared with Tyres.tsx and the layout test; the tube is 0.16 m, so the hole is 0.26 m. */
 export const TYRE_RADIUS = 0.42;
@@ -77,7 +77,8 @@ export const SHELL: Box[] = [
 ];
 
 // three flat tires stacked in the back-left corner, clear of the bench (front face z = -1.4) and left wall (x = -2.75)
-export const TYRES: Tyre[] = [0.16, 0.48, 0.8].map((y) => ({
+// (same shape as `Tyre` in Tyres.tsx, which imports this module, so no type import back)
+export const TYRES: { at: Vec2; y: number }[] = [0.16, 0.48, 0.8].map((y) => ({
   at: [-2.1, -0.9],
   y,
 }));
