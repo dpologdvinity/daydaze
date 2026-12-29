@@ -11,8 +11,6 @@ import { gradientMap } from "../../avatar/toon.ts";
 export function Cocktail(props: {
   position: [number, number, number];
   scale?: number;
-  /** Optional object name, so tests can find the glass in the scene. */
-  name?: string;
 }) {
   const { glass, drink } = useMemo(() => {
     const glass = lathe(

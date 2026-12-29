@@ -9,6 +9,7 @@ The Plaza. The evening street scene with shopfronts. Rules and data live in `src
 | `layout.ts`         | Measurements and the shopfront list shared by scene and tests      |
 | `Storefronts.tsx`   | Facades, windows, doors and signs                                  |
 | `BarFront.tsx`      | The bar's neon and counter glassware (alcohol imagery at 18+ only) |
+| `barFrontParts.ts`  | Which bar-front parts show at each age tier                        |
 | `Street.tsx`        | Sidewalk, curb, road and benches                                   |
 | `StreetKit.tsx`     | Curbside street furniture                                          |
 | `StringLights.tsx`  | Sagging festoon lights                                             |
