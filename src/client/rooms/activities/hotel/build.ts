@@ -14,12 +14,10 @@ import {
 import { BOX, FACE, Kit, PRINT, sign } from "../../shops/food/real/kit.ts";
 import { boardSign, candle, coupe, tumbler } from "../../real/bar.ts";
 import { hdr } from "../../shared/materials.ts";
+import { fireTableDrinks } from "./fireTableDrinks.ts";
 
 /** Where the fire table stands, by the cabanas' side of the pool. */
 export const FIRE_TABLE = [4.4, 3.4] as const;
-
-/** Liquid colors of the drinks on the fire table: champagne and a spritz at 18+. */
-export const FIRE_TABLE_ADULT_DRINKS = ["#e8d890", "#e07a6a"] as const;
 
 /** Adds the pool-deck extras to `kit`; `adult` is ADULT_OK (18+ drinks). */
 export function buildPoolDeck(kit: Kit, adult: boolean) {
@@ -102,14 +100,10 @@ export function buildPoolDeck(kit: Kit, adult: boolean) {
     [0.45, 0.7],
   ] as const)
     kit.cyl("matte", "#e8e0d4", [fx + dx, 0.2, fz + dz], 0.4, 0.4);
-  if (adult) {
-    const [champagne, spritz] = FIRE_TABLE_ADULT_DRINKS;
-    coupe(kit, [fx - 0.35, 0.61, fz + 0.2], champagne);
-    tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], spritz);
-  } else {
-    // 13+: a cola and a glass of water instead of the cocktails
-    tumbler(kit, [fx - 0.35, 0.61, fz + 0.2], "#3a2418");
-    tumbler(kit, [fx + 0.35, 0.61, fz - 0.15], "#cfe8f0");
+  for (const d of fireTableDrinks(adult)) {
+    const at: [number, number, number] = [fx + d.dx, 0.61, fz + d.dz];
+    if (d.glass === "coupe") coupe(kit, at, d.liquid);
+    else tumbler(kit, at, d.liquid);
   }
   candle(kit, [fx, 0.62, fz - 0.3], "#d8c8a8");
 
