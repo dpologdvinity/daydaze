@@ -54,6 +54,7 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { BouquetModel } from "../shops/florist/BouquetModel.tsx";
 import { floristDesk } from "../shops/florist/session.ts";
+import type { Bouquet } from "../../../game/venues/dining/florist.ts";
 import { bouquetDisplaySpot } from "../../../game/hobbies/gardenBouquets.ts";
 import {
   groupApartmentFurniture,
@@ -155,7 +156,11 @@ export function Apartment({
       {onHome && <ApartmentPhotos />}
       {onHome && <StarChart />}
       <PotteryShelf />
-      <BouquetVase furniture={standing.furniture} />
+      <BouquetVase
+        furniture={standing.furniture}
+        visiting={!onHome}
+        shared={home.sharedBouquet}
+      />
       {wall.map(({ item, lit, key }) => (
         <WallPiece key={key} item={item} lit={lit} />
       ))}
@@ -703,8 +708,17 @@ const SILL_BOUQUET_SPOT = [-0.9, 1.14, -2.8] as const;
 
 /** The bouquet from Petal & Stem or the garden, inside a placed `vase`
  * furniture piece when one stands on the grid, or on the window sill. */
-function BouquetVase({ furniture }: { furniture: readonly Furniture[] }) {
-  const { bouquet } = floristDesk.use();
+function BouquetVase({
+  furniture,
+  visiting,
+  shared,
+}: {
+  furniture: readonly Furniture[];
+  visiting: boolean;
+  shared: Bouquet | undefined;
+}) {
+  const local = floristDesk.use().bouquet;
+  const bouquet = visiting ? shared : local;
   const { gl } = useThree();
   const spot = useMemo(
     () => bouquetDisplaySpot(furniture, SILL_BOUQUET_SPOT),
