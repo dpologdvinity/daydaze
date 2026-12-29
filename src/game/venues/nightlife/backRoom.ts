@@ -29,10 +29,13 @@ export const BACK_ROOM_DOOR = {
 
 /** The bar along the back wall, and its stools' line. */
 export const BAR = { x0: -5, x1: 3, z0: -5.2, z1: -4.4 } as const;
+/** Stools sit at z = STOOL_Z, one per x in STOOL_XS. */
 export const STOOL_Z = -3.7;
 export const STOOL_XS: readonly number[] = [-4.2, -2.8, -1.4, 0, 1.4, 2.6];
+/** Where the bartender stands behind the bar (room-local meters). */
 export const BARTENDER: Vec2 = [-1, -5.6];
-/** Two leather booths down the east wall, each round a table. */
+/** Two leather booths down the east wall, each round a table (center in
+ * room-local meters; the booth blocker spans x -0.6 to +1.6 from it). */
 export const BOOTHS: readonly { table: Vec2 }[] = [
   { table: [6.4, -2.4] },
   { table: [6.4, 1.6] },
@@ -51,6 +54,7 @@ export const FIREPLACE = {
   height: 1.868,
 } as const;
 /** The lounge armchair and the way it faces (the hearth, south-south-west). */
+/** `yaw` is radians about the vertical axis. */
 export const ARMCHAIR: { at: Vec2; yaw: number } = {
   at: [-5.6, 3.6],
   yaw: -0.3,

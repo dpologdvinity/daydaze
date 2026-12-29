@@ -29,11 +29,15 @@ export const TIKI_DOOR = {
 
 /** The bamboo bar under its thatch, and its stools' line. */
 export const BAR = { x0: -5, x1: 3, z0: -3.6, z1: -2.8 } as const;
+/** Stools sit at z = STOOL_Z, one per x in STOOL_XS. */
 export const STOOL_Z = -2.1;
 export const STOOL_XS: readonly number[] = [-4.2, -2.8, -1.4, 0, 1.4, 2.4];
+/** Where the bartender stands behind the bar. */
 export const BARTENDER: Vec2 = [-1, -4.4];
-/** Rattan lounges facing each other across the fire bowl, east side. */
+/** The fire bowl's center (a 1.2 m square blocker). */
 export const FIRE: Vec2 = [6, 2.2];
+/** Rattan lounges facing each other across the fire bowl, east side; `yaw` is
+ * radians about the vertical axis (0 faces south, PI faces north). */
 export const LOUNGES: readonly { at: Vec2; yaw: number }[] = [
   { at: [6, 0.4], yaw: 0 },
   { at: [6, 4], yaw: Math.PI },

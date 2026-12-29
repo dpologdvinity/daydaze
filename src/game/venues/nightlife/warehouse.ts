@@ -4,7 +4,7 @@
 // minigame spot and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
 
-/** The walkable floor: the container stage at the back (z = -6.5), the
+/** The walkable extent: the container's front at the back (z0 = -4.6), the
  * alley door at the front. */
 export const FLOOR_BOUNDS = { x0: -7.4, x1: 7.4, z0: -4.6, z1: 6.4 } as const;
 
@@ -23,11 +23,12 @@ export const DANCE: Vec2 = [0, -0.6];
 /** The bar along the west wall, built from pallets: its front at x = front. */
 export const BAR = { front: -6.3, back: -7.4, z0: -1.5, z1: 3.5 } as const;
 
-/** Stools at the bar, facing it. */
+/** Stools at the bar, facing it: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = -5.85;
 export const STOOL_ZS: readonly number[] = [-0.6, 0.8, 2.2];
 
-/** Crate benches along the east wall, seats facing the dance floor. */
+/** Crate benches along the east wall, seats facing the dance floor: at
+ * x = BENCH_X, one per z in BENCH_ZS. */
 export const BENCH_X = 6.9;
 export const BENCH_ZS: readonly number[] = [-1.8, -0.8, 2.2, 3.2];
 
@@ -44,7 +45,8 @@ export const WAREHOUSE_DOOR = {
   landing: [130.5, 60] as const,
 };
 
-/** The alley between the club blocks, from the avenue's south sidewalk. */
+/** The alley between the club blocks, from the avenue's south sidewalk, in
+ * city coordinates (meters). */
 export const ALLEY = { x0: 127, x1: 135, z0: 14, z1: 92 } as const;
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */

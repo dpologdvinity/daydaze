@@ -31,7 +31,8 @@ export const GREEN_HAZE_DOOR = {
 export const COUNTER = { x0: -3.5, x1: 3.5, z0: -4.6, z1: -3.8 } as const;
 export const BUDTENDER: Vec2 = [0.6, -5.1];
 
-/** Two couch nooks, each an L of couches round a low table. */
+/** Two couch nooks, each an L of couches round a low table: the table's center
+ * (room-local meters) and the yaw (radians) the couches face. */
 export const NOOKS: readonly { table: Vec2; yaw: number }[] = [
   { table: [-4.4, 0.6], yaw: Math.PI / 2 },
   { table: [4.4, 0.6], yaw: -Math.PI / 2 },

@@ -9,7 +9,8 @@ import type { Vec2 } from "../../core/walk.ts";
 /** The walkable floor: the cabinets' fronts at the back, the door at the front. */
 export const FLOOR_BOUNDS = { x0: -6, x1: 5.6, z0: -4.4, z1: 5.6 } as const;
 
-/** Cabinets along the back wall, their screens facing the room. */
+/** Cabinets along the back wall, their screens facing the room: all at
+ * z = CABINET_Z, eight of them 1.4 m apart starting at x = -4.9. */
 export const CABINET_Z = -5.2;
 export const CABINET_XS: readonly number[] = Array.from(
   { length: 8 },
@@ -23,11 +24,12 @@ export const PLAYABLE = {
   trivia: 6,
   starSiege: 7,
 } as const;
-/** Where you stand to play a cabinet. */
+/** Where you stand to play cabinet `i` (an index into CABINET_XS). */
 export const playSpot = (i: number): Vec2 => [CABINET_XS[i], -3.8];
 
 /** The bar along the right wall; its front at x = BAR.front. */
 export const BAR = { front: 5.2, back: 6, z0: -2, z1: 4 } as const;
+/** Bar stools: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 4.75;
 export const STOOL_ZS: readonly number[] = [-1, 0.4, 1.8, 3.2];
 /** Past the bar's end, where Last Call is played. */
@@ -36,6 +38,7 @@ export const LAST_CALL_SPOT: Vec2 = [4.3, -2.7];
 /** Pinball machines down the left wall. */
 export const PINBALL = { x0: -6, x1: -5, z0: -2.2, z1: 3.2 } as const;
 /** The air hockey table, on the floor left of center. */
+/** The air hockey table's center (its blocker is 1 m by 2 m). */
 export const HOCKEY: Vec2 = [-2.6, 1.4];
 
 /** Walking onto this spot by the door leaves for the street (room-local meters). */

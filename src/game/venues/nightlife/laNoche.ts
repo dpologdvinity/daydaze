@@ -10,11 +10,12 @@ export const FLOOR_BOUNDS = { x0: -6, x1: 6, z0: -3.6, z1: 5.8 } as const;
 /** The band's stage, raised across the back. */
 export const STAGE = { x0: -4, x1: 4, z0: -6, z1: -3.8, height: 0.45 } as const;
 
-/** The dance floor's center and half size. */
+/** The dance floor's center (room-local meters). */
 export const DANCE: Vec2 = [-0.4, 0.4];
 
 /** The bar along the right wall; its front at x = BAR.front. */
 export const BAR = { front: 5.2, back: 6, z0: -2.6, z1: 2.6 } as const;
+/** Stools sit at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 4.75;
 export const STOOL_ZS: readonly number[] = [-1.8, -0.6, 0.6, 1.8];
 
@@ -23,6 +24,7 @@ export const TABLES: readonly Vec2[] = [
   [-5, -1.4],
   [-5, 1.6],
 ];
+/** Two chairs per table, on its east side (toward the dance floor). */
 export const TABLE_SEATS: readonly Vec2[] = TABLES.flatMap(([x, z]) =>
   [-0.75, 0.75].map((dz): Vec2 => [x + 0.75, z + dz]),
 );
@@ -36,7 +38,8 @@ export const LA_NOCHE_DOOR = {
   position: [72.2, -40] as const,
   landing: [70, -40] as const,
 };
-/** The club's building on the street: its west face is the front. */
+/** The club's lot on the street in city coordinates (meters): its west face
+ * is the front. */
 export const LA_NOCHE_LOT = { x0: 74, x1: 98, z0: -64, z1: -18 } as const;
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */

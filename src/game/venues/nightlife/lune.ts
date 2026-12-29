@@ -6,13 +6,16 @@
 import type { Vec2 } from "../../core/walk.ts";
 import { vec2 } from "../../core/typed.ts";
 
-/** The room's walkable extent in room-local meters (x east, z south). */
+/** The room's walkable extent in room-local meters (x east, z south). Door,
+ * spawn and exit come from food/interiors.ts, not here. */
 export const BOUNDS = { x0: -6, x1: 6, z0: -5, z1: 5.6 } as const;
 
 /** The tables for two, by their centers; chairs north and south of each. */
 export const TABLES: readonly Vec2[] = [-3, 3].flatMap((x) =>
   [-2.6, 0.2].map((z): Vec2 => [x, z]),
 );
+/** A table's half size (its blocker is the bounding square), a chair's distance
+ * from the table center along z, and its seat height, all in meters. */
 export const TABLE_HALF = 0.4;
 export const CHAIR_OFFSET = 0.75;
 export const CHAIR_HEIGHT = 0.47;
@@ -27,14 +30,17 @@ export const CHAIRS: readonly { at: Vec2; facing: Vec2; table: number }[] =
     })),
   );
 
-/** A couple already on a date at one table, so its chairs aren't offered. */
+/** Index into TABLES of the table where a couple is already on a date, so
+ * its chairs aren't offered. */
 export const DATE_TABLE = 3;
 
 /** The grand piano at the back, the pianist on her bench before it. */
 export const PIANO = { x0: -1.4, x1: 1.4, z0: -5, z1: -3.6 } as const;
+/** Where the pianist sits on her bench. */
 export const PIANIST: Vec2 = [0, -3.25];
 /** The pass to the kitchen in the back right corner, the server by it. */
 export const PASS = { x0: 2.4, x1: 6, z0: -5, z1: -4.2 } as const;
+/** Where the server waits at the pass. */
 export const SERVER: Vec2 = [4.6, -3.7];
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */

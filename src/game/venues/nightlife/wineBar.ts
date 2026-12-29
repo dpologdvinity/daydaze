@@ -29,8 +29,10 @@ export const WINE_DOOR = {
 
 /** The bar along the back, its stools and the sommelier behind it. */
 export const BAR = { x0: -5, x1: 3.5, z0: -4.6, z1: -3.8 } as const;
+/** Stools sit at z = STOOL_Z, one per x in STOOL_XS. */
 export const STOOL_Z = -3.1;
 export const STOOL_XS: readonly number[] = [-4.2, -2.8, -1.4, 0, 1.4, 2.8];
+/** Where the sommelier stands behind the bar. */
 export const SOMMELIER: Vec2 = [-0.6, -5.3];
 /** Barrel tables on the east side, two high stools each. */
 export const BARRELS: readonly Vec2[] = [
@@ -49,6 +51,7 @@ export const FLOOR: readonly Vec2[] = box(
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(BAR.x0, BAR.z0, BAR.x1, BAR.z1),
+  // the bottle wall behind the sommelier
   box(BAR.x0, -6, BAR.x1, -5.6),
   ...BARRELS.map(([x, z]) => box(x - 0.45, z - 0.45, x + 0.45, z + 0.45)),
 ];

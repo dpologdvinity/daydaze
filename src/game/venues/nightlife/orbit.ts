@@ -26,6 +26,7 @@ export const DANCE: Vec2 = [0, -1.2];
 
 /** The soda bar along the east wall; its front at x = BAR.front. */
 export const BAR = { front: 5.9, back: 6.6, z0: -1.4, z1: 4 } as const;
+/** Soda bar stools: all at x = STOOL_X, one per z in STOOL_ZS. */
 export const STOOL_X = 5.45;
 /** The back shelf's front face, against the east wall. */
 export const SHELF_X = 7.5;
