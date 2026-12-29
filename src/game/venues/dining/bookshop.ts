@@ -34,6 +34,7 @@ export const STACKS: readonly { x: number; z0: number; z1: number }[] = [
   { x: -1.6, z0: -4.6, z1: -1.4 },
   { x: 2.2, z0: -4.6, z1: -1.4 },
 ];
+/** Half the width of a freestanding stack along x (meters). */
 export const STACK_HALF = 0.4;
 /** The fireplace in the west wall, and two armchairs either side of the
  * hearth facing each other (`dir`: which way along z each one faces). */
@@ -42,7 +43,8 @@ export const ARMCHAIRS: readonly { at: Vec2; dir: 1 | -1 }[] = [
   { at: [-6.2, -0.5], dir: 1 },
   { at: [-6.2, 3.5], dir: -1 },
 ];
-/** The counter by the door, the bookseller behind it, the cat on it. */
+/** The counter by the door (a box in room-local meters), the bookseller
+ * standing behind it (`CLERK`) and Marmalade asleep on it (`CAT`). */
 export const COUNTER = { x0: 5, x1: 6.2, z0: 1, z1: 3.4 } as const;
 export const CLERK: Vec2 = [6.9, 2.2];
 export const CAT: Vec2 = [5.6, 2.9];
@@ -50,8 +52,11 @@ export const CAT: Vec2 = [5.6, 2.9];
 /** Where the wall shelving runs along z: the west wall south of the fire and
  * the east wall behind the counter (the rest follows BLOCKERS below). */
 export const WEST_SHELF_SOUTH = { z0: 2.8, z1: 5.8 } as const;
+/** The east-wall shelving runs from the back wall to this z (the counter
+ * covers the rest of the wall). */
 export const EAST_SHELF_END = 3.6;
-/** The front display tables: staff picks and new arrivals. */
+/** The front display tables: staff picks and new arrivals. `x`, `z` is the
+ * center; `w` is the width along x and `d` the depth along z (meters). */
 export const TABLES: readonly { x: number; z: number; w: number; d: number }[] =
   [
     { x: -3.6, z: 3.1, w: 2.4, d: 1.1 },

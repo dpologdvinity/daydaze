@@ -29,6 +29,7 @@ export const PATISSERIE_DOOR = {
 
 /** The pastry case along the back, and Colette behind it. */
 export const CASE = { x0: -4.5, x1: 4.5, z0: -4.4, z1: -3.6 } as const;
+/** Where Colette stands (room-local meters). */
 export const BAKER: Vec2 = [1.5, -5.1];
 /** The Meshy ribbon counter (public/models/meshy/sucre-patisserie/), three
  * modules end to end along the case, 9 m in all, as its visible face. Shipped
@@ -44,6 +45,8 @@ export const RIBBON_COUNTER = {
   /** Each module's center; the back plane sits 0.12 m behind the case front. */
   at: [-3, 0, 3].map((x): Vec2 => [x, CASE.z1 - 0.12 + 0.751 / 2]),
 } as const;
+/** Half the front profile as [dx, dz] offsets (meters) from a module's middle;
+ * the other half mirrors it in x. */
 const RIBBON_FRONT: readonly (readonly [number, number])[] = [
   [0, 0.38],
   [0.3, 0.38],
@@ -57,7 +60,7 @@ const RIBBON_FRONT: readonly (readonly [number, number])[] = [
 
 /** The marble stand the macaron tower goes up on. */
 export const STAND: Vec2 = [-4.6, 0.2];
-/** Cafe tables, two chairs each. */
+/** Cafe table centers (room-local meters), two chairs each. */
 export const TABLES: readonly Vec2[] = [
   [1.2, 0.6],
   [4.4, 0.6],
@@ -91,6 +94,7 @@ export const RIBBON_BASES: readonly (readonly Vec2[])[] =
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(CASE.x0, CASE.z0, CASE.x1, CASE.z1),
+  // the shelving behind the baker along the back wall
   box(CASE.x0, -6, CASE.x1, -5.6),
   ...RIBBON_BASES,
   box(STAND[0] - 0.5, STAND[1] - 0.5, STAND[0] + 0.5, STAND[1] + 0.5),

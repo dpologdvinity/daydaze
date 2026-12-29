@@ -29,9 +29,11 @@ export const FLORIST_DOOR = {
 
 /** The wrapping counter along the back wall, and the florist behind it. */
 export const COUNTER = { x0: -2.4, x1: 2.4, z0: -3.9, z1: -3.1 } as const;
+/** Where Willa stands (room-local meters). */
 export const CLERK: Vec2 = [0, -4.5];
 /** Where the bouquet in progress stands, on the counter. */
 export const BOUQUET_SPOT: Vec2 = [0, -3.5];
+/** Height of the counter top above the floor (meters). */
 export const COUNTER_TOP = 1;
 
 /**
@@ -70,10 +72,12 @@ export const FLOOR: readonly Vec2[] = box(
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
+  // the wall behind the counter, so nobody squeezes past the florist
   box(COUNTER.x0, BOUNDS.z0, COUNTER.x1, -4.2),
   // the two glass-door coolers along the back wall
   box(BOUNDS.x0, BOUNDS.z0, -2.7, -4.35),
   box(2.7, BOUNDS.z0, BOUNDS.x1, -4.35),
+  // each bucket blocks a 1.1 m square around its center
   ...BUCKETS.map(({ at: [x, z] }) =>
     box(x - 0.55, z - 0.55, x + 0.55, z + 0.55),
   ),

@@ -64,6 +64,8 @@ export const SHOWPIECES: readonly {
 /** A showpiece plinth's half size (x, z): a 5 m car fits with a hand to spare. */
 export const PLINTH: Vec2 = [1.1, 2.7];
 
+/** The sales desk by the door (room-local meters) and where the salesperson
+ * stands behind it. */
 export const DESK = { x0: 8.6, z0: 4.4, x1: 11.4, z1: 5.6 } as const;
 export const SALES: Vec2 = [10, 3.7];
 

@@ -32,6 +32,7 @@ export const MARKET_DOOR = {
 export const AISLES: readonly { x: number; z0: number; z1: number }[] = [
   -6, -2.6, 0.8, 4.2,
 ].map((x) => ({ x, z0: -5.6, z1: 0.6 }));
+/** Shelf depth along x (meters), used for each aisle's blocker. */
 export const SHELF_DEPTH = 0.9;
 
 /** The freezer wall along the back. */
@@ -48,6 +49,7 @@ export const CHECKOUTS: readonly { x: number; z0: number; z1: number }[] = [
   { x: 3.4, z0: 2.4, z1: 4.6 },
   { x: 6.2, z0: 2.4, z1: 4.6 },
 ];
+/** Where the cashier and the security guard stand (room-local meters). */
 export const CASHIER: Vec2 = [3.95, 3.5];
 export const GUARD: Vec2 = [-2.2, 5.6];
 

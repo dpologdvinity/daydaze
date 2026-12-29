@@ -34,6 +34,7 @@ export const CRATES: readonly { x: number; z0: number; z1: number }[] = [
   { x: -1.5, z0: -3.5, z1: 1.5 },
   { x: 1.5, z0: -3.5, z1: 1.5 },
 ];
+/** The counter with the two turntables, and the clerk behind it. */
 export const COUNTER = { x0: 4.2, x1: 7.4, z0: -1.2, z1: 0 } as const;
 export const CLERK: Vec2 = [5.8, -1.9];
 /** The listening booth in the back corner. */
@@ -47,7 +48,10 @@ const CROWN = fitArch(
   { width: 2.24, depth: 0.727, height: 2.944, gap: 0.61 },
   { height: 2.5 },
 );
+/** Center of the crown's base, just behind the clerk (room-local meters). */
 const CROWN_AT = vec2(CLERK[0], -2.7);
+/** The arch's placement: where it stands, the fitted size and opening from
+ * `fitArch`, and its two legs. */
 export const SOUND_CROWN = {
   at: CROWN_AT,
   fit: CROWN.fit,

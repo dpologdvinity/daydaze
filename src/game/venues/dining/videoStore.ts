@@ -33,12 +33,16 @@ export const SHELVES: readonly { x: number; z0: number; z1: number }[] = [
   { x: -2, z0: -4.4, z1: 1.4 },
   { x: 1, z0: -4.4, z1: 1.4 },
 ];
+/** The rental counter, and the clerk behind it (room-local meters). */
 export const COUNTER = { x0: 3.8, x1: 7.2, z0: -0.4, z1: 0.6 } as const;
 export const CLERK: Vec2 = [5.5, -0.9];
 /** Where you stand to play Throwback Trivia at the counter. */
 export const TRIVIA_SPOT: Vec2 = [5.5, 1.5];
 
-/** Wall shelving: along the back wall and down the west wall, 0.4 deep. */
+/** Wall shelving: along the back wall and down the west wall, WALL_SHELF
+ * (0.4 m) deep. The back shelf runs from the west wall to x = BACK_SHELF_END
+ * and the west shelf from the back wall to z = WEST_SHELF_END, leaving the
+ * rest of each wall clear. */
 export const WALL_SHELF = 0.4;
 export const BACK_SHELF_END = 3.4;
 export const WEST_SHELF_END = 4.6;
@@ -77,6 +81,7 @@ export const FLOOR: readonly Vec2[] = box(
 
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // each tape shelf is 0.9 m wide across x
   ...SHELVES.map((s) => box(s.x - 0.45, s.z0, s.x + 0.45, s.z1)),
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   box(BOUNDS.x0, BOUNDS.z0, BACK_SHELF_END, BOUNDS.z0 + WALL_SHELF),

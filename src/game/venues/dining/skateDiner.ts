@@ -11,6 +11,7 @@ export const FLOOR_BOUNDS = { x0: -7, x1: 7, z0: -6, z1: 5.6 } as const;
 
 /** The counter along the back wall, and its stools in front. */
 export const COUNTER = { x0: -5, x1: 3, z0: -5.6, z1: -4.8 } as const;
+/** Eight stools 0.95 m apart in front of the counter (room-local meters). */
 export const STOOLS: readonly Vec2[] = Array.from(
   { length: 8 },
   (_, i): Vec2 => [-4 + i * 0.95, -4.05],
@@ -20,6 +21,7 @@ export const BOOTHS: readonly Vec2[] = [
   [-5.6, -1.6],
   [-5.6, 1.6],
 ];
+/** Two seats per booth, one on each bench (z +/- 0.85 m), `facing` the table. */
 export const BOOTH_SEATS: readonly { at: Vec2; facing: Vec2 }[] =
   BOOTHS.flatMap(([x, z]) =>
     [-1, 1].map((side) => ({
@@ -31,7 +33,8 @@ export const BOOTH_SEATS: readonly { at: Vec2; facing: Vec2 }[] =
 export const JUKEBOX: Vec2 = [6.3, -5.2];
 /** The cook at the counter's pass, where you order. */
 export const COOK: Vec2 = [-0.5, -5.9];
-/** The servers' loop through the middle of the room. */
+/** The servers' skating loop: an ellipse centered on (x, z) with radii
+ * rx along x and rz along z (room-local meters). */
 export const LOOP = { x: 1.6, z: -0.6, rx: 3, rz: 1.8 } as const;
 
 /** Rectangle as a four-corner polygon ([x, z] meters, room-local). */
@@ -54,6 +57,7 @@ export const FLOOR: readonly Vec2[] = box(
 
 /** Solid furniture as polygons inside the floor; walking goes around them. */
 export const BLOCKERS: readonly (readonly Vec2[])[] = [
+  // booths and jukebox block a small box around each center
   box(COUNTER.x0, COUNTER.z0, COUNTER.x1, COUNTER.z1),
   ...BOOTHS.map(([x, z]) => box(x - 0.55, z - 0.4, x + 0.55, z + 0.4)),
   box(

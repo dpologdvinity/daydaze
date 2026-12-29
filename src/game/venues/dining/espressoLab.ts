@@ -30,9 +30,12 @@ export const ESPRESSO_DOOR = {
 
 /** The counter along the back, the machine on it and the barista behind. */
 export const COUNTER = { x0: -5, x1: 4, z0: -4.2, z1: -3.4 } as const;
+/** The machine's x along the counter (room-local meters). */
 export const MACHINE_X = -1.5;
+/** Where the barista stands behind the counter (room-local meters). */
 export const BARISTA: Vec2 = [-3, -5];
-/** Cafe tables down the window side, two chairs each. */
+/** Cafe table centers (room-local meters), two chairs each; each blocks a
+ * 0.8 m square. */
 export const TABLES: readonly Vec2[] = [
   [-4.6, 1.4],
   [-1.6, 2.4],
@@ -49,13 +52,15 @@ export const BACK_COUNTER = {
   z1: -5.5,
   top: 0.94,
 } as const;
-/** The first plywood shelf over the back counter: the roaster stays under it. */
+/** Height (m) of the first plywood shelf over the back counter; the roaster stays under it. */
 export const BACK_SHELF_Y = 2.3;
 /** The Meshy roaster (public/models/meshy/espresso-lab/, shipped 1 x 0.543 x
  * 1.13 m) fitted to 0.9 m wide so it is shallower than the counter top. It
  * stands inside the back counter's blocker, so it needs none of its own. */
+// Shipped size in meters; scaling by one factor keeps its proportions.
 const ROASTER_SHIPPED = { width: 1, depth: 0.543, height: 1.13 };
 const ROASTER_SCALE = 0.9 / ROASTER_SHIPPED.width;
+/** Where the counter roaster stands (center x, z) and its fitted size, meters. */
 export const COUNTER_ROASTER = {
   at: vec2(1, (BACK_COUNTER.z0 + BACK_COUNTER.z1) / 2),
   fit: {

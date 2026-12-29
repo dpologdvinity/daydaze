@@ -2,6 +2,8 @@
 // toppings, and the menu over the counter.
 import type { Station } from "../../economy/orders.ts";
 
+/** The boba bar's station: pourable `ingredients` and the `menu` recipes (ids
+ * from `ingredients`; a cup holds at most CUP_SIZE items, see orders.ts). */
 export const BOBA: Station = {
   ingredients: [
     { id: "black-tea", label: "Black tea" },
