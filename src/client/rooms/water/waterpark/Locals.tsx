@@ -1,7 +1,10 @@
 // The Water Park's tappable regulars in swimwear: the lifeguard on her chair,
 // the snack bar cashier, two swimmers treading water, a sunbather and a dancer
 // under the splash bucket. A tap shows a line from the dialogue banks in a
-// bubble for 4.5 s; swimmers bob unless reduced motion is on.
+// bubble for 4.5 s; swimmers bob unless reduced motion is on. Used by
+// `../WaterPark.tsx`; the lifeguard chair and sun bed positions are shared with
+// `./Deck.tsx` and the swimmers register as targets for the water guns
+// (`./jetTargets.ts`).
 
 import { Html } from "@react-three/drei";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -21,6 +24,9 @@ import { useReducedMotion } from "../../../motion.ts";
 import { useJetTarget } from "./jetTargets.ts";
 import { LIFEGUARD_SEAT } from "./Deck.tsx";
 
+/** One regular: look, swimwear, mood, position [x, y, z] (y is the doll's
+ * origin: seats are given as the hip height) and yaw in radians, plus the
+ * dialogue role whose "tapped" lines she speaks. */
 type Local = {
   look: Look;
   swim: SwimLook;
@@ -34,6 +40,7 @@ type Local = {
 
 // Sitting lowers the hips 0.45 m below standing; seats are given at their top.
 const SIT = 0.45;
+// Doll origin height (meters) for treading water: head and shoulders out.
 const IN_POOL = POOL.water - 1.12;
 
 const LOCALS: readonly Local[] = [
@@ -147,8 +154,12 @@ const LOCALS: readonly Local[] = [
   },
 ];
 
+// How long (ms) a tapped line stays up.
 const BUBBLE_MS = 4500;
 
+/** One regular: a doll that says a line from the dialogue banks when tapped
+ * (taps that were drags, `delta > 6`, are ignored). Swimmers bob and sway, and
+ * register as a water-gun target. `seed` varies the idle animation and bob. */
 function Person({ local, seed }: { local: Local; seed: number }) {
   const group = useRef<THREE.Group>(null);
   useJetTarget(group, local.swimming === true, 1.17, 1.8);
@@ -215,4 +226,5 @@ export function Locals() {
   );
 }
 
+// Swallows a failed dialogue load; the next tap retries.
 const ignore = () => {};
