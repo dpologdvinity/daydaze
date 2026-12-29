@@ -23,6 +23,7 @@ import { homeVisit } from "../../net/home.ts";
 import { onlineSession } from "../../net/session.ts";
 import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import { flip, homeUse, nextCount, playClip } from "./homeUses.ts";
+import { playApartmentCue } from "./apartmentAudio.ts";
 
 const AREA = areaOf(ROOMS.apartment);
 /** How long each use's clip plays, seconds. */
@@ -37,13 +38,16 @@ function perform(use: HomeUse, home: HomeSave, canvas: HTMLElement): void {
   // inside and tells us back; offline it is just flipped here
   if (use.kind === "switch") {
     if (!onlineSession()?.sendUse(use.key)) flip(use.key);
+    playApartmentCue("switch");
   } else if (use.kind === "snack") {
     const food = pickFrom(SNACKS, nextCount("snack"));
     holdItem(food);
+    playApartmentCue("fridge");
     showToast(`${food.name}, cold from the fridge.`);
   } else if (use.kind === "meal") {
     const food = pickFrom(MEALS, nextCount("meal"));
     holdItem(food);
+    playApartmentCue("oven");
     showToast(`${food.name}, hot out of the oven.`);
   } else showToast(pickFrom(WASH_LINES, nextCount("wash")));
   // read by tests: the use just done, and for a switch whether it ended on or off
