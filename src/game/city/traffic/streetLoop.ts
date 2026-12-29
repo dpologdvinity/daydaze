@@ -8,7 +8,7 @@ export type StreetPose = {
   z: number;
   yaw: number;
   stop: number;
-  /** Index of the stop it is heading to (or leaving, while dwelling). */
+  /** Index of the next stop, including while dwelling. */
   next: number;
 };
 /** A stop: `at` is the sidewalk spot, `road` the kerb point the vehicle halts at. */
