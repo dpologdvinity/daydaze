@@ -214,6 +214,19 @@ test("mergeHobbyRecords unions finds and keeps the base when nothing is new", ()
   assert.equal(mergeHobbyRecords(merged, merged), merged);
 });
 
+test("the first-bouquet flag merges in from another device and stays put", () => {
+  const base = createDefaultSave("Florist");
+  const incoming = createDefaultSave("Florist");
+  incoming.garden.arrangedBouquet = true;
+  const merged = mergeHobbyRecords(base, incoming);
+  assert.equal(merged.garden.arrangedBouquet, true);
+  assert.equal(mergeHobbyRecords(merged, base), merged);
+  assert.deepEqual(
+    earnedHobbyMilestones(merged).map((m) => m.id),
+    ["garden:bouquet:first"],
+  );
+});
+
 test("the first finished antique awards Hustle once, including legacy projects", () => {
   const save = createDefaultSave("Guest");
   save.restoration = { stage: "sanded" };

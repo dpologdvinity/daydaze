@@ -35,8 +35,12 @@ import {
 } from "../../../game/home/home.ts";
 import { ownedCount, placeOwned, spare } from "../../../game/home/placement.ts";
 import type { Stash } from "../../../game/home/stash.ts";
+import {
+  playApartmentCue,
+  type ApartmentCue,
+} from "../../rooms/home/apartmentAudio.ts";
 
-type Change = (items: Furniture[] | null) => void;
+type Change = (items: Furniture[] | null, cue: ApartmentCue) => void;
 
 // Decorating panel for the apartment. Pick a piece, then tap a grid cell to
 // place it; tap a placed piece to select it, then rotate, move or remove it.
@@ -66,12 +70,13 @@ export function ApartmentPanel({
   const [variant, setVariant_] = useState(0);
   const [note, setNote] = useState("");
 
-  const apply = (next: Furniture[] | null, done: string) => {
+  const apply = (next: Furniture[] | null, done: string, cue: ApartmentCue) => {
     if (next === null) {
       setNote("No room there, or none left.");
       return;
     }
     onChange({ ...home, furniture: next });
+    playApartmentCue(cue);
     setNote(done);
   };
 
@@ -82,7 +87,11 @@ export function ApartmentPanel({
   // the back-wall strip: wall pieces are placed, selected and moved here
   const onWall = (column: number) => {
     if (moving && picked !== null && wallSelected) {
-      apply(moveFurniture(home.furniture, picked, [column, 0]), "Moved.");
+      apply(
+        moveFurniture(home.furniture, picked, [column, 0]),
+        "Moved.",
+        "move",
+      );
       setMoving(false);
       return;
     }
@@ -94,6 +103,7 @@ export function ApartmentPanel({
       apply(
         placeOwned(stash, home.furniture, choice, [column, 0], 0, variant),
         `Hung ${FURNITURE_CATALOG[choice].name}.`,
+        "place",
       );
       setChoice(null);
       return;
@@ -113,7 +123,11 @@ export function ApartmentPanel({
       return;
     }
     if (moving && picked !== null) {
-      apply(moveFurniture(home.furniture, picked, [column, row]), "Moved.");
+      apply(
+        moveFurniture(home.furniture, picked, [column, row]),
+        "Moved.",
+        "move",
+      );
       setMoving(false);
       return;
     }
@@ -121,6 +135,7 @@ export function ApartmentPanel({
       apply(
         placeOwned(stash, home.furniture, choice, [column, row], 0, variant),
         `Placed ${FURNITURE_CATALOG[choice].name}.`,
+        "place",
       );
       setChoice(null);
       return;
@@ -135,7 +150,7 @@ export function ApartmentPanel({
   const lookId = choice ?? selected?.id ?? null;
   const looks = lookId === null ? [] : FURNITURE_CATALOG[lookId].variants;
   const shownLook = choice !== null ? variant : (selected?.variant ?? 0);
-  const change: Change = (items) => apply(items, "Done.");
+  const change: Change = (items, cue) => apply(items, "Done.", cue);
   // a group with nothing in the stash is left off the list
   const ownedIds = FURNITURE_IDS.filter((id) => ownedCount(stash, id) > 0);
 
@@ -159,14 +174,20 @@ export function ApartmentPanel({
       <button
         type="button"
         aria-pressed={home.locked}
-        onClick={() => onChange(toggleLock(home))}
+        onClick={() => {
+          onChange(toggleLock(home));
+          playApartmentCue("switch");
+        }}
       >
         Door: {home.locked ? "locked" : "unlocked"}
       </button>
       <button
         type="button"
         aria-pressed={home.guests === "use"}
-        onClick={() => onChange(toggleGuests(home))}
+        onClick={() => {
+          onChange(toggleGuests(home));
+          playApartmentCue("switch");
+        }}
       >
         Guests: {home.guests === "use" ? "can use things" : "look only"}
       </button>
@@ -204,13 +225,19 @@ export function ApartmentPanel({
                   type="button"
                   aria-pressed={choice === id}
                   onClick={() => {
-                    setChoice(choice === id ? null : id);
+                    const canceling = choice === id;
+                    setChoice(canceling ? null : id);
                     setVariant_(defaultVariant(id));
                     setPicked(null);
                     setMoving(false);
-                    setNote(
-                      `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
-                    );
+                    if (canceling) {
+                      playApartmentCue("cancel");
+                      setNote("");
+                    } else {
+                      setNote(
+                        `Tap a cell to place the ${FURNITURE_CATALOG[id].name}.`,
+                      );
+                    }
                   }}
                 >
                   {FURNITURE_CATALOG[id].name} (
@@ -288,7 +315,11 @@ export function ApartmentPanel({
                     setVariant_(i);
                     return;
                   }
-                  apply(setVariant(home.furniture, picked, i), `${looks[i]}.`);
+                  apply(
+                    setVariant(home.furniture, picked, i),
+                    `${looks[i]}.`,
+                    "switch",
+                  );
                 }}
               >
                 {looks[i]}
@@ -316,7 +347,7 @@ export function ApartmentPanel({
           disabled={wallSelected}
           onClick={() => {
             if (picked !== null)
-              change(rotateFurniture(home.furniture, picked));
+              change(rotateFurniture(home.furniture, picked), "rotate");
           }}
         >
           Rotate
@@ -332,7 +363,7 @@ export function ApartmentPanel({
           type="button"
           onClick={() => {
             if (picked === null) return;
-            change(removeFurniture(home.furniture, picked));
+            change(removeFurniture(home.furniture, picked), "remove");
             setPicked(null);
           }}
         >

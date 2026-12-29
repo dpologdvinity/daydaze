@@ -25,11 +25,15 @@ export function lashMeshUrl(style: MeshLashId, suffix: string): string {
   return `/models/doll/lashes-${style}${suffix}.glb`;
 }
 
+/** The default black mascara swatch, and the dark brown-black strands wear instead: pure black reads as paint. */
+const DEFAULT_BLACK = "#0d0609";
+const STRAND_BLACK = "#140c0a";
+
 /** The mascara color of a look: a picked swatch id or a custom hex. */
 export function lashTint(lashColor: Makeup["lashColor"]): string {
   return isColor(lashColor)
     ? lashColor
-    : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? "#0d0609");
+    : (LASH_COLORS.find((c) => c.id === lashColor)?.swatch ?? DEFAULT_BLACK);
 }
 
 /**
@@ -73,7 +77,10 @@ export function LashMesh({
         source instanceof THREE.MeshStandardMaterial ? source.map : null;
       const material = new THREE.MeshStandardMaterial({
         name: "lash",
-        color,
+        // black mascara on strands is a dark brown-black; any other
+        // swatch or custom color is used as picked
+        color:
+          map || color.toLowerCase() !== DEFAULT_BLACK ? color : STRAND_BLACK,
         map,
         roughness: 0.6,
         metalness: 0,

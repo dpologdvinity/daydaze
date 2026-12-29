@@ -1250,6 +1250,8 @@ The FBX's skeleton is mapped to the doll rig by `mocap.py`; the raised arm is ad
 | Ambience, designed, deep, muffled, wavy, underwater                                        | Oldome                | CC0 1.0                             | https://freesound.org/people/Oldome/sounds/862788/                | Underwater loop while diving.                                                                               |
 | Ambiance_Fountain_Small_Loop_Stereo                                                        | Nox_Sound             | CC0 1.0                             | https://freesound.org/people/Nox_Sound/sounds/676173/             | Fountain and park water loop.                                                                               |
 | Small Brook Loopable (field recording walk with daughter - rec 4)                          | gis_sweden            | CC0 1.0                             | https://freesound.org/people/gis_sweden/sounds/425141/            | Forest Trail creek loop (mono, recompressed).                                                               |
+| Birds in the Slovenian Forest (Looped)                                                     | GammaGool             | CC0 1.0                             | https://freesound.org/people/GammaGool/sounds/850505/             | Forest Trail birdsong ambience loop. Trimmed, high-passed, crossfaded, and level-adjusted to mono Opus.     |
+| park_atmosphere                                                                            | sonica33              | CC-BY 4.0                           | https://freesound.org/people/sonica33/sounds/667136/              | City park atmosphere ambience loop. High-passed, crossfaded, and level-adjusted to mono Opus.               |
 | Pay Phone                                                                                  | iainmccurdy           | CC BY 4.0                           | https://freesound.org/people/iainmccurdy/sounds/524282/           | Courier payphone contact (trimmed).                                                                         |
 | cardboard box of jars pickup slide and put down on metal cart in warehouse thud clang.flac | kyles                 | CC0 1.0                             | https://freesound.org/people/kyles/sounds/451772/                 | Courier street handoff and cargo damage (trimmed).                                                          |
 | Box_Shatter2.wav                                                                           | PkBiggums             | CC0 1.0                             | https://freesound.org/people/PkBiggums/sounds/678536/             | Courier cargo impact (trimmed).                                                                             |
@@ -1310,6 +1312,16 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | footstep-concrete.wav                                 | swuing             | CC-BY 3.0 | https://freesound.org/people/swuing/sounds/38873/                   | Original concrete recording mixed into the water steps.          |
 | Fantozzi’s footsteps (grass/sand, stone)              | Fantozzi / qubodup | CC0 1.0   | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Recorded sand steps; level adjusted.                             |
 
+### Waterfront recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterfront).
+
+| Title                                                               | Author       | License | URL                                                      | Used for                                                                                                    |
+| ------------------------------------------------------------------- | ------------ | ------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sea Waves Against Rocks                                             | emainta      | CC0 1.0 | https://freesound.org/people/emainta/sounds/648860/      | Beachside surf loop (`surf.ogg`). Trimmed, high-pass filtered, crossfaded, and encoded to mono Opus.        |
+| Harbor Ambience 1                                                   | clif_creates | CC0 1.0 | https://freesound.org/people/clif_creates/sounds/254125/ | Starboard Marina harbor loop (`marina-harbor.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus.   |
+| Calm wind at a marina, rattling at masts and rigging of the yachts. | Pfannkuchn   | CC0 1.0 | https://freesound.org/people/Pfannkuchn/sounds/360632/   | Starboard Marina rigging loop (`marina-rigging.ogg`). Trimmed, crossfaded, and level-adjusted to mono Opus. |
+
 ### Water park recordings
 
 [Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/waterpark).
@@ -1319,6 +1331,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Water Splash                 | Sara Lana / felix.blume | CC0 1.0 | https://freesound.org/people/felix.blume/sounds/434978/    | Diving pool entry. Trimmed and encoded to mono Opus.                    |
 | WaterSplash                  | Ryanz-Official          | CC0 1.0 | https://freesound.org/people/Ryanz-Official/sounds/646568/ | Slide and water game splashes. Trimmed and level-adjusted to mono Opus. |
 | 180916 Water gun squirts.wav | TRP                     | CC0 1.0 | https://freesound.org/people/TRP/sounds/571210/            | Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.     |
+
+### Wardrobe recordings
+
+[Wardrobe save original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/wardrobe) and [city cloth original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/city).
+
+| Title                 | Author  | License | URL                                                | Used for                                                                           |
+| --------------------- | ------- | ------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| cloth ribbon rustle   | Vrymaa  | CC0 1.0 | https://freesound.org/people/Vrymaa/sounds/734619/ | Quiet fabric rustle when equipping garments, outfits, shoes, swimwear, or jewelry. |
+| UI toast notification | Qvantor | CC0 1.0 | https://freesound.org/s/878254/                    | Short confirmation cue when saving a look or outfit in the dressing room.          |
 
 ### Street-food recordings
 
@@ -1333,6 +1354,18 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | Ice in the Glass.wav                        | KenRT              | CC0 1.0   | https://freesound.org/people/KenRT/sounds/319992/              | Occasional ice clinks at the street drinks carts. Level-matched and encoded for playback.                |
 | Pouring water fast into a glass.wav         | PlayPauseAndRewind | CC0 1.0   | https://freesound.org/people/PlayPauseAndRewind/sounds/120527/ | Occasional drink pouring at the street drinks carts. Trimmed, level-matched and encoded for playback.    |
 | cash register.wav                           | cognito perceptu   | CC0 1.0   | https://freesound.org/people/cognito%20perceptu/sounds/83915/  | Checkout sound after successful street-food purchases. Trimmed, level-matched and encoded for playback.  |
+
+### Apartment recordings
+
+[Original recordings and checksums](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/apartment).
+
+| Title                                | Author      | License | URL                             | Used for                                                                                                                  |
+| ------------------------------------ | ----------- | ------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 587048_antoineromo_living-room-chair | AntoineRomo | CC0 1.0 | https://freesound.org/s/587048/ | Placing, hanging, rotating, or setting down apartment furniture. Trimmed and level-adjusted to mono Opus.                 |
+| 587035_antoineromo_kitchen-drawers   | AntoineRomo | CC0 1.0 | https://freesound.org/s/587035/ | Moving, picking up, or removing apartment furniture. Trimmed and level-adjusted to mono Opus.                             |
+| 797950_dauik_lightswitch-click-01    | DaUik       | CC0 1.0 | https://freesound.org/s/797950/ | Apartment light switches, door lock, guest toggle, look change, and cancel cues. Trimmed and level-adjusted to mono Opus. |
+| 587047_antoineromo_fridge            | AntoineRomo | CC0 1.0 | https://freesound.org/s/587047/ | Taking a snack from the apartment fridge. Trimmed and level-adjusted to mono Opus.                                        |
+| 797946_dauik_close-oven              | DaUik       | CC0 1.0 | https://freesound.org/s/797946/ | Taking a meal from the apartment oven. Trimmed and level-adjusted to mono Opus.                                           |
 
 ### Bowling recordings
 
