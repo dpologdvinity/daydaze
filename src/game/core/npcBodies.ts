@@ -33,7 +33,12 @@ export function createNpcBody(
   };
 }
 
-/** A person standing or sitting at a given floor point occupies that space. */
+/**
+ * A person standing or sitting at a given floor point occupies that space.
+ * A walker with feet at `y` counts as 1.7 m tall for the vertical overlap test
+ * (the same figure `blocksNpcStep` uses), so someone on a different floor or
+ * ledge does not block her.
+ */
 export function npcOccupies(
   people: readonly NpcBody[],
   at: Vec2,

@@ -1,12 +1,21 @@
-// Third-party sources shown in-game; keep the asset ledger in docs/assets.md in sync.
+// Third-party sources shown in the in-game credits screen: audio, 3D models,
+// textures, animations and code libraries, each with author, license and link.
+// A test checks this table against the asset ledger in docs/assets.md, so add
+// an asset to both. Pure data plus `creditsFor`, which hides 18+ entries.
 import { allows, type ContentTier } from "./age.ts";
 /** One third-party asset credit shown in the in-game credits screen. */
 export interface Credit {
+  /** The asset's name as its source titles it. */
   readonly title: string;
+  /** Creator or organization to credit. */
   readonly author: string;
+  /** License name, e.g. "CC0 1.0" or "CC BY 4.0". */
   readonly license: string;
+  /** Where the asset came from. */
   readonly url: string;
+  /** What it is used for in the game, and any edits made to it. */
   readonly usedFor: string;
+  /** Show only at the adult tier (18+ content). */
   readonly adultOnly?: boolean;
 }
 
