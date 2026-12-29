@@ -18,6 +18,7 @@ import {
 } from "../../../game/dialogue/pick.ts";
 import type { DialogueSituation } from "../../../game/dialogue/types.ts";
 import { farmDesk } from "../../rooms/activities/farm/farmSession.ts";
+import { playPetSound } from "../../../audio/petSounds.ts";
 import { cityHour } from "../weather/daylight.ts";
 import { parkDesk } from "./parkDesk.ts";
 
@@ -111,7 +112,10 @@ export function ParkPanel(): JSX.Element | null {
         <section className="park-panel park-leash" aria-label="Dog park">
           <button
             type="button"
-            onClick={() => parkDesk.set({ offLeash: !desk.offLeash })}
+            onClick={() => {
+              if (desk.petKind) playPetSound(desk.petKind, "leash");
+              parkDesk.set({ offLeash: !desk.offLeash });
+            }}
           >
             {desk.offLeash
               ? `Leash ${desk.petName} up`
