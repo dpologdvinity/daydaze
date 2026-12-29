@@ -1,16 +1,19 @@
 // Regulation signs on poles down both sides of every road, the way a New
 // York block is posted: NO PARKING ANYTIME, NO STANDING, ONE WAY, a speed
 // limit, street cleaning and a bus stop plate, in a fixed rotation by
-// position. The plates are a canvas atlas on one merged two-sided mesh; the
-// poles are one instanced cylinder. Built once from the road graph.
+// position (`regulationPoles`, game/city/street/regulationPoles.ts). The
+// plates are a canvas atlas on one merged two-sided mesh; the poles are one
+// instanced cylinder. Built once from the road graph.
 import { useEffect, useMemo } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { regulationPoles } from "../../../game/city/street/regulationPoles.ts";
 import { isMesh } from "../../world/guards.ts";
 
+/** Pole height (m), standing on the sidewalk top (0.14 m). */
 const POLE_H = 2.7;
-/** Plate width and height in meters, by design (ONE WAY is a wide plate). */
+/** Plate width and height in meters per sign index (same order as the atlas
+ * cells; ONE WAY is a wide plate). */
 const SIZES: readonly [number, number][] = [
   [0.3, 0.45],
   [0.3, 0.45],
@@ -20,7 +23,8 @@ const SIZES: readonly [number, number][] = [
   [0.3, 0.45],
 ];
 
-/** The atlas: six 256x384 cells across a 1536x384 canvas. */
+/** The atlas: six 256x384 cells across a 1536x384 canvas, in `SIZES` order
+ * (no parking, no standing, one way, speed limit, street cleaning, bus stop). */
 function atlas(): THREE.Texture {
   const w = 256;
   const h = 384;
@@ -109,6 +113,7 @@ function atlas(): THREE.Texture {
   return texture;
 }
 
+/** Adds the plates and poles to the scene once, and removes and disposes them on unmount. */
 export function RegulationSigns() {
   const scene = useThree((s) => s.scene);
   const group = useMemo(() => {
@@ -121,7 +126,9 @@ export function RegulationSigns() {
       const [pw, ph] = SIZES[p.sign] ?? [0.3, 0.45];
       const u0 = p.sign / SIZES.length;
       const u1 = (p.sign + 1) / SIZES.length;
-      // the plate hangs on the pole's road side, its top at the pole top
+      // a plate on each face of the pole (two quads, 4 cm either side), its top
+      // at y = POLE_H - 0.05 (the pole itself starts at the 0.14 m sidewalk
+      // top, so the plate hangs about 0.19 m under the pole's top)
       const c = Math.cos(p.yaw);
       const s = Math.sin(p.yaw);
       const y1 = POLE_H - 0.05;
