@@ -247,7 +247,10 @@ jobs:
   # Single required check aggregating plan and the dynamic browser shard matrix.
   browser-tests:
     needs: [plan, browser]
-    if: ${{ !cancelled() }}
+    # When plan decided nothing runs, there is nothing to aggregate: skip
+    # without a runner (a skipped job reports success to the required check).
+    # A failed plan or any shard still reports here.
+    if: ${{ !cancelled() && (needs.plan.result != 'success' || needs.plan.outputs.run == 'true') }}
     timeout-minutes: 5
     runs-on: ubuntu-24.04
     permissions:
