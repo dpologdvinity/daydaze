@@ -1,5 +1,9 @@
-// The Marina room: docks, yachts, a bar, fishing and the jet ski launch, with
-// a fleet of boats on the water.
+// The Starboard Marina room (`marina` in `src/game/rooms.ts`): a night harbor
+// with a T of floating docks, moored yachts, the yacht club bar, Meshy decor,
+// a fishing spot and the jet ski course, with an offshore fleet on the water.
+// Layout rectangles come from `src/game/venues/water/marina.ts`; the fishing
+// session and the Harbor Run live in `./marina/`. Axes: the landing and the
+// bar are at the south (+z); the long dock runs north (-z) to open water.
 import { Stars, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
@@ -30,6 +34,7 @@ import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { GLOSS, painted, plant, stringLights } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
+// Surface materials built once at module load (shared, never disposed):
 // weathered oak decking on tarred pilings, a navy-painted bar, teak benches
 const DECKING = surface("oak_wood_planks", {
   scale: 0.8,
@@ -39,8 +44,10 @@ const DECKING = surface("oak_wood_planks", {
 const PILING = surface("palm_bark", { scale: 1.5, color: "#8a6a50" });
 const NAVY = surface("wood_plank_wall", { scale: 1, color: "#4a5a9a" });
 const TEAK = surface("wood_veneer", { scale: 1.5, color: "#c8a27a" });
-// the yacht club's bottles along the back of its bar, labels to the dock
-// (the group turns them round to face -z)
+// the yacht club's bottles along the bar top, labels to the dock. The rows are
+// written in mirrored coordinates (negated x and z) because the `<Bottles>`
+// group is turned half a revolution to face -z (north, toward the dock). The
+// label text itself is age-tiered inside `Bottles`.
 const ROWS: readonly ShelfRow[] = [
   {
     x0: -(BAR.x1 - 0.2),
@@ -51,8 +58,9 @@ const ROWS: readonly ShelfRow[] = [
   },
 ];
 
-/** Life rings, rope coils, crates, lanterns, planters and bulbs along the
- * landing's edge. */
+/** Life rings (white with four red stripes), rope coils, planters and two
+ * strings of lights over the landing's north edge, merged into one object by
+ * `Batch`. Built once; its geometries are not disposed on unmount. */
 function buildDressing() {
   const b = new Batch();
   const ring = new THREE.TorusGeometry(0.28, 0.07, 8, 16);
@@ -123,6 +131,7 @@ import { AssetBoundary } from "../shared/AssetBoundary.tsx";
 import { Prop } from "../shared/Prop.tsx";
 import { Scatter } from "../activities/zoo/Scatter.tsx";
 
+// The marina's accent color: neon signs, portal pads and the bar's glow strip.
 const TEAL = "#3fe0d0";
 
 /** Tyre fenders along the long dock's edges (every 3 m, hung on the pilings),
@@ -150,6 +159,7 @@ const FENDERS = (() => {
       });
   return out;
 })();
+/** Buoys moored in the roads, as [x, z]; yaw is derived from x so they differ. */
 const MOORED = [
   [14, -22],
   [18, -34],
@@ -164,6 +174,7 @@ const MOORED = [
   sy: 0.8,
   sz: 0.8,
 }));
+/** Instanced GLB scatter: dock fenders, moored buoys and one channel marker. */
 function HarborKit() {
   return (
     <>
@@ -179,10 +190,14 @@ function HarborKit() {
   );
 }
 
+// Placement records for the four Meshy decor props (`at` is [x, z] in meters).
 const { gateway, monument, gauge, trophy } = MARINA_DECOR;
+/** [x, z] to a world position at height `y`. */
 const decorAt = ([x, z]: readonly [number, number], y = 0) =>
   [x, y, z] as const;
 
+/** Box stand-in for the boardwalk gateway (two pillars and a lintel) while its
+ * model loads or if it fails; sized to the decor footprint. */
 function GatewayFallback() {
   const { at, size } = gateway;
   const outer = size.width / 2;
@@ -207,6 +222,7 @@ function GatewayFallback() {
   );
 }
 
+/** Plinth and tapering column stand-in for the sail monument. */
 function MonumentFallback() {
   const { at, size } = monument;
   const r = size.width / 2;
@@ -228,6 +244,7 @@ function MonumentFallback() {
   );
 }
 
+/** Plain post stand-in for the tide gauge. */
 function GaugeFallback() {
   const { at, size } = gauge;
   const r = size.width / 2;
@@ -238,6 +255,8 @@ function GaugeFallback() {
   );
 }
 
+/** One Meshy prop fitted to `size` (meters), showing `fallback` while it loads
+ * and if loading throws. `yaw` is in radians. */
 function DecorProp({
   model,
   position,
@@ -309,6 +328,7 @@ function MeshyDecor() {
     </>
   );
 }
+/** Height (meters) of the harbor water's surface; the decks top out at 0. */
 const WATER_Y = -0.5;
 
 /** The docks' decks, as boxes standing out of the water. */
@@ -319,7 +339,8 @@ const DECKS = [LANDING, DOCK, CROSS].map((r) => ({
   d: r.z1 - r.z0,
 }));
 
-/** Pilings along the docks' edges, one instanced draw. */
+/** Pilings along the docks' edges (every 3 m on the long dock and landing,
+ * every 4 m on the cross dock), one instanced draw. */
 function Pilings() {
   const spots = useMemo(() => {
     const out: [number, number][] = [];
@@ -349,7 +370,13 @@ function Pilings() {
   );
 }
 
-/** Downloaded boats, fitted to their berths and rocked gently on the swell. */
+/**
+ * A downloaded boat (the sailboat for seeds above 4, else the motor yacht),
+ * recentered, set on the waterline and scaled so its longer horizontal side is
+ * `length` meters; turned a quarter revolution when the model's long axis is x
+ * so it lies along z. Rocks gently on the swell (`seed` offsets the phase);
+ * still under reduced motion.
+ */
 function Yacht({
   at,
   length,
@@ -389,7 +416,8 @@ function Yacht({
   );
 }
 
-/** Cargo on the landing, sized from the downloaded models. */
+/** A crate or barrel on the landing, scaled so its largest side is `size`
+ * meters and set on the deck. */
 function Cargo({
   kind,
   at,
@@ -415,6 +443,8 @@ function Cargo({
   );
 }
 
+/** Three fish circling in the water by the dock. Yaw is `-angle`, exact on a
+ * circle and a close approximation on this 3.5 x 2.5 m ellipse. */
 function MarinaFish() {
   return (
     <>
@@ -441,7 +471,8 @@ function MarinaFish() {
  * stars, yachts moored either side with their names in neon, the yacht
  * club's bar on the landing, benches facing the boats and a fishing spot at
  * the end of the long dock. Five casts, and the further out, the bigger
- * the fish.
+ * the fish. `onPick` is the floor click handler; `player` goes to the fishing
+ * session.
  */
 export function Marina({
   onPick,
