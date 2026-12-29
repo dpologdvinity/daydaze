@@ -4,6 +4,7 @@ import {
   playArcadeSound,
   skeeEndSound,
   skeeScoreSound,
+  type ArcadeSoundId,
 } from "../../../../audio/arcadeSounds.ts";
 import {
   aimAt,
@@ -25,6 +26,11 @@ export type Phase = "off" | "aim" | "power" | "rolling" | "over";
 export const ROLL_TIME = 1.3;
 /** Fraction of the roll where the ball reaches the ring board. */
 export const SCORE_AT = 0.75;
+/** Delay between a skipped final score cue and the end-of-game fanfare. */
+export const END_CUE_DELAY_MS = (1 - SCORE_AT) * ROLL_TIME * 1000;
+
+/** End-of-game fanfare waiting for a skipped final score cue to finish. */
+let pendingEnd: { id: ArcadeSoundId; playAt: number } | null = null;
 
 interface State {
   phase: Phase;
@@ -51,11 +57,13 @@ const OFF: State = {
 export const skee = createStore(OFF);
 
 export function start(now: number) {
+  pendingEnd = null;
   skee.set({ ...OFF, phase: "aim", since: now });
   playArcadeSound("arcade-select", 0.5, now);
 }
 
 export function leave() {
+  pendingEnd = null;
   skee.set(OFF);
 }
 
@@ -91,15 +99,26 @@ function playScore(ring: Ring, now: number) {
 
 /** Ends a roll once the ball has had its time on the lane. */
 export function tick(now: number) {
+  if (pendingEnd && now >= pendingEnd.playAt) {
+    const { id } = pendingEnd;
+    pendingEnd = null;
+    playArcadeSound(id, 0.65, now);
+  }
   const s = skee.get();
   if (s.phase !== "rolling") return;
   const elapsed = secs(now);
   if (elapsed >= ROLL_TIME) {
     if (gameOver(s.game)) {
       const score = total(s.game);
+      const endId = skeeEndSound(score);
+      if (!s.scored) {
+        playScore(s.last ?? 0, now);
+        pendingEnd = { id: endId, playAt: now + END_CUE_DELAY_MS };
+      } else {
+        playArcadeSound(endId, 0.65, now);
+      }
       skee.set({ phase: "over", scored: true, since: now });
       award("skee-ball", score);
-      playArcadeSound(skeeEndSound(score), 0.65, now);
     } else {
       if (!s.scored) playScore(s.last ?? 0, now);
       skee.set({ phase: "aim", scored: true, since: now });
