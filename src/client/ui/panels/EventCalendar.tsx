@@ -2,7 +2,9 @@
 // card says when it's on (and glows the night's color while it is); on the
 // city map, the week's club nights plus Pride night, the fireworks and the
 // parade, each with its countdown. Schedules come from src/game/events/events.ts and
-// the quick cycles' own modules, on the shared event clocks.
+// the quick cycles' own modules, on the shared event clocks
+// (`../../city/events/eventClocks.ts`). `ClubNightTicker` is mounted by
+// `hud/VenueCard.tsx`, `EventCalendar` by `CityMap.tsx`.
 
 import { useEffect, useState } from "react";
 import { nextShowIn } from "../../../game/city/events/fireworks.ts";
@@ -21,7 +23,7 @@ import {
   showClock,
 } from "../../city/events/eventClocks.ts";
 
-/** Re-renders every `ms`, for countdowns. */
+/** Re-renders the caller every `ms` milliseconds, so countdowns computed from the clocks stay fresh. */
 function useTick(ms: number) {
   const [, setBeat] = useState(0);
   useEffect(() => {
@@ -60,10 +62,11 @@ export function ClubNightTicker({ room }: { room: RoomId }) {
   );
 }
 
+// Comma-separated room names for the "at ..." text of a night.
 const clubNames = (clubs: readonly RoomId[]) =>
   clubs.map((c) => ROOMS[c].name).join(", ");
 
-/** The city map's calendar: every event, soonest first. */
+/** The city map's calendar: every event, those on now first, then soonest first. */
 export function EventCalendar() {
   useTick(15_000);
   const nights = schedule(nightClock()).map((r) => ({
@@ -74,7 +77,8 @@ export function EventCalendar() {
     quick: false,
     wait: r.on ? r.leftMs : r.inMs,
   }));
-  // the quick cycles count in seconds on their own clocks
+  // the quick cycles count in seconds on their own clocks; `in` is seconds
+  // until the next one, 0 while it is on
   const quick = [
     {
       key: "pride",

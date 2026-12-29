@@ -4,9 +4,13 @@
 // display racks of pandesal baskets behind it, a cashier's end with the
 // register, cake boxes, tongs and trays, a lit cake fridge, a hand-lettered
 // price strip and a birthday-cake order board. The plan is the standard food
-// shell (game/city/walkInShells.ts) and the three table spots of the shared
-// seats. Throws on render if the "purple-pandesal" venue is missing from
-// FOOD_VENUES.
+// shell (src/game/city/buildings/walkInShells.ts) and the three table spots of
+// the shared seats (src/game/seats.ts). Throws on render if the
+// "purple-pandesal" venue is missing from FOOD_VENUES. The shell, staff and
+// lights come from ./real/RealFoodRoom.tsx; the street-window display layout
+// is src/game/venues/dining/ubeBakery.ts. Part of the shops rooms (see
+// ../README.md). Axes: +x east, +z south (the door), -z north (the case and
+// back wall).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -43,10 +47,14 @@ import {
 } from "./real/kit.ts";
 import { RealFoodRoom, type ShellSpec } from "./real/RealFoodRoom.tsx";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "purple-pandesal");
+/** Floor to ceiling, in meters. */
 const H = 2.7;
+/** The signature ube purple (wainscot, case band, tags, ribbons). */
 const UBE = "#7c52a8";
 
+/** Settings for the shared `RealFoodRoom` shell: white tile, cream walls over an ube wainscot, two warm point lights. */
 const SHELL: ShellSpec = {
   room: "ube-bakery",
   height: H,
@@ -83,7 +91,7 @@ const SHELL: ShellSpec = {
   background: "#1f1a26",
 };
 
-/** Six trays across the 3.6 m case, x centers. */
+/** Six tray slots across the 3.6 m case (x centers, meters); both shelves use them. */
 const SLOTS = [-2.9, -2.3, -1.7, -1.1, -0.5, 0.1];
 
 /** The upper shelf: Quaternius trays of rolls, cookies and donuts. */
@@ -190,6 +198,7 @@ function drawOrderBoard(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Dedication +$5", w * 0.06, h * 0.95);
 }
 
+/** The "fresh from the oven" schedule board by the register (lit chalk on dark). */
 function drawBreadList(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#2a2230";
   ctx.fillRect(0, 0, w, h);
@@ -213,8 +222,15 @@ function drawBreadList(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillText("Walang tawad po, pasensya na", w * 0.1, h * 0.92, w * 0.85);
 }
 
+/** A squashed unit sphere reused for every bread roll. */
 const ROLL = new THREE.SphereGeometry(0.5, 12, 8);
 
+/**
+ * The bakery's static fit-out, merged per material: the display case, the
+ * cashier's counter, back wall sign and racks, order and bread boards, cake
+ * fridge, pendants and tables. Nothing in it takes clicks. The caller
+ * disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(77);
@@ -323,7 +339,7 @@ function buildKit(): THREE.Group {
   kit.cyl("matte", UBE, [1.0, 1.125, -0.62], 0.115, 0.02);
   kit.cyl("metal", "#d9b24a", [0.75, 0.98, -0.65], 0.08, 0.05);
 
-  // ---- back wall: the painted sign, a clock, a lit order board; racks stock
+  // ---- back wall: the painted sign, a clock and the racks of rolls
   kit.box("matte", "#3a2748", [0, 2.2, -2.06], [3.5, 0.78, 0.06]);
   kit.mat(
     sign("ube-sign", 1400, 300, drawShopSign),
@@ -332,7 +348,7 @@ function buildKit(): THREE.Group {
     [3.4, 0.68, 1],
   );
   wallClock(kit, [0, 1.62, -2.1], 0.3);
-  // dough-proof racks: a steel baker's rack with sheet pans, by the door
+  // steel baker's racks with sheet pans, behind the case near the back wall
   for (const x of [-0.95, 0.95])
     for (const z of [-2.0, -1.78])
       kit.cyl("metal", steel, [x, 0.8, z], 0.025, 1.6);
@@ -448,8 +464,11 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** Meshy's finishes are metallic, which goes black without an environment
- * map in a room, so the display is drawn mostly matte and lifted a little. */
+/**
+ * Meshy's finishes are metallic, which goes black without an environment
+ * map in a room, so the display is drawn mostly matte (`DISPLAY_METAL`) and
+ * lifted a little (`DISPLAY_SHADE`, a brightness multiplier above white).
+ */
 const DISPLAY_METAL = 0.1;
 const DISPLAY_SHADE = hdr("#ffffff", 1.3);
 
@@ -497,6 +516,11 @@ function WindowDisplay(): JSX.Element {
   );
 }
 
+/**
+ * Everything the bakery adds to the shared shell: the merged kit, the window
+ * display, instanced bake trays and sweets in the case, chairs (table 1 has
+ * no third chair), a register, display shelves, baskets and a cake.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

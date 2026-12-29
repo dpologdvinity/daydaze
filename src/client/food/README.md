@@ -4,6 +4,6 @@ The food the local doll holds and the delivery orders in flight. The dishes and 
 
 ## Files
 
-| File                           | What it does                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `store.ts` (+ `store.test.ts`) | In-memory store of the held item and pending deliveries. A reload empties the tray; eating does not sober anyone up; 13+ drinks leave no buzz |
+| File                           | What it does                                                                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store.ts` (+ `store.test.ts`) | In-memory store of the held item, pending deliveries, hunger and thirst, and the toast line. A reload empties the tray; eating does not sober anyone up; 13+ drinks leave no buzz. Importing it wires the `../effects/` toast listeners |

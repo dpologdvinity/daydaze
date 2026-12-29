@@ -1,6 +1,7 @@
 // The sea south of the waterline: a large emissive plane with shader-patched
 // moonlit glints and a pulsing surf line. Neither mesh takes clicks. The glint
-// clock is module-wide and stops under reduced motion.
+// clock is module-wide and stops under reduced motion. Mounted by CityScene;
+// the horizon blend shares its sky colors with weather/CitySky.tsx.
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
@@ -10,7 +11,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { HORIZON_GLSL } from "../weather/CitySky.tsx";
 import { SKY_UNIFORMS } from "../weather/daylight.ts";
 
-// Shared shader clock in seconds; held at 0 when the sea is calm.
+/** Shared shader clock in seconds (the `uTime` uniform); held at 0 when the sea is calm. */
 const time = { value: 0 };
 
 /**

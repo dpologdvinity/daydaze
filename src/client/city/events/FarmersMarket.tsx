@@ -1,14 +1,14 @@
 // The Uptown farmers market (src/game/city/events/farmersMarket.ts), drawn on the
 // green west of the park's north-south path. The eight timber stalls (the
 // Quaternius Farm Buildings market stand, instanced, each with its own awning
-// color) stand all week on a gravel lane; on weekends on the player's clock
-// (or with `?market=1`) they open: crates of produce (Quaternius Ultimate
+// color) stand all week on a gravel lane; on Saturdays and Sundays from 8:00
+// to 16:00 on the city clock (or with `?market=1`) they open: crates of produce (Quaternius Ultimate
 // Food Pack) piled on the shelves, painted signs, bunting across the lane and
 // a vendor behind the nearest counters. Mounted only near the green, so the
 // rest of the city never pays for it; the low tier piles fewer items. The
 // canvas carries `data-market` (open or closed) and `data-market-items` (the
 // produce drawn) for the browser tests, and `parkDesk.stall` tells the
-// overlay which open stall is within reach.
+// overlay which open stall is within reach (see park/ParkPanel.tsx).
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -51,17 +51,20 @@ import { usePreloadNear } from "../preloadNear.ts";
 
 /** The market is drawn within this many meters of its green. */
 const RANGE = 70;
-/** Vendors drawn at once (the nearest), and how often they are re-picked. */
+/** Vendors drawn at once (the nearest). */
 const DRAWN = 3;
+/** Meters within which a stall's vendor may be drawn. */
 const VENDOR_RADIUS = 30;
+/** Seconds between re-picking the drawn vendors. */
 const REPICK = 0.75;
 
 const STAND = "/models/farm/market-stand.glb";
 const foodUrl = (p: Produce) => `/models/props/food-${p}.glb`;
-/** The produce crate (Fruit Crate, public/models/park/produce-crate.glb) is the last model. */
+/** The produce crate (Fruit Crate): second to last in `PATHS`. */
 const CRATE = "/models/park/produce-crate.glb";
-/** The bakehouse's loaf tray (Bakery pack, Pasha, CC-BY): the last model. */
+/** The bakehouse's loaf tray (Bakery pack, Pasha, CC-BY): the last in `PATHS`. */
 const LOAVES = "/models/bakery/baguettes.glb";
+/** Every model, in order: stand, one per produce kind, crate, loaves. */
 const PATHS = [STAND, ...PRODUCE.map(foodUrl), CRATE, LOAVES];
 /** The green's middle, and how far off its models start to fetch. */
 const MARKET_AT: readonly [number, number] = [
@@ -70,7 +73,9 @@ const MARKET_AT: readonly [number, number] = [
 ];
 const PRELOAD_RANGE = 260;
 
+/** The lane's gravel color. */
 const GRAVEL = new THREE.Color("#9d9078");
+/** Bunting flag colors, cycled across each string. */
 const BUNTING = [
   "#e8782a",
   "#c8362f",
@@ -80,6 +85,7 @@ const BUNTING = [
   "#d9a5b8",
 ];
 
+/** Dev panel override for open/closed (dev builds only). */
 let devMarketOpen: boolean | null = null;
 const devMarketListeners = new Set<() => void>();
 
@@ -122,12 +128,14 @@ export function useMarketOpen(): boolean {
   return open;
 }
 
+/** Whether (x, z) is within `RANGE` meters of the market green's rectangle. */
 const nearGreen = (x: number, z: number): boolean =>
   Math.hypot(
     Math.max(MARKET_GREEN.x0 - x, 0, x - MARKET_GREEN.x1),
     Math.max(MARKET_GREEN.z0 - z, 0, z - MARKET_GREEN.z1),
   ) < RANGE;
 
+/** Mounts the market only near its green; preloads its models from further off. */
 export function FarmersMarket({
   player,
 }: {
@@ -146,7 +154,7 @@ export function FarmersMarket({
   ) : null;
 }
 
-/** Local (lx, lz) on a stall's shelf as a world position. */
+/** Local (lx, lz) on a stall (rotated by its yaw about Y) as a world [x, z]. */
 function onStall(
   stall: (typeof STALLS)[number],
   lx: number,
@@ -229,11 +237,14 @@ function shelfSpots(low: boolean): {
   return { crates, loaves, piles };
 }
 
+/** Bunting string height above the ground (m). */
 const STRING_Y = 2.45;
+/** How far (m) the string sags at its middle. */
 const SAG = 0.55;
+/** Flags per string. */
 const FLAGS = 12;
 
-/** The bunting strung across the lane between each pair of stalls. */
+/** The bunting strung across the lane, one string per row of stalls (4 rows of facing pairs); `y` is above the ground. */
 function buntingSpots(): {
   x: number;
   y: number;
@@ -257,10 +268,11 @@ function buntingSpots(): {
   return out;
 }
 
-// the signs: one atlas, a row per stall
+// the signs: one atlas, a row per stall; cell size in pixels
 const CELL_W = 512;
 const CELL_H = 128;
 
+/** Draws each stall's name on its own row of the sign atlas. */
 function signAtlas(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = CELL_W;
@@ -331,11 +343,16 @@ function signGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+// scratch objects for the one-time bunting matrices
 const m4 = new THREE.Matrix4();
 const q4 = new THREE.Quaternion();
 const p3 = new THREE.Vector3();
 const s3 = new THREE.Vector3();
 
+/**
+ * The market proper: stalls (all week), the gravel lane, and while open the
+ * crates, produce, bunting, signs and the nearest vendors as dolls.
+ */
 function Market({ player }: { player: Player }): JSX.Element {
   const open = useMarketOpen();
   const low = useDetail() === "low";
@@ -422,6 +439,7 @@ function Market({ player }: { player: Player }): JSX.Element {
     return { meshes, items };
   }, [open, low, gltfs]);
 
+  // the cord each bunting string hangs from, as sagging line segments
   const cords = useMemo(() => {
     const pts: number[] = [];
     const half = 3.6 - STALL_DEPTH / 2;
@@ -490,6 +508,7 @@ function Market({ player }: { player: Player }): JSX.Element {
   // the vendors nearest the player, and the stall in reach
   const [shown, setShown] = useState<readonly number[]>([]);
   const last = useRef(-Infinity);
+  // frame counter: the stall-in-reach check runs every 6th frame
   const frames = useRef(0);
   useFrame(({ clock }) => {
     if (!open) return;

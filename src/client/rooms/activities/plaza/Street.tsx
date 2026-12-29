@@ -11,21 +11,26 @@ import { canvasTex, GOLD, hdr, LACQUER } from "../../shared/materials.ts";
 import { addPalm } from "./Palms.tsx";
 import { CURB_Z, LAMP_TOP, LAMPS, PLANTERS, SHOP_Z, SHOPS } from "./layout.ts";
 
-// The ground plane spans the sidewalk and the road beyond the curb.
+// The ground plane spans the sidewalk and the road beyond the curb: x -15..15
+// and z from just behind the shops (SHOP_Z - 1) to 17 m south.
 const X0 = -15;
 const X1 = 15;
 const Z0 = SHOP_Z - 1;
 const Z1 = 17;
+/** Ground texture resolution, pixels per meter. */
 const PX_PER_M = 36;
 
-// Benches on the sidewalk, clear of the planters.
+// Benches on the sidewalk (x positions), clear of the planters, facing the
+// road.
 const BENCHES = [-8.6, 9.2];
 const BENCH_Z = 5.9;
 
+/** Hot-pink strip along the planters' base. */
 const NEON_STRIP = new THREE.MeshBasicMaterial({
   color: hdr("#ff2f9a", 3),
   toneMapped: false,
 });
+/** Dark soil in the planters. */
 const SOIL = new THREE.MeshStandardMaterial({ color: "#1a0f0c", roughness: 1 });
 // The lamp globes breathe: the color is rewritten each frame, never the material.
 const LAMP_BASE = hdr("#ffe0f0", 1.5);
@@ -34,7 +39,9 @@ const LAMP_GLOW = new THREE.MeshBasicMaterial({
   toneMapped: false,
 });
 
-/** Wet granite paving: slabs up to the curb, then asphalt with lane paint. */
+/** The ground texture: wet granite slabs (1 m cells, each a slightly
+ * different sheen) up to the curb, then asphalt with a dashed lane line and a
+ * zebra crossing. Covers the whole X0..X1 by Z0..Z1 plane. */
 function groundTex() {
   const w = Math.round((X1 - X0) * PX_PER_M);
   const h = Math.round((Z1 - Z0) * PX_PER_M);
@@ -60,7 +67,8 @@ function groundTex() {
     for (let x = X0; x < X1; x += 3) {
       ctx.fillRect(px(x), pz(CURB_Z + 4.8), PX_PER_M * 1.6, 5);
     }
-    // a zebra crossing in front of the club
+    // a zebra crossing in front of the Velvet Room (x -2..2), the plaza's one
+    // open door
     ctx.fillStyle = "rgba(240,232,255,0.5)";
     for (let x = -2; x < 2; x += 0.8) {
       ctx.fillRect(px(x), pz(CURB_Z + 0.6), PX_PER_M * 0.45, PX_PER_M * 3.4);
@@ -68,7 +76,9 @@ function groundTex() {
   });
 }
 
-/** Additive smears under each sign that read as reflections on wet ground. */
+/** Additive smears under each sign that read as reflections on wet ground:
+ * a fading strip per shop, brightest at the shopfront. Shown only when the
+ * real mirror reflections are off (the low tier). */
 function FakeReflections() {
   const tex = useMemo(
     () =>
@@ -105,6 +115,8 @@ function FakeReflections() {
   );
 }
 
+/** A lacquer planter box with a gold rim, soil, a neon base strip and two
+ * palms; it runs from its north edge `z0` to just past the curb. */
 function addPlanter(
   b: Batch,
   { x0, x1, z0 }: { x0: number; x1: number; z0: number },
@@ -128,6 +140,8 @@ function addPlanter(
   addPalm(b, cx + w / 4, 0.4, cz, 0.95);
 }
 
+/** A lamp post: lacquer pole on a gold base, a gold ring and a glowing globe
+ * at the top (the shared `LAMP_GLOW` material). */
 function addLamp(b: Batch, x: number, z: number) {
   b.add(new THREE.CylinderGeometry(0.05, 0.08, LAMP_TOP, 12), LACQUER, {
     position: [x, LAMP_TOP / 2, z],
@@ -143,6 +157,8 @@ function addLamp(b: Batch, x: number, z: number) {
     });
 }
 
+/** A bench at (x, BENCH_Z): lacquer seat and back (back on the north side),
+ * gold end supports, so it faces the road. */
 function addBench(b: Batch, x: number) {
   const z = BENCH_Z;
   b.add(new THREE.BoxGeometry(1.6, 0.07, 0.42), LACQUER, {
@@ -159,7 +175,8 @@ function addBench(b: Batch, x: number) {
     });
 }
 
-/** Every static street prop, one mesh per material. */
+/** Every static street prop (curb, planters, lamps, benches, corner palms),
+ * merged into one mesh per material. */
 function buildStreet() {
   const b = new Batch();
   b.add(new THREE.BoxGeometry(X1 - X0, 0.14, 0.24), LACQUER, {
@@ -175,6 +192,8 @@ function buildStreet() {
   return b.build();
 }
 
+/** The street: ground, static props and, on the low tier, fake reflections.
+ * Lamp globes breathe unless reduced motion is on. */
 export function Street({ onPick }: { onPick: PickHandler }) {
   const { reflections } = useGraphics();
   const ground = useMemo(groundTex, []);

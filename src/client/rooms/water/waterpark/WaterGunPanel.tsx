@@ -1,7 +1,9 @@
 // The water-gun battle's panel: points, squirts left and the clock, an aim
 // pad and the Squirt button. The battle itself is on the pool (WaterGuns.tsx):
 // aim with the mouse over the water, a tap, the arrow keys or the pad, and
-// squirt with a click, a tap, Space or the button.
+// squirt with a click, a tap, Space (or Enter) or the button; Escape puts the
+// gun down. State and rules are `./waterGunSession.ts` and
+// `src/game/minigames/waterGuns.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, type JSX } from "react";
@@ -23,6 +25,7 @@ import {
 
 /** How far one arrow press moves the aim, m. */
 const STEP = 0.6;
+/** Aim nudge [dx, dz] per arrow key: up is -z (farther from the deck). */
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-STEP, 0],
   ArrowRight: [STEP, 0],

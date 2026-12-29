@@ -85,7 +85,7 @@ export function objectPath(o: THREE.Object3D): string {
   return path.join(" > ");
 }
 
-/** Objects whose name or type contains `query`, case-insensitive. */
+/** Objects under `root` (not `root` itself) whose name or type contains `query`, case-insensitive: the first `limit` hits plus the total match count. */
 export function searchScene(
   root: THREE.Object3D,
   query: string,
@@ -103,6 +103,7 @@ export function searchScene(
   return { hits, total };
 }
 
+/** One heavy mesh in the triangle report; `share` is its fraction (0 to 1) of all visible triangles. */
 export type TriangleOffender = {
   object: THREE.Mesh;
   name: string;
@@ -113,6 +114,7 @@ export type TriangleOffender = {
   share: number;
 };
 
+/** Triangles drawn from a geometry, honoring its index and draw range. */
 function geometryTriangles(geometry: THREE.BufferGeometry): number {
   const totalCount = geometry.index
     ? geometry.index.count
@@ -126,6 +128,7 @@ function geometryTriangles(geometry: THREE.BufferGeometry): number {
   return Math.floor(count / 3);
 }
 
+/** Visible itself and in every ancestor. */
 function isEffectivelyVisible(o: THREE.Object3D): boolean {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) {
     if (!p.visible) return false;

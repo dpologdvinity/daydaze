@@ -17,5 +17,6 @@ setActiveTier(contentTier(import.meta.env?.DEV && readFlags().adult));
 /** Whether this client may enter the 18+ rooms: derived from the tier gate. */
 export const ADULT_OK: boolean = allows(activeTier(), "adult-venues");
 
+/** Shown where a locked 18+ venue turns the player away. */
 export const ADULT_NOTICE =
   "That's an 18+ venue. It opens once age checks are live.";

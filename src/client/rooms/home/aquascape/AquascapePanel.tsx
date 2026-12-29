@@ -1,10 +1,18 @@
 // Own-home controls for customizing the tank without replacing its furniture.
+// Mounted by `App.tsx` for the owner's apartment; the tank is drawn by
+// `./Tank.tsx` from the same `Aquascape`.
 import {
   DEFAULT_AQUASCAPE,
   TANK_FISH,
   type Aquascape,
 } from "../../../../game/home/aquascape.ts";
 
+/**
+ * Buttons for the tank's fish, hardscape, plants and lighting. `config` is the
+ * current look (default if unset); `onChange` gets the whole new config.
+ * Species other than the starter goldfish are locked until `discovered` (the
+ * player has visited the Uptown Aquarium).
+ */
 export function AquascapePanel({
   config = DEFAULT_AQUASCAPE,
   discovered,

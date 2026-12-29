@@ -1,5 +1,9 @@
-// The camera that follows the car in a race, with a steadier, higher shot and
-// no shake under reduced motion. Damping holds at any frame rate.
+// The camera that follows the car in a race, part of `activities/speedway`
+// (mounted by `../Speedway.tsx` while a drive session runs): from behind and
+// above, or from the car's right in side view, with a steadier, higher shot
+// and no shake under reduced motion. Damping holds at any frame rate. It also
+// publishes the car's position as `driving.focus` for other systems (such as
+// the city streaming) while it runs.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, type RefObject } from "react";
 import * as THREE from "three";
@@ -8,12 +12,18 @@ import { useReducedMotion } from "../../../motion.ts";
 
 // Reduced motion gets the steadier, higher shot with no shake. Damping is
 // the share of the gap closed per 60 Hz frame, so it holds at any frame rate.
+/**
+ * Per-mode follow shot, meters behind and above the car (the arena doubles
+ * them), the damping, and the camera shake amplitude in meters at full speed.
+ */
 const CHASE = {
   calm: { back: 9, up: 5, damping: 0.05, shake: 0 },
   lively: { back: 6, up: 2.5, damping: 0.1, shake: 0.03 },
 } as const;
+/** Side view: meters out to the car's right and up. */
 const SIDE = { out: 10, up: 3.5 };
 
+// Scratch values reused every frame so the camera loop allocates nothing.
 const goal = new THREE.Vector3();
 const aim = new THREE.Vector3();
 const chaseFocus = { x: 0, y: 1, z: 0 };
@@ -21,6 +31,9 @@ const chaseFocus = { x: 0, y: 1, z: 0 };
 /**
  * Follows the player's car from behind, or from its right in side view. The
  * car's yaw uses walk.ts's convention: forward is (sin yaw, cos yaw) in x, z.
+ * `target` is the car's object; with no target or no drive session it does
+ * nothing and clears `driving.focus`. The shake is a 31 rad/s sideways
+ * (x) wobble scaled by speed (full at 20 m/s or more).
  */
 export function ChaseCamera({
   target,
@@ -73,6 +86,7 @@ export function ChaseCamera({
       aim.set(x + fx * 2, y + 1, z + fz * 2);
     }
     goal.x += shake;
+    // frame-rate independent smoothing: the same fraction per second at any fps
     const ease = 1 - Math.pow(1 - base.damping, dt * 60);
     camera.position.lerp(goal, ease);
     camera.lookAt(aim);

@@ -1,24 +1,31 @@
 // A small flat portrait of a look for the starter-look picker: skin, hair and
 // the color of the top, in a few shapes. It is drawn from the look's own data,
 // so it never loads a model, and it is decoration only (the label names it).
+// Used by `menus/Onboarding.tsx`'s starter-look grid; the look data is in
+// `src/game/avatar/look.ts` and `wardrobe.ts`.
 
 import { wearOf } from "../../../game/avatar/wardrobe.ts";
 import type { Look } from "../../../game/avatar/look.ts";
 
-// hair silhouettes: anything not listed is a short cut that hugs the head
+// Hair silhouettes by style id, matched by pattern: BIG styles get a halo
+// behind the head, COVER ones a wrap over it, LONG ones a curtain down to the
+// shoulders. Anything unmatched is a short cut that hugs the head (just CAP).
 const BIG = /^(afro|puffs|curl-cloud|bantu-knots|twist-out|messy-curls|shag)$/;
 const COVER = /^(hijab|head-wrap|turban)$/;
 const LONG =
   /long|mid-|rapunzel|mermaid|braid|knotless|box|goddess|locs|waves|layered|sleek|fishtail|pigtails|twin|bob|lob|pony/;
 
+// The hair cap over the top of the head (drawn for every style except "bald"), in the 40x48 viewBox.
 const CAP =
   "M10.5 19 C10 9 15 6 20 6 C25 6 30 9 29.5 19 C27 14 24 12.5 20 12.5 C16 12.5 13 14 10.5 19Z";
 
 /** The look's head, shoulders and hair as an inline SVG. */
 export function LookChip({ look }: { look: Look }) {
   const worn = wearOf(look);
+  // Top color: the dress if worn, else the top, else the base outfit color.
   const cloth = (worn.dress ?? worn.top)?.color ?? look.outfitColor;
   const hair = look.hairStyle;
+  // "original" means the style's own texture color; the chip approximates it with a brown.
   const hairColor = look.hairColor === "original" ? "#6a4b39" : look.hairColor;
   return (
     <svg

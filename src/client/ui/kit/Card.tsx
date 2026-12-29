@@ -3,7 +3,7 @@
 import { Panel, type PanelProps } from "./Panel.tsx";
 import { joinClass } from "./text.ts";
 
-// Same props as Panel; adds the `ui-card` class for the accent hairline.
+// Same props as Panel; adds the `ui-card` class (styled in styles/kit.css) for the accent hairline.
 export function Card(props: PanelProps) {
   return <Panel {...props} className={joinClass("ui-card", props.className)} />;
 }

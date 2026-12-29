@@ -8,9 +8,12 @@ import type { JSX } from "react";
 import { TRACKS } from "../../game/speedway/track.ts";
 import { answerRace, raceFriend, raceResult } from "./raceFriend.ts";
 
+/** The track's display name for an ask; unknown ids read "the track". */
 const trackName = (id: string) =>
   TRACKS.find((t) => t.id === id)?.name ?? "the track";
 
+/** Views in order: an ask to answer, the race itself (with the result once
+ * both times are in), your unanswered ask, or the last note. */
 export function RacePanel(): JSX.Element | null {
   const s = raceFriend.use();
   if (s.ask)

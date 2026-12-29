@@ -4,8 +4,8 @@ Concrete Wave. Skatepark with a half-pipe, bowl and funbox. Rules and data live 
 
 ## Files
 
-| File             | What it does                                 |
-| ---------------- | -------------------------------------------- |
-| `build.ts`       | Lot fit-out beyond the pipe, bowl and funbox |
-| `SkatePanel.tsx` | Timed half-pipe run panel                    |
-| `session.ts`     | Client run session over the pure rules       |
+| File             | What it does                                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `build.ts`       | Lot fit-out beyond the pipe, bowl and funbox: ground, tire marks, quarter pipe, stairs, ledges, fence, floodlights, stickers, sign |
+| `SkatePanel.tsx` | Timed half-pipe run panel                                                                                                          |
+| `session.ts`     | Client run session over the pure rules (`src/game/minigames/skate.ts`)                                                             |

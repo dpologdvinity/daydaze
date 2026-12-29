@@ -1,3 +1,6 @@
+// Client entry point (loaded by index.html): sets the content tier, wires
+// global error and idle hooks, registers the service worker and mounts <App />.
+
 // First, so the content tier is set before any tier-dependent data builds.
 import "./adult.ts";
 import { StrictMode } from "react";

@@ -1,7 +1,8 @@
 // The dive's live state, shared by the reef scene (which fills it in every
 // few ticks) and the dive panel (which shows it): air, depth, what she has
 // spotted. Pure rules come from src/game/minigames/dive.ts; the score goes to the prize
-// desk once, when the dive ends.
+// desk once, when the dive ends. Used by `../ReefDive.tsx` (writes) and
+// `./DivePanel.tsx` (reads).
 
 import {
   AIR_SECONDS,
@@ -15,6 +16,7 @@ import {
 import { award } from "../../../ui/state/prizeDesk.ts";
 import { createStore } from "../../shared/store.ts";
 
+/** The live dive store; `use()` in React, `get()` in frame loops. */
 export const dive = createStore({
   /** True from the moment the reef loads until she surfaces. */
   on: false,

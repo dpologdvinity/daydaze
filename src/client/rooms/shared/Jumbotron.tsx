@@ -1,11 +1,18 @@
-// A big screen with a title and up to three lines. The face texture is
-// redrawn only when the text changes.
+// A big screen with a title and up to three lines (a score, a clock): a dark
+// frame and a glowing 2:1 face drawn on a 512 x 256 canvas texture. Used by the
+// stadium, gym, gridiron and dome rooms. The texture is redrawn only when the text changes
+// (see the note on `lines`).
 import { useEffect, useMemo, type ReactNode } from "react";
 import { canvasTex } from "./materials.ts";
 
 /**
  * A big screen: a dark frame and a glowing face showing a title and up to
- * three lines (a score, a clock), redrawn only when they change.
+ * three lines (a score, a clock), redrawn only when they change. `accent` is
+ * the CSS color of the border and the title; the first line is drawn big, the
+ * others smaller. `width` is the face width in meters (its height is half). It
+ * lies in the local XY plane facing +z; `children` ride on the same group.
+ * `lines` should be a stable array (or the text will redraw every render): the
+ * effect depends on its identity as well as its contents. Text is not clipped.
  */
 export function Jumbotron({
   title,

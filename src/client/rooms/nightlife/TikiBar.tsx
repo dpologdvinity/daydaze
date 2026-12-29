@@ -5,7 +5,8 @@
 // painted sunset. The shell, bar and lounges are one merged Kit
 // (./tikibar/build.ts); torch and fire flames share its FLAME material, so
 // their flicker in useFrame moves them all at once. Layout comes from
-// src/game/venues/nightlife/tikiBar.ts.
+// src/game/venues/nightlife/tikiBar.ts. There is no drink hook here: Malia only
+// chats, so nothing in the room is age-gated.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, type JSX } from "react";
@@ -31,10 +32,12 @@ import { Prop, PropSet } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { BACK_Z, buildTiki, FLAME } from "./tikibar/build.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the open back), z1 south (the door).
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 
+// Malia's look; the two regulars below reuse it with their own skin, hair and outfit.
 const BARTENDER_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "mermaid",
@@ -64,7 +67,10 @@ const REGULARS: readonly Look[] = [
   },
 ];
 
-/** A sunset over the water, for the open back of the bar. */
+/**
+ * A 512x256 sunset over the water for the open back of the bar: sky gradient
+ * and sun disc in the top 160 px, sea and the sun's glitter road below.
+ */
 function sunsetTex() {
   return canvasTex(512, 256, (ctx) => {
     const sky = ctx.createLinearGradient(0, 0, 0, 160);
@@ -93,8 +99,8 @@ function sunsetTex() {
 }
 
 /**
- * Back-bar shelf rows: heights in meters, each holding `count` bottles between
- * the bar's ends (inset 0.3 m).
+ * Back-bar shelf rows on the back counter at z = BACK_Z: heights in meters,
+ * each holding `count` bottles between the bar's ends (inset 0.3 m).
  */
 const SHELF_ROWS = [1.3, 1.75].map((y) => ({
   x0: BAR.x0 + 0.3,
@@ -105,7 +111,7 @@ const SHELF_ROWS = [1.3, 1.75].map((y) => ({
 }));
 
 /**
- * The Coconut Grove on Shore Boulevard: a bamboo bar under a thatched
+ * The Coconut Grove on Beachside: a bamboo bar under a thatched
  * canopy, tiki totems and torches, blowfish lamps and floats glowing
  * overhead, rattan lounges round a fire bowl and the open back looking out
  * at the sunset. Malia pours.
@@ -122,6 +128,7 @@ export function TikiBar({ onPick }: { onPick: PickHandler }): JSX.Element {
   const fire = useRef<THREE.PointLight>(null);
   useFrame(({ clock }) => {
     if (calm) return;
+    // one flicker factor f (about 0.87-1.13) drives the shared flame color and the fire light
     const t = clock.elapsedTime;
     const f = 1 + Math.sin(t * 9) * 0.08 + Math.sin(t * 23) * 0.05;
     FLAME.color.setRGB(3 * f, 1.8 * f, 0.5 * f);

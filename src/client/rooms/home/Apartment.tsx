@@ -2,8 +2,14 @@
 // brick back wall, an iron radiator under a double-hung window with a fire
 // escape and skyline beyond, a second window with an air conditioner, hardwood
 // floor) plus the furniture, art and pottery they placed, drawn from the home
-// save. The shell's fittings are one merged Kit (./apartmentbuild/build.ts);
-// the furniture, carry and hotspot logic below is unchanged.
+// save (`HomeSave`, src/game/home/). The shell's fittings are one merged Kit
+// (./apartmentbuild/build.ts); furniture is drawn per kind (instanced
+// `PropSet`s, glows for lit lamps, wall pieces), picking up and putting down
+// is `useCarry.tsx`, and the tap targets (lights, fridge, sinks) are
+// `HomeUses.tsx`. A guest visiting someone's flat gets the same room without
+// the owner-only pieces (carrying, photos, star chart, grow station). Lights: a
+// hemisphere fill, one point light and the HDRI; the room's walls are 8 m (x)
+// by 6 m (z) by 3 m.
 import { ADULT_OK } from "../../adult.ts";
 import { GrowStation } from "./apartmentbuild/GrowStation.tsx";
 import { useThree } from "@react-three/fiber";
@@ -70,11 +76,20 @@ import { StarChart } from "../activities/stargazing/StarChart.tsx";
 import { ApartmentPhotos } from "./ApartmentPhotos.tsx";
 import { homeUse, resetHome, useHomeClip } from "./homeUses.ts";
 
-// Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter.
+// Grid origin: the floor runs x -4..4 and z -3..3, one cell per meter. A
+// furniture piece's `cell` is its top-left cell (cell[0] along x, cell[1] along
+// z, counted from this corner); `rotation` is quarter turns about +y.
 const ORIGIN = { x: -4, z: -3 };
 
-// The rented flat: a rug-and-sofa living room with the practice shelf on
-// the right wall. Furniture comes from the saved home layout.
+/**
+ * The rented flat: a rug-and-sofa living room with the practice shelf on the
+ * right wall. Furniture comes from the saved home layout. `onPick` is the
+ * floor click handler (wrapped by the carry logic), `home` the save, `player`
+ * the live player (for carrying and the tap targets), `onShelf` opens the
+ * practice shelf, and `onHome` saves a changed layout (absent for a guest, who
+ * can only look). Online, the lights and screens switched off are the shared
+ * `piecesOff` of the room.
+ */
 export function Apartment({
   onPick,
   home,
@@ -237,7 +252,8 @@ function HungPainting() {
 }
 
 let tvPicture: THREE.Texture | null = null;
-/** What the TVs show: a retro game's sunset level, drawn once. */
+/** What the TVs show: a retro game's sunset level, drawn once and shared by
+ * every lit TV (a module-level texture, never disposed). */
 function tvShow(): THREE.Texture {
   tvPicture ??= canvasTex(256, 192, (g) => {
     const sky = g.createLinearGradient(0, 0, 0, 192);
@@ -294,12 +310,17 @@ function ArtPrint({
   );
 }
 
-/** The neon sign's tubes, by look. */
+/** The neon sign's tubes, by look (the piece's `variant`). */
 const NEON = ["#ff2f9a", "#3fe0d0", "#ffb02e", "#9b5cff"] as const;
 /** String-light bulb colors, by look. */
 const BULB = ["#ffd8a0", "#ff9ad0", "#9ff0e6"] as const;
 
-/** A piece hung on the back wall; `cell[0]` is its left column. */
+/**
+ * A piece hung on the back wall (z = -3); `cell[0]` is its left column. `lit`
+ * is false when its light is switched off (the neon sign and string lights go
+ * dark). The catalog's `height` is the height it hangs at, in meters, and its
+ * `variant` picks its look (poster design, tube color, bulb color).
+ */
 function WallPiece({ item, lit }: { item: Furniture; lit: boolean }) {
   const { width, height } = FURNITURE_CATALOG[item.id];
   const variant = item.variant ?? 0;
@@ -373,14 +394,16 @@ function WallPiece({ item, lit }: { item: Furniture; lit: boolean }) {
 }
 
 /** The glow of a lit lamp or fire: a bright bulb or flame, no real light (the
- * room is on a four-light budget). Shared by every lamp. */
+ * room is on a four-light budget). Shared by every lamp: a unit-radius sphere,
+ * scaled per glow. */
 const GLOW = new THREE.SphereGeometry(1, 12, 8);
 const GLOW_MATERIALS = {
   lamp: new THREE.MeshBasicMaterial({ color: "#ffd9a0", toneMapped: false }),
   fire: new THREE.MeshBasicMaterial({ color: "#ff8a3d", toneMapped: false }),
 };
-/** Where and how big each glow is: height as a share of the piece, its size
- * (m) along x, y and z, and how far it sits toward the piece's front (m). */
+/** Where and how big each glow is: height as a share of the piece, its radii
+ * (m) along x, y and z (the sphere has radius 1, so these are the scale), and
+ * how far it sits toward the piece's front (m). */
 const GLOWS = {
   lamp: { at: 0.92, size: [0.16, 0.16, 0.16], front: 0, look: "lamp" },
   "lamp-desk": { at: 0.9, size: [0.07, 0.07, 0.07], front: 0, look: "lamp" },
@@ -388,6 +411,7 @@ const GLOWS = {
   fireplace: { at: 0.19, size: [0.4, 0.22, 0.12], front: 0.12, look: "fire" },
 } as const;
 
+/** One glow in the room: its center in meters, the piece's yaw, and its radii. */
 type GlowPlacement = {
   x: number;
   y: number;
@@ -396,6 +420,7 @@ type GlowPlacement = {
   size: readonly [number, number, number];
 };
 
+/** One instanced draw of glows that share `material`. */
 function GlowSet({
   items,
   material,
@@ -425,6 +450,8 @@ function GlowSet({
   return <instancedMesh ref={ref} args={[GLOW, material, items.length]} />;
 }
 
+/** The bulbs and flames of the lamps, desk lamps and fireplaces standing in
+ * the room, except those switched off (`off` holds piece keys). */
 function FurnitureGlows({
   furniture,
   off,
@@ -474,6 +501,13 @@ function FurnitureGlows({
   );
 }
 
+/**
+ * Every placed piece of one furniture kind, drawn as one instanced set (a
+ * `PropSet`), except the aquarium (a live `Tank` each) and the restored
+ * cabinets and tables (their own models, with boxes standing in while they
+ * load). `at` is each piece's center on the floor and its yaw (quarter turns of
+ * its rotation).
+ */
 function FloorPropGroup({
   group,
   aquascape,
@@ -585,7 +619,7 @@ function FloorPropGroup({
 }
 
 // cream plaster over white baseboards, with crown molding, and a painted
-// brick back wall
+// brick back wall (shared box-mapped surfaces, so they batch across rooms)
 const WALL = surface("painted_plaster_wall", {
   scale: 0.6,
   color: "#fff0dc",
@@ -650,6 +684,8 @@ function buildDressing() {
   return b.build();
 }
 
+/** The three walls (the south side stays open for the camera), the dressing
+ * and the shell's Kit. */
 function Walls() {
   const dressing = useMemo(buildDressing, []);
   const flat = useMemo(() => {
@@ -674,7 +710,8 @@ function Walls() {
   );
 }
 
-/** The latest fired ceramic has its own shelf beside the window. */
+/** The latest fired ceramic has its own shelf beside the window. Publishes the
+ * piece's target to the canvas's `data-pottery-piece` for browser tests. */
 function PotteryShelf() {
   const { saved } = pottery.use();
   const { gl } = useThree();
@@ -704,10 +741,14 @@ function PotteryShelf() {
   );
 }
 
+/** Where the bouquet stands on the window sill when no vase is placed
+ * ([x, y, z] in meters). */
 const SILL_BOUQUET_SPOT = [-0.9, 1.14, -2.8] as const;
 
 /** The bouquet from Petal & Stem or the garden, inside a placed `vase`
- * furniture piece when one stands on the grid, or on the window sill. */
+ * furniture piece when one stands on the grid, or on the window sill. A guest
+ * sees the host's shared bouquet. Publishes `data-bouquet-vase` (the stem
+ * count) and `data-bouquet-spot` ("vase" or "sill") on the canvas for tests. */
 function BouquetVase({
   furniture,
   visiting,

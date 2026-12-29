@@ -1,5 +1,7 @@
-// The shoplifting test panel: a stub shelf from two real stores, with the
-// suspicion meter. Prices are placeholders until the Shops milestone.
+// The shoplifting practice panel: a stub shelf from two real stores, with the
+// suspicion meter. Prices are placeholders until the Shops milestone. Opened
+// from the apartment's "Practice at the shelf" button; real shops use the
+// lift flow inside `ShopPanel.tsx`, which imports the `Caught` type from here.
 import { Panel } from "../kit/index.ts";
 import { useState } from "react";
 import {
@@ -35,6 +37,7 @@ const STUB_SHELF: readonly { store: Store; item: string; price: number }[] = [
   },
 ];
 
+// The four moves per beat, in button order.
 const ACTIONS: readonly { action: Action; label: string }[] = [
   { action: "browse", label: "Browse a beat" },
   { action: "pocket", label: "Pocket it" },
@@ -42,10 +45,14 @@ const ACTIONS: readonly { action: Action; label: string }[] = [
   { action: "walk-out", label: "Walk out" },
 ];
 
+/** An arrest result: the store that caught the player and the price of the item (for the fine). */
 export type Caught = { store: Store; price: number };
 
-// Stealth challenge: each beat, watch the cones. Pocket when no watcher faces
-// the floor, then walk out before the meter fills.
+/**
+ * Stealth challenge: each beat, watch the cones. Pocket when no watcher faces
+ * the floor, then walk out before the meter fills. `now` is the clock used to
+ * check today's bans, `onCaught` receives an arrest, `onClose` leaves the shelf.
+ */
 export function ShopliftPanel({
   crime,
   now,
@@ -57,6 +64,7 @@ export function ShopliftPanel({
   onCaught: (caught: Caught) => void;
   onClose: () => void;
 }) {
+  // The shelf entry being tried (null: choosing one) and the stealth state for it.
   const [shelf, setShelf] = useState<(typeof STUB_SHELF)[number] | null>(null);
   const [state, setState] = useState<Stealth>(START);
 

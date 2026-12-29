@@ -11,6 +11,8 @@ import { driving } from "../world/driving.ts";
 import type { Player } from "../world/PlayerController.tsx";
 import { DEALER_NAME, martNear } from "./martNear.ts";
 
+/** Publishes `martNear` for the local player each frame (only when it changes).
+ * Renders nothing; clears the counter when it unmounts. */
 export function MartWatch({ player }: { player: Player }): JSX.Element | null {
   useEffect(() => () => martNear.set({ name: "" }), []);
   useFrame(() => {
@@ -19,6 +21,7 @@ export function MartWatch({ player }: { player: Player }): JSX.Element | null {
     const station = walking ? counterAt(x, z) : null;
     const dealer = walking && dealerNear(x, z);
     const name = station ? station.name : dealer ? DEALER_NAME : "";
+    // a station counter wins when both are in reach
     const shop = dealer && !station ? "street" : "gas";
     const now = martNear.get();
     if (name !== now.name || shop !== now.shop) martNear.set({ name, shop });

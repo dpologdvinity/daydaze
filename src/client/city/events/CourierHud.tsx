@@ -1,5 +1,10 @@
-// Courier jobs are saved with the wallet. This HUD samples the current city
-// car, advances the contract clock, and offers a contact only within reach.
+// The courier contract HUD (HUD overlay, rendered by App while in the city).
+// Courier jobs are saved with the wallet (`save.courier`). Every 250 ms this
+// samples the current city car, advances the contract clock (expiry, a
+// 15 s warning, delivery check, cross-district heat) and offers a pickup
+// contact only within reach. Rules are pure and live in
+// game/city/events/courier.ts; `courierDesk`/`courierImpact` bridge to the
+// scene and the crash code, and server settlement goes through net/progress.ts.
 import {
   useEffect,
   useRef,
@@ -39,6 +44,7 @@ import {
 } from "../../net/progress.ts";
 import { courierDesk, courierImpact } from "./courierDesk.ts";
 
+/** Result banner text per contract outcome. */
 const MESSAGES = {
   delivered: "Delivery complete. Deposit returned.",
   expired: "Delivery expired. Deposit lost.",
@@ -46,12 +52,19 @@ const MESSAGES = {
   abandoned: "Contract abandoned. Deposit lost.",
 };
 
+/** The player's city car (position is [x, z]), or null on foot, in a minigame or before the scene is ready. */
 function currentCar() {
   return driving.session?.kind === "city" && isSceneReady()
     ? driving.session.car
     : null;
 }
 
+/**
+ * The courier card. `save`/`setSave` is the app save, `inCity` whether the
+ * city scene is active, `fading` whether a room transition is under way (the
+ * clock still runs but delivery checks and accepting pause) and
+ * `adoptProgress` takes the server's progress reply after settlement.
+ */
 export function CourierHud({
   save,
   setSave,
@@ -66,12 +79,16 @@ export function CourierHud({
   adoptProgress: Adopt;
 }) {
   const { run, result, reputation } = save.courier;
+  // the run, account and cue state of the previous effect pass, to spot transitions
   const previousRun = useRef(run);
   const previousAccount = useRef<string | null>(account.get().me?.id ?? null);
+  // set on accept until the run lands in the save, so a double tap starts one run
   const acceptedRef = useRef(false);
+  // `endsAt` of the run already warned about, so the 15 s warning plays once
   const warnedRun = useRef<number | null>(null);
   const [now, setNow] = useState(Date.now);
   const [hidden, setHidden] = useState(false);
+  // district the car was last seen in; a change mid-run adds crash heat
   const lastDistrict = useRef<ReturnType<typeof neighborhoodAt> | null>(null);
 
   useEffect(() => {
@@ -176,6 +193,7 @@ export function CourierHud({
           ),
         )
       : null;
+  // compass point to the drop: 0 = north (-z), clockwise, eight 45-degree sectors
   const direction =
     car && drop
       ? ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][

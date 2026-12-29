@@ -1,5 +1,6 @@
 // Branching sneeze argument panel shown when you and an NPC get into it over
-// a sneeze. Uses the shared Panel kit.
+// a sneeze. Uses the kit Panel. The branching rules and lines are in
+// `src/game/health/coldArgs.ts`; `App.tsx` lazy-loads this and owns the `arg` state.
 
 import {
   stepSneezeArg,
@@ -9,6 +10,11 @@ import {
 import { coldRoll } from "../../../game/health/cold.ts";
 import { Panel } from "../kit/index.ts";
 
+/**
+ * Shows the NPC's line and the player's reply choices. Picking one calls
+ * `onUpdate` with the next step (a random roll decides the outcome); once
+ * `arg.done`, a single Close button replaces the choices.
+ */
 export function SneezeArgHud({
   arg,
   onUpdate,
@@ -19,11 +25,13 @@ export function SneezeArgHud({
   onClose: () => void;
 }) {
   const choose = (tone: ArgChoiceTone) => {
+    // `coldRoll()` is the dice for this step, passed in so the rules stay pure.
     const next = stepSneezeArg(arg, tone, coldRoll());
     onUpdate(next);
   };
   return (
     <Panel
+      // The title says who sneezed: the player ("Oops...") or the NPC ("Hey!").
       title={arg.side === "player-sneezed" ? "Oops..." : "Hey!"}
       className="home-panel injury-hud"
       aria-label="Sneeze argument"

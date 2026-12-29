@@ -10,6 +10,8 @@ export const friends = createStore<{ list: Friends | null; open: boolean }>({
   open: false,
 });
 
+/** Fetches the friends list from the session and stores it. Does nothing when
+ * offline or when the request fails (the old list stays). */
 export async function refreshFriends(): Promise<void> {
   const r = await onlineSession()?.friends();
   if (r?.ok) friends.set({ list: r.value });

@@ -1,5 +1,7 @@
-// Downloaded, merged transport meshes. One draw per model/LOD, pooled transforms;
-// low quality uses only simplified geometry and culls past 80 meters.
+// Downloaded, merged transport meshes (the Line 1 bus and its stop sign). One
+// draw per model and level of detail, with pooled transforms. Past 35 m (and
+// always on the low tier) the simplified `-lo` geometry is used; nothing is
+// drawn beyond 180 m (80 m on the low tier).
 import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -9,6 +11,7 @@ import { useDaylight } from "../weather/daylight.ts";
 import { isMesh } from "../../world/guards.ts";
 
 // Cars, taxis and vans in traffic are the car bodies now (trafficBodies.ts).
+/** Which transit model: the city bus or the bus-stop sign. */
 export type TransitModel = "bus" | "stop";
 const ALL: readonly TransitModel[] = ["bus", "stop"];
 const URLS = ALL.flatMap((kind) =>
@@ -22,6 +25,12 @@ const matrix = new THREE.Matrix4(),
 const scale = new THREE.Vector3(1, 1, 1),
   up = new THREE.Vector3(0, 1, 0);
 
+/**
+ * Loads the full and `-lo` models of `kinds` and builds one instanced mesh each
+ * (`capacity` copies). Returns `models[kindIndex][0 | 1]` (full, simplified)
+ * and the flat list `all`; the caller mounts the meshes. Dims their emissive
+ * by the night and disposes everything on unmount.
+ */
 export function useTransitModels(
   kinds: readonly TransitModel[],
   capacity: number,
@@ -77,9 +86,15 @@ export function useTransitModels(
   return { models, all };
 }
 
+/** Empties every mesh at the start of a frame. */
 export function resetTransit(all: readonly THREE.InstancedMesh[]) {
   for (const mesh of all) mesh.count = 0;
 }
+/**
+ * Adds one copy of model `model` (an index into the `kinds` passed to
+ * `useTransitModels`) at (x, z) turned `yaw`, `distance` meters from the
+ * camera: skipped past the draw range or when the mesh is full.
+ */
 export function placeTransit(
   models: THREE.InstancedMesh[][],
   model: number,
@@ -95,6 +110,7 @@ export function placeTransit(
   matrix.compose(p.set(x, 0, z), q.setFromAxisAngle(up, yaw), scale);
   mesh.setMatrixAt(mesh.count++, matrix);
 }
+/** Uploads this frame's matrices. */
 export function updateTransit(all: readonly THREE.InstancedMesh[]) {
   for (const mesh of all) mesh.instanceMatrix.needsUpdate = true;
 }

@@ -5,7 +5,8 @@
 // warm LED tape under each shelf. The back bar, mirror and fittings go into
 // the room's Kit; the counter model, bottles, stools and till are components.
 // If the counter model fails to load, buildCounter's walnut counter with a
-// marble top and brass foot rail stands in.
+// marble top and brass foot rail stands in. buildBar runs in the room's shell
+// Kit; BarModels and the fallback are mounted by ../VelvetRoom.tsx.
 
 import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -34,7 +35,9 @@ import { AssetBoundary } from "../../shared/AssetBoundary.tsx";
 import { BAR_CX, BAR_LEN, BAR_Z, HEIGHT, STOOL_XS, STOOL_Z } from "./layout.ts";
 import { MIRROR } from "./materials.ts";
 
+/** Heights (meters) of the back bar's three glass shelves, and the bottles' rows. */
 const SHELVES = [1.4, 1.95, 2.5] as const;
+/** z of the back (north) wall: the room's -ROOM, repeated. */
 const BACK_Z = -6;
 const WALNUT = surface("wood_veneer", {
   scale: 1.2,
@@ -54,6 +57,8 @@ const TOP = surface("marble_01", {
 });
 const PLANE = new THREE.PlaneGeometry(1, 1);
 
+// Bottle rows for <Bottles> on the three shelves, along the back bar's length
+// at z = -5.86 (just in front of the mirror); 26 bottles each.
 const ROWS = SHELVES.map((y) => ({
   x0: BAR_CX - BAR_LEN / 2 + 0.1,
   x1: BAR_CX + BAR_LEN / 2 - 0.1,
@@ -195,7 +200,7 @@ export function buildBar(kit: Kit) {
     pendant(kit, [x, HEIGHT, BAR_Z + 0.1], 1.1, { shade: "#2a2118" });
 }
 
-/** Where the scalloped counter's top is, in meters. */
+/** Height in meters of the scalloped counter's top (the model's height after scaling). */
 const COUNTER_TOP = BAR_MODEL.h * BAR_SCALE;
 
 // Candles and glasses on the scalloped counter's top, along its curve: the top
@@ -224,7 +229,11 @@ function CounterTop() {
   return <primitive object={items} />;
 }
 
-/** The models on and around the bar: counter, stools, a till and the bottles. */
+/**
+ * The models on and around the bar: the bottles, the scalloped counter (with
+ * the walnut fallback if it cannot load, and its countertop clutter), the
+ * stools facing north (yaw PI) and a till on the back cabinet.
+ */
 export function BarModels() {
   return (
     <>

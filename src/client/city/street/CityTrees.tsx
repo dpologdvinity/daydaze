@@ -1,12 +1,13 @@
 // The city's street trees: realistic downloaded trees (CC-BY Sketchfab models
-// of a linden, oak, elm, beech, ash, maple, ginkgo and beech, prepared by
-// art/nature/normalize_tree.mjs into public/models/nature/real-tree-*, listed
-// in docs/assets.md), drawn as instanced meshes at the spots
-// the city plan gives (TreeSpot in src/game/city/plan.ts). Each model is one
-// instanced mesh per part (bark, leaves) at two levels of detail: the full
-// tree near the player, the simplified `-lo` twin farther out and everywhere
-// on the low tier, which also leaves out trees past TREE_LOW_FAR. CityScene
-// hands over the spots on every plan reload (`cityTrees`).
+// of eight species, prepared by art/nature/normalize_tree.mjs into
+// public/models/nature/real-tree-1..8, listed in docs/assets.md), drawn as
+// instanced meshes at the spots the city plan gives (TreeSpot in
+// src/game/city/plan.ts). Each model is one instanced mesh per part (bark,
+// leaves) at two levels of detail: the full tree within `TREE_NEAR_RANGE` of
+// the plan's center, the simplified `-lo` twin farther out and everywhere on
+// the low tier, which also leaves out trees past `TREE_LOW_RANGE`
+// (game/city/lod.ts). CityScene hands over the spots on every plan reload
+// (`cityTrees`); TreePits.tsx reads the same spots.
 //
 // The leaves are alpha-tested cards: their edges are smoothed by MSAA
 // (alpha to coverage) so a crown doesn't shimmer, their normals point away
@@ -34,13 +35,14 @@ import { useIndoorWalkIn } from "../here.ts";
 import { isMesh } from "../../world/guards.ts";
 
 const MODELS = "/models/nature";
-/** The most trees of one model at one detail level. */
+/** The most trees of one model at one detail level; any more are not drawn. */
 const CAPACITY = 160;
 /** The models stand 7.5-12 m already; each spot's own scale varies them. */
 const BASE_SCALE = 1;
 /** Leaf cards cut out where the texture is under this opaque. */
 const LEAF_CUTOFF = 0.5;
 
+/** The model files, one per variant, or their `-lo` twins. */
 const urls = (lo: boolean) =>
   Array.from(
     { length: TREE_VARIANTS },
@@ -53,6 +55,7 @@ export const cityTrees = createStore<{
   at: readonly [number, number];
 }>({ spots: [], at: [0, 0] });
 
+/** One model mesh with its node transform baked in, and its first material. */
 type Part = { geometry: THREE.BufferGeometry; material: THREE.Material };
 
 /** A model's meshes, each with its node transform baked into the geometry. */
@@ -94,8 +97,10 @@ function leafMaterial(source: THREE.Material): THREE.Material {
   return material;
 }
 
+/** Leaf parts are the materials named "...Leaves..." in the model. */
 const isLeaves = (material: THREE.Material) => material.name.includes("Leaves");
 
+// scratch objects for `place`, which runs on a plan reload, not per frame
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
@@ -103,7 +108,7 @@ const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 const tint = new THREE.Color();
 
-/** One level of detail: an instanced mesh per model part. */
+/** One level of detail: for each of the variants, an instanced mesh per model part (starts empty). */
 function useLevel(lo: boolean) {
   const gltfs = useGLTF(urls(lo));
   const levels = useMemo(
@@ -131,6 +136,13 @@ function useLevel(lo: boolean) {
   return levels;
 }
 
+/**
+ * Fills the instance matrices (and leaf tints) of every mesh for the spots in
+ * view. `at` is where the plan was cut (distances are measured from it, not
+ * the camera). `allFar` (low tier) draws everything with the far models and
+ * skips trees past `lowFar`; otherwise trees closer than `nearRange` use the
+ * near models. `indoor` limits trees to a walk-in venue's window sightline.
+ */
 function place(
   levels: { near: THREE.InstancedMesh[][]; far: THREE.InstancedMesh[][] },
   spots: readonly TreeSpot[],
@@ -171,6 +183,7 @@ function place(
       }
 }
 
+/** The city's trees; `autumn` turns some leaf tints to fall colors. */
 export function CityTrees({ autumn }: { autumn: boolean }): JSX.Element {
   const low = useDetail() === "low";
   const indoor = useIndoorWalkIn(low);

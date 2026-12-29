@@ -4,6 +4,9 @@
 // is cut on the band's clock (the audio clock), so notes, music and grades
 // never drift. With no audio at all the song runs on the wall clock. The
 // room's track comes back when the song ends or you put the mic down.
+// State lives in the `karaoke` store (read by ./KaraokePanel.tsx, the HUD
+// panel, and ./Stage.tsx, the 3D scene); `tick()` is driven every frame by the
+// panel. All "wall" times are performance.now() / 1000, in seconds.
 
 import {
   duetTurn,
@@ -58,7 +61,9 @@ export const CHEER_STREAK = 4;
 
 interface State {
   phase: Phase;
+  /** The chart: every note of the song, in order (empty until singing starts). */
   notes: Note[];
+  /** One graded entry per note sung or missed so far (see karaokeGame.ts). */
   song: Song;
   /** Which clock the chart is on. */
   clock: "audio" | "wall";
@@ -80,6 +85,7 @@ interface State {
   } | null;
 }
 
+/** The idle state: nobody at the mic. Never mutated; stores replace state. */
 const OFF: State = {
   phase: "off",
   notes: [],
@@ -97,8 +103,10 @@ export const duetHooks: { done: ((score: number) => void) | null } = {
   done: null,
 };
 
+/** The session store; `karaoke.use()` in React, `karaoke.get()` in frame loops. */
 export const karaoke = createStore(OFF);
 
+/** Wall-clock seconds. */
 const wall = () => performance.now() / 1000;
 // the last audio time seen, for a context that suspends mid-song
 let lastAudio = 0;
@@ -117,6 +125,7 @@ export function start() {
   tick();
 }
 
+/** Puts the mic down: stops the song band and resets the session (no prize is paid for an unfinished song). */
 export function leave() {
   getSharedJukeboxController().endSong();
   karaoke.set(OFF);
@@ -160,6 +169,12 @@ export function nextNote(): Note | null {
   return s.notes[s.song.length] ?? null;
 }
 
+/**
+ * Records one graded note (sung, missed or the partner's): updates the song,
+ * the last grade and the cheer time (every CHEER_STREAK-th right note in a
+ * row), and when the last note is in, ends the band, enters the "over" phase
+ * and pays the prize desk (a duet pays double your part).
+ */
 function take(swing: Swing, lane: boolean) {
   const total = karaoke.get().notes.length;
   const song = sing(karaoke.get().song, swing, lane, total);

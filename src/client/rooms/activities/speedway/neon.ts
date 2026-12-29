@@ -1,8 +1,14 @@
-// The Speedway's neon colors, linear RGB above 1 so they clear the bloom
-// threshold on the high tier.
+// The Speedway's neon colors, part of `activities/speedway`: shared by the
+// track glow strips, the grandstand, the garage and the signs so the whole
+// venue uses one palette.
 import * as THREE from "three";
 
-// Linear RGB above 1 so the glow passes the bloom threshold on the high tier.
+/**
+ * The palette. Channels run above 1 (linear RGB) so the glow passes the bloom
+ * threshold on the high tier; use them only with unlit, un-tone-mapped
+ * materials, where values above 1 are meaningful. `Color` instances are
+ * shared, so do not mutate them.
+ */
 export const NEON = {
   pink: new THREE.Color(3.2, 0.35, 2.2),
   cyan: new THREE.Color(0.35, 2.4, 3.0),
@@ -11,7 +17,7 @@ export const NEON = {
   gold: new THREE.Color(3.0, 2.1, 0.4),
 } as const;
 
-/** Alternates pink and cyan along a run of strips. */
+/** Alternates cyan (even `i`) and pink (odd `i`) along a run of strips. */
 export function neonCycle(i: number): THREE.Color {
   return i % 2 ? NEON.pink : NEON.cyan;
 }

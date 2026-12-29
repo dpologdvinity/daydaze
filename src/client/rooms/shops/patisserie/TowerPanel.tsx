@@ -1,5 +1,6 @@
 // The patisserie's macaron tower overlay: the intro, the press-to-drop keys
-// and the score.
+// and the score. Lazy-loaded by ui/panels/RoomPanels.tsx while the player is at the stand in
+// ../Patisserie.tsx; state and rules are in ./session.ts.
 import { useServiceStatus } from "../../../city/weather/daylight.ts";
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -7,7 +8,10 @@ import { height, towerScore } from "../../../../game/minigames/macaronTower.ts";
 import { usePressKeys } from "../../shared/useNow.ts";
 import { leave, press, start, tower } from "./session.ts";
 
-/** Sucre's stand: drop each macaron as it slides over the tower. */
+/**
+ * Sucre's stand: drop each macaron as it slides over the tower. Keys (`usePressKeys`): Space or Enter drops, Escape steps away. Starting
+ * is disabled while the patisserie is closed.
+ */
 export function TowerPanel(): JSX.Element {
   const s = tower.use();
   const closed = useServiceStatus("patisserie");

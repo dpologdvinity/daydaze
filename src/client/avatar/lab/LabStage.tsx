@@ -1,4 +1,8 @@
 // The character studio shares HumanDoll, with local imports and camera/gizmo tools.
+// Rendered by `CharacterLab.tsx` as its 3D pane: its own canvas (not the game's),
+// the doll, an optional imported model attached to a bone, a transform gizmo for
+// the selected piece, view tools (wireframe, X-ray, isolate), a turntable and a
+// transparent-PNG capture.
 import {
   Suspense,
   useEffect,
@@ -33,21 +37,30 @@ import type { ImportedGlb } from "./importGlb.ts";
 import type { LabSession } from "./session.ts";
 import { ViewTools, type ViewMode } from "./viewTools.ts";
 
+/** The camera preset: which side to view from, how close, and a counter (`revision`) the lab bumps to re-apply the same preset. */
 export type View = {
   angle: "front" | "side" | "back";
   framing: "body" | "face";
   revision: number;
 };
+/** Which transform the on-screen gizmo performs. */
 export type GizmoMode = "translate" | "rotate" | "scale";
+/** What the stage needs from the lab screen; it holds no document state of its own. */
 type Props = {
   session: LabSession;
+  /** The model the user imported, if any. */
   imported: ImportedGlb | null;
+  /** The selected edit key (a part, a mesh, or the imported model's key), "" for none. */
   selected: string;
   mode: GizmoMode;
+  /** Whether the transform gizmo is shown for the selection. */
   gizmo: boolean;
+  /** "still" holds her in her bind pose (and renders on demand); the rest animate. */
   motion: "still" | "idle" | "walk" | "dance";
   view: View;
+  /** CSS color of the canvas background. */
   background: string;
+  /** Multiplier on all the studio lights. */
   light: number;
   /** Draws the doll in a debug look (wireframe, X-ray, normals). */
   viewMode: ViewMode;
@@ -57,14 +70,21 @@ type Props = {
   turntable: boolean;
   /** Filled by the stage: a PNG data URL of the doll on a transparent background. */
   capture: MutableRefObject<(() => string) | null>;
+  /** Shows the original (no art edits, no imported model) to compare against. */
   compare: boolean;
+  /** Strips garments and shoes to show the body. */
   bare: boolean;
+  /** Called with the doll's (and imported model's) editable parts when they change. */
   onParts: (parts: AppearancePart[]) => void;
+  /** Called with the edit key of a piece clicked in the 3D view. */
   onSelect: (key: string) => void;
+  /** Called with the new edit when the gizmo is released. */
   onEdit: (edit: PartEdit) => void;
+  /** Called with the skeleton's bone names once the doll has loaded. */
   onBones: (names: string[]) => void;
 };
 
+/** Orbit camera: places it for the preset (face portrait or body, from the front, side or back) whenever `view` changes, and lets the arrow keys pan. */
 function Camera({ view }: { view: View }) {
   const controls = useRef<OrbitImpl>(null);
   const camera = useThree((s) => s.camera);
@@ -94,6 +114,10 @@ function Camera({ view }: { view: View }) {
   );
 }
 
+/** The imported model, attached to the doll's head or torso bone (following it
+ * each frame, in rotation relative to the first frame) or standing on the
+ * floor; it is scaled to a stand-in size, centered, and carries the user's
+ * root fitting. Remounted (by key) when the model or the attachment changes. */
 function Imported({
   asset,
   session,
@@ -138,6 +162,7 @@ function Imported({
       }
     }
   }, [asset, editor, session]);
+  // reused each frame: the bone's world position and rotation, and its first-seen rotation
   const scratch = useMemo(
     () => ({
       at: new THREE.Vector3(),
@@ -212,6 +237,9 @@ function Imported({
   );
 }
 
+/** Where the gizmo should sit for the selected key: the union of the selected
+ * meshes' world bounds, and the world matrix of the space the edit is applied
+ * in; null when nothing selected is in the scene. */
 function findFittingSpace(scene: THREE.Scene, selected: string) {
   const selection: { space: THREE.Object3D | null; bounds: THREE.Box3 } = {
     space: null,
@@ -236,6 +264,10 @@ function findFittingSpace(scene: THREE.Scene, selected: string) {
       };
 }
 
+/** The transform gizmo for the selected piece. A proxy group stands at the
+ * piece's bounds center with the current edit's rotation and scale; dragging
+ * it moves the proxy, and on release the change is converted into the piece's
+ * own units (meters, degrees, multipliers) and sent to `onEdit`. */
 function FittingGizmo({
   selected,
   edit,
@@ -250,7 +282,9 @@ function FittingGizmo({
   const scene = useThree((s) => s.scene);
   const control = useRef<TransformImpl>(null);
   const proxy = useMemo(() => new THREE.Group(), []);
+  // true when the proxy must be re-measured from the scene (after any edit or selection change)
   const measure = useRef(true);
+  // the selection's frame, captured on measuring: its center, the inverse of its linear part, and its rotation
   const frame = useMemo(
     () => ({
       origin: new THREE.Vector3(),
@@ -330,12 +364,19 @@ function FittingGizmo({
   );
 }
 
+/** The studio scene inside the canvas: lights, environment, floor grid, the
+ * doll and whatever is attached to it, the gizmo and the camera. Renders itself
+ * in its own priority-1 frame hook so view tools and the "still" pose apply
+ * before the draw. */
 function Studio(props: Props) {
   const { onBones } = props;
+  // the walk state handed to the doll for "walk" motion (a steady 0.8 m/s)
   const walking = useMemo(() => ({ current: { speed: 0.8 } }), []);
   const doll = useRef<THREE.Group>(null);
+  // frames drawn so far, and the bone names last reported to `onBones`
   const frames = useRef(0);
   const known = useRef("");
+  // every bone's rest pose, re-applied each frame while motion is "still"
   const frozen = useRef<
     {
       bone: THREE.Bone;
@@ -396,6 +437,7 @@ function Studio(props: Props) {
     // lab), before the render at priority 1
   }, 0.5);
   const { capture } = props;
+  // the floor grid, hidden for a capture
   const grid = useRef<THREE.GridHelper>(null);
   useEffect(() => {
     capture.current = () => {
@@ -525,6 +567,8 @@ function Studio(props: Props) {
   );
 }
 
+/** The lab's 3D pane: a canvas holding the studio. Renders on demand while the
+ * pose is still (and not turning), continuously otherwise. */
 export function LabStage(props: Props) {
   return (
     <Canvas

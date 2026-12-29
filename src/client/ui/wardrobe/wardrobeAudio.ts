@@ -1,5 +1,7 @@
 // Wardrobe sound playback with short cooldowns so rapid picks do not stack.
 // Both cues play through the shared SFX bus (respecting mute and volume).
+// Callers: the pickers in this folder (equip) and `SavedLooks.tsx` (save and
+// load); the sound files are listed in `src/audio/soundIds.ts`.
 import { playSoundFile, preloadSounds } from "../../../audio/soundFiles.ts";
 import type { OneShotId } from "../../../audio/soundIds.ts";
 
@@ -18,11 +20,14 @@ export const EQUIP_COOLDOWN_MS = 120;
 /** Minimum spacing between save confirmation cues (ms). */
 export const SAVE_COOLDOWN_MS = 200;
 
+/** A sound player; injectable so tests can observe calls without audio. */
 type PlayFn = (id: OneShotId, gain: number) => void | Promise<void>;
 
+// performance.now() of the last cue played of each kind, for the cooldowns.
 let lastEquipAt = -Infinity;
 let lastSaveAt = -Infinity;
 
+// The real player: the shared one-shot sound loader.
 const defaultPlay: PlayFn = (id, gain) => playSoundFile(id, gain);
 
 /** Preloads both wardrobe cues through the shared audio loader. */

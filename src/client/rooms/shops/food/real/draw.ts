@@ -1,11 +1,16 @@
 // Canvas drawings shared by the food interiors' signs: a drink illustrated
 // as a layered cup, and a lit list board (a title, a few priced lines, cups
 // across the top). Plain 2D painting; no fonts are loaded, so every stack
-// ends in a generic family.
+// ends in a generic family. Used by ../BobaMatchaCafe.tsx; part of the shops
+// rooms (see ../../README.md).
 
 import { PRINT } from "./kit.ts";
 
-/** A layered cup in a dome lid with a straw, `s` px tall, base-centered at x, y. */
+/**
+ * A layered cup in a dome lid with a straw, `s` px tall, base-centered at
+ * (x, y) on the canvas. `bands` are the drink's layer colors from the bottom
+ * up (the first is the bottom); `pearls` adds a clump of tapioca at the base.
+ */
 export function drawCup(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -72,7 +77,11 @@ export type Drink = {
   pearls?: boolean;
 };
 
-/** A lit board: a colored title bar, a row of cups, then priced lines. */
+/**
+ * A lit board filling a `w` by `h` canvas: a title bar in `bar`, one cup per
+ * drink across it with the name and price under each, and a footer line.
+ * Prices are display text only.
+ */
 export function drawDrinkBoard(
   ctx: CanvasRenderingContext2D,
   w: number,

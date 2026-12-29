@@ -1,11 +1,15 @@
-// The Larkspur Forest Trail (game/venues/outdoors/forest.ts): a dirt path winding north
+// The Larkspur Forest Trail (`src/game/venues/outdoors/forest.ts`): a dirt path winding north
 // through the woods from the trailhead, a creek under a plank bridge, benches,
 // clearings with deer, a fox and rabbits, and a lookout deck. The trees,
 // undergrowth and props are instanced downloads (Quaternius' Ultimate Nature
 // Pack and Textured Stylized Trees, the park's picnic table), one
 // InstancedMesh per kind; the low tier keeps half the trees. The soft-edged
 // path, the rippling creek, the slatted benches and the decks are small merged
-// meshes; rocks and bushes are smooth-shaded.
+// meshes; rocks and bushes are smooth-shaded. Frame: the room is 56 x 72 m
+// (x -28..28, z -50..22, +z south); the trailhead is at the south end and the
+// lookout deck at the north (-z), with the creek crossing east-west near
+// z -14. Module-level materials and textures here are shared and never
+// disposed.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, type JSX } from "react";
@@ -49,6 +53,7 @@ import { Scatter } from "./zoo/Scatter.tsx";
 import { Fishing } from "../shared/Fishing.tsx";
 import { HdriLight } from "../shared/HdriLight.tsx";
 
+/** Room bounds in meters. */
 const { x0, x1, z0, z1 } = BOUNDS;
 
 /** The textured trees' leaves are cut out; the rest are vertex-colored. */
@@ -57,11 +62,13 @@ const TEXTURED: ReadonlySet<TreeId> = new Set([
   "tbirch-4",
   "tpine-2",
 ]);
+/** URL of a forest model by id (`public/models/forest/<id>.glb`). */
 const model = (id: string) => `/models/forest/${id}.glb`;
 
-/** Cross-section of a ribbon: offsets across it (-1 left edge .. 1 right edge)
- * and the RGBA each carries, so a path or creek fades into the ground. */
+/** Cross-section of a ribbon: rows of [offset across it (-1 left edge .. 1
+ * right edge), r, g, b, alpha], so a path or creek fades into the ground. */
 type Section = readonly (readonly [number, number, number, number, number])[];
+/** Opaque in the middle 62%, fading to clear at both edges. */
 const PATH_SECTION: Section = [
   [-1, 1, 1, 1, 0],
   [-0.62, 1, 1, 1, 1],
@@ -77,8 +84,10 @@ const CREEK_SECTION: Section = [
 ];
 
 /** A flat ribbon along `line`, `width` wide, `y` above the ground, with UVs
- * running along its length (a meter is one repeat) and the section's vertex
- * colors, so its edges blend into the ground instead of cutting off. */
+ * running along its length (one repeat per `width` meters, 0..1 across) and
+ * the section's vertex colors, so its edges blend into the ground instead of
+ * cutting off. Offsets use each point's left-hand normal, from the line's
+ * direction at that point. */
 function ribbon(
   line: readonly Vec2[],
   width: number,
@@ -129,7 +138,8 @@ function ribbon(
   return g;
 }
 
-/** The soft-edged ribbons: vertex alpha fades them into the grass. */
+/** Clones `m` for a soft-edged ribbon: vertex alpha fades it into the ground,
+ * with a polygon offset so it never z-fights the floor. */
 const soft = (m: THREE.MeshStandardMaterial) => {
   const c = m.clone();
   c.vertexColors = true;
@@ -139,11 +149,13 @@ const soft = (m: THREE.MeshStandardMaterial) => {
   c.polygonOffsetFactor = -1;
   return c;
 };
-/** The ground: dark leaf soil (Poly Haven's Stony Dirt Path) with the city's tiling breakup, a little moss green. */
+/** The ground (named GRASS for history): dark leaf soil (Poly Haven's Stony
+ * Dirt Path) with the city's tiling breakup, a little moss green. */
 const GRASS = surface("stony_dirt_path", { scale: 0.3, color: "#a9ad92" });
 
 /** Soft dark patches (leaf litter and shade under the trees) laid over the
- * grass: one value-noise texture, stretched over the whole floor. */
+ * ground: one 128 px value-noise texture, repeated 2 x 2.5 over the whole
+ * floor. Built at import time, so this module needs a DOM to load. */
 const LITTER = (() => {
   const n = 128;
   const c = document.createElement("canvas");
@@ -201,6 +213,7 @@ const DIRT = soft(
   surface("forest_ground_04", { scale: 0.45, color: "#d8c8a8" }),
 );
 const MUD = soft(surface("park_sand", { scale: 0.3, color: "#5f4630" }));
+/** The creek shader's clock uniform, advanced in `Forest`. */
 const time = { value: 0 };
 /** Creek water: scrolling ripple normals and glints over a depth tint. */
 const WATER = (() => {
@@ -249,6 +262,7 @@ const WATER = (() => {
   };
   return m;
 })();
+// plank, iron, post, trail-blaze, map-paper and hill materials
 const PLANK = surface("oak_wood_planks", { scale: 1, color: "#e0cba6" });
 const IRON = surface("metal_plate", {
   scale: 1,
@@ -268,7 +282,9 @@ const MAP_PAPER = new THREE.MeshStandardMaterial({
 const HILL = new THREE.MeshBasicMaterial({ color: "#7ea58f", fog: true });
 const HILL_FAR = new THREE.MeshBasicMaterial({ color: "#9bbfb0", fog: true });
 
-/** The path, the creek and its banks, the bridge, the lookout deck and the hills beyond it. */
+/** The path, the creek and its banks, the bridge, benches, the fishing pier,
+ * the lookout deck, trail posts, the trailhead signboard and the hills
+ * beyond, merged into one group built once. */
 function useGrounds() {
   return useMemo(() => {
     const b = new Batch();
@@ -292,7 +308,9 @@ function useGrounds() {
           position: [rx, 0.5, bz + (end * BRIDGE.length) / 2.2],
         });
     }
-    // park benches: three slats and a two-slat back on iron legs
+    // park benches: three slats and a two-slat back on iron legs; `at` maps a
+    // bench-local point (lx along its front, lz out from its back) to the room
+    // by the bench's yaw
     for (const { x, z, yaw } of BENCH_SPOTS) {
       const at = (
         lx: number,
@@ -345,8 +363,10 @@ function useGrounds() {
         ],
       },
     );
-    // white-blazed trail posts (a 5 by 15 cm blaze a hiker can see from the last
-    // one) every dozen meters, alternating sides, off the path's edge
+    // white-blazed trail posts (a 10 by 15 cm blaze) at every ninth path
+    // point, set 0.9 m off the path's edge. They are meant to alternate sides
+    // but `side` below never changes (see the findings), and any post near the
+    // bridge or creek is skipped
     for (let i = 6; i < PATH.length - 6; i += 9) {
       const [ax, az] = PATH[i] ?? [0, 0];
       const [bx, bz] = PATH[i + 1] ?? [ax, az];
@@ -415,7 +435,8 @@ function useGrounds() {
   }, []);
 }
 
-/** The woods: each tree kind is one InstancedMesh; the low tier thins them. */
+/** The woods: each tree kind is one InstancedMesh set; `share` (0..1) keeps
+ * only trees whose rank is at or below it, so the low tier thins them. */
 function Woods({ share }: { share: number }): JSX.Element {
   const byKind = useMemo(() => {
     const map = new Map<TreeId, (typeof TREES)[number][]>();
@@ -441,7 +462,9 @@ function Woods({ share }: { share: number }): JSX.Element {
   );
 }
 
-/** Undergrowth: grass, flowers, bushes, rocks, logs and stumps. */
+/** Undergrowth: grass, flowers, bushes, rocks, logs and stumps; `share` keeps
+ * that leading fraction of the plant list. Rocks and bushes are
+ * smooth-shaded. */
 function Undergrowth({ share }: { share: number }): JSX.Element {
   const byKind = useMemo(() => {
     const map = new Map<PlantId, (typeof PLANTS_SPOTS)[number][]>();
@@ -469,7 +492,8 @@ function Undergrowth({ share }: { share: number }): JSX.Element {
 
 /**
  * The Forest Trail scene. `player` is read by the wandering animals, which
- * turn to look at a visitor who comes near.
+ * turn to look at a visitor who comes near. `onPick` is the floor-click
+ * handler (a drag over 6 px counts as an orbit and is ignored).
  */
 export function Forest({
   onPick,
@@ -478,6 +502,7 @@ export function Forest({
   onPick: PickHandler;
   player: Player;
 }): JSX.Element {
+  // detail tier: the low tier thins the trees, plants and high-only wildlife
   const tier = useDetail();
   const calm = useReducedMotion();
   useFrame(({ clock }) => {
@@ -501,6 +526,7 @@ export function Forest({
         intensity={1.7}
         color="#fff1cf"
       />
+      {/* the pickable ground (not `Floor`: custom material and drag guard) */}
       <mesh
         rotation-x={-Math.PI / 2}
         position={[0, 0, (z0 + z1) / 2]}

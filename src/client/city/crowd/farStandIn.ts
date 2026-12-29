@@ -44,6 +44,7 @@ const WALL_AVERAGE: Readonly<Record<Recipe["wall"], string>> = {
   painted_metal_shutter: "#7f8386",
 };
 
+// Glass tint that tall towers lean toward in `standInColor`.
 const GLASS = new THREE.Color("#46586a");
 const scratch = new THREE.Color();
 
@@ -55,7 +56,8 @@ export function standInColor(b: Building, out: THREE.Color): THREE.Color {
   return out;
 }
 
-const TILE = 64; // four bays by four floors
+// Window tile size in pixels: four bays by four floors, one cell each (CELL).
+const TILE = 64;
 const CELL = TILE / 4;
 
 /** The window tile: `night` paints dark wall silhouettes with ~22% lit warm/blue
@@ -76,7 +78,7 @@ function windowTile(night: boolean): THREE.CanvasTexture {
           g.fillStyle =
             seed % 100 >= 22 ? "#080a0e" : seed % 7 < 2 ? "#8fa2c4" : "#d9a35c";
         } else g.fillStyle = "#7d8c9b";
-        // a pane a third of a bay wide and half a floor tall, as on the facades
+        // a pane about a third of a bay wide and half a floor tall, as on the facades
         g.fillRect(col * CELL + 5, row * CELL + 4, 6, 8);
       }
   }
@@ -87,6 +89,9 @@ function windowTile(night: boolean): THREE.CanvasTexture {
   return tex;
 }
 
+// One merged mesh for a sector. `master` holds every building's indices in span
+// order; `target` (the live index buffer) is rewritten from it, minus the hidden
+// chunks' spans; `lastMask` remembers which chunks were shown, to skip no-ops.
 type Sector = {
   mesh: THREE.Mesh;
   geometry: THREE.BufferGeometry;
@@ -97,6 +102,8 @@ type Sector = {
   lastMask: string;
 };
 
+// Merges every building in `entries` (chunk key and buildings) into one sector
+// mesh, baking a per-face shade into vertex colors; null when it holds nothing.
 function buildSector(
   sectorKey: string,
   entries: readonly (readonly [string, readonly Building[]])[],
@@ -165,12 +172,13 @@ function buildSector(
   };
 }
 
+/** The stand-in layer: add `group` to the scene, drive it with the methods, call `dispose` on unmount. */
 export type FarStandIn = {
   group: THREE.Group;
   material: THREE.MeshBasicMaterial;
   /** Draw every building except those in these chunks (keys as chunkKey). */
   hideChunks: (near: ReadonlySet<string>) => void;
-  /** Follow sun brightness by day and swap to the lit-window tile at night. */
+  /** `sun` and `neon` are 0..1 (daylight.ts). Follow sun brightness by day and swap to the lit-window tile at night. */
   setLight: (sun: number, neon: number) => void;
   dispose: () => void;
 };
@@ -206,7 +214,8 @@ export function createFarStandIn(
   }
 
   /** Rewrites each changed sector's index in place from the chunks that are
-   * not near: no allocation beyond this call, which runs only when `at` moves. */
+   * not near. It builds only a short mask string per sector and copies into
+   * the existing index buffer, and runs only when `at` moves. */
   const hideChunks = (near: ReadonlySet<string>) => {
     for (const s of sectors) {
       let mask = "";

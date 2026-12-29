@@ -12,6 +12,8 @@ export { cleanStreak, NO_STREAK, type StreakSave } from "./streakSave.ts";
 export const CALENDAR_DAYS = 30;
 /** Days in a week. */
 const WEEK_DAYS = 7;
+/** Maximum forward day jump allowed when the clock is not server-synced. */
+export const MAX_STREAK_STEP_DAYS = 1;
 /** Unix day 0 was a Thursday; shifting by 3 starts each week on a Monday. */
 const MONDAY_SHIFT = 3;
 
@@ -101,6 +103,40 @@ export function checkIn(save: StreakSave, day: number): CheckIn {
     freezeWeek,
   };
   return { save: next, reward: rewardFor(count), froze, broke, fresh: true };
+}
+
+/**
+ * Rejects an unsynced forward jump larger than one day past the last verified
+ * day so moving the device clock cannot farm milestone rewards or lock `last`
+ * in the future. Server-synced clocks are always accepted.
+ */
+export function resolveCheckInDay(
+  lastVerifiedDay: number | null,
+  day: number,
+  synced: boolean,
+): number | null {
+  if (synced) return day;
+  if (lastVerifiedDay !== null && day > lastVerifiedDay + MAX_STREAK_STEP_DAYS)
+    return null;
+  return day;
+}
+
+/**
+ * Runs `checkIn` only when `day` passes `resolveCheckInDay`. When unsynced,
+ * the baseline defaults to `save.last` (if any) so a large jump cannot advance
+ * `save.last` more than one day past the last verified day; cross-session
+ * offline recovery uses a session-scoped baseline in `streakCheckIn.ts`.
+ */
+export function checkInGuarded(
+  save: StreakSave,
+  day: number,
+  opts: { synced: boolean; lastVerifiedDay?: number | null },
+): CheckIn {
+  const baseline = opts.lastVerifiedDay ?? (save.last > 0 ? save.last : null);
+  const resolved = resolveCheckInDay(baseline, day, opts.synced);
+  if (resolved === null)
+    return { save, froze: false, broke: false, fresh: false };
+  return checkIn(save, resolved);
 }
 
 /**

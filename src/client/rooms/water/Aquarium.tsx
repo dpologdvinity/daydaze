@@ -1,5 +1,7 @@
-// The Aquarium room: tanks of swimming fish, a touch pool, caustics and the
-// seal show.
+// The Aquarium room (`aquarium` in `src/game/rooms.ts`, Uptown): a dark hall lit
+// by its tanks. Composes the shark tunnel, jellyfish bay, reef wall, touch
+// pool and two NPCs here, and takes its light (`Glow.tsx`) and the seal show
+// (`SealShow.tsx`) from `./aquarium/`. The Reef Spotter game is `ReefPanel`.
 import { SealShow } from "./aquarium/SealShow.tsx";
 import { Caustics, HallLight, LightShafts } from "./aquarium/Glow.tsx";
 import { REEF_Z, rand, reef } from "./aquarium/reef.ts";
@@ -8,23 +10,26 @@ import type { CreaturePose } from "../../creatures/Creature.tsx";
 import type { FishKind } from "../../../game/venues/outdoors/creatures.ts";
 import { useDetail } from "../../world/quality.ts";
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { DEFAULT_LOOK } from "../../../game/avatar/look.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 import type { DialogueContext } from "../../../game/dialogue/types.ts";
 import { useReducedMotion } from "../../motion.ts";
+import { disposeGroup } from "../shops/food/real/kit.ts";
 import { Floor, type PickHandler } from "../shared/Floor.tsx";
 import { Batch } from "../shared/batch.ts";
 import { GLOSS, painted, plant } from "../shared/details.ts";
 import { surface } from "../../city/worldTexture.ts";
 
-// wet rock round the touch pool and along the tank bases, a teak bench
+// Surface materials built once at module load (shared, never disposed):
+// wet rock round the touch pool and along the tank bases, a teak bench.
 const ROCK = surface("rock_face", { scale: 1.2, color: "#8a8aa8" });
 const TEAK = surface("wood_veneer", { scale: 1.5, color: "#a07050" });
 
 /** Rock piles along the reef and jelly walls, starfish in the touch pool, a
- * viewing bench and planters by the door. */
+ * viewing bench and planters by the door. Merged into one object by `Batch`;
+ * x is -8..8 across the hall and z runs -6 (north) to 6.2 (south, the door). */
 function buildDressing() {
   const b = new Batch();
   const rock = new THREE.DodecahedronGeometry(1, 0);
@@ -68,10 +73,13 @@ import { useEmbedded } from "../shared/embedded.ts";
 const CONTEXT: DialogueContext = { venue: "aquarium", neighborhood: "uptown" };
 
 // The shark tunnel: a glass half-pipe over the middle aisle, water beyond it.
+// `z0`/`z1` are its mouths along the aisle and `radius` is in meters.
 const TUNNEL = { z0: -6, z1: 1, radius: 3.2 };
+// Instance counts for the jellyfish bay and the reef-wall coral.
 const JELLIES = 22;
 const CORAL = 34;
 
+// Reused math objects so the frame loop and the one-time layout allocate none.
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -105,16 +113,18 @@ const REEF_FISH: readonly FishKind[] = [
 ];
 /** How much of its own color a fish in the lit tank adds as light, and its size there. */
 const TANK_GLOW = 0.55;
+/** Size multiplier on the usual model, so fish read from across the hall. */
 const FISH_SCALE = 2;
+/** Fish counts on the normal and low detail tiers. */
 const FISH_HIGH = 22;
 const FISH_LOW = 6;
 /** The low tier's few fish are spread across the whole list, not its first six
  * (4 shares no factor with the list's length, so none repeats). */
 const LOW_STRIDE = 4;
 
-/** Sharks lap the tank over the tunnel; the mantas glide above them; a school
- * of reef fish loops along the reef wall. Each is its own skinned mesh, so the
- * low tier keeps fewer. */
+/** Sharks lap the tank over the tunnel; a manta glides above them (not on the
+ * low tier); a school of reef fish loops along the reef wall. Each is its own
+ * skinned mesh with its own mixer (not instanced), so the low tier keeps fewer. */
 function Swimmers() {
   const low = useDetail() === "low";
   const zc = (TUNNEL.z0 + TUNNEL.z1) / 2;
@@ -156,7 +166,12 @@ function Swimmers() {
   );
 }
 
-/** A slow oval lap round the tank at angle `a`, nose along the way it goes (angle grows with time). */
+/**
+ * A slow oval lap round the tank at angle `a` (radians, grows with time), nose
+ * along the way it goes. `i` picks the radii and height (odd and even swimmers
+ * take different lanes), `zc` is the tank's center z and `k` scales both radii.
+ * Writes into `pose` in place (no allocation); yaw 0 faces +z (south).
+ */
 function lap(pose: CreaturePose, a: number, i: number, zc: number, k = 1) {
   const rx = (5.4 + (i % 2) * 0.9) * k;
   const rz = (2.6 + (i % 2) * 0.6) * k;
@@ -169,21 +184,26 @@ function lap(pose: CreaturePose, a: number, i: number, zc: number, k = 1) {
 /**
  * Uptown Aquarium: a dark hall lit by its tanks. Sharks circle over the glass
  * tunnel, jellyfish pulse in the left bay, fish dart across the reef wall on
- * the right, and starfish lie in the touch pool by the door. Every creature
- * kind is one instanced draw call.
+ * the right, and starfish lie in the touch pool by the door. The jellyfish and
+ * coral are instanced (one draw call each); sharks and fish are individual
+ * skinned meshes.
+ * `onPick` is the floor click handler (walk there).
  */
 export function Aquarium({ onPick }: { onPick: PickHandler }) {
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
   const calm = useReducedMotion();
   const dressing = useMemo(buildDressing, []);
+  useEffect(() => () => disposeGroup(dressing), [dressing]);
   const jellies = useRef<THREE.InstancedMesh>(null);
   const coral = useRef<THREE.InstancedMesh>(null);
   const bell = useMemo(
     () => new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
     [],
   );
+  useEffect(() => () => bell.dispose(), [bell]);
   const coralShape = useMemo(() => new THREE.IcosahedronGeometry(0.35, 1), []);
+  useEffect(() => () => coralShape.dispose(), [coralShape]);
 
   // the reef never moves: place it once, a color per piece
   useLayoutEffect(() => {
@@ -255,7 +275,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
       <primitive object={dressing} />
       <PortalPads room={ROOMS.aquarium} color="#4fe3ff" />
       {/* the shark tank: a glowing body of water the tunnel runs through */}
-      {/* its floor sits a little above the hall's, so the two never fight */}
+      {/* its floor sits a little above the hall's (y 0.1), so the two never fight */}
       <mesh position={[0, 3.05, zc]}>
         <boxGeometry args={[15.6, 5.9, len + 2]} />
         <meshBasicMaterial
@@ -266,7 +286,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
           depthWrite={false}
         />
       </mesh>
-      {/* the tunnel's glass, a half-pipe over the aisle */}
+      {/* the tunnel's glass, a half-pipe over the aisle (axis along z) */}
       <mesh position={[0, 0, zc]} rotation-x={Math.PI / 2}>
         <cylinderGeometry
           args={[
@@ -276,7 +296,7 @@ export function Aquarium({ onPick }: { onPick: PickHandler }) {
             32,
             1,
             true,
-            -Math.PI / 2,
+            Math.PI / 2,
             Math.PI,
           ]}
         />
