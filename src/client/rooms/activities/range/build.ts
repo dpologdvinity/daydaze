@@ -1,11 +1,15 @@
-// Skyline Range's fit-out beyond the tee bays and target greens: a flat
-// ceiling over the deck on steel beams, a rubber border round every tee mat,
-// a ball dispenser by each bay with a ten-ball pyramid beside the bucket,
-// 30 m nets on poles down both sides of the range, painted yardage boards
-// and flags at 50, 100 and 150, the rate board and range rules on the back
-// wall, sand bunkers by the far greens, and four 25 m floodlight towers at
-// 4000 K. Built once in `useMemo`; the range grass, mats, benches and targets
-// are DrivingRange.tsx's.
+// Skyline Range's fit-out beyond the tee bays and target greens, part of the
+// `activities/range` folder (composed by `../DrivingRange.tsx`, which owns the
+// range grass, tee mats, benches and targets). Built once in `useMemo` into one
+// merged `THREE.Group` through the shared `Kit`: a flat ceiling over the deck
+// on steel beams, a rubber border round every tee mat, a ball dispenser by each
+// bay with a ten-ball pyramid beside the bucket, 30 m nets on poles down both
+// sides of the range, painted boards (in meters) at 50, 100, 150 and 200, flags
+// at 50, 100 and 150, the rate board on the back (south) wall, sand bunkers by
+// the far greens, and four 25 m floodlight towers with a warm-white HDR lamp.
+//
+// Room space: the tee is `TEE` and the range runs downrange toward -z (north);
+// `rangeToRoom` maps golfRange.ts range space (x across, z downrange) to it.
 
 import * as THREE from "three";
 import {
@@ -29,11 +33,20 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 import { wireGeometry, wireMaterial } from "../../real/outdoor.ts";
 import { tower } from "../../real/stands.ts";
 
+// The walkable deck: x0..x1 across, z0 (north edge by the tee) to z1 (south
+// back wall), in room meters.
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
+// One shared low-poly unit-diameter ball; each pyramid ball is scaled to ~7 cm.
 const BALL = new THREE.IcosahedronGeometry(0.5, 1);
+// Warm-white floodlight lens color; 2.6 pushes it past 1.0 so it blooms.
 const FLOOD = hdr("#fff1de", 2.6);
 
-/** The mown fairway: light and dark stripes across the range, 6 m each. */
+/**
+ * The mown fairway: light and dark stripes across the range, 6 m each. The
+ * texture is 8x64 px (two 32 px stripes); repeating it 260 / 12 times down
+ * the range makes one light plus one dark pair (12 m) per repeat, so the
+ * plane it is mapped on is expected to be 260 m long.
+ */
 export function fairwayTexture(): THREE.CanvasTexture {
   return canvasTex(
     8,
@@ -48,7 +61,7 @@ export function fairwayTexture(): THREE.CanvasTexture {
   );
 }
 
-/** A painted yardage board: white on green. */
+/** A painted distance board: white on green, labeled in meters (`m`). */
 function board(m: number) {
   return sign(`range-yards-${m}`, 192, 96, (ctx, w, h) => {
     ctx.fillStyle = "#1f5a34";
@@ -65,7 +78,11 @@ function board(m: number) {
   });
 }
 
-/** The rate board and the range rules. */
+/**
+ * The rate board: a price-list sign (bucket sizes, lessons, clubs). The body
+ * text is flavor and does not mirror the ten-ball bucket in
+ * golfRange.ts (`BALLS`).
+ */
 function rates() {
   return sign("range-rates", 256, 320, (ctx, w, h) => {
     ctx.fillStyle = "#f6f3ea";
@@ -87,7 +104,7 @@ function rates() {
   });
 }
 
-/** Everything the range adds. */
+/** Everything the range adds, merged into one group in room space. */
 export function buildRange(): THREE.Group {
   const kit = new Kit();
   const cz = (z0 + z1) / 2;
@@ -133,7 +150,8 @@ export function buildRange(): THREE.Group {
         );
   });
 
-  // nets 30 m high on poles down both sides of the range
+  // nets 30 m high on poles down both sides of the range (40 m either side
+  // of the tee, 120 m long, from 10 m to 130 m downrange; a pole every 20 m)
   const net = wireMaterial("#202428", 0.1);
   for (const side of [-1, 1]) {
     const nx = TEE[0] + side * 40;
@@ -148,7 +166,8 @@ export function buildRange(): THREE.Group {
       kit.piece("metal", CYL, "#6a6f78", [nx, 15, z], [0.5, 30, 0.5]);
   }
 
-  // yardage boards on both sides at every fifty, and flags down the middle
+  // distance boards 34 m either side of the centerline at every fifty up to
+  // 200 m (facing the tee), and flags down the middle at 50, 100 and 150
   for (const m of [50, 100, 150, 200]) {
     for (const side of [-1, 1]) {
       const [bx, bz] = rangeToRoom([side * 34, m]);
@@ -168,7 +187,8 @@ export function buildRange(): THREE.Group {
     }
   }
 
-  // sand bunkers by the far greens
+  // sand bunkers by the far greens: [x across, z downrange, x radius, z radius]
+  // in range space, flat sand discs
   for (const [bx, bz, rx, rz] of [
     [-16, 112, 9, 5],
     [8, 160, 8, 5],
@@ -188,7 +208,8 @@ export function buildRange(): THREE.Group {
     [0, Math.PI, 0],
   );
 
-  // four 25 m floodlight towers, aimed at the middle of the range
+  // four 25 m floodlight towers at the sides of the deck, each aimed at the
+  // centerline 20 m further downrange than itself
   for (const [tx, tz] of [
     [-44, -25],
     [44, -25],

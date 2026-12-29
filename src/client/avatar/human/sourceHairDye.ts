@@ -1,4 +1,7 @@
 // Recolors original hair textures at render time while keeping their pixels intact.
+// The "source" hair is the glTF hair as authored (materials named
+// `hair_original_*`); `HumanDoll.tsx` clones its materials per doll and dyes the
+// clone, so the cached model is never touched.
 import {
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -7,7 +10,9 @@ import {
 } from "three";
 import { hairDye } from "./hairDye.ts";
 
-/** Clone a source-backed glTF hair material, including authored unlit materials. */
+/** Clone a source-backed glTF hair material (a standard or unlit basic one named
+ * `hair_original_*`) and dye the clone to `color`. Returns null for any other
+ * material, or an array, so the caller keeps its own handling. */
 export function cloneSourceHairMaterial(
   material: Material | Material[],
   color: string,
@@ -25,7 +30,10 @@ export function cloneSourceHairMaterial(
   return clone;
 }
 
-/** Preserve source material maps and shade the selected color by source luminance. */
+/** Mutates `material` in place: keeps its maps, sets anisotropic filtering and
+ * the alpha-to-coverage setup, and (unless `color` is "original") tints it so
+ * the strand shading is the texture's luminance relative to its mean, times the
+ * dye. Call it on a clone, never on the cached material. */
 export function dyeSourceHair(
   material: MeshStandardMaterial | MeshBasicMaterial,
   color: string,

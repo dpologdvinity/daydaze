@@ -3,7 +3,8 @@
 // the pure `flutter` writes every butterfly's pose into scratch objects and the
 // instance matrices; the wings flap in the vertex shader (the tips lift with
 // |x|, each butterfly at its own phase), so the whole flock is one draw call
-// and nothing is allocated per frame. Hidden at night and under reduced motion.
+// and no per-butterfly allocation happens per frame. Hidden at night (daylight
+// below OUT_AT) and under reduced motion.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -24,11 +25,14 @@ import { useReducedMotion } from "../motion.ts";
 import type { Player } from "./PlayerController.tsx";
 import { useDetail } from "./quality.ts";
 
+/** The decimated monarch, served from public/. */
 const URL = "/models/butterfly/butterfly.glb";
 /** Wing beats per second, and how far the tips lift (of the half-span). */
 const BEATS = 3;
 const LIFT = 0.7;
 
+// Scratch objects reused for every butterfly, every frame. `size` also holds
+// the model's bounding-box size once, while the wings are built.
 const pose: Pose = { x: 0, y: 0, z: 0, yaw: 0 };
 const at = new THREE.Vector3();
 const spin = new THREE.Quaternion();
@@ -36,7 +40,11 @@ const size = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 const m = new THREE.Matrix4();
 
-/** The model's one mesh, the wing-beat shader on a lit textured material. */
+/**
+ * The model's one mesh, cloned, with the wing-beat shader patched into a lit
+ * textured material. `time` is the shared `uTime` uniform. Also returns the
+ * scale that makes the model's own span WINGSPAN meters.
+ */
 function useWings(time: { value: number }) {
   const gltf = useGLTF(URL);
   return useMemo(() => {
@@ -80,8 +88,9 @@ function useWings(time: { value: number }) {
 
 /**
  * Draws `flocks`. With a `player`, a flock exists only while she is near it
- * (BUTTERFLY_RANGE); `sun` is the daylight (0 night to 1 day) that brings them
- * out. Rooms pass neither: they are always day and fully in view.
+ * (BUTTERFLY_RANGE: 35 m low tier, 70 m high); `sun` is the daylight (0 night to
+ * 1 day) that brings them out (above OUT_AT). Rooms pass neither: they are
+ * always day and fully in view. `seed` varies the flutter between callers.
  */
 export function Butterflies({
   flocks,
@@ -89,7 +98,9 @@ export function Butterflies({
   sun = 1,
   seed = 0,
 }: {
+  /** The flocks to draw (box, and a butterfly count per detail tier). */
   flocks: readonly Flock[];
+  /** When given, only flocks near this player are drawn. */
   player?: Player;
   sun?: number;
   seed?: number;
@@ -99,6 +110,7 @@ export function Butterflies({
   const out = isOut(sun) && !calm;
   const time = useMemo(() => ({ value: 0 }), []);
   const { geometry, material, scale } = useWings(time);
+  // the most butterflies this detail tier can show at once; sizes the instance buffers
   const capacity = countOf(flocks, tier);
   const canvas = useThree((s) => s.gl.domElement);
   const mesh = useMemo(() => {
@@ -143,6 +155,7 @@ export function Butterflies({
         mesh.setMatrixAt(n++, m);
       }
     });
+    // publish the visible count for tests and screenshots (only on change)
     if (mesh.count !== n) canvas.dataset.butterflies = String(n);
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;

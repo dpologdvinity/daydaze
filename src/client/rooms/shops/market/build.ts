@@ -5,7 +5,9 @@
 // back lit 6000 K, a deli and coffee counter on the east wall, two checkouts
 // with a lotto display, a cat bed, gum racks and a card reader, a produce
 // stand, a newspaper rack, signs in marker. The goods on the shelves are the
-// room's own instanced props. Built once in `useMemo`. All names are invented.
+// room's own instanced props. Built once in `useMemo` by ../Market.tsx. All
+// names are invented. Layout comes from src/game/venues/dining/market.ts.
+// Axes: +x east, +z south (the door), -z north (the freezer wall).
 
 import * as THREE from "three";
 import {
@@ -43,21 +45,28 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to the drop ceiling. */
+/** Floor to the drop ceiling, in meters. */
 export const H = 2.8;
-/** The shelf boards' tops, matching the room's stock. */
+/** The shelf boards' top heights in meters, floor up; ../Market.tsx stocks goods on them. */
 export const SHELF_LEVELS = [0.25, 0.75, 1.25, 1.75] as const;
+/** Height of a gondola's steel back, in meters (the header board sits on top). */
 export const SHELF_H = 2.1;
+/** Shared palette: shelf and fixture steel, the mustard wall and the green wainscot. */
 const STEEL = "#aab3bc";
 const MUSTARD = "#e0bf45";
 const GREEN = "#2f6a50";
 /** A chunky 8-sided cylinder for cans, cups and urns. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+/** A low-poly squashable sphere for the cat's body and head. */
 const BLOB = new THREE.SphereGeometry(0.5, 6, 4);
 
-/** Speckled drop-ceiling tiles, one 0.6 m tile per repeat. */
+/**
+ * Speckled drop-ceiling tiles, one 0.6 m tile per texture repeat. The caller
+ * owns the material and its map (dispose both).
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   const rnd = seeded(77);
   const map = canvasTex(
@@ -79,7 +88,10 @@ export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.95 });
 }
 
-/** A tiled shelf-edge price strip: cream with a tag every 0.2 m. */
+/**
+ * A tiled shelf-edge price strip for a shelf `len` meters long: cream with
+ * four colored tags per 0.5 m repeat (so a tag about every 0.125 m).
+ */
 function stripMaterial(len: number): THREE.MeshStandardMaterial {
   const map = canvasTex(
     128,
@@ -100,6 +112,7 @@ function stripMaterial(len: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
 }
 
+/** Aisle sign texts, one per atlas cell; only cells 0, 2, 4, 6 (even) are hung, one per aisle. */
 const SIGNS = [
   "snacks & chips",
   "drinks",
@@ -134,7 +147,10 @@ function aisleSigns() {
   });
 }
 
-/** A scratch-off lotto panel: a grid of bright tickets, all invented games. */
+/**
+ * A scratch-off lotto panel: a 4 by 3 grid of bright tickets, all invented
+ * games (no real lottery brands). Decor only; nothing here can be played.
+ */
 function lottoPanel() {
   const names = [
     "LUCKY 7",
@@ -172,7 +188,11 @@ function lottoPanel() {
   });
 }
 
-/** One cooler door: aluminum frame, glass, three rows of cans and bottles. */
+/**
+ * One cooler door centered at x = `cx`, `w` wide, against the back wall:
+ * aluminum frame, a cold lit back, glass, and three shelves of invented cans
+ * and bottles (cans stand at random heights, some bottles with a neck).
+ */
 function coolerDoor(kit: Kit, rnd: () => number, cx: number, w: number) {
   const front = FREEZERS.z1;
   kit.box(
@@ -272,7 +292,11 @@ function cat(kit: Kit, x: number, y: number, z: number) {
   );
 }
 
-/** Everything in the shop. */
+/**
+ * Everything in the shop as one merged group (no ceiling; see
+ * `ceilingMaterial`). The caller owns it and disposes it (`disposeGroup`).
+ * Deterministic: seeded random, so every visit looks the same.
+ */
 export function buildMarket(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(4242);
@@ -741,7 +765,8 @@ export function buildMarket(): THREE.Group {
   );
   kit.box("matte", "#202226", [x0 + 0.2, 2.4, z1 - 0.3], [0.1, 0.1, 0.2]);
 
-  // lights: troffers in the drop ceiling
+  // lights: troffer fixtures in the drop ceiling (visible fixtures only; the
+  // room's actual lighting is the point lights in ../Market.tsx)
   for (let x = -7.5; x <= 8; x += 3)
     for (let z = -6; z <= 6; z += 3) troffer(kit, [x, H, z], [0.6, 1.2], TUBE);
   return kit.build();

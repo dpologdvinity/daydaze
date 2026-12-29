@@ -1,6 +1,8 @@
 // Clay Day furniture built from plain boxes and cylinders: the CC-BY photogrammetry
 // wheel and kiln scans we tried were hundreds of thousands of noisy triangles per
 // chunk and fell apart when decimated, so these share a few materials instead.
+// Used by `../Pottery.tsx`. Every prop is authored with its origin on the
+// floor at the footprint center, y up.
 import * as THREE from "three";
 
 const ENAMEL = new THREE.MeshStandardMaterial({
@@ -30,7 +32,13 @@ const GLOW = new THREE.MeshStandardMaterial({
   emissiveIntensity: 1.4,
 });
 
+/** Where to stand the prop: a world or room position in meters. */
 type At = { position: readonly [number, number, number] };
+
+/** Height of the wheel head's center and cylinder thickness, giving top at 0.79 m. */
+export const WHEEL_HEAD_Y = 0.74;
+export const WHEEL_HEAD_HEIGHT = 0.1;
+export const WHEEL_HEAD_TOP = WHEEL_HEAD_Y + WHEEL_HEAD_HEIGHT / 2;
 
 /** An electric wheel: motor cabinet, splash pan and a spinning head, about 1.5 m wide. */
 export function Wheel({ position }: At) {
@@ -42,8 +50,8 @@ export function Wheel({ position }: At) {
       <mesh position={[0, 0.64, 0]} material={STEEL}>
         <cylinderGeometry args={[0.62, 0.55, 0.1, 32]} />
       </mesh>
-      <mesh position={[0, 0.74, 0]} material={BLACK}>
-        <cylinderGeometry args={[0.2, 0.2, 0.1, 24]} />
+      <mesh position={[0, WHEEL_HEAD_Y, 0]} material={BLACK}>
+        <cylinderGeometry args={[0.2, 0.2, WHEEL_HEAD_HEIGHT, 24]} />
       </mesh>
       <mesh position={[0.5, 0.68, 0.5]} material={BLACK}>
         <cylinderGeometry args={[0.05, 0.05, 0.1, 12]} />
@@ -73,7 +81,8 @@ export function DryingShelf({ position }: At) {
   );
 }
 
-/** A top-loading kiln: brick drum, domed lid, a glowing spy hole and a vent pipe. */
+/** A top-loading kiln: octagonal brick drum, stepped lid, a spy hole that
+ * glows while `firing`, and a vent pipe. About 1.6 m wide and 2 m tall. */
 export function Kiln({ position, firing }: At & { firing: boolean }) {
   return (
     <group position={[position[0], position[1], position[2]]}>

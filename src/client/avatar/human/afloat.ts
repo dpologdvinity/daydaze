@@ -7,8 +7,10 @@ import { createStore } from "../../rooms/shared/store.ts";
 
 // Plain mutable flag (no store): it is written and read every frame, so it
 // must not trigger React renders.
+/** True while the player's own doll is out of her depth in the sea rooms. */
 export const afloat = { on: false };
 
-/** The dive shack's gear: rented from its counter, worn (or not) while in
- * the sea rooms. The tank refills at every descent. */
+/** The dive shack's gear: `rented` from its counter, `wearing` while in
+ * the sea rooms (tank and mask drawn by `ScubaGear.tsx`). The tank refills at
+ * every descent. A store, so UI can follow it. */
 export const scuba = createStore({ rented: false, wearing: false });

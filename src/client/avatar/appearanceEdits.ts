@@ -1,4 +1,8 @@
 // Reversible art edits: clones only changed resources, never the cached GLB.
+// `AppearanceEdits` applies an `AppearanceSettings` document (the Character Lab's
+// per-part moves, resizes, material overrides and mesh splits, see
+// `appearanceSettings.ts`) to the meshes of one doll, and can undo every change.
+// One instance per doll; `human/HumanDoll.tsx` registers parts, the lab edits.
 import * as THREE from "three";
 import {
   meshEditKey,
@@ -8,20 +12,28 @@ import {
 } from "./appearanceSettings.ts";
 import { splitGeometry } from "./splitGeometry.ts";
 
+/** A mesh as it was before any edit, plus what the editor made of it. */
 type Original = {
   mesh: THREE.Mesh;
+  /** The untouched geometry and material(s), put back by `restore`. */
   geometry: THREE.BufferGeometry;
   material: THREE.Material | THREE.Material[];
+  /** Whether the mesh was visible before an edit hid it. */
   visible: boolean;
+  /** The mesh's matrix in the part's space (its parent's frame), for fitting in that frame. */
   partMatrix: THREE.Matrix4;
+  /** The edited geometry clone currently on the mesh, owned (and disposed) here. */
   geometryCopy: THREE.BufferGeometry | null;
+  /** The edited material clones currently on the mesh, owned (and disposed) here. */
   materials: THREE.Material[];
+  /** True while an edit sets a color, so `synchronize` does not overwrite it. */
   colorOverride: boolean;
   /** A piece's own key (its source mesh's key and its label), not its position in the list. */
   editKey?: string;
   /** For a piece, the mesh it was split from: that mesh's edits are its baseline. */
   source?: Original;
 };
+/** One editable part (a garment, the body, hair...) and its meshes, as listed to the lab. */
 export type AppearancePart = {
   key: string;
   label: string;
@@ -65,6 +77,7 @@ function pieceMesh(
   return piece;
 }
 
+/** The geometry's bounding box over its raw (bind-pose) positions; empty without a position attribute. */
 function restBounds(geometry: THREE.BufferGeometry): THREE.Box3 {
   const bounds = new THREE.Box3();
   const point = new THREE.Vector3();
@@ -75,6 +88,8 @@ function restBounds(geometry: THREE.BufferGeometry): THREE.Box3 {
   return bounds;
 }
 
+/** The matrix for an edit: scale then rotate (degrees) about `pivot`, then
+ * translate (meters) by `edit.position`. */
 function fittingMatrix(edit: PartEdit, pivot: THREE.Vector3): THREE.Matrix4 {
   const q = new THREE.Quaternion().setFromEuler(
     new THREE.Euler(
@@ -140,6 +155,7 @@ function transformGeometry(g: THREE.BufferGeometry, matrix: THREE.Matrix4) {
   g.computeBoundingSphere();
 }
 
+/** Applies an edit's non-null material overrides to `material` (a clone) in place. */
 function changeMaterial(material: THREE.Material, edit: PartEdit) {
   if (edit.color !== null && material instanceof THREE.MeshStandardMaterial)
     material.color.set(edit.color);
@@ -159,6 +175,7 @@ function changeMaterial(material: THREE.Material, edit: PartEdit) {
   material.needsUpdate = true;
 }
 
+/** Points `copy`'s texture maps at `source`'s (they load after the clone was made); no-op when they already match. */
 function syncMaterialMaps(
   copy: THREE.MeshStandardMaterial,
   source: THREE.MeshStandardMaterial,
@@ -188,6 +205,7 @@ function syncMaterialMaps(
   copy.needsUpdate = true;
 }
 
+/** Whether the edit moves, turns or resizes anything (is not the neutral transform). */
 function hasTransformEdit(edit: PartEdit | undefined) {
   return (
     edit &&
@@ -197,6 +215,7 @@ function hasTransformEdit(edit: PartEdit | undefined) {
   );
 }
 
+/** Whether the edit overrides any material property. */
 function hasMaterialEdit(edit: PartEdit | undefined) {
   return (
     edit &&
@@ -217,9 +236,13 @@ function editKeyOf(part: string, original: Original, index: number): string {
 
 /** A doll owns one registry, updated when a part mounts or an editor changes. */
 export class AppearanceEdits {
+  // the document being applied; swapped by `update`
   private settings: AppearanceSettings = { version: 1, parts: {}, bones: {} };
+  // part key -> its meshes (pieces after the sources)
   private parts = new Map<string, Original[]>();
+  // meshes currently wearing edited material clones (for `synchronize`)
   private materialCopies = new Set<Original>();
+  // meshes this class hid (edited invisible, or replaced by pieces); `restore` unhides them
   private hiddenMeshes = new Set<THREE.Mesh>();
   /** The meshes made by splitting, and the split ones they came from. */
   private pieces = new Set<THREE.Mesh>();
@@ -231,6 +254,10 @@ export class AppearanceEdits {
     { meshes: THREE.Mesh[]; space: THREE.Object3D | null | undefined }
   >();
 
+  /** Registers (or re-registers) part `key`'s `meshes` and applies the current
+   * settings to them; null removes the part. `space` is the frame fits are made
+   * in (default: the first mesh's parent). Any earlier registration of `key` is
+   * undone first, so calling it again after a remount is safe. */
   register(
     key: string,
     meshes: THREE.Mesh[] | null,
@@ -300,6 +327,7 @@ export class AppearanceEdits {
     this.apply(key, originals);
   }
 
+  /** Every registered part and its meshes (including split pieces) with their edit keys, for the lab's panels. */
   list(): AppearancePart[] {
     return [...this.parts].map(([key, originals]) => ({
       key,
@@ -319,6 +347,8 @@ export class AppearanceEdits {
     }));
   }
 
+  /** Switches to new settings: rebuilds splits if they changed, then reverts
+   * every mesh and applies the new edits. */
   update(settings: AppearanceSettings) {
     const resplit =
       JSON.stringify(settings.splits ?? {}) !==
@@ -355,6 +385,7 @@ export class AppearanceEdits {
     }
   }
 
+  /** Undoes every edit and removes the pieces; call when the doll unmounts. */
   dispose() {
     for (const originals of this.parts.values())
       for (const original of originals) this.discard(original);
@@ -390,6 +421,7 @@ export class AppearanceEdits {
     original.materials = [];
   }
 
+  /** Gives the mesh clones of its materials with the edits' overrides (part, then source mesh, then own mesh, later wins). */
   private shade(original: Original, edits: (PartEdit | undefined)[]) {
     if (!edits.some(hasMaterialEdit)) return;
     const sources = Array.isArray(original.material)
@@ -428,6 +460,10 @@ export class AppearanceEdits {
     return g;
   }
 
+  /** Applies the part's, a piece's source mesh's and each mesh's own edits, in
+   * that order, to the part's meshes. A whole-part fit pivots on the center of
+   * all the part's meshes; a mesh's own fit on its own center. Hidden by any
+   * of the three edits means hidden. */
   private apply(key: string, originals: Original[]) {
     const partEdit = this.settings.parts[key];
     const meshEdits = originals.map(

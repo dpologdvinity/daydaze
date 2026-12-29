@@ -1,7 +1,9 @@
 // The Violet Hour's decor as a component: the merged shell (see ./build.ts),
 // the single warm neon over the banquette, and the Poly Haven models that
 // cannot merge into a Kit: bar stools, the chandelier, wingback chairs, the
-// console's vase and the plants.
+// console's vase and the plants. Mounted by ../VioletHour.tsx. Everything is
+// room-local meters (+x east, +z south); the "sappy hour" neon hangs on the
+// west wall facing east.
 
 import { Suspense, useMemo } from "react";
 import { Kit } from "../../shops/food/real/kit.ts";
@@ -21,7 +23,8 @@ import {
   WALL_X,
 } from "./layout.ts";
 
-// two tiers of bottles on the glass shelves (build.ts draws the shelves)
+// two tiers of bottles on the glass shelves (build.ts draws the shelves), along
+// the back bar; y is shelf height in meters, z the row's room z
 const ROWS: readonly ShelfRow[] = [1.6, 2.2].map((y) => ({
   x0: BAR_CENTER_X - BAR_LENGTH / 2 + 0.1,
   x1: BAR_CENTER_X + BAR_LENGTH / 2 - 0.1,
@@ -30,7 +33,12 @@ const ROWS: readonly ShelfRow[] = [1.6, 2.2].map((y) => ({
   count: 20,
 }));
 
-/** The whole static room, built once, plus its models and its one neon. */
+/**
+ * The whole static room, built once, plus its models and its one neon: the
+ * merged Kit, bar bottles (tier-aware labels), stools turned to face the bar
+ * (yaw PI), a chandelier over the dance floor, two wingbacks turned toward
+ * the nook, a console with a vase on the east wall and two plants.
+ */
 export function VioletShell() {
   const shell = useMemo(() => {
     const kit = new Kit();

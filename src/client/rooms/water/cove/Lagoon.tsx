@@ -1,7 +1,12 @@
 // Mermaid Cove's lagoon: one lit plane whose ripples (two drifting copies of
 // the water park's normal map) catch the moon, deepening from turquoise at
 // the beach to navy by the cave, with lacy foam round each rock's waterline
-// and a wash that laps at the sand. Reduced motion stills it. Not walkable.
+// and a wash that laps at the sand. Reduced motion stills it. Not walkable
+// (it takes no clicks; the walk area is defined in the game rules). Used by
+// `../MermaidCove.tsx`; the layout (sand strip, `WATER_Y`) is from
+// `src/game/venues/water/mermaidCove.ts`, and the ripple and caustic textures
+// are the water park's (`../waterpark/materials.ts`). The shading is a patched
+// MeshStandardMaterial (`onBeforeCompile`), so it keeps the scene's lights.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -19,10 +24,19 @@ export type Waterline = {
   az: number;
 };
 
+// Water colors: turquoise at the beach, navy by the cave, white-blue foam.
 const SHALLOW = "#1fa8a8";
 const DEEP = "#062238";
 const FOAM = "#e4f8ff";
 
+/**
+ * Builds the lagoon material and the uniforms it animates. The shader loops
+ * over `rocks` (the count is baked into the GLSL, so it must be at least 1 and
+ * the material is rebuilt if the array changes): each rock is an ellipse in
+ * its own yawed frame, shallow and foamy at its edge. World coordinates come
+ * through `vSea` (x, z), and the plane is flat, so ripple slopes become the
+ * normal directly.
+ */
 function lagoonMaterial(rocks: readonly Waterline[]) {
   const uniforms = {
     uTime: { value: 0 },
@@ -125,7 +139,9 @@ function lagoonMaterial(rocks: readonly Waterline[]) {
   return { material: m, uniforms };
 }
 
-/** The lagoon, from the beach out past the cave; `rocks` get foam rings. */
+/** The lagoon: a 60 x 40 m plane from the beach (z = SAND.z0, south edge) out
+ * north past the cave; `rocks` get foam rings. The material is disposed on
+ * unmount. */
 export function Lagoon({ rocks }: { rocks: readonly Waterline[] }) {
   const calm = useReducedMotion();
   const { material, uniforms } = useMemo(() => lagoonMaterial(rocks), [rocks]);

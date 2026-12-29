@@ -1,12 +1,17 @@
-// The Park Ice Rink's fit-out beyond the ice: the city skyline behind the
-// rink with lit windows, the dasher boards' kickplate and a band of rink ads,
-// the ice machine's door in the north boards and the resurfacer parked beside
-// it, black rubber mats on the deck from the door to the ice, a skate-rental
-// counter on the west side with a shelf of skates behind it, a free-standing
-// rules board by the door, the cocoa stand's posts, valance, menu, urn and
-// cups, four floodlight poles at 4000 K, and shavings piled along the boards.
-// Built once in `useMemo`; the ice, boards, benches, skaters and curling
-// sheet are IceRink.tsx's.
+// The Park Ice Rink's fit-out beyond the ice, part of the `activities/icerink`
+// folder (composed by `../IceRink.tsx`): the city skyline behind the rink with
+// lit windows, the ice machine's door in the north boards and the resurfacer
+// parked beside it, black rubber mats on the deck, a skate-rental counter on
+// the west side with a shelf of skates behind it, a free-standing rules board
+// by the door, the cocoa stand's posts, valance, menu, urn and cups, four
+// floodlight poles with a warm-white HDR lamp, and shavings piled along the
+// boards. `buildIceRink` is built once in `useMemo` into one merged group.
+// The module also exports `RINK` and the two canvas textures `iceTexture` and
+// `adTexture` that IceRink.tsx puts on the ice and on the boards' outside face
+// (the boards, kickplate, benches, skaters and curling sheet are IceRink.tsx's).
+//
+// Room space: meters, +z south, the rink's center at the origin; the door and
+// rules board are at the south end, the ice machine and skyline to the north.
 
 import * as THREE from "three";
 import {
@@ -22,15 +27,20 @@ import {
 } from "../../shops/food/real/kit.ts";
 import { canvasTex, hdr } from "../../shared/materials.ts";
 
-/** The ice: an ellipse with these half-widths, centered on the hall. */
+/** The ice: an ellipse with these half-widths (x and z, meters), centered on the hall. */
 export const RINK = { rx: 8.4, rz: 5 } as const;
-/** The deck round it: half the hall floor's width and depth. */
+/** The hall floor's half-width (x) and half-depth (z), meters; 22 x 16 m in all. */
 const HALL = { x: 11, z: 8 } as const;
+/** The four accent colors, for the ad band and the skate stripes. */
 const COLORS = ["#ff4fb3", "#4fe3ff", "#ffd84f", "#7dff6b"] as const;
-/** 4000 K floodlights. */
+/** Warm-white floodlight lens color (about 4000 K); 2.6 pushes it past 1 to bloom. */
 const FLOOD = hdr("#fff1de", 2.6);
 
-/** The ice: white-blue, scored with skate scrapes and a few chips. */
+/**
+ * The ice: a 512 x 256 white-blue texture scored with 110 faint skate-scrape
+ * arcs and 40 white chips, drawn from a fixed seed so it never changes. The
+ * caller owns (and disposes) it.
+ */
 export function iceTexture(): THREE.CanvasTexture {
   return canvasTex(512, 256, (ctx) => {
     ctx.fillStyle = "#e4f1fc";
@@ -55,7 +65,11 @@ export function iceTexture(): THREE.CanvasTexture {
   });
 }
 
-/** A band of rink ads: made-up local businesses, no real brands. */
+/**
+ * A band of rink ads: eight 128 px panels of made-up local businesses (no
+ * real brands), tiled twice around the boards (`repeat` [2, 1]). The caller
+ * owns (and disposes) it.
+ */
 export function adTexture(): THREE.CanvasTexture {
   return canvasTex(
     1024,
@@ -88,7 +102,11 @@ export function adTexture(): THREE.CanvasTexture {
   );
 }
 
-/** The skyline's lit windows, on a navy ground. */
+/**
+ * The skyline's lit windows on a navy ground, a lit-sign material cached by
+ * key (one canvas for every tower): about a third of the 8 px cells glow,
+ * mostly warm and a few cool.
+ */
 function windows() {
   return sign(
     "ice-skyline",
@@ -109,7 +127,7 @@ function windows() {
   );
 }
 
-/** The rink rules, on a board by the door. */
+/** The rink rules, on a board by the door (hours and age rules are flavor text). */
 function rules() {
   return sign("ice-rules", 256, 352, (ctx, w, h) => {
     ctx.fillStyle = "#f6f3ea";
@@ -132,7 +150,7 @@ function rules() {
   });
 }
 
-/** The cocoa menu, hung from the awning. */
+/** The cocoa menu, hung from the awning; prices are flavor text. */
 function menu() {
   return sign("ice-menu", 256, 192, (ctx, w, h) => {
     ctx.fillStyle = "#2a1a10";
@@ -148,42 +166,40 @@ function menu() {
   });
 }
 
-/** A floodlight pole: steel, a crossarm and a bank of six lit lenses aimed at the ice. */
+/**
+ * A floodlight pole at (x, z): a 6.4 m steel pole, a crossarm, and a bank of
+ * six lit lenses (two rows of three) meant to face the center of the ice.
+ */
 function pole(kit: Kit, x: number, z: number) {
+  const yaw = Math.atan2(-x, -z);
   kit.piece("metal", CYL, "#8a9098", [x, 3.2, z], [0.16, 6.4, 0.16]);
-  kit.box(
-    "matte",
-    "#4a4f58",
-    [x, 6.35, z],
-    [1.5, 0.5, 0.18],
-    [0, Math.atan2(-x, -z) + Math.PI / 2, 0],
-  );
+  kit.box("matte", "#4a4f58", [x, 6.35, z], [1.5, 0.5, 0.18], [0, yaw, 0]);
   for (let i = 0; i < 6; i++) {
     const dx = ((i % 3) - 1) * 0.42;
     const dy = Math.floor(i / 3) * 0.24 - 0.12;
     // a lens, set across the arm and turned to face the middle of the ice
-    const yaw = Math.atan2(-x, -z);
     kit.box(
       "glow",
       FLOOD,
       [
-        x + Math.cos(yaw) * dx - Math.sin(yaw) * 0.1,
+        x + Math.cos(yaw) * dx + Math.sin(yaw) * 0.1,
         6.35 + dy,
-        z - Math.sin(yaw) * dx - Math.cos(yaw) * 0.1,
+        z - Math.sin(yaw) * dx + Math.cos(yaw) * 0.1,
       ],
       [0.34, 0.2, 0.04],
-      [0.5, yaw + Math.PI, 0],
+      [0.5, yaw, 0],
     );
   }
 }
 
-/** Everything the hall adds. */
+/** Everything the hall adds, merged into one group in room space. */
 export function buildIceRink(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(9091);
   const win = windows();
 
-  // the skyline: towers of lit windows beyond the north edge of the deck
+  // the skyline: 18 towers of lit windows 21-27 m north of the center, well
+  // beyond the deck's north edge, spread across x = -34..38
   for (let i = 0; i < 18; i++) {
     const w = 3 + rnd() * 3;
     const h = 10 + rnd() * 26;
@@ -191,7 +207,8 @@ export function buildIceRink(): THREE.Group {
     kit.mat(win, BOX, [x, h / 2, -21 - rnd() * 6], [w, h, 3]);
   }
 
-  // black rubber mats on the deck: from the door to the gap in the boards
+  // two black rubber mats on the deck: one by the south door, one at the
+  // south-west
   kit.box("matte", "#1b1c22", [0, 0.012, 6.6], [2.4, 0.024, 1.8]);
   kit.box("matte", "#1b1c22", [-8.4, 0.012, 6.7], [3.2, 0.024, 1.4]);
 
@@ -232,7 +249,8 @@ export function buildIceRink(): THREE.Group {
   kit.box("glow", hdr("#ffb02e", 2.4), [mx - 0.9, 2.05, mz], [0.2, 0.12, 0.2]);
   kit.box("matte", "#ffd84f", [mx, 0.9, mz + 0.76], [3.2, 0.12, 0.02]);
 
-  // skate rental on the west side: a counter, a till (a model) and a shelf
+  // skate rental on the west side: a counter, a wall shelf of 28 skates
+  // (four rows of seven; the till is a model in IceRink.tsx), and a sign
   kit.box("matte", "#c8302e", [-10.2, 0.55, 0], [0.8, 1.1, 3]);
   kit.box("matte", "#f6f1e6", [-10.2, 1.12, 0], [0.9, 0.05, 3.1]);
   kit.box("matte", "#3a3f48", [-10.85, 1.1, 0], [0.12, 2.2, 3.2]);
@@ -309,7 +327,7 @@ export function buildIceRink(): THREE.Group {
     kit.cyl("matte", "#d94f4f", [7.2 + i * 0.22, 1.32, 6.55], 0.13, 0.04);
   }
 
-  // four floodlight poles at the deck's corners
+  // four floodlight poles 0.6 m in from the deck's corners
   for (const [x, z] of [
     [-HALL.x + 0.6, -HALL.z + 0.6],
     [HALL.x - 0.6, -HALL.z + 0.6],
@@ -318,7 +336,8 @@ export function buildIceRink(): THREE.Group {
   ] as const)
     pole(kit, x, z);
 
-  // shavings piled along the boards, where the skaters stop
+  // 26 shavings piled just inside the boards (90-95% of the rink's radii),
+  // where the skaters stop
   for (let i = 0; i < 26; i++) {
     const a = rnd() * Math.PI * 2;
     const k = 0.9 + rnd() * 0.05;

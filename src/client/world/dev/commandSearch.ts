@@ -2,14 +2,18 @@
 // Kept framework-free so it runs directly under the Node test runner.
 // Development only.
 
+/** What a palette entry does; also a search field and the badge shown. */
 export type CommandKind =
   "room" | "spot" | "game" | "night" | "event" | "tab" | "action";
 
+/** One palette entry. */
 export type CommandEntry = {
   id: string;
   kind: CommandKind;
   label: string;
+  /** Extra searchable words (aliases, ids). */
   keywords?: string;
+  /** Performs the command. */
   run: () => void;
 };
 
@@ -43,7 +47,11 @@ export function fuzzyScore(query: string, target: string): number {
   return qi === q.length ? score - (t.length - q.length) * 0.1 : -1;
 }
 
-/** Filters and ranks command items by label, kind, and optional keywords. */
+/**
+ * Filters and ranks command items by label, kind (weighted 0.6) and optional
+ * keywords (0.8); ties keep input order. An empty query returns the first
+ * `limit` items unranked.
+ */
 export function searchCommands<
   T extends { label: string; kind: string; keywords?: string },
 >(items: readonly T[], query: string, limit = 24): T[] {

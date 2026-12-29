@@ -3,7 +3,9 @@
 // The model is in meters and faces -z; her clips are "sit" (lounging, tail
 // out in front, on the ground at y 0), "swim" (prone, in place, upper
 // chest at (0, 1.45, -0.6)) and "idle" (upright, treading water, waist at
-// (0, 1.2, 0)).
+// (0, 1.2, 0)). Used by `../MermaidCove.tsx`: two lounge on rocks, two swim
+// loops from `src/game/venues/water/mermaidCove.ts`, and one `singer` joins the
+// Siren Song game (`./session.ts`, `./SirenPanel.tsx`).
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -20,13 +22,14 @@ import { useQuality } from "../../../world/quality.ts";
 import { siren } from "./session.ts";
 import { isMesh, isSkinnedMesh } from "../../../world/guards.ts";
 
+// Path of the mermaid GLB (drei caches it, so every copy shares one download).
 const URL = "/models/cove/mermaid.glb";
 /** A touch over life size, so her upper body matches the player's. */
 const SCALE = 1.1;
-/** Shifts the lounging pose (tail to z -2.1, hand to +0.5) onto the rock's middle. */
+/** Shifts (meters, in model space) the lounging pose (tail to z -2.1, hand to +0.5) onto the rock's middle. */
 const SIT_SHIFT = 0.8 * SCALE;
-/** The points that sit on the waterline: her upper chest as she swims, her
- * waist as she sings. */
+/** The points that sit on the waterline, as [height, z] in model space: her
+ * upper chest as she swims, her waist as she sings. */
 const SWIM_PIVOT = [1.45 * SCALE, -0.6 * SCALE] as const;
 const SING_PIVOT = [1.2 * SCALE, 0] as const;
 /** Nose up while she swims (radians), so her head is out and her tail under. */
@@ -34,16 +37,21 @@ const SWIM_PITCH = 0.35;
 /** Seconds to glide between her loop and the singing spot. */
 const GLIDE = 1.8;
 
+/** Smoothstep easing of a 0..1 value. */
 const smooth = (k: number) => k * k * (3 - 2 * k);
 /** The shortest turn from angle a to b. */
 const turn = (a: number, b: number) =>
   Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /**
- * One mermaid. Without `loop` she lounges on a rock at her parent's origin,
+ * One mermaid. `tint` multiplies into every material color of her model (so it
+ * recolors her tail, hair and skin together). Without `loop` she lounges on a rock at her parent's origin,
  * tail along her parent's -z. With `loop` she swims that loop of
  * SWIM_LOOPS at the waterline; the `singer` leaves it during Siren Song to
- * rise in the shallows before the shells, facing the beach, and sing.
+ * rise in the shallows before the shells, facing the beach, and sing. Each
+ * copy has its own cloned skeleton, mixer and materials, all disposed on
+ * unmount; the mixer is advanced only every 4th frame on the low tier and not
+ * at all under reduced motion.
  */
 export function Mermaid({
   tint,
@@ -62,13 +70,13 @@ export function Mermaid({
   const body = useRef<THREE.Group>(null);
   const ripple = useRef<THREE.Mesh>(null);
   const state = useRef({
-    time: 0,
-    clip: "",
-    shown: "",
-    owed: 0,
-    frame: 0,
-    sing: 0,
-    at: { x: 0, z: 0, yaw: 0 },
+    time: 0, // seconds of swim-loop time (frozen under reduced motion)
+    clip: "", // the clip playing now ("" until the first frame)
+    shown: "", // last clip name written to the canvas's data-singer attribute
+    owed: 0, // seconds of animation not yet fed to the mixer (low tier skips)
+    frame: 0, // frame counter for the low tier's every-4th-frame update
+    sing: 0, // 0..1 glide between her swim loop and the singing spot
+    at: { x: 0, z: 0, yaw: 0 }, // scratch for swimPose, reused each frame
   });
   const rig = useMemo(() => {
     // SkeletonUtils' clone rebinds each copy's skin to its own bones

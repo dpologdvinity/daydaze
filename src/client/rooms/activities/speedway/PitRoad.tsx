@@ -1,10 +1,12 @@
-// Pit road along the infield edge of the oval's front straight, in the track's
-// own frame (the room places this group at the track's origin, like the road):
-// a painted lane on the tarmac with six numbered pit boxes, the pit crew
-// working beside each car's spot, and a garage for each box behind the inner
-// wall. The lane and the service box (`track.pitBox`) share PIT_LANE_Z and
-// PIT_BOX_X from game/speedway/track.ts, so what you see is where you are
-// serviced.
+// Pit road along the infield edge of the oval's front straight, part of
+// `activities/speedway`, in the track's own frame (the room places this group
+// at the track's origin, like the road): a painted lane on the tarmac with six
+// numbered pit boxes, the pit crew working beside each car's spot, and a
+// garage for each box behind the inner wall. The lane and the service box
+// (`track.pitBox`) share PIT_LANE_Z and PIT_BOX_X from
+// `src/game/speedway/track.ts`, so what you see is where you are serviced.
+// Local frame: meters, +z south; the front straight runs along x at z = -40
+// and the infield lies at larger z.
 
 import { useGLTF } from "@react-three/drei";
 import { useLayoutEffect, useRef } from "react";
@@ -17,16 +19,21 @@ import { CREW_MODEL, usePersonAt } from "./peopleModel.ts";
 const GARAGE_URL = "/models/speedway/pits-garage.glb";
 useGLTF.preload(GARAGE_URL);
 
-/** The lane's width, meters: between the racing line and the inner wall. */
+/** The lane's width (z), meters: between the racing line and the inner wall. */
 const LANE_WIDTH = 3.8;
+/** Half the lane's length along x, meters (the boxes sit at x -25 to 25). */
 const LANE_X = 34;
 /** Where the garages stand: past the 3 m wall, on the infield. */
 const GARAGE_Z = PIT_LANE_Z + 10.5;
-/** Crew stand in the lane's wall side, facing the car. */
+/** The crew stand at the lane's infield edge (larger z), facing the car (north). */
 const CREW_Z = PIT_LANE_Z + 1.9;
 
-/** Painted lane: asphalt, a white pit-road line, and the six boxes with their
- * numbers, all on one canvas so the whole lane is one draw. */
+/**
+ * Painted lane: asphalt, a white pit-road line along each edge, and the six
+ * boxes (6.2 m wide) with their numbers 1 to 6, all on one canvas so the
+ * whole lane is one draw. One canvas pixel is `w / (2 * LANE_X)` meters
+ * across.
+ */
 function paintLane(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const px = w / (LANE_X * 2);
   ctx.fillStyle = "#2a2740";
@@ -47,6 +54,12 @@ function paintLane(ctx: CanvasRenderingContext2D, w: number, h: number) {
   });
 }
 
+/**
+ * The pit lane, its six garages, and a crew of 18 (two tire changers and a
+ * fueler per box) as one instanced mesh of the baked crouching crew model.
+ * `origin` is the world x, z of the track's local zero (the Neon Oval's by
+ * default). The crew join the NPC collision set (`useNpcInstances`).
+ */
 export function PitRoad({
   origin = [0, -84],
 }: {

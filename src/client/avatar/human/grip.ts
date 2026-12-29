@@ -1,4 +1,4 @@
-// The right hand's grip on a carried bag (art/doll/blender/carried.py hangs
+// The (by default right) hand's grip on a carried bag (art/doll/blender/carried.py hangs
 // the bag in the hand; gripOf in src/game/avatar/wardrobe.ts says how it is held).
 // The clips leave the fingers at rest, so a bag would float by an open hand:
 // each frame after the mixer, hold() closes the fingers round a handle or
@@ -8,11 +8,12 @@
 //
 // The bend is worked out once from the skeleton at rest, so it fits both
 // dolls' rigs: each joint turns about the axis that carries its finger
-// toward the palm (the side the thumb sits on).
+// toward the palm (the side the thumb sits on). Used by `HumanDoll.tsx`.
 
 import * as THREE from "three";
 import type { Grip } from "../../../game/avatar/wardrobe.ts";
 
+/** The four fingers by their Mixamo bone name; each bends at joints 1 to 3. */
 const FINGERS = ["Index", "Middle", "Ring", "Pinky"] as const;
 
 /** Degrees each joint (knuckle to tip) bends for each grip. */
@@ -26,8 +27,11 @@ const BEND: Record<Grip, { fingers: number[]; thumb: number[] }> = {
 /**
  * Closes one hand's fingers on a carried bag. Inert (hold/release do
  * nothing) when the rig lacks the wrist, finger or thumb bones it measures.
+ * `hold` must run after the mixer each frame and `release` before the next
+ * mixer update, so the clip's pose is never overwritten for good.
  */
 export class HandGrip {
+  /** The finger and thumb bones that bend, in chain order (parallel to `held` and `kept`). */
   private readonly bones: THREE.Bone[] = [];
   /** Each bone's held rotation, by grip. */
   private readonly held: Record<Grip, THREE.Quaternion[]> = {
@@ -36,9 +40,11 @@ export class HandGrip {
   };
   /** What the clip left in each bone before hold() took over. */
   private readonly kept: THREE.Quaternion[] = [];
+  /** True between `hold` and `release`, so `kept` is captured once per grip. */
   private holding = false;
 
-  /** `bones`: the doll's bones by name, at rest, world matrices current. */
+  /** `bones`: the doll's bones by name, at rest, world matrices current. `side`
+   * picks which hand (the right by default). */
   constructor(
     bones: ReadonlyMap<string, THREE.Bone>,
     side: "Left" | "Right" = "Right",
@@ -95,7 +101,7 @@ export class HandGrip {
       }
   }
 
-  /** Close the hand for `grip`, keeping the clip's pose to give back. */
+  /** Close the hand for `grip` (each call re-applies it), keeping the clip's pose to give back. */
   hold(grip: Grip): void {
     const held = this.held[grip];
     for (let i = 0; i < this.bones.length; i++) {

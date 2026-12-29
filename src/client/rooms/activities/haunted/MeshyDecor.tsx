@@ -14,7 +14,7 @@ import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { Prop } from "../../shared/Prop.tsx";
 import { WALL_H } from "../hauntedhouse/build.ts";
 
-/** The clock, the lintel over the gap, and the transom on the lintel's face. */
+/** The clock, the lintel over the gap, and the transom on the lintel's face (the lintel is a plain dark box, so it stays if a model fails to load). */
 export function HauntedDecor() {
   const { x0, x1, z0, z1, under } = HALL_GAP;
   const { scale, size, centerX, centerY } = MIRROR_TRANSOM;

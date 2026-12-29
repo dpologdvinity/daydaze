@@ -5,19 +5,23 @@
 // upper rows if asked, and the tall floodlight towers every ground needs
 // (a mast, a crossarm and a grid of lit lenses aimed at the field). The
 // banks' own steps and fans are drawn by shared/Stands.tsx; this only adds
-// merged boxes to a Kit, so a ground costs a few draw calls.
+// merged boxes to a Kit, so a ground costs a few draw calls. Used by the
+// Stadium, Gridiron and Dome builds in `../activities/`. Positions are room
+// meters (y up, +z south); a bank's yaw is as in `Stands.tsx`.
 
 import * as THREE from "three";
 import { CYL, DOWN, Kit, PRINT } from "../shops/food/real/kit.ts";
 import { atlas, cellQuad } from "./shop.ts";
 import type { Bank } from "../shared/Stands.tsx";
 
-/** Step geometry, as in Stands.tsx. */
+/** Step geometry in meters, the same constants as in Stands.tsx (keep them in
+ * step: the trim is measured against the steps). */
 const STEP_DEPTH = 0.9;
 const STEP_RISE = 0.5;
 
-/** Local (along, back) of a bank to world x and z: `back` runs away from the
- * field, as in Stands.tsx. */
+/** Local (along, back) of a bank to world x and z: `along` runs down the bank
+ * (the local +x turned by its yaw) and `back` runs away from the field, as in
+ * Stands.tsx. The bank's center is `along = 0` at its front edge. */
 export function place(
   bank: Bank,
   along: number,
@@ -31,7 +35,8 @@ export function place(
   ];
 }
 
-/** Section numbers 100 to 131 in one atlas, a color panel behind each. */
+/** Section numbers 100 to 131 in one 8 by 4 atlas of 128 by 64 px cells, a
+ * color panel behind each, as a sign material cached by `key`. */
 function numbers(panel: string, key: string) {
   return atlas(key, 8, 4, 128, 64, (ctx, i, x, y, w, h) => {
     ctx.fillStyle = panel;
@@ -44,11 +49,13 @@ function numbers(panel: string, key: string) {
   });
 }
 
+/** The canopy's underside, shared by every bank. */
 const CANOPY = new THREE.MeshStandardMaterial({
   color: "#d8dce2",
   roughness: 0.8,
 });
 
+/** How a ground is trimmed: colors, section numbering and an optional canopy. */
 export type Trim = {
   /** The barrier and back wall color. */
   panel: string;
@@ -60,7 +67,12 @@ export type Trim = {
   canopyRows?: number;
 };
 
-/** Trim for one bank (see the file header). */
+/**
+ * Trim for one bank (see the file header). `key` names the section-number
+ * atlas (cached, so give one per color scheme). A numbered panel stands every
+ * 6 m along the barrier, and a banner hangs every 6 m from the back wall,
+ * alternating `trim` and white.
+ */
 export function standsTrim(kit: Kit, bank: Bank, t: Trim, key: string) {
   const yaw = bank.yaw;
   const rot: readonly [number, number, number] = [0, yaw, 0];
@@ -168,8 +180,9 @@ export function standsTrim(kit: Kit, bank: Bank, t: Trim, key: string) {
   }
 }
 
-/** A floodlight tower at (x, z) `h` tall: mast, crossarm and a grid of
- * lit lenses facing (aimX, aimZ). `color` is the lamp's HDR color. */
+/** A floodlight tower at (x, z) `h` meters tall: mast, a 3.6 by 2.2 m lamp board
+ * and a 6 by 3 grid of lit lenses facing (aimX, aimZ), tipped slightly down.
+ * `color` is the lamp's HDR color (a `THREE.Color` past 1.0, e.g. from `hdr`). */
 export function tower(
   kit: Kit,
   x: number,

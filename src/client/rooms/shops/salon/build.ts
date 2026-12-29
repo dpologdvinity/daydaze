@@ -3,8 +3,10 @@
 // white counter along the back wall with an LED-framed mirror over each
 // styling chair, a dryer on a hook, round brushes in cups, towel stacks and
 // product at every station, a product wall, a price menu, a reception desk.
-// Built once in `useMemo`; the chairs are a downloaded model and the stylist
-// and the client in the first chair are dolls.
+// Built once in `useMemo` by ../Salon.tsx; the chairs are a downloaded model
+// and the stylist and the two seated clients are dolls. Layout (bounds,
+// chairs, desk, fixtures) comes from src/game/venues/dining/salon.ts. Axes:
+// +x east, +z south (the door), -z north (the mirror wall).
 
 import * as THREE from "three";
 import { SALON, SALON_FIXTURES } from "../../../../game/venues/dining/salon.ts";
@@ -28,11 +30,13 @@ const { bounds, desk } = SALON;
 const W = bounds.x1 - bounds.x0;
 const D = bounds.z1 - bounds.z0;
 const { x0, x1, z0 } = bounds;
-/** Floor to ceiling. */
+/** Floor to ceiling, in meters. */
 export const H = 3.0;
+/** The salon's hot pink: brush barrels, trim, the sign text. */
 const PINK = "#ff4fb3";
 /** The 4000 K white of the LED frames round each mirror. */
 const LED = hdr("#fff6e6", 2);
+/** A chunky 8-sided unit cylinder (scaled per use) for cups, bottles, brushes and wheels. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 /** The mirror: a cool silvered glass with a soft diagonal sheen, bright enough
  * to read at any angle (the room's lights are not in it). */
@@ -52,12 +56,18 @@ export const MIRROR = new THREE.MeshStandardMaterial({
   roughness: 0.12,
 });
 
-/** The ceiling: white paint, culled when seen from above. */
+/**
+ * White paint for the ceiling plane the room adds at height `H`; paired with
+ * a downward-facing plane, so it is culled when seen from above.
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#ece8e0", roughness: 0.95 });
 }
 
-/** A hair dryer on a wall hook: a barrel, a nozzle, a handle and a cord. */
+/**
+ * A hair dryer on a wall hook at (x, y, z) on the mirror's edge: a barrel, a
+ * nozzle, a handle and a cord hanging 0.35 m below; `color` tints the body.
+ */
 function dryer(kit: Kit, x: number, y: number, z: number, color: string) {
   kit.box("metal", "#c9ccd0", [x, y + 0.14, z - 0.01], [0.03, 0.06, 0.03]);
   kit.piece(
@@ -116,7 +126,11 @@ function brushes(kit: Kit, rnd: () => number, x: number, y: number, z: number) {
   }
 }
 
-/** Everything in the shop. */
+/**
+ * Everything in the shop as one merged group (no ceiling; see
+ * `ceilingMaterial`). The caller owns it and disposes it (`disposeGroup`).
+ * Deterministic: seeded random, so every visit looks the same.
+ */
 export function buildSalon(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(3131);
@@ -288,7 +302,8 @@ export function buildSalon(): THREE.Group {
       );
   }
 
-  // the drinks cart: a steel two-tier cart on wheels with bubbly and tea
+  // the drinks cart: a steel two-tier cart on wheels with cups and a tea urn
+  // (glasses are plain cylinders; no bottles or brands)
   {
     const cx = (SALON_FIXTURES.cart.x0 + SALON_FIXTURES.cart.x1) / 2;
     const cz = (SALON_FIXTURES.cart.z0 + SALON_FIXTURES.cart.z1) / 2;

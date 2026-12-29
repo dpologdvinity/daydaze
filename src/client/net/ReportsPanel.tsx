@@ -6,7 +6,10 @@ import type { Report } from "../../net/client/api.ts";
 import { account } from "./account.ts";
 import { onlineSession } from "./online.ts";
 
-/** Admins only: the latest reports, each with the chat that came before. */
+/** Admins only: the latest reports, each with the chat that came before.
+ * The admin flag only decides whether to show or fetch; the server enforces
+ * it. Fetches once when the panel mounts (no refresh), and a failed fetch
+ * leaves "Loading reports…" showing. */
 export function ReportsPanel(): JSX.Element | null {
   const session = onlineSession();
   const { me } = account.use();

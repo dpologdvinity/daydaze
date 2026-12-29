@@ -6,15 +6,16 @@ import { photoCaption, photoFileName } from "../../game/photo/photo.ts";
 import { keepSnap } from "../albumSnaps.ts";
 import { photoRequest } from "./photoRequest.ts";
 
+/** The newest request number already taken, so a re-render never repeats a shot. */
+let capturedRequest = 0;
+
 /**
  * Takes the requested snapshot: renders the view once more, frames it like
- * an instant photo with the place and date underneath, saves it, and files a
- * small copy in the album.
+ * an instant photo with the place and date underneath, downloads it, and
+ * files a small copy in the album. Renders nothing itself.
  * shortcut: the re-render skips the high tier's post effects (bloom); render
  * through the composer if photos should glow like the live view.
  */
-let capturedRequest = 0;
-
 export function Photo() {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -37,7 +38,11 @@ export function Photo() {
 /** The full-size print, plus whether its thumbnail survived storage. */
 export type PhotoPrint = { src: string; filename: string; saved: boolean };
 
-/** Frame a rendered canvas as an instant print and file its thumbnail. */
+/**
+ * Frames a rendered canvas as an instant print (white border, caption and a
+ * "daydaze" mark in the footer) and files a JPEG thumbnail in the album: 480 px
+ * wide for a booth shot (`id` given), else 240. Null when no 2D context.
+ */
 export function filePhoto(
   shot: HTMLCanvasElement,
   place: string,
@@ -84,6 +89,7 @@ export function filePhoto(
   };
 }
 
+/** Saves the print through a temporary link click (the browser's download). */
 export function downloadPhoto(print: PhotoPrint) {
   const a = document.createElement("a");
   a.href = print.src;

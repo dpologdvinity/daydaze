@@ -5,7 +5,10 @@
 // - Lasers: a canopy of colored beams sweeping the hall from the ceiling.
 // - Cannons: confetti cannons that take turns firing big bursts.
 // One draw call each (instanced beams, a point cloud of confetti, instanced
-// barrels); the sweep and the motion run allocation-free in useFrame.
+// barrels). Lasers and Cannons move allocation-free in useFrame; NightGrade
+// instead sweeps the whole scene graph every SWEEP_EVERY frames (rooms mount
+// after the night starts) and allocates only when it first touches an object.
+// Mounted by ./NightDecor.tsx, which passes the room's Hall.
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -21,7 +24,7 @@ import { patchBlacklight, uvGlow } from "../shared/blacklight.ts";
 import { rand, shapeTexture } from "../shared/nightSprites.ts";
 import { isMesh } from "../../world/guards.ts";
 
-/** The floor extents of a room and how high its ceiling is. */
+/** The floor extents of a room (room-local meters) and how high its ceiling is (meters). */
 export type Hall = {
   x0: number;
   x1: number;
@@ -30,19 +33,28 @@ export type Hall = {
   ceiling: number;
 };
 
-/** A light the grade has dimmed: what the room set, and what we set. */
+/** A light the grade has dimmed: the intensity the room had (`base`), and the
+ * one we set (`set`). Restoring only happens if the light still reads `set`,
+ * so a light the room animates itself is left as the room has it. */
 type Dimmed = { light: THREE.Light; base: number; set: number };
 
 /** What NightGrade keeps between frames: what it has dimmed, patched and
  * squashed so far, and the scene's own look to restore. */
 interface GradeState {
+  /** Frame counter, to sweep the scene every SWEEP_EVERY frames. */
   frame: number;
+  /** Lights dimmed so far, and the set of lights already visited. */
   dimmed: Dimmed[];
   seen: Set<THREE.Light>;
+  /** Unlit materials scaled toward the cool shade, with their original colors. */
   shaded: { material: THREE.MeshBasicMaterial; base: THREE.Color }[];
   shadedSeen: Set<THREE.Material>;
+  /** Skyline meshes squashed toward the street, with their original scale.y and y. */
   squashed: { mesh: THREE.Object3D; scale: number; y: number }[];
+  /** Scratch color for the backdrop (reused so the sweep does not allocate it). */
   backdrop: THREE.Color;
+  /** The room's own sky and fog colors, to put back when the night ends
+   * (null until the first backdrop sweep). */
   saved: {
     background: THREE.Color | null;
     bg: number;
@@ -198,7 +210,12 @@ const BEAM_COLORS = [
 const FIXTURES = 3;
 const PER_FIXTURE = BEAM_COLORS.length;
 
-/** A canopy of laser beams: fixtures along the ceiling, each a turning fan. */
+/**
+ * A canopy of laser beams: three fixtures spaced along the hall's width on its
+ * center line, each a fan of six colored beams hung from just under the
+ * ceiling. Neighboring fixtures turn opposite ways. Reduced motion slows time
+ * to a quarter.
+ */
 export function Lasers({ hall }: { hall: Hall }) {
   const calm = useReducedMotion();
   const mesh = useRef<THREE.InstancedMesh>(null);
@@ -296,7 +313,7 @@ function nearFade(m: THREE.PointsMaterial, maxPx: number) {
   m.customProgramCacheKey = () => `near-fade-${maxPx}`;
 }
 
-/** Confetti cannons, one per corner. */
+/** Number of confetti cannons, one per corner. */
 const CANNONS = 4;
 /** Confetti scraps per cannon burst; halved on the low quality tier. */
 const SCRAPS = 56;
@@ -310,7 +327,12 @@ const CONFETTI = [
   "#ffffff",
 ];
 
-/** Four confetti cannons by the corners, firing in turn. */
+/**
+ * Four confetti cannons, one in each corner of the hall (2 m in from the side
+ * walls, 4 m in from the north wall and 2 m from the south), firing in turn.
+ * Scraps are one Points cloud moved each frame by the pure `confettiAt`; the
+ * barrels are one instanced mesh leaning toward the middle of the hall.
+ */
 export function Cannons({ hall, low }: { hall: Hall; low: boolean }) {
   const calm = useReducedMotion();
   const per = low ? SCRAPS / 2 : SCRAPS;

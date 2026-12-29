@@ -1,5 +1,8 @@
 // Glitter Gloves Boxing: a walk-in training gym. The ring, gloves and heavy
 // bags are downloaded, credited assets, fitted to the city's ground floor.
+// Mounted by the room switch in `src/client/rooms/`; the bout rules are in
+// `src/game/fight/boxingGym.ts` and the opponent is `../../fight/`. Frame: the
+// gym is 13.4 x 11.4 m (x +-6.7, z +-5.7, +x east, +z south).
 import { Suspense, useMemo } from "react";
 import { BOXING_OPPONENT } from "../../../game/fight/boxingGym.ts";
 import { FightOpponent } from "../../fight/FightOpponent.tsx";
@@ -13,6 +16,8 @@ import { wallFrame } from "../real/bar.ts";
 import { wallShell, dropCeiling } from "../real/civic.ts";
 import { ROOMS } from "../../../game/rooms.ts";
 
+/** Heavy bag spots [x, y, z, yaw], two per side wall, outside the ring; the
+ * east pair is turned half a turn so both pairs face the ring. */
 const BAGS = [
   [-5.5, 0, -3, 0],
   [-5.5, 0, 0, 0],
@@ -20,11 +25,17 @@ const BAGS = [
   [5.5, 0, 0, Math.PI],
 ] as const;
 
+/** The boxing gym. Embedded in the city (`useEmbedded`) it shares the city's
+ * sky, lights and walls and builds only its own furnishings; standalone it
+ * adds a shell, background and portal pads. `onPick` is the floor-click
+ * handler. */
 export function BoxingGym({ onPick }: { onPick: PickHandler }) {
   const embedded = useEmbedded();
   const shell = useMemo(() => {
+    // the city already supplies walls and ceiling when embedded
     if (embedded) return null;
     const kit = new Kit();
+    // room box in meters: half width, back and front wall z, wall height
     const dims = { halfX: 6.7, backZ: -5.7, frontZ: 5.7, height: 4.6 };
     wallShell(kit, wallFrame(dims.halfX, dims.backZ), dims, {
       wall: "#4c5271",
@@ -71,6 +82,7 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
         height={2.1}
         at={BAGS}
       />
+      {/* a pair of gloves at y 0.8, over the benches (x +-5.5, z 2) */}
       <DetailSet
         dir="boxing"
         model="boxing-gloves"
@@ -82,6 +94,7 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
           [5.7, 0.8, 2, Math.PI],
         ]}
       />
+      {/* benches against the side walls, just south of the bags */}
       <ShopSet
         dir="shops"
         model="painted_wooden_bench"
@@ -94,6 +107,7 @@ export function BoxingGym({ onPick }: { onPick: PickHandler }) {
         ]}
       />
       <Suspense fallback={null}>
+        {/* index -1: the gym's one fixed opponent, not a city fighter */}
         <FightOpponent index={-1} at={BOXING_OPPONENT} boxing />
       </Suspense>
       {!embedded && <PortalPads room={ROOMS["boxing-gym"]} color="#e77c96" />}

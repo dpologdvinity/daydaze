@@ -2,7 +2,7 @@
 // builds them; scripts/optimize-doll.sh ships them to public/models/doll/).
 import type { Makeup } from "../../../game/avatar/look.ts";
 
-/** The model of a frame, for the woman's doll ("") or the man's ("-m"). */
+/** The model of a frame, for the woman's doll (`suffix` "") or the man's ("-m"). */
 export function glassesUrl(
   style: Exclude<Makeup["glasses"], "none">,
   suffix: string,

@@ -1,6 +1,7 @@
 // WCAG contrast math for the design tokens: composites a translucent color
 // over a backdrop and computes the contrast ratio. Pure; used by contrast.test.ts.
 
+/** An opaque sRGB color as 0-255 red, green, blue channels. */
 export type Rgb = readonly [number, number, number];
 
 /** Parses `#rrggbb` into 0-255 channels. */

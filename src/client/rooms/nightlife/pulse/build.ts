@@ -5,8 +5,9 @@
 // mixer, a laptop and monitor wedges, subwoofer stacks, a barricade, a lit
 // bar-back along the left wall, tufted banquettes on the right, a coat check
 // and a velvet-rope entrance. The south side stays open for the camera.
-// Placement and the animated bits (LED wall, mirror ball, beams) are in
-// Set.tsx.
+// Placement and the animated bits (LED wall, mirror ball) are in ./Set.tsx;
+// the sweeping beams and LED floor are in ../Pulse.tsx and the throbbing room
+// lights in ./DanceFloor.tsx. The Meshy DJ booth desk is ./MeshyDecor.tsx.
 
 import * as THREE from "three";
 import { surface } from "../../../city/worldTexture.ts";
@@ -51,14 +52,18 @@ import {
 const IN_X = WALL_X - 0.1;
 const IN_Z = BACK_Z + 0.1;
 const frame = wallFrame(IN_X, IN_Z);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
-/** Length of the side walls along z, in meters. */
+/** Length of the side walls along z, in meters (the room is 14.2 m deep). */
 const SIDE = 14.2;
 
+// The club's three light colors (sRGB hex): never white.
 const MAGENTA = "#ff2f9a";
 const CYAN = "#3fd8ff";
 const VIOLET = "#9b5cff";
 
+// Wall and bar materials: dark painted brick (sides), black concrete (back
+// wall), black marble bar top.
 const BRICK = surface("painted_brick", {
   scale: 0.6,
   color: "#2a2a34",
@@ -86,10 +91,14 @@ const GRILLE = new THREE.MeshStandardMaterial({
   metalness: 0.3,
 });
 
-/** The four lit colors a fixture or an LED strip may carry: never white. */
+/** Brightens a light color above 1 (HDR) so lit fixtures and LED strips bloom; `k` is the multiplier. */
 const glow = (hex: string, k = 2.4) => hdr(hex, k);
 
-/** Adds Pulse's shell, rig, booth, bar, seating and entrance to `kit`. */
+/**
+ * Adds Pulse's shell, rig, booth fittings, bar, seating and entrance to
+ * `kit`. The DJ desk itself is a Meshy model (./MeshyDecor.tsx); this adds
+ * the setlist, decks, mixer, laptop, wedges, sub stacks and barricade.
+ */
 export function buildPulse(kit: Kit) {
   // ---- shell ----
   kit.piece("matte", DOWN, "#09090c", [0, HEIGHT, 0], [13.2, 1, 14.2]);

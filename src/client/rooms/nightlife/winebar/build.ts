@@ -38,10 +38,15 @@ import {
   wallFrame,
 } from "../../real/bar.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the rack wall), z1 south
+// (the open front).
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Ceiling height in meters. */
 export const HEIGHT = 3.4;
 const frame = wallFrame(x1, z0);
+// wall placement helpers: "N" back wall, "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
+/** Room width (x) and depth (z), meters. */
 const LEN = x1 - x0;
 const SIDE = z1 - z0;
 
@@ -70,13 +75,18 @@ const CEILING = surface("white_plaster_02", {
   color: "#bdb4a6",
   roughness: 0.95,
 });
+/** Unit plane for the hanging stemware stems (scaled per use). */
 const PLANE = new THREE.PlaneGeometry(1, 1);
+/** Warm HDR color of the globe pendants' bulbs. */
 const GLOBE = new THREE.Color("#ffb86a").multiplyScalar(2.2);
 
-/** The rack rows' heights, shared with the bottles in WineBar.tsx. */
+/** The rack rows' heights in meters, shared with the bottles in WineBar.tsx. */
 export const RACK_YS = [0.9, 1.35, 1.8, 2.25, 2.7] as const;
 
-/** Adds the wine bar's shell, bar, racks and tables to `kit`. */
+/**
+ * Adds the wine bar's shell, bar, racks, hung stemware, pendants, barrel
+ * table tops, chalkboard and sign to `kit`.
+ */
 export function buildCellar(kit: Kit) {
   kit.mat(CEILING, DOWN, [0, HEIGHT, 0], [LEN, 1, SIDE]);
   for (const z of [-3.4, 0, 3.4])

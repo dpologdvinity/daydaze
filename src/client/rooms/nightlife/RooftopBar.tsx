@@ -3,8 +3,10 @@
 // a marble top, patio heaters, picnic and cafe tables, planters, a fire pit
 // and string lights, with the city all round and below at the hour on the
 // city clock (see real/RoofSky.tsx). The rails, pergola, bar and signs are one
-// merged Kit (./rooftop/build.ts). The bartender pours; Last Call is played at
-// the end of the bar.
+// merged Kit (./rooftop/build.ts). The bartender's tap calls drink("cocktail")
+// (a mocktail below the 18+ tier); the Last Call hotspot at the end of the bar
+// ("skylark-bar" in src/game/hotspots.ts) is offered by ui/panels/VenueGames.tsx,
+// not drawn here.
 
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef } from "react";
@@ -50,6 +52,8 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Bottles, type ShelfRow } from "../shared/Bottles.tsx";
 import { surface } from "../../city/worldTexture.ts";
 
+// Shared materials (module level so the pieces batch): dark wood for the
+// elevator kiosk walls, rough stone for the fire pit bowl.
 const KIOSK_PANEL = surface("wood_plank_wall", {
   scale: 0.8,
   color: "#5a4a40",
@@ -57,14 +61,20 @@ const KIOSK_PANEL = surface("wood_plank_wall", {
 });
 const STONE = surface("rock_face", { scale: 1.5, color: "#a8949c" });
 
-// two tiers of bottles on the back cabinet: one on its top, one on a riser
+// two tiers of bottles on the back cabinet (north end, behind BAR): one on its
+// top, one on a riser. y and z are meters; z is the room z of each row.
 const ROWS: readonly ShelfRow[] = [
   { x0: BAR.x0 + 0.2, x1: BAR.x1 - 0.2, y: 1, z: -5.68, count: 22 },
   { x0: BAR.x0 + 0.3, x1: BAR.x1 - 0.3, y: 1.22, z: -5.86, count: 20 },
 ];
 
-/** Towers all round, below and about the deck, as one merged mesh: lit
- * windows tiled at one size on every face. */
+/**
+ * Towers all round, below and about the deck, as one merged mesh: lit windows
+ * tiled at one size on every face (UV scaled so 4 m of wall repeats the window
+ * tile). 64 towers on a ring 26-106 m out, placed by a fixed pseudo-random
+ * hash of the index so the skyline is the same every visit. Heights are
+ * relative to STREET_Y (the street, 30 m below the deck).
+ */
 function skylineGeometry() {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 64; i++) {
@@ -89,7 +99,7 @@ function skylineGeometry() {
   return merged;
 }
 
-// where the festoon posts stand along both side rails
+// z (meters) of the posts the festoon strands pass through, north to south
 const POST_ZS = [-5.8, -3.2, -0.6, 2, 4.5, 6.9];
 
 /** Festoon strands zigzagging rail to rail between posts, sagging midway. */
@@ -98,7 +108,8 @@ function festoons(): { bulbs: Vec3[]; wires: Float32Array } {
   const bulbs: Vec3[] = [];
   const wire: number[] = [];
   for (let k = 0; k < zs.length - 1; k++) {
-    // one zigzag, rail to rail and back
+    // one strand: rail to rail across the deck; the next strand starts at that
+    // rail and returns, so the strands zigzag
     {
       const [x0, x1] = k % 2 ? [RAIL_X, -RAIL_X] : [-RAIL_X, RAIL_X];
       const z0 = zs[k];
@@ -123,6 +134,7 @@ function festoons(): { bulbs: Vec3[]; wires: Float32Array } {
 const FESTOONS = festoons();
 /** Warm bulb tints (sRGB hex), picked per bulb. */
 const BULB_COLORS = ["#ffc878", "#ffb45a", "#ffd9a0"];
+
 /** The elevator kiosk in the south-west corner: dark panelling, brass doors in
  * a glowing frame, and the bar's name in neon over them. */
 function Kiosk() {
@@ -167,6 +179,7 @@ function FirePit() {
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const g = flames.current;
+    // flames lick by scaling each cone's height; frozen under reduced motion
     if (g && !calm)
       g.children.forEach((c, i) => {
         c.scale.y = 1 + Math.sin(t * (7 + i * 2.3) + i) * 0.25;
@@ -242,6 +255,7 @@ function Decor() {
   );
 }
 
+/** Stools, sofa, loveseats, DJ booth, tables and planters (Poly Haven and house models). */
 function Furniture() {
   const stools = useMemo(
     () => STOOL_XS.map((x) => [x, 0, STOOL_Z - 0.05, Math.PI] as const),
@@ -340,6 +354,8 @@ export function RooftopBar({ onPick }: { onPick: PickHandler }) {
     return kit.build();
   }, []);
   const light = useDaylight();
+  // neon above 0.4 means dusk or night: the string lights come on and the bar
+  // light brightens
   const evening = light.neon > 0.4;
   const wires = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -393,4 +409,5 @@ export function RooftopBar({ onPick }: { onPick: PickHandler }) {
   );
 }
 
+// Default for the bartender's tap (age-gated by drink()); declared last, used at render.
 const orderCocktail = () => drink("cocktail");

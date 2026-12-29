@@ -4,7 +4,10 @@
 // freestanding double-sided stacks, front tables of face-out covers and
 // handwritten staff cards, a brick fireplace with two reading chairs on a
 // rug, a counter with a till, a lamp and a bell, tote bags and a cork board
-// by the door, pendants over every aisle. Built once in `useMemo`.
+// by the door, pendants over every aisle. Built once in `useMemo` by
+// ../Bookshop.tsx. Layout numbers (bounds, stacks, tables, counter, fire) come
+// from src/game/venues/dining/bookshop.ts; this file only dresses them.
+// Axes: +x is east, +z is south (the door), -z is the back wall.
 
 import * as THREE from "three";
 import {
@@ -52,16 +55,20 @@ import {
 } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to ceiling. */
+/** Floor to ceiling, in meters; the ceiling plane in ../Bookshop.tsx sits here. */
 export const H = 3.4;
 const GREEN = "#2e4a3c";
 const BRASS = "#a98443";
-/** Board tops of a wall unit, floor up: seven shelves to 2.5 m. */
+/** Board heights of a wall unit, floor up, in meters: eight boards, so seven
+ * shelf bays under the top board at 2.48 m. */
 const BOARDS = [0.1, 0.44, 0.78, 1.12, 1.46, 1.8, 2.14, 2.48];
+/** Overall height of a wall unit and of a freestanding stack, in meters. */
 const WALL_H = 2.66;
 const STACK_H = 2.12;
+/** Stacks are shorter: only the lowest six boards (to 1.8 m). */
 const BOARDS_STACK = BOARDS.slice(0, 6);
 
 /** Sixteen invented covers: color field, one bold shape, a title, an author. */
@@ -156,6 +163,7 @@ function coverAtlas() {
   });
 }
 
+/** Handwritten staff-card text, three lines per card, one entry per atlas cell. */
 const CARD_LINES: readonly (readonly string[])[] = [
   ["ines says", "read this on a train", "and miss your stop"],
   ["staff pick", "a quiet, funny", "heartbreaker"],
@@ -166,6 +174,7 @@ const CARD_LINES: readonly (readonly string[])[] = [
   ["for the cook", "who reads in", "the pantry"],
   ["our cat", "approves of", "this one"],
 ];
+/** Paper tints cycled across the cards. */
 const CARD_COLORS = ["#f4eed8", "#f6e7a8", "#f3d0d0", "#d6e6d2"];
 
 /** Staff cards and shelf-talkers: 4 by 2 cells of hand-lettered paper. */
@@ -361,7 +370,11 @@ function tote(
   );
 }
 
-/** Everything in the shop, and the spines on its shelves. */
+/**
+ * Everything in the shop as one merged group, plus the spine list for the
+ * instanced book mesh. The caller owns and must dispose both. The ceiling is
+ * not in the group; see `ceilingMaterial`.
+ */
 export function buildBookshop(): { group: THREE.Group; spines: Spine[] } {
   const kit = new Kit();
   const rnd = seeded(5417);
@@ -461,7 +474,8 @@ export function buildBookshop(): { group: THREE.Group; spines: Spine[] } {
       boards: BOARDS,
     },
   ];
-  // the stacks: two back-to-back units each, facing out to the aisles
+  // the stacks: two back-to-back units each (yaw -PI/2 faces west, +PI/2
+  // faces east; yaw 0 faces south), offset 1.5 cm from the center line so the backs do not z-fight
   for (const s of STACKS) {
     const cz = (s.z0 + s.z1) / 2;
     const len = s.z1 - s.z0;
@@ -509,7 +523,9 @@ export function buildBookshop(): { group: THREE.Group; spines: Spine[] } {
       );
   });
 
-  // shelf-talkers: staff cards stuck to the board edges at reading height
+  // shelf-talkers: staff cards stuck to the board edges at reading height, on
+  // the four wall units only (units[0..3]). (lx, lz) is the card's offset along
+  // and out from the unit, rotated by the unit's yaw into room x and z.
   for (let i = 0; i < 46; i++) {
     const u = units[i % 4];
     if (!u) continue;
@@ -747,11 +763,13 @@ export function buildBookshop(): { group: THREE.Group; spines: Spine[] } {
   for (const t of TABLES) pendant(kit, t.x, t.z - 0.2, 1.1);
   bigPlant(kit, [x0 + 0.7, z1 - 0.7], 1.7);
   bigPlant(kit, [x1 - 0.7, z1 - 0.7], 1.5, "#c9b894");
-  // a ceiling rose or two so the green walls have a pale ceiling to meet
   return { group: kit.build(), spines };
 }
 
-/** The ceiling: cream plaster, culled when seen from above. */
+/**
+ * Cream plaster for the ceiling plane. The caller supplies a downward-facing
+ * plane (`DOWN`), so the single-sided material is culled when seen from above.
+ */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#d9d0bb", roughness: 0.95 });
 }

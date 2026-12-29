@@ -4,8 +4,11 @@
 // counter shelves, point-of-sale tablets and an LED strip on the counter, and
 // the required notices by the door (age placard, ID, please enjoy
 // responsibly). The screens show layout only (category chips and price bars),
-// no product wording: every substance reference stays where Green Haze.tsx
-// already has it, behind the age gate in game/age.ts. Built once in `useMemo`.
+// no product wording: every substance reference stays where ../GreenHaze.tsx
+// already has it, behind the age gate (ADULT_ROOMS / roomAllowed in
+// src/game/core/age.ts, client flag ADULT_OK). Built once in `useMemo` by
+// ../GreenHaze.tsx and disposed with it. Note the walls in GreenHaze.tsx
+// stand 4.2 m tall, 0.6 m above this 3.6 m ceiling plane.
 
 import type * as THREE from "three";
 import {
@@ -26,14 +29,18 @@ import {
 } from "../../shops/food/real/kit.ts";
 import { hdr } from "../../shared/materials.ts";
 
+// Room bounds in meters: x0/x1 west/east, z0 north (the counter and slat
+// wall), z1 south (the open front). W and D are the width and depth.
 const { x0, x1, z0, z1 } = BOUNDS;
 const D = z1 - z0;
 const W = x1 - x0;
-/** Floor to the white ceiling. */
+/** Floor to the white ceiling, meters. */
 export const CEILING = 3.6;
 /** 3500 K LED: warm white. */
 const LED = hdr("#ffe2b8", 2.2);
+/** Wood slat color for the back wall (sRGB hex). */
 const SLAT = "#b98a58";
+/** Near-black for frames, tablets and screens bezels. */
 const INK = "#18181c";
 
 /** A menu screen: category chips and price bars only, no product names. */
@@ -107,7 +114,12 @@ function carton(
   }
 }
 
-/** Everything the dispensary adds. */
+/**
+ * Everything the dispensary adds on top of ../GreenHaze.tsx's shell: ceiling
+ * and LED strips, slat wall, counter shelf cartons, point-of-sale kit, the
+ * two wall cabinets with menu screens, and the age notices by the door.
+ * Returns one merged group; the caller owns disposal (disposeGroup).
+ */
 export function buildGreenHazeShop(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(7731);

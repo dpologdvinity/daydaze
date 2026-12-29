@@ -1,5 +1,7 @@
 // A free workbench in Clay Day. Players select materials and a recipe, wait
-// for assembly, then keep the result. Leaving or canceling spends nothing.
+// for assembly, then keep the result. Leaving or canceling spends nothing:
+// the materials are used only when the finished craft is kept (`commit`, from
+// `craftDesk`). Loaded by the room panels (`ui/panels/RoomPanels.tsx`).
 import { useEffect, useRef, useState, type JSX } from "react";
 import {
   beginCraft,
@@ -19,6 +21,12 @@ import { Panel } from "../../../ui/kit/index.ts";
 import { CraftRecords } from "../../../ui/panels/CraftRecords.tsx";
 import { craftDesk } from "./craftDesk.ts";
 
+/**
+ * Pick a recipe (and a fired pot for the ceramic ones), begin the timed
+ * assembly (`CRAFT_SECONDS`), then keep the craft. A change of player or
+ * account while assembling cancels it. Shows the materials held against what
+ * is needed, and blocks new crafts while the local history is full (offline).
+ */
 export function CraftPanel(): JSX.Element {
   useEffect(
     () => preloadSounds(["craft-paper", "craft-straw", "craft-ceramic"]),

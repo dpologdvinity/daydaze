@@ -1,9 +1,11 @@
-// Procedural car geometry: each roster model's side profile lofted into a
+// Procedural car geometry, part of `activities/speedway` (used by `CarMesh.tsx`
+// for karts and bumper cars): each roster model's side profile lofted into a
 // rounded painted shell and a greenhouse that leans in toward the roof
 // (src/game/driving/carBody.ts), plus wheels, rims, bumpers, lamps and per-model
 // extras (wings, rails, roll hoops), merged into one geometry per material
 // bucket. Built once per model and cached; the shared materials are
-// module-level.
+// module-level. Car space: meters, x across (right is +x as the car faces),
+// y up, nose at +z, the car centered on z = 0.
 
 import {
   BoxGeometry,
@@ -24,17 +26,21 @@ import {
 } from "../../../../game/driving/carBody.ts";
 import { NEON } from "./neon.ts";
 
-// Side profiles are [z as a share of length, height in meters]. Nose at +z.
+// Side profiles are [z as a share of length (-0.5 tail to +0.5 nose), height
+// in meters]. Nose at +z.
 type Pt = [number, number];
-// [width, height, depth, x, y, z] in meters.
+// An extra block: [width, height, depth, x, y, z] in meters (x, y, z is its
+// center, so y is its middle, not its base).
 type Box = [number, number, number, number, number, number];
 
+/** One roster model's silhouette and fittings. */
 type Profile = {
   /** Painted lower shell, closed along the ground. */
   paint: Pt[];
   /** Greenhouse, closed along the beltline the paint ends at. */
   glass: Pt[];
-  /** Axle position as a share of length, front and rear. */
+  /** Axle position as a share of length: the axles sit at +axle and -axle
+   * times the length from the middle (front and rear). */
   axle: number;
   wheelR: number;
   tyreW: number;
@@ -44,11 +50,19 @@ type Profile = {
   lampY: number | null;
   /** Mirror height, or null for none. */
   mirrorY: number | null;
+  /** Extra blocks for a car of length `L` and width `W` (wings, rails, hoops). */
   extras: (L: number, W: number) => Box[];
 };
 
+/** No extras. */
 const NONE: Box[] = [];
 
+/**
+ * The profiles by roster car id. `paint` is the shell side outline from tail
+ * to nose, `glass` the greenhouse above the beltline; both are lofted by
+ * `carBody.ts` to the spec's width. Unknown ids (the stock car, the jet ski)
+ * have no entry: `carParts` falls back to the sedan.
+ */
 const PROFILES: Record<string, Profile> = {
   // 2000s compact sedan: three boxes, square glass.
   "quill-lite": {
@@ -430,11 +444,14 @@ function lofted(pts: Pt[], opts: LoftOptions, out = 0): BufferGeometry {
   return g;
 }
 
-// Every bucket merges, so the pieces must share one attribute layout.
+// Every bucket merges, so the pieces must share one attribute layout (all
+// non-indexed, with position, normal and uv).
+/** The geometry made non-indexed so it can merge with the others. */
 function plain(g: BufferGeometry): BufferGeometry {
   return g.index ? g.toNonIndexed() : g;
 }
 
+/** Writes a flat vertex color onto `g` (lamp hues ride in vertex color). */
 function tint(g: BufferGeometry, color: Color): BufferGeometry {
   const n = g.attributes.position.count;
   const colors = new Float32Array(n * 3);
@@ -447,6 +464,7 @@ function tint(g: BufferGeometry, color: Color): BufferGeometry {
   return g;
 }
 
+/** A box from an `[w, h, d, x, y, z]` block. */
 function box(b: Box): BufferGeometry {
   const [w, h, d, x, y, z] = b;
   return new BoxGeometry(w, h, d).translate(x, y, z);
@@ -463,6 +481,7 @@ export type Bucket = "paint" | "glass" | "trim" | "tyre" | "rim" | "light";
  */
 export type CarParts = Partial<Record<Bucket, BufferGeometry | undefined>>;
 
+/** Merge a bucket's pieces into one geometry, or undefined for an empty bucket; a failed merge throws. */
 function merged(list: BufferGeometry[]): BufferGeometry | undefined {
   if (list.length === 0) return undefined;
   const g = mergeGeometries(list);
@@ -499,6 +518,15 @@ export const LIGHT = new MeshBasicMaterial({
   toneMapped: false,
 });
 
+/**
+ * A road-style car from its profile: a lofted painted shell and a greenhouse
+ * (painted cabin plus a glass band just proud of it, from the beltline to 78%
+ * of the way up the roof), four wheels at +-`axle` (tire, five-spoke rim, hub,
+ * wheel-arch trim), bumpers, mirrors, head and tail lamps (white front, red
+ * rear, amber corner indicators), a grille, plates, an exhaust, door seams
+ * and the model's extras. Kart-class profiles (no bumper) skip the fittings
+ * that need one.
+ */
 function carProfileParts(spec: CarSpec, p: Profile): CarParts {
   const L = spec.length;
   const W = spec.width;
@@ -649,7 +677,7 @@ function carProfileParts(spec: CarSpec, p: Profile): CarParts {
   };
 }
 
-// Bumper car: a round dodgem body, a rubber ring, a seat and a pole with a lamp.
+/** A bumper car: a round dodgem body, a rubber ring, a seat and a pole with a lamp. */
 function bumperParts(spec: CarSpec): CarParts {
   const r = spec.width / 2;
   const paint = plain(
@@ -681,6 +709,7 @@ function bumperParts(spec: CarSpec): CarParts {
   };
 }
 
+/** Built parts by roster id. */
 const cache = new Map<string, CarParts>();
 
 /** Geometry for one roster car, built once and shared by every car of that model. */

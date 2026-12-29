@@ -1,4 +1,5 @@
-// Public surface of the UI kit; the region phases of the redesign import from here.
+// Public surface of the UI kit (src/client/ui/kit); the HUD, panels, menus and
+// wardrobe import from here rather than from the individual files.
 export { Button, type ButtonProps } from "./Button.tsx";
 export { Chip, type ChipProps } from "./Chip.tsx";
 export { Count, type CountProps } from "./Count.tsx";

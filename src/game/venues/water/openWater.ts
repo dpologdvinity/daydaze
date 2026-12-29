@@ -103,6 +103,12 @@ export const DOLPHINS: readonly {
   { center: [-19, -42], radius: 6, phase: 4.2 },
 ];
 
+/** Dolphin height (meters) for a leap phase `leap` in `[-1, 1]`: continuous
+ * at the `0.2` leap threshold (`-0.5` on both branches). */
+export function dolphinHeight(leap: number): number {
+  return leap > 0.2 ? -0.5 + (leap - 0.2) * 1.8 : -0.6 + leap * 0.5;
+}
+
 /** A blue whale far offshore, cruising a wide slow loop just under the surface. */
 export const WHALES: readonly {
   center: Vec2;

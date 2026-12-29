@@ -1,27 +1,37 @@
 // Paints a doll's face onto a canvas texture from the PNG feature art (eyes,
-// nose, lips), tinted to the look's skin and lip colors.
+// nose, lips, some brows in `/doll/*.png`), tinted to the look's skin and lip
+// colors, with base shading, blush, eyeshadow, freckles and gloss painted
+// procedurally. Used by the toon doll (`dollParts.ts`, `Doll.tsx`); the 3D doll's
+// face is `human/faceCanvas.ts`. Browser-only (canvas and Image).
 import * as THREE from "three";
 import { makeCanvas } from "../canvas.ts";
 import { BROWS, DEFAULT_LOOK, LIPS, isColor } from "../../game/avatar/look.ts";
 import { BROW_DESIGNS, browRise } from "../../game/avatar/brows.ts";
 
 // The face canvas is a window onto the 1024px template's coordinate space.
-// Head UVs are planar-projected into the same window (see Doll.tsx), so
-// everything below is authored in template pixels.
+// Head UVs are planar-projected into the same window (`faceUv` in
+// dollGeometry.ts), so everything below is authored in template pixels.
+/** The window's left edge and top (template px). */
 export const FACE_X0 = 262;
 export const FACE_Y0 = 60;
+/** The window's size (template px). */
 export const FACE_W = 500;
 export const FACE_H = 710;
+/** Canvas pixels per template pixel: the texture is 800 x 1136. */
 const SCALE = 1.6;
 
 // Mean skin color of the golden template, used to re-tint the cropped art.
 const TEMPLATE_SKIN: [number, number, number] = [240, 176, 104];
 
+// Where the template's eyes and nose sit (center and radii, template px); used
+// to mask the cropped feature art and to place eyeshadow.
 const EYE_L = { x: 381, y: 463, rx: 112, ry: 64 };
 const EYE_R = { x: 644, y: 463, rx: 112, ry: 64 };
 const NOSE = { x: 512, y: 556, rx: 46, ry: 62 };
 
+// Loaded PNGs by name, shared and kept for the page's life.
 const images = new Map<string, Promise<HTMLImageElement>>();
+/** Loads `/doll/<name>.png` once; rejects if it is missing. */
 function loadImage(name: string) {
   let p = images.get(name);
   if (!p) {
@@ -39,8 +49,12 @@ function loadImage(name: string) {
 // Only four lipsticks ship as art; the rest of LIPS are the nude gloss shape
 // tinted to their swatch, so every look id paints and none fails to load.
 type LipArt = HTMLImageElement | HTMLCanvasElement;
+// ids of the lip looks that have their own PNG
 const ART_LIPS = new Set<string>(LIPS.slice(0, 4).map((l) => l.id));
+// tinted lip canvases by look id
 const lipArt = new Map<string, Promise<LipArt>>();
+/** The lip art for look id `id` (also accepts a raw "#rrggbb" color): the PNG
+ * itself, or the nude gloss shape tinted at 80% to the swatch. */
 function lipsImage(id: string): Promise<LipArt> {
   if (ART_LIPS.has(id)) return loadImage(id);
   let p = lipArt.get(id);
@@ -68,15 +82,19 @@ function hexRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+/** An `rgba()` CSS string from 0..255 channels (floored) and an alpha. */
 const rgba = ([r, g, b]: number[], a = 1) =>
   `rgba(${r | 0},${g | 0},${b | 0},${a})`;
+/** Linear blend of two channel arrays: `a` at 0, `b` at `t` = 1. */
 const mix = (a: number[], b: number[], t: number) =>
   a.map((v, i) => v + (b[i] - v) * t);
+/** GLSL-style smoothstep; also works with `e0` > `e1` (a falling edge). */
 const smooth = (e0: number, e1: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
+/** Normalized distance of (x, y) from the center of ellipse `e`: 1 on its edge. */
 function ellipseD(x: number, y: number, e: typeof EYE_L) {
   return Math.hypot((x - e.x) / e.rx, (y - e.y) / e.ry);
 }
@@ -84,7 +102,10 @@ function ellipseD(x: number, y: number, e: typeof EYE_L) {
 // Crops eyes + nose from the template and re-tints the skin-colored pixels.
 // A pixel counts as skin when it is (nearly) a scalar multiple of the
 // template skin color, which keeps whites, irises and liner untouched.
+// The last tinted feature canvas; skin colors rarely change, so one entry is enough.
 let featureCache: { key: string; canvas: HTMLCanvasElement } | null = null;
+/** The cropped, skin-tinted eye and nose art (494 x 230 at template (268, 392)),
+ * faded to transparent outside the eye and nose ellipses. */
 async function featureLayer(skin: [number, number, number]) {
   const key = skin.join(",");
   if (featureCache?.key === key) return featureCache.canvas;
@@ -129,6 +150,7 @@ async function featureLayer(skin: [number, number, number]) {
 }
 
 // Brow art ships with a pale halo; keep only the dark hair strokes.
+/** A copy of the brow image keeping only dark strokes, in a dark brown. */
 function inkOnly(img: HTMLImageElement) {
   const { canvas: c, ctx } = makeCanvas(img.width, img.height);
   ctx.drawImage(img, 0, 0);
@@ -145,8 +167,12 @@ function inkOnly(img: HTMLImageElement) {
   return c;
 }
 
+// ids of the brow looks that have their own PNG (the first four)
 const ART_BROWS = new Set<string>(BROWS.slice(0, 4).map((b) => b.id));
+// brow canvases by "id:ink"
 const browArt = new Map<string, Promise<HTMLCanvasElement>>();
+/** The brow layer (452 x 130 template px): the PNG's ink when the look has art
+ * and no custom `color`, else brows drawn from the design's curve in `color` (or the design's own). An unknown id uses the default brows. */
 function browsImage(id: string, color?: string): Promise<HTMLCanvasElement> {
   const key = BROWS.find((b) => b.id === id)?.id ?? DEFAULT_LOOK.brows;
   const design = BROW_DESIGNS[key];
@@ -183,14 +209,21 @@ function browsImage(id: string, color?: string): Promise<HTMLCanvasElement> {
   return image;
 }
 
+/** What the face needs from a look. */
 type FaceOpts = {
+  /** "#rrggbb" skin. */
   skin: string;
+  /** A lip look id or "#rrggbb". */
   lips: string;
+  /** A brow look id. */
   brows: string;
+  /** "#rrggbb" eyeshadow. */
   shadow: string;
+  /** Overrides the brow ink. */
   browColor?: string | undefined;
 };
 
+/** Fills the 1024 px template space with skin plus highlights, contour and blush. */
 function paintBase(
   ctx: CanvasRenderingContext2D,
   skin: [number, number, number],
@@ -274,6 +307,7 @@ function paintShadow(
   ctx.restore();
 }
 
+/** Closed eyes: covers the open-eye art with skin, then draws lashes along a lid curve. */
 function paintClosedEyes(
   ctx: CanvasRenderingContext2D,
   skin: [number, number, number],
@@ -375,6 +409,8 @@ function paintSpots(
   glint(ctx, 436, 630, 4, 4, [70, 36, 28], 0.85);
 }
 
+/** Draws the whole face onto a new canvas texture (sRGB, 800 x 1136) with the
+ * eyes open or `closed`. Waits for the art images. */
 async function paint(opts: FaceOpts, closed: boolean) {
   const skin = hexRgb(opts.skin);
   const [features, lips, brows] = await Promise.all([
@@ -405,6 +441,8 @@ async function paint(opts: FaceOpts, closed: boolean) {
   return tex;
 }
 
+/** The face's two textures, `open` and `closed` eyes. The caller owns them and
+ * must dispose them. */
 export async function buildFaceTextures(opts: FaceOpts) {
   const [open, closed] = await Promise.all([
     paint(opts, false),

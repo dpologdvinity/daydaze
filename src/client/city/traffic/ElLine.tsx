@@ -27,11 +27,13 @@ import {
 import { elClock } from "./elLayout.ts";
 import { boxMapped, groundMaps } from "../worldTexture.ts";
 
+// Public URLs of the train's end car and middle car.
 const FRONT = "/models/el/train-front.glb";
 const WAGON = "/models/el/train-wagon.glb";
 /** Cars are 12 m long; the train is front, wagon, front turned about. */
 const CAR = 12;
 
+// The El's box materials, in draw order: one merged mesh per kind.
 const KINDS = [
   "steel",
   "stone",
@@ -39,6 +41,7 @@ const KINDS = [
   "roof",
 ] as const satisfies readonly ElBox["kind"][];
 
+/** Materials for the trestle, stone, rail and roof boxes (buildings/CityMaterialDetail.tsx swaps in richer maps on the realistic tier). */
 export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   steel: boxMapped(
     new THREE.MeshStandardMaterial({
@@ -87,7 +90,7 @@ export const EL_MATERIALS: Record<ElBox["kind"], THREE.MeshStandardMaterial> = {
   ),
 };
 
-/** The x of every north-south street, where the columns must not stand. */
+/** The x of every north-south street crossing the El's avenue, where the columns must not stand. */
 const CROSS = [
   ...new Set(
     ROAD_NODES.filter((n) => Math.abs(n.position[1]) === 192).map(
@@ -134,6 +137,7 @@ function plain(
   return g;
 }
 
+// One vertex-colored material shared by every train car.
 const CAR_MATERIAL = new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.45,
@@ -142,6 +146,7 @@ const CAR_MATERIAL = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.5,
 });
 
+// The first mesh in a loaded model; throws if it has none.
 function firstMesh(root: THREE.Object3D): THREE.Mesh {
   let found: THREE.Mesh | null = null;
   root.traverse((o) => {
@@ -169,6 +174,11 @@ export class ElLineBoundary extends Component<
   }
 }
 
+/**
+ * The trestle, stations and train. The merged trestle geometry skips the
+ * girder detail on the low tier; each frame only the train group moves, to the
+ * position the shared timetable (`elClock`) puts it at.
+ */
 export function ElLine(): JSX.Element {
   const front = useGLTF(FRONT);
   const wagon = useGLTF(WAGON);

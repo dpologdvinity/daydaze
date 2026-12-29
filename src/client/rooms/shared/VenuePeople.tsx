@@ -1,6 +1,7 @@
 // The staff and patrons of a dressed venue (game/social/venuePeople.ts): each a
 // tappable TalkingNpc speaking from its role's lines, so a quiet room has
-// people at their posts, waiting, browsing and chatting.
+// people at their posts, waiting, browsing and chatting. Unlike `VenueFolk`
+// (silent background) these talk when tapped.
 
 import {
   VENUE_CONTEXT,

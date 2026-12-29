@@ -1,8 +1,10 @@
 // The daily streak on screen: the panel and celebration. The panel is the
 // 30-day calendar, the milestone ladder and the weekly freeze; the celebration
 // is a card with a burst and a chime on days 3, 7, 14 and 30. Loaded on demand
-// (App.tsx); the menu's Daily streak button opens it; the store is Streak.tsx.
-// With prefers-reduced-motion the burst is left out (styles.css stills the rest).
+// (`App.tsx`); the menu's Daily streak button opens it; the store is
+// `../hud/Streak.tsx` and the rules are in `src/game/economy/streak.ts` and
+// `streakCalendar.ts`. With prefers-reduced-motion the burst is left out
+// (`../styles/motion.css` stills the rest). Days are UTC days since the epoch.
 
 import { Sheet } from "../kit/index.ts";
 import { useEffect, useRef, type CSSProperties, type JSX } from "react";
@@ -52,13 +54,18 @@ export function Flame({ tier }: { tier: number }): JSX.Element {
   );
 }
 
+// Store writers: close the calendar, or dismiss the milestone card.
 const closeStreak = () => streakDesk.set({ open: false });
 const endCelebration = () => streakDesk.set({ celebrate: null });
 
+/** Number of sparks in the celebration burst. */
 const SPARKS = 28;
+/** Spark colors, cycled by index. */
 const SPARK_COLORS = ["#ffb02e", "#ff2f9a", "#f7e7c6", "#d9c8ff", "#ff7a2f"];
 
-/** Sparks that fly out from the card's center, fixed so renders agree. */
+/** Sparks that fly out from the card's center. Angle, distance, color and
+ * delay derive from the index (CSS variables `--a`, `--d`, `--c`, `--t`), so
+ * every render and every player sees the same burst. */
 function Burst(): JSX.Element {
   return (
     <div className="streak-burst" aria-hidden="true">
@@ -79,6 +86,7 @@ function Burst(): JSX.Element {
 const focusMenu = () =>
   document.querySelector<HTMLElement>(".menu-open")?.focus();
 
+// Headline per milestone day (keys match STREAK_REWARDS days); others fall back to "<n> days!".
 const REWARD_TITLES: Record<number, string> = {
   3: "Three days running!",
   7: "A whole week!",
@@ -89,6 +97,7 @@ const REWARD_TITLES: Record<number, string> = {
 /** The big card for a milestone: the burst, the flame, the haul. */
 function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
   const reduced = usePrefersReducedMotion();
+  // The card's two buttons: refs let the Tab handler keep focus inside the card.
   const closeBtn = useRef<HTMLButtonElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   // the card takes focus and gives it back when it goes; if Escape closed the
@@ -101,6 +110,7 @@ function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
       else focusMenu();
     };
   }, []);
+  // The chime rises with the milestone: 3 days is quietest, 30 days (1.0) the grandest.
   useEffect(() => {
     playStreakMilestone(reward.day / 30);
   }, [reward]);
@@ -156,6 +166,7 @@ function Celebration({ reward }: { reward: StreakReward }): JSX.Element {
   );
 }
 
+// Screen-reader word for each calendar cell state.
 const STATE_WORDS: Record<DayState, string> = {
   lit: "played",
   frozen: "freeze",
@@ -163,6 +174,7 @@ const STATE_WORDS: Record<DayState, string> = {
   missed: "missed",
 };
 
+// A unix day number as a Date (midnight UTC); labels format it in UTC too so the day never shifts.
 const dateOf = (day: number) => new Date(day * 86_400_000);
 const dayLabel = (day: number) =>
   dateOf(day).toLocaleDateString(undefined, {
@@ -171,12 +183,16 @@ const dayLabel = (day: number) =>
     timeZone: "UTC",
   });
 
+// Column headings of the Monday-first calendar grid.
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /** The calendar, milestone ladder and freeze status, plus the celebration.
- * Always mounted so a check-in at load can celebrate with the panel shut. */
+ * Always mounted so a check-in at load can celebrate with the panel shut.
+ * `streak` is the saved streak; open state and the pending milestone come
+ * from `streakDesk`. */
 export function StreakPanel({ streak }: { streak: StreakSave }): JSX.Element {
   const { open, celebrate, froze } = streakDesk.use();
+  // The sheet's title (focus target on open) and the sheet itself.
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   // The calendar opens from the menu, which closes and drops its focused
@@ -201,11 +217,14 @@ export function StreakPanel({ streak }: { streak: StreakSave }): JSX.Element {
     return () => window.removeEventListener("keydown", key);
   }, [open]);
   const today = dayOf(Date.now());
+  // The streak as of today (a streak that has lapsed reads 0), its flame size,
+  // the next reward not yet reached (or undefined) and the last 30 days, oldest first.
   const count = liveStreak(streak, today);
   const tier = flameTier(count);
   const next = nextMilestone(count);
   const cal = calendar(streak, today);
   // the grid is Monday-first: pad before the oldest day to its weekday
+  // (unix day 0 was a Thursday, hence + 3)
   const lead = (cal[0].day + 3) % 7;
   return (
     <>

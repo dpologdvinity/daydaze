@@ -1,4 +1,4 @@
-// What the park's two new places tell the overlay: the market stall in reach,
+// What the park's two places (market and dog yard) tell the overlay: the market stall in reach,
 // and whether the player's pet can be let off the leash in the dog yard. The
 // 3D scene (FarmersMarket, DogPark, PetFollower) writes it; ParkPanel reads it.
 // `parkWorld` is the dog yard's shared simulation, so your own pet romps
@@ -27,4 +27,5 @@ export const parkDesk = createStore<{
   offLeash: false,
 });
 
+/** The shared dog-yard simulation (one world for the whole session). */
 export const parkWorld = newWorld();

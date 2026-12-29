@@ -1,7 +1,12 @@
 // Suburbia Community Garden: a fenced lot with 8 raised wooden beds,
-// crop models with 4 growth stages (tomatoes, strawberries, sunflowers, peppers, herbs),
-// a tool shed, compost bins, water spigot basin, watering can animation,
-// and neighbor gardener NPCs with handwritten lines.
+// crop models with 4 growth stages (tomatoes, strawberries, sunflowers,
+// peppers, herbs, and roses and daisies as instanced blooms from stage 3),
+// a tool shed, compost bins, water spigot basin, a watering can shown over
+// the bed being watered, and neighbor gardener NPCs with handwritten lines.
+// Rules and layout are `src/game/venues/outdoors/garden.ts`; the player's
+// plots come from `./garden/gardenSession.ts`, which also ticks this scene
+// so growth stages advance. Frame: the lot is `BOUNDS`, x east, z south; the
+// beds are two rows of four (z -3 and z 4).
 
 import { useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, type JSX } from "react";
@@ -30,10 +35,12 @@ import { GardenDressing, BED_OFFSETS } from "./garden/Dressing.tsx";
 import { Butterflies } from "../../world/Butterflies.tsx";
 import { GARDEN_FLOCKS } from "../../../game/venues/outdoors/butterflies.ts";
 
+/** Lot bounds in meters, and the floor's width (x) and depth (z). */
 const { x0, x1, z0, z1 } = BOUNDS;
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Clara the gardener's look. */
 const CLARA_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "top-knot",
@@ -45,6 +52,7 @@ const CLARA_LOOK: Look = {
   shadow: "#d23cff",
 };
 
+/** Mateo the gardener's look. */
 const MATEO_LOOK: Look = {
   skin: "#94603f",
   hairStyle: "textured",
@@ -56,7 +64,9 @@ const MATEO_LOOK: Look = {
   shadow: "#d23cff",
 };
 
-/** Cloned static GLTF model with shadows. */
+/** One static GLB model at `path`, cloned per use (geometry and materials
+ * stay shared with the cached drei scene) and set to cast and receive
+ * shadows. `scale` is uniform (number) or per axis. Suspends while loading. */
 function ModelInstance({
   path,
   position = [0, 0, 0],
@@ -93,7 +103,11 @@ function ModelInstance({
   );
 }
 
-/** Crop 3D model for each growth stage (1..4) with subtle wilting droop when dry too long. */
+/** Crop 3D model for each growth stage (1..4), with a droop (the whole model
+ * tilted) when it has gone dry too long. Nothing for an empty bed or stage 0.
+ * Roses and daisies use the herb models here for stages 1 and 2; their
+ * blooms come from `RaisedBedGroup` from stage 3. Per-crop scales match the
+ * models' native sizes. */
 function CropModel({
   crop,
   stage,
@@ -130,9 +144,13 @@ function CropModel({
   );
 }
 
-/** Raised wooden beds and soil bedding with planted crop instances. */
+/** Raised wooden beds and soil bedding (one instanced mesh each, sized
+ * 3.2 x 2.2 m like `RAISED_BEDS`' `size`) with planted crop instances: each
+ * bed holds `BED_OFFSETS` plants. `plots` is the saved bed state, indexed
+ * like `RAISED_BEDS`; growth is read from the wall clock on each render. */
 function RaisedBedGroup({ plots }: { plots: GardenPlotState[] }) {
   const now = Date.now();
+  // placements for the instanced rose and daisy blooms (stage 3 and up)
   const blooms: Record<"rose" | "daisy", Placement[]> = { rose: [], daisy: [] };
   for (const [i, bed] of RAISED_BEDS.entries()) {
     const plot = plots[i];
@@ -237,7 +255,8 @@ function RaisedBedGroup({ plots }: { plots: GardenPlotState[] }) {
   );
 }
 
-/** Active watering can animation with pouring angle and droplets over the watered bed. */
+/** The watering can tipped over the bed being watered, with a few falling
+ * droplets (a static pose, shown while `plotIndex` is set). */
 function WateringAction({ plotIndex }: { plotIndex: number | null }) {
   if (plotIndex === null || plotIndex < 0 || plotIndex >= RAISED_BEDS.length) {
     return null;
@@ -297,7 +316,9 @@ function WaterStation() {
   );
 }
 
-/** Perimeter trees round the community garden lot: the city's photoreal trees. */
+/** Perimeter trees round the community garden lot: the city's photoreal
+ * trees, as [x, z, scale] triples turned into the placement objects
+ * `RealTrees` takes. */
 const TREES = [
   [-21, -12, 0.9],
   [-21, 0, 0.8],
@@ -312,6 +333,7 @@ const TREES = [
 /**
  * The Suburbia Community Garden scene: 8 raised beds, crop growth stages,
  * tool shed, compost bins, watering can animation, and neighbor gardeners.
+ * `onPick` is the floor-click handler.
  */
 export function Garden({ onPick }: { onPick: PickHandler }): JSX.Element {
   const { garden, wateringPlot } = useGardenState();

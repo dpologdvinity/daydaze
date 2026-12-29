@@ -4,7 +4,10 @@
 // by the player controller) until a tap on the floor sets it down on that
 // cell. The piece never leaves the saved layout: carrying only hides it and
 // setting down is a normal `moveFurniture`. Only the owner carries, so a guest
-// gets no chips and their floor taps just walk.
+// gets no chips and their floor taps just walk. The pure rules (which pieces
+// are small, where one may be set down) are `src/game/home/carry.ts`; the
+// carried piece's key lives in `./homeUses.ts` (`carrying`). Used by
+// `Apartment.tsx`.
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
@@ -35,20 +38,24 @@ import { Prop } from "../shared/Prop.tsx";
 import { carrying, playClip } from "./homeUses.ts";
 import { playApartmentCue } from "./apartmentAudio.ts";
 
+/** The apartment's walkable area, for walking up to a piece or a cell. */
 const AREA = areaOf(ROOMS.apartment);
 /** How long the bend to pick up or set down plays, seconds. */
 const BEND_SECONDS = 0.9;
-/** Where the piece rides: how far in front of her, and how high (m). */
+/** Where the piece rides: how far in front of her (along her facing, (sin
+ * yaw, cos yaw)), and how high (m). */
 const HELD = { ahead: 0.38, up: 0.85 } as const;
 /** The carried piece is drawn a little smaller than on the floor. */
 const HELD_SCALE = 0.7;
 
-/** What she is walking toward: a piece to pick up or a cell to set it on. */
+/** What she is walking toward: a piece to pick up (`key`) or a grid cell to set
+ * the carried piece on, and the floor point (`goal`, [x, z]) she must end on. */
 type Errand =
   | { kind: "pick"; key: string; goal: Vec2 }
   | { kind: "down"; cell: [number, number]; goal: Vec2 };
 
-/** The carried piece in her hands, following the player each frame. */
+/** The carried piece in her hands, following the player each frame (no
+ * allocation: it only moves the group). `tint` is the piece's variant. */
 function Held({ player, item }: { player: Player; item: Furniture }) {
   const group = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -106,7 +113,7 @@ export function useCarry(
     if (carried && !heldPiece(home.furniture, carried, owner))
       carrying.set({ key: null });
   }, [carried, home.furniture, owner]);
-  // read by tests
+  // published for tests: the carried piece's key on the canvas
   useEffect(() => {
     if (carried) gl.domElement.dataset.carrying = carried;
     return () => {
@@ -115,7 +122,8 @@ export function useCarry(
   }, [carried, gl]);
 
   useFrame(() => {
-    // read by the screenshots: she is on her feet with her hands full
+    // published for the screenshots (`data-carry-walk`): she is on her feet
+    // with her hands full
     const walking = carrying.get().key !== null && player.walk.target !== null;
     if ((gl.domElement.dataset.carryWalk === "1") !== walking) {
       if (walking) gl.domElement.dataset.carryWalk = "1";

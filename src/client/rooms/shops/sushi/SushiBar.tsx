@@ -1,13 +1,16 @@
-// Belt Sushi Yard on Nightlife Row, built after a Midtown kaiten-zushi: a 3 m
-// room of gray tile, white plaster and pale wood. A 7 m counter with eight
+// Belt Sushi Yard on Nightlife Row, built after a Midtown kaiten-zushi: a room
+// 3 m high of gray tile, white plaster and pale wood. A 7 m counter with eight
 // stools runs along a raised steel belt (its ends slide under wooden hoods, so
 // plates appear and vanish like a real loop), behind a glass guard that
 // separates it from the chefs' counter. Behind that: a cedar slat wall with a
 // lit sign and photo menus, a refrigerated fish case, a rice station and Aiko.
 // Per seat pair: a hot-water tea tap, soy, ginger, chopsticks and an order
 // tablet. A color-to-price legend hangs on the wall (plates.ts). The plan is
-// the standard food shell (game/city/buildings/walkInShells.ts). Throws on render if the
-// "belt-sushi-yard" venue is missing from FOOD_VENUES.
+// the standard food shell (src/game/city/buildings/walkInShells.ts). Throws on
+// render if the "belt-sushi-yard" venue is missing from FOOD_VENUES. The shell
+// comes from ../food/real/RealFoodRoom.tsx; the plates are ./SushiBelt.tsx and
+// the minigame is ./SushiPanel.tsx. Part of the shops rooms (see ../README.md).
+// Axes: +x east, +z south (the door), -z north (the chefs and back wall).
 
 import { useEffect, useMemo, type JSX } from "react";
 import * as THREE from "three";
@@ -45,14 +48,18 @@ import type { PickHandler } from "../../shared/Floor.tsx";
 import { SushiBelt } from "./SushiBelt.tsx";
 import { BELT_W, BELT_Y, BELT_Z, TIERS } from "./plates.ts";
 
+/** The venue record (menu, staff, tables); missing means the build is broken, so the room throws. */
 const VENUE = FOOD_VENUES.find((v) => v.id === "belt-sushi-yard");
+/** Floor to ceiling, in meters. */
 const H = 3.0;
+/** Brand red and navy used across the signs. */
 const RED = "#b3261e";
 const NAVY = "#1d3a66";
-/** The counter ledge's top and the stools along it. */
+/** The counter ledge's top height in meters, and the x of each of the eight stools along it (0.9 m apart). */
 const LEDGE = 0.76;
 const STOOLS = Array.from({ length: 8 }, (_, i) => -3.15 + i * 0.9);
 
+/** Settings for the shared `RealFoodRoom` shell: tile floor, plaster over oak wainscot, LED panel and warm pendant lights. */
 const SHELL: ShellSpec = {
   room: "sushi-bar",
   height: H,
@@ -85,6 +92,7 @@ const SHELL: ShellSpec = {
   background: "#141a22",
 };
 
+/** The lit "BELT SUSHI YARD" sign over the chefs' counter. */
 function drawSign(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#f4f0e6";
   ctx.fillRect(0, 0, w, h);
@@ -247,6 +255,7 @@ function drawWaves(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
+/** The waiting-list clipboard by the door: four invented parties and ruled lines. */
 function drawWait(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = "#f6f0e0";
   ctx.fillRect(0, 0, w, h);
@@ -273,6 +282,12 @@ function drawWait(ctx: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
+/**
+ * The restaurant's static fit-out, merged per material: the counter and belt
+ * housing, glass guard, chefs' counter, slat wall with sign and menus, rice
+ * station, fish case, ceiling lights, counter settings, tables, door-side
+ * items and wall signs. Nothing in it takes clicks. The caller disposes it.
+ */
 function buildKit(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(371);
@@ -606,7 +621,11 @@ function buildKit(): THREE.Group {
   return group;
 }
 
-/** Everything the restaurant adds to the shared shell. */
+/**
+ * Everything the restaurant adds to the shared shell: the merged kit, the
+ * instanced stools and chairs (table 1 has no third chair), a register, a
+ * wet-floor sign and a salmon nigiri on each table.
+ */
 function Fitout(): JSX.Element {
   const group = useMemo(buildKit, []);
   useEffect(() => () => disposeGroup(group), [group]);

@@ -9,7 +9,11 @@ import { crowdMove, nextChangeAt } from "../../../game/dance/venueDances.ts";
 import type { RoomId } from "../../../game/rooms.ts";
 import { nightClock } from "../../city/events/eventClocks.ts";
 
-/** The dancer's move on `floor` (undefined when she has no floor to follow). */
+/**
+ * The dancer's move on `floor` (undefined when she has no floor to follow),
+ * for dancer `seed`. It re-reads when her move can next change, never more
+ * often than twice a second, and stops when the component unmounts.
+ */
 export function useCrowdMove(
   floor: RoomId | undefined,
   seed: number,

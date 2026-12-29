@@ -4,7 +4,10 @@
 // strings, soft night glow pools (zero extra real lights), and BandShell-style
 // acoustic stage props behind the open mango-leaf bandstand center. Benches,
 // planters, flower boxes, and palms are instanced by CityFurniture.tsx through
-// PLAZA_FURNITURE; the capiz luminaire and bandstand come from MeshyDecor.tsx.
+// PLAZA_FURNITURE; the capiz luminaire and bandstand come from
+// street/MeshyDecor.tsx. Geometry and placements are pure data in
+// game/city/events/littleManilaPlaza.ts. The plaza mounts only within
+// `plazaNear` range of the player (a wider range on the high tier).
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useState, type JSX } from "react";
@@ -35,17 +38,21 @@ import { usePreloadNear } from "../preloadNear.ts";
 import { dimMeshes } from "../street/CityFurniture.tsx";
 import { useDaylight } from "../weather/daylight.ts";
 
+/** Model files for the rear stage props (shared with the park band shell). */
 const STAGE_URLS = {
   drum: "/models/park/band-drum.glb",
   stand: "/models/park/band-stand.glb",
 } as const;
 const STAGE_PATHS = [STAGE_URLS.drum, STAGE_URLS.stand];
+/** Meters from the plaza center at which the stage models start downloading. */
 const PRELOAD_RANGE = 200;
+/** Straight segments per sagging festival string. */
 const WIRE_SEGMENTS = 12;
 
 /** Festival capiz palette: warm gold, amber, mango-coral, and jade teal. */
 const LANTERN_COLORS = ["#ffe184", "#ffb054", "#ff7aa8", "#6be0c6"];
 
+/** Paving, trim and pole colors. */
 const PALETTE = {
   terracotta: "#c97a4b",
   limestone: "#eadcc6",
@@ -56,6 +63,7 @@ const PALETTE = {
   wire: "#3a2d28",
 } as const;
 
+/** Reused math objects so the per-frame lantern sway allocates nothing. */
 const scratch = {
   m: new THREE.Matrix4(),
   q: new THREE.Quaternion(),
@@ -100,7 +108,14 @@ function makeGlowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Merges paving inlays, edge curbs, medallion, and bronze poles into one mesh. */
+/**
+ * Merges paving inlays, edge curbs, medallion, and bronze poles into one
+ * batched group sharing `material` (vertex colors carry the palette). The
+ * plaza spans x0..x1, z0..z1 with its entrance on the north edge (z0, toward
+ * the avenue); curbs run along the west, east and south edges. Heights are
+ * offsets above `PLAZA_Y` (m), kept a few millimeters apart so layers do not
+ * z-fight.
+ */
 function buildPlazaStatic(material: THREE.Material): THREE.Group {
   const batch = new Batch();
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -120,6 +135,7 @@ function buildPlazaStatic(material: THREE.Material): THREE.Group {
     t.dispose();
   };
 
+  // plaza rectangle: width `w` (x), depth `d` (z), center (cx, cz)
   const { x0, x1, z0, z1 } = LITTLE_MANILA_PLAZA;
   const w = x1 - x0;
   const d = z1 - z0;
@@ -132,7 +148,7 @@ function buildPlazaStatic(material: THREE.Material): THREE.Group {
   add(box, PALETTE.limestone, [x0 + cw / 2, curbY, cz], [cw, ch, d]);
   add(box, PALETTE.limestone, [x1 - cw / 2, curbY, cz], [cw, ch, d]);
   add(box, PALETTE.limestone, [cx, curbY, z1 - cw / 2], [w, ch, cw]);
-  // Cream coping caps along the curbs and brass corner accents at the entrance.
+  // Cream coping caps along the curbs and brass-topped jade corner posts.
   add(
     box,
     PALETTE.coping,
@@ -213,7 +229,7 @@ function buildPlazaStatic(material: THREE.Material): THREE.Group {
     [0.14, 0.02, runLen],
   );
 
-  // Forecourt diamond motif echoing woven capiz latticework.
+  // Forecourt diamond motif (z 19.6 is a hand-placed spot in front of the nook) echoing woven capiz latticework.
   add(
     box,
     PALETTE.jade,
@@ -288,7 +304,7 @@ function buildPlazaStatic(material: THREE.Material): THREE.Group {
   return group;
 }
 
-/** Builds sagging wire segments for the four perimeter festival strings. */
+/** Builds the festival strings as `WIRE_SEGMENTS` thin boxes each, along a parabolic sag, as one instanced mesh. */
 function buildWires(): THREE.InstancedMesh {
   const geo = new THREE.BoxGeometry(0.03, 0.03, 1);
   const mat = new THREE.MeshBasicMaterial({ color: PALETTE.wire });
@@ -330,7 +346,7 @@ function buildWires(): THREE.InstancedMesh {
   return mesh;
 }
 
-/** Instanced acoustic drum and music stands grounded on the rear nook arc. */
+/** Instanced acoustic drum and music stands grounded on the rear nook arc, dimmed at night with the city. */
 function StageProps(): JSX.Element {
   const gltfs = useGLTF(STAGE_PATHS);
   const { neon } = useDaylight();
@@ -394,6 +410,7 @@ export function LittleManilaPlaza({
   return near ? <PlazaContent /> : null;
 }
 
+/** The plaza's meshes, lanterns, glow pools and stage props; mounted only when the player is near. */
 function PlazaContent(): JSX.Element {
   const calm = useReducedMotion();
   const { neon } = useDaylight();
@@ -465,7 +482,7 @@ function PlazaContent(): JSX.Element {
     [plazaStatic, solidMat, wires, lanterns, glowGeo, glowMat, glowTex],
   );
 
-  // Subtle swaying motion on hanging capiz lanterns (zero allocations).
+  // Subtle swaying motion on hanging capiz lanterns (reuses scratch objects; frozen under reduced motion).
   useFrame(({ clock }) => {
     const t = calm ? 0 : clock.elapsedTime;
     const { m, q, p, s, axis } = scratch;

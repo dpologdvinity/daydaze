@@ -1,9 +1,10 @@
 // Gallery 44's fit-out beyond the hung work: a Chelsea white-cube's ceiling
 // with a long skylight strip, track rails with a row of real spot fixtures
 // and a soft wash of light on the wall behind each piece, the gallerist's desk
-// with a laptop and a guest book, a third plinth for a marble bust, and the
-// wall text in gray vinyl lettering. Built once in `useMemo`; the pieces,
-// labels, bench and plinths are drawn by Gallery.tsx.
+// with a laptop and a guest book, a brass label for the third plinth (the
+// marble bust on it is a model), and the wall text in gray vinyl lettering.
+// Built once in `useMemo`; the pieces, labels, bench and plinths are drawn by
+// Gallery.tsx. Room meters; +x east, +z south (the back wall is z0, north).
 
 import * as THREE from "three";
 import { BOUNDS, DESK } from "../../../../game/venues/outdoors/gallery.ts";
@@ -20,19 +21,22 @@ import { canvasTex, hdr } from "../../shared/materials.ts";
 import { atlas, fit, STICK } from "../../real/shop.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** The room's width (x) and depth (z) in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
 /** Floor to ceiling. */
 export const H = 5;
 /** Daylight through the skylight, 5600 K. */
 const DAY = hdr("#eef4ff", 2.2);
+/** The track spots' warm-white lens color. */
 const WARM = hdr("#fff0d0", 2.6);
 
-/** The ceiling: matte white, culled when seen from above. */
+/** The ceiling's material: matte white. Gallery.tsx owns and disposes it; it is single-sided, so it is culled when seen from above. */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#f4f2ee", roughness: 0.95 });
 }
 
+/** The wash material, created on first use and shared (never disposed). */
 let wash: THREE.MeshBasicMaterial | undefined;
 /** A soft warm oval of light, drawn once: the wash a spot leaves on a wall. */
 function washMaterial(): THREE.MeshBasicMaterial {
@@ -78,7 +82,9 @@ function wallText() {
   });
 }
 
-/** A track spot: a short can aimed down and toward the wall, a lit lens. */
+/** A track spot at (x, y, z): a short can and a lit lens, tilted by `lean`
+ * (radians about x, then z). As written the lean tips the lens away from the
+ * wall each rail is near, toward the room (see the track loops). */
 function spot(
   kit: Kit,
   x: number,
@@ -92,7 +98,7 @@ function spot(
   kit.box("matte", "#1a1a1e", [x, y - 0.02, z], [0.05, 0.05, 0.05]);
 }
 
-/** Everything the gallery adds. */
+/** Everything the gallery adds, as one merged group in room coordinates (meters). */
 export function buildGalleryShop(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(4401);
@@ -102,7 +108,8 @@ export function buildGalleryShop(): THREE.Group {
   kit.box("matte", "#e8e6e0", [0.9, H - 0.03, -0.5], [0.1, 0.06, 14.2]);
   kit.box("matte", "#e8e6e0", [-0.9, H - 0.03, -0.5], [0.1, 0.06, 14.2]);
 
-  // track rails along both long walls and across the back, with spots
+  // track rails along both side walls (x0 + 1.4 and x1 - 1.4) and across the
+  // back (1.6 m in from z0), with spots
   const railY = H - 0.4;
   kit.box("matte", "#1a1a1e", [0, railY, z0 + 1.6], [W - 1, 0.04, 0.04]);
   for (const x of [x0 + 1.4, x1 - 1.4])
