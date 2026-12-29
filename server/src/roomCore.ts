@@ -246,7 +246,7 @@ export class RoomCore {
       return { ok: false, reason: "closed" };
 
     this.occupants.set(player.id, occupant);
-    // with no position yet the newcomer sees everyone; their first move trims
+    // City newcomers start with an empty view until their first accepted move.
     const others = [...this.occupants.values()].filter(
       (other) => other !== occupant && this.visible(other, occupant),
     );
@@ -316,8 +316,8 @@ export class RoomCore {
     // Always bump venueRevision if enter() didn't, so a stale directory venue
     // from before hibernation is refreshed even without a venue transition.
     if (this.venueChanges === beforeVenue) this.venueChanges++;
-    // Set symmetrical visibility based on restored positions (or everyone when
-    // either position is still unknown, matching join()).
+    // Rebuild symmetrical visibility from restored positions. City occupants
+    // without an accepted position remain hidden, matching join().
     for (const other of this.occupants.values())
       if (other !== occupant && this.visible(other, occupant)) {
         other.seen.add(occupant.id);
@@ -380,6 +380,16 @@ export class RoomCore {
       this.refuse(occupant);
       return;
     }
+    // City traffic requires a server-accepted origin. A positionless socket
+    // can still establish its position or leave.
+    if (
+      this.roomId === "city" &&
+      !occupant.entity &&
+      message.type !== "join" &&
+      message.type !== "update" &&
+      message.type !== "leave"
+    )
+      return;
     const now = this.now();
     this.pruneWalks(now);
     switch (message.type) {
@@ -910,8 +920,9 @@ export class RoomCore {
   /** Whether `a` should know about `b`: not blocked, and close enough. */
   private visible(a: Occupant, b: Occupant): boolean {
     if (this.blocked.has(pairKey(a.id, b.id))) return false;
-    // With either position unknown, show them (the first move trims the set).
-    if (!a.entity || !b.entity) return true;
+    // City visibility starts only once both positions are known. Smaller
+    // rooms still exchange profiles as soon as a socket joins.
+    if (!a.entity || !b.entity) return this.roomId !== "city";
     // Hysteresis: already-seen occupants stay visible a little farther out.
     const reach = INTEREST_RADIUS + (a.seen.has(b.id) ? INTEREST_SLACK : 0);
     return (
