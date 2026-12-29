@@ -1,4 +1,22 @@
-// Playwright end-to-end tests for nightlife, dining, parks, sports, water venues and venue minigames.
+// Playwright end-to-end tests for the venues and their minigames: nightlife
+// (Velvet Room, Pulse, karaoke, Trivia and Game-show nights, event looks),
+// dining and shifts (barista, halo-halo, ramen, sushi, boba), shops and
+// services (thrift, salon, piercing, florist, dealership, galleria), parks and
+// animals (zoo, farm, community garden, aquarium, museum), rides and water
+// (amusement park, water park, marina, reef dive, fishing), sports and arcades
+// (bowling, mini golf, stadium, courtside, ice rink, laser tag, paintball),
+// plus debug-button room travel and dance/emote pickers. Client suite spec
+// (e2e/config/playwright.config.ts).
+//
+// Each test opens one room by URL (`?room=<id>&quality=low[&still=1]`; see
+// client-helpers.ts) and drives its panel with role locators. Waits are on the
+// canvas's `data-*` attributes (`data-frames` reaching 10, `data-seated`,
+// `data-race-phase`, `data-ridden`, `data-buzz`, ...) and on `expect` timeouts,
+// never waitForTimeout; the long timeouts are for first shader compiles on the
+// CPU SwiftShader renderer. Minigames that need quick input use in-page
+// loops or the dev-only modules (`import("/src/...")`, dev build only).
+// 18+ rooms add `?adult=1` (the dev flag; AGENTS.md age rules). Each test
+// asserts no console or page errors where it calls `collectErrors`.
 import { expect, test } from "@playwright/test";
 import { SONGS } from "../src/game/karaoke/karaokeSongs.ts";
 import { completeBaristaShift } from "./barista.ts";
@@ -19,7 +37,7 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -39,6 +57,7 @@ test("Photon Zone: a laser tag round tags a rival for points", async ({
   // rivals pop out every few seconds, and a click from here takes whole
   // frames on a slow runner: fire at all four from inside the page every
   // 50 ms until a tag lands
+  // (resolves once the score no longer starts with "0 points")
   await page.evaluate(
     () =>
       new Promise<void>((done) => {
@@ -1087,6 +1106,10 @@ test("Rewind Video opens Throwback Trivia at the counter", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// NPC bodies are solid: a walk target behind a standing NPC stops short, and
+// a path around them gets through. `target` sets the dev walker's goal and
+// waits for the walk to finish (the walker clears its target on arrival or
+// when blocked).
 test("NPCs physically block the player in a venue", async ({ page }) => {
   test.setTimeout(480_000);
   await page.setViewportSize({ width: 720, height: 480 });
@@ -1574,6 +1597,7 @@ test("Lagoon Links: start a round, putt, and the card counts the stroke", async 
   expect(errors).toEqual([]);
 });
 
+// [room, panel region, start button, first step, second step, scored text]
 for (const [room, region, start, first, second, done] of [
   ["dome", "Hot Shots", "Start the clock", "Aim", "Shoot!", /pts/],
   [
@@ -2130,6 +2154,7 @@ test("Concrete Wave: drop in, and a run starts on the clock", async ({
   expect(errors).toEqual([]);
 });
 
+// [debug button, expected room title, optional start button]
 // Each debug room button lands in its room; two rooms also show their
 // venue's start button once the room card is up.
 for (const [button, title, extra] of [
@@ -2154,6 +2179,7 @@ for (const [button, title, extra] of [
   });
 }
 
+// [room, panel region, start button, what shows once the game is live]
 for (const [room, region, startName, live] of [
   ["gridiron", "Field goals", "Kick field goals", "Line it up"],
   ["driving-range", "Driving range", "Get a bucket", "Backswing"],
@@ -2724,6 +2750,7 @@ test("event nights with a signature look render clean: lasers, blacklight, indig
 }) => {
   test.setTimeout(330_000);
   const errors = collectErrors(page);
+  // [club-night id (`?night=`), a room that hosts it]
   for (const [night, room] of [
     ["mall-rave", "galleria"],
     ["uv-night", "mini-golf"],

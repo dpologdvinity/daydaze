@@ -1,7 +1,12 @@
 // The quiz host's patter on trivia night: handwritten lines for the welcome,
 // a right answer, a wrong one (or a clock that ran out), and the final score.
 // Each bank has ten or more; hostLine walks a bank by index so neighboring
-// questions never repeat a line. Pure.
+// questions never repeat a line. Pure. Used by `Trivia.tsx` in `hosted` mode;
+// lines are handwritten, never generated.
+
+/** The moments the host speaks at: `open` before and at the start, `right` /
+ * `wrong` after each answer, `final` before the double-points tenth question,
+ * `high` / `low` after the round (seven or more right is high). */
 
 export const HOST_MOMENTS = [
   "open",
@@ -13,6 +18,7 @@ export const HOST_MOMENTS = [
 ] as const;
 export type HostMoment = (typeof HOST_MOMENTS)[number];
 
+/** The handwritten bank for each moment (10 or more lines each). */
 export const HOST_LINES: Record<HostMoment, readonly string[]> = {
   open: [
     "Welcome, welcome! Pencils up, phones down. I'm watching you.",
@@ -92,7 +98,9 @@ export const HOST_LINES: Record<HostMoment, readonly string[]> = {
   ],
 };
 
-/** The host's line for a moment; `n` (a question number, say) walks the bank. */
+/** The host's line for a moment; `n` (a question number, say) walks the bank.
+ * Any integer (or fraction, truncated) wraps around the bank, negatives
+ * included; a non-finite `n` falls back to the first line. */
 export function hostLine(moment: HostMoment, n: number): string {
   const bank = HOST_LINES[moment];
   const i = ((Math.trunc(n) % bank.length) + bank.length) % bank.length;

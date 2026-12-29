@@ -14,6 +14,13 @@ const MINUTE_MS = 60_000;
 export const BAIL_BASE_COINS = 20;
 export const BAIL_PER_MINUTE_COINS = 10;
 export const GOOD_BEHAVIOR_MS = 30_000;
+/** Minimum wait between yard push-up sets so players cannot spam off a sentence. */
+export const PUSHUP_COOLDOWN_MS = 60_000;
+
+/** Whether the player may do another set of yard push-ups at `now`. */
+export function canDoPushups(lastAt: number | null, now: number): boolean {
+  return lastAt === null || now - lastAt >= PUSHUP_COOLDOWN_MS;
+}
 
 export function sentence(now: number, minutes: number): JailSave {
   return { endsAt: now + minutes * MINUTE_MS };

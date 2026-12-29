@@ -1,6 +1,7 @@
 // Tests for the docs-only change check that lets CI skip the browser suites.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { selectTests } from "../select-tests.ts";
 import { isDocsOnly } from "./docs-only.ts";
 
 test("docs, editor config, legal text and Python scripts are docs-only", () => {
@@ -73,4 +74,25 @@ test("any source, asset or workflow file makes the change code", () => {
 test("an empty change is not docs-only, so the suites still run", () => {
   assert.equal(isDocsOnly([]), false);
   assert.equal(isDocsOnly(["", "  "]), false);
+});
+
+test("scripts the suites or the dev server import are code, not docs-only", () => {
+  for (const f of [
+    "scripts/shard.ts",
+    "scripts/client-specs.ts",
+    "scripts/retry-timeout.ts",
+    "scripts/appearance/appearance-lab-plugin.ts",
+    "scripts/appearance/appearance-writer.ts",
+  ]) {
+    assert.equal(isDocsOnly([f]), false, f);
+    assert.equal(isDocsOnly(["README.md", f]), false, f);
+    assert.equal(
+      selectTests([f], [{ title: "t", files: ["src/a.ts"] }], new Set(), false)
+        .kind,
+      "all",
+      f,
+    );
+  }
+  // other scripts stay skippable
+  assert.equal(isDocsOnly(["scripts/shard.test.ts", "scripts/land.sh"]), true);
 });

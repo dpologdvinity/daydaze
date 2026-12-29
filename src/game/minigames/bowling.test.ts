@@ -102,3 +102,9 @@ test("the scoreboard marks strikes, spares and misses", () => {
   assert.deepEqual(marks(play([...nine, 10, 10, 4])).at(-1), ["X", "X", "4"]);
   assert.deepEqual(marks(play([...nine, 6, 4, 10])).at(-1), ["6", "/", "X"]);
 });
+
+test("a spare after a gutter ball in the tenth is a spare, not a strike", () => {
+  const nine = Array<number>(18).fill(0);
+  assert.deepEqual(marks(play([...nine, 0, 10, 5])).at(-1), ["-", "/", "5"]);
+  assert.deepEqual(marks(play([...nine, 10, 0, 10])).at(-1), ["X", "-", "/"]);
+});

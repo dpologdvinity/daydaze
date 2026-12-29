@@ -901,20 +901,22 @@ export function Traffic({ player, quiet }: { player: Player; quiet: number }) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
 
-    // the bulbs only change with the light phase
-    const ew = signalAt(traffic.time, "ew");
-    const ns = signalAt(traffic.time, "ns");
-    const key = ew + ns;
-    if (key !== phase.current) {
-      phase.current = key;
-      bulbs.forEach((b, i) => {
-        const on = (b.axis === "ew" ? ew : ns) === b.light;
-        signals.setColorAt(
-          i,
-          on ? color.set(LIT[b.light]).multiplyScalar(2.5) : color.set(DARK),
-        );
-      });
-      if (signals.instanceColor) signals.instanceColor.needsUpdate = true;
+    // the bulbs only change with the light phase (skip while hidden)
+    if (signals.visible) {
+      const ew = signalAt(traffic.time, "ew");
+      const ns = signalAt(traffic.time, "ns");
+      const key = ew + ns;
+      if (key !== phase.current) {
+        phase.current = key;
+        bulbs.forEach((b, i) => {
+          const on = (b.axis === "ew" ? ew : ns) === b.light;
+          signals.setColorAt(
+            i,
+            on ? color.set(LIT[b.light]).multiplyScalar(2.5) : color.set(DARK),
+          );
+        });
+        if (signals.instanceColor) signals.instanceColor.needsUpdate = true;
+      }
     }
   }, -1);
 

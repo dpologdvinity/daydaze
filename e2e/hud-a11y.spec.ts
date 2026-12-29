@@ -1,4 +1,19 @@
-// Playwright end-to-end tests for HUD panels, accessibility, focus management, walkthrough and photos.
+// Playwright end-to-end tests for the HUD and its panels: the Graphics and
+// Credits sheets, photos and the photo booth, the sky journal, chat, axe
+// accessibility scans, the first-visit walkthrough, collections, the daily
+// streak and milestone card (focus management), a chunk that fails to load,
+// NPC memory, and the "panel kit" layout checks (tall stations scrolling,
+// phone-width docking, tap-target sizes, nothing past the viewport edge).
+// Client suite spec (e2e/config/playwright.config.ts).
+//
+// Waits are on the canvas's `data-*` attributes (`data-frames` reaching 10,
+// `data-shown`, `data-buzz`, `data-apartment-photos`, ...) and on role
+// locators and `expect` auto-retry, never waitForTimeout. Viewport changes
+// (`page.setViewportSize`) stand in for device sizes: the config default is
+// 1280x800. Layout assertions read bounding boxes; the screenshots written
+// to `test-results/` are for a human to look at and are not compared.
+// Tests tagged `@net` (in their title) belong to the smoke set that
+// scripts/select-tests.ts prefers for broad networking changes.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { piercerBank } from "../src/game/dialogue/piercer.ts";
@@ -21,7 +36,7 @@ import {
 } from "./client-helpers.ts";
 import { recordTestMap } from "./test-map.ts";
 
-// on main, record which files each test loads (scripts/select-tests.ts)
+// on main, record which files each test loads (e2e/test-map.ts), and cap retry timeouts
 recordTestMap(test);
 
 test.beforeEach(async ({ page }) => {
@@ -40,6 +55,8 @@ test("city event popup hides while full-screen panels are open", async ({
   await expect(canvasOf(page)).toHaveAttribute("data-frames", "10", {
     timeout: 150_000,
   });
+  // The popup is plain text, not a dialog: it must disappear behind each
+  // full-screen panel (dressing room, city map, Plate Rush) and return on close.
   // Check visual visibility even when a native modal hides the HUD from the
   // accessibility tree. Its backdrop is translucent.
   const popup = page.getByText("Heist at City Trust", { exact: true });
@@ -390,6 +407,7 @@ test("the newer game panels pass an axe scan once started", async ({
   page,
 }) => {
   test.setTimeout(600_000);
+  // [room, the button that starts that room's game]
   const panels: [string, string][] = [
     ["water-park", "Climb the tower"],
     ["karaoke", "Sing a song"],
@@ -409,7 +427,8 @@ test("a new player gets the walkthrough, and a skip keeps it away", async ({
   browser,
 }) => {
   test.setTimeout(330_000);
-  // a context of its own: no beforeEach seed, a truly fresh save
+  // a context of its own: no beforeEach seed, a truly fresh save, so the
+  // first-visit walkthrough opens
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -428,6 +447,7 @@ test("a new player gets the walkthrough, and a skip keeps it away", async ({
   await context.close();
 });
 
+// 640x360 is a phone held sideways: both buttons must be fully inside it.
 test("the walkthrough keeps Skip and Next on screen on a short landscape phone", async ({
   browser,
 }) => {
@@ -473,6 +493,7 @@ test("the walkthrough names you, dresses you and shows you around", async ({
   await welcome
     .getByRole("textbox", { name: "Your name" })
     .fill("Velvet Kat", { timeout: 150_000 });
+  // Axe-scans just the walkthrough card, at the current step.
   const scan = async () =>
     expect(
       (await new AxeBuilder({ page }).include(".onboarding").analyze())
@@ -585,7 +606,8 @@ test("the streak milestone card keeps focus on its button until it is dismissed"
   page,
 }) => {
   test.setTimeout(300_000);
-  // two days running up to yesterday: opening today makes day 3
+  // two days running up to yesterday: opening today makes day 3 (days are
+  // counted since the epoch in UTC, as the game does)
   const today = Math.floor(Date.now() / 86_400_000);
   await seedSave(page, {
     streak: {
@@ -661,7 +683,11 @@ test("an NPC who knows you greets you as someone back from afar, by name, and re
   expect(errors).toEqual([]);
 });
 
+// The "panel kit" tests below check the shared panel frame (ui/panels): the
+// header stays reachable, controls stay inside the viewport, and close or
+// reload buttons stay tappable at phone sizes.
 test("panel kit: a tall station scrolls within its frame", async ({ page }) => {
+  // short desktop height, so the station is taller than the frame
   await page.setViewportSize({ width: 1280, height: 600 });
   await openPanelRoom(page, "Go to Espresso Lab");
   const station = page.getByRole("region", { name: "Barista station" });
@@ -833,6 +859,7 @@ test("panel kit: an update and a prize keep both controls reachable", async ({
     )
       throw new Error("Update store unavailable");
     // Only the offer is under test; no service worker is registered or applied.
+    // ({ waiting: {} } is the store's "an update is waiting" shape.)
     Reflect.apply(module.update.set, module.update, [{ waiting: {} }]);
     const prizeSource = "/src/client/ui/state/prizeDesk.ts";
     const prize: unknown = await import(/* @vite-ignore */ prizeSource);

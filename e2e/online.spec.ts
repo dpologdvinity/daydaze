@@ -1,10 +1,26 @@
-// Playwright end-to-end tests for multiplayer rooms against a local Worker.
+// Playwright end-to-end tests for multiplayer rooms: two players, each in a
+// browser context of their own (their own cookie, so their own guest), against
+// a local Worker with a throwaway D1 (e2e/config/playwright.online.config.ts,
+// `npm run test:e2e:online`, about 7 minutes). Covers meeting in the Plaza,
+// chat and the strict filter, friends, pair emotes (hug, piggyback), a cook-off
+// invite, a karaoke duet, party travel through doors, car rides and a
+// Speedway race, apartment visits, signup and login, location in the Friends
+// panel (parked, see the fixme), invite links, boxing consent, and the shared
+// photo booth.
+//
+// Two SwiftShader pages share one CPU, so timeouts are minutes, not seconds.
+// Waits are on canvas `data-*` attributes (`data-frames`, `data-spot`,
+// `data-doing` on peer tags, `data-city-car`, `data-race-phase`,
+// `data-walk-in`), role locators and expect timeouts, never waitForTimeout.
+// Not in CLIENT_SPECS and no recordTestMap call: this suite has its own config
+// with a 20 minute timeout that the retry cap (180 s) would break.
+//
+// Naming: `tagOnA` is the peer name tag shown on A's screen (that is, B's tag
+// as A sees it); `tagOnB` is A's tag as seen on B's screen.
 import { dockAction } from "./dock.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-// Two players in one Plaza copy, each in their own browser context (their
-// own cookie, so their own guest).
-// the first-visit walkthrough would cover the HUD; mark it done
+/** Init script: the first-visit walkthrough would cover the HUD, so mark it done. */
 const ONBOARDED = () => {
   const key = "daydaze-save-v1";
   const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
@@ -16,7 +32,10 @@ const ONBOARDED = () => {
     localStorage.setItem(key, JSON.stringify({ ...save, onboarded: true }));
 };
 
-/** A control in the game menu, opening the menu first if it's shut. */
+/**
+ * A control in the game menu, opening the menu first if it's shut. Same as
+ * client-helpers.ts's fromMenu, a local copy (possibly historical: the import would also work).
+ */
 async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
   const toggle = page.getByRole("button", { name: "Menu", exact: true });
   if ((await toggle.getAttribute("aria-expanded", { timeout })) !== "true")
@@ -26,6 +45,12 @@ async function fromMenu(page: Page, name: string | RegExp, timeout = 150_000) {
     .getByRole("button", { name, exact: typeof name === "string" });
 }
 
+/**
+ * Opens a fresh player: a new browser context (so a new guest identity) with
+ * onboarding skipped, joined online to `roomQuery` (default the Plaza; the
+ * least-full copy of the room), with the `?debug=1` room buttons, and waits for
+ * the tenth frame. `time` is an extra `&time=HH:MM` style query suffix.
+ */
 async function player(
   browser: Browser,
   time = "",
@@ -46,7 +71,8 @@ async function player(
 
 // each test opens its own contexts; close them, pass or fail, so their
 // SwiftShader canvases don't keep eating the CPU the next test needs
-// (do not cap retries to 180s: two-player city loads take several minutes on SwiftShader)
+// (retries are deliberately not capped to 180 s: two-player city loads take
+// several minutes on SwiftShader)
 
 test.afterEach(async ({ browser }) => {
   for (const context of browser.contexts()) await context.close();
@@ -61,7 +87,11 @@ function logErrors(a: Page, b: Page) {
     page.on("pageerror", (e) => console.log(`${who} page error:`, e.message));
 }
 
-/** Two players in the Plaza who see each other and are friends. */
+/**
+ * Two players in the Plaza who see each other and are friends (A sends the
+ * request through B's name tag, B accepts). Returns both pages and each
+ * one's view of the other's name tag; both panels are closed again.
+ */
 async function friends(browser: Browser) {
   const a = await player(browser);
   const b = await player(browser);
@@ -455,9 +485,12 @@ test("a guest signs up, logs out and logs back in, keeping their progress", asyn
   );
 });
 
-/** Puts her at a point in the city (dev build: `__dd`), as the dev teleport
+/**
+ * Puts her at a point in the city (dev build: `__dd`), as the dev teleport
  * does; the server then sees her walk in from the sidewalk without a
- * reconnect. */
+ * reconnect. Unlike the helper in client-helpers.ts it neither clears a walk
+ * in flight nor waits for the canvas to report the new position.
+ */
 async function placeInCity(page: Page, [x, z]: readonly [number, number]) {
   await page.waitForFunction(() => Reflect.get(window, "__dd") !== undefined);
   await page.evaluate(
