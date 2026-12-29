@@ -147,6 +147,22 @@ export const CREDITS: readonly {
         usedFor: "Bowling pin impact. Trimmed and encoded to mono Opus.",
       },
       {
+        title: "cloth ribbon rustle",
+        author: "Vrymaa",
+        license: "CC0 1.0",
+        url: "https://freesound.org/people/Vrymaa/sounds/734619/",
+        usedFor:
+          "Quiet fabric rustle when equipping garments, outfits, shoes, swimwear, or jewelry.",
+      },
+      {
+        title: "UI toast notification",
+        author: "Qvantor",
+        license: "CC0 1.0",
+        url: "https://freesound.org/s/878254/",
+        usedFor:
+          "Short confirmation cue when saving a look or outfit in the dressing room.",
+      },
+      {
         title: "ElevenLabs-generated sounds",
         author: "ElevenLabs",
         license: "Per ElevenLabs terms for paid plans",

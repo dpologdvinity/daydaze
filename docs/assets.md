@@ -1319,6 +1319,15 @@ The original courier recordings are archived in `original-assets/freesound/`. Re
 | WaterSplash                  | Ryanz-Official          | CC0 1.0 | https://freesound.org/people/Ryanz-Official/sounds/646568/ | Slide and water game splashes. Trimmed and level-adjusted to mono Opus. |
 | 180916 Water gun squirts.wav | TRP                     | CC0 1.0 | https://freesound.org/people/TRP/sounds/571210/            | Water game jet. Trimmed, filtered, and level-adjusted to mono Opus.     |
 
+### Wardrobe recordings
+
+[Wardrobe save original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/wardrobe) and [city cloth original](https://github.com/dpologdvinity/daydaze/tree/original-assets/audio/city).
+
+| Title                 | Author  | License | URL                                                | Used for                                                                           |
+| --------------------- | ------- | ------- | -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| cloth ribbon rustle   | Vrymaa  | CC0 1.0 | https://freesound.org/people/Vrymaa/sounds/734619/ | Quiet fabric rustle when equipping garments, outfits, shoes, swimwear, or jewelry. |
+| UI toast notification | Qvantor | CC0 1.0 | https://freesound.org/s/878254/                    | Short confirmation cue when saving a look or outfit in the dressing room.          |
+
 ### Street-food recordings
 
 | Title                                       | Author             | License   | URL                                                            | Used for                                                                                                 |
