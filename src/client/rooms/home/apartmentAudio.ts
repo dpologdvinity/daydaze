@@ -66,8 +66,3 @@ const defaultPlayer = createApartmentSoundPlayer();
 export function playApartmentCue(cue: ApartmentCue): boolean {
   return defaultPlayer.play(cue);
 }
-
-/** Clears cooldown state between tests or room resets. */
-export function resetApartmentAudioCooldowns(): void {
-  defaultPlayer.reset();
-}
