@@ -73,6 +73,13 @@ export const VEHICLE_IMPACT_IDS = [
   "vehicle-scrape-alt",
 ] as const;
 
+/** Skatepark rolling loop, wheel spin, and ollie landing recordings. */
+export const SKATE_SOUND_IDS = [
+  "skate-roll",
+  "skate-wheels",
+  "skate-land",
+] as const;
+
 /** City weather storm recordings: rain loop and thunder one-shots. */
 export const STORM_LOOP_ID = "city-rain" as const;
 export const STORM_SOUND_IDS = ["storm-thunder-a", "storm-thunder-b"] as const;
@@ -87,6 +94,7 @@ export type OneShotId =
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof SKATE_SOUND_IDS)[number]
   | (typeof STORM_SOUND_IDS)[number]
   | (typeof VENDING_SOUND_IDS)[number]
   | "horn"
