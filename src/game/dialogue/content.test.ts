@@ -2,7 +2,9 @@
 // lines, known placeholders only, and no banned brands, slurs or drug words.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickLine } from "./pick.ts";
+import { loadDialogue, pickLine, seededRng } from "./pick.ts";
+import { bouncerBank } from "./bouncer.ts";
+import { timeOfDayAt } from "./timeOfDay.ts";
 import { coatCheckBank } from "./coat-check.ts";
 import { LINE_BANKS } from "./index.ts";
 import { pitCrewBank } from "./pit-crew.ts";
@@ -325,4 +327,41 @@ test("Sloane has ten Catwalk runway-theme lines, every one naming the theme", ()
   }
   // she greets with these, so each one has to say which theme it is
   for (const line of lines) assert.ok(line.text.includes("{theme}"), line.text);
+});
+
+test("every time-limited line names a part of the day that some hour maps to", () => {
+  const reachable = new Set<string>();
+  for (let hour = 0; hour < 24; hour++) reachable.add(timeOfDayAt(hour));
+  let timed = 0;
+  for (const [role, bank] of Object.entries(LINE_BANKS))
+    for (const [situation, lines] of Object.entries(bank))
+      for (const line of lines) {
+        if (typeof line === "string" || !line.when?.time) continue;
+        timed += 1;
+        const times = [line.when.time].flat();
+        assert.ok(
+          times.some((t) => reachable.has(t)),
+          `${role}/${situation}: ${line.text}`,
+        );
+      }
+  assert.ok(timed >= 6, `${timed} timed lines`);
+});
+
+test("a time of day in the context lets the bouncer's evening line play", async () => {
+  await loadDialogue();
+  const evening = (bouncerBank.evening ?? []).find(
+    (l) => typeof l !== "string" && l.when?.time,
+  );
+  assert.ok(evening && typeof evening !== "string");
+  const said = new Set<string>();
+  for (let seed = 0; seed < 300; seed++)
+    said.add(
+      pickLine({
+        role: "bouncer",
+        situation: "evening",
+        context: { time: timeOfDayAt(18), name: "Mango" },
+        rng: seededRng(seed),
+      }).text,
+    );
+  assert.ok(said.has(evening.text.replace("{name}", "Mango")));
 });
