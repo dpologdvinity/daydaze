@@ -75,6 +75,7 @@ import {
   type RoomCopy,
 } from "../validation.ts";
 import { friendLists, type FriendRoom } from "../../../src/net/friends.ts";
+import { readCappedText } from "../bodyLimit.ts";
 import {
   DIRECTORY_NAME,
   IDENTITY_HEADER,
@@ -157,19 +158,9 @@ function clientIp(request: Request): string | null {
   return request.headers.get("CF-Connecting-IP");
 }
 
-/** Reads a body up to `limit` UTF-8 bytes; null when larger. */
-async function readText(
-  request: Request,
-  limit: number,
-): Promise<string | null> {
-  if (Number(request.headers.get("Content-Length") ?? 0) > limit) return null;
-  const text = await request.text();
-  return new TextEncoder().encode(text).length <= limit ? text : null;
-}
-
 /** A small JSON body, or null when oversized, missing or malformed. */
 async function readJson(request: Request): Promise<unknown> {
-  const text = await readText(request, MAX_JSON_BYTES);
+  const text = await readCappedText(request, MAX_JSON_BYTES);
   try {
     return JSON.parse(text ?? "null");
   } catch {
@@ -516,7 +507,10 @@ async function handle(
     }
     case "save-put": {
       if (session.isGuest) return error(403, "guest-saves-are-local");
-      const raw = await readText(request, MAX_SAVE_BYTES);
+      // before the body is read and parsed: those are the expensive part
+      const limited = await rateLimited(env, request, "save", "", session.id);
+      if (limited) return limited;
+      const raw = await readCappedText(request, MAX_SAVE_BYTES);
       const save = raw === null ? null : parseSave(raw, session.name);
       // A save is accepted only unrepaired (parseSave) and under this account's name.
       if (!save || save.name !== session.name)

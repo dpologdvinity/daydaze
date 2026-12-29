@@ -12,6 +12,8 @@ import {
   PROGRESS_LIMIT,
   REPORT_ADDRESS_LIMIT,
   REPORT_LIMIT,
+  SAVE_ADDRESS_LIMIT,
+  SAVE_LIMIT,
   SIGNUP_LIMIT,
 } from "./rateLimit.ts";
 
@@ -108,4 +110,16 @@ test("progress writes share a wider budget per address", () => {
   for (let i = 0; i < PROGRESS_ADDRESS_LIMIT.capacity; i++)
     assert.equal(limiter.take("progress", "", 0, "address"), 0);
   assert.ok(limiter.take("progress", "", 0, "address") >= 1);
+});
+
+test("save uploads: a burst per player, then one every four seconds, with a wider address budget", () => {
+  const limiter = createAuthLimiter();
+  for (let i = 0; i < SAVE_LIMIT.capacity; i++)
+    assert.equal(limiter.take("save", "", 0, "player"), 0);
+  const retry = limiter.take("save", "", 0, "player");
+  assert.ok(retry >= 1 && retry <= 4, `${retry}`);
+  assert.equal(limiter.take("save", "", retry * 1000, "player"), 0);
+  for (let i = 0; i < SAVE_ADDRESS_LIMIT.capacity; i++)
+    assert.equal(limiter.take("save", "", 0, "address"), 0);
+  assert.ok(limiter.take("save", "", 0, "address") >= 1);
 });
