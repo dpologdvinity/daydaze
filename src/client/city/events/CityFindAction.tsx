@@ -1,4 +1,5 @@
-// Accessible pickup control for a nearby permanent city discovery.
+// Accessible pickup control for a nearby permanent city find: a dock button
+// shown only while the scene reports one in reach (`cityFindDesk`).
 import { cityFindDesk } from "./cityFindDesk.ts";
 import { DockAction } from "../../ui/hud/ActionDock.tsx";
 
