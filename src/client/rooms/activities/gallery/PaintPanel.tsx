@@ -13,7 +13,7 @@ import {
   CANVAS_SIZE,
   PAINTS,
 } from "../../../../game/minigames/painting.ts";
-import { hang, painting } from "./painting.ts";
+import { hangResult, painting } from "./painting.ts";
 
 /** The easel: paint with the mouse or a finger, then hang it on the open
  * wall. */
@@ -91,10 +91,13 @@ export function PaintPanel(): JSX.Element {
   };
   const keep = () => {
     const data = canvas.current?.toDataURL("image/png");
+    const outcome = data ? hangResult(data) : "invalid";
     setNote(
-      data && hang(data)
+      outcome === "ok"
         ? "Hung on the open wall."
-        : "It wouldn't save: the browser's storage is full.",
+        : outcome === "storage"
+          ? "It wouldn't save: the browser's storage is full."
+          : "It wouldn't save: the painting could not be read.",
     );
   };
   return (
