@@ -167,7 +167,6 @@ export const MODEL_COST: Readonly<
   "water/lambis_shell": { tris: 998, parts: 1 },
   "shops/rubber_duck_toy": { tris: 1286, parts: 1 },
   "shops/boombox": { tris: 2113, parts: 2 },
-  "city-cute/megaphone": { tris: 4000, parts: 1 },
   "city-cute/whale-statue": { tris: 3794, parts: 1 },
   "shops/marble_bust_01": { tris: 1744, parts: 1 },
   "meshy/street/ny-hotdog-cart": { tris: 3780, parts: 2 },

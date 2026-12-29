@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { MODEL_COST } from "../budget.ts";
-import { BUILDINGS } from "../layout.ts";
+import { pointInPolygon } from "../../core/walk.ts";
+import { BUILDINGS, SUBURB_LAWNS } from "../layout.ts";
 import { CREDITS } from "../../core/credits.ts";
 import {
   CUTE_DIR,
@@ -119,4 +120,38 @@ test("no two cute props, of any row, stand within MIN_GAP", () => {
         Math.hypot(all[i].x - all[j].x, all[i].z - all[j].z) >= MIN_GAP,
         `spots ${i} and ${j} overlap`,
       );
+});
+
+test("lawn rows stand on a house lawn, door rows beside a door", () => {
+  const props = cuteProps();
+  CUTE_ROWS.forEach((row, r) => {
+    if (row.lawn) {
+      assert.ok(props[r].spots.length > 0, `${row.file} has lawn spots`);
+      for (const s of props[r].spots)
+        assert.ok(
+          SUBURB_LAWNS.some((l) => pointInPolygon(l.polygon, [s.x, s.z])),
+          `${row.file} at ${s.x},${s.z} is on a lawn`,
+        );
+    }
+    if (row.atDoor) {
+      assert.ok(props[r].spots.length > 0, `${row.file} has door spots`);
+      for (const s of props[r].spots)
+        assert.ok(
+          BUILDINGS.some(
+            (b) =>
+              b.door &&
+              Math.abs(Math.abs(b.door.position[0] - s.x) - 1.4) < 1e-6,
+          ),
+          `${row.file} at ${s.x} is beside a door`,
+        );
+    }
+  });
+});
+
+test("crates and bags only in infill back lots; props needing hands are dropped", () => {
+  for (const row of CUTE_ROWS) {
+    if (/crate|trash-bag/.test(row.file))
+      assert.equal(String(row.only), String(/^infill-/), row.file);
+    assert.notEqual(row.file, "megaphone");
+  }
 });

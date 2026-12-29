@@ -8,8 +8,9 @@
 // the street-prop idiom of meshyStreet.ts (a hash per building picks which
 // fronts get which prop), and meshyStreet.ts lists them with the other
 // STREET_PROPS so the client and the low-tier budget treat them alike.
+import { pointInPolygon } from "../../core/walk.ts";
 import { hash } from "../hash.ts";
-import { BUILDINGS } from "../layout.ts";
+import { BUILDINGS, SUBURB_LAWNS } from "../layout.ts";
 import { facingOf } from "./dressing.ts";
 import type { Prop, Spot } from "./meshyStreet.ts";
 
@@ -27,6 +28,12 @@ export type CuteRow = {
   hoods: readonly string[];
   /** Narrows the hoods to buildings whose id matches (a bistro, a gate, a yard). */
   only?: RegExp;
+  /** Stand on a suburban front lawn (SUBURB_LAWNS), never on sidewalk paving. */
+  lawn?: boolean;
+  /** Stand beside the building's door (needs one; buildings without it get none). */
+  atDoor?: boolean;
+  /** Meters out from the wall (default 0.6 to 1.1); lawn ornaments go deeper. */
+  depth?: readonly [number, number];
   /** Chance per eligible building that it stands there (0..1). */
   odds: number;
   /**
@@ -46,41 +53,48 @@ export const CUTE_TAGS: readonly CuteRow["tag"][] = ["ambient", "findable"];
  * (frames, vases, clocks, TVs, registers, katana stands, pillows) are not here.
  */
 export const CUTE_ROWS: readonly CuteRow[] = [
-  // suburban front yards and Uptown gardens
+  // front-yard ornaments: only on the lawns of Suburbia's houses
   {
     file: "garden_gnome",
     dir: "/models/shops",
     height: 0.6,
     hoods: ["suburbia"],
     only: /^suburb-/,
-    odds: 0.4,
+    lawn: true,
+    depth: [2, 5],
+    odds: 0.5,
     tag: "findable",
+  },
+  {
+    file: "cat-statue",
+    height: 0.28,
+    hoods: ["suburbia"],
+    only: /^suburb-/,
+    lawn: true,
+    depth: [1.5, 4],
+    odds: 0.8,
+    tag: "findable",
+  },
+  // clay pots by the front steps of a house, or beside a shop door in Uptown
+  {
+    file: "planter_pot_clay",
+    dir: "/models/shops",
+    height: 0.22,
+    hoods: ["suburbia"],
+    only: /^suburb-/,
+    lawn: true,
+    odds: 0.5,
+    tag: "ambient",
   },
   {
     file: "planter_pot_clay",
     dir: "/models/shops",
     height: 0.22,
-    hoods: ["suburbia", "uptown"],
-    only: /^(suburb-|florist|patisserie|bookshop|uptown-)/,
-    odds: 0.4,
-    tag: "ambient",
-  },
-  {
-    file: "planter_box_03",
-    dir: "/models/nightlife",
-    height: 0.85,
     hoods: ["uptown"],
-    only: /^(florist|patisserie|uptown-)/,
-    odds: 0.5,
+    only: /^(florist|patisserie|bookshop)$/,
+    atDoor: true,
+    odds: 1,
     tag: "ambient",
-  },
-  {
-    file: "cat-statue",
-    height: 0.28,
-    hoods: ["suburbia", "chinatown-koreatown"],
-    only: /^(suburb-|asia-)/,
-    odds: 0.15,
-    tag: "findable",
   },
   // wine barrel by the Uptown wine bar and the late-night bars
   {
@@ -92,12 +106,12 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     odds: 1,
     tag: "ambient",
   },
-  // back-alley dressing: crates, bags and spray cans behind the infill rows and the Arts District
+  // back-alley dressing: crates and bags in the infill rows' back lots, spray cans by Arts District walls
   {
     file: "plastic-crate-01",
     height: 0.27,
     hoods: ["arts-district", "nightlife-row", "little-manila"],
-    only: /^(arts-|infill-)/,
+    only: /^infill-/,
     odds: 0.08,
     tag: "ambient",
   },
@@ -106,7 +120,7 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     dir: "/models/shops",
     height: 0.25,
     hoods: ["arts-district", "downtown", "chinatown-koreatown"],
-    only: /^(arts-|infill-)/,
+    only: /^infill-/,
     odds: 0.08,
     tag: "ambient",
   },
@@ -114,7 +128,7 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     file: "plastic-crate-03",
     height: 0.265,
     hoods: ["arts-district", "little-manila", "nightlife-row"],
-    only: /^(arts-|infill-)/,
+    only: /^infill-/,
     odds: 0.08,
     tag: "ambient",
   },
@@ -185,14 +199,6 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     odds: 0.05,
     tag: "ambient",
   },
-  {
-    file: "megaphone",
-    height: 0.3,
-    hoods: ["fairground", "downtown"],
-    only: /^(carnival-gate|stadium-gate|city-precinct)$/,
-    odds: 1,
-    tag: "findable",
-  },
   // statues and busts at plazas, galleries, museums and the aquarium
   {
     file: "whale-statue",
@@ -206,8 +212,9 @@ export const CUTE_ROWS: readonly CuteRow[] = [
     file: "marble_bust_01",
     dir: "/models/shops",
     height: 0.52,
-    hoods: ["beachside", "little-manila", "uptown", "arts-district"],
-    only: /^(galleria|museum|bookshop|arts-(3|9|13))$/,
+    hoods: ["beachside", "little-manila", "uptown"],
+    only: /^(galleria|museum|bookshop)$/,
+    atDoor: true,
     odds: 1,
     tag: "findable",
   },
@@ -229,12 +236,25 @@ export function cuteProps(rows: readonly CuteRow[] = CUTE_ROWS): Prop[] {
       const { front: f, yaw } = facingOf(b);
       // same safe-front rule as the curb bags: only fronts facing the +z street
       if (yaw !== 0 || f.w < 6) return;
-      const spot: Spot = {
-        x: f.cx + f.w * (hash(i, 70 + r) - 0.5) * 0.9,
-        y: 0,
-        z: f.faceZ + f.out1 * (0.6 + hash(i, 90 + r) * 0.5),
-        yaw: hash(i, 110 + r) * Math.PI * 2,
-      };
+      const [d0, d1] = row.depth ?? [0.6, 1.1];
+      const z = f.faceZ + f.out1 * (d0 + hash(i, 90 + r) * (d1 - d0));
+      let x = f.cx + f.w * (hash(i, 70 + r) - 0.5) * 0.9;
+      if (row.atDoor) {
+        // beside the door, never in front of it (the doorway stays clear)
+        if (!b.door) return;
+        x = b.door.position[0] + (hash(i, 70 + r) < 0.5 ? -1.4 : 1.4);
+      }
+      // a lawn row needs a house: a lawn holds a point just in front of its wall
+      if (
+        row.lawn &&
+        !(
+          SUBURB_LAWNS.some((l) =>
+            pointInPolygon(l.polygon, [f.cx, f.faceZ + f.out1]),
+          ) && SUBURB_LAWNS.some((l) => pointInPolygon(l.polygon, [x, z]))
+        )
+      )
+        return;
+      const spot: Spot = { x, y: 0, z, yaw: hash(i, 110 + r) * Math.PI * 2 };
       // a shell inside a treasure chest is no find: keep props apart
       if (taken.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < MIN_GAP))
         return;

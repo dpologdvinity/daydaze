@@ -1078,14 +1078,6 @@ export const CREDITS: readonly {
           "The whale statue at the galleria, splash gate and aquarium, simplified to about 3,794 triangles (`public/models/city-cute/whale-statue.glb`, src/game/city/street/cuteProps.ts).",
       },
       {
-        title: "Megaphone 01",
-        author: "Ethan Simon-Law",
-        license: "CC0 1.0",
-        url: "https://polyhaven.com/a/Megaphone_01",
-        usedFor:
-          "Megaphones at the carnival gate, stadium gate and precinct, simplified to about 4,000 triangles (`public/models/city-cute/megaphone.glb`, src/game/city/street/cuteProps.ts).",
-      },
-      {
         title: "toast bread",
         author: "timmy",
         license: "CC-BY 4.0",
