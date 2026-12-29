@@ -44,34 +44,31 @@ STYLES = {
 WANTED = (".mhclo", ".obj", ".png")
 # The packs are scaled for MakeHuman's realistic eyes; on our stylized doll
 # they read as stubble, so each strand is rebuilt at doll scale (scale_strands).
-LENGTHEN = 1.4  # along the strand, from its root
-WIDEN = 2.4  # cross-section at the root, tapering to 1x at the tip
-CURL = 0.28  # tip lift (fraction of length) up and outward, quadratic in t
-# styles that get a second, jittered copy of every strand (denser than the
-# painted card); natural and wispy keep the source count
+ROOT_WIDTH = 1.3  # the pack's cross-section at a strand's root...
+TIP_WIDTH = 0.2  # ...tapering to nearly a point
+WOMEN_STRETCH = 1.2  # strand length over the pack's
+MEN_STRETCH = 1.0
+# length along the lid, inner corner to outer corner (0 to 1): short at the
+# inner corner, full over the outer third, a little shorter at the very end
+LENGTH_AT = (0.0, 0.67, 0.9, 1.0)
+LENGTH_PROFILE = (0.75, 1.0, 1.0, 0.9)
+LENGTH_JITTER = 0.2  # +-, per strand
+CLUMP = 0.3  # share of the way each tip moves to its clump's mean tip
+# styles that get a second, jittered copy of every strand; natural and wispy
+# keep the source count
 DOUBLED = {"mh-thick"}
-# long and dramatic fused into a solid block at full width and ran past the
-# eye corner: they are thinner, feathered in length and angle, and stop at
-# the outer corner (tapering over the last few strands)
-# (none ship now: long and dramatic are parked in follow-up #1678)
-SOFT: set[str] = set()
-SOFT_WIDEN = 1.5
-SOFT_LENGTH_JITTER = 0.25  # +-, per strand
-SOFT_TILT = math.radians(4)  # +-, per strand
-CORNER_CULL = 0.001  # m past the outer corner a root may sit
-CORNER_FADE = 0.004  # m from the corner over which length falls to 60%
-CORNER_REACH = 0.0015  # m a tip may reach past the corner (tanh-limited)
-# Each strand's root is snapped onto the upper lid edge (the lash line the
-# painted card uses) and sunk a little into the lid, so no skin shows under it
+# Each strand's root sits on the lid margin (where the lid skin meets the
+# eyeball, found by ray casts in lid_margin), sunk a little into the lid
 ROOT_IN = 0.0004  # m toward the eye's center
-ROOT_DOWN = 0.0003  # m down
-# the pack's strands lie nearly flat; rooted on the lid edge they would cross
-# the eyeball, so each is swung up about its root, toward the brow
-LIFT = math.radians(24)
-# per-style overrides: natural is shorter, swings up less and curls its tips
-# out along the lid, so its top edge is feathered rather than a comb
-TUNE = {"mh-natural": {"stretch": 1.15, "lift": math.radians(12), "curl_out": 0.9, "curl_up": 0.45}}
-SECOND_COPY_KEEP = 0.5  # share of a soft style's second copy that is kept
+# in a front view no strand point may hang lower than this under the margin
+BELOW_MARGIN = 0.0003  # m
+# strands this far inward of the eye's center are dropped: the lid margin
+# there turns down into the tear duct and short corner strands only read as
+# specks across the eye
+INNER_CULL = 0.0100  # m
+INNER_LOW = 0.0022  # m: or where the margin there sits this far below the eye's center
+FAN_X = 0.18  # outward drift of a tip, as a share of the strand's length
+FAN_SPAN = 0.012  # m from the eye's center at which the drift is full
 
 
 def ensure_assets():
@@ -189,27 +186,94 @@ def strand_pieces(faces, count):
     return [np.array(g) for g in groups.values() if len(g) > 1]
 
 
-def reshape(points, root, axis, length, outward, stretch=LENGTHEN, widen=WIDEN, curl=(0.4, 1.0)):
-    """One strand's points lengthened, widened toward the root and curled."""
-    rel = points - root
-    t = rel @ axis / length
-    lateral = rel - np.outer(t * length, axis)
-    width = 1 + (widen - 1) * (1 - np.clip(t, 0, 1))
-    out = root + np.outer(t * length * stretch, axis) + lateral * width[:, None]
-    # bend the tip up and outward around the lid axis
-    lift = np.array([outward * curl[0], 0.0, curl[1]])
-    lift /= np.linalg.norm(lift)
-    return out + np.outer(CURL * length * np.clip(t, 0, 1.2) ** 2, lift)
+def margin_profile(skin, eye, radius, outward):
+    """The lid margin's z along an eye, as (x distances outward from the eye's
+    center, z): every 0.25 mm wherever the eyeball shows. Beyond its ends the
+    limit is held at the end value (see margin_limit)."""
+    xs, zs = [], []
+    for d in np.arange(-0.013, 0.019, 0.00025):
+        m = lid_margin(skin, eye, radius, eye[0] + outward * d)
+        if m is not None:
+            xs.append(d)
+            zs.append(m[1])
+    return np.array(xs), np.array(zs)
 
 
-def scale_strands(ob, ctx, double, soft=False, style=None):
-    """Rebuilds the strands at doll scale: longer, fatter at the root, curled,
-    and (for `double`) with a second copy jittered along the lid and in angle.
-    The shape keys go through the same reshape, so the strands still follow
-    the face sliders."""
-    tune = TUNE.get(style, {})
-    lift_angle = tune.get("lift", LIFT)
-    curl = (tune.get("curl_out", 0.4), tune.get("curl_up", 1.0))
+def margin_limit(profile, outward, eye, x):
+    """Lowest z a strand point at world x may have: the margin there less 0.3 mm."""
+    xs, zs = profile
+    return float(np.interp(outward * (x - eye[0]), xs, zs)) - BELOW_MARGIN
+
+
+def strand_points(p, spec):
+    """A pack strand's points `p` (any shape key's copy of the base mesh) mapped
+    onto this strand's new curve: a quadratic Bezier that leaves the lid margin
+    along the eyeball normal, then bends up and outward. The pack's own
+    cross-section is kept, scaled 1.3x at the root down to 0.2x at the tip."""
+    root, axis, length = spec["root0"], spec["axis0"], spec["length0"]
+    rel = p - root
+    t = np.clip(rel @ axis / length, 0.0, 1.0)
+    lateral = rel - np.outer(rel @ axis, axis)
+    # the pack axis's own side/binormal basis, right-handed with the axis
+    s0 = np.cross(axis, [0.0, 0.0, 1.0])
+    s0 /= np.linalg.norm(s0)
+    b0 = np.cross(axis, s0)
+    la, lb = lateral @ s0, lateral @ b0
+    p0, p1, p2 = spec["p0"], spec["p1"], spec["p2"]
+    u = t[:, None]
+    centre = (1 - u) ** 2 * p0 + 2 * u * (1 - u) * p1 + u**2 * p2 + u**2 * spec["pull"]
+    tangent = 2 * (1 - u) * (p1 - p0) + 2 * u * (p2 - p1) + 2 * u * spec["pull"]
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    side = np.cross(tangent, [0.0, 0.0, 1.0])
+    side /= np.linalg.norm(side, axis=1)[:, None]
+    normal = np.cross(tangent, side)
+    width = ROOT_WIDTH + (TIP_WIDTH - ROOT_WIDTH) * t
+    out = centre + width[:, None] * (la[:, None] * side + lb[:, None] * normal)
+    if spec["slide"] is not None:
+        # a thick style's second copy: a few degrees about a lid-parallel
+        # axis through the root, and a slide along the lid
+        ang = math.radians(6) * spec["slide"][0]
+        q = out - p0
+        out = p0 + q * math.cos(ang) + np.cross([0.0, 1.0, 0.0], q) * math.sin(ang)
+        out = out + np.array([spec["outward"] * 0.0004 * spec["slide"][1], 0.0, 0.0])
+    return out
+
+
+def make_spec(root0, axis0, length0, target, eye, outward, size, rise, fan, slide):
+    """One strand's curve: it leaves `target` (a point on the lid margin) along
+    the eyeball's outward normal there, raised by `rise` radians about the lid
+    tangent, and ends 0.6 of its length above and 0.4 forward of the root."""
+    normal = (target - eye) / np.linalg.norm(target - eye)
+    side = np.cross(normal, [0.0, 0.0, 1.0])
+    side /= max(np.linalg.norm(side), 1e-9)
+    start = normal * math.cos(rise) + np.cross(side, normal) * math.sin(rise)
+    flat = np.array([normal[0], normal[1], 0.0])
+    flat /= max(np.linalg.norm(flat), 1e-9)
+    tip = target + size * (0.4 * flat + 0.6 * np.array([0.0, 0.0, 1.0]) + np.array([outward * FAN_X * fan, 0.0, 0.0]))
+    return {
+        "root0": root0, "axis0": axis0, "length0": length0, "outward": outward,
+        "p0": target, "p1": target + 0.45 * size * start, "p2": tip,
+        "pull": np.zeros(3), "slide": slide,
+    }
+
+
+def violation(pts, spec, profile, eye):
+    """How far (m) the lowest offender sits under the front-view margin limit; <= 0 passes."""
+    out = spec["outward"]
+    limit = np.array([margin_limit(profile, out, eye, x) for x in pts[:, 0]])
+    return float((limit - pts[:, 2]).max())
+
+
+def scale_strands(ob, ctx, double, style=None):
+    """Rebuilds the strands as fine lashes that hug the eye. Each strand keeps
+    the pack's cross-section but follows a new curve from the lid margin (see
+    make_spec): shortest at the inner corner, longest over the outer third,
+    with per-strand length jitter, tips pulled together in clusters of 3 to 5,
+    and (for `double`) a second jittered copy. In a front view no strand point
+    may sit more than BELOW_MARGIN under the lid margin at its x (it would
+    cover the iris): offenders are raised, then shortened, and the build fails
+    if one still does. The shape keys go through the same mapping."""
+    male = ctx.SUFFIX == "-m"
     me = ob.data
     base = np.array([v.co[:] for v in me.vertices])
     keys = {}
@@ -222,99 +286,116 @@ def scale_strands(ob, ctx, double, soft=False, style=None):
     for f in faces:
         by_first.setdefault(f[0], []).append(f)
     rng = np.random.default_rng(7)
-    # a separate stream, so the other styles' jitter stays as it was
-    soft_rng = np.random.default_rng(11)
-    # each eye's outer corner (the lid line runs inner to outer), as distance
-    # along the outward x axis
-    corners = []
-    lids = []
-    for side in ("l", "r"):
-        line = np.asarray(ctx.lid_line(f"helper-{side}-eyelashes-2", True))
-        corners.append(abs(line[-1][0]))
-        # a dense polyline, so the nearest sample is the nearest lid point
-        arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
-        along = np.linspace(0, arc[-1], 400)
-        lids.append(np.stack([np.interp(along, arc, line[:, i]) for i in range(3)], axis=1))
+    # each eye's lid line (inner to outer), as a dense polyline, and the span
+    # of its outward distance from the eye's center
+    lids, spans, profiles = [], [], []
     skin = BVHTree.FromPolygons(
         [tuple(v) for v in ctx.PB], [tuple(f) for f in ctx.FACES["body"]]
     )
+    for i, side in enumerate(("l", "r")):
+        line = np.asarray(ctx.lid_line(f"helper-{side}-eyelashes-2", True))
+        arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        along = np.linspace(0, arc[-1], 400)
+        lids.append(np.stack([np.interp(along, arc, line[:, k]) for k in range(3)], axis=1))
+        outward = 1.0 if centers[i][0] > 0 else -1.0
+        spans.append((outward * (line[0][0] - centers[i][0]), outward * (line[-1][0] - centers[i][0])))
+        radius = ctx.EYE["lEye" if i == 0 else "rEye"][1]
+        profiles.append(margin_profile(skin, centers[i], radius, outward))
+    stretch = MEN_STRETCH if male else WOMEN_STRETCH
+    strands = []  # (eye index, spec list) in the pack's order
+    dropped = 0
+    for n, piece in enumerate(strand_pieces(faces, len(base))):
+        pts = base[piece]
+        i = int(np.argmin(np.abs(centers[:, 0] - pts[:, 0].mean())))
+        eye = centers[i]
+        outward = 1.0 if eye[0] > 0 else -1.0
+        dist = np.linalg.norm(pts - eye, axis=1)
+        root0, tip0 = pts[dist.argmin()], pts[dist.argmax()]
+        length0 = max(np.linalg.norm(tip0 - root0), 1e-6)
+        axis0 = (tip0 - root0) / length0
+        # the root's place on the lid, matched by x (nearest-point matching
+        # left a bare gap over the apex where the pack's roots sit off the line)
+        lid = lids[i]
+        x_root = lid[np.abs(lid[:, 0] - root0[0]).argmin()][0]
+        sphere_r = ctx.EYE["lEye" if i == 0 else "rEye"][1]
+        margin = lid_margin(skin, eye, sphere_r, x_root)
+        # past the outer corner no eyeball shows: slide back along the lid to
+        # the last x that has a margin, so outer strands tuft at the corner
+        for _ in range(16):
+            if margin is not None or outward * (x_root - eye[0]) < 0:
+                break
+            x_root -= outward * 0.0003
+            margin = lid_margin(skin, eye, sphere_r, x_root)
+        d = outward * (x_root - eye[0])
+        # the inner corner turns down into the tear duct: a strand there would
+        # hang across the eye (and the men's low corner strands read as specks)
+        if margin is None or (d < 0 and (d < -INNER_CULL or margin[1] - eye[2] < -INNER_LOW)):
+            dropped += 1
+            continue
+        if male and n % 4 == 3:
+            continue  # men: every fourth strand goes, a lighter fringe
+        target0 = np.array([x_root, margin[0] + ROOT_IN, margin[1]])
+        inner, outer = spans[i]
+        u = float(np.clip((d - inner) / (outer - inner), 0.0, 1.0))
+        profile = np.interp(u, LENGTH_AT, LENGTH_PROFILE)
+        fan = float(np.clip(d / FAN_SPAN, -0.5, 1.0))
+        copies = [None, rng.uniform(-1, 1, 3)] if double else [None]
+        specs = []
+        for slide in copies:
+            size = length0 * stretch * profile * (1 + LENGTH_JITTER * rng.uniform(-1, 1))
+            rise = 0.0
+            target = target0
+            spec = make_spec(root0, axis0, length0, target, eye, outward, size, rise, fan, slide)
+            # raise, then shorten, until nothing hangs below the margin
+            for step in range(80):
+                if violation(strand_points(pts, spec), spec, profiles[i], eye) <= 0:
+                    break
+                if step < 20:
+                    rise += math.radians(3)
+                else:
+                    # still low (a steep corner): sink the root further into
+                    # the lid and shorten
+                    target = target + np.array([0.0, 0.0, 0.0001])
+                    size *= 0.97
+                spec = make_spec(root0, axis0, length0, target, eye, outward, size, rise, fan, slide)
+            else:
+                raise RuntimeError(f"lash strand {n} still hangs below the lid margin by {1000 * violation(strand_points(pts, spec), spec, profiles[i], eye):.2f} mm (d {1000 * d:.1f} mm, size {1000 * size:.1f}, rise {math.degrees(rise):.0f})")
+            spec.update(piece=piece, eye=i, size=size, rise=rise, fan=fan)
+            specs.append(spec)
+        strands.append((i, x_root, specs))
+    # clumps: neighbours along each lid in groups of 3 to 5 pull their tips
+    # 30% toward the group's mean tip
+    cluster_rng = np.random.default_rng(23)
+    for i in (0, 1):
+        row = sorted((s for s in strands if s[0] == i), key=lambda s: s[1])
+        at = 0
+        while at < len(row):
+            group = row[at : at + int(cluster_rng.integers(3, 6))]
+            at += len(group)
+            mean = np.mean([s[2][0]["p2"] for s in group], axis=0)
+            for _, _, specs in group:
+                for spec in specs:
+                    pull = CLUMP * (mean - spec["p2"])
+                    pts = base[spec["piece"]]
+                    for scale in (1.0, 0.5, 0.0):
+                        spec["pull"] = pull * scale
+                        if violation(strand_points(pts, spec), spec, profiles[i], centers[i]) <= 0:
+                            break
     out_v, out_f = [], []
     out_k = {k: [] for k in keys}
-    for piece in strand_pieces(faces, len(base)):
-        pts = base[piece]
-        eye = centers[np.argmin(np.abs(centers[:, 0] - pts[:, 0].mean()))]
-        dist = np.linalg.norm(pts - eye, axis=1)
-        root, tip = pts[dist.argmin()], pts[dist.argmax()]
-        length = max(np.linalg.norm(tip - root), 1e-6)
-        axis = (tip - root) / length
-        outward = 1.0 if eye[0] > 0 else -1.0
-        # where this strand's root belongs: on its eye's upper lid edge
-        lid = lids[0 if eye[0] > 0 else 1]
-        edge = lid[np.linalg.norm(lid - root, axis=1).argmin()]
-        radial = (edge - eye) / np.linalg.norm(edge - eye)
-        snap = edge - radial * ROOT_IN - np.array([0.0, 0.0, ROOT_DOWN]) - root
-        eye_index = 0 if eye[0] > 0 else 1
-        margin = lid_margin(skin, eye, ctx.EYE["lEye" if eye_index == 0 else "rEye"][1], edge[0])
-        if margin is not None:
-            # the true lid margin, sunk a hair into the lid
-            snap = np.array([edge[0], margin[0] + ROOT_IN, margin[1] - ROOT_DOWN]) - root
-        stretch, widen, tilt = tune.get("stretch", LENGTHEN), WIDEN, None
-        if soft:
-            corner = corners[0 if eye[0] > 0 else 1]
-            dist = corner - abs(root[0])
-            if dist < -CORNER_CULL:
-                continue
-            fade = 0.6 + 0.4 * min(max(dist, 0.0) / CORNER_FADE, 1.0)
-            widen = SOFT_WIDEN
-        copies = [None, rng.uniform(-1, 1, 3)] if double else [None]
-        for jitter in copies:
-            if soft and jitter is not None and soft_rng.uniform() > SECOND_COPY_KEEP:
-                continue
-            if soft:
-                stretch = LENGTHEN * fade * (1 + SOFT_LENGTH_JITTER * soft_rng.uniform(-1, 1))
-                tilt = soft_rng.normal(size=3)
-                tilt = tilt / np.linalg.norm(tilt) * SOFT_TILT * soft_rng.uniform(-1, 1)
-
-            def shape(p, jitter=jitter, stretch=stretch, tilt=tilt):
-                q = reshape(p, root, axis, length, outward, stretch, widen, curl)
-                if tilt is not None:
-                    # a few degrees about a random axis through the root
-                    ang = np.linalg.norm(tilt)
-                    k = tilt / max(ang, 1e-9)
-                    rel = q - root
-                    q = root + rel * math.cos(ang) + np.cross(k, rel) * math.sin(ang) + np.outer(rel @ k, k) * (1 - math.cos(ang))
-                if jitter is None:
-                    return q
-                # a few degrees about a lid-parallel axis, and a slide along it
-                ang = math.radians(6) * jitter[0]
-                spin = np.array([0.0, 1.0, 0.0])
-                rel = q - root
-                q = root + rel * math.cos(ang) + np.cross(spin, rel) * math.sin(ang)
-                return q + np.array([outward * 0.0004 * jitter[1], 0.0, 0.0])
-
-            # a strand that would reach past the corner is shortened (kept
-            # straight, so it tapers instead of piling up at a flat edge)
-            shrink = 1.0
-            if soft:
-                reach = (outward * shape(pts)[:, 0]).max() - outward * root[0]
-                room = corner + CORNER_REACH - outward * root[0]
-                shrink = min(1.0, max(room, 0.0) / max(reach, 1e-9))
-
-            # the axis that swings the strand toward straight up
-            swing = np.cross(axis, [0.0, 0.0, 1.0])
-            swing = swing / max(np.linalg.norm(swing), 1e-9)
-
-            def place(p, shape=shape, shrink=shrink, swing=swing):
-                q = shape(p)
-                rel = q - root
-                q = root + rel * math.cos(lift_angle) + np.cross(swing, rel) * math.sin(lift_angle) + np.outer(rel @ swing, swing) * (1 - math.cos(lift_angle))
-                return root + (q - root) * shrink + snap
-
-            index = {v: len(out_v) + i for i, v in enumerate(piece)}
-            out_v.extend(place(pts))
+    for i, _, specs in strands:
+        for spec in specs:
+            piece = spec["piece"]
+            index = {v: len(out_v) + j for j, v in enumerate(piece)}
+            pts = strand_points(base[piece], spec)
+            # the hard rule, checked on the final geometry
+            if violation(pts, spec, profiles[i], centers[i]) > 0:
+                raise RuntimeError("lash strand hangs below the lid margin")
+            out_v.extend(pts)
             for k in keys:
-                out_k[k].extend(place(keys[k][piece]))
+                out_k[k].extend(strand_points(keys[k][piece], spec))
             out_f.extend(tuple(index[v] for v in f) for v in piece for f in by_first.get(v, []))
+    print(f"strands dropped at the inner corner: {dropped}; kept {len(out_v)} points", flush=True)
     mesh = bpy.data.meshes.new(me.name)
     mesh.from_pydata([tuple(v) for v in out_v], [], out_f)
     for p in mesh.polygons:
@@ -340,7 +421,7 @@ def build(ctx):
         )
         if folder.startswith("mindfront"):
             drop_lower(ob, ctx)
-            scale_strands(ob, ctx, style in DOUBLED, style in SOFT, style)
+            scale_strands(ob, ctx, style in DOUBLED, style)
         for group in list(ob.vertex_groups):
             ob.vertex_groups.remove(group)
         head = ob.vertex_groups.new(name=ctx.HEAD)

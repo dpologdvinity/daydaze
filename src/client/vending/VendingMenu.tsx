@@ -3,7 +3,11 @@
 // A bought drink takes the edge off a buzz and drops with a clunk.
 
 import { useEffect, useRef, useState, type JSX } from "react";
-import { playCanDrop } from "../../audio/worldSounds.ts";
+import {
+  cancelVendingSounds,
+  playVendingCue,
+  playVendingPurchase,
+} from "../../audio/vendingSounds.ts";
 import { DRINKS, buyDrink } from "../../game/economy/vending.ts";
 import { consumeFood } from "../food/store.ts";
 import { Panel } from "../ui/kit/index.ts";
@@ -24,7 +28,11 @@ export function VendingMenu({
     pending.current = false;
   }, [coins]);
   useEffect(() => {
-    if (!near) setReceipt("");
+    if (!near) {
+      setReceipt("");
+      cancelVendingSounds();
+    }
+    return () => cancelVendingSounds();
   }, [near]);
   if (!near) return null;
   return (
@@ -43,16 +51,23 @@ export function VendingMenu({
           <button
             key={d.id}
             type="button"
-            disabled={coins < d.price}
+            aria-disabled={coins < d.price}
             onClick={() => {
-              if (pending.current || buyDrink(coins, d.id) === null) return;
+              playVendingCue("button");
+              if (pending.current) return;
+              if (buyDrink(coins, d.id) === null) {
+                playVendingCue("error");
+                setReceipt("Not enough coins");
+                return;
+              }
               pending.current = true;
               if (onSpend(d.price)) {
                 consumeFood("drink");
-                playCanDrop();
+                playVendingPurchase();
                 setReceipt(`${d.name} dropped`);
               } else {
                 pending.current = false;
+                playVendingCue("error");
                 setReceipt("Not enough coins");
               }
             }}

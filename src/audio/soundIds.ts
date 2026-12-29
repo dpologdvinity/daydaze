@@ -31,6 +31,23 @@ export const ROOM_DOOR_SOUND_IDS = [
 ] as const;
 export const CAR_DOOR_SOUND_IDS = ["car-door-open", "car-door-close"] as const;
 
+/** Vending machine interaction recordings (public/audio/<id>.ogg). */
+export const VENDING_SOUND_IDS = [
+  "vending-button",
+  "vending-payment",
+  "vending-dispense",
+  "vending-error",
+] as const;
+
+/** Apartment furnishing and appliance one-shots, preloaded inside the flat. */
+export const APARTMENT_SOUND_IDS = [
+  "apartment-place",
+  "apartment-move",
+  "apartment-switch",
+  "apartment-fridge",
+  "apartment-oven",
+] as const;
+
 /** New city transit recordings. Loop files load only within audible range. */
 export const TRANSIT_SOUND_IDS = [
   "transit-door-open",
@@ -61,10 +78,12 @@ export type OneShotId =
   | FootstepId
   | (typeof ROOM_DOOR_SOUND_IDS)[number]
   | (typeof CAR_DOOR_SOUND_IDS)[number]
+  | (typeof APARTMENT_SOUND_IDS)[number]
   | (typeof WEED_SOUND_IDS)[number]
   | (typeof COURIER_SOUND_IDS)[number]
   | (typeof TRANSIT_SOUND_IDS)[number]
   | (typeof VEHICLE_IMPACT_IDS)[number]
+  | (typeof VENDING_SOUND_IDS)[number]
   | "horn"
   | "coin"
   | "shop-checkout"
@@ -74,6 +93,8 @@ export type OneShotId =
   | "booth-shutter"
   | "bowling-roll"
   | "bowling-pins"
+  | "wardrobe-equip"
+  | "wardrobe-save"
   | "elephant"
   | "lion"
   | "flamingos"
