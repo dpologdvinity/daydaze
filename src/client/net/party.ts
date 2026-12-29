@@ -76,6 +76,8 @@ async function onInvite(from: string) {
   await refreshFriends();
   // re-read after the await: another party or mute may have started in flight
   const after = party.get();
+  // already joined this sender's party while refreshing: do not send leave
+  if (after.leader === from) return;
   if (
     peerCard.get().mutes.includes(from) ||
     after.leader !== null ||
