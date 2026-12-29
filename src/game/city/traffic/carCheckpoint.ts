@@ -15,7 +15,10 @@ const MIN_TURN = 0.15;
 const MIN_DELTA = 0.02;
 
 /** Whether `next` should be persisted as a driving checkpoint given the last
- * saved snapshot and milliseconds elapsed since it was written. */
+ * saved snapshot and milliseconds elapsed since it was written. Never for a
+ * non-finite pose; always when nothing was saved yet; otherwise only after
+ * CHECKPOINT_INTERVAL_MS and a meaningful change (moved, turned, or fuel or
+ * damage shifted; missing fuel counts as full and missing damage as none). */
 export function shouldSaveCarCheckpoint(
   last: ParkedCar | null,
   next: ParkedCar,
@@ -45,8 +48,10 @@ export function shouldSaveCarCheckpoint(
   );
 }
 
-/** A safe walking spawn beside `car` when resuming a saved courier run,
- * falling back to `fallback` if the saved car state is invalid. */
+/** A safe walking spawn beside `car` when resuming a saved courier run: the
+ * point where you step out (about 2.2 m off its left side, see exitPoint)
+ * clamped into the walkable `area`, facing the car's heading. Falls back to
+ * `fallback` if the saved car state is missing or non-finite. */
 export function courierResumeSpawn(
   car: ParkedCar | null | undefined,
   area: WalkArea,

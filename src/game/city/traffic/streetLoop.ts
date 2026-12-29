@@ -1,22 +1,27 @@
 // Shared arc-length street loops: rounded corners, fixed dwell, pooled poses.
 // Used by transit.ts (the bus) and any other vehicle that cycles between
-// fixed stops on the street grid; a pure function of time.
+// fixed stops on the street grid; a pure function of time. World coordinates
+// are meters, x east and z south.
 import type { Vec2 } from "../../core/walk.ts";
 /** A vehicle pose on the loop; `stop` is the stop index while dwelling, else -1. */
 export type StreetPose = {
   x: number;
   z: number;
+  /** Traffic convention: 0 faces +x (east), heading (cos yaw, -sin yaw), so PI/2 faces north (-z). */
   yaw: number;
   stop: number;
   /** Index of the next stop, including while dwelling. */
   next: number;
 };
-/** A stop: `at` is the sidewalk spot, `road` the kerb point the vehicle halts at. */
+/** A stop: `at` is the sidewalk spot, `road` the curb point the vehicle halts at, `yaw` its heading there (traffic convention, as in StreetPose). */
 export type StreetStop = { name: string; at: Vec2; road: Vec2; yaw: number };
 /**
  * Builds a looping timetable over `stops`. `corners[i]` lists the street
  * corners between stop i and the next; `dwell` is seconds stopped, `speed` is
- * meters per second. Returns the cycle length, a pose sampler and arrivals.
+ * meters per second. Returns the cycle length in seconds (dwells included),
+ * a pose sampler `at(seconds, out)`, `phase(seconds)` (wraps a time into
+ * 0..cycle) and `arrivals`, the cycle second the vehicle reaches each stop
+ * (it then dwells for `dwell` before leaving).
  */
 export function streetLoop(
   stops: readonly StreetStop[],
@@ -65,6 +70,8 @@ export function streetLoop(
             points[j][1] - points[j - 1][1],
           ),
       );
+    // `distances[j]` is the meters from the stop to points[j]; `seconds` is
+    // the drive time for the whole leg at constant speed.
     return {
       points,
       distances,
@@ -85,6 +92,7 @@ export function streetLoop(
   /** Writes into a pooled pose; no frame-rate dependence and no per-frame objects. */
   function at(seconds: number, out: StreetPose): void {
     const t = phase(seconds);
+    // the latest stop reached at or before t: the leg being driven or dwelled at
     let i = stops.length - 1;
     while (i > 0 && t < ARRIVALS[i]) i--;
     const elapsed = t - ARRIVALS[i];
@@ -107,7 +115,8 @@ export function streetLoop(
     const f = (d - l.distances[j - 1]) / (l.distances[j] - l.distances[j - 1]);
     out.x = a[0] + (b[0] - a[0]) * f;
     out.z = a[1] + (b[1] - a[1]) * f;
-    // Heading convention matches the stops' yaw values (z flipped).
+    // Heading convention matches the stops' yaw values: 0 faces +x and the z
+    // difference is flipped, so moving north (-z) gives a positive yaw.
     out.yaw = Math.atan2(a[1] - b[1], b[0] - a[0]);
   }
 

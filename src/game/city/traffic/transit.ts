@@ -1,5 +1,11 @@
 // Line 1: a deterministic street loop. Timetable and poses share the same
 // arc-length path, so signs stay exact even after a tab sleeps or frames drop.
+// The bus circles the central blocks counterclockwise on a north-up map (east
+// along the avenue, north up the east street, west along the gallery street,
+// south down the west street); this file also places the stop machines, the
+// boarding riders and the boarding rules. Bus yaw uses the traffic convention
+// (0 faces +x, PI/2 faces north); rider yaw uses the walker convention (0
+// faces +z, south). Coordinates are meters, x east and z south.
 import { hash2 } from "../hash.ts";
 import { streetLoop, type StreetPose } from "./streetLoop.ts";
 import type { Vec2 } from "../../core/walk.ts";
@@ -31,7 +37,9 @@ export const BUS_STOPS: readonly {
   },
 ];
 
-/** Fare information fixtures stand behind the walking lane at each stop. The ticket terminals face along the sidewalk toward passengers. */
+/** Fare fixtures stand behind the walking lane at each stop, `at` in [x, z]
+ * meters, `yaw` in the traffic convention (0 faces +x). The ticket terminals
+ * face along the sidewalk toward passengers. */
 export const TRANSIT_MACHINES: readonly {
   kind: "fare-kiosk" | "ticket-terminal";
   at: Vec2;
@@ -45,7 +53,9 @@ export const TRANSIT_MACHINES: readonly {
 /** Rotated footprint (4 corners) of each machine, for walking collision. */
 export const TRANSIT_MACHINE_BLOCKERS: readonly (readonly Vec2[])[] =
   TRANSIT_MACHINES.map(({ kind, at, yaw }) => {
-    // Bounds match the normalized full-size models, rotated about their bases.
+    // Bounds match the normalized full-size models, rotated about their
+    // bases; `width` and `depth` are half-extents (m) along the model's local
+    // x (its heading) and z, so the footprint is 2*width by 2*depth.
     const width = kind === "fare-kiosk" ? 0.47 : 0.62;
     const depth = kind === "fare-kiosk" ? 0.28 : 0.43;
     const corners: readonly Vec2[] = [
@@ -60,7 +70,9 @@ export const TRANSIT_MACHINE_BLOCKERS: readonly (readonly Vec2[])[] =
     ]);
   });
 
-// Rounded junctions stay on the streets; all allocation happens at module load.
+// The street corners between each pair of stops (leg i runs from stop i to
+// stop i + 1): rounded junctions stay on the streets; all allocation happens
+// at module load.
 const corners: readonly Vec2[][] = [
   [[67.7, 4.7]],
   [[67.7, -260.5]],
@@ -74,16 +86,26 @@ export const BUS_CYCLE = route.cycle;
 export type BusPose = StreetPose;
 /** Samples the bus pose at `seconds` into a pooled out object. */
 export const busAt = route.at;
+/** Wraps clock seconds into 0..BUS_CYCLE. */
 const phase = route.phase;
+/** The cycle second the bus reaches each stop. */
 const ARRIVALS = route.arrivals;
 
-/** A stop's position in the repeating timetable, including its dwell. */
+/** Seconds since the bus last arrived at `stop` (0 at arrival, counting
+ * through the dwell and the rest of the loop, up to BUS_CYCLE). */
 export function busStopPhase(seconds: number, stop: number): number {
   const elapsed = phase(seconds) - ARRIVALS[stop];
   return elapsed > -1e-9 ? Math.max(0, elapsed) : elapsed + BUS_CYCLE;
 }
 
-/** Two visible riders per stop: one boards, one leaves at each arrival. */
+/**
+ * Two visible riders per stop: one boards, one leaves at each arrival. A
+ * leaving rider steps out at the door as the bus arrives and walks to the
+ * sidewalk spot over 4 s; a boarding rider waits at the spot for the last 4 s
+ * before an arrival, then walks to the door over the first 4 s after it. The
+ * door is 20% of the way from the halt point to the sidewalk spot. Writes x,
+ * z and a walker yaw into `out` and returns whether this rider is visible now.
+ */
 export function busRiderAt(
   seconds: number,
   stop: number,
@@ -110,7 +132,8 @@ export function busRiderAt(
   return true;
 }
 
-/** Zero while doors are open; otherwise seconds until this stop's next arrival. */
+/** Zero while doors are open (the dwell after an arrival); otherwise seconds
+ * until this stop's next arrival. */
 export function nextBusIn(seconds: number, stop: number): number {
   const t = phase(seconds),
     arrival = ARRIVALS[stop];
@@ -138,14 +161,19 @@ export function canGetOff(bus: BusPose): boolean {
   return bus.stop >= 0;
 }
 
-/** Whether a rider appears on a particular bus arrival, keeping two slots per stop. */
+/** Whether a rider appears on a particular bus arrival, keeping two slots per
+ * stop. `cycle` is the loop number (it seeds the dice), `hour` the city hour
+ * (0..24). Deterministic, so everyone sees the same riders. */
 export function busRiderScheduled(
   cycle: number,
   stop: number,
   leaving: boolean,
   hour: number,
 ): boolean {
-  // Commuter peaks fill the work stops (0, 2); off-peak and small hours thin out.
+  // Commuter peaks (7-10 and 16-19) fill the work stops (0, 2): in the morning
+  // people get off there and board elsewhere, in the evening the reverse. A
+  // favored rider always appears, the other 65% of the time; 2:00-6:00 is
+  // 12% and any other hour 45%.
   const morning = hour >= 7 && hour < 10;
   const evening = hour >= 16 && hour < 19;
   const workStop = stop === 0 || stop === 2;

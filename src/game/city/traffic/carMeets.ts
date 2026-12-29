@@ -12,7 +12,9 @@ import { isRecord } from "../../core/typed.ts";
 export const MEET_SLOT_MS = 15 * 60 * 1000;
 /** Themes cycle with the station index. */
 const THEMES = ["Color cruise", "Retro rides", "Custom night"] as const;
-/** The meet running in a slot: where, which theme and when it ends (ms). */
+/** The meet running in a slot: where (`at` is [x, z] meters, mid-forecourt:
+ * 10 m out from the curb, halfway along the lot), which theme and when it ends
+ * (epoch ms). `slot` counts 15-minute slots since the epoch. */
 export type CarMeet = {
   slot: number;
   station: GasStation;
@@ -22,7 +24,8 @@ export type CarMeet = {
 };
 /** Saved attendance: last attended slot and the lifetime count (>= 1). */
 export type CarMeetJournal = { slot: number; attended: number };
-/** A meet for the schedule UI, with start time and attended flag. */
+/** A meet for the schedule UI, with start time (epoch ms) and whether the
+ * journal says the player attended it (or a later slot). */
 export type UpcomingMeet = CarMeet & {
   starts: number;
   stationId: string;
@@ -30,7 +33,8 @@ export type UpcomingMeet = CarMeet & {
   attended: boolean;
 };
 
-/** The meet for the slot containing `now` (ms since epoch). */
+/** The meet for the slot containing `now` (ms since epoch): stations take
+ * turns, one per slot, in GAS_STATIONS order. */
 export function meetAt(now: number): CarMeet {
   const slot = Math.max(0, Math.floor(now / MEET_SLOT_MS));
   const index = slot % GAS_STATIONS.length;
@@ -69,7 +73,9 @@ export function upcomingMeets(
   return meets;
 }
 
-/** Validates a journal read from storage or the network; undefined if bad. */
+/** Validates a journal read from storage or the network; undefined if bad:
+ * non-integers, a negative slot, or an attendance count that is below 1 or
+ * more than the slots elapsed (slot + 1), since one meet counts once. */
 export function cleanCarMeetJournal(
   value: unknown,
 ): CarMeetJournal | undefined {
@@ -87,7 +93,7 @@ export function cleanCarMeetJournal(
   return { slot: value.slot, attended: value.attended };
 }
 
-/** On foot, with your car within 5 m of the meet and you within 5 m of it. */
+/** On foot, with your car within 5 m of the meet and you within 5 m of your car. */
 export function canAttendMeet(
   meet: CarMeet,
   car: ParkedCar | null,
