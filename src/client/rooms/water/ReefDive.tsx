@@ -1,5 +1,11 @@
-// The Reef Dive room: an underwater reef and wreck with air that runs down,
-// following the dive rules in `game/minigames/dive.ts`.
+// The Reef Dive room (`reef-dive` in `src/game/rooms.ts`): an underwater reef
+// and wreck with air that runs down. The dive rules, terrain height
+// (`terrainY`), reef plan and creature paths are the pure code in
+// `src/game/minigames/dive.ts`; this file renders them. Live dive state (air,
+// depth, sightings) is in `./ocean/session.ts`, its overlay in
+// `./ocean/DivePanel.tsx`, and the instanced reef props in `./ocean/ReefProps.tsx`.
+// Axes: the ladder is at the south (+z, LADDER = [0, 5.2]); the reef and the
+// wreck lie north (-z).
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -36,11 +42,15 @@ import { PortalPads } from "../shared/PortalPads.tsx";
 import { Sparkles } from "../shared/Sparkles.tsx";
 import { dive } from "./ocean/session.ts";
 
+// Water color: background and fog, so distance fades into the sea.
 const FOG = "#0b6d8e";
 /** The reef.glb rock nodes, in the plan's `kind` order. */
 const ROCKS = ["rock-pillar", "rock-flat", "rock-moss", "rock-spires"] as const;
+/** Shared wall-clock seconds, so a swimmer's drawn pose and the spotter's
+ * sighting check read the same path time. */
 const clock = () => performance.now() / 1000;
 
+// z of the seabed mesh's center (meters); the grid spans 80 m of z around it.
 const SEABED_Z = -21;
 
 /** Conch shells (Poly Haven's Lambis Shell) lying on the sand round the ladder's foot. */
@@ -134,8 +144,8 @@ function Seabed({ onPick }: { onPick: PickHandler }) {
   );
 }
 
-/** Slanting shafts of sunlight from the surface: additive cones, no depth
- * writes. */
+/** Slanting shafts of sunlight from the surface: five additive open cones,
+ * no depth writes, staggered north down the reef. */
 function Shafts() {
   const mat = useMemo(
     () =>
@@ -169,9 +179,12 @@ function Shafts() {
   );
 }
 
+// Bubble count (points in one draw call).
 const BUBBLES = 30;
 
-/** Bubbles rising from her regulator, and a few drifting up from the reef. */
+/** Bubbles rising from her regulator: 30 points, each with a fixed phase, rising
+ * 6 m up a column over the player and restarting at her mouth. Frozen under
+ * reduced motion. */
 function Bubbles({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const { geometry, material, seeds } = useMemo(() => {
@@ -238,8 +251,10 @@ function Bubbles({ player }: { player: Player }) {
   );
 }
 
-/** One swimmer of a life: the shared clock and the pure path put it where the
- * spotter also looks. */
+/** One swimmer (index `i`) of a `life` group: the shared clock and the pure
+ * path put it where the spotter also looks. Crabs walk, the rest swim. Under
+ * reduced motion the path time is pinned to 0 (the spotter in `Diving` still
+ * uses the live clock). */
 function Swimmer({ life, i }: { life: Life; i: number }) {
   const calm = useReducedMotion();
   const walk = life.species === "crab";
@@ -260,7 +275,9 @@ function Swimmer({ life, i }: { life: Life; i: number }) {
 }
 
 /** Everything that happens as she dives: the tank drains, creatures in front
- * of her are spotted, the wreck is found, and an empty tank brings her up. */
+ * of her are spotted, the wreck is found, and an empty tank brings her up.
+ * Air drains every frame; sightings and readouts run every 0.25 s. Renders
+ * nothing. */
 function Diving({ player }: { player: Player }) {
   const calm = useReducedMotion();
   const state = useRef({ air: dive.get().air, since: 0, out: 0 });
@@ -270,6 +287,7 @@ function Diving({ player }: { player: Player }) {
     // the gear itself is App's, set on every arrival (wearsGear)
     return endDive;
   }, []);
+  // reused for the player's [x, z] at each check (no per-tick allocation)
   const mouth = useRef<[number, number]>([0, 0]);
   // reused for each creature's spot as the sightings are checked
   const seen = useRef<[number, number]>([0, 0]);
@@ -296,8 +314,9 @@ function Diving({ player }: { player: Player }) {
           sighted(life.species);
       }
     if (atWreck(mouth.current)) wreckFound();
-    // out of air: an emergency ascent, once: she is brought beside the
-    // ladder and swims the last stroke into it, which takes her up
+    // out of air: an emergency ascent, once: after 1.5 s of grace (six 0.25 s
+    // ticks) she is brought beside the ladder and swims the last stroke into
+    // it, which takes her up; `out` stays above 1.5 afterward so it never repeats
     if (s.air <= 0 && s.out <= 1.5) {
       s.out += 0.25;
       if (s.out > 1.5) {
@@ -311,8 +330,10 @@ function Diving({ player }: { player: Player }) {
 
 /**
  * The reef: a warm seabed under blue water, coral ridges and kelp, a wreck to
- * explore, fourteen kinds of sea life to spot, bubbles, caustics and a ladder
- * back up. The diver's air, sightings and score live in ocean/session.ts.
+ * explore, twenty kinds of sea life to spot (`LIFE`), bubbles, caustics and a
+ * ladder back up. The diver's air, sightings and score live in
+ * `./ocean/session.ts`. `onPick` is the floor click handler; `player` is the
+ * shared player handle (position, yaw, walk target).
  */
 export function ReefDive({
   onPick,
@@ -334,7 +355,8 @@ export function ReefDive({
     () => ROCKS.map((_, k) => plan.rocks.filter((r) => r.kind === k)),
     [plan],
   );
-  // jellies drift well above the floor
+  // jellies drift above the floor: lift (meters) is 3 + (x % 3), which is 0 to
+  // 6 because JS `%` keeps the sign of a negative x
   const jellies = useMemo(
     () =>
       plan.jellies.map((j) => ({

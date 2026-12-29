@@ -1,6 +1,8 @@
 // The people in Player 2, the arcade bar: Kit the bartender (tap to order a
 // drink) and regulars at the cabinets, the pinball and the air hockey table.
-// Positions come from src/game/venues/nightlife/arcadeBar.ts.
+// Positions come from src/game/venues/nightlife/arcadeBar.ts. Mounted by
+// ../ArcadeBar.tsx, which supplies the bartender's `onDrink` (age-gated by
+// drink(): a mocktail below the 18+ tier).
 
 import type { JSX } from "react";
 import {
@@ -14,6 +16,7 @@ import type { Look } from "../../../../game/avatar/look.ts";
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "arcade-bar",
   neighborhood: "arts-district",
@@ -30,8 +33,12 @@ const BARTENDER_LOOK: Look = {
   shadow: "#2e7dff",
 };
 
-/** Regulars at the machines: two at cabinets that aren't playable, one at
- * the pinball, two playing air hockey across the table. */
+/**
+ * Regulars at the machines: one at the first (decorative) cabinet and one at
+ * cabinet 6 (trivia), both with their backs to the room; one at the pinball
+ * row; two playing air hockey across the table. `at` is [x, z] in meters and
+ * `rot` the yaw in radians (0 faces south, +z).
+ */
 const PLAYERS: readonly {
   look: Look;
   at: [number, number];
@@ -109,7 +116,10 @@ const PLAYERS: readonly {
   },
 ];
 
-/** Player 2's bartender and its regulars at the machines. */
+/**
+ * Player 2's bartender and its regulars at the machines. `onDrink` runs when
+ * Kit's tap is used. Kit stands behind the bar, facing west into the room.
+ */
 export function ArcadeNpcs({ onDrink }: { onDrink?: () => void }): JSX.Element {
   return (
     <>

@@ -1,6 +1,10 @@
 // Original-density variants for Realistic quality. Distant dolls use the regular LOD files.
+// `HumanDoll.tsx` asks `highDetailUrl` for each garment's URL; the `-hi.glb`
+// files are produced by the garment pipeline under `art/doll/` and shipped to
+// `public/models/doll/`.
 // Garment file stems (no "-m", no ".glb") that ship a source-density "-hi"
 // twin next to the LOD file. Add a stem here only after its -hi.glb exists.
+/** The stems that have a `-hi.glb` twin. */
 const HIGH_DETAIL_MODELS: ReadonlySet<string> = new Set([
   "bottom-toigo-tiered-skirt",
   "bottom-elvs-pleated-plaid-mini-skirt",
@@ -57,7 +61,9 @@ const HIGH_DETAIL_MODELS: ReadonlySet<string> = new Set([
   "shoes-toigo-flats",
 ]);
 
-/** The fitted source-density model is loaded only in Realistic and near range. */
+/** The URL to load for a garment model: the `-hi.glb` twin when `realistic` is
+ * on and that model has one (the `-m` masculine suffix is ignored when looking
+ * it up), else `url` unchanged. Callers use it only for near dolls. */
 export function highDetailUrl(url: string, realistic: boolean): string {
   if (!realistic) return url;
   const filename = url.split("/").at(-1) ?? "";

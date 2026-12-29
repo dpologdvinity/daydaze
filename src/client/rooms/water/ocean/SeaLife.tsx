@@ -1,5 +1,6 @@
-// Seaside Swim's wildlife (src/game/venues/water/openWater.ts): schools of fish circling
-// under the swimmers, a dolphin pod leaping offshore, gulls on the sand and
+// Seaside Swim's wildlife (placement data in src/game/venues/water/openWater.ts,
+// used by `../OpenWater.tsx`): schools of fish circling under the swimmers, a
+// dolphin pod leaping offshore, blue whales far out, gulls on the sand and
 // wheeling overhead, crabs scuttling along the waterline. All creature paths
 // are pure functions of time; none allocate inside a frame.
 
@@ -21,8 +22,11 @@ import { Creature, type CreaturePose } from "../../../creatures/Creature.tsx";
 import { SwimmingCreature } from "../../../creatures/Swimmer.tsx";
 import { useReducedMotion } from "../../../motion.ts";
 
+// The gull GLB: meshes named "gull" (perched) and "gull-fly" (wings out).
 const GULLS_URL = "/models/ocean/gulls.glb";
 
+/** One fish (index `i`) of a school, circling its center at a slowly
+ * breathing radius, below the surface. */
 function Fish({ school, i }: { school: School; i: number }): JSX.Element {
   const path = useMemo(
     () => (t: number, pose: CreaturePose) => {
@@ -38,6 +42,8 @@ function Fish({ school, i }: { school: School; i: number }): JSX.Element {
   return <SwimmingCreature kind={school.kind} path={path} />;
 }
 
+/** A dolphin circling its pod's center, leaping clear of the water in short
+ * arcs. */
 function Dolphin({
   center,
   radius,
@@ -48,7 +54,8 @@ function Dolphin({
       const a = t * 0.32 + phase;
       pose.x = center[0] + Math.cos(a) * radius;
       pose.z = center[1] + Math.sin(a) * radius;
-      // a breath's leap every lap: up out of the water and back in
+      // a leap about every 4.5 s (the sine's period), up out of the water and
+      // back in; it dives below the surface between leaps
       const leap = Math.sin(t * 1.4 + phase * 2);
       pose.y = dolphinHeight(leap);
       pose.yaw = Math.atan2(-Math.sin(a), Math.cos(a));
@@ -58,6 +65,8 @@ function Dolphin({
   return <SwimmingCreature kind="dolphin" path={path} scale={1.1} />;
 }
 
+/** A blue whale on a wide, slow circle, rising to near the surface and
+ * sinking again. */
 function Whale({
   center,
   radius,
@@ -77,6 +86,7 @@ function Whale({
   return <SwimmingCreature kind="bluewhale" path={path} />;
 }
 
+/** A crab scuttling sideways along the sand, pausing at each end. */
 function Crab({ at, i }: { at: readonly [number, number]; i: number }) {
   return (
     <Creature
@@ -98,6 +108,7 @@ function Crab({ at, i }: { at: readonly [number, number]; i: number }) {
   );
 }
 
+/** The named mesh from the gull GLB, or null if it is missing. */
 function useGull(name: string): THREE.Mesh | null {
   const gltf = useGLTF(GULLS_URL);
   return useMemo(() => {
@@ -109,6 +120,7 @@ function useGull(name: string): THREE.Mesh | null {
   }, [gltf, name]);
 }
 
+/** The gulls standing on the sand (one shared geometry and material). */
 function PerchedGulls(): JSX.Element | null {
   const gull = useGull("gull");
   if (!gull) return null;
@@ -128,6 +140,8 @@ function PerchedGulls(): JSX.Element | null {
   );
 }
 
+/** A gull wheeling overhead on a circle, banking into the turn with a roll
+ * for the wing beat (the beat itself does not pause under reduced motion). */
 function FlyingGull({
   center,
   radius,

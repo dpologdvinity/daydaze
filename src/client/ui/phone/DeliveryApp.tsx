@@ -1,7 +1,9 @@
 // Plate Rush, the phone's food delivery app: browse venues, order a dish, and
 // watch couriers on the way. Orders and their timers live in the food store
 // (src/client/food/store.ts); this dialog only reads and repaints them once a
-// second.
+// second. Venues and dishes come from `src/game/food/venues.ts`, the delivery
+// timing from `src/game/food/delivery.ts`. Opened from the Game menu's Plate
+// Rush tile (`hud/Overlay.tsx`); styles are in `phone.css`.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Dialog } from "../../../minigames/Dialog.tsx";
@@ -22,12 +24,14 @@ import {
 } from "../../../audio/phoneSounds.ts";
 import "./phone.css";
 
+/** How often the progress bars repaint, in ms. */
 const CLOCK_MS = 1000;
 
 /**
  * Plate Rush, the in-game delivery app. Browse the venues, pick a dish, and a
- * courier brings it to wherever the doll is after a short timer. Native dialog,
- * so Tab stays inside it and Escape closes it.
+ * courier brings it to wherever the doll is after a short timer
+ * (DELIVERY_SECONDS). Built on the shared minigame `Dialog` (native
+ * <dialog>), so Tab stays inside it and Escape calls `onClose`.
  */
 export function DeliveryApp({
   onClose,
@@ -41,7 +45,8 @@ export function DeliveryApp({
   const [venue, setVenue] = useState<FoodVenue | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const food = useSyncExternalStore(onFoodChange, getFoodState);
-  // Courier progress repaints once a second while the app is open.
+  // Courier progress repaints once a second while the app is open. The
+  // deliveries themselves land from FoodHud's clock, not this one.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     preloadPhoneSounds();

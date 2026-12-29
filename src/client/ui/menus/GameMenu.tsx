@@ -3,7 +3,11 @@
 // credits), with the occasional pickers beneath. Settings is a tile that opens
 // a second pane inside the same dialog. The Menu button lives in the top-right
 // cluster (`MenuButton`). The dialog closes on Escape, on Close, on the scrim,
-// and after a tile that opens something else; focus returns to the Menu button.
+// and after a tile that opens something else; focus returns to the Menu button
+// after Escape and after Graphics or Credits close. `Overlay.tsx` supplies the
+// sound, photo, map, phone, collections, streak, friends and skate tiles as
+// `children`; this file adds Graphics, Credits and Settings. Styles are in
+// `styles/menu.css`.
 
 import { lazy, useEffect, useState, type JSX, type ReactNode } from "react";
 import { LazyPanel } from "../hud/ReloadBoundary.tsx";
@@ -24,11 +28,12 @@ const GraphicsPanel = lazy(() =>
   import("./GraphicsPanel.tsx").then((m) => ({ default: m.GraphicsPanel })),
 );
 
-// the credits ledger is 50 KB of text nobody needs until they open it
+// the credits ledger is a long list nobody needs until they open it
 const CreditsPanel = lazy(() =>
   import("./CreditsPanel.tsx").then((m) => ({ default: m.CreditsPanel })),
 );
 
+/** Whether the menu dialog is open; shared so the Menu button, shortcuts and tiles stay in step. */
 export const gameMenu = createStore({ open: false });
 
 /** Opens the menu: for shortcuts such as a prize card's weekly board link. */
@@ -61,6 +66,11 @@ export function MenuButton(): JSX.Element {
   );
 }
 
+/**
+ * The menu dialog, portaled into `document.body`, plus the Graphics and
+ * Credits dialogs it launches (those stay mounted after the menu closes,
+ * until they close themselves). Renders nothing for the menu while closed.
+ */
 export function GameMenu({
   children,
   settings,
@@ -71,15 +81,19 @@ export function GameMenu({
   children: ReactNode;
   /** What the Settings tile opens: the pickers that are not needed every day. */
   settings: ReactNode;
+  /** Current graphics settings and their setter, passed through to the Graphics panel. */
   graphics: Graphics;
   setGraphics: (graphics: Graphics) => void;
 }): JSX.Element {
   const { open } = gameMenu.use();
+  // The Credits and Graphics dialogs are open (each closes the menu first).
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [graphicsOpen, setGraphicsOpen] = useState(false);
+  // Which pane of the dialog shows: the tile grid or the Settings pickers.
   const [pane, setPane] = useState<"tiles" | "settings">("tiles");
   useEffect(() => {
     if (!open) return;
+    // Escape closes the menu while it is open and hands focus back to the Menu button.
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       closeMenu();

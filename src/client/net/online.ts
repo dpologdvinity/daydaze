@@ -50,10 +50,17 @@ export function createRoomTransitionRunner() {
 const roomTransitions = createRoomTransitionRunner();
 
 /** Keeps the session in the room the player is in, wearing their look; at
- * home, it also keeps the apartment's layout (`home`) current online. */
+ * home, it also keeps the apartment's layout (`home`) current online.
+ *
+ * Does nothing when offline (`onlineSession()` is null). Rooms in
+ * `SOLO_ROOMS` leave the session's room instead of joining a copy. A look
+ * change updates the look in place and never rejoins. Joining is async (it
+ * waits for the session to start and for any party to announce the move), so
+ * each run checks `live` after every await and bails once the room changed or
+ * the component unmounted. */
 export function useOnlineRoom(room: RoomId, look: Look, home: HomeSave) {
   const session = onlineSession();
-  // the look as of now, for joining; a look change alone never rejoins
+  // the look and layout as of now, for joining; a change alone never rejoins
   const latestLook = useRef(look);
   const latestHome = useRef(home);
   // a new visit (or the end of one) while in the apartment re-enters it

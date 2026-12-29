@@ -1,5 +1,9 @@
 // Peer sync for consigned pots displayed in Gallery 44 over the room's `game`
-// relay. Codec and validation live in src/game/economy/consignSync.ts.
+// relay. Codec and validation live in src/game/economy/consignSync.ts. Each
+// player sends their own consigned pots (from the save in `localStorage`) to
+// the others in the gallery; received pots go to `galleryPots`, which the
+// Gallery 44 room draws on its extra plinths. Messages are parsed and bounded
+// by `parseGalleryPot` and `applyGalleryPotMessage`; muted senders are ignored.
 import {
   applyGalleryPotMessage,
   encodeConsignedList,
@@ -29,6 +33,7 @@ export const galleryPots = createStore<{
   peers: new Map(),
 });
 
+/** The session events this file listens to (a narrow slice, for tests). */
 type GalleryPotEvents = {
   game: { from: string; data: string };
   profile: { id: string };
@@ -36,6 +41,7 @@ type GalleryPotEvents = {
   leave: string;
 };
 
+/** The part of `OnlineSession` used here; tests pass a stub. */
 type GalleryPotSession = {
   room(): { roomId: RoomId } | null;
   remotePlayers: ReadonlyMap<string, unknown>;
@@ -46,6 +52,7 @@ type GalleryPotSession = {
   ): () => void;
 };
 
+/** Test seams: default to the live session, the saved pots and the mute list. */
 type GalleryPotDeps = {
   session?: GalleryPotSession | null;
   getPieces?: () => readonly Consignment[];
@@ -53,6 +60,8 @@ type GalleryPotDeps = {
   subscribeMutes?: (listener: () => void) => () => void;
 };
 
+/** Your consigned pots from the saved game (validated by `loadSave`), or none
+ * if storage is unavailable. */
 function readLocalConsigned(): readonly Consignment[] {
   try {
     return loadSave(localStorage.getItem(SAVE_KEY), "").consigned.pieces;
@@ -61,6 +70,8 @@ function readLocalConsigned(): readonly Consignment[] {
   }
 }
 
+/** Sends `pieces` to one player. With `includeClears` every slot is sent
+ * (empty ones tell the peer to clear it); otherwise only filled slots. */
 function sendPiecesTo(
   session: GalleryPotSession,
   to: string,
@@ -78,6 +89,8 @@ function sendPiecesTo(
   }
 }
 
+/** Sends to everyone in the room, at most `MAX_PEER_POT_SENDERS` players, and
+ * only while you are in the gallery. */
 function sendToGalleryPeers(
   session: GalleryPotSession,
   pieces: readonly Consignment[],

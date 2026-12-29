@@ -1,4 +1,7 @@
-// Walk-up game selection, live rules and results without taking over movement.
+// The park field-games HUD: a launch button near the field, then a panel with
+// the game menu, live rules/score/clock and the result, without taking over
+// movement (the walk itself is tracked by FieldGamesCourse.tsx). State lives in
+// fieldGamesSession.ts; the rules in game/city/park/parkGames.ts.
 import { useEffect, useState } from "react";
 import {
   FIELD_GAMES,
@@ -17,6 +20,7 @@ import {
 } from "./fieldGamesSession.ts";
 import "./fieldGames.css";
 
+/** The games in menu order. */
 const GAME_IDS = [
   "dash",
   "hunt",
@@ -25,9 +29,11 @@ const GAME_IDS = [
   "chase",
 ] as const satisfies readonly FieldGame[];
 
+/** A marker's display label from the field's point list. */
 const label = (id: string | undefined) =>
   FIELD_POINTS.find((point) => point.id === id)?.label;
 
+/** Headline per way a round can end. */
 const resultText = {
   finished: "Round complete!",
   time: "Time’s up.",
@@ -35,12 +41,14 @@ const resultText = {
   left: "Round ended. Return to the park start to play again.",
 } as const;
 
+/** Memory scores are stars out of 3; the rest are times (ms) shown in seconds. */
 function formatBest(game: FieldGame, value: number) {
   return game === "memory"
     ? `${value}/3 stars`
     : `${(value / 1000).toFixed(1)} s`;
 }
 
+/** Countdown to the round's limit (`startedAt` and `limit` in performance.now() ms), refreshed every 150 ms. */
 function RoundClock({
   startedAt,
   limit,
@@ -61,6 +69,7 @@ function RoundClock({
   return <span role="timer">{seconds} s left</span>;
 }
 
+/** What the player sees during or after a round, by game and result. */
 function RoundStatus({
   run,
   light,
@@ -158,6 +167,7 @@ function RoundStatus({
   );
 }
 
+/** The launch button and panel; null away from the field unless a run is still showing. */
 export function FieldGamesPanel() {
   const { near, run, light, bests } = fieldGames.use();
   const [open, setOpen] = useState(false);

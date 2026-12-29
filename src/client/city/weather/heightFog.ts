@@ -1,6 +1,8 @@
 // Upgrades Three.js exponential fog (used only by CityScene) to ground-hugging
 // height fog with daytime bluish aerial perspective on distant buildings.
-// Rooms use linear THREE.Fog and stay untouched.
+// Rooms use linear THREE.Fog: the patched chunks keep that branch as it was, so
+// they look the same. The patch is global (it rewrites Three.js's shared shader
+// chunks), so it must run before any material that uses fog compiles.
 import * as THREE from "three";
 
 // Guards the one-time global patch of Three.js's shader chunks.

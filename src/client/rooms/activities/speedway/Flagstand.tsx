@@ -1,10 +1,15 @@
-// Start/finish line and flagstand for the Speedway oval: checkered start line,
-// overhead gantry with lights, scoring pylon and flagstand tower from Kenney.
+// Start/finish line and flagstand for the Speedway oval, part of
+// `activities/speedway` (placed by `../Speedway.tsx`): a checkered start line,
+// an overhead gantry with lights, and a scoring pylon with a checkered flag
+// (Kenney models in `public/models/speedway/`). Everything is in the oval's
+// local frame (meters, +z south, the cars run along +x at the line) and offset
+// by `origin`.
 
 import { useEffect } from "react";
 import { useGLTF } from "@react-three/drei";
 import { useCanvasTexture } from "./canvasTextures.ts";
 
+/** The Kenney models (preloaded on import). */
 const OVERHEAD_URL = "/models/speedway/overhead-lights.glb";
 const FLAG_URL = "/models/speedway/flag-checkers.glb";
 const PYLON_URL = "/models/speedway/pylon.glb";
@@ -13,7 +18,12 @@ useGLTF.preload(OVERHEAD_URL);
 useGLTF.preload(FLAG_URL);
 useGLTF.preload(PYLON_URL);
 
-/** Start/finish line sits at x: 0, z: -40 in track local coordinates. */
+/**
+ * The start/finish line (at x 0, z -40 in the track's local frame, spanning
+ * the 14 m road), the gantry over it and the flagstand beside the road.
+ * `origin` is the world x, z of the track's local zero (the Neon Oval's by
+ * default). The models are cloned, so the shared cached glTFs stay intact.
+ */
 export function Flagstand({
   origin = [0, -84],
 }: {

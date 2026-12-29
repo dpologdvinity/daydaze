@@ -5,8 +5,10 @@
 // sales desk with its monitor and phone, a key cabinet, a wall screen, a
 // coffee station with a water cooler, balloon bunches and a string of
 // pennants over the aisle. Built once in `useMemo`; the cars, turntables,
-// showpieces and desk slab are drawn by Dealership.tsx, the plastic chairs
-// by a ShopSet there.
+// showpieces and desk slab are drawn by ../Dealership.tsx, the plastic chairs
+// by a ShopSet there. Layout (bounds, display rows, desk, coffee corner) comes
+// from src/game/venues/dining/dealership.ts. Axes: +x east, +z south (the
+// door side), -z north (the blue brand wall).
 
 import * as THREE from "three";
 import {
@@ -35,19 +37,25 @@ import {
 import { hdr } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x), depth (z) and the z of its middle, in meters. */
 const W = x1 - x0;
 const D = z1 - z0;
 const ZC = (z0 + z1) / 2;
-/** Floor to ceiling. */
+/** Floor to ceiling, in meters; ../Dealership.tsx hangs its spot discs from it. */
 export const H = 5;
 /** The one brand-color wall. */
 const BRAND = "#1d4fc4";
 /** 4500 K LED: neutral white with a touch of warmth. */
 const LED = hdr("#fff1de", 2.3);
+/** Warm-white emissive lens of each track spot. */
 const SPOT_LENS = hdr("#fff6e6", 2.6);
+/** Near-black for rails, spot cans, monitors and phones. */
 const INK = "#1a1a1e";
 
-/** The price placard painted for one car: header, name, class, price. */
+/**
+ * The price placard painted for one car: header, name, class, price. An id
+ * missing from the roster falls back to the raw id and a "TRADE" price.
+ */
 function placard(id: string) {
   const spec = carById(id);
   const name = spec?.name ?? id;
@@ -184,7 +192,10 @@ function balloons(kit: Kit, x: number, z: number, seed: number) {
   }
 }
 
-/** A track spot: a short can on the rail, tilted toward the car below. */
+/**
+ * A track spot: a short can on the rail, tilted about x by `lean` radians
+ * (the sign flips between the two rows so each row's spots aim at its cars).
+ */
 function spot(kit: Kit, x: number, y: number, z: number, lean: number) {
   const rot: readonly [number, number, number] = [lean, 0, 0];
   kit.cyl("matte", INK, [x, y - 0.1, z], 0.1, 0.18, rot);
@@ -192,7 +203,10 @@ function spot(kit: Kit, x: number, y: number, z: number, lean: number) {
   kit.box("matte", INK, [x, y - 0.01, z], [0.05, 0.06, 0.05]);
 }
 
-/** Everything the showroom adds. */
+/**
+ * Everything the showroom adds beyond the cars, as one merged group. The
+ * caller owns it and disposes it (`disposeGroup`).
+ */
 export function buildDealership(): THREE.Group {
   const kit = new Kit();
 
@@ -246,7 +260,8 @@ export function buildDealership(): THREE.Group {
     [3.6, 0.9, 1],
   );
 
-  // a price placard on a stand at the aisle end of every turntable
+  // a price placard on a stand at the aisle end of every turntable; back-row
+  // placards face south (yaw 0), front-row ones face north (yaw PI)
   for (const { id, at } of DISPLAY) {
     const toAisle = at[1] < -3 ? 1 : -1;
     const px = at[0] + 1.0;
@@ -353,7 +368,8 @@ export function buildDealership(): THREE.Group {
     [0, 0.3, 0],
   );
 
-  // pennants over the aisle, sagging between the side walls
+  // pennants over the aisle between the rows (z = -2.25), hung on a straight
+  // cord with a sine sag in their heights, one flag per 0.45 m
   const flag = ["#c8102e", "#f4f4f8", "#2e7dff", "#ffd84f"];
   kit.cyl("matte", "#e8e8ec", [0, H - 0.9, -2.25], 0.008, W, [
     0,

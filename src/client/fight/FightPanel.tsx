@@ -1,4 +1,7 @@
-// Player-facing fight controls and the sampled city/gym interaction clock.
+// Player-facing fight controls and the sampled city/gym interaction clock: a
+// 75 ms timer (not per frame) that steps the bout via `tickFight` and, when no
+// bout runs, finds who she could provoke (a bumped pedestrian, the gym trainer,
+// the bar patron). Lazily loaded by `../App.tsx`; the logic is in `./session.ts`.
 import { useEffect, useRef } from "react";
 import { activeTier, allows } from "../../game/core/age.ts";
 import {
@@ -40,36 +43,50 @@ import {
 } from "./session.ts";
 import { fightHud, fightPosition } from "./state.ts";
 
+/** Button text for each move. */
 const LABELS: Record<FightMove, string> = {
   shove: "Shove",
   jab: "Jab",
   guard: "Guard",
   dodge: "Dodge",
 };
+/** Number-row key codes, in `FIGHT_MOVES` order (key 1 is the first move). */
 const KEYS = ["Digit1", "Digit2", "Digit3", "Digit4"];
+// Where the trainer and patron stand in city coordinates when she is in the
+// city (the walk-in venues are part of the city map), else room-local.
 const gym = WALK_INS.find((w) => w.venue === "boxing-gym");
 const gymCityAt = gym ? cityPoint(gym.floor, BOXING_OPPONENT) : BOXING_OPPONENT;
 const bar = WALK_INS.find((w) => w.venue === "la-noche");
 const barCityAt = bar ? cityPoint(bar.floor, BAR_OPPONENT) : BAR_OPPONENT;
+// Scratch pose reused by `npcAt` (no allocation per tick).
 const pose: StreetPose = { x: 0, z: 0, yaw: 0, held: false, reaction: null };
 
+/** Where pedestrian `index` stands now: the staged encounter pose if any, else the street pose. */
 function npcAt(index: number) {
   return (
     encounterPose(index, streetSeconds()) ??
     streetPose(PEDESTRIANS[index], walkerState(index), streetSeconds(), pose)
   );
 }
+/** Tries to start a bout with pedestrian `index` where it stands. */
 function provoke(index: number) {
   const at = npcAt(index);
   startNpc(index, at.x, at.z);
 }
 
+/** The fight UI. `room` is the room she is in (decides which coordinate frame
+ * the trainer and patron use); `venue` is the venue derived from her position,
+ * which can be a walk-in boxing gym or bar while `room` is still the city.
+ * Shows a challenge prompt, the live bout (stamina, knockdowns, move buttons
+ * and keys 1 to 4) or an encounter prompt; nothing otherwise. */
 export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
   const gymAt = room === "city" ? gymCityAt : BOXING_OPPONENT;
   const barAt = room === "city" ? barCityAt : BAR_OPPONENT;
   const { challenge, bout, note, near } = fightHud.use();
   const active = bout !== null;
+  // the pedestrian she last bumped into, so one bump provokes once
   const lastBump = useRef<number | null>(null);
+  // the encounter prompt she closed; hidden until the candidate changes
   const dismissed = useRef<number | null>(null);
   useEffect(() => listenForFights(), []);
   useEffect(() => {
@@ -93,6 +110,7 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
         return;
       }
       const street = venue === "city";
+      // the NPC she could provoke: a pedestrian index, -1 trainer, -2 patron
       let index: number | null = null;
       if (street) {
         const time = streetSeconds();
@@ -110,6 +128,8 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
         if (index !== null) {
           const at = npcAt(index);
           const gap = Math.hypot(at.x - lastX, at.z - lastZ);
+          // a bump: within half a meter and the pedestrian closed the distance
+          // since the last tick (so walking away from one does not provoke)
           const bumped = gap < 0.5;
           const approaching =
             Math.hypot(at.x - previousX, at.z - previousZ) > gap + 0.02;
@@ -141,13 +161,14 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
         fightHud.set({ near: index });
       }
     };
-    const timer = window.setInterval(tick, 75);
+    const timer = window.setInterval(tick, 75); // ~13 Hz is plenty for proximity
     return () => {
       window.clearInterval(timer);
       stopFight();
       fightPosition.venue = "city";
     };
   }, [venue, gymAt, barAt]);
+  // number keys 1 to 4 throw the moves while a bout runs
   useEffect(() => {
     if (!active) return;
     const key = (event: KeyboardEvent) => {
@@ -191,6 +212,7 @@ export function FightPanel({ room, venue }: { room: RoomId; venue: RoomId }) {
   if (bout) {
     const me = bout.fight.fighters[bout.self];
     const other = bout.fight.fighters[opponentOf(bout.self)];
+    // an enemy jab or shove is queued or still on its way: warn her to guard
     const incoming =
       bout.queue.some(
         (c) => c.who !== bout.self && (c.move === "jab" || c.move === "shove"),

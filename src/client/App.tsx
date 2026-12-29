@@ -1,7 +1,8 @@
 // The root component: owns the save (loaded from and written to localStorage on
 // every change), the current room and travel fades, chat bubbles, shoplifting
 // arrests and jail, minigame and prize payouts, and the online panels behind
-// ?online=1. Everything else gets state and setters through props.
+// ?online=1. Everything else gets state and setters through props. Mounted by
+// main.tsx; the 3D scene is world/World.tsx and the HUD lives in ui/.
 
 import {
   lazy,
@@ -228,12 +229,15 @@ import type { ClosetSave } from "../game/avatar/closet.ts";
 
 import { pinkSlipDesk } from "./rooms/activities/speedway/pinkSlipDesk.ts";
 
+/** Length in ms of each half of a travel fade (out, then in). */
 const FADE_MS = 300;
+/** How long a chat bubble stays over a head, in ms. */
 const BUBBLE_MS = 6000;
 
 /** The raw save this tab last read or wrote; a different stored value is another tab's. */
 let lastKnownRaw: string | null = null;
 
+/** Reads the raw save from localStorage (null when empty or blocked) and remembers it as `lastKnownRaw`. */
 function readStorage() {
   try {
     lastKnownRaw = localStorage.getItem(SAVE_KEY);
@@ -244,6 +248,7 @@ function readStorage() {
   }
 }
 
+/** Reads the raw save without updating `lastKnownRaw`, to spot another tab's write. */
 function peekStorage(): string | null {
   try {
     return localStorage.getItem(SAVE_KEY);
@@ -252,6 +257,7 @@ function peekStorage(): string | null {
   }
 }
 
+/** Writes the save and records it as known; false when storage is full or blocked. */
 function writeStorage(save: SaveV1): boolean {
   try {
     const raw = serializeSave(save);
@@ -264,8 +270,10 @@ function writeStorage(save: SaveV1): boolean {
   }
 }
 
+/** Where the player is: a room and the spawn they arrived at. */
 type Visit = { room: RoomId; arrival: Spawn };
 
+/** A visit to `room`, with `spawn` resolved against the room's own arrival rules (portals.ts). */
 function visit(room: RoomId, spawn: Spawn): Visit {
   return { room, arrival: arrive(ROOMS[room], spawn) };
 }
@@ -306,6 +314,7 @@ const Collections = lazy(() =>
     default: m.Collections,
   })),
 );
+/** Mounts the collections book (lazy) only while `collectionsBook.open`. */
 function CollectionsHost(props: ComponentProps<typeof Collections>) {
   const { open } = collectionsBook.use();
   return open ? (
@@ -451,17 +460,24 @@ const StreakPanel = lazy(() =>
   })),
 );
 
+/** Outcome of a home-grow save change: whether it applied, and who to tell. */
 type GrowReceipt = { ok: boolean; resolve: (ok: boolean) => void };
+/** Outcome of a garden-bouquet arrangement: whether it applied, and who to tell. */
 type BouquetReceipt = {
   ok: boolean;
   resolve: (outcome: ArrangementOutcome) => void;
 };
+/**
+ * The reducer state: the save, plus receipts that tell a caller (after React
+ * commits) whether its change took, and a counter that counts hospital treatments.
+ */
 type AppSave = {
   save: SaveV1;
   growReceipt: GrowReceipt | null;
   bouquetReceipt?: BouquetReceipt;
   treatmentCount?: number;
 };
+/** What `setSave` takes: a new save or updater, or a change that reports a receipt. */
 type SaveAction =
   | SetStateAction<SaveV1>
   | { treatedAt: number }
@@ -475,7 +491,12 @@ type SaveAction =
       resolve: GrowReceipt["resolve"];
     };
 
-/** Keep action receipts with the authoritative save until React commits it. */
+/**
+ * Applies a SaveAction. Receipt actions compute the new save here, in the
+ * reducer, so the receipt travels with the authoritative save until React
+ * commits it (StrictMode may run reducers twice). A rejected treatment (no
+ * injury or too few coins) returns the state unchanged.
+ */
 function reduceSave(current: AppSave, action: SaveAction): AppSave {
   if (typeof action !== "function" && "growChange" in action) {
     const next = action.growChange(current.save);
@@ -535,6 +556,9 @@ export function App() {
       );
       return { save: loaded, growReceipt: null };
     });
+  // `latest` always holds the newest save for callbacks and other tabs;
+  // `saveReplaced` is true when this render's save was another tab's;
+  // `savePersisted` is true when this render's save was written to storage.
   const latest = useRef(save);
   const saveReplaced = useRef(false);
   const savePersisted = useRef(false);
@@ -608,6 +632,7 @@ export function App() {
     // The save effect runs first. A failed or superseded write stays silent.
     if (savePersisted.current) void playSoundFile("hospital-treatment", 0.65);
   }, [treatmentCount]);
+  // play the coin sound when coins rise, except on a courier delivery (its own sounds)
   const previousCoins = useRef(save.coins);
   const previousCourier = useRef(save.courier.run);
   useEffect(() => {
@@ -625,8 +650,8 @@ export function App() {
   const [here, setHere] = useState(() => {
     // a sentence still running resumes in the cell block
     const jailed = isJailed(save.jail, Date.now());
-    // new players (and returning ones) start out on Downtown's square
-    // a sentence can't be skipped with ?room=
+    // everyone starts on Downtown's square (the city) unless a link asks
+    // otherwise; a sentence can't be skipped with ?room=
     const asked = jailed ? "jail" : (flags.room ?? flags.join?.room ?? "city");
     // Resume a saved contract in the city even when an old room link was used.
     const room =
@@ -656,6 +681,7 @@ export function App() {
   // card invites from the first frame, not once the lazy DuelPanel loads
   useEffect(() => (ONLINE ? listenForDuels() : undefined), []);
   // an account's progress is the server's: its replies replace the local XP
+  // the highest XP the server has confirmed for this account: XP never goes down here
   const confirmedProgress = useRef<{
     id: string;
     xp: SaveV1["progression"]["xp"];
@@ -724,10 +750,11 @@ export function App() {
       window.clearInterval(timer);
     };
   }, [venue, me, cloudReady, adoptProgress]);
+  // the travel curtain is up (fading), and a trip is in flight (traveling);
+  // the fade-out, swap and fade-in itself is in the travel callback below
   const [fading, setFading] = useState(false);
   const traveling = useRef(false);
-  // Fade out, swap rooms behind the curtain, then fade back in.
-  // a short line about a shut door, such as an 18+ venue's
+  // a short line about a shut door, such as an 18+ venue's, or a cold event
   const [notice, setNotice] = useState<string | null>(null);
   useCityFinds(save, latest, setSave, setNotice);
   useMuseumDonations(save, latest, setSave);
@@ -737,6 +764,8 @@ export function App() {
     const id = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(id);
   }, [notice]);
+  // Wire the 3D world's cold events (NPC sneezes, hits, tissue and medicine
+  // buttons) to the save: each handler reads the latest save through setSave.
   useEffect(() => {
     coldDesk.onExpose = ({
       fromPos,
@@ -952,6 +981,7 @@ export function App() {
         setSave((s) => ({ ...s, cold: markSneezed(s.cold, now) }));
       }
     };
+    // dev panel hooks (the debug cold controls); the player-facing ones are above
     coldDesk.onDebugStart = (severity) =>
       setSave((s) => ({
         ...s,
@@ -1012,6 +1042,9 @@ export function App() {
       coldDesk.onDebugMedicine = null;
     };
   }, []);
+  // The once-a-second cold tick: advances the cold model from the latest save
+  // (stepCold), rolls sneezes, coughs and stumbles, lets lingering germ clouds
+  // infect, and posts one notice at most. Timers it starts are cleared on cleanup.
   useEffect(() => {
     preloadColdSounds();
     let prevNow = Date.now();
@@ -1019,6 +1052,7 @@ export function App() {
     let doubleCoughTimer: number | null = null;
     const timer = window.setInterval(() => {
       const now = Date.now();
+      // seconds since the last tick, clamped to 0.1-5 s so a throttled background tab cannot jump the model
       const dt = Math.max(0.1, Math.min(5, (now - prevNow) / 1000));
       const cur = latest.current.cold;
       const isFemale = bodyOf(latest.current.look) !== "masculine";
@@ -1044,6 +1078,7 @@ export function App() {
       }
 
       if (!nextCold.resting && shouldSneeze(nextCold, now, coldRoll)) {
+        // most sneezes (80%) build up for 1.8 s first, giving time to grab a tissue
         if (coldRoll() < 0.8) {
           playSneezeBuildUp(0);
           coldDesk.sneezeBuildUpUntil = now + 1800;
@@ -1187,6 +1222,12 @@ export function App() {
       if (doubleCoughTimer !== null) window.clearTimeout(doubleCoughTimer);
     };
   }, [here.room]);
+  /**
+   * Fades out, swaps rooms behind the curtain, fades back in. Returns true when
+   * a trip started; false (with a notice) when jail, the age gate or the dive
+   * rules refuse it, or a trip is already running. `releasing` skips the jail check.
+   * Leaving the city abandons a courier run.
+   */
   const travel = useCallback(
     (room: RoomId, spawn: Spawn, releasing = false) => {
       if (
@@ -1278,6 +1319,8 @@ export function App() {
       ? (visiting.home ?? { locked: false, guests: "look", furniture: [] })
       : save.home;
 
+  // Scene and HUD state that is not saved: the nametag element, mood, dance
+  // pick, held items, camera view and the current chat bubble.
   const tag = useRef<HTMLDivElement>(null);
   const [mood, setMood] = useState<Mood>("idle");
   const [dance, setDance] = useState<DanceMoveId>("groove");
@@ -1291,6 +1334,7 @@ export function App() {
     return () => window.clearTimeout(id);
   }, [chat, flags.still, flags.debug]);
 
+  // Small setters handed to panels as props; each writes one slice of the save.
   const setLook = (look: Look) => setSave((s) => ({ ...s, look }));
   const setSwim = (swim: SwimLook) => setSave((s) => ({ ...s, swim }));
   const setBody = (body: BodyShape) => setSave((s) => ({ ...s, body }));
@@ -1478,6 +1522,8 @@ export function App() {
       }),
     [],
   );
+  // Resolve receipts after React commits: false/"rejected" when the change was
+  // refused or another tab replaced the save, "temporary" when storage failed.
   useEffect(() => {
     growReceipt?.resolve(growReceipt.ok && !saveReplaced.current);
   }, [growReceipt]);
@@ -1492,6 +1538,8 @@ export function App() {
       );
   }, [bouquetReceipt]);
   const setHome = (home: HomeSave) => setSave((s) => ({ ...s, home }));
+  // Swapping cars parks the old one with its damage in garageDamage and
+  // restores the new one's remembered damage.
   const setCar = (car: ParkedCar) =>
     setSave((s) => {
       const garageDamage = { ...s.garageDamage };
@@ -1580,7 +1628,9 @@ export function App() {
       () => {},
     );
   }, [travel]);
+  // wall-clock time at this render, for time-limited UI (jail, buffs); not a ticking clock
   const now = Date.now();
+  // bumped by the Overlay's ride button; World rides the next slide on each bump
   const [rides, setRides] = useState(0);
   const [game, setGame] = useState<MinigameId | null>(null);
   // a finished game pays its grade; quitting early (null) pays nothing
@@ -2354,7 +2404,11 @@ export function App() {
   );
 }
 
-/** Subtle fever camera blur/warm vignette driven by its own 1 s clock. */
+/**
+ * Subtle fever camera blur and warm vignette. `feverLevel` runs 0 to 1; below
+ * 0.2 nothing draws. Blur grows from 0.35 to 3.15 px and the vignette edge
+ * alpha to 0.3 with the level. Re-evaluated on its own 1 s clock.
+ */
 function FeverOverlay({ cold }: { cold: ColdSave }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

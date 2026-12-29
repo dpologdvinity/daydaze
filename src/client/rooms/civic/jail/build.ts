@@ -1,11 +1,14 @@
 // City Jail, Block C as a real county jail day room, built into one Kit:
-// painted cinderblock walls over a slate wainscot, a plain concrete ceiling
-// with caged fluorescent fixtures, three barred cells along the back wall
+// painted cinderblock walls over a slate wainscot, a drop-tile ceiling with
+// caged-looking fluorescent fixtures, three barred cells along the back wall
 // (steel bunk, toilet, slit window, number over the door), bolted steel
 // tables with fixed stools, a caged wall TV, a rules board, a painted half
-// court with a hoop and the officer's desk by the gate. The south side stays
-// open for the camera. Bunks, toilets, the desk, the payphone and the lamp
-// are models placed in ../Jail.tsx; nothing here is collidable or gameplay.
+// court with a hoop and the officer's desk gear by the gate. The south side
+// stays open for the camera. Bunks, toilets, the desk, the payphone, cameras
+// and the lamp are models placed in ../Jail.tsx; nothing here is collidable or
+// gameplay. Coordinates are room meters: the floor spans x -6 to 6 and z -4
+// (the back, north wall) to 4; y is up. Wall helpers come from
+// `../../real/civic.ts` and `../../real/bar.ts` (`wallFrame`).
 
 import * as THREE from "three";
 import {
@@ -31,22 +34,31 @@ import {
 } from "../../real/civic.ts";
 import { TUBE } from "../../real/shop.ts";
 
+/** The ceiling height in meters. */
 export const HEIGHT = 3.2;
+/** The room's floor and height (see `Dims` in `real/civic.ts`). */
 export const DIMS: Dims = { halfX: 6, backZ: -4, frontZ: 4, height: HEIGHT };
+/** Wall placement for this room: side walls at x = +-6, back wall at z = -4. */
 const frame = wallFrame(6, -4);
 const { onWall } = frame;
 
-/** The cell fronts stand on this z; cells run from the back wall to it. */
+/** The cell fronts stand on this z; cells run from the back wall to it (1.4 m
+ * deep). */
 export const CELL_FRONT = -2.6;
-/** Cell centers along x, each 3 m wide. */
+/** Cell centers along x, each 3 m wide (read by `Jail.tsx` to place bunks,
+ * toilets and sconces). */
 export const CELLS = [-3, 0, 3] as const;
 
+// Steel, its darker rails, the wall paint, and a unit torus for the hoop rim
+// (radius 0.5 m, lying flat in the XZ plane).
 const STEEL = "#8d979e";
 const DARK_STEEL = "#4d555b";
 const PAINT = "#d6d3c4";
 const TORUS = new THREE.TorusGeometry(0.5, 0.04, 6, 20).rotateX(Math.PI / 2);
 
-/** The half court painted on the floor, in the jail's faded rec-yard colors. */
+/** The half court painted on the floor, in the jail's faded rec-yard colors:
+ * the key at the west end (where the hoop is), a free-throw arc and a
+ * three-point arc, then chips in the paint. */
 const COURT = sign("jail-court", 256, 218, (ctx, w, h) => {
   ctx.fillStyle = "#58708a";
   ctx.fillRect(0, 0, w, h);
@@ -183,7 +195,8 @@ function cellFronts(kit: Kit) {
   }
 }
 
-/** Cinderblock dividers between cells, and a slit window and mirror in each. */
+/** Cinderblock dividers between cells, and in each cell a slit window, a steel
+ * mirror plate and a floor drain. */
 function cellShells(kit: Kit) {
   const depth = CELL_FRONT - DIMS.backZ;
   for (const x of [-4.5, -1.5, 1.5, 4.5])
@@ -216,12 +229,13 @@ function cellShells(kit: Kit) {
       onWall("N", cx - 1.1, 1.5, 0.01),
       [0.34, 0.42, 0.015],
     );
-    // a floor drain and the faded shadow of the bunk
+    // a floor drain
     kit.cyl("metal", DARK_STEEL, [cx, 0.007, -3.2], 0.18, 0.012);
   }
 }
 
-/** A bolted-down steel table with four fixed round stools. */
+/** A bolted-down steel table (1.7 m by 0.7 m) centered at `(x, z)` with four
+ * fixed round stools, a paper cup and a deck of cards. */
 function boltedTable(kit: Kit, x: number, z: number) {
   kit.box("metal", STEEL, [x, 0.75, z], [1.7, 0.05, 0.7]);
   for (const dx of [-0.6, 0.6]) {
@@ -247,7 +261,9 @@ function boltedTable(kit: Kit, x: number, z: number) {
   );
 }
 
-/** A TV caged in a steel box high on the west wall, showing a ballgame. */
+/** A TV caged in a steel box high on the west wall, showing a ballgame (a
+ * green field with chalk lines), behind eight vertical and three horizontal
+ * bars. */
 function cagedTv(kit: Kit) {
   const z = -0.6;
   const y = 2.3;
@@ -269,7 +285,8 @@ function cagedTv(kit: Kit) {
     );
 }
 
-/** The basketball hoop on the west wall over the court. */
+/** The basketball hoop on the west wall over the court: backboard, target
+ * square and a rim at 2.3 m (lower than a regulation hoop, to fit the room). */
 function hoop(kit: Kit) {
   const z = 2;
   kit.box(
@@ -299,7 +316,8 @@ function hoop(kit: Kit) {
   );
 }
 
-/** The officer's desk gear: a monitor on camera feeds, a radio, a binder and a mug. */
+/** The officer's desk gear on a desk whose top is at `top` and whose center is
+ * `(x, z)`: a monitor on camera feeds, a radio, a binder and a mug. */
 function deskGear(kit: Kit, x: number, z: number, top: number) {
   kit.box(
     "matte",
@@ -345,7 +363,8 @@ function floorDetail(kit: Kit) {
   ]);
 }
 
-/** Adds the jail's shell, cells and fittings to `kit`. */
+/** Adds the jail's shell, cells and fittings to `kit` (the models are added
+ * by `Jail.tsx`). */
 export function buildJail(kit: Kit) {
   wallShell(kit, frame, DIMS, {
     wall: PAINT,
@@ -361,7 +380,8 @@ export function buildJail(kit: Kit) {
   ] as const)
     blockCourses(kit, frame, wall, a, len, [1.2, HEIGHT - 0.1]);
   dropCeiling(kit, DIMS, "#c3c4bd", "#9a9c96");
-  // caged fluorescent fixtures: a steel pan, two tubes, a wire guard
+  // fluorescent fixtures: a steel pan with a lit panel in it (no guard is
+  // modeled), three along the cell fronts, two mid-room and one by the gate
   for (const [x, z] of [
     [-3, -3.3],
     [0, -3.3],

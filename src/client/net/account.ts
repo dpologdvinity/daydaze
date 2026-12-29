@@ -1,5 +1,7 @@
 // The client's account state and its sign-up, login and logout calls, with
-// readable messages for each server error.
+// readable messages for each server error. `AccountPanel.tsx` is the UI;
+// `cloudSave.ts` loads and pushes the account's save; `progress.ts` reports
+// earned progress. The server (via `OnlineSession`) owns XP and the title.
 import type { Dispatch, SetStateAction } from "react";
 import { generateGuestName, type SaveV1 } from "../../game/save.ts";
 import type { Identity } from "../../net/identity.ts";
@@ -22,7 +24,10 @@ import {
 } from "./progressRevision.ts";
 import { onlineSession } from "./session.ts";
 
-/** Who you're playing as online: a guest, or a signed-in account. */
+/** Who you're playing as online: a guest, or a signed-in account.
+ * `me` is the session's identity (null offline or before it starts);
+ * `busy` disables the form during a call; `signupPending` marks a sign-up
+ * whose guest save is still going up; `note` is the status line to show. */
 export const account = createStore<{
   me: Identity | null;
   cloudReady: boolean;
@@ -39,6 +44,7 @@ export const account = createStore<{
   note: "",
 });
 
+/** Readable text per server error code; anything else gets a generic line. */
 const ERRORS: Record<string, string> = {
   "username-taken": "That name is taken. Try another.",
   "wrong-credentials": "That name and password don't match.",
@@ -47,11 +53,13 @@ const ERRORS: Record<string, string> = {
   network: "Can't reach the server right now.",
 };
 
+/** The player-facing message for a server error code. */
 const say = (error: string) =>
   ERRORS[error] ?? "That didn't go through. Try again in a moment.";
 
-/** Re-reads who we are. The same account (a room change) keeps its loaded
- * save; `cloudReady` forces it, for a brand-new account. */
+/** Re-reads who we are from the session. The same account (a room change)
+ * keeps its loaded save; passing `cloudReady` forces the flag instead (true
+ * for a brand-new account, false to make a login reload the cloud save). */
 export function refreshAccount(cloudReady?: boolean) {
   const me = onlineSession()?.identity() ?? null;
   const was = account.get();
@@ -63,7 +71,10 @@ export function refreshAccount(cloudReady?: boolean) {
 
 /**
  * Signing up keeps the progress you made as a guest: it goes up as the new
- * account's save. Logging in loads the account's save instead.
+ * account's save. Logging in loads the account's save instead (`cloudSave.ts`
+ * does the load once `cloudReady` is false). While signed in, the latest local
+ * save is pushed first so nothing is lost on a switch. Sets `account.note`
+ * with the result; does nothing offline.
  */
 export async function signIn(
   kind: "signup" | "login",
@@ -127,8 +138,10 @@ export async function signIn(
   });
 }
 
-/** Apply the first account acknowledgement without losing edits made while
- * the signup save was in flight. */
+/** Applies the server's reply to the first upload of a new account without
+ * losing edits made while it was in flight: `uploaded` is what was sent,
+ * `current` the live save now, `accepted` the server's copy. The server's XP
+ * and title win only if the player earned no XP since the upload. */
 export function adoptSignupSave(
   uploaded: SaveV1,
   current: SaveV1,
@@ -157,8 +170,12 @@ export function adoptSignupSave(
   };
 }
 
-/** The guest fork keeps edits made while the last account upload was pending.
- * Accepted account prizes are already included; later completions settle locally. */
+/** Builds the guest save for after a log-out: `uploaded` is the last save
+ * sent to the account, `current` the live one, `accepted` what the server
+ * stored. It keeps edits made while that upload was pending, takes the higher
+ * XP per ladder, and drops the account's hobby wallet (`hobbyCoins`) so the
+ * guest copy settles hobby prizes locally. Accepted account prizes are
+ * already included; later completions settle locally. */
 export function detachGuestSave(
   uploaded: SaveV1,
   current: SaveV1,
@@ -212,6 +229,9 @@ export function detachGuestSave(
   );
 }
 
+/** Logs out: pushes the last changes first (and stops with a note if that
+ * fails, so nothing is lost), then becomes a new guest whose local save is
+ * detached from the account. */
 export async function signOut(
   save: SaveV1,
   onSave: Dispatch<SetStateAction<SaveV1>>,
@@ -253,8 +273,10 @@ export async function signOut(
   account.set({ busy: false, note: "Logged out. Playing as a guest." });
 }
 
-/** A locally restored account journal may keep recording while disconnected.
- * Its scored prizes settle when that account's save reaches the server. */
+/** True when hobby scores belong to an account journal: the save carries a
+ * hobby wallet, or you are signed in as the save's own name. Such a journal
+ * may keep recording while disconnected; its scored prizes settle when that
+ * account's save reaches the server. */
 export function accountHobby(
   save: Pick<SaveV1, "name" | "hobbyCoins">,
 ): boolean {

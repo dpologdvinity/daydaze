@@ -1,5 +1,6 @@
-// SAFER-barrier sponsor signage along the outer speedway walls.
-// Banners feature made-up brands in the Daydaze universe.
+// Sponsor signage along the back-stretch barrier of the Speedway oval, part of
+// `activities/speedway` (placed by `../Speedway.tsx`). The banners feature
+// made-up brands in the Daydaze universe (`sponsorArt.ts`).
 
 import { useCanvasTexture } from "./canvasTextures.ts";
 import { SPONSORS, sponsorBannerPaint } from "./sponsorArt.ts";
@@ -14,6 +15,7 @@ const WALL_SIGNS = [
   { x: 50, z: 47.2, yaw: Math.PI, sponsor: SPONSORS[5] }, // DAYDAZE
 ];
 
+/** One banner: its painted texture on a flat plane (unlit so it reads at night). */
 function WallSign({ x, z, yaw, sponsor }: (typeof WALL_SIGNS)[number]) {
   const texture = useCanvasTexture(
     `safer-sign:${sponsor.name}`,
@@ -35,6 +37,10 @@ function WallSign({ x, z, yaw, sponsor }: (typeof WALL_SIGNS)[number]) {
   );
 }
 
+/**
+ * All the wall banners. `origin` is the world x, z of the track's local zero
+ * (the Neon Oval's by default).
+ */
 export function SponsorSignage({
   origin = [0, -84],
 }: {

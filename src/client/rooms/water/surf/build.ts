@@ -4,8 +4,11 @@
 // east wall, a wetsuit wall, a pegboard of flip-flops, stickers on everything,
 // a fishnet under the tin roof, string lights, and on the sand a rental rack,
 // two striped beach chairs under an umbrella, a cooler, towels and a beach
-// ball. The surf break itself (water, wave, board) stays in SurfShack.tsx.
-// Built once in `useMemo`. All names and copy are invented.
+// ball. The surf break itself (water, wave, board) stays in ../SurfShack.tsx,
+// which calls `buildSurf` once in `useMemo` and disposes the group on unmount.
+// Layout rectangles (SHACK, RACK, CHAIRS) come from
+// src/game/venues/water/surfShack.ts; units are meters, +z is south (toward the
+// shack's back), the sea is to the north. All names and copy are invented.
 
 import * as THREE from "three";
 import {
@@ -47,10 +50,11 @@ export const BOARD_COLORS = [
   "#f4f0e0",
   "#4fa0e8",
 ];
+// Shared unit shapes, scaled per use: a cylinder (cups, discs) and a rough ball.
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 const BLOB = new THREE.SphereGeometry(0.5, 6, 4);
 
-/** A fin: a swept triangle, 12 cm tall, 1 cm thick. */
+/** A fin: a swept quadrilateral, 12 cm tall, 1 cm thick. */
 const finGeo = (() => {
   const s = new THREE.Shape();
   s.moveTo(0, 0);
@@ -68,6 +72,9 @@ type BoardParts = {
   stripe: THREE.BufferGeometry;
   fins: THREE.BufferGeometry[];
 };
+// Cache keyed by size and tilt, so the 17 boards share a few geometries. The
+// geometries live for the module's life; disposing the built group frees their
+// GPU copies, and three re-uploads them if a later build reuses them.
 const boards = new Map<string, BoardParts>();
 
 /** A surfboard outline `len` long and `wid` wide, the nose at +y: pointed nose,
@@ -108,8 +115,9 @@ function boardParts(len: number, wid: number, tilt: number): BoardParts {
   return parts;
 }
 
-/** A surfboard standing at (x, y, z), its deck turned to face yaw `face`,
- * leaning back `tilt`, with a stripe and three fins. */
+/** A surfboard standing at `at` ([x, y, z], its base), its deck turned to face
+ * yaw `face` (radians), leaning back `tilt` radians, `len` long and `wid`
+ * wide, in `color` with an `accent` stripe and three fins. */
 function board(
   kit: Kit,
   color: string,
@@ -142,6 +150,8 @@ function striped(a: string, b: string, n: number): THREE.MeshStandardMaterial {
   });
 }
 
+// Titles of the four counter rate boards (the atlas cells, left to right, top
+// to bottom); the subtitles are in `rateBoards`.
 const RATES = ["RENTALS", "LESSONS", "WAX + LEASHES", "SURF REPORT"];
 
 /** Hand-painted rate boards for the counter front, 2 by 2 cells. */
@@ -213,7 +223,8 @@ function wetsuit(kit: Kit, x: number, z: number, color: string, panel: string) {
   }
 }
 
-/** Everything in the shack and on the sand. */
+/** Everything in the shack and on the sand, merged into one group (a draw per
+ * material). The caller owns the group and disposes it. */
 export function buildSurf(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(9091);
@@ -242,6 +253,7 @@ export function buildSurf(): THREE.Group {
   const sd = SHACK.z1 - SHACK.z0;
   const sx = (SHACK.x0 + SHACK.x1) / 2;
   const sz = (SHACK.z0 + SHACK.z1) / 2;
+  // y of the deck's top surface, and of the roof's underside
   const TOP = 0.2;
   const ROOF_Y = 3.1;
 
@@ -310,7 +322,8 @@ export function buildSurf(): THREE.Group {
       [0, -Math.PI / 2, 0],
     );
   });
-  // wax bins and a cup of leashes on the counter top, shells beside the till
+  // three wax bins on the counter top, each holding five colored wax bars
+  // (the till, shells and trophy are separate models)
   for (let i = 0; i < 3; i++) {
     kit.box(
       "matte",
@@ -454,7 +467,8 @@ export function buildSurf(): THREE.Group {
           0.5 + rnd() * 1.6,
           SHACK.z0 + 0.4 + rnd() * (sd - 0.8),
         ];
-    // east-wall stickers are small rounds on the wall beside the rack
+    // the east wall is mostly rack, so only every third sticker meant for it
+    // is kept (the random draws above still happen, keeping the layout fixed)
     if (!onNorth && i % 3) continue;
     kit.box(
       "gloss",
@@ -464,7 +478,9 @@ export function buildSurf(): THREE.Group {
       [0, 0, (rnd() - 0.5) * 0.4],
     );
   }
-  // string lights and a hanging pair of buoys' cord (the buoys are models)
+  // string lights under the roof: one along the south edge and one running
+  // diagonally from the north-west corner to the south-east (the buoys that
+  // hang here are models, placed in ../SurfShack.tsx)
   stringLights(
     kit.batch,
     [SHACK.x0 - 0.1, 2.9, SHACK.z1 - 0.2],

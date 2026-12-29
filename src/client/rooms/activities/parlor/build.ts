@@ -4,7 +4,9 @@
 // reclined leather client chair under a 5000 K task lamp, a sterilizer and
 // supply counter, a jewelry drawer counter with portfolio binders, plastic-
 // wrapped trays, a sharps box, notices in marker. The glass jewelry cases on
-// the side walls are the room's own components. Built once in `useMemo`.
+// the side walls are the room's own components. Built once in `useMemo`. Room
+// meters from `PARLOR` (src/game/venues/dining/salon.ts): +x east, +z south,
+// the back wall with the chair and counters at z0 (north).
 
 import * as THREE from "three";
 import {
@@ -27,21 +29,24 @@ import {
 import { canvasTex, hdr } from "../../shared/materials.ts";
 import { STICK, atlas, cellQuad, paperSign } from "../../real/shop.ts";
 
+/** The room's bounds (meters): the walls stand just outside them. */
 const { bounds } = PARLOR;
 const { x0, x1, z0, z1 } = bounds;
+/** The room's width (x) and depth (z). */
 const W = x1 - x0;
 const D = z1 - z0;
-/** Floor to the black ceiling. */
+/** Floor to the black ceiling in meters (exported for Parlor.tsx). */
 export const H = 2.8;
+/** Shared low-poly geometries: a unit-diameter 8-sided cup and a 6 by 4 blob (a ring or bead), scaled per use. */
 const CUP = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 const BLOB = new THREE.SphereGeometry(0.5, 6, 4);
 
-/** The ceiling: matte black, culled when seen from above. */
+/** The ceiling's material: matte black, single-sided so it is culled when seen from above (the caller owns and disposes it). */
 export function ceilingMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: "#121014", roughness: 0.95 });
 }
 
-/** Checker linoleum, 0.3 m squares, scuffed and a little dirty at the seams. */
+/** Checker linoleum, 0.3 m squares (a 128 px tile of 2 by 2 squares repeated every 0.6 m), scuffed and a little dirty at the seams. A new texture each call; the caller disposes it. */
 export function checkerTexture(): THREE.CanvasTexture {
   const rnd = seeded(21);
   return canvasTex(
@@ -64,7 +69,7 @@ export function checkerTexture(): THREE.CanvasTexture {
   );
 }
 
-/** Sixteen sheets of flash: bold one-color designs, drawn with simple shapes. */
+/** Sixteen sheets of flash in a 4 by 4 atlas: four designs (heart, rose, dagger, swallow) in three inks, each labeled; drawn with simple shapes. */
 function flashAtlas() {
   const ink = ["#1a1416", "#7a1f26", "#1f3a5a"];
   return atlas("parlor-flash", 4, 4, 128, 176, (ctx, i, x, y, w, h) => {
@@ -137,7 +142,7 @@ function flashAtlas() {
   });
 }
 
-/** A framed flash sheet on a wall: a black frame and a mat around the art. */
+/** A framed flash sheet `w` by `h` on a wall at `at`, facing `yaw` (0 faces south, +z; PI/2 faces east): a black frame behind sheet `i` of the atlas `art`. */
 function frame(
   kit: Kit,
   art: THREE.Material,
@@ -165,7 +170,7 @@ function frame(
   kit.mat(art, cellQuad(4, 4, i, w, h), off(0.027), [1, 1, 1], [0, yaw, 0]);
 }
 
-/** A wrapped instrument tray: steel, a sheet of plastic, a few tools. */
+/** A wrapped instrument tray at (x, y, z) on a counter or stand: steel, a sheet of plastic, a few tools. */
 function tray(kit: Kit, x: number, y: number, z: number) {
   kit.box("metal", "#c9ccd0", [x, y, z], [0.4, 0.03, 0.28]);
   kit.mat(GLASS, BOX, [x, y + 0.03, z], [0.4, 0.04, 0.28]);
@@ -186,7 +191,7 @@ function tray(kit: Kit, x: number, y: number, z: number) {
   );
 }
 
-/** Everything in the studio. */
+/** Everything in the studio, as one merged group in room coordinates (meters). */
 export function buildParlor(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(9911);
@@ -198,7 +203,8 @@ export function buildParlor(): THREE.Group {
   const flash = flashAtlas();
   const lacquer = "#1c1a1e";
 
-  // shell: dark red painted brick on three sides, black skirting
+  // shell: dark red painted brick on three sides (north, west, east; the
+  // south side is open for the camera), black skirting
   kit.mat(wall, BOX, [0, H / 2, z0 - 0.15], [W + 0.4, H, 0.3]);
   for (const x of [x0 - 0.15, x1 + 0.15])
     kit.mat(wall, BOX, [x, H / 2, 0], [0.3, H, D]);
@@ -207,7 +213,8 @@ export function buildParlor(): THREE.Group {
     kit.box("matte", "#141012", [x, 0.07, 0], [0.06, 0.14, D]);
   kit.mat(wearMaterial(), UP, [0, 0.004, 0], [W - 0.2, 1, D - 0.2]);
 
-  // flash art: rows of framed sheets over the back wall and above the cases
+  // flash art: rows of framed sheets over the back wall (the upper row leaves
+  // a gap over the chair) and down both side walls above the cases
   let n = 0;
   for (const y of [1.7, 2.3])
     for (let x = x0 + 0.7; x < x1 - 0.4; x += 0.72) {

@@ -3,7 +3,11 @@
 // goes through a door, useOnlineRoom calls `beforeTravel` while the session
 // is still in the old copy: the leader picks the next copy and tells every
 // member; a member who heads off alone leaves the party. Members follow with
-// the same `joinCopy` a "Go to friend" uses.
+// the same `joinCopy` a "Go to friend" uses. Messages arrive as the sender's
+// `from` id (set by the server) plus a payload that `parsePartyMessage`
+// validates; each handler then checks the sender's role (a join only counts
+// from someone you asked, a go only from your leader) before acting. The
+// panel is `PartyPanel.tsx`.
 
 import { mayEnter } from "../../game/core/age.ts";
 import {
@@ -20,8 +24,10 @@ import { friends, friendship, refreshFriends } from "./friends.ts";
 import { joinCopy, onlineSession } from "./session.ts";
 import { peerCard } from "./peerCard.ts";
 
+/** A player as the party UI shows them: network id and display name. */
 type Who = { id: string; name: string };
 
+/** The party state both the panel and the room hook read. */
 export const party = createStore<{
   leader: string | null;
   members: Who[];
@@ -43,28 +49,36 @@ export const party = createStore<{
   note: "",
 });
 
+/** Sends a party message to one player in the room copy; false when it could
+ * not be sent (offline, or they are gone). */
 const send = (to: string, m: PartyMessage) =>
   onlineSession()?.sendGame(to, encodeParty(m)) ?? false;
 
+/** The name of someone in the room copy, or "Guest" if they are not there. */
 const nameOf = (id: string) =>
   onlineSession()?.remotePlayers.get(id)?.name ?? "Guest";
 
+/** Your own network id, or null before the session has an identity. */
 const myId = () => onlineSession()?.identity()?.id ?? null;
 
-/** Whether you lead a party with at least one member. */
+/** Whether you lead a party (`leader` is set only while it has members). */
 const leading = () => {
   const s = party.get();
   return s.leader !== null && s.leader === myId();
 };
 
+/** Whether you are a member of someone else's party. */
 const following = () => {
   const s = party.get();
   return s.leader !== null && s.leader !== myId();
 };
 
+/** Clears the party (pending invites stay) and shows `note`. */
 const disband = (note: string) =>
   party.set({ leader: null, members: [], going: null, note });
 
+/** `party-invite`: show it only for an unmuted friend while you are free;
+ * everyone else gets a polite `party-leave` (a decline). */
 async function onInvite(from: string) {
   const s = party.get();
   // a muted player's invites never show; someone in a party says no
@@ -90,6 +104,8 @@ async function onInvite(from: string) {
   party.set({ invite: { id: from, name: nameOf(from) } });
 }
 
+/** `party-join`: counts only from someone you asked, while you lead or are
+ * free, and while there is room (`MAX_PARTY` includes you). */
 function onJoin(from: string) {
   const s = party.get();
   const asked = s.asked.find((a) => a.id === from);
@@ -111,6 +127,9 @@ function onJoin(from: string) {
   });
 }
 
+/** `party-leave` (or that player left the room copy): withdraws their
+ * invite, answers an ask with "not now", removes a member from your party, or
+ * ends the party if your leader left. */
 function onLeave(from: string) {
   const s = party.get();
   if (s.invite?.id === from) party.set({ invite: null });
@@ -131,6 +150,9 @@ function onLeave(from: string) {
   } else if (following() && s.leader === from) disband("The party broke up.");
 }
 
+/** `party-go` from your leader: follow into `room` copy `copy`. Refused (and
+ * the party left) if you may not enter that room; the same room in another
+ * copy is a plain copy switch, anything else a trip via `go`. */
 function onGo(
   from: string,
   room: RoomId,
@@ -227,7 +249,10 @@ export function leaveParty(): void {
 
 /**
  * Called by useOnlineRoom before joining `room`, while still in the old
- * copy. Returns the copy to join, if the party decided it.
+ * copy. Returns the copy to join, if the party decided it: a member returns
+ * the copy their leader announced, a leader returns the copy it picked (after
+ * telling every member). Undefined means no party decision. A member heading
+ * somewhere else leaves the party.
  */
 export async function beforeTravel(room: RoomId): Promise<number | undefined> {
   const s = party.get();

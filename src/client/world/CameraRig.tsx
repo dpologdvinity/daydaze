@@ -1,4 +1,6 @@
 // Camera framing and orbit controls, including the city's arrival composition.
+// World.tsx mounts CameraRig; the zoom, portrait and follow-shot math is pure and
+// lives in src/game/core/cameraZoom.ts.
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -39,15 +41,17 @@ import { readFlags } from "../flags.ts";
 import type { View } from "./view.ts";
 export type { View } from "./view.ts";
 
-/** `detail` is only reachable with `?view=detail`, for close-up screenshots. */
-
+/** The camera buttons, in order. The `detail` view is left out: it is only
+ * reachable with `?view=detail`, for close-up screenshots. */
 export const VIEWS: readonly { id: View; label: string }[] = [
   { id: "room", label: "Room" },
   { id: "full", label: "Full look" },
   { id: "face", label: "Face" },
 ];
 
-// The wide shot of each room: where the camera sits and what it looks at.
+// The wide shot of each room: where the camera sits (`eye`) and what it looks
+// at (`look`), in meters in the room's own coordinates. Comments say what the
+// shot frames.
 const ROOM_SHOTS: Record<RoomId, { eye: THREE.Vector3; look: THREE.Vector3 }> =
   {
     "velvet-room": {
@@ -369,12 +373,12 @@ const ROOM_SHOTS: Record<RoomId, { eye: THREE.Vector3; look: THREE.Vector3 }> =
       eye: new THREE.Vector3(2.8, 5, 10.5),
       look: new THREE.Vector3(-0.4, 1.4, -2.6),
     },
-    // from over the door, across the carpet to the cabinets
     // from over the airlock door, across the floor to the window and its planet
     orbit: {
       eye: new THREE.Vector3(1.5, 5.4, 13.5),
       look: new THREE.Vector3(0.5, 1.6, -3.5),
     },
+    // from over the door, across the carpet to the cabinets
     "arcade-bar": {
       eye: new THREE.Vector3(2.4, 4.6, 10.5),
       look: new THREE.Vector3(-0.4, 1.2, -2.6),
@@ -449,7 +453,8 @@ const DETAIL_SHOTS: Partial<
   },
 };
 
-// The city's wide shot is high above it, so it needs far more orbit range.
+// How far (meters) the camera may orbit from its target, per room. Small rooms
+// stay tight; the city's wide shot is high above it, so it needs far more range.
 const MAX_DISTANCE: Record<RoomId, number> = {
   "velvet-room": 18,
   pulse: 18,
@@ -539,6 +544,7 @@ const CLOSE_RANGE = 4;
 /** How long after a zoom in the camera keeps coming round to her front. */
 const SETTLE_SECONDS = 0.8;
 
+// scratch vectors, reused every frame (the frame loop allocates nothing)
 const Y = new THREE.Vector3(0, 1, 0);
 const moved = new THREE.Vector3();
 const goalPos = new THREE.Vector3();
@@ -559,6 +565,7 @@ export function CameraRig({
   body = "feminine",
 }: {
   player: Player;
+  /** Which shot to frame: the room, her full look or her face. */
   view: View;
   room: RoomId;
   /** Her build: the portrait aims at the middle of her head. */
@@ -589,7 +596,10 @@ export function CameraRig({
   }, [nightId, room]);
   const nightShotRef = useRef(nightShot);
   nightShotRef.current = nightShot;
+  // where she (or her ride's seat) was last frame, so the camera moves with her
   const last = useRef(player.pos.clone());
+  // a flight to the goal shot in progress: `t` seconds elapsed (it ends after
+  // 1.4 s), `snap` jumps there at once (a new room, or reduced motion)
   const fly = useRef<{ t: number; snap: boolean } | null>(null);
   // a night starting (or ending) while she is here: glide to the new shot
   useEffect(() => {
@@ -602,8 +612,11 @@ export function CameraRig({
       invalidate();
     });
   }, [calm, invalidate]);
+  // the view and player the camera last framed (a change starts a flight)
   const shown = useRef<{ view: View; player: Player } | null>(null);
+  // whether she was seated last frame (boarding a ride re-frames close views)
   const seated = useRef(false);
+  // whether the controls were disabled last frame (a hand-back flies to the shot)
   const held = useRef(false);
   // wheel notches and pinches since the last frame, as one zoom factor
   const zoom = useRef(1);
@@ -615,8 +628,10 @@ export function CameraRig({
     inside: (x: number, z: number) => boolean;
   } | null>(null);
 
-  // OrbitControls owns the intended eye and heading. Restore its pose before
-  // its next update (-1); render the shorter boom only for the current frame.
+  // OrbitControls owns the intended eye and heading. When the city shell logic
+  // below shortens the boom for a frame, `applied` is set; the early (-2)
+  // frame callback restores the real pose before the controls update, so the
+  // shorter boom is rendered for the current frame only.
   const shellCamera = useMemo(
     () => ({
       eye: new THREE.Vector3(),
@@ -705,7 +720,7 @@ export function CameraRig({
     const c = controls.current;
     if (!c) return;
     // the Speedway's chase camera owns the view while a car is driven, and
-    // a room may hold it (a bowling lane's shot)
+    // a room may hold it (the surf shack ride, the catwalk: cameraHold)
     c.enabled = driving.session === null && cameraHold.by === null;
     if (!c.enabled) {
       zoom.current = 1;

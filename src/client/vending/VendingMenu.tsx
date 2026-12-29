@@ -1,6 +1,7 @@
 // The soda menu at a vending machine: three made-up drinks for a few coins,
 // paid from the saved wallet through the same onSpend the other counters use.
-// A bought drink takes the edge off a buzz and drops with a clunk.
+// A bought drink eases a hangover and thirst (`consumeFood("drink")`; it does
+// not sober her up) and drops with a clunk. Loaded lazily by `VendingPanel`.
 
 import { useEffect, useRef, useState, type JSX } from "react";
 import {
@@ -13,6 +14,10 @@ import { consumeFood } from "../food/store.ts";
 import { Panel } from "../ui/kit/index.ts";
 import { vendingNear } from "./vendingNear.ts";
 
+/** The menu while `vendingNear` is set, else nothing. `coins` is the saved
+ * wallet; `onSpend(price)` takes the coins and returns false when the wallet
+ * refuses. `pending` blocks a second purchase until the wallet prop updates, so
+ * a double click cannot spend twice. */
 export function VendingMenu({
   coins,
   onSpend,
@@ -21,6 +26,7 @@ export function VendingMenu({
   onSpend: (price: number) => boolean;
 }): JSX.Element | null {
   const { near } = vendingNear.use();
+  // the line under the balance: the last result, or a prompt when empty
   const [receipt, setReceipt] = useState("");
   const pending = useRef(false);
   // the wallet has moved on: the next purchase may go

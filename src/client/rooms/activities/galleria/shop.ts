@@ -3,9 +3,11 @@
 // balcony, a backlit sign box, door frames and a lit stockroom behind every
 // storefront window, stone trim on the piers, a mall directory on the east
 // wall, benches with legs, stainless trash cans, kiosk carts with lit headers
-// and wheels, and the fountain's coping and upper bowl. Built once in
-// `useMemo`; the hall, balcony, escalators, cinema and food court are drawn by
-// Galleria.tsx.
+// and wheels, a seating-island planter, a glass mezzanine railing, roof
+// trusses and the fountain's coping and upper bowl. Built once in `useMemo`;
+// the hall, balcony, escalators, cinema and food court are drawn by
+// Galleria.tsx. Room meters; +x east, +z south, so the stores and their
+// balcony are along the north wall (NORTH_Z).
 
 import * as THREE from "three";
 import {
@@ -33,23 +35,27 @@ import {
 import { hdr } from "../../shared/materials.ts";
 import { dressWindow, fascia } from "./windows.ts";
 
+/** The hall's west and east walls and south edge (the north edge is NORTH_Z). */
 const { x0, x1, z1 } = FLOOR_BOUNDS;
 /** Floor to the skylight. */
 export const HEIGHT = 9;
 /** The balcony slab's top, over the stores. */
 export const BALCONY_Y = 4.2;
+/** Pier and planter stone. */
 const STONE = "#d8d0c2";
+/** The directory frame's dark bronze. */
 const BRONZE = "#2b2622";
 /** Daylight through the skylight, 5600 K. */
 const DAY = hdr("#eaf2ff", 1.5);
 /** 4000 K downlights. */
 const DOWNLIGHT = hdr("#fff0dc", 2.4);
+/** One downlight disc (facing down) and the fountain's coping ring (flat), shared geometry. */
 const DISC = new THREE.CircleGeometry(0.5, 14).rotateX(Math.PI / 2);
 const RING = new THREE.TorusGeometry(FOUNTAIN_R, 0.1, 8, 40).rotateX(
   Math.PI / 2,
 );
 
-/** The mall directory: a lit list of the stores, with the other tenants. */
+/** The mall directory: a lit list of the five stores (numbered in `STORES` order) plus the cinema as 6 and the food court as 7, and a small floor plan with a "you are here" dot. The plan assumes five stores. */
 function directory() {
   return sign(
     "galleria-directory",
@@ -101,7 +107,7 @@ function directory() {
   );
 }
 
-/** One storefront: the fascia, the door frame and a dressed window. */
+/** One storefront (store `index` in `STORES`): the fascia, the door frame and a dressed window. */
 function storefront(
   kit: Kit,
   rnd: () => number,
@@ -126,7 +132,7 @@ function storefront(
   dressWindow(kit, store, index, rnd);
 }
 
-/** Everything the mall adds. */
+/** Everything the mall adds, as one merged group in room coordinates (meters). */
 export function buildGalleriaShop(): THREE.Group {
   const kit = new Kit();
   const rnd = seeded(5521);
@@ -214,7 +220,8 @@ export function buildGalleriaShop(): THREE.Group {
     [0, 0, Math.PI / 2],
   );
 
-  // steel trusses under the skylight: two chords, posts and diagonals
+  // steel trusses under the skylight: two chords, posts and diagonals (each
+  // diagonal spans 2 m between two posts)
   for (const tx of [-8, 0, 8]) {
     const top = HEIGHT - 0.2;
     const bot = HEIGHT - 1.1;

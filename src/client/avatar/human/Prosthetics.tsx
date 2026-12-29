@@ -1,5 +1,7 @@
 // Leg prostheses for the human doll: swaps a shin's skin for a pylon and ankle
-// adapter fitted between the knee and ankle bones.
+// adapter fitted between the knee and ankle bones. Mounted by `HumanDoll.tsx`
+// (which fetches the pylon model only for a doll that wears one) and hides the
+// shin skin through the skin shader's `shinHide` uniform.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
@@ -19,6 +21,7 @@ export const SHIN: Record<LimbSpot, string> = {
   legL: "mixamorigLeftLeg",
   legR: "mixamorigRightLeg",
 };
+/** The doll's foot bone for each leg; the ankle is where the shin ends and this bone begins. */
 const FOOT: Record<LimbSpot, string> = {
   legL: "mixamorigLeftFoot",
   legR: "mixamorigRightFoot",
@@ -41,6 +44,8 @@ const LINER = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide,
 });
 
+// Scratch values reused while building each limb (not per frame): the bone's
+// rest matrix, the knee and ankle in the shin's frame, and straight down.
 const rest = new THREE.Matrix4();
 const knee = new THREE.Vector3();
 const ankle = new THREE.Vector3();
@@ -51,7 +56,10 @@ const down = new THREE.Vector3(0, -1, 0);
  * bone (so it bends with every pose and clip) from the knee to the ankle, in
  * place of the skin over the shin, which is discarded in the skin shader
  * (`shinHide`, HumanDoll). Her own foot stays, in her shoe, and a long
- * trouser leg or boot still covers the pylon.
+ * trouser leg or boot still covers the pylon. `limbs` is her limb choices,
+ * `bones` her skeleton by name, `restInverse` each bone's inverse rest matrix,
+ * and `shinHide` the skin shader's (left, right) 1-or-0 uniform that this sets
+ * and clears. Renders nothing itself.
  */
 export function Prosthetics({
   limbs,

@@ -5,8 +5,10 @@
 import * as THREE from "three";
 import { isMesh } from "../../world/guards.ts";
 
+/** How the doll is drawn: normally, or in a debug look. */
 export type ViewMode = "shaded" | "wireframe" | "xray" | "normals";
 
+/** The view modes as the lab lists them. */
 export const VIEW_MODES: readonly { id: ViewMode; label: string }[] = [
   { id: "shaded", label: "Shaded" },
   { id: "wireframe", label: "Wireframe" },
@@ -18,6 +20,8 @@ export const VIEW_MODES: readonly { id: ViewMode; label: string }[] = [
 export const isViewMode = (value: string): value is ViewMode =>
   VIEW_MODES.some((m) => m.id === value);
 
+/** Applies and undoes the debug looks. Keeps one shared material per mode and
+ * a record of every mesh it changed; call `dispose` when the lab closes. */
 export class ViewTools {
   /**
    * What each touched mesh had before we changed it, and what we last wrote
@@ -33,8 +37,10 @@ export class ViewTools {
       wroteVisible: boolean;
     }
   >();
+  // the shared debug material for each non-shaded mode, made on first use
   private readonly overrides = new Map<ViewMode, THREE.Material>();
 
+  /** The debug material for `mode` (wireframe lines, a faint additive X-ray, or the normals). */
   private override(mode: Exclude<ViewMode, "shaded">): THREE.Material {
     let material = this.overrides.get(mode);
     if (!material) {
@@ -101,6 +107,7 @@ export class ViewTools {
     this.saved.clear();
   }
 
+  /** Restores every mesh and frees the debug materials. */
   dispose(): void {
     this.restore();
     for (const material of this.overrides.values()) material.dispose();

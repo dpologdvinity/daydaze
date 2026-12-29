@@ -1,7 +1,8 @@
 // Lagoon Links' controls and score card: turn the aim, start the power
 // swinging, strike. Keys: arrows turn, Space or Enter press, Escape leaves.
 // Keeps its own copies of `typing` and `useNow` rather than the ones in
-// shared/useNow.ts.
+// shared/useNow.ts. State is `./session.ts`; the ball, aim line and camera are
+// `../MiniGolf.tsx`; hole data and totals are `src/game/minigames/minigolf.ts`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import { useEffect, useState, type JSX } from "react";
@@ -20,6 +21,7 @@ import {
   useCourse,
 } from "./session.ts";
 
+// Main button label per phase (the button is disabled while "rolling").
 const ACTION: Record<string, string> = {
   aim: "Putt",
   power: "Hit!",
@@ -28,10 +30,13 @@ const ACTION: Record<string, string> = {
   over: "Play again",
 };
 
+/** Whether two [x, z] points are exactly equal (used to tell a holed ball,
+ * which the rules snap to the cup, from a ball picked up elsewhere). */
 const sameSpot = (a: readonly number[], b: readonly number[]) =>
   a[0] === b[0] && a[1] === b[1];
 
-/** What the starter would call out when a hole is finished. */
+/** What the starter would call out when a hole is finished: `strokes` taken
+ * against `par`; `holed` false means the ball was picked up (too many strokes). */
 function holedCall(strokes: number, par: number, holed: boolean): string {
   if (!holed) return `Picked up after ${strokes}`;
   if (strokes === 1) return "Hole in one!";
@@ -47,12 +52,15 @@ function holedCall(strokes: number, par: number, holed: boolean): string {
 /** One press of an aim button or arrow key: two degrees. */
 const STEP = (2 * Math.PI) / 180;
 
+/** Whether the key event came from a text field (so it is not a game key). */
 function typing(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
   );
 }
 
+/** Re-renders every animation frame while `running`, returning the frame's
+ * timestamp (same clock as `performance.now()`), so the power meter moves. */
 function useNow(running: boolean): number {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
@@ -66,6 +74,8 @@ function useNow(running: boolean): number {
   return now;
 }
 
+/** The score card: par per hole and the strokes so far, the current hole
+ * marked with `aria-current`. */
 function Card(): JSX.Element {
   const { round } = useCourse();
   const at = holeIndex(round);

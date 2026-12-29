@@ -1,6 +1,8 @@
 // Dev-only 3D overlay showing sneeze/cough infection cones and distance lines
-// between the player and nearby characters. Mounted by DevProbe; zero
-// allocations inside useFrame.
+// between the player and nearby characters. Mounted by DevProbe. Its geometry,
+// materials and marker slots are built once and reused; the per-frame update
+// writes into them, though the reach query still builds a small record per
+// nearby character (collectReachCharacters), so the frame is not allocation-free.
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -20,13 +22,19 @@ import {
 import type { Player } from "../PlayerController.tsx";
 import { coldDesk, collectReachCharacters } from "../cold.ts";
 
+/** Characters shown at once (the nearest by reach), and germ clouds shown (matches cold.ts MAX_GERM_CLOUDS). */
 const MAX_MARKERS = 8;
 const MAX_CLOUDS = 24;
+/** Segments of a cone's arc and of a ring. */
 const ARC_SEGMENTS = 16;
 const RING_SEGMENTS = 32;
+/** Heights (meters) above the player's feet for cones and lines, so layers do not z-fight. */
 const Y_CONE = 0.06;
 const Y_LINE = 0.08;
 
+// Colors: danger = in a sneeze's path or a sick source, range = inside range,
+// avoid = inside the player's avoidance radius, safe = out of reach, masked =
+// player protected by a mask, cloud = lingering germ cloud.
 const COLOR_DANGER = 0xff4d4f;
 const COLOR_RANGE = 0xffa940;
 const COLOR_AVOID = 0xfadb14;
@@ -66,6 +74,7 @@ function makeUnitRingGeometry(): THREE.BufferGeometry {
   return geom;
 }
 
+/** The reusable meshes for one nearby character: ring, sneeze and cough cones, and a line to the player. */
 type MarkerSlot = {
   group: THREE.Group;
   ring: THREE.LineLoop;
@@ -80,6 +89,7 @@ type MarkerSlot = {
   lineMat: THREE.LineBasicMaterial;
 };
 
+/** The reusable disc and ring for one germ cloud. */
 type CloudSlot = {
   disc: THREE.Mesh;
   discMat: THREE.MeshBasicMaterial;
@@ -87,12 +97,19 @@ type CloudSlot = {
   ringMat: THREE.LineBasicMaterial;
 };
 
+/**
+ * Draws the infection geometry: the player's own sneeze and cough cones and
+ * avoidance ring, a marker and line per nearby character, and each germ cloud
+ * (fading as it expires). Hidden unless `coldDesk.showInfectionRange` is on.
+ */
 export function ColdReachOverlay({ player }: { player: Player }) {
   const rootRef = useRef<THREE.Group>(null);
+  // reused buffers for the reach query, so frames do not rebuild the arrays
   const charsRef = useRef<ReachCharacter[]>([]);
   const entriesRef = useRef<ReachEntry[]>([]);
   const playerRef = useRef({ x: 0, z: 0, yaw: 0, masked: false });
   const optsRef = useRef({ limit: MAX_MARKERS, avoidRadius: 0 });
+  // every geometry, material and mesh, created once and disposed on unmount
   const rig = useMemo(() => {
     const sneezeGeom = makeSectorGeometry(SNEEZE_MAX_DIST);
     const coughGeom = makeSectorGeometry(COUGH_MAX_DIST);

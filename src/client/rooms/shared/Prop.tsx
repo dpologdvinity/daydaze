@@ -1,5 +1,8 @@
-// Loads generated prop models from `public/models/props/` and fits them to a
-// width, depth and height. Wrap users in Suspense with a placeholder fallback.
+// Loads generated prop models from `public/models/<dir>/` (default `props/`)
+// and fits them to a width, depth and height, as single meshes (`Prop`) or
+// instanced sets (`PropSet`). The hook form (`useFittedParts`) is the shared
+// loader for the other model-backed pieces (bakes, dishes, hobby props). Wrap
+// users in Suspense with a placeholder fallback.
 import { useGLTF } from "@react-three/drei";
 import type { ThreeElements } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -9,13 +12,16 @@ import { tintHsl } from "../../../game/home/palette.ts";
 import { isMesh } from "../../world/guards.ts";
 
 // Generated props (Meshy) live in public/models/props/<model>.glb, one mesh
-// each. Wrap users in Suspense, with the old placeholder as the fallback.
+// each (other packs, such as `bakery`, can have several materials per model).
 
+/** A target box in meters: x extent, z extent, y extent. */
 type Fit = { width: number; depth: number; height: number };
 
-/** The model's parts (one mesh per material), their geometry scaled together to
- * fit `width` by `depth` meters and no taller than `height`, centered, standing
- * on y = 0. */
+/** The model's parts (one mesh per material), their geometry scaled together
+ * (uniformly, by the tightest of the three ratios) to fit `width` by `depth`
+ * meters and no taller than `height`, centered in x and z, standing on y = 0.
+ * The geometry is a baked copy, so the loaded scene is never edited. Throws
+ * (to the nearest `AssetBoundary`) when the GLB has no mesh. */
 export function useFittedParts(
   model: string,
   { width, depth, height }: Fit,
@@ -165,7 +171,12 @@ function useTinted(
   return parts;
 }
 
-/** One prop, `yaw` turning it about its own center. */
+/**
+ * One prop, `yaw` (radians about +y) turning it about its own center. `dir` is
+ * the folder under `public/models/` (default `props`). Remaining props go to
+ * the outer group (position, scale, ...). Materials are cloned, never edited,
+ * when `shade`, `paint`, `metalness`, `glow`, `tint` or `screen` is given.
+ */
 export function Prop({
   model,
   width,
@@ -212,7 +223,9 @@ export function Prop({
   );
 }
 
-/** Many copies of one prop: `at` is [x, y, z, yaw]. One instanced draw per
+/** Many copies of one prop: `at` is [x, y, z, yaw] (meters, radians; y is the
+ * base). Unlike `Prop` there is no `glow`. `at` should be a stable array: the
+ * matrices are rewritten whenever its identity changes. One instanced draw per
  * material when `allParts` (the House Interior models have several), else just
  * the model's first part, as the single-mesh props always drew. */
 export function PropSet({

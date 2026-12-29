@@ -1,8 +1,8 @@
 // The beach props cut from Jef Belmans' diorama (CC-BY, art/beach/build_diorama.py):
 // a sun bed, beach umbrellas in three palettes and a draped towel, each one
 // vertex-colored mesh standing on y = 0 (bed and umbrella at their own feet,
-// the bed's raised back toward -z). The Water Park deck and the hotel rooftop
-// share them.
+// the bed's raised back toward -z, which is north). The Water Park deck and
+// the Hotel Rooftop share them (and the food room).
 
 import { useGLTF } from "@react-three/drei";
 import { useCallback, useMemo } from "react";
@@ -23,6 +23,7 @@ function asFloats(g: THREE.BufferGeometry, name: string, size: 2 | 3) {
   g.setAttribute(name, new THREE.BufferAttribute(out, size));
 }
 
+/** The GLB file stems in `public/models/beach/`. */
 export const BEACH_PROPS = [
   "sunbed",
   "umbrella-pink",
@@ -38,7 +39,13 @@ export const SUNBED = { length: 1.9, width: 0.7, seat: 0.26 } as const;
 /** The geometry of one loaded prop: its one mesh, node transform baked in. */
 export type BeachGeometry = (name: BeachProp) => THREE.BufferGeometry;
 
-/** Loads the named props, suspending meanwhile. */
+/**
+ * Loads the named props, suspending meanwhile, and returns a lookup from a
+ * prop name to its geometry (a shared copy, so callers bake their own pose
+ * with `Batch` or an instanced mesh and do not edit it). The lookup throws for
+ * a name that was not asked for or whose file has no mesh. Pass a stable
+ * `names` array: its identity rebuilds the geometries.
+ */
 export function useBeachProps(names: readonly BeachProp[]): BeachGeometry {
   const gltfs = useGLTF(names.map((n) => `/models/beach/${n}.glb`));
   const found = useMemo(() => {

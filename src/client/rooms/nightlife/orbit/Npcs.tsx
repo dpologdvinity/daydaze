@@ -1,6 +1,7 @@
 // Orbit 9's cast: Vesper on the airlock, Nova behind the soda bar (a tap pours
 // a drink), DJ Kepler on the stage, two regulars and four non-talking dancers.
-// Positions come from the layout in src/game/venues/nightlife/orbit.ts.
+// Positions come from the layout in src/game/venues/nightlife/orbit.ts;
+// mounted by ../Orbit.tsx. Rooms use meters and radians, +z south.
 
 import type { JSX } from "react";
 import type { DialogueContext } from "../../../../game/dialogue/types.ts";
@@ -15,6 +16,7 @@ import {
 import { CrowdFigure } from "../../shared/CrowdFigure.tsx";
 import { TalkingNpc } from "../../shared/TalkingNpc.tsx";
 
+/** Dialogue context: handwritten lines for this venue (`when: { venue }`). */
 const CONTEXT: DialogueContext = {
   venue: "orbit",
   neighborhood: "arts-district",
@@ -53,6 +55,11 @@ const DJ_LOOK: Look = {
   shadow: "#d23cff",
 };
 
+/**
+ * Two talking regulars (rendered with the cheap crowd figure): Juno leans by
+ * the lounge chairs, Ziggy at the end of the bar. `at` is [x, y, z] in meters,
+ * `rot` the yaw in radians (0 faces south).
+ */
 const REGULARS: readonly {
   name: string;
   look: Look;
@@ -94,7 +101,7 @@ const REGULARS: readonly {
   },
 ];
 
-/** Dancers on the LED floor. */
+/** Dancers on the LED floor around DANCE: [x, z] in meters, yaw `rot` in radians. */
 const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   {
     look: {
@@ -154,8 +161,11 @@ const CROWD: readonly { look: Look; at: [number, number]; rot: number }[] = [
   },
 ];
 
-/** Orbit 9's airlock, bar, stage, regulars and the crowd on the floor.
- * `onDrink` is what the bartender's tap pours; see Orbit. */
+/**
+ * Orbit 9's airlock host (at the open front), bartender (behind the soda
+ * bar), DJ, regulars and the crowd on the floor. `onDrink` is what the
+ * bartender's tap pours (see ../Orbit.tsx; age-gated by drink()).
+ */
 export function OrbitNpcs({ onDrink }: { onDrink?: () => void }): JSX.Element {
   return (
     <>

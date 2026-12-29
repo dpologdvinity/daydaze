@@ -1,5 +1,7 @@
-// Infield for the Speedway oval: manicured infield grass lawn with mowing stripes
-// and trackside sponsor billboards from Kenney.
+// Infield for the Speedway oval, part of `activities/speedway`: a lawn with
+// mowing stripes inside the inner wall, and three sponsor billboards (a Kenney
+// model with a painted banner) facing south toward the grandstand. In the
+// oval's local frame (meters, +z south) offset by `origin`.
 
 import type * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
@@ -9,6 +11,11 @@ import { SPONSORS, sponsorBannerPaint } from "./sponsorArt.ts";
 const BILLBOARD_URL = "/models/speedway/billboard.glb";
 useGLTF.preload(BILLBOARD_URL);
 
+/**
+ * One billboard at `pos` turned `rot` radians about +y (0 faces south, +z).
+ * `model` is the shared glTF scene, cloned here; the banner is a flat plane
+ * 0.15 m in front of the board.
+ */
 function InfieldBillboard({
   sponsor,
   pos,
@@ -41,6 +48,12 @@ function InfieldBillboard({
   );
 }
 
+/**
+ * The infield lawn (a 180 x 60 m plane at the oval's center; the lawn is a
+ * plain rectangle, so it also lies under the barrier and curve corners where
+ * the road sits higher) and its billboards. `origin` is the world x, z of the
+ * track's local zero (the Neon Oval's by default).
+ */
 export function Infield({
   origin = [0, -84],
 }: {
@@ -48,7 +61,8 @@ export function Infield({
 }) {
   const { scene: billboardScene } = useGLTF(BILLBOARD_URL);
 
-  // Mowed grass pattern texture
+  // Mowed grass pattern: eight vertical bands alternating two greens, stretched
+  // once over the whole lawn (so each band is 22.5 m wide)
   const grassTex = useCanvasTexture(
     "infield-grass",
     256,
@@ -65,7 +79,8 @@ export function Infield({
     true,
   );
 
-  // Billboards positioned facing the grandstand and turns
+  // Billboards in the infield, all facing south (yaw 0) toward the grandstand;
+  // [x, y, z] local meters, sponsor from the shared list
   const billboardSponsors = [
     { pos: [-30, 0, 0] as const, rot: 0, sponsor: SPONSORS[0] }, // OCTANE
     { pos: [0, 0, 10] as const, rot: 0, sponsor: SPONSORS[1] }, // SUPERGRIP

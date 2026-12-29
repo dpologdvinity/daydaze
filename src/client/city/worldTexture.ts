@@ -5,11 +5,9 @@ import * as THREE from "three";
 import { SAVE_KEY } from "../../game/save.ts";
 import { bootTier } from "../flags.ts";
 
-/**
- * Ground textures for instanced city surfaces. The road and sidewalk are a
- * few huge stretched boxes, so their UVs mean nothing; the shader samples
- * the maps by world position instead, `scale` repeats per meter.
- */
+// Ground textures for instanced city surfaces. The road and sidewalk are a
+// few huge stretched boxes, so their UVs mean nothing; `worldMapped` samples
+// the maps by world position instead, `scale` repeats per meter.
 const loader = new THREE.TextureLoader();
 
 /**
@@ -87,7 +85,7 @@ export function worldMapped<M extends THREE.MeshStandardMaterial>(
   scale: number,
   /** Swap the axes, turning the texture a quarter (planks across, not along, x). */
   turn = false,
-  /** How far broad patches (5 and 22 m across) lighten and darken the color, 0 to 1:
+  /** How far broad patches (roughly 4, 11 and 33 m across) lighten and darken the color, 0 to 1:
    * far off the photo's own detail blurs to one flat tone, and these keep a
    * long road from reading as a plain stripe. */
   macro = 0,
@@ -292,13 +290,13 @@ export function boxMapped<M extends THREE.MeshStandardMaterial>(
           "vec4 bColB = texture2D(map, vMapUv + bOffB);",
           "vec4 sampledDiffuseColor = mix(bColA, bColB,",
           "  smoothstep(0.2, 0.8, bf - 0.1 * dot(bColA.rgb - bColB.rgb, vec3(1.0))));",
-          // broad mottling, a few meters across
+          // broad mottling, roughly 20 m across
           "float bMacro = boxNoise(vBoxP.xz * 0.045 + vBoxP.y * 0.03);",
           "sampledDiffuseColor.rgb *= mix(0.82, 1.1, bMacro);",
           "#ifdef BOX_WEATHER",
           // grime pooled toward the street and streaks running down the wall
           "float bStreak = boxNoise(vec2((vBoxP.x + vBoxP.z) * 1.7, vBoxP.y * 0.12));",
-          "float bFoot = smoothstep(0.0, 5.0, vBoxP.y);",
+          "float bFoot = smoothstep(0.0, 5.0, vBoxP.y);", // 0 at street level, 1 from 5 m up
           "float bDrip = smoothstep(0.25, 0.75, bStreak);",
           "boxGrime = clamp((1.0 - bFoot) * 0.65 + (1.0 - bDrip) * 0.45, 0.0, 1.0);",
           "sampledDiffuseColor.rgb *= mix(0.62, 1.0, bFoot);",

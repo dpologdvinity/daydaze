@@ -1,8 +1,11 @@
-// Inline SVG icons in one thin, rounded line style (1.75 px stroke). They are
-// decoration; the words beside them name the control. The menu tiles draw the
-// same paths at 28 px.
+// Inline SVG icons in one thin, rounded line style (1.75 px stroke on a 24 px
+// grid). They are decoration (`aria-hidden`); the words beside them name the
+// control. Icons default to 18 px; the Game menu tiles use the 28 px ones
+// (see `menus/GameMenu.tsx`). Stroke color follows `currentColor`; the `.icon`
+// class gets its sizing tweaks in `styles/hud.css` and `styles/dock.css`.
 import type { ReactNode } from "react";
 
+/** Shared SVG frame: 24x24 viewBox, scaled to `size` CSS pixels (square). */
 function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
   return (
     <svg
@@ -56,6 +59,7 @@ export function RideIcon() {
   );
 }
 
+/** An X: dismiss or close. */
 export function CloseIcon() {
   return (
     <Icon>
@@ -64,7 +68,7 @@ export function CloseIcon() {
   );
 }
 
-// ---- the top-right cluster and the Menu tiles (24 px grid, drawn at 18 or 28)
+// ---- the top-right cluster and the Menu tiles (24 px grid, drawn at 18 or 28 px)
 
 /** A folded map: the city map (18 px in the top-right bar, 28 px as a tile). */
 export function MapIcon({ size = 18 }: { size?: number }) {

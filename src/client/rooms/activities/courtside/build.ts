@@ -1,10 +1,11 @@
 // The Courtside Club's fit-out beyond the court: a clay club's dark-green
 // windscreen along the north baseline with a flip-card scoreboard and rules
 // sign, wire fence on the other three sides on posts, two ball baskets and a
-// drag brush, a
-// water cooler and bench legs and backs on the east side, and the clubhouse
-// beyond the east fence: white clapboard, a green roof and a deep porch with
-// rocking chairs (a model) and a rail. Built once in `useMemo`.
+// drag brush, a water cooler and bench legs and backs on the east side, and
+// the clubhouse beyond the east fence: white clapboard, a green roof and a
+// deep porch with a rail (the rocking chairs are a model in Courtside.tsx).
+// Built once in `useMemo`, merged into one Kit; coordinates are room meters
+// (+x east, +z south).
 
 import * as THREE from "three";
 import {
@@ -26,8 +27,11 @@ import {
 import { canvasTex } from "../../shared/materials.ts";
 
 const { x0, x1, z0, z1 } = FLOOR_BOUNDS;
+/** Height of the windscreen and wire fence, meters. */
 const FENCE_H = 3.6;
+/** Club green: windscreen, roof, signs. */
 const GREEN = "#1f4a34";
+/** Tennis-ball lime. */
 const LIME = "#c6ff4f";
 
 /** A wire-mesh diamond, alpha-cut: chain link at any length. */
@@ -51,11 +55,14 @@ const WIRE = new THREE.MeshStandardMaterial({
   roughness: 0.6,
   metalness: 0.4,
 });
+/** Clubhouse clapboard siding. */
 const CLAP = surface("white_planks_clean", { scale: 1, color: "#f2efe6" });
+/** Porch deck boards. */
 const DECK = surface("weathered_plank_siding", { scale: 1, color: "#b08a62" });
 
-/** A flat run of wire fence `len` long and `FENCE_H` high, its diamonds
- * 0.1 m across, so the texture never stretches. */
+/** A flat run of wire fence `len` long and `FENCE_H` high: UVs are scaled so
+ * each diamond is 0.1 m across and the texture never stretches (this relies
+ * on the map repeating). */
 function wire(len: number): THREE.PlaneGeometry {
   const g = new THREE.PlaneGeometry(len, FENCE_H);
   const uv = g.getAttribute("uv");
@@ -152,7 +159,7 @@ function basket(kit: Kit, x: number, z: number) {
     );
 }
 
-/** Everything the club adds. */
+/** Everything the club adds, as one merged group in room coordinates. */
 export function buildCourtside(): THREE.Group {
   const kit = new Kit();
   const cx = (x0 + x1) / 2;
@@ -174,7 +181,7 @@ export function buildCourtside(): THREE.Group {
   kit.mat(scoreboard(), FACE, [-4.5, 2.2, z0 + 0.11], [2.4, 1.2, 1]);
   kit.mat(rules(), FACE, [4.5, 1.9, z0 + 0.11], [0.9, 1.24, 1]);
 
-  // wire fence on the east, west and south sides, 3.6 m on posts every 3 m
+  // wire fence on the east, west and south sides, 3.6 m on posts about every 3 m
   kit.mat(
     WIRE,
     wire(z1 - z0),

@@ -1,7 +1,9 @@
-// The grandstand crowd: baked doll people (peopleModel.ts), four looks
-// standing or cheering, in rows. Each of the eight poses is one
-// InstancedMesh, so the whole crowd is eight draw calls. Every fan is in the
-// cold sim (ColdCrowd).
+// The grandstand crowd, part of `activities/speedway` (rendered inside
+// `Grandstand.tsx`): baked doll people (`peopleModel.ts`), four looks standing
+// or cheering, in six rows. Each of the eight poses is one InstancedMesh, so
+// the whole crowd is eight draw calls. Every fan is in the cold sim
+// (`ColdCrowd`) and a collision body (`useNpcInstances`). The rows follow
+// the grandstand's tiers: 0.9 m higher and 1.1 m farther toward -z each.
 
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -14,12 +16,19 @@ import { ColdCrowd, type CrowdSpot } from "../../../world/ColdCrowd.tsx";
 // scratch for the stands' world origin, read once per frame by spotAt
 const standsAt = new THREE.Vector3();
 
+/** Rows and seats per row (matching the grandstand's six tiers). */
 const ROWS = 6;
 const COLS = 26;
 
+/** One fan: local position (meters), yaw in radians and a size factor. */
 type Seat = { x: number; y: number; z: number; yaw: number; scale: number };
 
-/** Every seat's person, shared out among the eight poses (a quarter cheer). */
+/**
+ * Every seat's person, shared out among the eight poses: a seeded plan (the
+ * same every visit) where about 8% of seats are empty, each fan gets one of
+ * the four looks, and about 28% cheer. Returns the seats per pose, indexed
+ * like `FAN_MODELS` (look-major: idle, then cheer).
+ */
 function seatPlan(): Seat[][] {
   const rand = seeded(42);
   const plan: Seat[][] = FAN_MODELS.map(() => []);
@@ -43,6 +52,7 @@ function seatPlan(): Seat[][] {
   return plan;
 }
 
+/** One pose: all the fans sharing a baked mesh, drawn as one instanced mesh. */
 function Pose({ url, seats }: { url: string; seats: Seat[] }) {
   const person = usePersonAt(url);
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -71,13 +81,20 @@ function Pose({ url, seats }: { url: string; seats: Seat[] }) {
   );
 }
 
+/**
+ * The crowd. `origin` is the stands' [x, z] in the parent's frame (the
+ * grandstand nests it at the group's origin, so the default is only for
+ * standalone use). The cold sim reads each fan's world position through the
+ * group, refreshed once per frame.
+ */
 export function Crowd({
   origin = [0, -23],
 }: {
   origin?: readonly [number, number];
 }) {
   const plan = useMemo(seatPlan, []);
-  // every fan joins the cold sim: her seat, and her look's sneeze recording
+  // every fan joins the cold sim: her seat, and whether her look gets the female
+  // sneeze recording
   const fans = useMemo(
     () =>
       plan.flatMap((seats, pose) =>

@@ -1,6 +1,11 @@
 // Clay Day, a Brooklyn pottery studio: white plaster over sealed concrete,
 // wheels and drying racks, a kiln and a glaze bar, shelves of bisque ware. The
-// static fit-out is one merged group (pottery/shop.ts); the pots are PotMesh.
+// static fit-out is one merged group (`./pottery/shop.ts`); the pots are
+// `PotMesh`. The room is the mini-game scene for `./pottery/PotteryPanel.tsx`:
+// the shared `pottery` session drives which stage the working pot is in (on
+// the middle wheel, the glaze bar or the kiln) and seats the player at the
+// wheel while she throws. Frame: x -6..6 (+x east), z -5..5 (+z south, the
+// front); the back wall is at z -5, the kiln and glaze bar on the east side.
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -33,16 +38,23 @@ import {
 } from "./pottery/PotteryProps.tsx";
 import { useEmbedded } from "../shared/embedded.ts";
 
+/** A fresh default clay shared by every decorative pot (never mutated). */
 const CLAY = freshClay();
 /** Bisque tones for the unglazed ware drying on the shelves. */
 const DRYING = ["#c99b73", "#ad765c", "#d6b08c"] as const;
+/** x of the wheels where the two seated regulars (Remy and June) work. */
 const REGULARS = [-4, 3] as const;
-/** Bisque vases and clay planters on the wall shelves (tops at y 2.375, 2.925). */
+/** Bisque vases and clay planters on the back-wall shelf, as [x, y, z, yaw];
+ * the shelf top is at y 2.375. */
 const VASES_LOW = [-5.2, -3.6, -2.0, -0.4].map(
   (x) => [x, 2.375, -4.85, 0.3] as const,
 );
 const PLANTERS = [-4.4, -2.8, -1.2].map((x) => [x, 2.375, -4.85, 0] as const);
 
+/**
+ * The Clay Day room. `onPick` is the floor-click handler; `player` is seated
+ * at the wheel (via `player.seat`) while the session phase is "throw".
+ */
 export function Pottery({
   onPick,
   player,
@@ -53,6 +65,7 @@ export function Pottery({
   // inside its city building the NPC would greet from down the street
   const embedded = useEmbedded();
   const state = pottery.use();
+  // The static fit-out plus a ceiling plane, built once; disposed on unmount.
   const built = useMemo(() => {
     const group = buildPotteryShop();
     // none of it takes clicks: only the floor does
@@ -62,6 +75,7 @@ export function Pottery({
     const ceilingMat = ceilingMaterial();
     const ceiling = new THREE.Mesh(DOWN.clone(), ceilingMat);
     ceiling.position.set(0, H, 0);
+    // matches the studio footprint (12 x 10 m)
     ceiling.scale.set(12, 1, 10);
     ceiling.raycast = () => {};
     group.add(ceiling);
@@ -74,8 +88,13 @@ export function Pottery({
     },
     [built],
   );
+  // `invalidate` asks the canvas for a frame when the scene is on demand.
   const { gl, invalidate } = useThree();
+  // An empty group at the room origin, used only for its world matrix (the
+  // room may stand placed and turned inside the city).
   const room = useRef<THREE.Group>(null);
+  // The seat handed to the player controller: world position and yaw are
+  // refreshed from the room matrix each time throwing begins.
   const seat = useMemo(
     () => ({
       position: new THREE.Vector3(),
@@ -85,16 +104,19 @@ export function Pottery({
     [],
   );
   const throwing = state.phase === "throw";
+  // A collapsed pot is drawn squashed flat (see the working pot below).
   const collapsed = scorePot(state.clay, state.target).collapsed;
   useEffect(() => {
     if (!throwing) return;
     const g = room.current;
     if (!g) return;
     g.updateWorldMatrix(true, false);
+    // sit her at the stool and release any walk target
     seat.yaw = wheelSeatWorld(g.matrixWorld, seat.position).yaw;
     player.walk.target = null;
     player.seat = seat;
     player.sitting = false;
+    // read by the browser tests to know she is seated
     gl.domElement.dataset.potterySeated = "true";
     invalidate();
     return () => {
@@ -106,6 +128,7 @@ export function Pottery({
   useEffect(() => {
     invalidate();
   }, [state, invalidate]);
+  // leaving the room abandons the session
   useEffect(() => () => pottery.set({ phase: "idle" }), []);
   return (
     <>
@@ -244,6 +267,8 @@ export function Pottery({
         position={[5.85, 2.1, 1.1]}
         rotation={[0, -Math.PI / 2, 0]}
       />
+      {/* the working pot: on the middle wheel while shaping, on the glaze bar
+          while glazing and in the kiln while firing */}
       <group
         position={
           state.phase === "glaze"
@@ -300,6 +325,8 @@ export function Pottery({
   );
 }
 
+/** Marks the canvas `data-pottery="ready"` once the lazily loaded props
+ * inside the surrounding Suspense have mounted (read by the browser tests). */
 function PropsReady() {
   const { gl, invalidate } = useThree();
   useEffect(() => {

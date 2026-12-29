@@ -18,8 +18,15 @@ import { createStore } from "../../shared/store.ts";
 import { doWork } from "../../shared/game3d/workClip.ts";
 import { playSoundFile } from "../../../../audio/soundFiles.ts";
 
+/** A garden and the coin balance saved with it. */
 type GardenCoins = { garden: GardenSave; coins: number };
 
+/**
+ * The garden desk: the saved garden and coins (mirrored in by App), the plot
+ * being watered (drives the watering animation; null when none) and `commit`,
+ * which App installs to write a new garden and coin change back into the save
+ * (null until it does, so actions before then update only this store).
+ */
 export const gardenDesk = createStore<{
   garden: GardenSave;
   coins: number;
@@ -32,7 +39,14 @@ export const gardenDesk = createStore<{
   commit: null,
 });
 
-/** Hook providing the latest GardenSave, coin balance, and mutating garden actions. */
+/**
+ * Hook providing the latest GardenSave, coin balance, and the garden actions.
+ * Each action returns whether it changed anything (`harvest` returns the
+ * haul, or null). The hook re-renders once a second so growth timers and
+ * progress bars stay current. Note `claim`, `plant`, `water` and `skipTime`
+ * build on the garden and coins of the render they were created in, while
+ * `harvest` reads the desk fresh.
+ */
 export function useGardenState() {
   const desk = gardenDesk.use();
   // a tick every second keeps growth timers and progress bars lively
@@ -72,7 +86,7 @@ export function useGardenState() {
     const current = gardenDesk.get();
     const nextGarden = waterPlot(current.garden, plotIndex, Date.now());
     if (!nextGarden) return false;
-    // Set wateringPlot to show watering animation
+    // show the watering animation for 2.2 s (unless another plot is watered meanwhile)
     gardenDesk.set({ wateringPlot: plotIndex });
     doWork("farm-water");
     setTimeout(() => {
@@ -84,6 +98,7 @@ export function useGardenState() {
     return true;
   };
 
+  /** Harvests a ripe plot: banks the coins and produce, and returns what came in. */
   const harvest = (
     plotIndex: number,
   ): {

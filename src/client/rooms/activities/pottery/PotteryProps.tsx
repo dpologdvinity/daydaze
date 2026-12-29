@@ -1,6 +1,8 @@
 // Clay Day furniture built from plain boxes and cylinders: the CC-BY photogrammetry
 // wheel and kiln scans we tried were hundreds of thousands of noisy triangles per
 // chunk and fell apart when decimated, so these share a few materials instead.
+// Used by `../Pottery.tsx`. Every prop is authored with its origin on the
+// floor at the footprint center, y up.
 import * as THREE from "three";
 
 const ENAMEL = new THREE.MeshStandardMaterial({
@@ -30,6 +32,7 @@ const GLOW = new THREE.MeshStandardMaterial({
   emissiveIntensity: 1.4,
 });
 
+/** Where to stand the prop: a world or room position in meters. */
 type At = { position: readonly [number, number, number] };
 
 /** Height of the wheel head's center and cylinder thickness, giving top at 0.79 m. */
@@ -78,7 +81,8 @@ export function DryingShelf({ position }: At) {
   );
 }
 
-/** A top-loading kiln: brick drum, domed lid, a glowing spy hole and a vent pipe. */
+/** A top-loading kiln: octagonal brick drum, stepped lid, a spy hole that
+ * glows while `firing`, and a vent pipe. About 1.6 m wide and 2 m tall. */
 export function Kiln({ position, firing }: At & { firing: boolean }) {
   return (
     <group position={[position[0], position[1], position[2]]}>

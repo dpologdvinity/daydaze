@@ -1,13 +1,13 @@
-// The city's undergrowth (src/game/city/growth.ts: the park, front lawns,
-// tree pits, dune grass and the street's greenery, vegetation.ts) and the
-// park (park.ts): tufts of grass, ferns, hedge bushes, flower beds, the pond's
+// The city's undergrowth (`ALL_GROWTH` in src/game/city/growth.ts: the park,
+// front lawns, tree pits, dune grass and the street's greenery) and the park
+// (src/game/city/park/park.ts): tufts of grass, ferns, hedge bushes, flower beds, the pond's
 // boulders and reeds, drawn as instanced meshes from the Stylized Nature
 // MegaKit's far-twin models (public/models/nature/*-lo.glb), only those near
 // the player, plus the fountain's water and spray. The pond, the worn ground
 // and the fountain's stone are ParkGround.tsx; the rest of the park's furniture
 // (bandstand, boat, ducks, benches, bins, blankets) goes through CityFurniture
-// like the street's. Nothing
-// here is allocated per frame.
+// like the street's. The placement pass runs when the plan or detail changes,
+// and the fountain's frame callback allocates nothing.
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -33,6 +33,7 @@ import { useReducedMotion } from "../../motion.ts";
 import { disposeInstanced } from "../dispose.ts";
 import { ParkGround } from "./ParkGround.tsx";
 
+/** Every growth kind that has a model. */
 const KINDS = Object.keys(GROWTH_MODELS).filter(
   (k): k is GrowthKind => k in GROWTH_MODELS,
 );
@@ -69,12 +70,14 @@ const SCALE: Record<GrowthKind, number> = {
   rock: 0.45,
 };
 
+// scratch objects for `place` (run on a plan change, not per frame)
 const m = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
 const s = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 
+/** Every plant in the city; `nearby` picks those in range. */
 const GROWTH = ALL_GROWTH;
 
 /** Growth within range with its distance, nearest first, so a full cap drops the far tufts. */
@@ -92,6 +95,12 @@ function nearby(
   return near.sort((a, b) => a.d - b.d);
 }
 
+/**
+ * Fills each variant's instance matrices from the plants near `at` (the plan's
+ * center, not the camera), nearest first, up to `GROWTH_CAP` per variant. High
+ * tier shrubs within `SHRUB_NEAR` use their detailed near twin. Pulled out to
+ * the `overview` nothing is drawn.
+ */
 function place(
   meshes: ReadonlyMap<string, THREE.InstancedMesh[]>,
   growth: readonly Growth[],
@@ -122,6 +131,7 @@ function place(
     }
 }
 
+/** The undergrowth instances, the pond/plaza ground and the fountain water. */
 export function CityPark(): JSX.Element {
   const low = useDetail() === "low";
   const variants = useMemo(() => variantsFor(low), [low]);
@@ -160,9 +170,13 @@ useGLTF.preload(variantsFor(true).map((v) => v.url));
 // rim stands BASIN_RIM (0.5 m) high, the bowl's lip 1.58 m and the spout tops
 // out at 1.62 m. Water discs sit a hand below both rims, and a few dozen
 // droplets arc up from the spout and fall into the bowl and over its lip.
+/** Spray droplets. */
 const DROPS = 48;
+/** Seconds-equivalent of one droplet's arc (scales the ballistic parameter u). */
 const FLIGHT = 0.95;
+/** Height (m above the ground) droplets leave the spout. */
 const SPOUT_Y = 1.62;
+/** Fountain water color (before night dimming). */
 const FOUNTAIN_WATER = new THREE.Color("#2f6a80");
 
 /** The fountain's water and spray; dims at night, rests when motion is reduced. */

@@ -8,7 +8,7 @@ const VendingMenu = lazy(() =>
   import("./VendingMenu.tsx").then((m) => ({ default: m.VendingMenu })),
 );
 
-/** Renders the menu (lazily) only while the player stands at a machine. */
+/** Renders the menu (lazily) only while the player stands at a machine; props are passed straight to `VendingMenu`. */
 export function VendingPanel({
   coins,
   onSpend,

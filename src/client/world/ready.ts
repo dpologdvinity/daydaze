@@ -1,12 +1,13 @@
-// Whether the current room has finished compiling its shaders. The World's
-// Warmup sets it; the loading veil waits on it.
-import { useSyncExternalStore } from "react";
-
 // Whether the current room has finished compiling its shaders and is showing.
 // The World's Warmup sets it; the HUD shows a loading veil until it is true.
+import { useSyncExternalStore } from "react";
+
+/** Subscribers to `ready`, notified only when it changes. */
 const listeners = new Set<() => void>();
+/** Module-level so frame loops and non-React code can read it. */
 let ready = false;
 
+/** Marks the room ready (or not, when a new room starts loading) and notifies subscribers. */
 export function setSceneReady(next: boolean): void {
   if (next === ready) return;
   ready = next;
@@ -23,6 +24,7 @@ export function isSceneReady(): boolean {
   return ready;
 }
 
+/** React hook: re-renders when the scene becomes ready or unready. */
 export function useSceneReady(): boolean {
   return useSyncExternalStore(subscribe, () => ready);
 }

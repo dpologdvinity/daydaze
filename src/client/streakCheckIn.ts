@@ -1,7 +1,8 @@
 // Opening the game on a new day counts toward the daily streak (and again if
 // the tab stays open past midnight): the record grows, a milestone pays coins,
 // Street XP and, at day 30, an outfit, and the celebration is posted. Loaded on demand by
-// App.tsx so the streak rules stay out of the first download.
+// App.tsx so the streak rules stay out of the first download. The rules are
+// in src/game/economy/streak.ts and src/game/progression/streakReward.ts.
 
 import type { MutableRefObject } from "react";
 import { clockSynced, wallSeconds } from "../game/core/clock.ts";

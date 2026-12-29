@@ -6,7 +6,8 @@ import { together } from "../../game/dance/together.ts";
 import { answerTogether, pairUp, stopTogether } from "./together.ts";
 
 /** An emote with another player: their invite, your waiting, and the stop
- * button while you're in it. */
+ * button while you're in it. `behind` emotes (the piggyback, where the rider stays
+ * on) end with Stop; others end when you walk away. */
 export function TogetherPanel(): JSX.Element | null {
   const s = pairUp.use();
   if (s.invite)

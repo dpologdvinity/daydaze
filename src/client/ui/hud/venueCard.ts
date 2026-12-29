@@ -6,7 +6,10 @@
 /** How long a tap keeps the phone venue card open. */
 export const VENUE_EXPAND_MS = 4000;
 
-/** The new expiry after a tap: null closes the card, a time keeps it open until then. */
+/**
+ * The new expiry after a tap: null (closed) when the card is open at `now`,
+ * else `now + ttl` (open for `ttl` ms). Pure: the caller passes the clock.
+ */
 export function toggleExpiry(
   expiry: number | null,
   now: number,

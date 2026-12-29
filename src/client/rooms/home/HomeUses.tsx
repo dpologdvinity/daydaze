@@ -1,6 +1,9 @@
 // Tap targets on the apartment's usable pieces (lights, the fridge, the oven,
 // the sinks). A tap walks the player up to the piece; on arrival the use runs
 // with a short clip. Same walk-then-act shape as the seats (world/Seats.tsx).
+// The pieces and their approach points come from `src/game/home/uses.ts`; the
+// in-memory state (what is off, the clip) is `./homeUses.ts`. Mounted by
+// `Apartment.tsx`.
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { areaOf } from "../../../game/area.ts";
@@ -25,6 +28,7 @@ import { walkTo, type Player } from "../../world/PlayerController.tsx";
 import { flip, homeUse, nextCount, playClip } from "./homeUses.ts";
 import { playApartmentCue } from "./apartmentAudio.ts";
 
+/** The apartment's walkable area, for walking up to a piece. */
 const AREA = areaOf(ROOMS.apartment);
 /** How long each use's clip plays, seconds. */
 const CLIP_SECONDS = { switch: 1, snack: 2, meal: 2.6, wash: 2 } as const;
@@ -58,6 +62,14 @@ function perform(use: HomeUse, home: HomeSave, canvas: HTMLElement): void {
   playClip(use.kind === "meal" ? "stir" : "interact", CLIP_SECONDS[use.kind]);
 }
 
+/**
+ * An invisible tap box over each usable piece of `home`'s furniture (none when
+ * a visitor is not allowed to use things: `mayUse`, from the owner's setting).
+ * A tap walks `player` to the piece's approach point; when she arrives the use
+ * runs, unless she was redirected on the way or the owner has since gone
+ * look-only. Writes the use just done to the canvas's `data-home-use` for
+ * tests.
+ */
 export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
   // a visitor may use things only when the owner's setting lets them
   const visitor = homeVisit.use().owner !== null;
@@ -66,6 +78,7 @@ export function HomeUses({ player, home }: { player: Player; home: HomeSave }) {
     () => (allowed ? homeUses(home.furniture) : []),
     [allowed, home.furniture],
   );
+  // the use she is walking up to and the spot she must end on (or null)
   const pending = useRef<{ use: HomeUse; goal: Vec2 } | null>(null);
 
   useFrame(({ gl }) => {

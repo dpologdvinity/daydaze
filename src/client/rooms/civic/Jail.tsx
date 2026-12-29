@@ -3,7 +3,9 @@
 // Officer Dee at the desk by the gate. The shell, cells, tables and fittings
 // are one merged Kit (./jail/build.ts); bunks, toilets, the desk, the
 // payphone, cameras and caged sconces are models. Visual only; sentence
-// timing and release live in the HUD and src/game/crime/.
+// timing and release live in the HUD and src/game/crime/. The floor spans
+// x -6 to 6 and z -4 (north, the cells) to 4 (the open, camera side); lights:
+// a hemisphere fill and two point lights.
 
 import { Suspense, useMemo } from "react";
 import { DEFAULT_LOOK } from "../../../game/avatar/look.ts";
@@ -17,6 +19,7 @@ import { Prop, PropSet } from "../shared/Prop.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 import { VenuePeople } from "../shared/VenuePeople.tsx";
 
+/** Officer Dee's dialogue context: the jail, in the downtown neighborhood. */
 const CONTEXT: DialogueContext = {
   venue: "jail",
   neighborhood: "downtown",
@@ -25,7 +28,8 @@ const CONTEXT: DialogueContext = {
 /** The guard's desk: its top stands this high (the lamp sits on it). */
 const DESK_TOP = 0.95;
 
-/** City Jail, Block C: cells along the back, a day room, a court and the gate. */
+/** City Jail, Block C: cells along the back, a day room, a court and the gate.
+ * `onPick` receives a click on the floor (a walk order). */
 export function Jail({ onPick }: { onPick: PickHandler }) {
   const room = useMemo(() => {
     const kit = new Kit();

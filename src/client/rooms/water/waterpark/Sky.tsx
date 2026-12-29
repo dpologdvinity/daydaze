@@ -1,5 +1,8 @@
 // The water park's tropical-noon sky: a blue gradient dome with warm haze at
-// the horizon.
+// the horizon, a sun disc, drifting instanced clouds, jungle hills and a sand
+// disc under the deck. Used by `../WaterPark.tsx`. Axes: the sun, clouds and
+// hills sit mostly north (-z) of the deck. The shared sky material is
+// module-level and never disposed.
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
@@ -32,6 +35,8 @@ const SKY = new THREE.ShaderMaterial({
   fog: false,
 });
 
+/** Where each cloud starts ([x, y, z] meters) and its size scale. They drift
+ * east (+x) and wrap from x 80 back to -80. */
 const CLOUDS: readonly { at: [number, number, number]; s: number }[] = [
   { at: [-30, 22, -60], s: 3.2 },
   { at: [6, 26, -70], s: 4 },
@@ -40,6 +45,7 @@ const CLOUDS: readonly { at: [number, number, number]; s: number }[] = [
   { at: [60, 24, -20], s: 3.4 },
 ];
 
+/** One cloud's spheres, as [x, y, z, radius] at scale 1. */
 const PUFFS: readonly [number, number, number, number][] = [
   [0, 0, 0, 1.4],
   [1.5, -0.2, 0.2, 1.1],
@@ -48,6 +54,7 @@ const PUFFS: readonly [number, number, number, number][] = [
   [-0.7, 0.6, 0.3, 0.8],
 ];
 
+// Greens of the jungle hills round the park.
 const HILLS = ["#3f9a55", "#2f8048", "#4fae5f", "#358c4c"];
 
 /** Each cloud puff, as its offset in the cloud and its local transform. */

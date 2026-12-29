@@ -1,5 +1,8 @@
-// Room props with a high-resolution source variant and a smaller distant
-// variant. Keep the distant model visible while the close model is fetched.
+// Room props with a high-resolution source variant (`<model>-hi.glb`) and a
+// smaller distant variant (`<model>.glb`) in the same folder, both instanced
+// through `PropSet`.
+// Keep the distant model visible while the close model is fetched. With the
+// High-quality models setting on, the source variant is used at any distance.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState, type ComponentProps } from "react";
 import * as THREE from "three";
@@ -9,6 +12,11 @@ import { PropSet } from "./Prop.tsx";
 
 type Props = Omit<ComponentProps<typeof PropSet>, "allParts">;
 
+/**
+ * `PropSet` with all parts that swaps to `<model>-hi` once the camera is
+ * within 7 m of any instance (back to the plain model beyond 10 m), or always
+ * when `useDetail()` is "high". The camera is sampled every 15th frame.
+ */
 export function DetailSet(props: Props) {
   const high = useDetail() === "high";
   const [near, setNear] = useState(false);

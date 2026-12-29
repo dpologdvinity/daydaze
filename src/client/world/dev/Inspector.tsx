@@ -26,9 +26,11 @@ import {
 } from "./transform.ts";
 import { CopyButton, Section, SliderRow } from "./widgets.tsx";
 
+/** The transform parts in row order, and the axes of each (index into x, y, z). */
 const PARTS: readonly TransformPart[] = ["position", "rotation", "scale"];
 const AXES = [0, 1, 2] as const;
 const AXIS_LABELS = ["X", "Y", "Z"] as const;
+/** Gizmo buttons; "off" hides the transform handles. */
 const GIZMO_MODES: readonly { id: GizmoMode; label: string }[] = [
   { id: "off", label: "Off" },
   { id: "translate", label: "Translate" },
@@ -36,10 +38,15 @@ const GIZMO_MODES: readonly { id: GizmoMode; label: string }[] = [
   { id: "scale", label: "Scale" },
 ];
 
-// Stashed visibility flags for direct scene children while soloing a node.
+// Solo hides every direct child of the scene except the one holding the target.
+// `soloStash` remembers each child's own visibility to restore, and `soloTarget`
+// is the soloed object (null when not soloing). Module-level so it outlives
+// re-renders; objects from a room that unmounted just stay in the map until
+// the next restore.
 const soloStash = new Map<THREE.Object3D, boolean>();
 let soloTarget: THREE.Object3D | null = null;
 
+/** Puts every soloed scene child back to its remembered visibility. */
 function restoreSolo(): void {
   for (const [obj, wasVisible] of soloStash) {
     obj.visible = wasVisible;
@@ -48,6 +55,7 @@ function restoreSolo(): void {
   soloTarget = null;
 }
 
+/** The direct child of `scene` that contains `target` (or is it); null if it is not in the scene. */
 function topSceneChild(
   scene: THREE.Scene,
   target: THREE.Object3D,
@@ -59,6 +67,7 @@ function topSceneChild(
   return cur;
 }
 
+/** Solo `target` (hide the rest of the scene) or, if already soloed, undo it. */
 function toggleSolo(target: THREE.Object3D): void {
   if (soloTarget === target) {
     restoreSolo();
@@ -112,6 +121,7 @@ function ColorField({ label, color }: { label: string; color: THREE.Color }) {
   );
 }
 
+/** Live-editable material: colors, roughness, metalness, opacity, wireframe, sidedness and its textures. Edits change the shared material, so every user of it changes. */
 function MaterialFields({ material }: { material: THREE.Material }) {
   const users = canvas.scene ? countMaterialUsers(canvas.scene, material) : 0;
   const textures = materialTextures(material);
@@ -235,6 +245,7 @@ function MaterialFields({ material }: { material: THREE.Material }) {
   );
 }
 
+/** The selected object: path, geometry stats, transform inputs, gizmo, and action buttons. Every transform edit is recorded in the diff ledger. */
 function SelectionFields({ sel }: { sel: Selection }) {
   const { gizmoMode } = useDev();
   const t = readTransform(sel);
@@ -394,6 +405,7 @@ function SelectionFields({ sel }: { sel: Selection }) {
   );
 }
 
+/** The Inspector section: the selection's fields, plus the ledger of edited transforms with copy and clear. */
 export function Inspector() {
   const { selection } = useDev();
   const editCount = diffLedger.size();

@@ -48,17 +48,24 @@ import {
 import { bunting, poster } from "../../shared/details.ts";
 import { hdr } from "../../shared/materials.ts";
 
-/** Inner faces of the walls and the ceiling height. */
+/**
+ * Inner faces of the walls and the ceiling height, in meters: side walls at
+ * x = +/-IN_X, back (north) wall at z = IN_Z. ../LaNoche.tsx sizes its floor
+ * and neon from these.
+ */
 export const IN_X = 6.3;
 export const IN_Z = -6.2;
 export const HEIGHT = 4.4;
 /** Height in meters of the black lighting truss under the ceiling. */
 const TRUSS_Y = 3.7;
 const frame = wallFrame(IN_X, IN_Z);
+// wall placement helpers: "W"/"E" side walls (see real/bar.ts)
 const { onWall, sized } = frame;
-/** Length of the side walls along z, in meters. */
+/** Length of the side walls along z, in meters (a little over the room's depth). */
 const SIDE = 13;
 
+// Light colors of the rig (sRGB hex) and `glow`: an HDR version of a color
+// (k times as bright) for emissive strips and sconces so they bloom.
 const AMBER = "#ff9a3a";
 const MAGENTA = "#ff2f8a";
 const glow = (hex: string, k = 2.4) => hdr(hex, k);
@@ -96,7 +103,8 @@ const MIRROR = new THREE.MeshStandardMaterial({
   emissiveIntensity: 1,
 });
 const MIRROR_PLANE = new THREE.PlaneGeometry(1, 1);
-// the bar front: a band of geometric tiles in teal, ochre and wine
+// the bar front: a band of geometric tiles in teal, ochre and wine (an 8x4
+// grid of diamonds on a checker of cream and wine)
 const TILE_FRONT = new THREE.MeshStandardMaterial({
   map: sign("ln-tile", 128, 64, (ctx, w, h) => {
     const cols = ["#1f7a7a", "#c8902a", "#7a1c2a", "#e8dcc0"];
@@ -118,6 +126,7 @@ const TILE_FRONT = new THREE.MeshStandardMaterial({
   }).map,
   roughness: 0.3,
 });
+/** Papel picado flag colors (sRGB hex). */
 const PAPEL = [
   "#b8284a",
   "#c8902a",
@@ -127,7 +136,14 @@ const PAPEL = [
   "#b05a90",
 ];
 
-/** Adds La Noche's shell, rig, stage, bar, tables and signage to `kit`. */
+/**
+ * Adds La Noche's shell, rig, stage, bar, tables and signage to `kit`: walls
+ * with a dado and brass rail, the pleated backdrop, mirror bays and
+ * banquettes on the west wall, the dance floor, the truss with par cans and
+ * moving heads, papel picado, the stage with PA, congas and keyboard, the
+ * tiled east bar with its bar-back and specials board, bottle-service tables,
+ * sconces, signs and the entrance rope.
+ */
 export function buildNoche(kit: Kit) {
   // ---- shell ----
   kit.piece("matte", DOWN, "#0a0809", [0, HEIGHT, 0], [2 * IN_X, 1, 13]);
@@ -187,7 +203,8 @@ export function buildNoche(kit: Kit) {
     [2 * IN_X - 0.4, 4.0, 1],
   );
 
-  // mirrored bays on the west wall over the table banquettes, and by the stage
+  // mirrored bays on the west wall, one over each table's banquette (the two
+  // z values here match TABLES' z)
   for (const z of [-1.4, 1.6])
     kit.mat(
       MIRROR,
@@ -438,6 +455,7 @@ export function buildNoche(kit: Kit) {
   // ---- the bar on the east wall: a tiled front, a wood top, a lit bar-back ----
   const bl = BAR.z1 - BAR.z0;
   const bc = (BAR.z0 + BAR.z1) / 2;
+  // the bar body is 0.55 m deep, starting at BAR.front and running east
   const bx = (BAR.front + BAR.front + 0.55) / 2;
   kit.box("matte", "#2a140e", [bx, 0.5, bc], [0.55, 1.0, bl]);
   kit.mat(

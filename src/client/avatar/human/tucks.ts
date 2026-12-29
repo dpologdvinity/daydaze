@@ -16,11 +16,14 @@ import * as THREE from "three";
 
 /** One garment's mask: the body vertices it covers. */
 export interface Tuck {
+  /** The covered vertices' indices into the body geometry (the vertices with a nonzero offset). */
   readonly index: Uint32Array;
 }
 
+/** A body's masks by their `tuck_<garment>` name. */
 export type Tucks = ReadonlyMap<string, Tuck>;
 
+/** Whether a morph target name is a garment cover mask (`tuck_*` or its newer name `cover_*`). */
 function isTuckName(name: string): boolean {
   return name.startsWith("tuck_") || name.startsWith("cover_");
 }
@@ -29,6 +32,7 @@ const EPSILON = 1e-6;
 /** The tucks taken off each geometry: GLTFLoader's cache shares geometries. */
 const taken = new WeakMap<THREE.BufferGeometry, Tucks>();
 
+/** The vertices a morph target moves (the sparse list the mask needs). */
 function sparse(
   target: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
 ): Tuck {
@@ -84,7 +88,7 @@ export function takeTucks(mesh: THREE.Mesh): Tucks {
   return tucks;
 }
 
-/** Texels per row of the tuck texture (any WebGL 2 GPU takes 4096). */
+/** Texels per row of the tuck texture (any WebGL 2 GPU takes at least 2048 per side; rows are added as needed). */
 const WIDTH = 1024;
 
 /**
@@ -94,12 +98,15 @@ const WIDTH = 1024;
  * shader reads texel `gl_VertexID + base`, the base set to the body shown.
  */
 export class TuckField {
+  /** RGBA float texture; only alpha is used. Hand it to the skin shader's `uTuck`. */
   readonly texture: THREE.DataTexture;
+  /** The texel where the far body's vertices start (the near body's vertex count). */
   readonly farBase: number;
   private readonly data: Float32Array;
   private readonly near: Tucks;
   private readonly far: Tucks | null;
 
+  /** `near` and `far` are the two bodies' masks (`far` null when there is no far body); the counts are their vertex counts. */
   constructor(
     near: Tucks,
     nearCount: number,
@@ -136,6 +143,7 @@ export class TuckField {
     this.texture.needsUpdate = true;
   }
 
+  /** Frees the GPU texture. */
   dispose() {
     this.texture.dispose();
   }

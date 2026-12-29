@@ -1,6 +1,9 @@
 // Thrift Temple's Meshy decor: the Orchid Rail on the back wall's east half,
 // hung with the shop's own garments. It is optional: AssetSlot lets the shop
-// carry on if the model fails to load, and the garments go with it.
+// carry on if the model fails to load, and the garments go with it. Used by
+// ../ThriftTemple.tsx; the rail's placement is ORCHID_RAIL in
+// src/game/venues/dining/thriftTemple.ts. Part of the shops rooms (see
+// ../README.md).
 import { useEffect, useMemo } from "react";
 import { meshyDir } from "../../../../game/city/street/meshyModels.ts";
 import { ORCHID_RAIL } from "../../../../game/venues/dining/thriftTemple.ts";
@@ -17,11 +20,14 @@ import {
 import { AssetSlot } from "../../shared/AssetBoundary.tsx";
 import { Prop } from "../../shared/Prop.tsx";
 
-/** The model's bar: 1.5 m up, running 0.61 m either side of its middle. */
+/** The model's bar, before scaling by ORCHID_RAIL.scale: 1.5 m up, running 0.61 m either side of its middle. */
 const BAR_Y = 1.5;
 const BAR_HALF = 0.61;
 
-/** Shirts hung in hue order along the bar, each on a wire hanger: two instanced draws. */
+/**
+ * Shirts hung in hue order along the bar, each on a wire hanger: two instanced
+ * draws. Built once and disposed on unmount (its own cloth texture included).
+ */
 function RailStock() {
   const stock = useMemo(() => {
     const rnd = seeded(2113);
@@ -76,7 +82,7 @@ function RailStock() {
   );
 }
 
-/** The rail standing on its own base plates, its bar facing the shop. */
+/** The rail standing on its own base plates, its bar facing the shop (the model and the stock load or fail together). */
 export function OrchidRail() {
   const {
     at: [x, z],

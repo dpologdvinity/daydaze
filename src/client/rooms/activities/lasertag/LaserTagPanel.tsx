@@ -1,6 +1,9 @@
-// Photon Zone's laser tag and Splat City's paintball panels: one TagPanel over
-// either TagGame session from ./session.ts, with each venue's own words. A
-// round is sixty seconds; a hit on you stuns you for a moment.
+// Photon Zone's laser tag and Splat City's paintball panels, part of
+// `activities/lasertag`: one `TagPanel` over either `TagGame` session from
+// `./session.ts`, with each venue's own words. A round is sixty seconds; a hit
+// on you stuns you for a moment. Both are mounted over the canvas by
+// `../../../ui/panels/RoomPanels.tsx`; the scenes are `../LaserTag.tsx` and
+// `../Paintball.tsx`.
 
 import { Panel } from "../../../ui/kit/index.ts";
 import type { JSX } from "react";
@@ -12,6 +15,7 @@ import {
 import { useSceneReady } from "../../../world/ready.ts";
 import { laserTag, paintball, type TagGame } from "./session.ts";
 
+/** The line shown for a few seconds after each kind of shot. */
 const SAID: Record<Shot, string> = {
   tag: "Tagged!",
   miss: "She ducked: wait till she pops out.",
@@ -19,8 +23,14 @@ const SAID: Record<Shot, string> = {
   recharging: "Reloading…",
 };
 
-/** A 60-second round: tap a rival (or her button) while she's out in the
- * open to tag her; keep cover between you when she fires. */
+/**
+ * A 60-second round: a start button while idle; then the score and clock, a
+ * status line (the last shot for 1.2 s, a stun notice, or the running tag and
+ * hit counts) and one "Fire at" button per rival, which hands over to Play
+ * again once the round is over. `intro` and `suitUp` are the venue's idle text
+ * and start-button label. The start button waits for the scene to be ready
+ * (`useSceneReady`).
+ */
 function TagPanel({
   game,
   label,
