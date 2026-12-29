@@ -2,6 +2,7 @@
 // tower at the east end of the Back Room's block. One layout, shared by the
 // room's floor and blockers (rooms.ts), its seats and the client's scene.
 import type { Vec2 } from "../../core/walk.ts";
+import { byTier, type ContentTier } from "../../core/age.ts";
 
 /** The walkable deck: from the bar's front to the south rail. */
 export const DECK = { x0: -7.6, x1: 7.6, z0: -4, z1: 6.9 } as const;
@@ -143,3 +144,35 @@ export const BLOCKERS: readonly (readonly Vec2[])[] = [
     box(x - 0.15, z - 0.15, x + 0.15, z + 0.15),
   ),
 ];
+
+/**
+ * The chalk menu on the A-frame: cocktails and draft beer at the adult tier, mocktails and sodas at 13+ (alcohol menus exist only at the adult tier, core/age.ts).
+ */
+export function menuBoard(tier: ContentTier): {
+  title: string;
+  lines: readonly string[];
+} {
+  return byTier(
+    {
+      title: "tonight",
+      lines: [
+        "Skyline Spritz ... 15",
+        "Rooftop Old Fashioned 17",
+        "Frozen Ros\u00e9 ...... 14",
+        "Mezcal Mule ...... 16",
+        "Draft beer ........ 8",
+      ],
+    },
+    {
+      title: "tonight",
+      lines: [
+        "Sunset Soda ...... 9",
+        "Rooftop Cooler .... 9",
+        "Frozen Berry ...... 8",
+        "Ginger Lime Fizz . 8",
+        "Cola ............. 4",
+      ],
+    },
+    tier,
+  );
+}

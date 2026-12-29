@@ -60,7 +60,8 @@ export function stationNear(p: Vec2): Station | null {
 }
 
 export function isStation(id: string): id is Station {
-  return id in STATIONS;
+  // hasOwn, not `in`: `in` also matches inherited keys such as "toString".
+  return Object.hasOwn(STATIONS, id);
 }
 
 export const FLOOR: readonly Vec2[] = box(

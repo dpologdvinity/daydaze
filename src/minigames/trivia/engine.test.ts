@@ -2,6 +2,7 @@
 // deals ten, and answering all right is an S.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gradeFor } from "../../game/economy/prizes.ts";
 import {
   answer,
   correct,
@@ -82,4 +83,9 @@ test("the tenth question is the final and counts double", () => {
   assert.equal(points(play(() => false)), 0);
   // payout still counts answers, not points
   assert.equal(correct(play(() => true)), ROUND);
+});
+
+test("the cabinet's grade is the one the prize desk gives the same score", () => {
+  for (let right = 0; right <= 10; right++)
+    assert.equal(grade(right), gradeFor("trivia", right));
 });

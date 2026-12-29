@@ -1,7 +1,7 @@
 // The Coconut Grove as a classic tiki bar, built into one Kit: bamboo and
 // tapa-cloth walls, a low thatch ceiling on bamboo beams, a bamboo-clad bar
-// under a thatch canopy with a shelf of tiki mugs, blowfish and wooden
-// lanterns, carved totems and masks, peacock chairs, rattan lounges round a
+// under a thatch canopy with a shelf of tiki mugs, a drinks board (rum
+// grogs at 18+, fruit coolers at 13+), blowfish and wooden lanterns, carved totems and masks, peacock chairs, rattan lounges round a
 // fire bowl, torches, and the open back onto the sunset. Torch and fire
 // flames use the shared FLAME material so TikiBar can flicker them all at
 // once. The south side stays open for the camera.
@@ -12,7 +12,9 @@ import {
   BOUNDS,
   FIRE,
   LOUNGES,
+  menuBoard,
 } from "../../../../game/venues/nightlife/tikiBar.ts";
+import { activeTier } from "../../../../game/core/age.ts";
 import { surface } from "../../../city/worldTexture.ts";
 import {
   BOX,
@@ -284,19 +286,14 @@ export function buildTiki(kit: Kit) {
     ),
   );
   // the drinks menu on a bamboo frame, east wall by the bar
+  const menu = menuBoard(activeTier());
   kit.mat(
-    boardSign(
-      "tk-menu",
-      "the grog list",
-      [
-        "Mai Tai ........ 14",
-        "Zombie ......... 16",
-        "Painkiller ..... 14",
-        "Navy Grog ...... 15",
-        "Jungle Bird ..... 15",
-      ],
-      { bg: "#e8d8a8", ink: "#3a2410", w: 320, h: 400 },
-    ),
+    boardSign(`tk-menu-${activeTier()}`, menu.title, menu.lines, {
+      bg: "#e8d8a8",
+      ink: "#3a2410",
+      w: 320,
+      h: 400,
+    }),
     FACE,
     onWall("E", -3.6, 1.6, 0.04),
     [0.8, 1.0, 1],

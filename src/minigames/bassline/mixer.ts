@@ -2,20 +2,29 @@
  * Bassline backing groove: procedural Web Audio DJ mixer ported from Club
  * Lion. Plays through the shared audio bus music channel so the global
  * mute and volume reach it; does nothing when Web Audio is unavailable.
+ * Driven by `Bassline.tsx`, which starts it with the set and disposes it on
+ * close. Every voice is a short-lived oscillator scheduled at the audio
+ * clock's current time (a 16th-note step loop on `setInterval`), so there are
+ * no sample files. Tests: `mixer.test.ts`, `mixer.running.test.ts`.
  */
 
 import { getSharedAudioBus } from "../../audio/audioBus.ts";
 
+/** The mixer's live settings; `getState()` returns a copy. */
 export interface DJState {
+  /** Tempo in beats per minute; the setter clamps it to 90-160. */
   bpm: number;
   isPlaying: boolean;
-  crossfader: number; // 0 (Deck A / Bass Groove) to 1 (Deck B / Neon Arp)
-  filterCutoff: number; // 100Hz to 3000Hz
+  /** 0 (all Deck A: kick, hi-hat and bass) to 1 (all Deck B: the arp lead). */
+  crossfader: number;
+  /** Low-pass cutoff in Hz; the setter clamps it to 100-4000. */
+  filterCutoff: number;
   bassMuted: boolean;
   drumsMuted: boolean;
   leadMuted: boolean;
 }
 
+/** Settings a fresh mixer starts with (not playing, centered crossfader). */
 export const DEFAULT_DJ_STATE: DJState = {
   bpm: 128,
   isPlaying: false,
@@ -26,7 +35,7 @@ export const DEFAULT_DJ_STATE: DJState = {
   leadMuted: false,
 };
 
-// Pentatonic minor scale notes in Hz (C3 to C5)
+// C minor pentatonic notes in Hz (C3 up to C5), the arp lead's pool
 export const SCALE_FREQUENCIES: number[] = [
   130.81, // C3
   155.56, // Eb3
@@ -41,14 +50,22 @@ export const SCALE_FREQUENCIES: number[] = [
   523.25, // C5
 ];
 
+/**
+ * The step sequencer and synth. One instance per Bassline visit. A custom
+ * context may be injected (tests); otherwise the shared audio bus's context
+ * is used lazily on `start()` / `triggerAirhorn()`.
+ */
 export class DJMixerEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private filterNode: BiquadFilterNode | null = null;
+  /** The 16th-note `setInterval` handle while playing, else null. */
   private timerId: number | null = null;
+  /** Position 0-15 in the one-bar pattern; reset to 0 on `start()`. */
   private step: number = 0;
   private state: DJState = { ...DEFAULT_DJ_STATE };
 
+  /** @param customCtx an existing context to build on (skips the shared bus). */
   constructor(customCtx?: AudioContext | null) {
     if (customCtx) {
       this.ctx = customCtx;
@@ -56,6 +73,9 @@ export class DJMixerEngine {
     }
   }
 
+  /** Builds master gain (0.25) -> music bus (or the raw destination when the
+   * context is not the bus's) and the low-pass filter feeding it. Idempotent;
+   * errors are swallowed, leaving the mixer silent. */
   private initNodes(): void {
     if (!this.ctx || this.masterGain) return;
     try {
@@ -80,6 +100,8 @@ export class DJMixerEngine {
     }
   }
 
+  /** Fetches the shared context, resumes it if suspended (autoplay policy)
+   * and builds the nodes. False when Web Audio is unavailable. */
   private ensureAudioContext(): boolean {
     // The bus swallows AudioContext construction failures and returns null.
     this.ctx ??= getSharedAudioBus().getContext();
@@ -91,10 +113,12 @@ export class DJMixerEngine {
     return !!this.ctx;
   }
 
+  /** A copy of the current settings. */
   public getState(): DJState {
     return { ...this.state };
   }
 
+  /** Sets the tempo (clamped to 90-160) and re-times the step loop when playing. */
   public setBpm(bpm: number): void {
     this.state.bpm = Math.max(90, Math.min(160, bpm));
     if (this.state.isPlaying) {
@@ -102,6 +126,7 @@ export class DJMixerEngine {
     }
   }
 
+  /** Sets the low-pass cutoff (clamped to 100-4000 Hz), glided over ~50 ms. */
   public setFilterCutoff(hz: number): void {
     this.state.filterCutoff = Math.max(100, Math.min(4000, hz));
     if (this.filterNode && this.ctx) {
@@ -113,16 +138,19 @@ export class DJMixerEngine {
     }
   }
 
+  /** Sets the deck balance (clamped to 0-1); read on the next step. */
   public setCrossfader(val: number): void {
     this.state.crossfader = Math.max(0, Math.min(1, val));
   }
 
+  /** Flips one track's mute: bass, drums (kick and hi-hat) or lead. */
   public toggleMute(track: "bass" | "drums" | "lead"): void {
     if (track === "bass") this.state.bassMuted = !this.state.bassMuted;
     if (track === "drums") this.state.drumsMuted = !this.state.drumsMuted;
     if (track === "lead") this.state.leadMuted = !this.state.leadMuted;
   }
 
+  /** Starts the groove from step 0; no-op if already playing or no audio. */
   public start(): void {
     if (this.state.isPlaying) return;
     if (!this.ensureAudioContext()) return;
@@ -134,6 +162,7 @@ export class DJMixerEngine {
     this.restartTimer();
   }
 
+  /** Stops the step loop; voices already scheduled ring out. */
   public stop(): void {
     this.state.isPlaying = false;
     if (this.timerId !== null) {
@@ -153,6 +182,7 @@ export class DJMixerEngine {
     this.timerId = Number(setInterval(() => this.tick(), intervalMs));
   }
 
+  /** Plays one 16th-note step of the 16-step bar on the audio clock. */
   private tick(): void {
     if (!this.ctx || !this.filterNode) return;
     const t = this.ctx.currentTime;
@@ -166,7 +196,7 @@ export class DJMixerEngine {
       this.playKick(t, deckAVol);
     }
 
-    // 2. Hi-Hat (Offbeats: 2, 6, 10, 14)
+    // 2. Hi-Hat (every step that is not a kick step: 1, 2, 3, 5, 6, 7, ...)
     if (!this.state.drumsMuted && (s % 2 === 1 || s % 4 === 2)) {
       this.playHiHat(t, deckAVol * 0.7);
     }
@@ -177,7 +207,8 @@ export class DJMixerEngine {
       this.playBass(t, bassFreq, deckAVol);
     }
 
-    // 4. Arpeggiator Lead (Deck B)
+    // 4. Arpeggiator Lead (Deck B): steps through the scale in strides of 3
+    //    (mod 11), so the 16 steps walk a fixed, repeating melody
     if (!this.state.leadMuted) {
       const noteIdx = (s * 3) % SCALE_FREQUENCIES.length;
       const freq = SCALE_FREQUENCIES[noteIdx];
@@ -187,6 +218,7 @@ export class DJMixerEngine {
     this.step = (this.step + 1) % 16;
   }
 
+  /** Kick: a sine sweeping 140 Hz down to 35 Hz over 0.12 s. `volume` is the deck gain. */
   private playKick(t: number, volume: number): void {
     if (!this.ctx || !this.filterNode) return;
     const osc = this.ctx.createOscillator();
@@ -210,6 +242,7 @@ export class DJMixerEngine {
     };
   }
 
+  /** Hi-hat: a 40 ms burst of an 8 kHz square wave. */
   private playHiHat(t: number, volume: number): void {
     if (!this.ctx || !this.filterNode) return;
     const osc = this.ctx.createOscillator();
@@ -232,6 +265,7 @@ export class DJMixerEngine {
     };
   }
 
+  /** Bass: a sawtooth at `freq` for 0.18 s. */
   private playBass(t: number, freq: number, volume: number): void {
     if (!this.ctx || !this.filterNode) return;
     const osc = this.ctx.createOscillator();
@@ -254,6 +288,7 @@ export class DJMixerEngine {
     };
   }
 
+  /** Arp note: a 0.12 s triangle at `freq`. */
   private playArp(t: number, freq: number, volume: number): void {
     if (!this.ctx || !this.filterNode) return;
     const osc = this.ctx.createOscillator();
@@ -277,7 +312,10 @@ export class DJMixerEngine {
   }
 
   /**
-   * Procedural Airhorn FX Blast!
+   * Procedural airhorn blast: a three-note sawtooth chord (Bb4, C5, D5) with
+   * a pitch bend, 0.35 s long, straight into the master gain (bypassing the
+   * filter and the mutes). Works whether or not the groove is playing; it has
+   * no cooldown, so rapid calls stack voices.
    */
   public triggerAirhorn(): void {
     if (!this.ensureAudioContext() || !this.ctx || !this.masterGain) return;
@@ -309,6 +347,8 @@ export class DJMixerEngine {
     });
   }
 
+  /** Stops the loop and detaches the master gain. The mixer is unusable after
+   * this (a later `start()` would be silent since the nodes are not rebuilt). */
   public dispose(): void {
     this.stop();
     if (this.masterGain) {

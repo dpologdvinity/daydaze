@@ -51,10 +51,12 @@ export function SavedLooks({
         className="row"
         onSubmit={(event) => {
           event.preventDefault();
+          const trimmed = name.trim();
+          const existed = looks.some((saved) => saved.name === trimmed);
           const next = saveLook(closet, name, look, body, swim);
           if (next === closet) {
             setNote(
-              name.trim() === ""
+              trimmed === ""
                 ? "Give the look a name first."
                 : `You can keep ${MAX_LOOKS} looks. Delete one or reuse a name to replace it.`,
             );
@@ -62,7 +64,11 @@ export function SavedLooks({
           }
           setCloset(next);
           setName("");
-          setNote(`Look “${name.trim()}” added to your saved looks.`);
+          setNote(
+            existed
+              ? `Look “${trimmed}” replaced in your saved looks.`
+              : `Look “${trimmed}” added to your saved looks.`,
+          );
           playWardrobeSave();
         }}
       >

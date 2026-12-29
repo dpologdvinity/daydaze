@@ -1,3 +1,5 @@
+# Codecov: the project may drop 0.5% against the base; new (patch) code must
+# reach 95.55% coverage. Tests, e2e, art and docs are not counted.
 coverage:
   status:
     project:

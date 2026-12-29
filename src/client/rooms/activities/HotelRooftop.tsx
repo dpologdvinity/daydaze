@@ -25,6 +25,7 @@ import {
 import type { Look, SwimLook } from "../../../game/avatar/look.ts";
 import type { MinigameId } from "../../../game/hotspots.ts";
 import { ROOMS } from "../../../game/rooms.ts";
+import { ADULT_OK } from "../../adult.ts";
 import { Doll } from "../../avatar/Doll.tsx";
 import { surface } from "../../city/worldTexture.ts";
 import type { Player } from "../../world/PlayerController.tsx";
@@ -363,7 +364,7 @@ export function HotelRooftop({
   const deck = useDeck();
   const extras = useMemo(() => {
     const kit = new Kit();
-    buildPoolDeck(kit);
+    buildPoolDeck(kit, ADULT_OK);
     return kit.build();
   }, []);
   const skyline = useMemo(skylineGeometry, []);

@@ -24,8 +24,9 @@ const DOCS_ONLY: readonly RegExp[] = [
   // every workflow except the browser suites' own (playwright.yml)
   /^\.github\/workflows\/(?!playwright\.yml$)/,
   // repo scripts and Blender sources: neither the client nor the suites import
-  // or run them (the dev server runs no build hooks)
-  /^scripts\//,
+  // or run them, except the few below that the Playwright config, every spec
+  // (test-map.ts) and the dev server (vite.config.ts) import
+  /^scripts\/(?!(shard|client-specs|retry-timeout)\.ts$|appearance\/appearance-(lab-plugin|writer)\.ts$)/,
   /^art\//,
   // lint, hook and agent config
   /^(eslint\.config\.mjs|knip\.jsonc|lefthook\.yml|\.dependency-cruiser\.cjs|opencode\.json|\.mcp\.json|\.coderabbit\.yaml|\.sourcery\.yaml|\.codacy\.yml|codecov\.yml)$/,
