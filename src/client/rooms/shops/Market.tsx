@@ -3,7 +3,10 @@
 // checkouts with a lotto display and a cat, a produce stand. The static
 // fit-out is one merged group (market/build.ts); the shelves are stocked with
 // instanced Quaternius food props and the produce stand holds three Meshy
-// crates of carabao mangos.
+// crates of carabao mangos. Part of the shops rooms (see ./README.md); layout
+// (aisles, produce, checkouts, cashier, guard) comes from
+// src/game/venues/dining/market.ts. Axes: +x east, +z south (the door),
+// -z north (the freezer wall).
 
 import {
   Suspense,
@@ -47,9 +50,11 @@ import { VendingMachines } from "../shared/VendingMachines.tsx";
 import { TalkingNpc } from "../shared/TalkingNpc.tsx";
 
 const { x0, x1, z0, z1 } = BOUNDS;
+/** Room width (x) and depth (z) in meters; the room is not centered on z = 0. */
 const W = x1 - x0;
 const D = z1 - z0;
 
+/** Rosa, the cashier. */
 const CASHIER_LOOK: Look = {
   skin: "#c48d68",
   hairStyle: "low-pony",
@@ -60,6 +65,7 @@ const CASHIER_LOOK: Look = {
   outfitColor: "#3fe0d0",
   shadow: "#3fe0d0",
 };
+/** Dre, the guard by the door. */
 const GUARD_LOOK: Look = {
   skin: "#633c29",
   hairStyle: "top-knot",
@@ -70,6 +76,7 @@ const GUARD_LOOK: Look = {
   outfitColor: "#141018",
   shadow: "#2e7dff",
 };
+/** Two ambient shoppers: position [x, y, z], yaw (0 faces south, +z) and look. */
 const SHOPPERS: readonly {
   at: [number, number, number];
   rot: number;
@@ -102,7 +109,11 @@ const SHOPPERS: readonly {
   },
 ];
 
-/** Brand-ish labels for the product boxes: a color band and a name. */
+/**
+ * Invented (not real-brand) labels for the product boxes: an atlas of eight
+ * 64 by 128 cells, each a color band and a name. `Boxes` picks a cell per
+ * instance with a vertex attribute.
+ */
 function productTex() {
   const names = [
     "CRUNCH",
@@ -139,7 +150,7 @@ function productTex() {
   });
 }
 
-/** The merged shop and its one-sided ceiling, built once on mount. */
+/** The merged shop and its one-sided ceiling, built once on mount and disposed on unmount. */
 function useShell() {
   const built = useMemo(() => {
     const group = buildMarket();
@@ -167,6 +178,7 @@ function useShell() {
 }
 
 // Each product kind shares one instanced mesh across the aisles or produce bin.
+/** Quaternius food/junk models stocked on shelves, one instanced set each. */
 const SHELF_GOODS = [
   "food-Bread",
   "food-PeanutButter",
@@ -175,6 +187,7 @@ const SHELF_GOODS = [
   "food-ChocolateBar",
   "junk-SodaCan",
 ] as const;
+/** Models in the produce bins, one bin (and instanced set) per kind, west to east. */
 const PRODUCE_GOODS = [
   "food-Apple",
   "food-Apple_Green",
@@ -182,6 +195,13 @@ const PRODUCE_GOODS = [
   "food-Tomato",
   "food-Broccoli",
 ] as const;
+/**
+ * Per-kind instance rows [x, y, z, yaw] for the shelves, filled once at module
+ * load: on each side of each aisle, each level and each odd slot k (1..15) of
+ * 16 along the aisle; the even slots hold the labeled `Boxes`. The kind rotates
+ * with slot, level and aisle so neighbors differ. Yaw PI faces the west side
+ * out to the aisle, 0 the east side.
+ */
 const shelfStock = SHELF_GOODS.map(
   (): (readonly [number, number, number, number])[] => [],
 );
@@ -199,6 +219,7 @@ for (const [aisleIndex, aisle] of AISLES.entries())
         ]);
       }
     });
+/** Per-bin rows [x, y, z, yaw]: 18 pieces in a loose two-layer pile, lined up along the stand. */
 const produceStock = PRODUCE_GOODS.map((_, bin) =>
   Array.from(
     { length: 18 },
@@ -214,7 +235,11 @@ const produceStock = PRODUCE_GOODS.map((_, bin) =>
       ] as const,
   ),
 );
-// Packaged staples keep their labels while modeled food fills the other slots.
+/**
+ * Packaged staples with labels: one instanced box mesh over every shelf, on
+ * the even slots the modeled food leaves free. A per-instance `aLabel`
+ * attribute shifts the UV into one of the eight label cells in the shader.
+ */
 function Boxes() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const label = useMemo(productTex, []);
@@ -279,6 +304,7 @@ const MANGO_CRATES: readonly (readonly [number, number, number, number])[] = [
   [PRODUCE.x1 - 0.75, 0.7, PRODUCE.z1 - 0.25, 0.08],
 ];
 
+/** Everything stocked on the shelves, bins and produce stand. */
 function Goods() {
   return (
     <>
@@ -304,6 +330,7 @@ function Goods() {
             at={produceStock[i]}
           />
         ))}
+        {/* the Meshy crates are optional: a failed load drops only them */}
         <AssetBoundary>
           <PropSet
             model="mango-crate"
@@ -327,7 +354,7 @@ function Goods() {
  */
 export function Market({ onPick }: { onPick: PickHandler }): JSX.Element {
   const shell = useShell();
-  // decided once per visit, from the real hour
+  // decided once per visit, from the real clock hour (see cartGagOn)
   const gag = useMemo(() => cartGagOn(Date.now()), []);
   const till = useMemo(
     () =>
