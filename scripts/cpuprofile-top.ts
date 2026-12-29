@@ -2,6 +2,8 @@
 // Usage: node --experimental-strip-types scripts/cpuprofile-top.ts file.cpuprofile [count]
 import { readFileSync } from "node:fs";
 
+// The slice of the V8 profile format this script reads: nodes carry the call
+// frame, `samples` lists the node hit at each tick and `timeDeltas` the microseconds since the last.
 type Node = {
   id: number;
   callFrame: { functionName: string; url: string; lineNumber: number };
@@ -22,6 +24,7 @@ function isProfile(value: unknown): value is Profile {
   );
 }
 
+// argv: profile path, then how many rows to print (default 25).
 const file = process.argv[2];
 if (!file) throw new Error("usage: cpuprofile-top.ts file.cpuprofile [count]");
 const top = Number(process.argv[3] ?? 25);
@@ -29,6 +32,7 @@ const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
 if (!isProfile(parsed)) throw new Error(`${file} is not a .cpuprofile`);
 const profile = parsed;
 const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+// Self time (microseconds) per `function file:line` key, summed over all samples.
 const self = new Map<string, number>();
 let total = 0;
 profile.samples.forEach((id, i) => {
@@ -39,6 +43,7 @@ profile.samples.forEach((id, i) => {
   self.set(key, (self.get(key) ?? 0) + dt);
   total += dt;
 });
+// V8 records waiting time under the synthetic "(idle)" function.
 const idle = [...self].find(([k]) => k.startsWith("(idle)"))?.[1] ?? 0;
 console.log(
   `total ${(total / 1000).toFixed(0)} ms, idle ${(idle / 1000).toFixed(0)} ms`,

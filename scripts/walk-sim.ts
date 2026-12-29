@@ -17,9 +17,13 @@ import {
   stepWalker,
 } from "../src/game/walker.ts";
 
+/** Simulated seconds before the walk counts as timed out. */
 const LIMIT = 60;
+/** Meters from the target that counts as arrived. */
 const ARRIVAL_RADIUS = 0.25;
 
+/** Steps the walker at the game's fixed rate until it arrives, enters a portal,
+ * stops (no target left: stuck) or hits LIMIT; `summary` says which. */
 export function simulateWalk(room: RoomDefinition, spawn: Spawn, target: Vec2) {
   const area = areaOf(room);
   const walker = createWalker(spawn);
@@ -48,10 +52,12 @@ export function simulateWalk(room: RoomDefinition, spawn: Spawn, target: Vec2) {
   return { arrived: false, summary };
 }
 
+/** `(x, z)` to three decimals. */
 function formatPoint([x, z]: Vec2): string {
   return `(${x.toFixed(3)}, ${z.toFixed(3)})`;
 }
 
+/** Parses `x,z`; undefined unless both parts are finite numbers. */
 function parsePoint(value: string | undefined): Vec2 | undefined {
   const parts = value?.split(",").map((part) => part.trim());
   if (parts?.length !== 2 || parts.some((part) => part === "")) return;
@@ -59,6 +65,7 @@ function parsePoint(value: string | undefined): Vec2 | undefined {
   if (Number.isFinite(x) && Number.isFinite(z)) return [x, z];
 }
 
+/** The CLI minus process I/O: status 0 arrived, 1 fell short, 2 bad usage (message holds the usage text). */
 export function runWalkSim(args: readonly string[]) {
   const [id, start, target] = args;
   const from = parsePoint(start);
