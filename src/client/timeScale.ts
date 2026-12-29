@@ -3,6 +3,8 @@
 // half second) still catches each stage of a half-second move. A development
 // aid for screenshots; 1 (normal time) when absent or out of range.
 
+// The raw `?timescale=` value; NaN when the flag is absent or there is no
+// `location` (Node tests), which the range check below turns into 1.
 const flag = Number(
   typeof location === "undefined"
     ? Number.NaN
@@ -12,6 +14,7 @@ const flag = Number(
 /** The factor game time runs at, 0.02 to 1. */
 export const TIME_SCALE = flag >= 0.02 && flag <= 1 ? flag : 1;
 
+// Dev panel override (null = use the URL flag) and its change listeners.
 let devScale: number | null = null;
 const scaleListeners = new Set<() => void>();
 

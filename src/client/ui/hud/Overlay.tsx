@@ -1,8 +1,12 @@
 // The 2D HUD over the 3D world: the venue header and hint, coins, the closet
-// (the Mirror tabs), shop and game panels, the city map, the phone, and the
-// dock of room actions, moods and camera views. Room-specific buttons are
-// switched on by room id here. Opening the closet reframes the camera and
-// restores the old view on close.
+// (the Mirror tabs), shop and game panels, the city map, the Plate Rush phone
+// app, and the dock of room actions, moods and camera views. `App.tsx` owns the
+// game state and mounts this once, passing state and setters in as props; the
+// overlay keeps only UI state. Room-specific panels and buttons are switched on
+// by room id here (`room` is the transport room; `venue` is the walk-in venue
+// the player is inside, or the room itself). Opening the closet reframes the
+// camera and restores the old view on close. Most panels are lazy-imported, each
+// behind its own `LazyPanel` so one failed download cannot blank the game.
 
 import { activeTier, allows, byTier } from "../../../game/core/age.ts";
 import type { ClosetSave } from "../../../game/avatar/closet.ts";
@@ -99,8 +103,9 @@ import { VenueGames } from "../panels/VenueGames.tsx";
 import { friends } from "../../net/friends.ts";
 import { ONLINE } from "../../net/online.ts";
 
-// Panels only some rooms show, loaded with first use so the first load stays
-// small; each renders inside a Suspense that shows nothing meanwhile.
+// Panels only some rooms show, loaded on first render so the first page load
+// stays small; each renders inside a Suspense (usually via LazyPanel) that
+// shows nothing meanwhile.
 const FoodHud = lazy(() =>
   import("../phone/FoodHud.tsx").then((m) => ({ default: m.FoodHud })),
 );
@@ -180,6 +185,10 @@ const WeeklyBoards = lazy(() =>
   })),
 );
 
+/**
+ * Mounts the shop dialog only while a counter is open (`shopRequest`, set by
+ * `openShop`) and closes it on Escape. Takes the ShopPanel's own props.
+ */
 function ShopPanelGate(props: ComponentProps<typeof ShopPanel>) {
   const { open } = shopRequest.use();
   useEffect(() => {
@@ -267,13 +276,17 @@ const Mirror = lazy(() =>
   import("../wardrobe/MirrorPanel.tsx").then((m) => ({ default: m.Mirror })),
 );
 
-// Sit and lean need furniture, so the player only picks these.
+// The moods the player can pick from the dock. Sit and lean need furniture, so
+// they are entered at a seat, not picked here (`mood` can still be "sit").
 const PLAYER_MOODS: readonly { id: Mood; label: string }[] = [
   { id: "idle", label: "Idle" },
   { id: "pose", label: "Pose" },
   { id: "dance", label: "Dance" },
 ];
 
+// The dim hint line under the venue name, one per room (a missing key fails
+// the type check, so every new room needs an entry). `byTier(adult, teen)`
+// swaps in alcohol-free wording below the adult tier.
 const ROOM_HINTS: Record<RoomId, string> = {
   pottery:
     "Clay Day · Throw a pot, choose a glaze, and fire a piece for your apartment.",
@@ -438,7 +451,8 @@ const ROOM_HINTS: Record<RoomId, string> = {
 /**
  * Everything drawn over the canvas for the current room. All game state is
  * owned by the caller and passed in with its setters; the overlay keeps only UI
- * state (phone, map, closet tab).
+ * state (phone, map, closet tab). Only the props whose meaning is not obvious
+ * from the name are documented below.
  */
 export function Overlay({
   room,
@@ -553,14 +567,17 @@ export function Overlay({
   records: readonly string[];
   onBuyRecord: (id: string) => void;
 }) {
+  // A closed-sign message while the market is shut (null when open or elsewhere).
   const marketClosed = useServiceStatus(room === "market" ? "market" : null);
   const neighborhood = useNeighborhood();
   // inside a walk-in venue's shell, its panels, HUD and games show as in its
   // own room; `room` stays the transport room for city-only UI
   const venue = useVenue(room);
+  // The venue with a counter shop button in the dock (null elsewhere), and its closed message.
   const shopVenue =
     venue === "thrift-temple" || venue === "salon" ? venue : null;
   const shopClosed = useServiceStatus(shopVenue);
+  // The Plate Rush delivery app and the city map dialog are open.
   const [phone, setPhone] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   // the top-right cluster, where the dressing room button is portaled into
@@ -581,12 +598,14 @@ export function Overlay({
     clearCityMapRequest();
     setMapOpen(true);
   }, [mapRequested]);
+  // The Mirror's current tab; it also picks the camera framing (see the effect below).
   const [tab, setTab] = useState<MirrorTab>("face");
   // the closet loads the first time it opens (the drawer is always mounted)
   const [closetOpened, setClosetOpened] = useState(false);
   if (panelOpen && !closetOpened) setClosetOpened(true);
   // the creator frames the doll for the tab: close on the face for face and
   // makeup, the full look for the rest; closing it restores the old view
+  // The camera view to restore when the closet closes; null while it is closed.
   const before = useRef<View | null>(null);
   // the view as of now, remembered when the closet opens (the effect below
   // runs on opening and tab changes, not on every view change)
@@ -607,6 +626,7 @@ export function Overlay({
   }, [panelOpen, tab, setView]);
   return (
     <>
+      {/* The top-left venue card; in the city it names the neighborhood. */}
       <LazyPanel>
         <VenueCard
           room={room}
@@ -616,6 +636,8 @@ export function Overlay({
           progression={progression}
         />
       </LazyPanel>
+      {/* Top-right cluster: map (city only) and Menu buttons; the dressing-room
+          toggle portals in here too, via `clusterHost`. */}
       <div
         className="hud-cluster"
         role="group"
@@ -684,6 +706,7 @@ export function Overlay({
         </Dressing>
       </LazyPanel>
 
+      {/* Shop dialog for the counter `openShop` asked for, then the per-room game panels. */}
       <ShopPanelGate
         coins={coins}
         wardrobe={wardrobe}
@@ -723,6 +746,7 @@ export function Overlay({
         </>
       )}
       <VendingPanel coins={coins} onSpend={onSpend} />
+      {/* Drug-related panels exist only where the active content tier allows them. */}
       {allows(activeTier(), "drugs") && (
         <>
           <LazyPanel>
@@ -766,6 +790,8 @@ export function Overlay({
         )}
         {venue === "pulse" && <DanceOffHud dancing={mood === "dance"} />}
 
+        {/* The map in two modes: fast travel from the map button, or (in a taxi cab) choosing a
+            destination with each fare priced from the planned route. */}
         {mapOpen && room === "city" && (
           <CityMap
             onGo={(spawn) => {
@@ -793,6 +819,7 @@ export function Overlay({
           />
         )}
       </Suspense>
+      {/* The bottom dock: room actions, mood and chat, room games and shops, and the menu. */}
       <div className="dock">
         <div className="dock-actions" role="group" aria-label="Room actions">
           <ActionDock>
@@ -811,6 +838,8 @@ export function Overlay({
                 <CityFindAction />
               </Suspense>
             )}
+            {/* Ranked actions: `priority` orders them (lower first); the ActionDock
+                folds the overflow into "More actions". Other children are plain buttons. */}
             {room === "city" && !inCab && (
               <DockAction
                 id="drive"
@@ -838,6 +867,7 @@ export function Overlay({
                 Ride a slide
               </button>
             )}
+            {/* Venues with a bar: the drink button reads "mocktail" below the adult tier. */}
             {(venue === "velvet-room" ||
               venue === "back-room" ||
               venue === "tiki-bar" ||
@@ -881,6 +911,7 @@ export function Overlay({
                 </button>
               </>
             )}
+            {/* The 18+ dispensary's substance buttons (the room is listed in ADULT_ROOMS, game/core/age.ts). */}
             {room === "green-haze" && (
               <>
                 <button
@@ -946,7 +977,7 @@ export function Overlay({
           )}
           <div className="dock-say-row">
             <MoodSwitch value={mood} onPick={setMood} options={PLAYER_MOODS} />
-            {/* ChatBar draws itself in here (ui/ChatBar.tsx) */}
+            {/* ChatBar draws itself in here (panels/ChatBar.tsx) through `holdChatSlot` */}
             <div className="dock-chat" ref={holdChatSlot} />
           </div>
         </div>
@@ -993,6 +1024,7 @@ export function Overlay({
             </nav>
           )}
         </div>
+        {/* The game menu: settings, ladders and boards, then the tile list. */}
         <div className="dock-modes">
           <GameMenu
             graphics={graphics}
@@ -1036,6 +1068,7 @@ export function Overlay({
                 className="drink"
                 onClick={() => {
                   closeMenu();
+                  // Snow is recorded as no rain: the photo context carries only a rain level.
                   const weather = readWeather();
                   takePhoto(
                     venue === "city"

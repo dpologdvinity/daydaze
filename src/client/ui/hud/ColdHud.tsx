@@ -1,5 +1,9 @@
-// Cold status, energy bar, mask toggle, and care actions (medicine, water,
-// resting in bed). Mirrors InjuryHud.tsx and reuses the shared Panel kit.
+// The Health panel: cold status line, energy percentage, mask toggle and care
+// actions (tissues, cough drops, fever patches, flu test, medicine, water,
+// resting). It only displays and requests: rules, timers and costs come from
+// `src/game/health/cold.ts`, and purchases and item use go through the
+// `coldDesk` bridge (`../../world/cold.ts`) or the callbacks `App.tsx`
+// passes in. Mirrors InjuryHud.tsx and reuses the kit Panel.
 
 import { useEffect, useState } from "react";
 import {
@@ -28,6 +32,11 @@ import {
 import { coldDesk } from "../../world/cold.ts";
 import { Panel } from "../kit/index.ts";
 
+/**
+ * Props: `cold` is the saved cold state; `hospital` and `apartment` say where
+ * the player stands (they unlock the flu test and "Rest in bed"); `coins` gates
+ * every purchase button. Renders nothing while healthy (see `show` below).
+ */
 export function ColdHud({
   cold,
   hospital,
@@ -51,7 +60,10 @@ export function ColdHud({
   onTissue: () => void;
   onBuyTissues: () => void;
 }) {
+  // Wall-clock "now", refreshed every 350 ms so the time-based helpers from
+  // game/health/cold.ts (cooldowns, effect timers) re-evaluate; they take `now` as an argument.
   const [now, setNow] = useState(() => Date.now());
+  // The player collapsed the panel to a "Health" chip.
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 350);
@@ -61,6 +73,7 @@ export function ColdHud({
   const sick = isSick(cold, now);
   const stage = coldStage(cold, now);
   const forced = isForcedDown(cold, now);
+  // Visible while ill, resting, passed out, below 95% energy, masked or in a hospital.
   const show =
     sick ||
     cold.resting ||
@@ -70,6 +83,7 @@ export function ColdHud({
     hospital;
   if (!show) return null;
 
+  // Milliseconds of illness left (0 when healthy or no end time is set).
   const leftMs =
     sick && cold.endsAt !== null ? Math.max(0, cold.endsAt - now) : 0;
   const medCooldown =
@@ -82,6 +96,7 @@ export function ColdHud({
   const tempF = feverTempF(cold, now);
   const immune = isImmune(cold, now);
   const phase = symptomPhase(cold, now);
+  // A sneeze is winding up (the world sets the deadline): offer "Cover sneeze!".
   const buildingUp = now < coldDesk.sneezeBuildUpUntil;
 
   if (hidden) {
@@ -104,6 +119,7 @@ export function ColdHud({
       aria-label="Health"
       onClose={() => setHidden(true)}
       closeLabel="Hide health"
+      // Inline overrides of the `.home-panel` rule in styles/panels.css: a 320 px width, no right inset, and the sheet stacking level.
       style={{
         left: "calc(var(--gutter) + env(safe-area-inset-left))",
         right: "auto",
@@ -112,6 +128,7 @@ export function ColdHud({
       }}
     >
       <p role="status" aria-live="polite">
+        {/* Status line: sneeze warning, else the stage label, plus symptom phase, time left and one modifier note. */}
         {buildingUp && !coldDesk.pendingSneezeCovered
           ? "Achoo building up — cover it!"
           : coldLabel(cold, now)}
@@ -132,6 +149,7 @@ export function ColdHud({
         {sick && tempF > 98.8 ? ` · ${tempF.toFixed(1)}°F` : ""}
         {patchOn ? " (cooling)" : ""}
       </p>
+      {/* Action buttons. Each is shown only when it can apply and disabled when it cannot be used now. */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {buildingUp && !coldDesk.pendingSneezeCovered && (
           <button
@@ -229,6 +247,8 @@ export function ColdHud({
         {(sick || apartment || hospital || cold.resting) && (
           <button
             type="button"
+            // While resting: locked if the sickness forces the player down.
+            // Otherwise: needs a bed or couch nearby, or a hospital.
             disabled={
               cold.resting ? forced : !coldDesk.onBedOrCouch && !hospital
             }
