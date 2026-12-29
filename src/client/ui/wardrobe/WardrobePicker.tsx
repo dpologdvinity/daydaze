@@ -37,6 +37,7 @@ import {
 } from "../../../game/avatar/wardrobe.ts";
 import { Chips, ColorPicker, Tiles } from "../controls.tsx";
 import { openShop } from "../state/shopRequest.ts";
+import { playWardrobeEquip, playWardrobeSave } from "./wardrobeAudio.ts";
 
 /** The fabric row: the garment's own weave first, then every fabric. */
 const FABRIC_OPTIONS = [
@@ -167,7 +168,9 @@ export function WardrobePicker({
               label={label}
               options={options}
               value={worn?.id ?? (optional ? "none" : "")}
-              onPick={(id) =>
+              onPick={(id) => {
+                const current = worn?.id ?? (optional ? "none" : "");
+                if (id === current) return;
                 wearIt(
                   id === "none"
                     ? takeOff(wear, slot)
@@ -177,8 +180,9 @@ export function WardrobePicker({
                         worn?.color ?? look.outfitColor,
                         worn?.fabric,
                       ),
-                )
-              }
+                );
+                playWardrobeEquip();
+              }}
             />
             {unownedInRow.length > 0 && (
               <div
@@ -266,6 +270,7 @@ export function WardrobePicker({
               setCloset(next);
               setName("");
               setNote("");
+              playWardrobeSave();
             } else {
               // nothing was saved: an empty name, or a full closet
               setNote(
@@ -306,7 +311,11 @@ export function WardrobePicker({
                   className="chip"
                   aria-pressed={o.wear === code}
                   aria-label={`Wear ${o.name}`}
-                  onClick={() => setLook({ ...look, wear: o.wear })}
+                  onClick={() => {
+                    if (o.wear === code) return;
+                    setLook({ ...look, wear: o.wear });
+                    playWardrobeEquip();
+                  }}
                 >
                   {o.name}
                 </button>

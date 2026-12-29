@@ -18,6 +18,10 @@ Use Daydaze's existing guest and account save rules, graphics settings, asset cr
 
 The regular camera checks the active venue, its district where relevant, and the city clock and weather. New photos can satisfy an assignment as soon as they are rendered. Collections shows the clue and completion state, and saved completion IDs survive old saves, reloads, and concurrent updates. Photos can stay on the device using the existing bounded album. Players choose display photos in the album and see those choices on the apartment wall. The ordinary photo download remains available.
 
+## Flower arranging
+
+The first bouquet arranged from harvested stems earns 20 Hustle XP. The owner can choose an arrangement to show to visiting friends or hide it again. A visitor sees the owner's selected display.
+
 ## Car meets
 
 Check in beside a parked car at the live forecourt. Guests earn 20 Fame XP once per slot. For signed-in players, the server checks the live slot, their on-foot city position, and their saved parked car before awarding Fame, subject to the account XP cap. The photo control opens the regular camera for the group.
