@@ -162,15 +162,11 @@ export class SurfHissLoop implements SurfHissPlayer {
   private noiseBuffer: AudioBuffer | null = null;
   private activeCtx: AudioContext | null = null;
 
-  private ensure(): {
-    ctx: AudioContext;
-    filter: BiquadFilterNode;
-    gain: GainNode;
-  } | null {
+  private ensure(): boolean {
     const bus = getSharedAudioBus();
     const ctx = bus.getContext();
     const dest = bus.getSfxDestination();
-    if (!ctx || !dest || ctx.state !== "running") return null;
+    if (!ctx || !dest || ctx.state !== "running") return false;
 
     if (this.activeCtx && this.activeCtx !== ctx) this.stop();
 
@@ -203,7 +199,7 @@ export class SurfHissLoop implements SurfHissPlayer {
       this.activeCtx = ctx;
     }
 
-    return { ctx, filter: this.filter, gain: this.gain };
+    return true;
   }
 
   update(level: number, freq: number): void {
@@ -211,11 +207,10 @@ export class SurfHissLoop implements SurfHissPlayer {
       if (this.source) this.stop();
       return;
     }
-    const audio = this.ensure();
-    if (!audio) return;
-    const now = audio.ctx.currentTime;
-    audio.gain.gain.setTargetAtTime(level, now, 0.08);
-    audio.filter.frequency.setTargetAtTime(freq, now, 0.08);
+    if (!this.ensure() || !this.activeCtx || !this.filter || !this.gain) return;
+    const now = this.activeCtx.currentTime;
+    this.gain.gain.setTargetAtTime(level, now, 0.08);
+    this.filter.frequency.setTargetAtTime(freq, now, 0.08);
   }
 
   stop(): void {
@@ -312,8 +307,8 @@ export function createSurfAudioController(deps: SurfAudioDeps = {}) {
       hiss.update(state.hiss.level, state.hiss.freq);
       if (state.cue) {
         triggerCue(state.cue);
-      } else if (prevPhase === "riding" && state.phase === "idle") {
-        // Cancelled mid-ride: cut any still-playing takeoff splash immediately.
+      } else if (prevPhase !== "idle" && state.phase === "idle") {
+        // Left the session from riding, wiped, or done: cut active and pending splashes.
         stopCue();
       }
     },

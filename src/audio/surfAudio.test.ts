@@ -97,19 +97,19 @@ describe("surfAudio pure state", () => {
     const hissRef = state.hiss;
     const slotRef = state.cueSlot;
 
-    stepSurfAudio(state, true, "riding", 1.5, true);
-    assert.equal(state.hiss, hissRef);
-    assert.equal(state.cue, slotRef);
-    assert.equal(state.cue?.kind, "takeoff");
+    const takeoff = stepSurfAudio(state, true, "riding", 1.5, true);
+    assert.equal(takeoff.hiss, hissRef);
+    assert.equal(takeoff.cue, slotRef);
+    assert.equal(takeoff.cue?.kind, "takeoff");
 
-    stepSurfAudio(state, true, "riding", 3.0, false);
-    assert.equal(state.hiss, hissRef);
-    assert.equal(state.cue, null);
+    const cruise = stepSurfAudio(state, true, "riding", 3.0, false);
+    assert.equal(cruise.hiss, hissRef);
+    assert.equal(cruise.cue, null);
 
-    stepSurfAudio(state, true, "done", 0, false);
-    assert.equal(state.hiss, hissRef);
-    assert.equal(state.cue, slotRef);
-    assert.equal(state.cue?.kind, "dismount");
+    const dismount = stepSurfAudio(state, true, "done", 0, false);
+    assert.equal(dismount.hiss, hissRef);
+    assert.equal(dismount.cue, slotRef);
+    assert.equal(dismount.cue?.kind, "dismount");
 
     resetSurfAudio(state);
     assert.equal(state.phase, "idle");
@@ -189,6 +189,30 @@ describe("createSurfAudioController", () => {
     assert.equal(h.hissUpdates.at(-1)?.level, 0);
     assert.equal(h.played.length, 1);
     assert.equal(h.played[0]?.stops, 1);
+  });
+
+  it("cancels active splash when transitioning to idle from wiped or done", async () => {
+    const h = makeHarness();
+
+    h.controller.update(true, "riding", 2.0, false);
+    await flush();
+    h.controller.update(true, "wiped", 2.0, false);
+    await flush();
+    assert.equal(h.played.length, 2);
+    assert.equal(h.played[1]?.stops, 0);
+
+    h.controller.update(false, "wiped", 0, false);
+    assert.equal(h.played[1]?.stops, 1);
+
+    h.controller.update(true, "riding", 2.0, false);
+    await flush();
+    h.controller.update(true, "done", 0, false);
+    await flush();
+    assert.equal(h.played.length, 4);
+    assert.equal(h.played[3]?.stops, 0);
+
+    h.controller.update(false, "done", 0, false);
+    assert.equal(h.played[3]?.stops, 1);
   });
 
   it("stops hiss and cancels in-flight async splash on dispose/unmount", async () => {
